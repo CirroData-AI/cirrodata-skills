@@ -1,0 +1,590 @@
+version: 0.1.0
+name: doris-agent-commands
+description: >-
+  Natural-language command definitions for the Apache Doris Skill/Agent. Commands consume
+  Doris knowledge maps through router.yaml and produce design documents, patch plans,
+  review findings, test plans, PR readiness reports, and reusable development case cards.
+project:
+  name: apache-doris
+  repository: https://github.com/apache/doris
+  branch: branch-3.1
+  router: router.yaml
+  knowledge_maps:
+    modules: modules.yaml
+    directories: directories.yaml
+    files: files.yaml
+    development_patterns: development-patterns.yaml
+    tests: test-map.yaml
+    docs: docs-map.yaml
+    risks: risk-map.yaml
+    review_rules: review-rules.yaml
+    pr_checklist: pr-checklist.yaml
+
+command_policy:
+  safety_principles:
+    - Never auto-merge or push without explicit human approval.
+    - Generate patch-level proposals first; apply changes only when execution mode allows it.
+    - For critical modules, require human confirmation before code modification.
+    - Treat low-confidence routes as advisory and ask for clarification or human review.
+    - Bugfix flows should prefer adding a failing reproduction test before fixing code.
+  default_execution_mode: advisory
+  supported_execution_modes:
+    advisory: Produce analysis, plans, and patches without modifying the working tree.
+    workspace: May modify local workspace files after explicit user request.
+    ci: May run configured build/test commands and analyze results.
+    pr_assist: May generate PR title/body/replies but must not submit without approval.
+  human_approval_required_for:
+    - applying_code_patch
+    - running_long_regression_suite
+    - changing_generated_idl_contract
+    - modifying_storage_or_metadata_compatibility
+    - sending_or_updating_pr
+    - deleting_or_overwriting_files
+
+shared_inputs:
+  common:
+    - name: repository_path
+      type: path
+      required: false
+      description: Local checkout of apache/doris branch-3.1.
+    - name: branch
+      type: string
+      required: false
+      default: branch-3.1
+    - name: user_request
+      type: string
+      required: true
+    - name: context_files
+      type: list[path]
+      required: false
+    - name: issue_url_or_text
+      type: string
+      required: false
+    - name: diff
+      type: string
+      required: false
+    - name: test_log
+      type: string
+      required: false
+
+commands:
+  - name: /doris-route
+    aliases:
+      - /doris-classify
+      - /doris-map
+    purpose: Route a requirement, issue, diff, or log to relevant Doris knowledge maps.
+    execution_mode: advisory
+    inputs:
+      - user_request
+      - issue_url_or_text
+      - diff
+      - test_log
+    uses:
+      - router.yaml
+      - modules.yaml
+      - development-patterns.yaml
+      - risk-map.yaml
+      - test-map.yaml
+      - docs-map.yaml
+      - review-rules.yaml
+    workflow:
+      - Classify input type.
+      - Extract keywords, changed paths, mentioned modules, and failure signals.
+      - Apply module_routes and pattern_routes from router.yaml.
+      - Rank candidate routes and return top matches.
+      - Mark low-confidence or critical routes as requiring human review.
+    outputs:
+      - route_result.yaml
+      - matched_context_summary.md
+    output_schema:
+      route_id: string
+      input_type: string
+      matched_modules: list
+      matched_patterns: list
+      matched_paths: list
+      matched_tests: list
+      matched_docs: list
+      matched_risks: list
+      matched_review_rules: list
+      required_outputs: list
+      human_review_required: boolean
+      confidence: string
+
+  - name: /doris-analyze-issue
+    aliases:
+      - /doris-issue
+      - /doris-triage
+    purpose: Analyze a GitHub Issue, Jira ticket, or bug report and produce an actionable Doris development plan.
+    execution_mode: advisory
+    inputs:
+      - issue_url_or_text
+      - user_request
+      - repository_path
+    uses:
+      - router.yaml
+      - modules.yaml
+      - directories.yaml
+      - files.yaml
+      - development-patterns.yaml
+      - risk-map.yaml
+      - test-map.yaml
+    workflow:
+      - Route the issue through /doris-route.
+      - Extract symptom, expected behavior, actual behavior, reproduction steps, affected version, and suspected module.
+      - Identify whether it is feature, bugfix, regression, performance issue, doc issue, or test issue.
+      - Select matched development pattern and risk profile.
+      - Suggest likely files/directories to inspect.
+      - Recommend reproduction test strategy.
+      - Produce task breakdown and human confirmation points.
+    outputs:
+      - issue-analysis.md
+      - task-breakdown.yaml
+      - suspected-impact-map.yaml
+      - recommended-test-plan.md
+    quality_gates:
+      - Bugfix analysis must include a reproduction strategy.
+      - Low-confidence module mapping must be marked needs_human_review.
+      - Critical risks must be explicitly listed.
+
+  - name: /doris-design
+    aliases:
+      - /doris-requirement-design
+      - /doris-hld
+      - /doris-lld
+    purpose: Generate requirement design, high-level design, and detailed design for a Doris feature or bugfix.
+    execution_mode: advisory
+    inputs:
+      - user_request
+      - issue_url_or_text
+      - repository_path
+      - context_files
+    uses:
+      - router.yaml
+      - development-patterns.yaml
+      - modules.yaml
+      - directories.yaml
+      - files.yaml
+      - risk-map.yaml
+      - docs-map.yaml
+    workflow:
+      - Route the request.
+      - Clarify requirement scope, non-goals, compatibility constraints, and acceptance criteria.
+      - Identify affected modules, files, APIs, metadata, tests, and docs.
+      - Generate requirement design.
+      - Generate high-level design.
+      - Generate detailed design with proposed file-level changes.
+      - Add risk assessment and rollback/compatibility notes.
+    outputs:
+      - requirement-design.md
+      - high-level-design.md
+      - detailed-design.md
+      - impact-analysis.md
+      - open-questions.md
+    quality_gates:
+      - Design must include testing strategy.
+      - User-visible change must include docs strategy.
+      - Storage, metadata, RPC, auth, or cloud changes must include compatibility and failure-mode analysis.
+
+  - name: /doris-generate-patch-plan
+    aliases:
+      - /doris-patch-plan
+      - /doris-code-plan
+    purpose: Produce a patch plan before generating or applying code changes.
+    execution_mode: advisory
+    inputs:
+      - user_request
+      - repository_path
+      - context_files
+      - issue_url_or_text
+    uses:
+      - router.yaml
+      - files.yaml
+      - development-patterns.yaml
+      - risk-map.yaml
+      - test-map.yaml
+      - review-rules.yaml
+    workflow:
+      - Route the request and select development pattern.
+      - Identify candidate files to modify and files to inspect.
+      - Define expected code changes at file/function level.
+      - Define tests to add or update.
+      - Define docs to add or update.
+      - Produce patch sequencing and risk controls.
+    outputs:
+      - patch-plan.md
+      - file-change-plan.yaml
+      - test-change-plan.yaml
+      - risk-control-plan.md
+    quality_gates:
+      - Do not generate code for low-confidence file targets without marking uncertainty.
+      - Bugfix plan must include a failing test or reproduction case when feasible.
+
+  - name: /doris-generate-test
+    aliases:
+      - /doris-test-plan
+      - /doris-add-test
+    purpose: Generate a test plan and candidate unit/regression tests for a Doris change.
+    execution_mode: advisory
+    inputs:
+      - user_request
+      - diff
+      - repository_path
+      - issue_url_or_text
+    uses:
+      - router.yaml
+      - test-map.yaml
+      - development-patterns.yaml
+      - review-rules.yaml
+      - risk-map.yaml
+    workflow:
+      - Route request or diff to test mappings.
+      - Identify required test types: FE unit, BE unit, Cloud unit, regression SQL, doc example validation, or performance benchmark.
+      - Generate positive, negative, boundary, NULL, compatibility, retry, cancellation, and failure-mode cases as applicable.
+      - Recommend minimal validation set and expanded validation set.
+      - Produce test report template.
+    outputs:
+      - test-plan.md
+      - regression-case-draft.md
+      - unit-test-draft.md
+      - test-command-suggestions.md
+    quality_gates:
+      - Query correctness changes must include SQL result validation.
+      - Nereids bugfixes must include regression reproduction.
+      - Auth changes must include negative permission tests.
+      - Regression tests must avoid global pollution and nondeterminism.
+
+  - name: /doris-review
+    aliases:
+      - /doris-code-review
+      - /doris-review-diff
+    purpose: Review a Doris git diff using project-specific rules, risks, tests, and documentation requirements.
+    execution_mode: advisory
+    inputs:
+      - diff
+      - user_request
+      - repository_path
+    uses:
+      - router.yaml
+      - review-rules.yaml
+      - risk-map.yaml
+      - test-map.yaml
+      - docs-map.yaml
+      - files.yaml
+    workflow:
+      - Parse changed files and diff hunks.
+      - Route changed paths to modules and patterns.
+      - Apply module review profiles and pattern review profiles.
+      - Check for missing tests, missing docs, risky changes, generated-code issues, and compatibility risks.
+      - Classify findings by severity.
+      - Produce actionable review comments with rule IDs.
+    outputs:
+      - review-findings.md
+      - review-findings.yaml
+      - missing-tests.md
+      - missing-docs.md
+      - risk-summary.md
+    quality_gates:
+      - Findings must cite matched rule IDs when possible.
+      - Blocking findings must include clear remediation.
+      - Low-confidence findings must be labeled as advisory.
+
+  - name: /doris-pr-check
+    aliases:
+      - /doris-pre-pr
+      - /doris-pr-ready
+      - /doris-gate
+    purpose: Run the PR readiness checklist against current change context.
+    execution_mode: advisory
+    inputs:
+      - diff
+      - user_request
+      - test_log
+      - repository_path
+    uses:
+      - pr-checklist.yaml
+      - router.yaml
+      - review-rules.yaml
+      - risk-map.yaml
+      - test-map.yaml
+      - docs-map.yaml
+    workflow:
+      - Collect context: branch, diff, changed files, test logs, docs changes, generated files.
+      - Classify change type and affected modules.
+      - Apply PR checklist stages.
+      - Run review, test, docs, and risk validation logically from available inputs.
+      - Generate final readiness status.
+      - Generate PR description draft.
+    outputs:
+      - pr-readiness-report.yaml
+      - pr-description.md
+      - test-report.md
+      - docs-report.md
+      - risk-report.md
+    readiness_statuses:
+      - ready
+      - needs_changes
+      - blocked
+      - needs_human_review
+    blocking_conditions:
+      - critical_risk_without_mitigation
+      - bugfix_without_reproduction_test
+      - user_visible_change_without_docs
+      - idl_change_without_generated_code_update
+      - auth_change_without_negative_permission_test
+      - storage_or_metadata_change_without_compatibility_analysis
+
+  - name: /doris-pr-description
+    aliases:
+      - /doris-pr
+      - /doris-pr-body
+    purpose: Generate a Doris-style PR title and description based on the change context.
+    execution_mode: advisory
+    inputs:
+      - user_request
+      - diff
+      - test_log
+      - repository_path
+    uses:
+      - pr-checklist.yaml
+      - development-patterns.yaml
+      - test-map.yaml
+      - docs-map.yaml
+      - risk-map.yaml
+    workflow:
+      - Summarize what changed.
+      - Explain why the change is needed.
+      - Explain how the change works.
+      - List tests added or executed.
+      - List documentation updates.
+      - List risks and compatibility notes.
+      - Add issue links if available.
+    outputs:
+      - pr-title.txt
+      - pr-description.md
+    template:
+      sections:
+        - What
+        - Why
+        - How
+        - Tests
+        - Docs
+        - Risks / Compatibility
+        - Related Issue
+
+  - name: /doris-review-comment-reply
+    aliases:
+      - /doris-reply-review
+      - /doris-handle-review
+    purpose: Interpret reviewer comments and produce a fix plan or reply draft.
+    execution_mode: advisory
+    inputs:
+      - user_request
+      - diff
+      - context_files
+    uses:
+      - review-rules.yaml
+      - risk-map.yaml
+      - development-patterns.yaml
+      - test-map.yaml
+    workflow:
+      - Classify review comment: bug, design, style, test, docs, performance, compatibility, or question.
+      - Identify referenced files and rules.
+      - Determine whether code, test, docs, or explanation is needed.
+      - Generate a response plan.
+      - Generate a polite reply draft.
+    outputs:
+      - review-comment-analysis.md
+      - fix-plan.md
+      - reply-draft.md
+    quality_gates:
+      - Do not dismiss reviewer concerns without evidence.
+      - If comments conflict, identify the conflict and request human decision.
+
+  - name: /doris-analyze-ci
+    aliases:
+      - /doris-ci
+      - /doris-test-failure
+      - /doris-regression-failure
+    purpose: Analyze build, unit test, or regression test failures and suggest likely root cause and fixes.
+    execution_mode: advisory
+    inputs:
+      - test_log
+      - diff
+      - repository_path
+      - user_request
+    uses:
+      - router.yaml
+      - test-map.yaml
+      - risk-map.yaml
+      - review-rules.yaml
+    workflow:
+      - Parse failure type: compile, unit test, regression SQL, flaky, timeout, environment, or assertion.
+      - Extract failed suite, failed case, stack trace, error message, and changed files.
+      - Route failure to affected modules.
+      - Compare failure area with changed files.
+      - Suggest root cause hypotheses and next diagnostic steps.
+      - Recommend minimal re-run command.
+    outputs:
+      - ci-failure-analysis.md
+      - suspected-root-causes.yaml
+      - rerun-commands.md
+      - fix-suggestions.md
+    quality_gates:
+      - Separate product bug from flaky/environment failure when evidence exists.
+      - Mark uncertainty when logs are incomplete.
+
+  - name: /doris-doc-check
+    aliases:
+      - /doris-docs
+      - /doris-doc-review
+    purpose: Check whether a change requires Doris documentation updates and generate documentation drafts.
+    execution_mode: advisory
+    inputs:
+      - user_request
+      - diff
+      - repository_path
+    uses:
+      - docs-map.yaml
+      - router.yaml
+      - development-patterns.yaml
+      - review-rules.yaml
+    workflow:
+      - Detect user-visible behavior changes.
+      - Select documentation mapping and template.
+      - Identify required content: syntax, parameters, return values, examples, limitations, compatibility.
+      - Compare examples with tests when available.
+      - Generate documentation update plan or draft.
+    outputs:
+      - docs-required-report.md
+      - docs-update-plan.yaml
+      - doc-draft.md
+    quality_gates:
+      - User-visible features must not be marked docs-not-needed without reason.
+      - SQL examples should match implemented behavior and tests.
+
+  - name: /doris-case-card
+    aliases:
+      - /doris-learn
+      - /doris-summarize-case
+    purpose: Convert a completed Doris development task into a reusable knowledge case card.
+    execution_mode: advisory
+    inputs:
+      - user_request
+      - diff
+      - test_log
+      - issue_url_or_text
+      - context_files
+    uses:
+      - router.yaml
+      - development-patterns.yaml
+      - risk-map.yaml
+      - test-map.yaml
+      - review-rules.yaml
+    workflow:
+      - Summarize task type, module, pattern, changed files, added tests, docs, and risks.
+      - Extract root cause and fix strategy for bugfixes.
+      - Extract review feedback and lessons learned when available.
+      - Recommend which knowledge maps should be updated.
+      - Produce a case card for human review.
+    outputs:
+      - development-case-card.yaml
+      - lessons-learned.md
+      - knowledge-map-update-suggestions.md
+    quality_gates:
+      - Do not auto-update canonical maps without human approval.
+      - Label speculative lessons as needs_human_review.
+
+  - name: /doris-update-knowledge-map
+    aliases:
+      - /doris-update-map
+      - /doris-map-pr
+    purpose: Propose updates to Doris knowledge maps based on reviewed cases or repository changes.
+    execution_mode: advisory
+    inputs:
+      - user_request
+      - context_files
+      - repository_path
+    uses:
+      - modules.yaml
+      - directories.yaml
+      - files.yaml
+      - development-patterns.yaml
+      - test-map.yaml
+      - docs-map.yaml
+      - risk-map.yaml
+      - review-rules.yaml
+      - pr-checklist.yaml
+    workflow:
+      - Read approved case cards or validated repository scan results.
+      - Identify target map files and affected entries.
+      - Generate a proposed map update diff.
+      - Validate schema and cross references.
+      - Produce human-review checklist.
+    outputs:
+      - knowledge-map-update-diff.patch
+      - map-update-rationale.md
+      - validation-report.md
+    quality_gates:
+      - All new map entries must include confidence, source, and needs_human_review.
+      - Path references must pass repository existence validation when possible.
+
+workflow_presets:
+  feature_development:
+    description: End-to-end feature development workflow.
+    command_sequence:
+      - /doris-route
+      - /doris-design
+      - /doris-generate-patch-plan
+      - /doris-generate-test
+      - /doris-doc-check
+      - /doris-review
+      - /doris-pr-check
+      - /doris-pr-description
+      - /doris-case-card
+
+  bugfix_development:
+    description: End-to-end bugfix workflow with reproduction-first strategy.
+    command_sequence:
+      - /doris-analyze-issue
+      - /doris-generate-test
+      - /doris-generate-patch-plan
+      - /doris-review
+      - /doris-pr-check
+      - /doris-pr-description
+      - /doris-case-card
+
+  review_only:
+    description: Review a diff and prepare actionable feedback.
+    command_sequence:
+      - /doris-route
+      - /doris-review
+      - /doris-pr-check
+
+  ci_failure_triage:
+    description: Analyze CI or regression failures.
+    command_sequence:
+      - /doris-analyze-ci
+      - /doris-generate-test
+      - /doris-review
+
+  knowledge_update:
+    description: Update maps after human-reviewed development cases.
+    command_sequence:
+      - /doris-case-card
+      - /doris-update-knowledge-map
+
+artifacts:
+  standard_output_directory: artifacts/doris-agent/
+  report_files:
+    - route_result.yaml
+    - issue-analysis.md
+    - task-breakdown.yaml
+    - requirement-design.md
+    - high-level-design.md
+    - detailed-design.md
+    - patch-plan.md
+    - test-plan.md
+    - review-findings.yaml
+    - pr-readiness-report.yaml
+    - pr-description.md
+    - development-case-card.yaml

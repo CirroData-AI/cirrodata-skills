@@ -1,0 +1,605 @@
+version: 1
+name: doris_knowledge_map_release_policy
+description: >
+  Release and governance policy for the Apache Doris Knowledge Map used by AI Agent
+  workflows. This policy defines how knowledge map changes are proposed, reviewed,
+  validated, released, rolled back, and continuously improved.
+
+scope:
+  repository: apache/doris
+  target_branch: branch-3.1
+  knowledge_map_root: knowledge-map/
+  managed_files:
+    - modules.yaml
+    - directories.yaml
+    - files.yaml
+    - development-patterns.yaml
+    - test-map.yaml
+    - docs-map.yaml
+    - risk-map.yaml
+    - review-rules.yaml
+    - pr-checklist.yaml
+    - router.yaml
+    - commands.yaml
+    - validation-rules.yaml
+    - case-card-template.yaml
+    - release-policy.yaml
+
+release_principles:
+  - id: RP-001
+    name: human_review_required
+    description: >
+      Changes that affect routing, review blocking rules, test selection, risk severity,
+      or executable commands must be reviewed by a human owner before release.
+    enforcement: required
+
+  - id: RP-002
+    name: evidence_based_updates
+    description: >
+      Knowledge map changes should be based on Doris source code, official documents,
+      verified PRs, CI results, or reviewed case cards. Pure model inference must be
+      marked as low confidence and cannot be used as an enforce rule.
+    enforcement: required
+
+  - id: RP-003
+    name: safe_by_default
+    description: >
+      When confidence is low or validation is incomplete, Agent behavior must downgrade
+      from enforce to suggest or reference.
+    enforcement: required
+
+  - id: RP-004
+    name: backward_compatible_policy
+    description: >
+      Released knowledge map versions should preserve command contracts and output schemas
+      unless a breaking change is explicitly versioned and documented.
+    enforcement: required
+
+  - id: RP-005
+    name: traceable_changes
+    description: >
+      Every released change must include reason, source evidence, reviewer, validation
+      result, and affected Agent workflows.
+    enforcement: required
+
+versioning:
+  scheme: semantic_versioning
+  format: MAJOR.MINOR.PATCH
+  examples:
+    - 0.1.0
+    - 0.2.0
+    - 1.0.0
+  rules:
+    major:
+      when:
+        - Breaking command schema changes
+        - Breaking router output changes
+        - Large-scale knowledge map restructure
+        - Changing merge readiness policy semantics
+    minor:
+      when:
+        - Adding new modules, patterns, commands, rules, or test mappings
+        - Promoting rules from suggest to enforce after validation
+        - Adding new supported Doris development workflows
+    patch:
+      when:
+        - Fixing incorrect paths
+        - Updating descriptions
+        - Correcting typos or metadata
+        - Adjusting confidence after human review without behavior change
+  pre_release_tags:
+    - alpha
+    - beta
+    - rc
+  production_baseline:
+    recommended_minimum_version: 1.0.0
+    required_conditions:
+      - All managed YAML files pass schema validation
+      - All enforce rules pass cross-reference validation
+      - All enforce path references exist in the target Doris branch
+      - Low confidence items are not used as enforce rules
+      - Router and commands have stable output schemas
+
+release_channels:
+  - name: experimental
+    description: Early knowledge map updates, suitable for local Agent testing only.
+    allowed_usage_levels:
+      - reference
+      - suggest
+    human_review_required: false
+    ci_required: basic_yaml_validation
+
+  - name: staging
+    description: Reviewed knowledge map updates used by selected developers or dry-run Agent workflows.
+    allowed_usage_levels:
+      - reference
+      - suggest
+      - enforce
+    human_review_required: true
+    ci_required: full_validation
+
+  - name: production
+    description: Approved knowledge map version used by production AI Agent workflows.
+    allowed_usage_levels:
+      - reference
+      - suggest
+      - enforce
+    human_review_required: true
+    ci_required: full_validation
+    additional_requirements:
+      - No critical validation errors
+      - No unresolved enforce references
+      - No enforce items with confidence low
+      - Rollback target is available
+
+roles:
+  knowledge_map_owner:
+    responsibilities:
+      - Own release quality and final approval
+      - Decide production promotion
+      - Resolve conflicts between reviewers
+      - Maintain release notes and rollback policy
+
+  module_reviewer:
+    responsibilities:
+      - Review module-specific correctness
+      - Confirm paths, files, risks, tests, and docs mappings
+      - Approve confidence changes for owned modules
+    suggested_modules:
+      - FE
+      - BE
+      - Nereids
+      - Cloud
+      - RegressionTest
+      - Docs
+      - Gensrc
+
+  agent_platform_owner:
+    responsibilities:
+      - Validate command contracts
+      - Validate router integration
+      - Ensure safe execution policy
+      - Maintain validation and release tooling
+
+  developer_contributor:
+    responsibilities:
+      - Submit case cards after development tasks
+      - Propose knowledge updates with evidence
+      - Respond to review feedback
+
+change_types:
+  - id: metadata_only
+    description: Non-behavioral text, owner, source, or confidence metadata change.
+    required_reviewers:
+      - knowledge_map_owner
+    required_validation:
+      - yaml_syntax
+      - schema_validation
+
+  - id: path_or_file_update
+    description: Updates paths, key files, directories, or module-file relationships.
+    required_reviewers:
+      - module_reviewer
+    required_validation:
+      - yaml_syntax
+      - schema_validation
+      - repo_path_exists
+      - cross_file_reference_validation
+
+  - id: routing_update
+    description: Updates router matching logic or command-to-pattern routing.
+    required_reviewers:
+      - knowledge_map_owner
+      - agent_platform_owner
+    required_validation:
+      - yaml_syntax
+      - schema_validation
+      - router_contract_validation
+      - golden_case_validation
+
+  - id: review_or_risk_rule_update
+    description: Updates review rules, risk severity, blocking policy, or PR readiness logic.
+    required_reviewers:
+      - knowledge_map_owner
+      - module_reviewer
+    required_validation:
+      - yaml_syntax
+      - schema_validation
+      - cross_file_reference_validation
+      - golden_case_validation
+      - dry_run_review_validation
+
+  - id: command_update
+    description: Adds or modifies Agent commands, inputs, outputs, safety rules, or execution behavior.
+    required_reviewers:
+      - knowledge_map_owner
+      - agent_platform_owner
+    required_validation:
+      - yaml_syntax
+      - schema_validation
+      - command_contract_validation
+      - safety_policy_validation
+
+  - id: new_development_pattern
+    description: Adds a new Doris development pattern.
+    required_reviewers:
+      - module_reviewer
+      - knowledge_map_owner
+    required_validation:
+      - yaml_syntax
+      - schema_validation
+      - pattern_reference_validation
+      - test_mapping_validation
+      - docs_mapping_validation
+      - risk_mapping_validation
+
+review_requirements:
+  minimum_reviewers:
+    experimental: 0
+    staging: 1
+    production: 2
+  production_required_approvals:
+    - knowledge_map_owner
+    - at_least_one_relevant_module_reviewer
+  review_checklist:
+    - Does the change reference real Doris branch-3.1 paths or verified sources?
+    - Are confidence and usage_level appropriate?
+    - Does the change introduce new enforce behavior?
+    - Are related test, docs, risk, and review mappings updated together?
+    - Are command and router output contracts still compatible?
+    - Are low-confidence or inferred items prevented from blocking PRs?
+    - Are release notes and rollback instructions updated?
+
+validation_pipeline:
+  stages:
+    - id: V001
+      name: yaml_syntax
+      description: Parse every managed YAML file.
+      blocking_on_failure: true
+
+    - id: V002
+      name: schema_validation
+      description: Validate each YAML file against its schema or structural contract.
+      blocking_on_failure: true
+
+    - id: V003
+      name: id_uniqueness_validation
+      description: Ensure IDs for modules, patterns, risks, rules, commands, and checks are unique.
+      blocking_on_failure: true
+
+    - id: V004
+      name: cross_file_reference_validation
+      description: Validate references across modules, patterns, tests, docs, risks, review rules, router, and commands.
+      blocking_on_failure: true
+
+    - id: V005
+      name: repo_path_exists
+      description: Check referenced paths and files against the target Doris branch.
+      blocking_on_failure: false
+      blocks_production_when:
+        - missing_path_is_used_by_enforce_rule
+        - missing_path_is_in_key_files
+
+    - id: V006
+      name: confidence_usage_validation
+      description: Ensure low-confidence entries are not used as enforce or blocking rules.
+      blocking_on_failure: true
+
+    - id: V007
+      name: router_contract_validation
+      description: Validate router input/output shape and required routing outputs.
+      blocking_on_failure: true
+
+    - id: V008
+      name: command_contract_validation
+      description: Validate command inputs, outputs, safety policy, and referenced workflow assets.
+      blocking_on_failure: true
+
+    - id: V009
+      name: golden_case_validation
+      description: Run representative Doris development scenarios through router and commands in dry-run mode.
+      blocking_on_failure: true
+
+    - id: V010
+      name: dry_run_review_validation
+      description: Run review and PR checklist rules against sample diffs to detect false blockers.
+      blocking_on_failure: false
+      blocks_production_when:
+        - critical_false_positive
+        - missing_blocker_for_known_critical_case
+
+validation_outputs:
+  required_artifacts:
+    - validation-report.yaml
+    - validation-report.md
+    - release-notes.md
+    - affected-workflows.md
+  validation_report_schema:
+    version: string
+    target_branch: string
+    release_candidate: string
+    status: pass | warning | fail
+    errors: list
+    warnings: list
+    changed_files: list
+    affected_commands: list
+    affected_patterns: list
+    production_readiness: ready | needs_changes | blocked
+
+golden_cases:
+  description: Representative scenarios used to validate routing, commands, review rules, and PR checklist behavior.
+  cases:
+    - id: GC-NEREIDS-001
+      name: fix_nereids_wrong_result
+      input_type: issue
+      sample_prompt: Fix a wrong result caused by a Nereids optimizer rewrite rule.
+      expected_patterns:
+        - fix_nereids_wrong_result
+      expected_modules:
+        - FE
+        - Nereids
+      expected_tests:
+        - regression-test/suites/nereids/
+      expected_review_rules:
+        - DR-CORE-001
+        - DR-NEREIDS-001
+
+    - id: GC-SQLFUNC-001
+      name: add_sql_function
+      input_type: feature_request
+      sample_prompt: Add a new scalar SQL function with NULL and type conversion behavior.
+      expected_patterns:
+        - add_sql_function
+      expected_modules:
+        - FE
+        - BE
+        - RegressionTest
+        - Docs
+      expected_review_rules:
+        - DR-CORE-002
+        - DR-BE-003
+
+    - id: GC-STORAGE-001
+      name: modify_storage_engine
+      input_type: diff
+      sample_prompt: Patch modifies be/src/olap tablet and rowset code.
+      expected_patterns:
+        - modify_storage_engine
+      expected_modules:
+        - BE
+      expected_risks:
+        - be_storage_data_corruption
+      expected_review_rules:
+        - DR-BE-001
+
+    - id: GC-IDL-001
+      name: modify_thrift_or_proto_contract
+      input_type: diff
+      sample_prompt: Patch modifies gensrc/thrift and generated RPC interfaces.
+      expected_patterns:
+        - modify_thrift_or_proto_contract
+      expected_modules:
+        - Gensrc
+        - FE
+        - BE
+      expected_review_rules:
+        - DR-IDL-001
+
+    - id: GC-DOCS-001
+      name: update_user_documentation
+      input_type: feature_request
+      sample_prompt: Add a new user-visible config option and update documentation.
+      expected_patterns:
+        - add_or_modify_config
+        - update_user_documentation
+      expected_modules:
+        - FE
+        - Docs
+      expected_review_rules:
+        - DR-FE-001
+        - DR-DOCS-001
+
+release_process:
+  steps:
+    - step: 1
+      name: propose_change
+      description: Submit knowledge map changes with rationale and source evidence.
+      required_artifacts:
+        - changed_yaml_files
+        - change_summary
+        - evidence_links_or_case_cards
+
+    - step: 2
+      name: local_validation
+      description: Run validation pipeline locally or in CI.
+      required_artifacts:
+        - validation-report.yaml
+        - validation-report.md
+
+    - step: 3
+      name: human_review
+      description: Required reviewers inspect correctness, confidence, usage_level, and safety.
+      required_artifacts:
+        - reviewer_approvals
+        - resolved_comments
+
+    - step: 4
+      name: staging_release
+      description: Publish to staging and run Agent dry-runs on golden cases.
+      required_artifacts:
+        - golden_case_results
+        - affected-workflows.md
+
+    - step: 5
+      name: production_promotion
+      description: Promote to production if validation passes and rollback target is available.
+      required_artifacts:
+        - release-notes.md
+        - production_approval
+        - rollback_plan
+
+    - step: 6
+      name: post_release_monitoring
+      description: Monitor Agent output quality, false positives, missed risks, and user feedback.
+      required_artifacts:
+        - post-release-report.md
+
+release_notes_template:
+  filename: release-notes.md
+  fields:
+    - version
+    - release_date
+    - target_doris_branch
+    - summary
+    - changed_files
+    - added_patterns
+    - updated_rules
+    - changed_command_contracts
+    - changed_router_behavior
+    - validation_result
+    - known_limitations
+    - rollback_target
+    - reviewers
+
+rollback_policy:
+  required_for_production: true
+  rollback_triggers:
+    - Agent produces unsafe or broadly incorrect routing
+    - PR checklist blocks valid PRs due to false critical findings
+    - Review rules miss known critical risks
+    - Command output schema breaks downstream workflows
+    - Path validation errors affect enforce rules
+  rollback_steps:
+    - Identify last known good production version
+    - Disable affected commands or downgrade affected rules to suggest
+    - Restore previous knowledge map version
+    - Re-run validation pipeline
+    - Publish rollback notes
+  emergency_controls:
+    - disable_enforce_rules
+    - disable_command_execution
+    - route_all_low_confidence_items_to_human_review
+    - switch_to_previous_production_version
+
+promotion_gates:
+  experimental_to_staging:
+    required:
+      - yaml_syntax_passed
+      - schema_validation_passed
+      - no_duplicate_ids
+      - change_summary_exists
+    allowed_failures:
+      - non_blocking_missing_reference
+      - low_confidence_reference_items
+
+  staging_to_production:
+    required:
+      - full_validation_passed
+      - golden_cases_passed
+      - production_review_approved
+      - no_enforce_low_confidence_items
+      - no_unresolved_blocking_references
+      - rollback_target_available
+      - release_notes_complete
+    blocked_by:
+      - critical_validation_error
+      - unresolved_path_used_by_enforce_rule
+      - breaking_command_contract_without_major_version
+      - unreviewed_routing_update
+      - unsafe_agent_execution_rule
+
+quality_metrics:
+  tracked_metrics:
+    - router_precision
+    - router_recall
+    - false_positive_review_findings
+    - missed_critical_review_findings
+    - pr_checklist_block_rate
+    - test_recommendation_acceptance_rate
+    - doc_recommendation_acceptance_rate
+    - knowledge_update_cycle_time
+    - human_review_override_rate
+  recommended_targets:
+    router_precision: '>= 0.85 on golden cases'
+    critical_rule_false_negative_rate: '= 0 on known critical cases'
+    enforce_rule_low_confidence_count: '= 0'
+    unresolved_reference_count: '= 0 for production'
+
+case_card_integration:
+  source_file: case-card-template.yaml
+  ingestion_policy:
+    - Case cards are accepted as evidence only after human review.
+    - A single case card may suggest a rule, but repeated cases or owner approval are required before enforce promotion.
+    - Lessons learned should first be added as suggest rules unless the risk is critical and verified.
+  update_candidates:
+    - development-patterns.yaml
+    - test-map.yaml
+    - risk-map.yaml
+    - review-rules.yaml
+    - router.yaml
+    - files.yaml
+
+maintenance_schedule:
+  routine_review:
+    frequency: monthly
+    activities:
+      - Review low-confidence entries
+      - Re-run repository path validation against target branch
+      - Review false positives and missed findings
+      - Promote mature suggest rules to enforce when justified
+  branch_upgrade_review:
+    trigger: Doris target branch changes
+    activities:
+      - Re-scan repository directories and key files
+      - Validate docs layout
+      - Validate test commands
+      - Re-run golden cases
+      - Update production baseline version
+  post_incident_review:
+    trigger: Serious Agent failure or unsafe recommendation
+    activities:
+      - Create incident case card
+      - Identify failed rule or missing rule
+      - Patch knowledge map
+      - Add or update golden case
+      - Release patch version
+
+agent_safety_policy:
+  execution_modes:
+    dry_run:
+      description: Generate analysis and recommendations only.
+      allowed_in_production: true
+    assisted:
+      description: Generate patch or command plan, but require human confirmation before execution.
+      allowed_in_production: true
+    autonomous:
+      description: Execute code changes, tests, or git operations without per-step human confirmation.
+      allowed_in_production: false
+  prohibited_without_human_confirmation:
+    - Pushing branches
+    - Opening PRs
+    - Force pushing
+    - Deleting branches
+    - Changing production release channel
+    - Promoting low-confidence rules to enforce
+    - Running destructive cleanup commands
+  default_behavior_on_uncertainty: ask_human_or_downgrade_to_suggest
+
+ownership:
+  current_status: initial_draft
+  owner: needs_assignment
+  reviewers: []
+  last_reviewed_at: null
+  next_review_due: null
+  needs_human_review: true
+
+metadata:
+  generated_for: Apache Doris AI Agent Skill Pack
+  target_branch: branch-3.1
+  status: draft
+  confidence: medium
+  usage_level: suggest
+  created_by: ChatGPT
+  notes:
+    - This is an initial production governance draft.
+    - Team-specific owner names, CI commands, and release storage paths should be filled in before production use.

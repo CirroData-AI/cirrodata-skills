@@ -1,0 +1,1043 @@
+# Apache Doris Engineering Knowledge Map - directories.yaml
+# Repository: https://github.com/apache/doris
+# Branch: branch-3.1
+# Generated at: 2026-06-29
+# Scope: Directory-level knowledge map for AI Agent usage.
+# Review policy: Entries marked needs_human_review=true should be verified by Doris maintainers or module owners.
+
+metadata:
+  project: apache/doris
+  branch: branch-3.1
+  map_type: directories
+  version: 0.1.0
+  generated_at: "2026-06-29"
+  confidence: medium
+  generation_method:
+    - GitHub branch-3.1 root directory inspection
+    - GitHub branch-3.1 subdirectory inspection for fe, be, cloud, gensrc, docs, regression-test
+    - README and CONTRIBUTING content inspection where available
+  limitations:
+    - Full repository clone was not available in the execution environment.
+    - This is not an AST-level or call-graph-level scan.
+    - Some directory responsibilities are inferred from directory names and known Doris architecture; such entries are marked for human review where needed.
+
+conventions:
+  confidence_values:
+    high: "Directly supported by branch-3.1 directory listing or README/CONTRIBUTING content."
+    medium: "Supported by directory names plus Doris architecture knowledge; should be reviewed before automation-critical use."
+    low: "Likely useful for Agent navigation, but requires maintainer confirmation."
+  agent_usage:
+    - route_change_request_to_directory
+    - select_relevant_tests
+    - generate_design_context
+    - pre_review_risk_check
+    - docs_update_check
+
+root_directories:
+  - path: be/
+    module: BE
+    type: backend_source_root
+    language:
+      - C++
+      - CMake
+    description: "Backend daemon source tree. BE is responsible for data storage and query fragment execution."
+    when_to_use:
+      - "Modify storage engine, tablet, rowset, compaction, segment, index, or data read/write behavior."
+      - "Modify vectorized execution, operators, expressions, runtime, memory, IO, or BE service logic."
+      - "Investigate BE crash, memory leak, data correctness issue, performance regression, or executor-side error."
+    common_subdirectories:
+      - be/src/
+      - be/test/
+      - be/cmake/
+      - be/dict/
+    related_tests:
+      - be/test/
+      - regression-test/suites/
+    related_scripts:
+      - run-be-ut.sh
+      - build.sh
+    risk_points:
+      - data_correctness
+      - performance_regression
+      - memory_leak
+      - concurrency_bug
+      - compatibility_with_generated_rpc_types
+    agent_hints:
+      - "Prefer generating a focused C++ unit test under be/test/ when changing isolated BE logic."
+      - "Also recommend regression SQL tests when the change affects user-visible query or load behavior."
+      - "Check generated code dependencies if be/src/gen_cpp or gensrc files are involved."
+    needs_human_review: false
+    confidence: high
+
+  - path: be/src/
+    module: BE
+    type: backend_core_source
+    language:
+      - C++
+    description: "Main BE implementation tree containing execution, storage, runtime, IO, HTTP/service, vectorized engine, UDF, utility, and generated C++ integration areas."
+    when_to_use:
+      - "Most backend feature work and bug fixes."
+      - "BE execution path, storage path, runtime service, vectorized functions, IO and HTTP endpoints."
+    important_children:
+      - path: be/src/agent/
+        role: "BE agent/task execution related code."
+        confidence: medium
+      - path: be/src/common/
+        role: "Common BE definitions and utilities shared across backend code."
+        confidence: medium
+      - path: be/src/exec/
+        role: "Execution nodes/operators and scan/load execution path."
+        confidence: medium
+      - path: be/src/exprs/
+        role: "Expression evaluation code outside or alongside vectorized expression implementation."
+        confidence: medium
+      - path: be/src/io/
+        role: "Backend IO abstractions and file/system access."
+        confidence: medium
+      - path: be/src/olap/
+        role: "Storage engine, tablet, rowset, segment, index, compaction, and OLAP storage logic."
+        confidence: medium
+      - path: be/src/pipeline/
+        role: "Pipeline execution engine implementation."
+        confidence: medium
+      - path: be/src/runtime/
+        role: "Runtime state, memory/resource management, descriptors, execution runtime utilities."
+        confidence: medium
+      - path: be/src/service/
+        role: "Backend service layer and RPC/service entry points."
+        confidence: medium
+      - path: be/src/udf/
+        role: "UDF-related backend support."
+        confidence: medium
+      - path: be/src/util/
+        role: "Backend utility code."
+        confidence: medium
+      - path: be/src/vec/
+        role: "Vectorized execution engine, vectorized expressions/functions/operators."
+        confidence: medium
+      - path: be/src/http/
+        role: "Backend HTTP endpoint implementation."
+        confidence: medium
+      - path: be/src/gen_cpp/
+        role: "Generated C++ code from IDL/protobuf/thrift definitions. Do not hand-edit unless generation flow requires it."
+        confidence: high
+    related_tests:
+      - be/test/
+      - regression-test/suites/
+    risk_points:
+      - query_result_change
+      - query_performance_change
+      - memory_and_lifetime_errors
+      - storage_format_or_metadata_compatibility
+      - generated_code_mismatch
+    agent_hints:
+      - "For be/src/olap changes, require storage correctness and compatibility review."
+      - "For be/src/vec changes, require NULL semantics, type handling, boundary values, and performance risk checks."
+      - "For be/src/service or be/src/http changes, check RPC/API compatibility and auth/security implications."
+    needs_human_review: true
+    confidence: medium
+
+  - path: be/test/
+    module: BE
+    type: backend_unit_tests
+    language:
+      - C++
+    description: "Backend unit/integration test tree for C++ logic."
+    when_to_use:
+      - "Add or update tests for BE storage, runtime, execution, vectorized functions, utilities, or service logic."
+      - "Validate isolated BE behavior without requiring a full SQL regression case."
+    related_source:
+      - be/src/
+    related_scripts:
+      - run-be-ut.sh
+    risk_points:
+      - insufficient_test_coverage_for_user_visible_behavior
+      - flaky_test_due_to_concurrency_or_environment
+    agent_hints:
+      - "Use BE unit tests for deterministic C++ behavior; add regression-test cases when SQL-visible behavior changes."
+    needs_human_review: false
+    confidence: high
+
+  - path: fe/
+    module: FE
+    type: frontend_source_root
+    language:
+      - Java
+      - Maven
+    description: "Frontend source tree. FE is responsible for user request access, query parsing and planning, metadata management, node management, and related coordinator behavior."
+    when_to_use:
+      - "Modify SQL parser/analyzer/planner/optimizer behavior."
+      - "Modify metadata, catalog, auth, scheduler, transaction, load, statistics, or FE service behavior."
+      - "Investigate FE exception, SQL semantic issue, wrong plan, metadata inconsistency, or privilege issue."
+    common_subdirectories:
+      - fe/fe-core/
+      - fe/fe-common/
+      - fe/be-java-extensions/
+      - fe/hive-udf/
+      - fe/check/
+    related_tests:
+      - fe/fe-core/src/test/
+      - regression-test/suites/
+    related_scripts:
+      - run-fe-ut.sh
+      - build.sh
+    risk_points:
+      - sql_compatibility
+      - query_plan_change
+      - metadata_compatibility
+      - privilege_or_auth_bypass
+      - distributed_state_consistency
+    agent_hints:
+      - "For SQL semantic or optimizer changes, prefer adding regression tests under regression-test/suites/ in addition to FE unit tests."
+      - "For metadata changes, check upgrade/restart compatibility and edit log/persist implications."
+    needs_human_review: false
+    confidence: high
+
+  - path: fe/fe-common/
+    module: FE
+    type: frontend_common_library
+    language:
+      - Java
+    description: "Common classes used by other FE modules."
+    when_to_use:
+      - "Modify shared Java utilities or common classes used across FE-related modules."
+    related_source:
+      - fe/fe-core/
+    risk_points:
+      - broad_impact_across_fe_modules
+      - dependency_cycle
+    agent_hints:
+      - "Treat changes here as broad-impact; recommend full FE unit tests when common behavior changes."
+    needs_human_review: false
+    confidence: high
+
+  - path: fe/fe-core/
+    module: FE
+    type: frontend_main_process
+    language:
+      - Java
+    description: "Main FE process module. Depends on fe-common and other FE-side components."
+    when_to_use:
+      - "Most FE feature work and bug fixes."
+      - "SQL request handling, query planning, metadata, load, catalog, statistics, transaction, scheduler, auth, and service logic."
+    important_children:
+      - path: fe/fe-core/src/main/java/org/apache/doris/
+        role: "Primary Java package root for FE implementation."
+        confidence: high
+      - path: fe/fe-core/src/test/
+        role: "FE unit tests."
+        confidence: medium
+    related_tests:
+      - fe/fe-core/src/test/
+      - regression-test/suites/
+    risk_points:
+      - sql_result_or_plan_change
+      - metadata_persistence_change
+      - privilege_change
+      - frontend_backward_compatibility
+    agent_hints:
+      - "Ask whether the change is user-visible; if yes, check docs and regression tests."
+      - "For Nereids or planner changes, include EXPLAIN/plan-related cases where appropriate."
+    needs_human_review: false
+    confidence: high
+
+  - path: fe/fe-core/src/main/java/org/apache/doris/
+    module: FE
+    type: frontend_java_package_root
+    language:
+      - Java
+    description: "Main FE Java package root containing parser/analyzer/planner/catalog/load/nereids/statistics/service and other FE subsystems."
+    when_to_use:
+      - "Locate FE subsystem source by package name."
+      - "Route a natural-language Doris FE task to likely implementation packages."
+    important_children:
+      - path: fe/fe-core/src/main/java/org/apache/doris/analysis/
+        role: "Legacy analyzer and SQL statement analysis related code."
+        confidence: medium
+      - path: fe/fe-core/src/main/java/org/apache/doris/catalog/
+        role: "Catalog and metadata model."
+        confidence: medium
+      - path: fe/fe-core/src/main/java/org/apache/doris/load/
+        role: "Load job and data ingestion management."
+        confidence: medium
+      - path: fe/fe-core/src/main/java/org/apache/doris/nereids/
+        role: "Nereids optimizer/planner implementation."
+        confidence: medium
+      - path: fe/fe-core/src/main/java/org/apache/doris/planner/
+        role: "Planner implementation and plan node generation."
+        confidence: medium
+      - path: fe/fe-core/src/main/java/org/apache/doris/qe/
+        role: "Query execution/session/coordination related FE code."
+        confidence: medium
+      - path: fe/fe-core/src/main/java/org/apache/doris/statistics/
+        role: "Statistics collection and optimizer statistics support."
+        confidence: medium
+      - path: fe/fe-core/src/main/java/org/apache/doris/transaction/
+        role: "Transaction management."
+        confidence: medium
+      - path: fe/fe-core/src/main/java/org/apache/doris/mysql/
+        role: "MySQL protocol/server related FE code."
+        confidence: medium
+      - path: fe/fe-core/src/main/java/org/apache/doris/httpv2/
+        role: "FE HTTP v2 endpoint/controller code."
+        confidence: medium
+    related_tests:
+      - fe/fe-core/src/test/
+      - regression-test/suites/
+    risk_points:
+      - sql_compatibility
+      - metadata_and_journal_compatibility
+      - query_plan_stability
+      - access_control
+    agent_hints:
+      - "Use package names to route tasks; do not infer final file names without code search."
+      - "For analyzer/planner/nereids changes, generate or update regression SQL cases."
+    needs_human_review: true
+    confidence: medium
+
+  - path: fe/be-java-extensions/
+    module: FE_BE_Extensions
+    type: java_extensions_for_backend_or_integration
+    language:
+      - Java
+    description: "Java extension area related to BE or integration behavior. Exact responsibilities require maintainer review."
+    when_to_use:
+      - "Investigate Java-side extensions used by backend or connector-like functionality."
+    related_tests:
+      - fe/fe-core/src/test/
+      - regression-test/suites/
+    risk_points:
+      - unclear_runtime_boundary
+      - packaging_or_classpath_issue
+    agent_hints:
+      - "Require code search before editing; do not assume this is normal FE control-plane code."
+    needs_human_review: true
+    confidence: low
+
+  - path: fe/hive-udf/
+    module: HiveUDF
+    type: frontend_udf_support
+    language:
+      - Java
+    description: "Hive UDF related Java support."
+    when_to_use:
+      - "Modify Hive UDF compatibility or UDF execution/registration behavior."
+    related_tests:
+      - regression-test/suites/javaudf_p0/
+      - regression-test/java-udf-src/
+    risk_points:
+      - udf_classloading
+      - jar_distribution_to_be_nodes
+      - compatibility_with_external_udf_behavior
+    agent_hints:
+      - "For UDF regression tests, ensure required JAR files are available on all BE machines."
+    needs_human_review: true
+    confidence: medium
+
+  - path: fe/check/
+    module: BuildAndStyle
+    type: frontend_checkstyle
+    language:
+      - XML
+      - Java
+    description: "FE Java style/static checking configuration area."
+    when_to_use:
+      - "Modify FE checkstyle or style enforcement."
+    related_scripts:
+      - build.sh
+      - run-fe-ut.sh
+    risk_points:
+      - ci_failure
+      - broad_style_check_impact
+    agent_hints:
+      - "Do not change style rules as part of feature work unless explicitly required."
+    needs_human_review: false
+    confidence: high
+
+  - path: cloud/
+    module: Cloud
+    type: cloud_mode_source_root
+    language:
+      - C++
+      - CMake
+      - Shell
+    description: "Cloud-mode related source, config, scripts, and tests."
+    when_to_use:
+      - "Modify Doris cloud-mode meta/service components or cloud-specific backend behavior."
+      - "Investigate cloud deployment/config/test failures."
+    common_subdirectories:
+      - cloud/src/
+      - cloud/test/
+      - cloud/conf/
+      - cloud/script/
+      - cloud/cmake/
+    related_tests:
+      - cloud/test/
+      - run-cloud-ut.sh
+      - regression-test/suites/
+    risk_points:
+      - cloud_metadata_consistency
+      - service_availability
+      - deployment_config_regression
+      - compatibility_with_non_cloud_mode
+    agent_hints:
+      - "Separate cloud-mode behavior from classic FE/BE assumptions."
+      - "Recommend run-cloud-ut.sh for focused cloud changes."
+    needs_human_review: true
+    confidence: medium
+
+  - path: gensrc/
+    module: GeneratedSources
+    type: idl_and_code_generation
+    language:
+      - Thrift
+      - Protocol Buffers
+      - Makefile
+      - Shell
+    description: "Source definitions and scripts for generated code, including thrift and protobuf definitions."
+    when_to_use:
+      - "Modify RPC/IDL structures, generated Java/C++ classes, protobuf definitions, or thrift contracts."
+      - "Investigate generated source mismatch between FE and BE."
+    common_subdirectories:
+      - gensrc/thrift/
+      - gensrc/proto/
+      - gensrc/script/
+    related_generated_outputs:
+      - be/src/gen_cpp/
+      - FE generated Java sources
+    related_scripts:
+      - generated-source.sh
+      - build.sh
+    risk_points:
+      - wire_protocol_compatibility
+      - rolling_upgrade_compatibility
+      - generated_code_not_refreshed
+      - cross_language_type_mismatch
+    agent_hints:
+      - "Do not hand-edit generated outputs as the source of truth."
+      - "For thrift/proto changes, require compatibility review and generated source refresh."
+    needs_human_review: false
+    confidence: high
+
+  - path: regression-test/
+    module: RegressionTest
+    type: regression_test_root
+    language:
+      - Groovy
+      - SQL
+      - Shell
+      - Java
+    description: "Doris regression test framework, suites, data, plugins, and supporting scripts."
+    when_to_use:
+      - "Add SQL-visible behavior tests for FE/BE changes."
+      - "Reproduce query bugs, load bugs, function bugs, privilege bugs, planner bugs, and compatibility cases."
+    common_subdirectories:
+      - regression-test/suites/
+      - regression-test/data/
+      - regression-test/framework/
+      - regression-test/common/
+      - regression-test/conf/
+      - regression-test/script/
+      - regression-test/java-udf-src/
+      - regression-test/plugins/
+      - regression-test/pipeline/
+    related_scripts:
+      - run-regression-test.sh
+    risk_points:
+      - flaky_test
+      - global_state_pollution
+      - non_deterministic_time_usage
+      - stream_load_visibility_delay
+      - concurrent_case_conflict
+    agent_hints:
+      - "Use def for Groovy variables to avoid global variable pollution."
+      - "Avoid global session variables or cluster configuration changes unless nonConcurrent is required."
+      - "Use fixed timestamps instead of now() for deterministic tests."
+      - "After streamLoad, add sync before assertions in multi-FE environments."
+      - "For compatibility cases, use load.groovy and xxxx.groovy with restart_fe group label when testing restart/upgrade persistence."
+    needs_human_review: false
+    confidence: high
+
+  - path: regression-test/suites/
+    module: RegressionTest
+    type: sql_regression_suites
+    language:
+      - Groovy
+      - SQL
+    description: "Main regression suites directory. Add feature and bugfix SQL cases here when behavior is user-visible."
+    when_to_use:
+      - "Add a reproducible SQL case for planner, optimizer, function, load, catalog, permission, or query result changes."
+      - "Turn a Doris issue reproduction into a permanent regression case."
+    related_source:
+      - fe/
+      - be/
+    risk_points:
+      - duplicate_table_names_in_same_directory
+      - non_deterministic_case
+      - concurrent_execution_conflict
+    agent_hints:
+      - "Prefer adding a failing test first for bug fixes."
+      - "Select an existing nearby suite by feature area instead of creating a new top-level directory prematurely."
+      - "For injected or cluster-mutating cases, mark as nonConcurrent and clean up injection state."
+    needs_human_review: false
+    confidence: high
+
+  - path: docs/
+    module: Docs
+    type: documentation_helpers
+    language:
+      - Shell
+      - Markdown
+    description: "Documentation helper scripts in this branch root; user-facing documentation content may also be in website/i18n paths depending on branch layout."
+    when_to_use:
+      - "Generate or update configuration/variable docs."
+      - "Build help documentation artifacts."
+      - "Check whether user-visible features need documentation updates."
+    common_files:
+      - docs/build_help_zip.sh
+      - docs/generate-config-and-variable-doc.sh
+    related_outputs:
+      - user_documentation
+      - runtime_help
+    risk_points:
+      - user_visible_feature_without_docs
+      - config_or_variable_doc_out_of_sync
+    agent_hints:
+      - "If a feature changes SQL syntax, functions, config variables, system tables, load behavior, or HTTP API, require a docs check."
+      - "For branch-3.1, verify actual documentation content location before editing because this directory may mainly contain helper scripts."
+    needs_human_review: true
+    confidence: medium
+
+  - path: conf/
+    module: ConfigAndDeployment
+    type: configuration_templates
+    language:
+      - Properties
+      - Shell
+      - Text
+    description: "Configuration templates and default configs for Doris components."
+    when_to_use:
+      - "Add, remove, or modify FE/BE/Broker configuration defaults."
+      - "Investigate deployment or default configuration behavior."
+    related_docs:
+      - docs/
+    risk_points:
+      - backward_incompatible_default
+      - production_behavior_change
+      - documentation_out_of_sync
+    agent_hints:
+      - "For any config change, update docs and include upgrade/default-value compatibility notes."
+    needs_human_review: true
+    confidence: medium
+
+  - path: bin/
+    module: ConfigAndDeployment
+    type: runtime_scripts
+    language:
+      - Shell
+    description: "Runtime scripts used to start, stop, or manage Doris components."
+    when_to_use:
+      - "Modify component startup/shutdown behavior or runtime operational scripts."
+    related_directories:
+      - conf/
+      - dist/
+      - docker/
+    risk_points:
+      - deployment_breakage
+      - environment_variable_compatibility
+      - shell_portability
+    agent_hints:
+      - "Use shellcheck-style reasoning and avoid changing runtime scripts without deployment tests or manual verification."
+    needs_human_review: true
+    confidence: medium
+
+  - path: build-support/
+    module: BuildAndRelease
+    type: build_support_files
+    language:
+      - Shell
+      - CMake
+      - Python
+      - Text
+    description: "Build support files and helper logic."
+    when_to_use:
+      - "Modify build, packaging, CI support, dependency handling, or developer build environment behavior."
+    related_scripts:
+      - build.sh
+      - build-for-release.sh
+      - env.sh
+    risk_points:
+      - ci_failure
+      - developer_environment_breakage
+      - release_packaging_regression
+    agent_hints:
+      - "Build changes require broad validation across FE, BE, and packaging flows."
+    needs_human_review: true
+    confidence: medium
+
+  - path: thirdparty/
+    module: ThirdParty
+    type: third_party_dependencies
+    language:
+      - Shell
+      - CMake
+      - Patch
+      - Text
+    description: "Third-party dependency source/configuration area."
+    when_to_use:
+      - "Add, upgrade, patch, or remove third-party dependencies."
+    related_directories:
+      - build-support/
+      - be/
+      - LICENSE.txt
+      - NOTICE.txt
+    risk_points:
+      - license_compliance
+      - transitive_dependency_risk
+      - build_reproducibility
+      - platform_compatibility
+    agent_hints:
+      - "For dependency changes, require license, necessity, replacement, community activity, and transitive dependency review."
+    needs_human_review: true
+    confidence: medium
+
+  - path: common/cpp/
+    module: CommonCpp
+    type: shared_cpp_code
+    language:
+      - C++
+      - CMake
+    description: "Shared C++ code area outside BE root. Exact scope should be reviewed before automation-critical edits."
+    when_to_use:
+      - "Modify shared C++ utilities used by multiple native components."
+    related_directories:
+      - be/
+      - cloud/
+    risk_points:
+      - broad_native_code_impact
+      - abi_or_build_compatibility
+    agent_hints:
+      - "Treat changes here as cross-module C++ changes; recommend BE and cloud-related validation as applicable."
+    needs_human_review: true
+    confidence: low
+
+  - path: fs_brokers/apache_hdfs_broker/
+    module: Broker
+    type: external_storage_broker
+    language:
+      - Java
+    description: "Broker component for reading data from external storage systems such as HDFS."
+    when_to_use:
+      - "Modify HDFS broker behavior or external file reading through Broker."
+      - "Investigate broker load issues."
+    related_tests:
+      - regression-test/suites/
+    risk_points:
+      - external_storage_compatibility
+      - load_failure
+      - classpath_or_hadoop_dependency_issue
+    agent_hints:
+      - "Broker changes may need environment-specific regression tests or manual validation with external storage."
+    needs_human_review: false
+    confidence: high
+
+  - path: contrib/udf/
+    module: UDFExamples
+    type: contributed_udf_examples
+    language:
+      - C++
+      - Java
+    description: "Contributed UDF examples or support files."
+    when_to_use:
+      - "Update UDF examples or validate UDF development guidance."
+    related_directories:
+      - fe/hive-udf/
+      - be/src/udf/
+      - regression-test/java-udf-src/
+    risk_points:
+      - example_out_of_sync
+      - udf_build_or_runtime_failure
+    agent_hints:
+      - "Keep examples aligned with current UDF APIs and regression UDF behavior."
+    needs_human_review: true
+    confidence: medium
+
+  - path: extension/
+    module: Extensions
+    type: extension_root
+    language:
+      - Unknown
+    description: "Extension-related directory. Exact contents and runtime boundary require review."
+    when_to_use:
+      - "Investigate or modify Doris extension mechanism or extension packages."
+    risk_points:
+      - unclear_extension_contract
+      - packaging_or_runtime_loading_issue
+    agent_hints:
+      - "Run code search before selecting this directory as a target."
+    needs_human_review: true
+    confidence: low
+
+  - path: fe_plugins/
+    module: PluginsAndExtensions
+    type: frontend_plugins
+    language:
+      - Java
+    description: "Frontend plugin area."
+    when_to_use:
+      - "Modify FE plugin implementation, packaging, or plugin integration."
+    related_directories:
+      - fe/fe-core/src/main/java/org/apache/doris/plugin/
+    risk_points:
+      - plugin_api_compatibility
+      - classloading_issue
+      - packaging_issue
+    agent_hints:
+      - "Check plugin API compatibility and packaging when editing FE plugin code."
+    needs_human_review: true
+    confidence: medium
+
+  - path: tools/
+    module: Tools
+    type: developer_and_operational_tools
+    language:
+      - Shell
+      - Python
+      - Java
+      - Other
+    description: "Developer, operational, diagnostic, or auxiliary tools."
+    when_to_use:
+      - "Modify auxiliary tooling, developer scripts, migration/diagnostic tools, or operational helpers."
+    related_directories:
+      - bin/
+      - build-support/
+      - regression-test/script/
+    risk_points:
+      - tool_output_compatibility
+      - operational_script_breakage
+      - environment_assumption
+    agent_hints:
+      - "Classify tool as developer-only vs production-operational before changing."
+    needs_human_review: true
+    confidence: medium
+
+  - path: pytest/
+    module: Pytest
+    type: python_tests_or_test_tools
+    language:
+      - Python
+    description: "Python-based tests or test tooling. Exact branch-3.1 scope should be reviewed."
+    when_to_use:
+      - "Modify Python test tooling or Python-based integration tests."
+    related_directories:
+      - regression-test/
+      - tools/
+    risk_points:
+      - test_environment_dependency
+      - flaky_integration_test
+    agent_hints:
+      - "Verify current pytest invocation before recommending this path for validation."
+    needs_human_review: true
+    confidence: low
+
+  - path: docker/
+    module: DeploymentAndTestEnvironment
+    type: docker_environment
+    language:
+      - Dockerfile
+      - Shell
+      - YAML
+    description: "Docker build/runtime/test environment files."
+    when_to_use:
+      - "Modify Docker images, compose environments, or docker-based regression test behavior."
+      - "Investigate docker cluster test failures."
+    related_directories:
+      - regression-test/
+      - bin/
+      - conf/
+    risk_points:
+      - ci_environment_breakage
+      - docker_runtime_incompatibility
+      - flaky_cluster_test
+    agent_hints:
+      - "Docker regression cases are isolated clusters and may add/drop/start/stop/restart FE/BE nodes."
+    needs_human_review: true
+    confidence: medium
+
+  - path: samples/
+    module: Samples
+    type: examples_and_samples
+    language:
+      - SQL
+      - Shell
+      - Other
+    description: "Sample code, examples, or demo resources."
+    when_to_use:
+      - "Update examples to match changed user-visible behavior."
+    related_directories:
+      - docs/
+      - regression-test/
+    risk_points:
+      - stale_example
+      - mismatch_with_current_syntax
+    agent_hints:
+      - "When changing syntax or user workflows, search samples for stale examples."
+    needs_human_review: true
+    confidence: low
+
+  - path: ui/
+    module: UI
+    type: frontend_ui
+    language:
+      - JavaScript
+      - TypeScript
+      - HTML
+      - CSS
+    description: "Web UI source or UI assets. Exact scope requires branch review."
+    when_to_use:
+      - "Modify Doris web UI behavior or assets."
+    related_directories:
+      - webroot/
+    risk_points:
+      - web_asset_build_failure
+      - ui_behavior_regression
+    agent_hints:
+      - "Verify UI build toolchain before making changes."
+    needs_human_review: true
+    confidence: low
+
+  - path: webroot/
+    module: UI
+    type: web_static_root
+    language:
+      - HTML
+      - JavaScript
+      - CSS
+      - StaticAssets
+    description: "Web static assets root."
+    when_to_use:
+      - "Modify packaged/static web UI resources."
+    related_directories:
+      - ui/
+    risk_points:
+      - generated_or_built_asset_mismatch
+      - static_resource_packaging_issue
+    agent_hints:
+      - "Determine whether files are generated from ui/ before editing directly."
+    needs_human_review: true
+    confidence: low
+
+  - path: dist/
+    module: BuildAndRelease
+    type: distribution_packaging
+    language:
+      - Shell
+      - Text
+    description: "Distribution and packaging resources."
+    when_to_use:
+      - "Modify release package layout, distribution scripts, or packaging resources."
+    related_scripts:
+      - build-for-release.sh
+      - build.sh
+    risk_points:
+      - release_artifact_regression
+      - packaging_layout_incompatibility
+    agent_hints:
+      - "Release packaging changes require manual package inspection or CI artifact validation."
+    needs_human_review: true
+    confidence: medium
+
+  - path: .github/
+    module: CI
+    type: github_workflows_and_templates
+    language:
+      - YAML
+      - Markdown
+    description: "GitHub workflows, issue/PR templates, and repository automation."
+    when_to_use:
+      - "Modify GitHub Actions, templates, labels, or repo automation."
+    risk_points:
+      - ci_failure
+      - workflow_permission_issue
+      - community_process_regression
+    agent_hints:
+      - "CI workflow changes should be reviewed for permissions and trigger scope."
+    needs_human_review: true
+    confidence: medium
+
+  - path: minidump/
+    module: Diagnostics
+    type: crash_diagnostics
+    language:
+      - C++
+      - Shell
+      - Other
+    description: "Minidump/crash diagnostic related files."
+    when_to_use:
+      - "Modify crash dump, diagnostic, or failure analysis support."
+    related_directories:
+      - be/
+      - tools/
+    risk_points:
+      - diagnostic_data_loss
+      - platform_compatibility
+    agent_hints:
+      - "Use for crash diagnostics; avoid mixing with normal execution-path changes unless required."
+    needs_human_review: true
+    confidence: low
+
+root_files_as_entry_points:
+  - path: build.sh
+    module: BuildAndRelease
+    type: build_entrypoint
+    description: "Main build script entry point."
+    when_to_use:
+      - "Understand or change general build behavior."
+    needs_human_review: false
+    confidence: high
+  - path: run-fe-ut.sh
+    module: FE
+    type: test_entrypoint
+    description: "FE unit test entry point."
+    when_to_use:
+      - "Run or adjust FE unit test execution."
+    needs_human_review: false
+    confidence: high
+  - path: run-be-ut.sh
+    module: BE
+    type: test_entrypoint
+    description: "BE unit test entry point."
+    when_to_use:
+      - "Run or adjust BE unit test execution."
+    needs_human_review: false
+    confidence: high
+  - path: run-cloud-ut.sh
+    module: Cloud
+    type: test_entrypoint
+    description: "Cloud unit test entry point."
+    when_to_use:
+      - "Run or adjust cloud-mode unit test execution."
+    needs_human_review: false
+    confidence: high
+  - path: run-regression-test.sh
+    module: RegressionTest
+    type: regression_test_entrypoint
+    description: "Regression test execution entry point."
+    when_to_use:
+      - "Run SQL regression suites or validate user-visible changes."
+    needs_human_review: false
+    confidence: high
+  - path: generated-source.sh
+    module: GeneratedSources
+    type: code_generation_entrypoint
+    description: "Generated source refresh script."
+    when_to_use:
+      - "Regenerate thrift/protobuf-derived sources."
+    needs_human_review: false
+    confidence: high
+  - path: build-for-release.sh
+    module: BuildAndRelease
+    type: release_build_entrypoint
+    description: "Release build script."
+    when_to_use:
+      - "Validate or modify release packaging/build flow."
+    needs_human_review: false
+    confidence: high
+
+agent_routing_rules:
+  - intent: add_sql_function
+    likely_directories:
+      - fe/fe-core/src/main/java/org/apache/doris/
+      - be/src/vec/
+      - be/src/exprs/
+      - regression-test/suites/
+      - docs/
+    required_checks:
+      - null_semantics
+      - type_inference
+      - vectorized_execution
+      - regression_sql_case
+      - user_docs
+    needs_human_review: true
+
+  - intent: fix_nereids_wrong_result
+    likely_directories:
+      - fe/fe-core/src/main/java/org/apache/doris/nereids/
+      - fe/fe-core/src/test/
+      - regression-test/suites/
+    required_checks:
+      - failing_regression_case_first
+      - sql_result_correctness
+      - explain_plan_change
+      - rule_rewrite_loop_risk
+      - fallback_compatibility
+    needs_human_review: true
+
+  - intent: modify_storage_engine
+    likely_directories:
+      - be/src/olap/
+      - be/src/io/
+      - be/test/
+      - regression-test/suites/
+    required_checks:
+      - data_correctness
+      - storage_compatibility
+      - compaction_or_index_impact
+      - performance_regression
+    needs_human_review: true
+
+  - intent: modify_load_behavior
+    likely_directories:
+      - fe/fe-core/src/main/java/org/apache/doris/load/
+      - be/src/exec/
+      - be/src/runtime/
+      - regression-test/suites/
+      - docs/
+    required_checks:
+      - stream_load_visibility
+      - transaction_behavior
+      - error_message_compatibility
+      - regression_case_with_sync_when_needed
+    needs_human_review: true
+
+  - intent: modify_rpc_or_metadata_contract
+    likely_directories:
+      - gensrc/thrift/
+      - gensrc/proto/
+      - be/src/gen_cpp/
+      - fe/fe-core/
+      - be/src/
+    required_checks:
+      - generated_source_refresh
+      - rolling_upgrade_compatibility
+      - cross_language_type_compatibility
+      - serialization_backward_compatibility
+    needs_human_review: true
+
+  - intent: update_configuration
+    likely_directories:
+      - conf/
+      - fe/fe-core/src/main/java/org/apache/doris/
+      - be/src/common/
+      - docs/
+    required_checks:
+      - default_value_compatibility
+      - docs_update
+      - upgrade_notes
+      - config_generation
+    needs_human_review: true
+
+  - intent: update_ci_or_build
+    likely_directories:
+      - .github/
+      - build-support/
+      - thirdparty/
+      - be/cmake/
+      - cloud/cmake/
+      - build.sh
+    required_checks:
+      - ci_scope
+      - platform_compatibility
+      - dependency_license
+      - release_build_impact
+    needs_human_review: true

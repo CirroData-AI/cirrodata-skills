@@ -1,0 +1,1356 @@
+version: 0.1.0
+project: apache/doris
+branch: branch-3.1
+artifact: files.yaml
+scope: key_files_and_file_groups
+created_at: '2026-06-29'
+source:
+  repository: https://github.com/apache/doris
+  branch_url: https://github.com/apache/doris/tree/branch-3.1
+  generation_mode: lite_repository_index
+  note: This is a curated key-file map for AI Agent routing, impact analysis, design generation, code generation and review.
+    It is not a full file inventory. Entries with needs_human_review=true should be validated by Doris maintainers or module
+    owners.
+schema:
+  file_entry_fields:
+  - path
+  - module
+  - type
+  - language
+  - role
+  - when_to_touch
+  - related_paths
+  - related_tests
+  - risk_points
+  - agent_hints
+  - confidence
+  - needs_human_review
+  file_group_fields:
+  - path_glob
+  - module
+  - type
+  - role
+  - examples
+  - when_to_touch
+  - related_tests
+  - risk_points
+  - agent_hints
+key_files:
+- path: README.md
+  module: ProjectOverview
+  type: documentation
+  language: Markdown
+  role: Project overview, architecture summary, usage scenarios and links to documentation.
+  when_to_touch:
+  - Major project-level positioning or architecture documentation changes.
+  - Updating top-level links or public project messaging.
+  related_paths:
+  - docs/
+  - CONTRIBUTING.md
+  - CONTRIBUTING_CN.md
+  related_tests: []
+  risk_points:
+  - Public-facing documentation accuracy.
+  - Version drift between README and release documentation.
+  agent_hints:
+  - Use as first source for high-level architecture wording.
+  - Do not infer detailed implementation ownership from README alone.
+  confidence: high
+  needs_human_review: false
+- path: CONTRIBUTING.md
+  module: CommunityAndContribution
+  type: contribution_guide
+  language: Markdown
+  role: English contributor guide and PR/process expectations.
+  when_to_touch:
+  - Changing contributor workflow, PR requirements, or community process.
+  related_paths:
+  - CONTRIBUTING_CN.md
+  - .github/
+  - docs/
+  related_tests: []
+  risk_points:
+  - Apache community process consistency.
+  - Divergence between English and Chinese contribution docs.
+  agent_hints:
+  - Use for PR checklist, review rules and contributor-facing generated text.
+  confidence: high
+  needs_human_review: false
+- path: CONTRIBUTING_CN.md
+  module: CommunityAndContribution
+  type: contribution_guide
+  language: Markdown
+  role: Chinese contributor guide and PR/process expectations.
+  when_to_touch:
+  - Changing Chinese contributor workflow documentation.
+  related_paths:
+  - CONTRIBUTING.md
+  - .github/
+  - docs/
+  related_tests: []
+  risk_points:
+  - Translation consistency with CONTRIBUTING.md.
+  agent_hints:
+  - Use when generating Chinese onboarding or review guidance.
+  confidence: high
+  needs_human_review: false
+- path: build.sh
+  module: BuildAndRelease
+  type: build_script
+  language: Shell
+  role: Top-level build entry script.
+  when_to_touch:
+  - Changing normal local/CI build behavior.
+  - Adding build options or build-time dependency handling.
+  related_paths:
+  - env.sh
+  - build-support/
+  - thirdparty/
+  - be/
+  - fe/
+  related_tests:
+  - run-fe-ut.sh
+  - run-be-ut.sh
+  - run-regression-test.sh
+  risk_points:
+  - CI breakage.
+  - Build reproducibility.
+  - Developer environment compatibility.
+  agent_hints:
+  - Any generated build change must mention affected platforms and validation commands.
+  confidence: high
+  needs_human_review: false
+- path: build-for-release.sh
+  module: BuildAndRelease
+  type: release_build_script
+  language: Shell
+  role: Release-oriented build packaging entry.
+  when_to_touch:
+  - Release packaging or distribution artifact changes.
+  related_paths:
+  - dist/
+  - build-support/
+  - docker/
+  related_tests:
+  - run-fe-ut.sh
+  - run-be-ut.sh
+  - run-regression-test.sh
+  risk_points:
+  - Release artifact layout.
+  - Packaging compatibility.
+  - License and dependency inclusion.
+  agent_hints:
+  - Treat release build changes as high-risk; require explicit release validation plan.
+  confidence: medium
+  needs_human_review: true
+- path: env.sh
+  module: BuildAndRelease
+  type: environment_script
+  language: Shell
+  role: Build/runtime environment setup script.
+  when_to_touch:
+  - Adding or changing environment variables required by build/test flows.
+  related_paths:
+  - build.sh
+  - run-fe-ut.sh
+  - run-be-ut.sh
+  - run-regression-test.sh
+  related_tests:
+  - run-fe-ut.sh
+  - run-be-ut.sh
+  risk_points:
+  - Local developer environment breakage.
+  - CI environment mismatch.
+  agent_hints:
+  - Check whether changes should be documented in build docs or developer docs.
+  confidence: medium
+  needs_human_review: true
+- path: generated-source.sh
+  module: Gensrc
+  type: code_generation_script
+  language: Shell
+  role: Entry script for generated sources, including IDL/protocol generated artifacts.
+  when_to_touch:
+  - Thrift/protobuf generated code changes.
+  - Regenerating FE/BE/Cloud protocol bindings.
+  related_paths:
+  - gensrc/thrift/
+  - gensrc/proto/
+  - be/src/gen_cpp/
+  - cloud/src/gen-cpp/
+  related_tests:
+  - run-fe-ut.sh
+  - run-be-ut.sh
+  - run-cloud-ut.sh
+  - run-regression-test.sh
+  risk_points:
+  - Protocol compatibility.
+  - Generated code drift.
+  - FE/BE/Cloud contract mismatch.
+  agent_hints:
+  - If IDL changes are generated, require compatibility and mixed-version risk notes.
+  confidence: medium
+  needs_human_review: true
+- path: run-fe-ut.sh
+  module: Testing
+  type: test_script
+  language: Shell
+  role: FE unit test entry script.
+  when_to_touch:
+  - Changing FE unit test execution or CI FE UT behavior.
+  related_paths:
+  - fe/fe-core/src/test/
+  - fe/fe-common/src/test/
+  - fe/pom.xml
+  related_tests:
+  - fe/fe-core/src/test/
+  risk_points:
+  - Reduced FE test coverage.
+  - CI instability.
+  agent_hints:
+  - Recommend this when FE Java logic is modified.
+  confidence: high
+  needs_human_review: false
+- path: run-be-ut.sh
+  module: Testing
+  type: test_script
+  language: Shell
+  role: BE unit test entry script.
+  when_to_touch:
+  - Changing BE C++ unit test execution or CI BE UT behavior.
+  related_paths:
+  - be/test/
+  - be/src/
+  - be/CMakeLists.txt
+  related_tests:
+  - be/test/
+  risk_points:
+  - Reduced BE test coverage.
+  - C++ test binary/linking breakage.
+  agent_hints:
+  - Recommend this when BE runtime/storage/vectorized code is modified.
+  confidence: high
+  needs_human_review: false
+- path: run-cloud-ut.sh
+  module: Cloud
+  type: test_script
+  language: Shell
+  role: Cloud unit test entry script.
+  when_to_touch:
+  - Changing cloud unit test execution or CI behavior.
+  related_paths:
+  - cloud/src/
+  - cloud/test/
+  related_tests:
+  - cloud/test/
+  risk_points:
+  - Cloud service test coverage drift.
+  agent_hints:
+  - Recommend this when cloud meta-service, recycler, resource manager or rate limiter logic is modified.
+  confidence: high
+  needs_human_review: false
+- path: run-regression-test.sh
+  module: RegressionTest
+  type: test_script
+  language: Shell
+  role: Regression test entry script for SQL/integration suites.
+  when_to_touch:
+  - Changing regression framework invocation.
+  - Adding execution options for suites.
+  related_paths:
+  - regression-test/
+  - regression-test/suites/
+  related_tests:
+  - regression-test/suites/
+  risk_points:
+  - CI coverage gaps.
+  - Suite selection errors.
+  agent_hints:
+  - Recommend targeted suites for SQL semantics, planner, optimizer, load, storage, auth and cloud behavior changes.
+  confidence: high
+  needs_human_review: false
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: fe/pom.xml
+  module: FE
+  type: build_config
+  language: XML
+  role: Maven build configuration for FE modules.
+  when_to_touch:
+  - Adding or upgrading FE dependencies.
+  - Changing FE Maven module structure or build plugins.
+  related_paths:
+  - fe/fe-core/pom.xml
+  - fe/fe-common/pom.xml
+  related_tests:
+  - run-fe-ut.sh
+  risk_points:
+  - Dependency license compatibility.
+  - Dependency conflicts.
+  - Maven build breakage.
+  agent_hints:
+  - Any new dependency must include license, necessity and replacement analysis.
+  confidence: high
+  needs_human_review: false
+- path: fe/
+  module: FE
+  type: documentation
+  language: Markdown
+  role: FE module layout and submodule overview.
+  when_to_touch:
+  - Changing FE module structure or developer-facing FE guidance.
+  related_paths:
+  - fe/fe-core/
+  - fe/fe-common/
+  related_tests:
+  - run-fe-ut.sh
+  risk_points:
+  - Documentation drift with actual Maven/module layout.
+  agent_hints:
+  - Use this as a first FE structure source before deeper code search.
+  confidence: high
+  needs_human_review: false
+- path: fe/fe-core/pom.xml
+  module: FECore
+  type: build_config
+  language: XML
+  role: Maven build configuration for FE core.
+  when_to_touch:
+  - FE core dependency, compiler, generated source or test config changes.
+  related_paths:
+  - fe/pom.xml
+  - fe/fe-core/src/main/java/
+  - fe/fe-core/src/test/
+  related_tests:
+  - run-fe-ut.sh
+  risk_points:
+  - Dependency conflicts.
+  - Unit test classpath changes.
+  agent_hints:
+  - Avoid dependency changes without contribution/license analysis.
+  confidence: high
+  needs_human_review: false
+- path: fe/fe-core/src/main/java/org/apache/doris/DorisFE.java
+  module: FECore
+  type: application_entrypoint
+  language: Java
+  role: FE process Java entrypoint.
+  when_to_touch:
+  - FE startup/shutdown behavior.
+  - Process initialization and bootstrapping flows.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java
+  - fe/fe-core/src/main/java/org/apache/doris/
+  - fe/fe-core/src/main/java/org/apache/doris/service/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Cluster startup failure.
+  - HA behavior regression.
+  - Configuration compatibility.
+  agent_hints:
+  - Treat changes as high-risk and require startup/upgrade validation notes.
+  confidence: high
+  needs_human_review: false
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: fe/fe-core/src/main/java/org/apache/doris/
+  module: FEConfig
+  type: configuration
+  language: Java
+  role: FE configuration definitions and defaults.
+  when_to_touch:
+  - Adding, removing or changing FE config options.
+  - Changing default behavior controlled by config.
+  related_paths:
+  - conf/fe.conf
+  - docs/
+  - fe/fe-core/src/main/java/org/apache/doris/common/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Backward compatibility.
+  - Operational behavior change.
+  - Missing documentation.
+  agent_hints:
+  - Config changes usually require docs, default-value rationale, upgrade note and regression/UT coverage.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java
+  module: Catalog
+  type: core_service
+  language: Java
+  role: Central FE environment/catalog coordination class.
+  when_to_touch:
+  - Metadata lifecycle, initialization, global state coordination.
+  - Adding services tied to FE environment lifecycle.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/
+  - fe/fe-core/src/main/java/org/apache/doris/persist/
+  - fe/fe-core/src/main/java/org/apache/doris/journal/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/catalog_recycle_bin_p0/
+  - regression-test/suites/database_p0/
+  risk_points:
+  - Metadata compatibility.
+  - HA and replay behavior.
+  - Cluster state corruption.
+  agent_hints:
+  - Require edit-log/replay compatibility analysis for metadata state changes.
+  confidence: high
+  needs_human_review: false
+- path: fe/fe-core/src/main/java/org/apache/doris/catalog/
+  module: Catalog
+  type: catalog_core
+  language: Java
+  role: Internal catalog representation and operations.
+  when_to_touch:
+  - Database/table catalog logic.
+  - Internal catalog DDL semantics.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/
+  - fe/fe-core/src/main/java/org/apache/doris/datasource/
+  - regression-test/suites/database_p0/
+  - regression-test/suites/ddl_p0/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/database_p0/
+  - regression-test/suites/ddl_p0/
+  risk_points:
+  - Metadata persistence.
+  - DDL compatibility.
+  - Privilege and namespace behavior.
+  agent_hints:
+  - For catalog changes, generate both UT and SQL regression tests.
+  confidence: medium
+  needs_human_review: true
+- path: fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java
+  module: QueryExecution
+  type: session_context
+  language: Java
+  role: Query/session execution context.
+  when_to_touch:
+  - Session variables, user identity, query execution context, tracing.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/qe/
+  - fe/fe-core/src/main/java/org/apache/doris/mysql/
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/control_p0/
+  - regression-test/suites/auth_p0/
+  risk_points:
+  - Session leakage across tests.
+  - Auth/privilege context bugs.
+  - Query behavior drift.
+  agent_hints:
+  - If changing session state, ensure tests reset global/session variables.
+  confidence: medium
+  needs_human_review: true
+- path: fe/fe-core/src/main/java/org/apache/doris/qe/SessionVariable.java
+  module: QueryExecution
+  type: configuration
+  language: Java
+  role: Session variable definitions and behavior controls.
+  when_to_touch:
+  - Adding or changing session variables.
+  - Changing query behavior toggles.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/qe/
+  - docs/
+  - regression-test/suites/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/control_p0/
+  risk_points:
+  - Compatibility and default behavior.
+  - Regression test pollution from global/session variable changes.
+  - Missing docs.
+  agent_hints:
+  - Session variable changes should include docs and tests that reset state.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: fe/fe-core/src/main/java/org/apache/doris/nereids/NereidsPlanner.java
+  module: Nereids
+  type: planner_entrypoint
+  language: Java
+  role: Nereids planner entry file.
+  when_to_touch:
+  - Nereids planning pipeline behavior.
+  - Integrating new optimizer phases or planning hooks.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/
+  - fe/fe-core/src/main/java/org/apache/doris/planner/
+  - regression-test/suites/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Wrong query results.
+  - Plan instability.
+  - Fallback behavior drift.
+  - Performance regression.
+  agent_hints:
+  - For Nereids changes, prefer adding a failing regression case before patching.
+  confidence: high
+  needs_human_review: false
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: fe/fe-core/src/main/java/org/apache/doris/nereids/CascadesContext.java
+  module: Nereids
+  type: optimizer_context
+  language: Java
+  role: Cascades optimizer context/state holder.
+  when_to_touch:
+  - Optimizer state, memo/planning context, rule execution support.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/memo/
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/rules/
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Rule interaction bugs.
+  - Plan search explosion.
+  - Context lifecycle errors.
+  agent_hints:
+  - Reviewers should inspect impact on memo/rule/job processing.
+  confidence: high
+  needs_human_review: false
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: fe/fe-core/src/main/java/org/apache/doris/nereids/StatementContext.java
+  module: Nereids
+  type: statement_context
+  language: Java
+  role: Statement-level context for Nereids planning.
+  when_to_touch:
+  - Statement-scoped planning state.
+  - Metadata/statistics/session interaction during planning.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/
+  - fe/fe-core/src/main/java/org/apache/doris/qe/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - State leakage between statements.
+  - Incorrect plan due to stale context.
+  agent_hints:
+  - Add tests for multiple statements/session transitions if context lifecycle changes.
+  confidence: high
+  needs_human_review: false
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: fe/fe-core/src/main/java/org/apache/doris/planner/Planner.java
+  module: LegacyPlanner
+  type: planner_entrypoint
+  language: Java
+  role: Legacy planner entry or central planner integration file.
+  when_to_touch:
+  - Legacy planner behavior.
+  - Planner fallback or compatibility with Nereids.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/planner/
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Query plan changes.
+  - Nereids/legacy planner divergence.
+  agent_hints:
+  - When touching planner code, generate plan/result regression cases.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: fe/fe-core/src/main/java/org/apache/doris/analysis/StatementBase.java
+  module: SQLAnalysis
+  type: ast_base
+  language: Java
+  role: Base class for legacy SQL statement analysis tree.
+  when_to_touch:
+  - Adding or changing SQL statement semantics in legacy analyzer.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/parser/
+  - fe/fe-core/src/main/java/org/apache/doris/qe/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/ddl_p0/
+  - regression-test/suites/control_p0/
+  risk_points:
+  - Parser/analyzer compatibility.
+  - Privilege check omissions.
+  agent_hints:
+  - SQL statement changes often require parser, analyzer, privilege and doc updates.
+  confidence: medium
+  needs_human_review: true
+- path: fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlServer.java
+  module: MySQLProtocol
+  type: network_service
+  language: Java
+  role: MySQL-compatible protocol server integration.
+  when_to_touch:
+  - MySQL protocol serving behavior, connection handling or server lifecycle.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/mysql/
+  - fe/fe-core/src/main/java/org/apache/doris/qe/
+  - fe/fe-core/src/main/java/org/apache/doris/service/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Client compatibility.
+  - Authentication/session handling.
+  - Connection stability.
+  agent_hints:
+  - Validate with client-facing and regression tests when protocol behavior changes.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: be/CMakeLists.txt
+  module: BE
+  type: build_config
+  language: CMake
+  role: BE C++ build configuration.
+  when_to_touch:
+  - Adding BE source targets or third-party link options.
+  - Changing BE compiler flags.
+  related_paths:
+  - be/src/
+  - be/test/
+  - thirdparty/
+  related_tests:
+  - run-be-ut.sh
+  risk_points:
+  - C++ build/link failure.
+  - Platform compatibility.
+  - Dependency/license issues.
+  agent_hints:
+  - Build config changes should include BE UT and release build validation.
+  confidence: high
+  needs_human_review: false
+- path: be/src/service/doris_main.cpp
+  module: BECore
+  type: application_entrypoint
+  language: C++
+  role: BE process entrypoint.
+  when_to_touch:
+  - BE startup, process lifecycle, command-line initialization.
+  related_paths:
+  - be/src/service/
+  - be/src/runtime/
+  - be/src/common/
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - BE startup failure.
+  - Runtime initialization bugs.
+  - Deployment incompatibility.
+  agent_hints:
+  - Treat as high-risk; require startup and cluster smoke validation.
+  confidence: high
+  needs_human_review: false
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: be/src/common/config.cpp
+  module: BEConfig
+  type: configuration
+  language: C++
+  role: BE configuration definitions/implementation.
+  when_to_touch:
+  - Adding/changing BE config options or defaults.
+  related_paths:
+  - be/src/common/config.h
+  - conf/be.conf
+  - docs/
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Operational behavior changes.
+  - Missing documentation.
+  - Backward compatibility.
+  agent_hints:
+  - Config changes require docs, default-value rationale and test plan.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: be/src/common/config.h
+  module: BEConfig
+  type: configuration_header
+  language: C++
+  role: BE configuration declarations.
+  when_to_touch:
+  - Adding or changing BE config declarations.
+  related_paths:
+  - be/src/common/config.cpp
+  - conf/be.conf
+  - docs/
+  related_tests:
+  - run-be-ut.sh
+  risk_points:
+  - ABI/build breakage.
+  - Config parser mismatch.
+  agent_hints:
+  - Keep declarations/definitions synchronized.
+  confidence: medium
+  needs_human_review: true
+- path: be/src/runtime/exec_env.cpp
+  module: BERuntime
+  type: runtime_context
+  language: C++
+  role: BE execution environment/runtime service coordination.
+  when_to_touch:
+  - Runtime service initialization.
+  - Global BE runtime resources.
+  related_paths:
+  - be/src/runtime/
+  - be/src/service/
+  - be/src/exec/
+  - be/src/pipeline/
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Resource lifecycle bugs.
+  - Memory/thread leaks.
+  - Service initialization order.
+  agent_hints:
+  - Review impact on all execution paths and BE startup/shutdown.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: be/src/olap/storage_engine.cpp
+  module: StorageEngine
+  type: storage_core
+  language: C++
+  role: BE storage engine core implementation.
+  when_to_touch:
+  - Storage engine lifecycle, tablet management, compaction, data persistence behavior.
+  related_paths:
+  - be/src/olap/
+  - be/test/olap/
+  - regression-test/suites/compaction/
+  - regression-test/suites/data_reliability/
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/compaction/
+  - regression-test/suites/data_reliability/
+  risk_points:
+  - Data correctness.
+  - Persistence compatibility.
+  - Compaction behavior.
+  - Performance regression.
+  agent_hints:
+  - Storage changes need correctness, reliability and performance-risk analysis.
+  confidence: medium
+  needs_human_review: true
+- path: be/src/olap/tablet.cpp
+  module: StorageEngine
+  type: storage_core
+  language: C++
+  role: Tablet-level storage behavior.
+  when_to_touch:
+  - Tablet metadata, rowset interaction, compaction/read/write behavior.
+  related_paths:
+  - be/src/olap/
+  - be/test/olap/
+  - regression-test/suites/data_reliability/
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/data_reliability/
+  - regression-test/suites/compaction/
+  risk_points:
+  - Data corruption.
+  - Compatibility with existing tablets.
+  - Query/load correctness.
+  agent_hints:
+  - Require downgrade/upgrade or existing-data compatibility notes if metadata changes.
+  confidence: medium
+  needs_human_review: true
+- path: be/src/vec/functions/simple_function_factory.h
+  module: BEVectorizedFunctions
+  type: function_registry
+  language: C++
+  role: Vectorized function registration/factory support.
+  when_to_touch:
+  - Adding or changing vectorized SQL function registration.
+  related_paths:
+  - be/src/vec/functions/
+  - be/src/exprs/
+  - regression-test/suites/*functions*/
+  - docs/
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/bitmap_functions/
+  - regression-test/suites/cast_p0/
+  - regression-test/suites/datatype_p0/
+  risk_points:
+  - Type inference mismatch with FE.
+  - NULL semantics.
+  - Performance regression.
+  agent_hints:
+  - SQL function changes usually require FE registration, BE implementation, regression tests and docs.
+  confidence: medium
+  needs_human_review: true
+- path: gensrc/thrift/PaloInternalService.thrift
+  module: RPCAndIDL
+  type: thrift_idl
+  language: Thrift
+  role: Internal FE/BE service contract definitions.
+  when_to_touch:
+  - Adding/changing internal RPC request/response contracts.
+  related_paths:
+  - gensrc/thrift/
+  - be/src/gen_cpp/
+  - generated-source.sh
+  related_tests:
+  - run-fe-ut.sh
+  - run-be-ut.sh
+  - run-regression-test.sh
+  risk_points:
+  - FE/BE compatibility.
+  - Rolling upgrade risk.
+  - Generated source drift.
+  agent_hints:
+  - IDL changes require compatibility notes and generated code validation.
+  confidence: medium
+  needs_human_review: true
+- path: gensrc/thrift/FrontendService.thrift
+  module: RPCAndIDL
+  type: thrift_idl
+  language: Thrift
+  role: Frontend service contract definitions.
+  when_to_touch:
+  - Frontend service RPC changes.
+  related_paths:
+  - gensrc/thrift/
+  - fe/fe-core/src/main/java/org/apache/doris/service/
+  - generated-source.sh
+  related_tests:
+  - run-fe-ut.sh
+  - run-regression-test.sh
+  risk_points:
+  - Client/service compatibility.
+  - Generated code drift.
+  agent_hints:
+  - Require IDL compatibility review and generated source update.
+  confidence: medium
+  needs_human_review: true
+- path: cloud/src/main.cpp
+  module: Cloud
+  type: application_entrypoint
+  language: C++
+  role: Cloud service process entrypoint.
+  when_to_touch:
+  - Cloud service startup/lifecycle behavior.
+  related_paths:
+  - cloud/src/meta-service/
+  - cloud/src/meta-store/
+  - cloud/src/recycler/
+  - cloud/src/resource-manager/
+  related_tests:
+  - run-cloud-ut.sh
+  risk_points:
+  - Cloud service startup failure.
+  - Meta service lifecycle bugs.
+  agent_hints:
+  - Treat as high-risk; require cloud UT and service smoke validation.
+  confidence: high
+  needs_human_review: false
+- path: conf/fe.conf
+  module: ConfigAndDeployment
+  type: runtime_config_template
+  language: Properties
+  role: FE runtime configuration template.
+  when_to_touch:
+  - Adding/changing documented FE config defaults or examples.
+  related_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/
+  - docs/
+  related_tests:
+  - run-fe-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Misleading production defaults.
+  - Operational behavior changes.
+  agent_hints:
+  - Keep config code, docs and sample config aligned.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+- path: conf/be.conf
+  module: ConfigAndDeployment
+  type: runtime_config_template
+  language: Properties
+  role: BE runtime configuration template.
+  when_to_touch:
+  - Adding/changing documented BE config defaults or examples.
+  related_paths:
+  - be/src/common/config.cpp
+  - be/src/common/config.h
+  - docs/
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/
+  risk_points:
+  - Misleading production defaults.
+  - Operational behavior changes.
+  agent_hints:
+  - Keep BE config implementation, docs and sample config aligned.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Use regression-test/suites/ as the parent directory and search for suites/cases by feature keyword
+    in the local branch.
+file_groups:
+- path_glob: fe/fe-core/src/main/java/org/apache/doris/nereids/**
+  module: Nereids
+  type: java_package_group
+  role: Nereids planner, parser, optimizer, rules, memo, trees and planning context.
+  examples:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/NereidsPlanner.java
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/CascadesContext.java
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/rules/**
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/trees/**
+  when_to_touch:
+  - SQL planning/optimization behavior changes.
+  - Wrong-result fixes related to query rewrite or rule planning.
+  - Adding optimizer rules or expression semantics.
+  related_tests:
+  - regression-test/suites/
+  - fe/fe-core/src/test/java/org/apache/doris/nereids/
+  risk_points:
+  - Wrong query result.
+  - Plan instability.
+  - Rule non-termination.
+  - Performance regression.
+  agent_hints:
+  - For bugfixes, first generate or locate a failing SQL regression case.
+  - Include EXPLAIN/plan-focused tests only when plan stability is intentional.
+  - Check interaction with legacy planner/fallback behavior.
+  test_selector_hint: Use regression-test/suites/ as the parent directory and search by feature keyword because suite names
+    vary by branch.
+- path_glob: fe/fe-core/src/main/java/org/apache/doris/analysis/**
+  module: SQLAnalysis
+  type: java_package_group
+  role: Legacy SQL AST/analyzer statement and expression classes.
+  examples:
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/StatementBase.java
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/*Stmt.java
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/*Expr.java
+  when_to_touch:
+  - Adding/changing SQL statements, expressions or legacy analyzer behavior.
+  related_tests:
+  - regression-test/suites/ddl_p0/
+  - regression-test/suites/control_p0/
+  - fe/fe-core/src/test/java/org/apache/doris/analysis/
+  risk_points:
+  - SQL compatibility.
+  - Privilege checks.
+  - Divergence from Nereids parser/analyzer.
+  agent_hints:
+  - SQL syntax changes likely require parser, analyzer, docs, privilege and regression updates.
+- path_glob: fe/fe-core/src/main/java/org/apache/doris/catalog/**
+  module: Catalog
+  type: java_package_group
+  role: Metadata/catalog model and operations for databases, tables, partitions and internal catalog state.
+  examples:
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/*Table.java
+  when_to_touch:
+  - Table/database/partition metadata changes.
+  - DDL behavior changes.
+  - Metadata persistence and replay.
+  related_tests:
+  - regression-test/suites/database_p0/
+  - regression-test/suites/ddl_p0/
+  - regression-test/suites/catalog_recycle_bin_p0/
+  - fe/fe-core/src/test/java/org/apache/doris/catalog/
+  risk_points:
+  - Metadata compatibility.
+  - Edit log/replay failures.
+  - Upgrade/downgrade risk.
+  agent_hints:
+  - Always check whether persist/journal code and compatibility tests are needed.
+- path_glob: fe/fe-core/src/main/java/org/apache/doris/load/**
+  module: Load
+  type: java_package_group
+  role: FE load job management and import workflow coordination.
+  examples:
+  - fe/fe-core/src/main/java/org/apache/doris/load/**
+  - fe/fe-core/src/main/java/org/apache/doris/load/loadv2/**
+  - fe/fe-core/src/main/java/org/apache/doris/load/routineload/**
+  when_to_touch:
+  - Stream Load, Routine Load, Broker Load or import job behavior.
+  - Load scheduling/state transitions.
+  related_tests:
+  - regression-test/suites/load_p0/
+  - regression-test/suites/
+  risk_points:
+  - Data correctness.
+  - Idempotency.
+  - Transaction consistency.
+  - Retry behavior.
+  agent_hints:
+  - Load changes need failure/retry/cancel tests, not only happy-path tests.
+  test_selector_hint: Use regression-test/suites/ as the parent directory and search by feature keyword because suite names
+    vary by branch.
+- path_glob: fe/fe-core/src/main/java/org/apache/doris/datasource/**
+  module: ExternalCatalogAndDatasource
+  type: java_package_group
+  role: External catalog/data source integration logic.
+  examples:
+  - fe/fe-core/src/main/java/org/apache/doris/datasource/**
+  - regression-test/suites/external_table_p0/
+  when_to_touch:
+  - Hive/Iceberg/Hudi/JDBC/other external catalog behavior.
+  - Federated query metadata integration.
+  related_tests:
+  - regression-test/suites/external_table_p0/
+  - regression-test/suites/external_table_p2/
+  - regression-test/suites/auth_up_down_hive_p0/
+  risk_points:
+  - External system compatibility.
+  - Credential/security handling.
+  - Metadata cache staleness.
+  agent_hints:
+  - External catalog changes often need environment-specific tests and docs.
+- path_glob: fe/fe-core/src/main/java/org/apache/doris/qe/**
+  module: QueryExecution
+  type: java_package_group
+  role: Query execution/session layer, variables, result handling and FE query coordination.
+  examples:
+  - fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java
+  - fe/fe-core/src/main/java/org/apache/doris/qe/SessionVariable.java
+  when_to_touch:
+  - Session variables, execution context, query options, result behavior.
+  related_tests:
+  - regression-test/suites/control_p0/
+  - regression-test/suites/query_p0/
+  - fe/fe-core/src/test/java/org/apache/doris/qe/
+  risk_points:
+  - Session state leakage.
+  - Backward compatibility.
+  - Query result protocol changes.
+  agent_hints:
+  - Tests modifying session/global variables must restore state.
+- path_glob: be/src/vec/functions/**
+  module: BEVectorizedFunctions
+  type: cpp_package_group
+  role: Vectorized SQL function implementations and registration helpers.
+  examples:
+  - be/src/vec/functions/**
+  - be/src/vec/functions/simple_function_factory.h
+  when_to_touch:
+  - Adding or changing vectorized scalar/aggregate function behavior.
+  related_tests:
+  - regression-test/suites/*functions*/
+  - regression-test/suites/cast_p0/
+  - regression-test/suites/datatype_p0/
+  - be/test/vec/
+  risk_points:
+  - NULL semantics.
+  - Type conversion mismatch.
+  - SIMD/vectorized performance regression.
+  - FE/BE registration mismatch.
+  agent_hints:
+  - Pair BE implementation with FE function metadata/registration and SQL regression tests.
+- path_glob: be/src/olap/**
+  module: StorageEngine
+  type: cpp_package_group
+  role: Tablet, rowset, storage engine, compaction and data persistence implementation.
+  examples:
+  - be/src/olap/storage_engine.cpp
+  - be/src/olap/tablet.cpp
+  - be/src/olap/rowset/**
+  when_to_touch:
+  - Storage format, compaction, tablet lifecycle, data reliability fixes.
+  related_tests:
+  - be/test/olap/
+  - regression-test/suites/compaction/
+  - regression-test/suites/data_reliability/
+  - regression-test/suites/delete_p0/
+  risk_points:
+  - Data corruption.
+  - Upgrade compatibility.
+  - Compaction correctness.
+  - Performance regression.
+  agent_hints:
+  - Require strong correctness tests and backward compatibility assessment.
+- path_glob: be/src/exec/**
+  module: BEExecution
+  type: cpp_package_group
+  role: Execution nodes/operators for query plan execution.
+  examples:
+  - be/src/exec/**
+  - be/src/pipeline/**
+  - be/src/runtime/**
+  when_to_touch:
+  - Query execution operator behavior.
+  - Scan/join/aggregation/runtime behavior.
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/query_p0/
+  - regression-test/suites/correctness/
+  - regression-test/suites/correctness_p0/
+  risk_points:
+  - Wrong results.
+  - Memory leaks.
+  - Performance regression.
+  - Runtime filter or pipeline behavior changes.
+  agent_hints:
+  - Prefer correctness regression plus BE UT for low-level execution changes.
+- path_glob: be/src/runtime/**
+  module: BERuntime
+  type: cpp_package_group
+  role: Runtime state, descriptors, memory/thread/resource management and execution environment.
+  examples:
+  - be/src/runtime/exec_env.cpp
+  - be/src/runtime/**
+  when_to_touch:
+  - Memory tracking, execution runtime state, thread/resource handling.
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/query_p0/
+  risk_points:
+  - Memory leaks.
+  - Resource accounting errors.
+  - Concurrency bugs.
+  agent_hints:
+  - Add stress/failure-path tests when lifecycle or resource ownership changes.
+- path_glob: be/src/io/**
+  module: BEIO
+  type: cpp_package_group
+  role: IO abstraction and file/system/object storage interactions.
+  examples:
+  - be/src/io/**
+  when_to_touch:
+  - File IO, remote storage IO, caching, read/write path changes.
+  related_tests:
+  - run-be-ut.sh
+  - regression-test/suites/external_table_p0/
+  - regression-test/suites/load_p0/
+  risk_points:
+  - Data loss.
+  - Performance regression.
+  - Remote storage compatibility.
+  agent_hints:
+  - Validate both local and remote/object-storage scenarios if relevant.
+- path_glob: gensrc/thrift/**
+  module: RPCAndIDL
+  type: idl_group
+  role: Thrift IDL files for FE/BE/Cloud protocol contracts.
+  examples:
+  - gensrc/thrift/PaloInternalService.thrift
+  - gensrc/thrift/FrontendService.thrift
+  when_to_touch:
+  - RPC contract changes.
+  - Metadata or service request/response structure changes.
+  related_tests:
+  - generated-source.sh
+  - run-fe-ut.sh
+  - run-be-ut.sh
+  - run-cloud-ut.sh
+  risk_points:
+  - Cross-component compatibility.
+  - Rolling upgrade risk.
+  - Generated code mismatch.
+  agent_hints:
+  - Generate compatibility checklist and ensure generated files are updated.
+- path_glob: gensrc/proto/**
+  module: RPCAndIDL
+  type: protobuf_group
+  role: Protobuf IDL files and generated contract sources.
+  examples:
+  - gensrc/proto/**
+  when_to_touch:
+  - Protobuf service/message contract changes.
+  related_tests:
+  - generated-source.sh
+  - run-be-ut.sh
+  - run-cloud-ut.sh
+  risk_points:
+  - Wire compatibility.
+  - Generated code drift.
+  agent_hints:
+  - Require versioning/compatibility review for message changes.
+- path_glob: regression-test/suites/**
+  module: RegressionTest
+  type: regression_suite_group
+  role: SQL/integration regression suites organized by feature area and priority.
+  examples:
+  - regression-test/suites/
+  - regression-test/suites/ddl_p0/
+  - regression-test/suites/datatype_p0/
+  - regression-test/suites/compaction/
+  - regression-test/suites/cloud_p0/
+  when_to_touch:
+  - Adding regression coverage for user-visible SQL behavior, planner, load, storage, auth or cloud changes.
+  related_tests:
+  - run-regression-test.sh
+  risk_points:
+  - Flaky tests.
+  - Global variable pollution.
+  - Environment-specific assumptions.
+  agent_hints:
+  - Use fixed time values for time-sensitive cases.
+  - Use def for Groovy local variables.
+  - Restore session/global state after tests.
+  - For streamLoad, add sync before validation when needed.
+- path_glob: docs/**
+  module: Docs
+  type: documentation_group
+  role: User and developer documentation.
+  examples:
+  - docs/**
+  when_to_touch:
+  - User-visible feature changes.
+  - Config/session variable changes.
+  - SQL syntax/function changes.
+  - Operational behavior changes.
+  related_tests: []
+  risk_points:
+  - Documentation drift.
+  - Missing English documentation.
+  - Version-specific behavior mismatch.
+  agent_hints:
+  - New user-visible features should include English docs and Chinese docs when applicable.
+- path_glob: cloud/src/**
+  module: Cloud
+  type: cpp_package_group
+  role: Cloud mode services including meta-service, meta-store, recycler, rate limiter and resource manager.
+  examples:
+  - cloud/src/main.cpp
+  - cloud/src/meta-service/**
+  - cloud/src/meta-store/**
+  - cloud/src/recycler/**
+  - cloud/src/resource-manager/**
+  when_to_touch:
+  - Cloud metadata/service/resource management behavior.
+  related_tests:
+  - run-cloud-ut.sh
+  - regression-test/suites/cloud_p0/
+  risk_points:
+  - Metadata correctness.
+  - Resource lifecycle.
+  - Cloud-only regression.
+  agent_hints:
+  - Separate cloud-only impact from shared FE/BE impact.
+routing_rules:
+- intent: add_sql_function
+  primary_files_or_groups:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/**
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/**
+  - be/src/vec/functions/**
+  - docs/**
+  - regression-test/suites/**
+  required_outputs:
+  - design_doc
+  - code_patch
+  - regression_sql_case
+  - function_docs
+  - test_report
+  review_focus:
+  - FE/BE type consistency
+  - NULL behavior
+  - error handling
+  - vectorized performance
+  - compatibility with existing SQL dialect behavior
+- intent: fix_nereids_wrong_result
+  primary_files_or_groups:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/**
+  - regression-test/suites/
+  required_outputs:
+  - root_cause_analysis
+  - failing_regression_case
+  - patch
+  - test_report
+  review_focus:
+  - Result correctness
+  - Rule interaction
+  - Plan stability
+  - Fallback behavior
+- intent: modify_storage_engine
+  primary_files_or_groups:
+  - be/src/olap/**
+  - be/test/olap/
+  - regression-test/suites/compaction/
+  - regression-test/suites/data_reliability/
+  required_outputs:
+  - design_doc
+  - compatibility_analysis
+  - patch
+  - BE_UT_report
+  - regression_test_report
+  review_focus:
+  - Data correctness
+  - Existing data compatibility
+  - Compaction behavior
+  - Performance impact
+- intent: add_or_modify_config
+  primary_files_or_groups:
+  - fe/fe-core/src/main/java/org/apache/doris/
+  - be/src/common/config.cpp
+  - be/src/common/config.h
+  - conf/fe.conf
+  - conf/be.conf
+  - docs/**
+  required_outputs:
+  - config_design
+  - default_value_rationale
+  - docs_update
+  - tests
+  review_focus:
+  - Backward compatibility
+  - Operational risk
+  - Documentation consistency
+  - Upgrade notes
+- intent: modify_rpc_contract
+  primary_files_or_groups:
+  - gensrc/thrift/**
+  - gensrc/proto/**
+  - generated-source.sh
+  - fe/fe-core/src/main/java/org/apache/doris/rpc/**
+  - be/src/gen_cpp/**
+  - cloud/src/gen-cpp/**
+  required_outputs:
+  - compatibility_analysis
+  - generated_code_update
+  - FE_BE_Cloud_test_plan
+  review_focus:
+  - Rolling upgrade compatibility
+  - Wire compatibility
+  - Generated source consistency
+human_review_priorities:
+  high:
+  - fe/fe-core/src/main/java/org/apache/doris/
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/**
+  - be/src/olap/**
+  - gensrc/thrift/**
+  - gensrc/proto/**
+  medium:
+  - fe/fe-core/src/main/java/org/apache/doris/qe/**
+  - fe/fe-core/src/main/java/org/apache/doris/load/**
+  - be/src/runtime/**
+  - be/src/vec/functions/**
+  - cloud/src/**

@@ -1,0 +1,1144 @@
+version: 0.1
+project: apache-doris
+branch: branch-3.1
+kind: development-patterns
+purpose: Map common Apache Doris development tasks to likely modules, files, tests, documentation updates, risk points, and
+  agent workflows. This file is intended for AI Agent routing, design generation, patch planning, test recommendation, and
+  PR pre-checks.
+metadata:
+  generated_by: chatgpt
+  generation_mode: lite_initial_draft
+  source_basis:
+  - apache/doris branch-3.1 repository structure
+  - README and contribution-oriented repository documents
+  - previously generated modules.yaml, directories.yaml, files.yaml context
+  limitations:
+  - Not generated from full AST/call graph analysis.
+  - Some likely paths and file responsibilities require Doris committer review.
+  - Pattern names are normalized for Agent use and may need alignment with team terminology.
+  human_review_required: true
+patterns:
+- id: add_sql_function
+  name: Add SQL Function
+  task_type: feature
+  description: Add a new scalar/aggregate/table-related SQL function or extend an existing function behavior.
+  user_intents:
+  - 新增 SQL 函数
+  - 扩展内置函数
+  - 修复函数返回类型或 NULL 行为
+  - 兼容 MySQL/Hive/Spark 函数语义
+  likely_modules:
+  - FE
+  - BE
+  - RegressionTest
+  - Docs
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/
+  - be/src/exprs/
+  - be/src/vec/functions/
+  - regression-test/suites/
+  - docs/
+  likely_files_or_groups:
+  - fe_builtin_function_registry
+  - fe_expression_type_inference
+  - be_vectorized_function_implementation
+  - regression_sql_suites
+  - function_reference_docs
+  required_outputs:
+  - requirement_analysis
+  - compatibility_analysis
+  - detailed_design
+  - code_patch
+  - regression_test
+  - unit_test_if_applicable
+  - english_documentation
+  - pr_description
+  agent_workflow:
+  - Clarify function name, syntax, arguments, return type, NULL behavior, error behavior, and compatibility target.
+  - Search for similar existing functions before proposing new implementation.
+  - Identify FE registration/type-inference changes and BE/vectorized execution changes.
+  - Generate regression tests covering normal, NULL, boundary, invalid type, and implicit cast cases.
+  - Update user-facing function documentation when the function is visible to users.
+  - Run targeted FE/BE unit tests and related regression suites.
+  test_strategy:
+    required:
+    - SQL regression tests for normal cases.
+    - SQL regression tests for NULL behavior.
+    - SQL regression tests for type conversion and invalid arguments.
+    recommended:
+    - FE unit tests for type inference or analyzer/Nereids behavior.
+    - BE unit tests when adding native/vectorized implementation.
+    - Compatibility cases when matching MySQL/Hive/Spark behavior.
+  docs_strategy:
+    required_when:
+    - User-visible function is added or behavior changes.
+    likely_doc_targets:
+    - docs/
+    required_content:
+    - syntax
+    - arguments
+    - return_value
+    - examples
+    - limitations
+    - compatibility_notes
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+  review_focus:
+  - Function semantic correctness.
+  - Type inference and implicit cast behavior.
+  - NULL handling.
+  - Vectorized execution correctness.
+  - Compatibility with existing SQL behavior.
+  - Regression test coverage.
+  - Documentation completeness.
+  risk_points:
+  - Incorrect return type.
+  - NULL semantics inconsistent with Doris conventions.
+  - FE/BE behavior mismatch.
+  - Non-vectorized or inefficient implementation.
+  - Breaking compatibility with existing SQL.
+  pre_pr_checks:
+  - Verify similar existing functions were searched.
+  - Verify regression test is added.
+  - Verify documentation is updated for user-visible changes.
+  - Verify invalid input cases are covered.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: fix_nereids_wrong_result
+  name: Fix Nereids Wrong Result
+  task_type: bugfix
+  description: Fix incorrect query result, invalid rewrite, wrong plan, or optimizer rule issue in the Nereids optimizer.
+  user_intents:
+  - 修复 Nereids 查询结果错误
+  - 修复 SQL 改写错误
+  - 修复优化器规则问题
+  - 修复 Explain Plan 异常
+  likely_modules:
+  - FE
+  - Nereids
+  - RegressionTest
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/
+  - fe/fe-core/src/test/java/org/apache/doris/nereids/
+  - regression-test/suites/
+  likely_files_or_groups:
+  - NereidsPlanner.java
+  - CascadesContext.java
+  - StatementContext.java
+  - nereids_rules
+  - nereids_expression
+  - regression_nereids_suites
+  required_outputs:
+  - issue_analysis
+  - reproduction_sql
+  - root_cause_analysis
+  - failing_regression_case
+  - code_patch
+  - test_report
+  - pr_description
+  agent_workflow:
+  - Extract failing SQL, expected result, actual result, Doris version, session variables, and table schema.
+  - Reproduce the failure with a minimal SQL case.
+  - Add or draft a failing regression test before code fix.
+  - Locate related Nereids rule, expression rewrite, analyzer, planner, or memo behavior.
+  - Patch the smallest responsible component.
+  - Run targeted Nereids regression suite and related FE unit tests.
+  - Summarize plan/result changes for PR reviewers.
+  test_strategy:
+    required:
+    - Regression SQL test that fails before the fix and passes after the fix.
+    - Boundary case for similar SQL shape.
+    recommended:
+    - Explain Plan checks when the bug is plan-specific.
+    - FE unit tests for rule or expression behavior.
+    - Fallback or old planner comparison when relevant.
+  docs_strategy:
+    required_when:
+    - User-visible syntax, behavior, or limitation changes.
+    likely_doc_targets:
+    - docs/
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+  review_focus:
+  - Minimal reproduction quality.
+  - Root cause clarity.
+  - Whether the fix is rule-specific or general.
+  - Whether the fix introduces optimizer rule loops.
+  - Plan stability.
+  - Edge cases involving NULL, type coercion, join reorder, aggregate, subquery, window functions, or CTE.
+  risk_points:
+  - Fix only handles the sample SQL but misses the general rule.
+  - Optimizer rule causes cyclic rewrite.
+  - Plan changes introduce performance regression.
+  - Old planner and Nereids behavior divergence.
+  pre_pr_checks:
+  - Verify failing case is included.
+  - Verify result correctness rather than only plan shape.
+  - Verify related Nereids suite passes.
+  confidence: high
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: add_sql_syntax_or_statement
+  name: Add SQL Syntax or Statement
+  task_type: feature
+  description: Add a new SQL syntax, statement, clause, or user-facing parser/analyzer behavior.
+  user_intents:
+  - 新增 SQL 语法
+  - 新增 DDL/DML 语句
+  - 扩展已有语法
+  - 修改语法解析行为
+  likely_modules:
+  - FE
+  - Parser
+  - Analyzer
+  - Nereids
+  - Docs
+  - RegressionTest
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/parser/
+  - fe/fe-core/src/main/java/org/apache/doris/qe/
+  - regression-test/suites/
+  - docs/
+  required_outputs:
+  - syntax_design
+  - compatibility_analysis
+  - parser_patch
+  - analyzer_or_command_patch
+  - regression_test
+  - documentation
+  agent_workflow:
+  - Define formal syntax, examples, error behavior, and compatibility target.
+  - Search for similar statement or clause implementation.
+  - Update parser and corresponding AST/command/analyzer path.
+  - Add positive and negative SQL parser/analyzer tests.
+  - Add user documentation with examples.
+  - Check whether public discussion is needed for user-interface changes.
+  test_strategy:
+    required:
+    - Positive syntax cases.
+    - Negative syntax/error cases.
+    - Regression cases for execution behavior if syntax is executable.
+    recommended:
+    - Compatibility tests for existing syntax ambiguity.
+  docs_strategy:
+    required_when:
+    - Always for user-visible syntax or statement additions.
+    required_content:
+    - syntax
+    - description
+    - examples
+    - limitations
+    - privileges_if_applicable
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+  review_focus:
+  - Syntax compatibility.
+  - Error message quality.
+  - Privilege checks.
+  - Parser ambiguity.
+  - Documentation and examples.
+  risk_points:
+  - Breaking existing syntax.
+  - Missing privilege validation.
+  - Inconsistent behavior between old planner and Nereids.
+  - Incomplete documentation.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: add_system_table_or_information_schema
+  name: Add System Table or Information Schema View
+  task_type: feature
+  description: Add or modify system table, metadata view, information_schema table, proc node, or SHOW-related metadata surface.
+  user_intents:
+  - 新增系统表
+  - 新增 information_schema 表
+  - 修改 SHOW 输出
+  - 暴露新的元数据字段
+  likely_modules:
+  - FE
+  - Catalog
+  - Auth
+  - RegressionTest
+  - Docs
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/
+  - fe/fe-core/src/main/java/org/apache/doris/common/proc/
+  - fe/fe-core/src/main/java/org/apache/doris/qe/
+  - regression-test/suites/
+  - docs/
+  required_outputs:
+  - metadata_design
+  - compatibility_analysis
+  - code_patch
+  - privilege_test
+  - regression_test
+  - documentation
+  agent_workflow:
+  - Define schema, field types, nullability, visibility, and privilege model.
+  - Search for similar system table or SHOW implementation.
+  - Implement metadata collection path.
+  - Add regression tests covering privilege and empty/non-empty results.
+  - Update documentation.
+  test_strategy:
+    required:
+    - SQL regression tests for schema and results.
+    - Privilege/authorization tests when data visibility is restricted.
+    recommended:
+    - Compatibility tests if matching MySQL information_schema behavior.
+  docs_strategy:
+    required_when:
+    - Always for user-visible metadata surface changes.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+  review_focus:
+  - Metadata correctness.
+  - Privilege and tenant isolation.
+  - Compatibility of column order/type.
+  - Backward compatibility.
+  risk_points:
+  - Sensitive metadata leakage.
+  - Inconsistent schema with existing information_schema conventions.
+  - Performance cost of metadata collection.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: modify_load_flow
+  name: Modify Load or Data Ingestion Flow
+  task_type: feature_or_bugfix
+  description: Modify Stream Load, Broker Load, Routine Load, Insert, DataX, or other data ingestion path behavior.
+  user_intents:
+  - 修改导入流程
+  - 修复 Stream Load 问题
+  - 修改 Routine Load 行为
+  - 修改 Broker Load 行为
+  - 修复 Insert 导入问题
+  likely_modules:
+  - FE
+  - BE
+  - RegressionTest
+  - Docs
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/load/
+  - fe/fe-core/src/main/java/org/apache/doris/load/routineload/
+  - fe/fe-core/src/main/java/org/apache/doris/transaction/
+  - be/src/http/
+  - be/src/runtime/
+  - be/src/olap/
+  - regression-test/suites/load/
+  - docs/
+  required_outputs:
+  - flow_analysis
+  - compatibility_analysis
+  - code_patch
+  - regression_test
+  - failure_recovery_test_if_applicable
+  - documentation_if_user_visible
+  agent_workflow:
+  - Identify the ingestion mode and transaction path.
+  - Clarify data format, error tolerance, label semantics, transaction semantics, and retry behavior.
+  - Locate FE scheduling/transaction changes and BE execution/storage changes.
+  - Add tests for success, failure, retry, duplicate label, and partial data cases.
+  - For streamLoad-related regression tests, ensure sync behavior is considered after load.
+  test_strategy:
+    required:
+    - Regression tests for target load mode.
+    - Failure case tests.
+    - Transaction/label behavior tests when applicable.
+    recommended:
+    - Concurrent load tests for race-sensitive changes.
+    - Compatibility tests for existing load options.
+  docs_strategy:
+    required_when:
+    - User-visible load behavior or options change.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+  review_focus:
+  - Transaction correctness.
+  - Idempotency and retry behavior.
+  - Error handling.
+  - Backward compatibility of load options.
+  - Data correctness after failure.
+  risk_points:
+  - Data loss or duplicate data.
+  - Incorrect transaction state.
+  - Label conflict.
+  - Race condition.
+  - Regression test flakiness.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: modify_storage_engine
+  name: Modify BE Storage Engine
+  task_type: feature_or_bugfix
+  description: Modify tablet, rowset, segment, compaction, delete bitmap, storage format, or BE storage behavior.
+  user_intents:
+  - 修改存储引擎
+  - 修复 tablet/rowset/segment 问题
+  - 修改 compaction 行为
+  - 修改 delete bitmap
+  - 修复数据正确性或存储格式问题
+  likely_modules:
+  - BE
+  - RegressionTest
+  - Docs
+  likely_paths:
+  - be/src/olap/
+  - be/src/olap/rowset/
+  - be/test/
+  - regression-test/suites/
+  likely_files_or_groups:
+  - storage_engine.cpp
+  - tablet.cpp
+  - rowset_related_files
+  - segment_v2_related_files
+  required_outputs:
+  - design_or_root_cause_analysis
+  - data_correctness_analysis
+  - code_patch
+  - be_unit_test
+  - regression_test_if_user_visible
+  - performance_or_stress_test_if_needed
+  agent_workflow:
+  - Identify storage object lifecycle and data correctness invariants.
+  - Search similar code paths in tablet, rowset, segment, and compaction.
+  - Check persistence/metadata compatibility.
+  - Add BE unit tests and regression tests for data correctness.
+  - Evaluate performance and memory impact.
+  test_strategy:
+    required:
+    - BE unit tests for storage behavior.
+    - Regression tests for query/load-visible behavior.
+    recommended:
+    - Failure injection or restart test for persistence changes.
+    - Performance/stress tests for compaction or IO changes.
+  docs_strategy:
+    required_when:
+    - User-visible behavior, configuration, or storage compatibility changes.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+  review_focus:
+  - Data correctness.
+  - Persistence compatibility.
+  - Concurrency and locking.
+  - Memory ownership.
+  - Performance regression.
+  - Upgrade/downgrade risk.
+  risk_points:
+  - Data corruption.
+  - Memory leak.
+  - Race condition.
+  - Storage format incompatibility.
+  - Compaction instability.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: modify_execution_engine
+  name: Modify BE Execution Engine or Pipeline
+  task_type: feature_or_bugfix
+  description: Modify BE execution operators, pipeline engine, runtime state, expression evaluation, vectorized execution,
+    or query profile behavior.
+  user_intents:
+  - 修改执行引擎
+  - 修改 pipeline 算子
+  - 修复执行时错误
+  - 优化查询执行性能
+  - 修改 profile 指标
+  likely_modules:
+  - BE
+  - RegressionTest
+  likely_paths:
+  - be/src/exec/
+  - be/src/pipeline/
+  - be/src/vec/
+  - be/src/runtime/
+  - be/test/
+  - regression-test/suites/
+  required_outputs:
+  - execution_flow_analysis
+  - code_patch
+  - be_unit_test
+  - regression_test
+  - profile_or_benchmark_summary_if_performance_related
+  agent_workflow:
+  - Identify operator/runtime path and whether pipeline/vectorized execution is involved.
+  - Check memory, cancellation, error propagation, and profile behavior.
+  - Add unit tests for operator-level behavior where possible.
+  - Add regression SQL tests for query correctness.
+  - If performance-related, compare before/after query profile.
+  test_strategy:
+    required:
+    - BE unit tests for operator or runtime behavior when practical.
+    - SQL regression tests for correctness.
+    recommended:
+    - Performance benchmark or profile comparison for optimization changes.
+    - Cancellation/error path tests.
+  review_focus:
+  - Memory lifetime.
+  - Runtime state correctness.
+  - Error propagation.
+  - Cancellation behavior.
+  - Performance and profile metrics.
+  risk_points:
+  - Memory leak or use-after-free.
+  - Incorrect vectorized column handling.
+  - Performance regression.
+  - Deadlock or cancellation failure.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: add_or_modify_config
+  name: Add or Modify Configuration
+  task_type: feature_or_bugfix
+  description: Add, remove, rename, or change behavior/default value of FE, BE, or Cloud configuration.
+  user_intents:
+  - 新增配置项
+  - 修改配置默认值
+  - 修复配置不生效
+  - 修改 session variable
+  - 修改 fe.conf/be.conf 行为
+  likely_modules:
+  - FE
+  - BE
+  - Cloud
+  - Docs
+  - RegressionTest
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/
+  - fe/fe-core/src/main/java/org/apache/doris/qe/SessionVariable.java
+  - be/src/common/config.cpp
+  - be/src/common/config.h
+  - cloud/src/
+  - conf/
+  - docs/
+  - regression-test/suites/
+  required_outputs:
+  - config_design
+  - compatibility_analysis
+  - code_patch
+  - config_test
+  - documentation
+  agent_workflow:
+  - Clarify whether this is FE config, BE config, Cloud config, or session variable.
+  - Define default value, dynamic/static behavior, validation, and upgrade compatibility.
+  - Search existing similar config naming and documentation.
+  - Add tests for default, explicit setting, invalid value, and dynamic update if supported.
+  - Update configuration documentation.
+  test_strategy:
+    required:
+    - Unit or regression test for config behavior.
+    - Invalid value tests when validation exists.
+    recommended:
+    - Restart test for static config.
+    - Session variable isolation tests.
+  docs_strategy:
+    required_when:
+    - Always for user-facing config/session variable changes.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+  review_focus:
+  - Default value compatibility.
+  - Dynamic vs restart-required behavior.
+  - Validation.
+  - Documentation.
+  - Test isolation when changing session/global variables.
+  risk_points:
+  - Breaking existing deployments due to default change.
+  - Global/session variable pollution in tests.
+  - Config not documented.
+  - Inconsistent FE/BE naming.
+  confidence: high
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: modify_thrift_or_proto_contract
+  name: Modify Thrift or Protobuf Contract
+  task_type: feature_or_refactor
+  description: Modify generated RPC/data contract definitions under gensrc, affecting FE/BE/Cloud communication or metadata
+    structures.
+  user_intents:
+  - 修改 thrift 接口
+  - 新增 RPC 字段
+  - 修改 protobuf 定义
+  - 修改 FE/BE 通信协议
+  - 修改元数据序列化协议
+  likely_modules:
+  - Gensrc
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  likely_paths:
+  - gensrc/thrift/
+  - gensrc/proto/
+  - fe/fe-core/src/main/java/org/apache/doris/rpc/
+  - be/src/service/
+  - cloud/src/
+  required_outputs:
+  - contract_design
+  - compatibility_analysis
+  - generated_code_update
+  - code_patch
+  - integration_test
+  agent_workflow:
+  - Identify producer and consumer of the contract.
+  - Check backward/forward compatibility, optionality, default values, and rolling upgrade behavior.
+  - Modify IDL carefully and regenerate generated code if required by project workflow.
+  - Update FE/BE/Cloud call sites.
+  - Add tests covering old/new compatibility when possible.
+  test_strategy:
+    required:
+    - Unit or integration tests for changed RPC path.
+    - Regression tests for user-visible behavior.
+    recommended:
+    - Rolling upgrade compatibility analysis.
+  review_focus:
+  - Wire compatibility.
+  - Field numbering and optionality.
+  - Generated code consistency.
+  - Cross-component call sites.
+  - Upgrade risk.
+  risk_points:
+  - Breaking rolling upgrades.
+  - FE/BE/Cloud version mismatch.
+  - Missing regenerated files.
+  - Metadata incompatibility.
+  confidence: medium
+  needs_human_review: true
+- id: modify_cloud_service
+  name: Modify Doris Cloud Service Components
+  task_type: feature_or_bugfix
+  description: Modify cloud meta service, recycler, resource manager, or meta-store behavior.
+  user_intents:
+  - 修改 cloud 模块
+  - 修复 meta-service 问题
+  - 修改 recycler 行为
+  - 修改 resource-manager
+  - 修改 cloud 元数据存储
+  likely_modules:
+  - Cloud
+  - Gensrc
+  - BE
+  - FE
+  likely_paths:
+  - cloud/src/meta-service/
+  - cloud/src/meta-store/
+  - cloud/src/recycler/
+  - cloud/src/resource-manager/
+  - cloud/test/
+  - gensrc/proto/
+  required_outputs:
+  - cloud_flow_analysis
+  - compatibility_analysis
+  - code_patch
+  - cloud_unit_test
+  - integration_or_regression_test_if_applicable
+  agent_workflow:
+  - Identify cloud component and its dependencies.
+  - Analyze metadata contract, persistence, idempotency, retry, and failure recovery.
+  - Add focused unit tests and integration tests if available.
+  - Check cross-component compatibility with FE/BE when shared contracts change.
+  test_strategy:
+    required:
+    - Cloud unit tests for component behavior.
+    recommended:
+    - Integration tests for service interaction.
+    - Failure/retry tests for metadata operations.
+  review_focus:
+  - Metadata consistency.
+  - Retry and idempotency.
+  - Resource lifecycle.
+  - RPC/proto compatibility.
+  - Failure recovery.
+  risk_points:
+  - Metadata corruption.
+  - Resource leak.
+  - Non-idempotent retry.
+  - Cross-service compatibility issue.
+  confidence: low
+  needs_human_review: true
+- id: modify_auth_or_privilege
+  name: Modify Authorization or Privilege Behavior
+  task_type: feature_or_bugfix
+  description: Modify authentication, authorization, privilege checks, user/role handling, or visibility rules.
+  user_intents:
+  - 修改权限
+  - 修复权限绕过
+  - 新增权限项
+  - 修改用户/角色行为
+  - 修改元数据可见性
+  likely_modules:
+  - FE
+  - Auth
+  - RegressionTest
+  - Docs
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/mysql/
+  - fe/fe-core/src/main/java/org/apache/doris/qe/
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/
+  - regression-test/suites/
+  - docs/
+  required_outputs:
+  - security_analysis
+  - code_patch
+  - privilege_regression_test
+  - documentation_if_user_visible
+  agent_workflow:
+  - Identify protected operation and expected privilege model.
+  - Search existing privilege checks for similar statements or metadata surfaces.
+  - Add positive and negative privilege tests.
+  - Check metadata visibility and error message behavior.
+  - Update documentation for user-facing privilege changes.
+  test_strategy:
+    required:
+    - Authorized user success case.
+    - Unauthorized user failure case.
+    - Role or grant/revoke case when applicable.
+    recommended:
+    - Information leakage tests for metadata surfaces.
+  review_focus:
+  - Missing privilege checks.
+  - Metadata leakage.
+  - Backward compatibility.
+  - Error message content.
+  - Tests for both allowed and denied paths.
+  risk_points:
+  - Privilege bypass.
+  - Sensitive metadata exposure.
+  - Breaking existing user workflows.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: modify_catalog_or_metadata
+  name: Modify Catalog or Metadata Management
+  task_type: feature_or_bugfix
+  description: Modify database/table/partition metadata, catalog integration, external catalog behavior, persistence, or edit
+    log behavior.
+  user_intents:
+  - 修改元数据
+  - 修改 catalog
+  - 修复 external catalog 问题
+  - 修改表/分区元数据
+  - 修改 FE edit log 或 replay 行为
+  likely_modules:
+  - FE
+  - Catalog
+  - RegressionTest
+  - Docs
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/
+  - fe/fe-core/src/main/java/org/apache/doris/datasource/
+  - fe/fe-core/src/main/java/org/apache/doris/persist/
+  - fe/fe-core/src/main/java/org/apache/doris/transaction/
+  - regression-test/suites/
+  required_outputs:
+  - metadata_design_or_root_cause
+  - compatibility_analysis
+  - persistence_analysis
+  - code_patch
+  - regression_test
+  - restart_or_replay_test_if_applicable
+  agent_workflow:
+  - Identify metadata object and lifecycle.
+  - Analyze persistence, replay, upgrade compatibility, and external catalog integration.
+  - Add tests for create/alter/drop/query lifecycle.
+  - Add restart/replay-style tests if persistence is changed.
+  - Update docs if user-visible DDL or behavior changes.
+  test_strategy:
+    required:
+    - Regression tests for metadata lifecycle.
+    recommended:
+    - Restart/replay tests for persisted metadata changes.
+    - External catalog tests if relevant.
+  review_focus:
+  - Metadata consistency.
+  - Persistence and replay compatibility.
+  - External catalog behavior.
+  - Upgrade risk.
+  - Privilege checks.
+  risk_points:
+  - Metadata loss or corruption.
+  - Incompatible edit log replay.
+  - External catalog regression.
+  - Inconsistent FE state.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: modify_transaction_behavior
+  name: Modify Transaction Behavior
+  task_type: feature_or_bugfix
+  description: Modify transaction manager, commit/abort/publish flow, label handling, or load-related transaction semantics.
+  user_intents:
+  - 修改事务
+  - 修复 publish version 问题
+  - 修复 commit/abort 行为
+  - 修改 label 语义
+  - 修复导入事务异常
+  likely_modules:
+  - FE
+  - BE
+  - RegressionTest
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/transaction/
+  - fe/fe-core/src/main/java/org/apache/doris/load/
+  - be/src/olap/
+  - be/src/runtime/
+  - regression-test/suites/
+  required_outputs:
+  - transaction_flow_analysis
+  - correctness_analysis
+  - code_patch
+  - regression_test
+  - failure_recovery_test_if_applicable
+  agent_workflow:
+  - Identify transaction state transition being changed.
+  - Analyze idempotency, retry, timeout, and failure recovery.
+  - Add tests for success, failure, duplicate, abort, and retry paths.
+  - Check load and storage visibility impact.
+  test_strategy:
+    required:
+    - Regression tests for transaction behavior.
+    - Failure or duplicate-label tests when applicable.
+    recommended:
+    - Concurrency tests for race-prone changes.
+    - Restart/failure recovery tests.
+  review_focus:
+  - State machine correctness.
+  - Idempotency.
+  - Retry and timeout behavior.
+  - Data visibility.
+  - Race conditions.
+  risk_points:
+  - Data loss.
+  - Duplicate commit.
+  - Stuck transaction.
+  - Version visibility error.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: modify_build_or_ci
+  name: Modify Build, CI, or Developer Tooling
+  task_type: chore_or_infra
+  description: Modify build scripts, Maven/CMake configuration, CI workflow, packaging, or developer tooling.
+  user_intents:
+  - 修改构建脚本
+  - 修复 CI
+  - 修改 Maven/CMake
+  - 修改打包逻辑
+  - 修改开发工具
+  likely_modules:
+  - BuildAndRelease
+  - ToolsAndPytest
+  - FE
+  - BE
+  - Cloud
+  likely_paths:
+  - build.sh
+  - build-support/
+  - fe/pom.xml
+  - be/CMakeLists.txt
+  - cloud/CMakeLists.txt
+  - .github/
+  - tools/
+  - docker/
+  required_outputs:
+  - build_impact_analysis
+  - code_or_script_patch
+  - validation_commands
+  - ci_risk_summary
+  agent_workflow:
+  - Identify affected build path: FE Maven, BE CMake, Cloud CMake, packaging, CI, or developer script.
+  - Check local and CI command impact.
+  - Avoid broad dependency/version changes unless justified.
+  - Provide exact validation commands.
+  test_strategy:
+    required:
+    - Affected build command succeeds.
+    recommended:
+    - Minimal FE/BE/Cloud test command depending on area.
+  docs_strategy:
+    required_when:
+    - Developer workflow changes.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+  review_focus:
+  - CI portability.
+  - Dependency impact.
+  - Build time impact.
+  - Developer experience.
+  - Backward compatibility of scripts.
+  risk_points:
+  - Breaking CI.
+  - Platform-specific behavior.
+  - Dependency conflict.
+  - Increased build time.
+  confidence: high
+  needs_human_review: false
+- id: update_user_documentation
+  name: Update User Documentation
+  task_type: docs
+  description: Add or update English/Chinese documentation for features, SQL syntax, functions, configuration, deployment,
+    or operations.
+  user_intents:
+  - 更新文档
+  - 新增功能文档
+  - 补充 SQL 示例
+  - 修改配置文档
+  likely_modules:
+  - Docs
+  likely_paths:
+  - docs/
+  required_outputs:
+  - documentation_patch
+  - example_sql_or_config
+  - doc_review_checklist
+  agent_workflow:
+  - Identify whether change is user-facing.
+  - Locate matching English and Chinese documentation pages.
+  - Add syntax, parameter, return value, examples, limitations, and compatibility notes as needed.
+  - Ensure examples are executable or clearly marked conceptual.
+  test_strategy:
+    recommended:
+    - Validate SQL examples when feasible.
+    - Check doc build if documentation tooling is available.
+  review_focus:
+  - Accuracy.
+  - English documentation completeness.
+  - Chinese documentation consistency when present.
+  - Executable examples.
+  - Version-specific behavior.
+  risk_points:
+  - Documentation diverges from implementation.
+  - Missing English docs for user-visible feature.
+  - Outdated examples.
+  confidence: high
+  needs_human_review: false
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: fix_regression_test_failure
+  name: Fix Regression Test Failure
+  task_type: bugfix_or_test
+  description: Fix flaky or failing regression tests, including SQL result mismatch, order instability, timing issue, streamLoad
+    sync issue, or shared state pollution.
+  user_intents:
+  - 修复回归测试失败
+  - 修复 flaky case
+  - 修复 suite 失败
+  - 调整 regression expected result
+  likely_modules:
+  - RegressionTest
+  - FE
+  - BE
+  likely_paths:
+  - regression-test/suites/
+  - regression-test/framework/
+  - regression-test/data/
+  required_outputs:
+  - failure_analysis
+  - root_cause_classification
+  - test_patch_or_code_patch
+  - validation_report
+  agent_workflow:
+  - Classify failure as product bug, test bug, order instability, environment issue, timing issue, or shared state pollution.
+  - Avoid updating expected results unless product behavior change is justified.
+  - Check use of def for Groovy variables and avoid global/session pollution.
+  - Add order_qt where result ordering is expected to be stable or enforce order in SQL.
+  - For streamLoad, ensure sync behavior is handled.
+  test_strategy:
+    required:
+    - Re-run the failing suite.
+    recommended:
+    - Run related suites if shared state or global config was involved.
+  review_focus:
+  - Whether failure indicates real product bug.
+  - Test isolation.
+  - Stable result ordering.
+  - Avoiding sleep/time-dependent flakiness.
+  - Avoiding global state pollution.
+  risk_points:
+  - Masking a real bug by changing expected result.
+  - Flaky time-dependent test.
+  - Cross-suite pollution.
+  - Non-deterministic result ordering.
+  confidence: high
+  needs_human_review: false
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+- id: add_external_dependency
+  name: Add External Dependency
+  task_type: infra_or_feature
+  description: Add or upgrade third-party dependency in FE, BE, Cloud, docs tooling, or tests.
+  user_intents:
+  - 新增依赖
+  - 升级依赖版本
+  - 引入第三方库
+  likely_modules:
+  - FE
+  - BE
+  - Cloud
+  - BuildAndRelease
+  - ThirdParty
+  likely_paths:
+  - fe/pom.xml
+  - be/CMakeLists.txt
+  - thirdparty/
+  - build-support/
+  - cloud/CMakeLists.txt
+  required_outputs:
+  - dependency_justification
+  - license_analysis
+  - transitive_dependency_analysis
+  - build_patch
+  - validation_report
+  agent_workflow:
+  - Explain why the dependency is needed and whether existing dependencies can solve the problem.
+  - Check license compatibility and transitive dependency impact.
+  - Evaluate community activity, maintenance status, binary size, and security risk.
+  - Add minimal integration and validation tests.
+  test_strategy:
+    required:
+    - Build validation for affected component.
+    recommended:
+    - Unit test for dependency-backed functionality.
+  review_focus:
+  - Necessity.
+  - License compatibility.
+  - Transitive dependencies.
+  - Security and maintenance risk.
+  - Build and packaging impact.
+  risk_points:
+  - License incompatibility.
+  - Dependency conflict.
+  - CVE/security risk.
+  - Increased package size or build time.
+  confidence: high
+  needs_human_review: true
+- id: performance_optimization
+  name: Performance Optimization
+  task_type: optimization
+  description: Improve query, load, compaction, storage, planner, or execution performance.
+  user_intents:
+  - 性能优化
+  - 修复性能回退
+  - 优化查询计划
+  - 优化执行算子
+  - 优化导入或 compaction
+  likely_modules:
+  - FE
+  - BE
+  - RegressionTest
+  likely_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/
+  - fe/fe-core/src/main/java/org/apache/doris/planner/
+  - be/src/exec/
+  - be/src/pipeline/
+  - be/src/vec/
+  - be/src/olap/
+  - regression-test/suites/
+  required_outputs:
+  - baseline_analysis
+  - optimization_design
+  - code_patch
+  - correctness_tests
+  - performance_evidence
+  - regression_risk_summary
+  agent_workflow:
+  - Establish baseline query/profile/benchmark.
+  - Identify bottleneck and affected workload.
+  - Make minimal targeted change.
+  - Add correctness regression tests first.
+  - Compare before/after performance evidence.
+  - Document risk of plan or execution behavior changes.
+  test_strategy:
+    required:
+    - Correctness regression tests.
+    recommended:
+    - Benchmark or profile comparison.
+    - Stress test if memory/concurrency is involved.
+  review_focus:
+  - Correctness preserved.
+  - Performance evidence quality.
+  - Workload specificity.
+  - Memory and CPU tradeoffs.
+  - No broad plan instability.
+  risk_points:
+  - Faster for one case but slower generally.
+  - Incorrect result under edge cases.
+  - Increased memory usage.
+  - Plan instability.
+  confidence: medium
+  needs_human_review: true
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+pattern_selection_rules:
+- rule: SQL function request
+  match_keywords:
+  - function
+  - scalar
+  - aggregate
+  - builtin
+  - 函数
+  - 内置函数
+  preferred_patterns:
+  - add_sql_function
+- rule: Nereids wrong result or plan issue
+  match_keywords:
+  - Nereids
+  - optimizer
+  - rewrite
+  - wrong result
+  - plan
+  - 优化器
+  - 错误结果
+  preferred_patterns:
+  - fix_nereids_wrong_result
+  - performance_optimization
+- rule: config or session variable change
+  match_keywords:
+  - config
+  - conf
+  - session variable
+  - 配置
+  - session变量
+  preferred_patterns:
+  - add_or_modify_config
+- rule: data import or load issue
+  match_keywords:
+  - stream load
+  - broker load
+  - routine load
+  - insert
+  - load
+  - 导入
+  preferred_patterns:
+  - modify_load_flow
+  - modify_transaction_behavior
+- rule: thrift/proto or RPC contract change
+  match_keywords:
+  - thrift
+  - proto
+  - protobuf
+  - RPC
+  - gensrc
+  preferred_patterns:
+  - modify_thrift_or_proto_contract
+- rule: storage engine change
+  match_keywords:
+  - tablet
+  - rowset
+  - segment
+  - compaction
+  - storage
+  - olap
+  - 存储
+  preferred_patterns:
+  - modify_storage_engine
+- rule: documentation-only request
+  match_keywords:
+  - docs
+  - documentation
+  - 文档
+  preferred_patterns:
+  - update_user_documentation
+global_agent_principles:
+- Prefer adding a failing regression test before fixing a bug.
+- Prefer minimal patches with clear module boundaries.
+- Always check whether user-visible behavior requires documentation.
+- Always include impact analysis for metadata, storage, RPC, config, or SQL syntax changes.
+- Do not update expected test results without explaining whether behavior changed intentionally.
+- Mark uncertain module/file mappings as needs_human_review.
+- Generate PR descriptions with What, Why, How, and Tests.
+- Summarize risk and validation evidence before PR creation.

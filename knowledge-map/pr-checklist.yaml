@@ -1,0 +1,736 @@
+version: 0.1.0
+name: doris-pr-checklist
+project: apache-doris
+branch_target: branch-3.1
+purpose: >-
+  Provide an AI-agent-readable pre-PR checklist for Apache Doris development.
+  The checklist connects issue analysis, design, code changes, tests, docs,
+  risk review, and PR description generation into a repeatable gate before
+  opening or updating a pull request.
+
+metadata:
+  generated_for: doris-skill-pack
+  depends_on:
+    - modules.yaml
+    - directories.yaml
+    - files.yaml
+    - development-patterns.yaml
+    - test-map.yaml
+    - docs-map.yaml
+    - risk-map.yaml
+    - review-rules.yaml
+  intended_users:
+    - developer
+    - reviewer
+    - ai_agent
+  confidence: medium
+  needs_human_review: true
+
+principles:
+  - id: PR-P-001
+    name: Human review remains mandatory
+    description: >-
+      The AI agent may prepare checks, reports, patches, tests, and PR text,
+      but it must not treat generated output as automatically correct.
+    enforcement: advisory
+
+  - id: PR-P-002
+    name: Prefer reproducible evidence
+    description: >-
+      Every bugfix should include a reproducible failing test or a clear reason
+      why automated reproduction is not practical.
+    enforcement: blocking_when_applicable
+    related_review_rules:
+      - DR-CORE-001
+
+  - id: PR-P-003
+    name: User-visible changes require documentation
+    description: >-
+      SQL behavior, configuration, privilege, load, storage, cloud service,
+      build, or operational behavior changes must be checked against docs-map.yaml.
+    enforcement: blocking_when_applicable
+    related_review_rules:
+      - DR-CORE-002
+      - DR-DOCS-001
+
+  - id: PR-P-004
+    name: Minimal but sufficient validation
+    description: >-
+      The agent should recommend the smallest meaningful validation set first,
+      then expand to broader regression tests when the risk level is high.
+    enforcement: advisory
+
+  - id: PR-P-005
+    name: Risk must be explicit
+    description: >-
+      PRs touching planner, optimizer, storage, metadata, RPC/IDL, cloud service,
+      security, or configuration must include an explicit risk assessment.
+    enforcement: blocking_when_high_risk
+
+checklist_phases:
+  - id: phase_0_context_collection
+    name: Context collection
+    goal: Understand the issue, requirement, current branch, and diff scope.
+    required_inputs:
+      - issue_or_requirement_text
+      - target_branch
+      - current_git_diff
+      - changed_files
+    optional_inputs:
+      - design_doc
+      - related_prs
+      - review_comments
+      - ci_results
+      - test_logs
+    checks:
+      - id: PR-CONTEXT-001
+        name: Requirement or issue is clear
+        severity: major
+        blocking: true
+        trigger: always
+        check: >-
+          Confirm that the PR has a clear problem statement or feature goal.
+          For bugfixes, confirm expected behavior, actual behavior, and reproduction
+          conditions are captured.
+        pass_condition: Requirement, bug, or task objective is understandable.
+        fail_action: Ask for or generate a clarification summary before coding.
+
+      - id: PR-CONTEXT-002
+        name: Target branch is identified
+        severity: major
+        blocking: true
+        trigger: always
+        check: Confirm target branch, expected compatibility level, and whether backport is needed.
+        pass_condition: Target branch and compatibility expectation are known.
+        fail_action: Mark needs_human_review and do not generate merge-ready PR text.
+
+      - id: PR-CONTEXT-003
+        name: Diff scope is available
+        severity: major
+        blocking: true
+        trigger: before_review_or_pr
+        check: Collect changed files, changed modules, and high-level diff summary.
+        pass_condition: Changed paths are available and mapped to modules.
+        fail_action: Run git diff summary or request current diff.
+
+  - id: phase_1_change_classification
+    name: Change classification
+    goal: Map changed files and user intent to Doris development patterns.
+    checks:
+      - id: PR-CLASSIFY-001
+        name: Development pattern selected
+        severity: major
+        blocking: true
+        trigger: always
+        check: >-
+          Match the change to one or more development patterns from development-patterns.yaml.
+        examples:
+          - add_sql_function
+          - fix_nereids_wrong_result
+          - modify_storage_engine
+          - modify_thrift_or_proto_contract
+          - modify_cloud_service
+          - update_user_documentation
+        pass_condition: At least one primary pattern is selected.
+        fail_action: Use changed paths and issue keywords to infer pattern, then mark needs_human_review.
+
+      - id: PR-CLASSIFY-002
+        name: Module impact is mapped
+        severity: major
+        blocking: true
+        trigger: always
+        check: Map changed files to modules using modules.yaml, directories.yaml, and files.yaml.
+        pass_condition: Affected modules are listed.
+        fail_action: Generate module impact list with confidence and unknown paths.
+
+      - id: PR-CLASSIFY-003
+        name: High-risk paths detected
+        severity: critical
+        blocking: conditional
+        trigger: path_matches_high_risk_area
+        check: >-
+          Detect changes in Nereids, storage engine, metadata/catalog, auth,
+          RPC/IDL, cloud meta service, generated sources, or config files.
+        pass_condition: High-risk paths are identified and risk analysis is prepared.
+        fail_action: Require risk report and expanded test plan.
+        references:
+          - risk-map.yaml
+          - review-rules.yaml
+
+  - id: phase_2_design_and_impact
+    name: Design and impact analysis
+    goal: Ensure the change has a suitable design explanation and impact analysis.
+    checks:
+      - id: PR-DESIGN-001
+        name: Design depth matches change complexity
+        severity: major
+        blocking: conditional
+        trigger: non_trivial_change
+        check: >-
+          Verify whether the PR needs requirement design, high-level design,
+          detailed design, or only a concise implementation note.
+        pass_condition: Design explanation is proportional to change scope.
+        fail_action: Generate missing design summary before PR creation.
+
+      - id: PR-DESIGN-002
+        name: User-visible behavior is described
+        severity: major
+        blocking: conditional
+        trigger: user_visible_change
+        check: >-
+          Confirm new or changed SQL syntax, functions, configs, privileges,
+          load behavior, storage behavior, cloud behavior, or error messages are explained.
+        pass_condition: Behavior, compatibility, limits, and examples are described.
+        fail_action: Require docs and PR description update.
+
+      - id: PR-DESIGN-003
+        name: Compatibility impact checked
+        severity: critical
+        blocking: conditional
+        trigger: compatibility_sensitive_change
+        check: >-
+          Check metadata compatibility, RPC/IDL compatibility, SQL compatibility,
+          configuration defaults, upgrade behavior, and rolling upgrade risks.
+        pass_condition: Compatibility impact is explicitly assessed.
+        fail_action: Mark merge readiness as blocked until reviewed.
+
+      - id: PR-DESIGN-004
+        name: Performance impact checked
+        severity: major
+        blocking: conditional
+        trigger: optimizer_execution_storage_or_cloud_change
+        check: >-
+          Identify whether the change can alter query plans, execution cost,
+          memory use, IO pattern, compaction behavior, scheduling, or cloud meta-service latency.
+        pass_condition: Performance risk is none, low, or tested/justified.
+        fail_action: Add targeted performance validation or reviewer note.
+
+  - id: phase_3_code_quality_review
+    name: Code quality review
+    goal: Apply module-specific and pattern-specific review rules.
+    checks:
+      - id: PR-CODE-001
+        name: Core review rules applied
+        severity: major
+        blocking: true
+        trigger: always
+        check: Run review rules tagged core in review-rules.yaml.
+        pass_condition: No critical or blocking major findings remain.
+        fail_action: Generate findings and proposed patch/fix plan.
+
+      - id: PR-CODE-002
+        name: Module review profile applied
+        severity: major
+        blocking: true
+        trigger: always
+        check: Apply module profiles for each affected module.
+        pass_condition: Module-specific review checks have been completed.
+        fail_action: Generate module-specific review report.
+
+      - id: PR-CODE-003
+        name: Pattern review profile applied
+        severity: major
+        blocking: true
+        trigger: always
+        check: Apply review rules based on selected development patterns.
+        pass_condition: Pattern-specific review checks have been completed.
+        fail_action: Generate pattern-specific review report.
+
+      - id: PR-CODE-004
+        name: Generated code updated when contracts change
+        severity: critical
+        blocking: conditional
+        trigger: changed_paths_include_gensrc_thrift_or_proto
+        check: >-
+          If Thrift or Proto files changed, verify generated code and all affected FE/BE/Cloud callers are updated.
+        pass_condition: Generated sources and callers are consistent.
+        fail_action: Block PR readiness.
+        related_review_rules:
+          - DR-IDL-001
+
+      - id: PR-CODE-005
+        name: External dependency review completed
+        severity: critical
+        blocking: conditional
+        trigger: dependency_changed
+        check: >-
+          If a new dependency is added, validate necessity, license, transitive dependencies,
+          security risk, community health, and whether existing dependencies can replace it.
+        pass_condition: Dependency justification is complete.
+        fail_action: Block PR readiness and request human review.
+        related_review_rules:
+          - DR-DEP-001
+
+  - id: phase_4_test_validation
+    name: Test validation
+    goal: Ensure sufficient tests are created and executed.
+    checks:
+      - id: PR-TEST-001
+        name: Test plan generated from test-map
+        severity: major
+        blocking: true
+        trigger: always
+        check: Generate recommended tests using test-map.yaml and selected patterns.
+        pass_condition: Test plan includes required and optional validation sets.
+        fail_action: Generate missing test plan.
+
+      - id: PR-TEST-002
+        name: Bugfix contains failing reproduction
+        severity: critical
+        blocking: conditional
+        trigger: bugfix
+        check: >-
+          Confirm a regression test, unit test, or documented reproduction case captures the original failure.
+        pass_condition: Failing case exists or exception is justified.
+        fail_action: Block PR readiness until reproduction is added or waived by human reviewer.
+        related_review_rules:
+          - DR-CORE-001
+
+      - id: PR-TEST-003
+        name: SQL behavior changes have regression tests
+        severity: critical
+        blocking: conditional
+        trigger: sql_behavior_change
+        check: >-
+          Verify regression SQL cases cover normal behavior, edge cases, NULL behavior,
+          type conversion, error behavior, and compatibility expectations where applicable.
+        pass_condition: Regression cases cover changed SQL behavior.
+        fail_action: Add or recommend regression cases.
+
+      - id: PR-TEST-004
+        name: Nereids changes validate correctness and plan behavior
+        severity: critical
+        blocking: conditional
+        trigger: nereids_change
+        check: >-
+          Verify tests cover result correctness, explain/plan expectations when relevant,
+          rule trigger behavior, and fallback or legacy planner interaction when applicable.
+        pass_condition: Nereids-specific test coverage is sufficient.
+        fail_action: Add targeted Nereids regression tests.
+
+      - id: PR-TEST-005
+        name: BE changes include unit or targeted regression validation
+        severity: critical
+        blocking: conditional
+        trigger: be_change
+        check: >-
+          Verify BE unit tests, regression tests, or targeted manual validation cover data correctness,
+          error paths, resource cleanup, and performance-sensitive behavior.
+        pass_condition: BE validation is sufficient for risk level.
+        fail_action: Add BE unit tests or expanded regression validation.
+
+      - id: PR-TEST-006
+        name: Test execution evidence captured
+        severity: major
+        blocking: true
+        trigger: before_pr_creation
+        check: Record exact test commands, pass/fail results, and any known skipped tests.
+        pass_condition: PR has a test evidence section.
+        fail_action: Generate test evidence section with unknowns marked explicitly.
+
+      - id: PR-TEST-007
+        name: Regression tests are deterministic and isolated
+        severity: major
+        blocking: conditional
+        trigger: regression_test_changed
+        check: >-
+          Check regression tests avoid global pollution, non-deterministic time, unstable ordering,
+          leaked session variables, and missing cleanup.
+        pass_condition: Regression tests follow isolation and determinism rules.
+        fail_action: Recommend test cleanup or stabilization.
+        related_review_rules:
+          - DR-REGTEST-001
+          - DR-REGTEST-002
+
+  - id: phase_5_documentation_validation
+    name: Documentation validation
+    goal: Ensure required user and developer documentation is updated.
+    checks:
+      - id: PR-DOC-001
+        name: Documentation need determined
+        severity: major
+        blocking: true
+        trigger: always
+        check: Use docs-map.yaml to determine whether documentation is required.
+        pass_condition: Docs need is yes/no/waived with reason.
+        fail_action: Generate docs requirement report.
+
+      - id: PR-DOC-002
+        name: Required docs updated
+        severity: critical
+        blocking: conditional
+        trigger: docs_required
+        check: >-
+          Confirm docs include syntax, parameters, return values, examples,
+          limitations, default values, compatibility notes, and operational notes where applicable.
+        pass_condition: Required docs are updated and aligned with code behavior.
+        fail_action: Block PR readiness or generate documentation draft.
+        related_review_rules:
+          - DR-CORE-002
+          - DR-DOCS-001
+
+      - id: PR-DOC-003
+        name: Examples match tests or executable behavior
+        severity: major
+        blocking: conditional
+        trigger: docs_changed_or_user_visible_change
+        check: Verify examples are consistent with regression tests or actual behavior.
+        pass_condition: Examples are correct and not misleading.
+        fail_action: Align docs examples with tests.
+
+      - id: PR-DOC-004
+        name: Localization status is explicit
+        severity: minor
+        blocking: false
+        trigger: docs_required
+        check: >-
+          Identify whether English and localized documentation are both updated or whether localization is deferred.
+        pass_condition: Localization status is clear.
+        fail_action: Add note to PR docs report.
+
+  - id: phase_6_risk_and_security
+    name: Risk and security validation
+    goal: Identify blocking risks before opening or updating the PR.
+    checks:
+      - id: PR-RISK-001
+        name: Risk report generated
+        severity: major
+        blocking: true
+        trigger: always
+        check: Generate risk report using risk-map.yaml and changed files.
+        pass_condition: Risk level and mitigations are stated.
+        fail_action: Generate missing risk report.
+
+      - id: PR-RISK-002
+        name: Critical risks resolved or escalated
+        severity: critical
+        blocking: true
+        trigger: critical_risk_detected
+        check: Confirm each critical risk has a fix, mitigation, test, or human reviewer waiver.
+        pass_condition: No unresolved critical risks remain.
+        fail_action: Block PR readiness.
+
+      - id: PR-RISK-003
+        name: Auth and privilege negative tests included
+        severity: critical
+        blocking: conditional
+        trigger: auth_or_privilege_change
+        check: Confirm unauthorized users, insufficient privileges, and boundary cases are tested.
+        pass_condition: Positive and negative privilege tests exist.
+        fail_action: Add negative permission tests.
+        related_review_rules:
+          - DR-FE-004
+
+      - id: PR-RISK-004
+        name: Secret and sensitive data check
+        severity: critical
+        blocking: true
+        trigger: always
+        check: Check diff for secrets, credentials, tokens, internal endpoints, or accidental data dumps.
+        pass_condition: No sensitive data is present.
+        fail_action: Remove sensitive content and rotate credentials if needed.
+
+  - id: phase_7_pr_materials
+    name: PR materials
+    goal: Prepare PR title, description, test evidence, and reviewer-facing summary.
+    checks:
+      - id: PR-MAT-001
+        name: PR title is concise and scoped
+        severity: minor
+        blocking: false
+        trigger: before_pr_creation
+        check: Title should identify component and change intent.
+        examples:
+          - "[fix](nereids) Fix wrong result for correlated subquery case"
+          - "[feature](function) Add xxx SQL function"
+        pass_condition: Title is specific and not overly broad.
+        fail_action: Generate suggested titles.
+
+      - id: PR-MAT-002
+        name: PR description has required sections
+        severity: major
+        blocking: true
+        trigger: before_pr_creation
+        check: Confirm PR description includes What, Why, How, Test, Risk, and Docs sections.
+        pass_condition: All required sections are present.
+        fail_action: Generate PR description from template.
+        related_review_rules:
+          - DR-CORE-003
+
+      - id: PR-MAT-003
+        name: Reviewer guidance provided
+        severity: minor
+        blocking: false
+        trigger: high_or_medium_risk_change
+        check: Add review focus areas for affected modules and high-risk files.
+        pass_condition: Reviewer can quickly understand where to focus.
+        fail_action: Generate reviewer notes.
+
+      - id: PR-MAT-004
+        name: Known limitations are explicit
+        severity: major
+        blocking: conditional
+        trigger: partial_solution_or_known_gap
+        check: Ensure any known limitations, skipped tests, or deferred docs are explicitly mentioned.
+        pass_condition: No hidden gaps remain.
+        fail_action: Add known limitations section.
+
+  - id: phase_8_final_gate
+    name: Final readiness gate
+    goal: Decide whether the PR is ready, needs changes, or needs human review.
+    checks:
+      - id: PR-GATE-001
+        name: Blocking findings resolved
+        severity: critical
+        blocking: true
+        trigger: always
+        check: Ensure no unresolved critical findings or blocking major findings remain.
+        pass_condition: No unresolved blockers.
+        fail_action: Mark status as blocked.
+
+      - id: PR-GATE-002
+        name: Human review labels applied
+        severity: major
+        blocking: conditional
+        trigger: low_confidence_or_high_risk
+        check: Apply needs_human_review when confidence is low or risk is high.
+        pass_condition: PR readiness status reflects uncertainty.
+        fail_action: Mark as needs_human_review.
+
+      - id: PR-GATE-003
+        name: Final PR readiness status generated
+        severity: major
+        blocking: true
+        trigger: always
+        check: Produce final machine-readable status and human-readable summary.
+        pass_condition: Status is one of ready, needs_changes, blocked, needs_human_review.
+        fail_action: Generate incomplete-readiness report.
+
+status_model:
+  ready:
+    meaning: No blocking issues remain, tests/docs/risk evidence is sufficient.
+    allowed_when:
+      - critical_findings: 0
+      - blocking_major_findings: 0
+      - required_tests_documented: true
+      - required_docs_handled: true
+  needs_changes:
+    meaning: The PR can proceed after fixable issues are addressed.
+    examples:
+      - missing_targeted_test
+      - incomplete_pr_description
+      - docs_examples_need_update
+  blocked:
+    meaning: The PR should not be opened or merged until a blocking issue is resolved.
+    examples:
+      - no_reproduction_for_bugfix
+      - unresolved_compatibility_risk
+      - missing_generated_code_after_idl_change
+      - secret_detected
+  needs_human_review:
+    meaning: The agent has insufficient confidence or the change is too risky to clear automatically.
+    examples:
+      - metadata_upgrade_path_unclear
+      - storage_format_change
+      - cloud_consistency_semantics_unclear
+      - broad_core_refactor
+
+path_triggers:
+  high_risk_paths:
+    - path: fe/fe-core/src/main/java/org/apache/doris/nereids/**
+      triggers:
+        - nereids_change
+        - optimizer_execution_storage_or_cloud_change
+        - high_or_medium_risk_change
+    - path: fe/fe-core/src/main/java/org/apache/doris/catalog/**
+      triggers:
+        - compatibility_sensitive_change
+        - high_or_medium_risk_change
+    - path: fe/fe-core/src/main/java/org/apache/doris/persist/**
+      triggers:
+        - compatibility_sensitive_change
+        - high_or_medium_risk_change
+    - path: fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/**
+      triggers:
+        - auth_or_privilege_change
+        - user_visible_change
+    - path: be/src/olap/**
+      triggers:
+        - be_change
+        - optimizer_execution_storage_or_cloud_change
+        - high_or_medium_risk_change
+    - path: be/src/vec/**
+      triggers:
+        - be_change
+        - sql_behavior_change
+        - optimizer_execution_storage_or_cloud_change
+    - path: be/src/pipeline/**
+      triggers:
+        - be_change
+        - optimizer_execution_storage_or_cloud_change
+    - path: gensrc/thrift/**
+      triggers:
+        - changed_paths_include_gensrc_thrift_or_proto
+        - compatibility_sensitive_change
+    - path: gensrc/proto/**
+      triggers:
+        - changed_paths_include_gensrc_thrift_or_proto
+        - compatibility_sensitive_change
+    - path: cloud/src/**
+      triggers:
+        - optimizer_execution_storage_or_cloud_change
+        - high_or_medium_risk_change
+    - path: conf/**
+      triggers:
+        - user_visible_change
+        - compatibility_sensitive_change
+    - path: docs/**
+      triggers:
+        - docs_changed_or_user_visible_change
+    - path: regression-test/suites/**
+      triggers:
+        - regression_test_changed
+
+pattern_triggers:
+  add_sql_function:
+    triggers:
+      - sql_behavior_change
+      - user_visible_change
+      - docs_required
+      - docs_changed_or_user_visible_change
+  fix_nereids_wrong_result:
+    triggers:
+      - bugfix
+      - nereids_change
+      - sql_behavior_change
+      - high_or_medium_risk_change
+  add_sql_syntax_or_statement:
+    triggers:
+      - sql_behavior_change
+      - user_visible_change
+      - docs_required
+      - compatibility_sensitive_change
+  add_or_modify_config:
+    triggers:
+      - user_visible_change
+      - docs_required
+      - compatibility_sensitive_change
+  modify_thrift_or_proto_contract:
+    triggers:
+      - changed_paths_include_gensrc_thrift_or_proto
+      - compatibility_sensitive_change
+      - high_or_medium_risk_change
+  modify_storage_engine:
+    triggers:
+      - be_change
+      - optimizer_execution_storage_or_cloud_change
+      - high_or_medium_risk_change
+  modify_auth_or_privilege:
+    triggers:
+      - auth_or_privilege_change
+      - user_visible_change
+      - docs_required
+  add_external_dependency:
+    triggers:
+      - dependency_changed
+      - high_or_medium_risk_change
+
+pr_description_template:
+  title: "[type](scope) Concise summary"
+  body_sections:
+    - name: What
+      prompt: Describe what changed in this PR.
+      required: true
+    - name: Why
+      prompt: Explain the issue, requirement, or motivation.
+      required: true
+    - name: How
+      prompt: Summarize the implementation approach and key changed modules.
+      required: true
+    - name: Tests
+      prompt: List exact test commands and results. Mention skipped tests or unknowns explicitly.
+      required: true
+    - name: Docs
+      prompt: State whether docs were updated, not needed, or deferred with reason.
+      required: true
+    - name: Risks
+      prompt: List compatibility, correctness, performance, and operational risks plus mitigations.
+      required: true
+    - name: Reviewer Notes
+      prompt: Highlight files or logic that need focused human review.
+      required: false
+
+machine_readable_report_schema:
+  fields:
+    status: ready | needs_changes | blocked | needs_human_review
+    summary: string
+    target_branch: string
+    primary_patterns: list[string]
+    affected_modules: list[string]
+    changed_files: list[string]
+    high_risk_paths: list[string]
+    required_tests: list[object]
+    executed_tests: list[object]
+    docs_required: boolean
+    docs_status: updated | not_required | missing | deferred | unknown
+    risk_level: low | medium | high | critical
+    unresolved_findings:
+      - id: string
+        severity: info | minor | major | critical
+        blocking: boolean
+        category: string
+        message: string
+        suggested_action: string
+    generated_pr_title: string
+    generated_pr_description: string
+    needs_human_review: boolean
+
+agent_workflow:
+  pre_pr_check:
+    steps:
+      - collect_requirement_and_diff
+      - classify_patterns_and_modules
+      - detect_path_triggers
+      - run_review_rules
+      - generate_test_plan
+      - check_test_evidence
+      - check_docs_requirement
+      - generate_risk_report
+      - generate_pr_materials
+      - compute_readiness_status
+    output:
+      - pr_readiness_report.yaml
+      - pr_description.md
+      - review_findings.md
+      - test_plan.md
+
+  update_existing_pr:
+    steps:
+      - read_latest_diff
+      - compare_with_previous_report
+      - classify_delta
+      - rerun_impacted_checks_only
+      - update_pr_description_if_needed
+      - generate_delta_summary_for_reviewers
+
+  respond_to_review_comments:
+    steps:
+      - classify_review_comment
+      - map_comment_to_rule_or_pattern
+      - propose_code_or_test_or_doc_fix
+      - update_readiness_status
+      - draft_reviewer_response
+
+maintenance:
+  review_frequency: after_each_real_pr_or_major_doris_branch_update
+  update_sources:
+    - merged_prs
+    - failed_ci_logs
+    - reviewer_comments
+    - postmortems
+    - release_notes
+  human_review_priority:
+    - path_triggers.high_risk_paths
+    - pattern_triggers
+    - blocking checks
+    - status_model

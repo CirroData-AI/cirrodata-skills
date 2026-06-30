@@ -1,0 +1,200 @@
+schema_version: '1.0'
+artifact_type: doris_development_case_card_template
+project: apache/doris
+target_branch: branch-3.1
+metadata:
+  source_type: feature | bugfix | refactor | performance | test_fix | docs | review | ci_failure | other
+  source_refs:
+    issue_urls: []
+    pr_urls: []
+    commit_hashes: []
+    ci_urls: []
+    design_docs: []
+  status: draft | human_reviewed | accepted | rejected | archived
+  confidence: low | medium | high
+  needs_human_review: true
+classification:
+  matched_modules: []
+  matched_patterns: []
+  matched_risks: []
+  matched_review_rules: []
+  affected_components:
+    fe: false
+    be: false
+    cloud: false
+    regression_test: false
+    docs: false
+    gensrc: false
+    build_ci: false
+    thirdparty: false
+  change_scope: small | medium | large | unknown
+  risk_level: low | medium | high | critical | unknown
+problem:
+  reproduction:
+    is_reproducible: false
+    steps: []
+    sql: []
+    config: []
+    data_setup: []
+  acceptance_criteria: []
+  non_goals: []
+analysis:
+  root_cause_category: planner | optimizer | expression | type_coercion | metadata | storage | execution | load | cloud_meta
+    | config | privilege | docs | test_flakiness | build_ci | unknown
+  impact_analysis:
+    user_visible_change: false
+    compatibility_impact: none | behavior | sql_syntax | metadata | rpc | storage_format | config | unknown
+    performance_impact: none | possible | measured_regression | measured_improvement | unknown
+    security_impact: none | possible | confirmed | unknown
+    data_safety_impact: none | possible | confirmed | unknown
+  similar_existing_implementations:
+    files: []
+    prs: []
+  design_decisions:
+  - alternatives_considered: []
+    tradeoffs: []
+implementation:
+  changed_files:
+  - change_type: add | modify | delete | rename | generated
+  generated_files: []
+  key_code_changes:
+  - files: []
+  compatibility_handling:
+    required: false
+  config_changes:
+    added: []
+    modified: []
+    removed: []
+  api_or_contract_changes:
+    thrift_changed: false
+    proto_changed: false
+    sql_syntax_changed: false
+    user_api_changed: false
+validation:
+  tests_added:
+  - test_type: fe_ut | be_ut | cloud_ut | regression_sql | integration | docs | manual | other
+    covers_reproduction: false
+  tests_modified: []
+  tests_run:
+  - result: pass | fail | skipped | not_run
+  minimum_required_tests: []
+  missing_tests:
+  - follow_up_required: false
+  manual_verification:
+    performed: false
+    steps: []
+  performance_validation:
+    required: false
+review:
+  reviewer_comments:
+  - category: correctness | compatibility | performance | style | test | docs | design | security | other
+    severity: info | minor | major | blocker
+    reusable_lesson: false
+  review_findings:
+  - severity: info | minor | major | blocker
+    resolved: false
+  final_review_state: not_reviewed | changes_requested | approved | merged
+pr:
+  checklist_result: ready | needs_changes | blocked | needs_human_review
+docs:
+  docs_required: false
+  docs_added_or_modified:
+  - {}
+  examples_synced_with_tests: false
+  english_docs_updated: false
+  localized_docs_updated: false
+  docs_follow_up: []
+lessons_learned:
+  engineering_lessons: []
+  common_pitfalls: []
+  reusable_patterns:
+  - applies_when: []
+    avoid_when: []
+  reviewer_preferences: []
+  testing_lessons: []
+  documentation_lessons: []
+knowledge_map_updates:
+  should_update: false
+  proposed_updates:
+  - target_file: modules.yaml | directories.yaml | files.yaml | development-patterns.yaml | test-map.yaml | docs-map.yaml
+      | risk-map.yaml | review-rules.yaml | pr-checklist.yaml | router.yaml | commands.yaml | validation-rules.yaml
+    update_type: add | modify | remove | clarify | deprecate
+    requires_human_review: true
+  new_entities:
+    modules: []
+    directories: []
+    files: []
+    patterns: []
+    risks: []
+    review_rules: []
+    test_mappings: []
+  stale_entities_detected: []
+quality_gates:
+  required_fields_completed: false
+  reproduction_or_acceptance_present: false
+  changed_files_recorded: false
+  tests_recorded: false
+  review_resolution_recorded: false
+  docs_decision_recorded: false
+  knowledge_update_decision_recorded: false
+  human_review_required_before_promotion: true
+promotion_policy:
+  can_promote_to_knowledge_base_when:
+  - status is human_reviewed or accepted
+  - confidence is medium or high
+  - required_fields_completed is true
+  - knowledge_map_updates.proposed_updates have been reviewed
+  - sensitive or speculative conclusions are removed or marked low confidence
+  promotion_targets:
+    accepted_cases_dir: cases/accepted/
+    draft_cases_dir: cases/draft/
+    archived_cases_dir: cases/archived/
+  naming_convention: <source_type>-<short-title>-<yyyy-mm-dd>.yaml
+example_minimal_case:
+  metadata:
+    case_id: fix-nereids-wrong-result-example-2026-06-29
+    title: Fix Nereids wrong result for example aggregate query
+    source_type: bugfix
+    status: draft
+    confidence: medium
+    needs_human_review: true
+  classification:
+    task_type: bugfix
+    matched_modules:
+    - Nereids
+    - RegressionTest
+    matched_patterns:
+    - fix_nereids_wrong_result
+    risk_level: high
+  problem:
+    requirement_or_bug_description: A query returns different results under Nereids and legacy planner.
+    expected_behavior: Nereids should return the same result as the legacy planner.
+    actual_behavior: Nereids returns an incorrect result for the affected query.
+  analysis:
+    root_cause_category: optimizer
+    impact_analysis:
+      user_visible_change: true
+      compatibility_impact: behavior
+      performance_impact: possible
+  implementation:
+    changed_files:
+    - path: <example_changed_file_path>
+      change_type: modify
+      module: Nereids
+      purpose: Fix rewrite behavior.
+      placeholder: true
+  validation:
+    tests_added:
+    - path: <example_regression_test_path>
+      test_type: regression_sql
+      purpose: Reproduce the wrong-result query and protect against regression.
+      covers_reproduction: true
+      placeholder: true
+  knowledge_map_updates:
+    should_update: true
+    proposed_updates:
+    - target_file: risk-map.yaml
+      update_type: clarify
+      reason: New wrong-result risk pattern found.
+      proposed_change: Add this case as an example under Nereids wrong-result risk.
+      requires_human_review: true

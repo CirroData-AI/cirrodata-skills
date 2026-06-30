@@ -1,0 +1,1055 @@
+version: 0.1.0
+project: apache/doris
+branch: branch-3.1
+map_type: docs-map
+purpose: Map Doris user-visible code changes to required documentation updates, expected document content, review checks,
+  and Agent routing hints. This is a Lite version intended for human review and iterative refinement.
+source_basis:
+- apache/doris branch-3.1 repository structure
+- docs/ and localized docs directory conventions observed in the repository
+- Apache Doris contribution/documentation expectations
+- existing knowledge-map files: modules.yaml, directories.yaml, files.yaml, development-patterns.yaml, test-map.yaml
+needs_human_review: true
+confidence: medium
+principles:
+- id: docs_required_for_user_visible_changes
+  description: Any change that is visible to users should update documentation, including SQL syntax, SQL functions, configuration
+    variables, session variables, load behavior, query behavior, external catalog behavior, deployment, monitoring, cloud/service
+    behavior, and error messages.
+  applies_to:
+  - add_sql_function
+  - add_sql_syntax_or_statement
+  - add_or_modify_config
+  - modify_load_flow
+  - modify_catalog_or_metadata
+  - modify_storage_engine
+  - modify_execution_engine
+  - modify_cloud_service
+  agent_hint: If a PR changes user-facing behavior but does not modify docs, flag it in pre-pr-check and ask for justification
+    or docs update.
+- id: english_first
+  description: English documentation should be treated as the required baseline. Chinese documentation should be kept synchronized
+    where the repository maintains a corresponding localized page.
+  agent_hint: Generate English docs first, then generate or update Chinese docs if an equivalent zh-CN page exists or the
+    team requires bilingual updates.
+  needs_human_review: true
+- id: examples_are_required
+  description: User-facing feature docs should include runnable examples, expected output where practical, and important limitations.
+  agent_hint: Prefer examples that can be validated with regression SQL cases.
+- id: compatibility_and_upgrade_notes
+  description: Changes that affect syntax, behavior, metadata, configuration defaults, storage format, or RPC/IDL contracts
+    may require compatibility and upgrade notes.
+  agent_hint: When code touches metadata, storage, thrift/proto, or config defaults, explicitly check whether upgrade notes
+    are needed.
+- id: docs_should_match_tests
+  description: Documentation examples and documented behavior should be aligned with regression tests and unit tests.
+  agent_hint: When generating docs from a code change, cross-reference test cases and use stable deterministic examples.
+doc_roots:
+- path: docs/
+  role: Main documentation root for Apache Doris.
+  content_types:
+  - user manuals
+  - SQL reference
+  - administration guides
+  - deployment guides
+  - ecosystem/integration guides
+  - developer/community docs
+  update_when:
+  - user-visible feature is added or changed
+  - configuration/session variable is added or changed
+  - SQL syntax/function behavior changes
+  - deployment or operational procedure changes
+  - external integration behavior changes
+  agent_hints:
+  - Inspect existing nearby pages before creating a new page.
+  - Preserve existing sidebar/category conventions.
+  - Prefer updating an existing page if the feature already has a section.
+  needs_human_review: true
+  confidence: medium
+  description: Stable documentation root for branch-specific docs layout.
+- path: docs/
+  role: English documentation tree, if present in branch layout.
+  content_types:
+  - canonical English user documentation
+  update_when:
+  - any user-facing feature or behavior is added or changed
+  agent_hints:
+  - Treat English docs as canonical unless repository branch uses another layout.
+  - If docs/en is absent in local branch layout, inspect docs/ for current canonical English path.
+  needs_human_review: true
+  confidence: low
+  description: Stable documentation root for branch-specific docs layout.
+- path: docs/
+  role: Simplified Chinese documentation tree, if present in branch layout.
+  content_types:
+  - localized Chinese user documentation
+  update_when:
+  - corresponding English documentation is updated and zh-CN page exists
+  - team requires synchronized bilingual docs
+  agent_hints:
+  - Keep terminology consistent with existing Chinese docs.
+  - Do not translate class names, SQL keywords, configuration keys, or file paths.
+  needs_human_review: true
+  confidence: medium
+  description: Stable documentation root for branch-specific docs layout.
+- path: docs/
+  role: Developer-oriented documentation, if present.
+  content_types:
+  - contribution guides
+  - design documents
+  - coding guides
+  - developer setup
+  update_when:
+  - developer workflow changes
+  - build/test process changes
+  - new extension mechanism or internal API is introduced
+  agent_hints:
+  - Use this area for contributor-facing behavior rather than end-user SQL behavior.
+  needs_human_review: true
+  confidence: low
+  description: Stable documentation root for branch-specific docs layout.
+- path: README.md
+  role: Repository overview and high-level project introduction.
+  update_when:
+  - major project positioning or quick-start guidance changes
+  - top-level build or contribution entrypoints change
+  agent_hints:
+  - Avoid changing README for routine feature updates.
+  needs_human_review: false
+  confidence: medium
+- path: CONTRIBUTING.md
+  role: Contribution process and PR expectations.
+  update_when:
+  - contribution workflow changes
+  - PR requirements change
+  - review or testing policy changes
+  agent_hints:
+  - Do not update for normal feature work unless contribution process changes.
+  needs_human_review: false
+  confidence: medium
+- path: CONTRIBUTING_CN.md
+  role: Chinese contribution process and PR expectations.
+  update_when:
+  - contribution workflow changes and Chinese contributor docs should be synchronized
+  agent_hints:
+  - Keep synchronized with CONTRIBUTING.md where applicable.
+  needs_human_review: false
+  confidence: medium
+- role: Security and threat model documentation.
+  update_when:
+  - security boundary changes
+  - authentication/authorization behavior changes
+  - network exposure or secret handling changes
+  agent_hints:
+  - Flag security-sensitive PRs for human security review.
+  needs_human_review: true
+  confidence: medium
+doc_change_mappings:
+- change_type: add_sql_function
+  description: Add a new SQL scalar/aggregate/table function or change existing function behavior.
+  likely_code_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/**
+  - be/src/vec/functions/**
+  - be/src/exprs/**
+  - regression-test/suites/**
+  required_docs: true
+  likely_doc_areas:
+  - SQL function reference
+  - built-in functions documentation
+  - compatibility notes if behavior follows MySQL/Hive/Spark semantics
+  required_content:
+  - function name
+  - syntax
+  - parameters and supported types
+  - return type
+  - NULL behavior
+  - error behavior
+  - examples
+  - limitations
+  - compatibility notes
+  examples_required: true
+  tests_to_align:
+  - normal inputs
+  - NULL inputs
+  - boundary values
+  - invalid argument count/type
+  - type coercion behavior
+  review_focus:
+  - Documentation matches actual FE type inference and BE execution behavior.
+  - Examples are deterministic and match regression tests.
+  - NULL and error behavior are explicitly documented.
+  agent_hints:
+  - Search existing function docs and mirror their page style.
+  - If modifying an existing function, update compatibility notes and examples.
+  needs_human_review: true
+  confidence: medium
+- change_type: add_sql_syntax_or_statement
+  description: Add or modify SQL grammar, DDL, DML, or administrative statements.
+  likely_code_paths:
+  - fe/fe-core/src/main/cup/**
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/**
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/parser/**
+  - fe/fe-core/src/main/java/org/apache/doris/qe/**
+  - regression-test/suites/**
+  required_docs: true
+  likely_doc_areas:
+  - SQL manual
+  - SQL reference
+  - administration/reference docs
+  required_content:
+  - syntax block
+  - parameter definitions
+  - privilege requirements
+  - behavior description
+  - examples
+  - error cases
+  - compatibility/limitations
+  examples_required: true
+  tests_to_align:
+  - parser acceptance/rejection
+  - privilege checks
+  - old planner and Nereids behavior if applicable
+  - regression SQL examples
+  review_focus:
+  - Syntax docs exactly match parser behavior.
+  - Privilege requirements are clear.
+  - Backward compatibility is addressed.
+  agent_hints:
+  - If SQL grammar changes, always request docs and regression cases.
+  needs_human_review: true
+  confidence: medium
+- change_type: add_or_modify_config
+  description: Add, remove, rename, or change default behavior of FE/BE/Cloud config or session variables.
+  likely_code_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/
+  - fe/fe-core/src/main/java/org/apache/doris/qe/SessionVariable.java
+  - be/src/common/config.cpp
+  - be/src/common/config.h
+  - cloud/src/**
+  - conf/**
+  required_docs: true
+  likely_doc_areas:
+  - configuration reference
+  - session variables reference
+  - deployment/operations guide
+  - upgrade notes if default changes
+  required_content:
+  - variable/config name
+  - scope: FE, BE, Cloud, session, global, dynamic, static
+  - type and default value
+  - allowed values
+  - restart/reload requirement
+  - behavior impact
+  - example usage
+  - compatibility and upgrade notes
+  examples_required: true
+  tests_to_align:
+  - default value behavior
+  - changed value behavior
+  - invalid value handling
+  - persistence/session/global scope if applicable
+  review_focus:
+  - Default value in docs matches code.
+  - Scope and restart requirements are correct.
+  - Upgrade risk is documented when default changes.
+  agent_hints:
+  - Treat default changes as high-risk and require explicit release/upgrade note decision.
+  needs_human_review: true
+  confidence: high
+- change_type: modify_load_flow
+  description: Change stream load, broker load, routine load, insert/load semantics, or error handling.
+  likely_code_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/load/**
+  - fe/fe-core/src/main/java/org/apache/doris/load/routineload/**
+  - fe/fe-core/src/main/java/org/apache/doris/load/loadv2/**
+  - be/src/runtime/**
+  - be/src/exec/**
+  - regression-test/suites/load_p0/**
+  required_docs: true
+  likely_doc_areas:
+  - data load manual
+  - stream load docs
+  - routine load docs
+  - broker load docs
+  - insert into/select docs
+  - troubleshooting docs
+  required_content:
+  - supported data sources/formats
+  - syntax or API parameters
+  - behavior changes
+  - error handling and retry behavior
+  - transaction/visibility semantics
+  - examples
+  - limitations
+  examples_required: true
+  tests_to_align:
+  - successful load
+  - failure/retry behavior
+  - transaction visibility
+  - partial update if applicable
+  - streamLoad sync handling in regression tests
+  review_focus:
+  - Load visibility and transaction semantics are documented.
+  - Error messages and troubleshooting guidance are updated.
+  - Examples do not rely on unstable timing.
+  agent_hints:
+  - For stream load docs, mention sync/visibility behavior if changed.
+  needs_human_review: true
+  confidence: medium
+- change_type: modify_catalog_or_metadata
+  description: Change internal catalog, external catalog, metadata lifecycle, table/database semantics, or schema behavior.
+  likely_code_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/**
+  - fe/fe-core/src/main/java/org/apache/doris/datasource/**
+  - fe/fe-core/src/main/java/org/apache/doris/persist/**
+  - fe/fe-core/src/main/java/org/apache/doris/alter/**
+  required_docs: true
+  likely_doc_areas:
+  - catalog docs
+  - DDL docs
+  - external table/catalog docs
+  - upgrade/compatibility notes
+  required_content:
+  - user-facing behavior
+  - syntax/parameters if applicable
+  - metadata persistence/visibility behavior
+  - compatibility notes
+  - upgrade implications
+  - examples
+  examples_required: true
+  tests_to_align:
+  - metadata persistence
+  - restart/replay behavior if applicable
+  - external catalog compatibility
+  - privilege behavior
+  review_focus:
+  - Metadata compatibility and upgrade risk are documented.
+  - User-visible behavior is clear.
+  - External integration limitations are documented.
+  agent_hints:
+  - If edit log or persisted metadata changes, require explicit upgrade note decision.
+  needs_human_review: true
+  confidence: high
+- change_type: modify_storage_engine
+  description: Change BE storage engine, tablet, rowset, compaction, schema change, index, or data format behavior.
+  likely_code_paths:
+  - be/src/olap/**
+  - be/src/**
+  - be/src/vec/**
+  - be/src/common/**
+  required_docs: conditional
+  likely_doc_areas:
+  - storage/index docs
+  - table model docs
+  - compaction/operations docs
+  - upgrade/compatibility notes
+  - performance tuning docs
+  required_when:
+  - behavior is user-visible
+  - configuration is added or changed
+  - storage format or compatibility is affected
+  - performance tuning guidance changes
+  - index/table model behavior changes
+  required_content:
+  - behavior change
+  - configuration/tuning guidance if applicable
+  - compatibility/upgrade notes
+  - performance impact
+  - limitations
+  examples_required: conditional
+  tests_to_align:
+  - data correctness
+  - compaction/schema change behavior
+  - upgrade/restart behavior
+  - performance-sensitive cases if relevant
+  review_focus:
+  - Storage format compatibility is explicitly considered.
+  - Docs do not expose internal implementation details unless useful to operators.
+  agent_hints:
+  - If change is purely internal and not user-visible, docs may not be required, but pre-pr-check should record the rationale.
+  needs_human_review: true
+  confidence: medium
+- change_type: modify_execution_engine
+  description: Change BE execution, vectorized engine, pipeline engine, runtime filters, join/aggregate/sort behavior.
+  likely_code_paths:
+  - be/src/exec/**
+  - be/src/pipeline/**
+  - be/src/runtime/**
+  - be/src/vec/**
+  - fe/fe-core/src/main/java/org/apache/doris/planner/**
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/**
+  required_docs: conditional
+  likely_doc_areas:
+  - query engine docs
+  - performance tuning docs
+  - SQL behavior docs if results or semantics change
+  - troubleshooting docs
+  required_when:
+  - query semantics change
+  - visible error behavior changes
+  - new session/config switch is introduced
+  - tuning guidance changes
+  required_content:
+  - behavior change
+  - performance impact
+  - configuration/session variable usage if applicable
+  - examples or explain snippets if useful
+  - limitations
+  examples_required: conditional
+  tests_to_align:
+  - result correctness
+  - explain plan if relevant
+  - performance-sensitive scenarios
+  - fallback behavior
+  review_focus:
+  - Distinguish internal optimization from user-visible behavior.
+  - Document config/session switches clearly.
+  agent_hints:
+  - If adding a tuning flag, route to add_or_modify_config docs mapping as well.
+  needs_human_review: true
+  confidence: medium
+- change_type: modify_nereids_optimizer
+  description: Change Nereids optimizer rules, analysis, cost, memo, plan translation, or expression rewrite behavior.
+  likely_code_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/**
+  - regression-test/suites/**
+  required_docs: conditional
+  likely_doc_areas:
+  - SQL behavior docs
+  - query optimizer docs
+  - performance tuning docs
+  - known limitations docs
+  required_when:
+  - SQL behavior changes
+  - supported syntax/feature changes
+  - optimizer hint/session variable behavior changes
+  - performance tuning guidance changes
+  required_content:
+  - affected SQL pattern
+  - behavior before/after
+  - limitations
+  - examples if user-visible
+  - compatibility notes if legacy planner differs
+  examples_required: conditional
+  tests_to_align:
+  - wrong-result reproduction case
+  - explain plan if relevant
+  - old planner compatibility if applicable
+  review_focus:
+  - Docs should not overpromise optimizer behavior if plan shape is not stable.
+  - Result correctness changes should have regression cases.
+  agent_hints:
+  - Most bugfixes may not require docs unless they change documented behavior or limitations.
+  needs_human_review: true
+  confidence: medium
+- change_type: modify_auth_or_privilege
+  description: Change authentication, authorization, roles, privileges, LDAP/Kerberos, password policy, or access control
+    behavior.
+  likely_code_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/**
+  - fe/fe-core/src/main/java/org/apache/doris/auth/**
+  - fe/fe-core/src/main/java/org/apache/doris/qe/**
+  required_docs: true
+  likely_doc_areas:
+  - privilege/authentication docs
+  - security docs
+  - SQL reference for GRANT/REVOKE/CREATE USER
+  - threat model if security boundary changes
+  required_content:
+  - privilege model
+  - syntax and examples
+  - required privileges
+  - compatibility changes
+  - security considerations
+  - migration/upgrade notes if applicable
+  examples_required: true
+  tests_to_align:
+  - positive access case
+  - denied access case
+  - role inheritance if applicable
+  - backward compatibility
+  review_focus:
+  - Avoid documenting insecure workarounds.
+  - Security-sensitive changes need human review.
+  - Error messages should not leak sensitive information.
+  agent_hints:
+  - Always flag auth/privilege docs for senior reviewer review.
+  needs_human_review: true
+  confidence: high
+- change_type: modify_thrift_or_proto_contract
+  description: Change Thrift or Protobuf service contracts shared between FE, BE, Cloud, tools, or clients.
+  likely_code_paths:
+  - gensrc/thrift/**
+  - gensrc/proto/**
+  - generated-source.sh
+  - fe/fe-core/src/main/java/org/apache/doris/rpc/**
+  - be/src/service/**
+  - cloud/src/**
+  required_docs: conditional
+  likely_doc_areas:
+  - upgrade/compatibility notes
+  - deployment docs
+  - developer/internal docs
+  - API/integration docs if public
+  required_when:
+  - public API behavior changes
+  - rolling upgrade compatibility changes
+  - deployment process changes
+  - external clients/tools are affected
+  required_content:
+  - compatibility impact
+  - upgrade sequence if needed
+  - affected components
+  - fallback behavior
+  - operational risk
+  examples_required: false
+  tests_to_align:
+  - FE/BE compatibility
+  - Cloud compatibility if applicable
+  - generated source consistency
+  - rolling upgrade scenario if available
+  review_focus:
+  - IDL compatibility and upgrade safety are explicitly documented.
+  - Generated code is updated.
+  agent_hints:
+  - Ask for upgrade note decision whenever IDL changes.
+  needs_human_review: true
+  confidence: medium
+- change_type: modify_cloud_service
+  description: Change cloud meta-service, recycler, resource manager, or cloud deployment behavior.
+  likely_code_paths:
+  - cloud/src/**
+  - cloud/conf/**
+  - cloud/script/**
+  - cloud/test/**
+  required_docs: conditional
+  likely_doc_areas:
+  - cloud mode docs
+  - deployment/operations docs
+  - configuration reference
+  - troubleshooting docs
+  required_when:
+  - operator-visible behavior changes
+  - config changes
+  - deployment or recovery procedure changes
+  - user-facing cloud mode behavior changes
+  required_content:
+  - component behavior
+  - configuration
+  - deployment/operation steps
+  - failure handling
+  - compatibility notes
+  examples_required: conditional
+  tests_to_align:
+  - cloud unit tests
+  - meta-service behavior
+  - recycler/resource manager behavior
+  - integration/deployment smoke tests if available
+  review_focus:
+  - Cloud docs should distinguish cloud mode from classic FE/BE deployment.
+  - Operational steps should be precise and safe.
+  agent_hints:
+  - If cloud config changes, route also to add_or_modify_config.
+  needs_human_review: true
+  confidence: low
+- change_type: modify_build_or_ci
+  description: Change build scripts, CI workflows, packaging, release, or test runner behavior.
+  likely_code_paths:
+  - build.sh
+  - build-for-release.sh
+  - build-support/**
+  - .github/workflows/**
+  - run-fe-ut.sh
+  - run-be-ut.sh
+  - run-cloud-ut.sh
+  - run-regression-test.sh
+  - docker/**
+  required_docs: conditional
+  likely_doc_areas:
+  - build documentation
+  - contributor guide
+  - release guide
+  - Docker/deployment docs
+  required_when:
+  - developer setup changes
+  - build command changes
+  - test command changes
+  - release packaging changes
+  - Docker image behavior changes
+  required_content:
+  - command changes
+  - prerequisites
+  - environment variables
+  - examples
+  - migration from old workflow
+  examples_required: true
+  tests_to_align:
+  - CI workflow validation
+  - local build command verification
+  - packaging smoke test if applicable
+  review_focus:
+  - Docs match actual command flags and environment variables.
+  - CI-only changes do not break local contributor workflow.
+  agent_hints:
+  - If test runner behavior changes, update test-map.yaml after docs review.
+  needs_human_review: true
+  confidence: medium
+- change_type: add_external_dependency
+  description: Add or upgrade third-party libraries, native dependencies, build tools, or runtime dependencies.
+  likely_code_paths:
+  - thirdparty/**
+  - be/CMakeLists.txt
+  - fe/pom.xml
+  - cloud/CMakeLists.txt
+  - build-support/**
+  - LICENSE.txt
+  - NOTICE.txt
+  required_docs: conditional
+  likely_doc_areas:
+  - contributor/developer docs
+  - build docs
+  - license/notice files
+  - dependency management docs
+  required_when:
+  - contributor build steps change
+  - runtime dependency changes
+  - license/notice update is required
+  - deployment package changes
+  required_content:
+  - dependency purpose
+  - version
+  - license
+  - build/runtime impact
+  - transitive dependency notes
+  examples_required: false
+  tests_to_align:
+  - clean build
+  - license checks if available
+  - packaging validation
+  review_focus:
+  - License and NOTICE files are correct.
+  - Dependency is justified and not duplicative.
+  agent_hints:
+  - Always route dependency PRs to license/compliance checklist.
+  needs_human_review: true
+  confidence: medium
+- change_type: update_error_message_or_troubleshooting
+  description: Change user-visible error messages, diagnostics, logs, or troubleshooting workflows.
+  likely_code_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/**
+  - be/src/**
+  - cloud/src/**
+  required_docs: conditional
+  likely_doc_areas:
+  - troubleshooting docs
+  - FAQ
+  - feature-specific docs
+  required_when:
+  - new error code/message requires user action
+  - existing troubleshooting guidance becomes stale
+  - operational diagnosis changes
+  required_content:
+  - symptom
+  - likely cause
+  - diagnosis steps
+  - resolution steps
+  - related configuration
+  examples_required: conditional
+  tests_to_align:
+  - error path tests
+  - message assertions only when stable
+  review_focus:
+  - Troubleshooting instructions should be safe for production.
+  - Avoid exposing sensitive internals.
+  agent_hints:
+  - Link error docs to relevant config/feature docs where possible.
+  needs_human_review: true
+  confidence: medium
+- id: update_user_documentation
+  change_type: update_user_documentation
+  description: Update user-facing documentation for changed behavior, SQL syntax, functions, configuration, operations, troubleshooting,
+    or compatibility notes.
+  likely_code_paths:
+  - fe/
+  - be/
+  - cloud/
+  - docs/
+  required_docs: true
+  likely_doc_areas:
+  - docs/
+  required_content:
+  - Behavior description
+  - Syntax, parameters, return values, or configuration keys when applicable
+  - Examples aligned with implementation and regression tests
+  - Limitations, compatibility notes, and operational impact when applicable
+  examples_required: true
+  tests_to_align:
+  - Regression SQL Test
+  - Unit Test
+  - Documentation examples
+  review_focus:
+  - Documentation should describe behavior, syntax, parameters, examples, limitations, and compatibility notes.
+  - Examples should match implementation and regression tests.
+  - User-visible behavior changes should be reflected in English docs and localized docs according to project policy.
+  agent_hints:
+  - Use this mapping when router.yaml requests update_user_documentation.
+  - If the exact docs directory differs by Doris branch, target docs/ first and add a selector hint instead of guessing a
+    non-existent path.
+  needs_human_review: true
+  confidence: high
+doc_content_templates:
+  sql_function_reference:
+    required_sections:
+    - title
+    - description
+    - syntax
+    - parameters
+    - return_value
+    - null_behavior
+    - examples
+    - limitations
+    - related_functions
+    skeleton: '# FUNCTION_NAME
+
+
+      ## Description
+
+      Describe what the function does and when to use it.
+
+
+      ## Syntax
+
+      ```sql
+
+      FUNCTION_NAME(arg1[, arg2])
+
+      ```
+
+
+      ## Parameters
+
+      | Parameter | Description |
+
+      | --- | --- |
+
+      | arg1 | ... |
+
+
+      ## Return value
+
+      Describe return type and NULL behavior.
+
+
+      ## Examples
+
+      ```sql
+
+      SELECT FUNCTION_NAME(...);
+
+      ```
+
+
+      ## Limitations
+
+      Describe unsupported types, precision limits, compatibility notes, or version constraints.
+
+      '
+  sql_statement_reference:
+    required_sections:
+    - title
+    - description
+    - syntax
+    - required_privileges
+    - parameters
+    - examples
+    - limitations
+    - related_statements
+    skeleton: '# STATEMENT_NAME
+
+
+      ## Description
+
+      Describe the statement and its use cases.
+
+
+      ## Syntax
+
+      ```sql
+
+      STATEMENT ...
+
+      ```
+
+
+      ## Required privileges
+
+      Describe required privilege scope.
+
+
+      ## Parameters
+
+      | Parameter | Description |
+
+      | --- | --- |
+
+
+      ## Examples
+
+      ```sql
+
+      ...
+
+      ```
+
+
+      ## Limitations
+
+      Describe compatibility and unsupported cases.
+
+      '
+  config_reference:
+    required_sections:
+    - name
+    - description
+    - type
+    - default_value
+    - valid_values
+    - scope
+    - dynamic_or_static
+    - examples
+    - notes
+    skeleton: '# CONFIG_OR_VARIABLE_NAME
+
+
+      ## Description
+
+      Describe the behavior controlled by this configuration or variable.
+
+
+      ## Type
+
+      ...
+
+
+      ## Default value
+
+      ...
+
+
+      ## Scope
+
+      FE/BE/Cloud/session/global; dynamic/static; restart requirement.
+
+
+      ## Valid values
+
+      ...
+
+
+      ## Examples
+
+      ```sql
+
+      SET ...
+
+      ```
+
+
+      ## Notes
+
+      Compatibility, performance, and upgrade notes.
+
+      '
+  troubleshooting_article:
+    required_sections:
+    - symptom
+    - cause
+    - diagnosis
+    - solution
+    - prevention
+    - related_docs
+    skeleton: '# Troubleshooting: PROBLEM_NAME
+
+
+      ## Symptom
+
+      What users observe.
+
+
+      ## Possible causes
+
+      List likely root causes.
+
+
+      ## Diagnosis
+
+      Commands, logs, SQL, or metrics to check.
+
+
+      ## Solution
+
+      Safe resolution steps.
+
+
+      ## Prevention
+
+      Best practices.
+
+
+      ## Related documents
+
+      Links to related feature/config docs.
+
+      '
+doc_review_checklist:
+- id: docs_needed_decision
+  question: Does this PR change user-visible behavior?
+  pass_condition: Documentation is updated or PR explains why docs are not needed.
+  severity: high
+- id: canonical_language_updated
+  question: Is the canonical English documentation updated when required?
+  pass_condition: English docs are updated for user-facing changes.
+  severity: high
+- id: localized_docs_considered
+  question: Are localized docs synchronized or explicitly deferred?
+  pass_condition: zh-CN or other localized docs are updated when required by project policy, or defer rationale is recorded.
+  severity: medium
+- id: examples_match_tests
+  question: Do documentation examples match regression/unit tests?
+  pass_condition: Examples are validated or directly derived from tests.
+  severity: high
+- id: syntax_matches_parser
+  question: Does documented SQL syntax match actual parser behavior?
+  pass_condition: Syntax is verified against parser tests or regression cases.
+  severity: high
+- id: defaults_match_code
+  question: Do documented default values match code defaults?
+  pass_condition: Config/session docs are checked against Config.java, SessionVariable.java, config.cpp/h, or cloud config.
+  severity: high
+- id: privileges_documented
+  question: Are required privileges documented for administrative or security-sensitive operations?
+  pass_condition: Required privileges and failure behavior are documented.
+  severity: high
+- id: compatibility_notes
+  question: Are compatibility and upgrade implications documented?
+  pass_condition: Metadata, storage, IDL, config default, syntax, or behavior changes include upgrade/compatibility notes.
+  severity: high
+- id: limitations_clear
+  question: Are limitations and unsupported cases documented?
+  pass_condition: Known unsupported cases, version constraints, and edge cases are included.
+  severity: medium
+- id: no_internal_only_leakage
+  question: Does the doc avoid exposing unnecessary internal implementation details?
+  pass_condition: User docs explain behavior and usage, not irrelevant internal mechanics.
+  severity: medium
+- id: safe_operational_steps
+  question: Are operational/troubleshooting steps safe for production use?
+  pass_condition: Steps avoid data loss, insecure settings, or unclear destructive operations.
+  severity: high
+agent_routing_rules:
+- rule: SQL function or expression behavior changed
+  route_to:
+  - add_sql_function
+  - sql_function_reference
+  required_checks:
+  - examples_match_tests
+  - syntax_matches_parser
+  - limitations_clear
+- rule: SQL grammar, statement, DDL, DML, or admin command changed
+  route_to:
+  - add_sql_syntax_or_statement
+  - sql_statement_reference
+  required_checks:
+  - syntax_matches_parser
+  - privileges_documented
+  - compatibility_notes
+- rule: Config.java, SessionVariable.java, config.cpp, config.h, conf/, or cloud config changed
+  route_to:
+  - add_or_modify_config
+  - config_reference
+  required_checks:
+  - defaults_match_code
+  - compatibility_notes
+  - safe_operational_steps
+- rule: load, routine load, stream load, broker load, insert load behavior changed
+  route_to:
+  - modify_load_flow
+  - data_load_docs
+  required_checks:
+  - examples_match_tests
+  - compatibility_notes
+  - safe_operational_steps
+- rule: auth, privilege, user, role, password, LDAP, Kerberos changed
+  route_to:
+  - modify_auth_or_privilege
+  - security_docs
+  required_checks:
+  - privileges_documented
+  - safe_operational_steps
+  - compatibility_notes
+- rule: thrift or proto changed
+  route_to:
+  - modify_thrift_or_proto_contract
+  - upgrade_or_developer_docs
+  required_checks:
+  - compatibility_notes
+- rule: storage format, metadata, compaction, rowset, tablet, or persistent state changed
+  route_to:
+  - modify_storage_engine
+  - upgrade_or_operations_docs
+  required_checks:
+  - compatibility_notes
+  - limitations_clear
+- rule: build scripts, CI workflows, Docker, release scripts changed
+  route_to:
+  - modify_build_or_ci
+  - build_or_contributor_docs
+  required_checks:
+  - safe_operational_steps
+  - examples_match_tests
+pre_pr_docs_report_template:
+  fields:
+  - name: user_visible_change
+    description: Whether the PR changes user-visible behavior.
+    required: true
+  - name: docs_required
+    description: Whether documentation is required.
+    required: true
+  - name: docs_changed
+    description: List of documentation files changed.
+    required: true
+  - name: docs_not_required_reason
+    description: Required when docs_required is false.
+    required: conditional
+  - name: examples_added_or_updated
+    description: Examples added/updated and their matching tests.
+    required: conditional
+  - name: compatibility_or_upgrade_notes
+    description: Compatibility, migration, or upgrade notes.
+    required: conditional
+  - name: localized_docs_status
+    description: Updated, not applicable, or deferred with reason.
+    required: true
+  - name: human_review_needed
+    description: Whether docs need review by module owner or committer.
+    required: true
+  markdown_template: "## Documentation Check\n\n- User-visible change: <yes/no>\n- Docs required: <yes/no>\n- Docs updated:\n\
+    \  - <doc file path or N/A>\n- Examples updated and tested: <yes/no/N/A>\n- Compatibility/upgrade notes: <yes/no/N/A>\n\
+    - Localized docs status: <updated/not applicable/deferred>\n- Human review needed: <yes/no>\n\nRationale:\n<brief explanation>\n"
+maintenance:
+  update_triggers:
+  - New docs directory layout is introduced.
+  - Contribution policy for docs changes.
+  - A new development pattern is added.
+  - Reviewers repeatedly ask for a missing docs checklist item.
+  - Release/upgrade note requirements change.
+  suggested_owner_roles:
+  - Doris docs maintainer
+  - module committer
+  - release manager
+  - AI Agent skill maintainer
+  next_improvements:
+  - Scan docs sidebars/categories and link exact feature pages.
+  - Build mapping from regression-test suites to docs examples.
+  - Build mapping from Config.java/SessionVariable.java/config.cpp to generated config docs.
+  - Add release-note specific mapping if the project branch has a release-note convention.

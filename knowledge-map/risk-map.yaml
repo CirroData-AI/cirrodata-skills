@@ -1,0 +1,1332 @@
+version: 0.1.0
+project: apache-doris
+branch: branch-3.1
+generated_at: 2026-06-29
+scope: engineering_risk_map_lite
+notes:
+- This file is an initial risk map for Apache Doris branch-3.1 Agent workflows.
+- Use it for impact analysis, code review, PR pre-checks, test planning, and post-task experience capture.
+- Risks marked needs_human_review should be calibrated by Doris maintainers or module owners.
+- This is not a complete formal verification model; it is a practical engineering risk checklist for AI-assisted development.
+source_refs:
+  repository: https://github.com/apache/doris/tree/branch-3.1
+  related_maps:
+  - modules.yaml
+  - directories.yaml
+  - files.yaml
+  - development-patterns.yaml
+  - test-map.yaml
+  - docs-map.yaml
+risk_taxonomy:
+- id: correctness
+  name: Correctness Risk
+  description: Risk that a change produces wrong query results, wrong metadata state, wrong load behavior, or invalid system
+    behavior.
+  severity_default: critical
+- id: compatibility
+  name: Compatibility Risk
+  description: Risk that a change breaks SQL behavior, public APIs, storage format, metadata format, RPC contracts, config
+    semantics, or upgrade compatibility.
+  severity_default: high
+- id: performance
+  name: Performance Risk
+  description: Risk that a change causes query latency, load throughput, memory, CPU, IO, compaction, or scheduling regressions.
+  severity_default: high
+- id: stability
+  name: Stability Risk
+  description: Risk that a change causes crashes, deadlocks, resource leaks, flaky behavior, race conditions, or recovery
+    failures.
+  severity_default: high
+- id: security
+  name: Security and Privilege Risk
+  description: Risk that a change introduces privilege bypass, information leakage, unsafe file access, unsafe network access,
+    or weak input validation.
+  severity_default: critical
+- id: data_safety
+  name: Data Safety Risk
+  description: Risk that data can be lost, corrupted, incorrectly compacted, incorrectly replicated, or become unrecoverable.
+  severity_default: critical
+- id: operability
+  name: Operability Risk
+  description: Risk that operators cannot diagnose, configure, upgrade, roll back, monitor, or safely run the changed behavior.
+  severity_default: medium
+- id: testing
+  name: Test Coverage Risk
+  description: Risk that tests are missing, too narrow, flaky, environment-dependent, or fail to cover upgrade and edge cases.
+  severity_default: high
+- id: documentation
+  name: Documentation Risk
+  description: Risk that user-visible behavior is undocumented, examples are wrong, or docs drift from implementation.
+  severity_default: medium
+- id: open_source_compliance
+  name: Open Source Compliance Risk
+  description: Risk from new dependencies, incompatible licenses, unreviewed generated code, missing notices, or supply-chain
+    exposure.
+  severity_default: high
+risk_levels:
+  critical:
+    meaning: Can cause wrong results, data loss, privilege bypass, unrecoverable metadata/storage issues, or severe production
+      outage.
+    required_action:
+    - Block auto-merge.
+    - Require human owner review.
+    - Require explicit tests or written justification.
+    - Require rollback or compatibility plan when applicable.
+  high:
+    meaning: Can break compatibility, degrade production reliability, cause serious performance regression, or affect major
+      workflows.
+    required_action:
+    - Require targeted test coverage.
+    - Require module-aware code review.
+    - Require PR risk explanation.
+  medium:
+    meaning: Can affect maintainability, diagnostics, smaller features, local behavior, or docs quality.
+    required_action:
+    - Require checklist review and reasonable tests.
+  low:
+    meaning: Low blast radius, mostly internal, with straightforward validation.
+    required_action:
+    - Validate with relevant unit or regression test where practical.
+module_risks:
+- module: FE
+  primary_paths:
+  - fe/
+  - fe/fe-core/
+  common_risks:
+  - risk_id: fe_wrong_sql_semantics
+    categories:
+    - correctness
+    - compatibility
+    severity: critical
+    description: Parser, analyzer, planner, expression, or session changes may produce wrong SQL results or break existing
+      SQL behavior.
+    triggers:
+    - Changes under analysis, nereids, planner, qe, catalog, rewrite, statistics, or session variable code.
+    - New SQL syntax, new function, expression rewrite, optimizer rule, or type coercion behavior.
+    review_questions:
+    - Does this change affect result correctness or only plan shape?
+    - Does it preserve NULL, type coercion, decimal, date/time, complex type, and collation-like semantics where relevant?
+    - Does it affect both Nereids and legacy planner behavior?
+    - Are fallback or compatibility paths still valid?
+    required_tests:
+    - SQL regression tests covering normal, boundary, NULL, invalid, and compatibility cases.
+    - Plan or explain tests when plan shape matters.
+    - FE unit tests for isolated analyzer/planner/rule behavior where practical.
+    related_test_map_keys:
+    - Nereids Optimizer
+    - FE Analyzer / Legacy Analysis
+    - Legacy Planner
+    - Regression Test Framework
+    needs_human_review: true
+    confidence: high
+  - risk_id: fe_metadata_incompatibility
+    categories:
+    - compatibility
+    - data_safety
+    - stability
+    severity: critical
+    description: Catalog, Env, transaction, edit log, image, or metadata changes may break upgrade, rollback, replay, or cluster
+      recovery.
+    triggers:
+    - Changes to catalog objects, Env, edit log serialization, image persistence, transaction state, or metadata version handling.
+    - Adding/removing fields in persisted metadata structures.
+    review_questions:
+    - Is the metadata change backward and forward compatible?
+    - Does replay from edit log still work after upgrade?
+    - Is there a clear default for old metadata?
+    - Does this require a metadata version gate?
+    required_tests:
+    - Unit tests for serialization/deserialization where applicable.
+    - Regression or upgrade-style tests if behavior is user visible.
+    - Manual recovery/upgrade validation for high-risk changes.
+    needs_human_review: true
+    confidence: high
+  - risk_id: fe_auth_privilege_bypass
+    categories:
+    - security
+    - compatibility
+    severity: critical
+    description: Auth, privilege, catalog visibility, show statements, system tables, or API changes may expose data or allow
+      unauthorized operations.
+    triggers:
+    - Changes under auth, privilege, access manager, SHOW/ADMIN statements, HTTP/REST endpoints, or system table visibility.
+    review_questions:
+    - Are all entry points protected consistently?
+    - Does the result leak metadata to unauthorized users?
+    - Are admin-only operations still restricted?
+    - Are compatibility semantics with existing privilege models preserved?
+    required_tests:
+    - Positive and negative privilege tests.
+    - Regression tests for unauthorized users.
+    needs_human_review: true
+    confidence: high
+  needs_human_review: true
+  confidence: medium
+- module: Nereids
+  primary_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/
+  common_risks:
+  - risk_id: nereids_wrong_result
+    categories:
+    - correctness
+    severity: critical
+    description: Optimizer rewrite, expression inference, rule application, or plan transformation can silently produce wrong
+      query results.
+    triggers:
+    - Changes under rules, analyzer, trees, memo, jobs, cost, statistics, or NereidsPlanner.
+    - Bugfix involving wrong result, join reorder, predicate pushdown, aggregate rewrite, subquery rewrite, or type coercion.
+    review_questions:
+    - Can the rewrite change row cardinality, NULL behavior, join semantics, aggregation semantics, or filter semantics?
+    - Is the rule guarded by all required preconditions?
+    - Can the rule fire repeatedly or create cyclic rewrites?
+    - Does the change align with legacy planner behavior when required?
+    required_tests:
+    - Failing regression case reproducing the bug.
+    - Boundary cases for NULL, empty input, duplicate rows, outer joins, subqueries, aggregation, and type conversion when
+      relevant.
+    - Explain/plan validation if the change is optimizer-only.
+    suggested_test_paths:
+    - regression-test/suites/nereids/
+    - fe/fe-core/src/test/
+    agent_hints:
+    - For bugfixes, create or identify a failing SQL regression case before producing the patch.
+    - If the patch changes a rewrite rule, document the rule preconditions in the PR description.
+    needs_human_review: true
+    confidence: high
+  - risk_id: nereids_performance_regression
+    categories:
+    - performance
+    - stability
+    severity: high
+    description: Planner search, memo expansion, cost model, statistics, or rule ordering changes can increase planning time
+      or memory usage.
+    triggers:
+    - New exploration rules, changed rule ordering, changed cost estimation, memo behavior, or statistics derivation.
+    review_questions:
+    - Can this increase search space or produce excessive alternatives?
+    - Does it affect common query shapes such as joins, aggregates, CTEs, subqueries, or star schemas?
+    - Is there a guard or limit for expensive cases?
+    required_tests:
+    - Representative regression tests for query plans.
+    - Performance or stress validation for broad optimizer changes.
+    needs_human_review: true
+    confidence: high
+  needs_human_review: true
+  confidence: medium
+- module: BE
+  primary_paths:
+  - be/
+  - be/src/
+  common_risks:
+  - risk_id: be_storage_data_corruption
+    categories:
+    - data_safety
+    - correctness
+    - stability
+    severity: critical
+    description: Storage engine, tablet, rowset, segment, compaction, delete bitmap, or schema change logic may corrupt data
+      or produce wrong reads.
+    triggers:
+    - Changes under be/src/olap, rowset, segment, compaction, tablet, schema change, delete bitmap, or storage engine.
+    review_questions:
+    - Can old data still be read correctly?
+    - Are partial failures and retry paths safe?
+    - Are compaction and delete semantics preserved?
+    - Are concurrent readers/writers protected?
+    - Is rollback or restart safe?
+    required_tests:
+    - BE unit tests where possible.
+    - SQL regression tests covering read/write lifecycle.
+    - Failure/retry/manual validation for high-risk storage changes.
+    related_test_map_keys:
+    - BE Storage Engine
+    - BE Core General
+    - Regression Test Framework
+    needs_human_review: true
+    confidence: high
+  - risk_id: be_memory_or_resource_leak
+    categories:
+    - stability
+    - performance
+    severity: high
+    description: Runtime, execution, vectorized, IO, service, or pipeline changes may leak memory, file handles, threads,
+      buffers, or descriptors.
+    triggers:
+    - Changes under runtime, pipeline, exec, vec, io, service, http, agent, or cache code.
+    review_questions:
+    - Are ownership and lifetime clear?
+    - Are error paths releasing resources?
+    - Does cancellation release resources?
+    - Are memory trackers updated consistently?
+    required_tests:
+    - Unit tests for error paths where practical.
+    - Regression tests with cancellation/error cases when user-visible.
+    - Manual or sanitizer checks for high-risk memory changes.
+    needs_human_review: true
+    confidence: high
+  - risk_id: be_vectorized_function_semantics
+    categories:
+    - correctness
+    - performance
+    severity: high
+    description: Vectorized function changes can break NULL handling, type conversion, constant columns, nested types, decimal/date
+      semantics, or performance.
+    triggers:
+    - New or modified functions under be/src/vec or expression/function factory code.
+    review_questions:
+    - Does the implementation correctly handle nullable and constant columns?
+    - Are decimal, date/time, string, array/map/struct, and overflow cases handled?
+    - Is behavior consistent with FE type inference and docs?
+    required_tests:
+    - SQL regression tests for normal, NULL, constant, boundary, and invalid inputs.
+    - BE function unit tests where practical.
+    - Docs examples for user-visible functions.
+    needs_human_review: true
+    confidence: high
+  needs_human_review: true
+  confidence: medium
+- module: Cloud
+  primary_paths:
+  - cloud/
+  - cloud/src/
+  common_risks:
+  - risk_id: cloud_metadata_consistency
+    categories:
+    - correctness
+    - data_safety
+    - stability
+    severity: critical
+    description: Cloud meta-service, meta-store, recycler, or resource-manager changes can break metadata consistency, object
+      lifecycle, or tenant isolation.
+    triggers:
+    - Changes under cloud/src/meta-service, meta-store, recycler, resource-manager, or cloud proto usage.
+    review_questions:
+    - Are transactions/idempotency/retry semantics safe?
+    - Can orphaned or prematurely deleted objects occur?
+    - Is tenant/resource isolation preserved?
+    - Does the change handle service restart and partial failure?
+    required_tests:
+    - Cloud unit tests.
+    - Failure/retry tests or manual validation for recycler and metadata lifecycle changes.
+    needs_human_review: true
+    confidence: medium
+  - risk_id: cloud_operational_regression
+    categories:
+    - operability
+    - stability
+    severity: high
+    description: Cloud service changes may make deployment, recovery, observability, or resource cleanup harder.
+    triggers:
+    - Changes to service startup, flags, metrics, logging, recycler, resource management, or persistence backend integration.
+    review_questions:
+    - Are logs and metrics sufficient for diagnosis?
+    - Does failure produce actionable error messages?
+    - Does the change preserve operational defaults?
+    required_tests:
+    - Unit tests plus manual operational checklist for high-risk changes.
+    needs_human_review: true
+    confidence: medium
+  needs_human_review: true
+  confidence: medium
+- module: RegressionTest
+  primary_paths:
+  - regression-test/
+  - regression-test/suites/
+  common_risks:
+  - risk_id: flaky_or_polluting_regression_test
+    categories:
+    - testing
+    - stability
+    severity: high
+    description: Regression tests can be flaky or pollute session/global state, causing unrelated failures.
+    triggers:
+    - New or modified Groovy regression suites.
+    - Tests using time, randomness, global session variables, cluster config, async load, UDF jars, or external systems.
+    review_questions:
+    - Does the test use deterministic data and fixed time values?
+    - Does it reset session variables and clean resources?
+    - Does it avoid global Groovy variables unless intentionally scoped?
+    - Does streamLoad or async load wait for visibility/sync?
+    required_tests:
+    - Run the target suite locally or in CI.
+    - Re-run flaky-looking tests if they depend on async behavior.
+    agent_hints:
+    - Prefer minimal deterministic cases.
+    - Do not fix product bugs by weakening expected outputs without root cause analysis.
+    needs_human_review: false
+    confidence: high
+  needs_human_review: true
+  confidence: medium
+- module: Docs
+  primary_paths:
+  - docs/
+  - i18n/
+  common_risks:
+  - risk_id: docs_drift_from_implementation
+    categories:
+    - documentation
+    - compatibility
+    severity: medium
+    description: Documentation can diverge from actual syntax, defaults, examples, or behavior.
+    triggers:
+    - User-visible features, SQL syntax/functions, configs, load behavior, privileges, storage behavior, cloud behavior, or
+      troubleshooting updates.
+    review_questions:
+    - Does the doc reflect actual parser/function/config behavior?
+    - Do examples match regression tests?
+    - Are default values and version notes accurate?
+    - Is English documentation included when required?
+    required_tests:
+    - Docs build/lint where available.
+    - Manual example validation for SQL docs.
+    needs_human_review: true
+    confidence: medium
+  needs_human_review: true
+  confidence: medium
+- module: Gensrc
+  primary_paths:
+  - gensrc/
+  - gensrc/thrift/
+  - gensrc/proto/
+  common_risks:
+  - risk_id: rpc_or_generated_contract_breakage
+    categories:
+    - compatibility
+    - stability
+    severity: critical
+    description: Thrift/proto changes can break FE-BE, FE-Cloud, BE-Cloud, client, or backward compatibility.
+    triggers:
+    - New/modified thrift or proto fields, services, enums, required fields, generated code, or RPC semantics.
+    review_questions:
+    - Are fields added in a backward-compatible way?
+    - Are old clients/servers able to communicate during rolling upgrade?
+    - Are default values safe?
+    - Are all generated language bindings regenerated and committed?
+    required_tests:
+    - Build generated code.
+    - FE/BE/Cloud unit tests touching the modified API.
+    - Integration/regression tests for user-visible behavior.
+    needs_human_review: true
+    confidence: high
+  needs_human_review: true
+  confidence: medium
+cross_cutting_risks:
+- id: public_behavior_change_without_docs
+  categories:
+  - documentation
+  - compatibility
+  severity: high
+  applies_to:
+  - add_sql_function
+  - add_sql_syntax_or_statement
+  - add_or_modify_config
+  - modify_load_flow
+  - modify_auth_or_privilege
+  - modify_cloud_service
+  - modify_storage_engine
+  - modify_execution_engine
+  description: User-visible behavior is changed without updating docs, examples, or compatibility notes.
+  detection_heuristics:
+  - Diff touches parser, functions, config, load, auth, SQL statement, HTTP API, system table, docs-worthy error message,
+    or cloud user workflow.
+  - Diff does not touch docs/ or i18n/ and PR description has no docs justification.
+  mitigation:
+  - Update English docs at minimum or provide explicit no-docs-needed justification.
+  - Align examples with regression tests.
+  pre_pr_gate: warn_or_block_based_on_severity
+- id: missing_failure_reproduction_for_bugfix
+  categories:
+  - testing
+  - correctness
+  severity: high
+  applies_to:
+  - fix_nereids_wrong_result
+  - fix_regression_test_failure
+  - modify_storage_engine
+  - modify_execution_engine
+  - modify_load_flow
+  description: Bugfix lacks a test that reproduces the original failure.
+  detection_heuristics:
+  - PR title or issue indicates fix/bug/wrong result/crash but no new or modified test.
+  - Test changes only update expected files without adding root cause coverage.
+  mitigation:
+  - Add the minimal failing case before or with the fix.
+  - Document why a direct regression test is not possible if applicable.
+  pre_pr_gate: block_unless_justified
+- id: broad_change_without_impact_analysis
+  categories:
+  - correctness
+  - compatibility
+  - performance
+  - stability
+  severity: high
+  applies_to:
+  - all
+  description: Large or cross-module diff lacks impact analysis and targeted validation.
+  detection_heuristics:
+  - Diff touches FE and BE together, gensrc plus services, or more than three major modules.
+  - PR description lacks module impact and test plan.
+  mitigation:
+  - Generate impact analysis and minimal validation matrix.
+  - Split PR if the change combines unrelated concerns.
+  pre_pr_gate: warn
+- id: generated_code_not_updated
+  categories:
+  - compatibility
+  - stability
+  severity: high
+  applies_to:
+  - modify_thrift_or_proto_contract
+  description: IDL/proto changes are committed without regenerated code or downstream compile validation.
+  detection_heuristics:
+  - Diff touches gensrc/thrift or gensrc/proto but generated code or build outputs are absent when expected.
+  mitigation:
+  - Run the repository's generation/build workflow and include generated changes.
+  pre_pr_gate: block_unless_not_required
+- id: dependency_license_or_supply_chain_risk
+  categories:
+  - open_source_compliance
+  - security
+  severity: high
+  applies_to:
+  - add_external_dependency
+  - modify_build_or_ci
+  description: New external dependency may have incompatible license, poor maintenance, transitive dependency risk, or build/release
+    risk.
+  detection_heuristics:
+  - Diff touches pom.xml, CMake dependency files, thirdparty, build-support, docker, or packaging files.
+  mitigation:
+  - Document dependency purpose, license, alternatives, community health, transitive dependencies, and security considerations.
+  pre_pr_gate: block_unless_reviewed
+- id: config_default_or_upgrade_risk
+  categories:
+  - compatibility
+  - operability
+  - stability
+  severity: high
+  applies_to:
+  - add_or_modify_config
+  description: Config changes can alter production defaults, break upgrades, or make rollback difficult.
+  detection_heuristics:
+  - Diff touches Config.java, be/src/common/config.*, conf templates, session variables, or deployment scripts.
+  mitigation:
+  - Document default, dynamic/static behavior, upgrade notes, rollback behavior, and tests.
+  pre_pr_gate: warn_or_block_based_on_default_change
+- id: silent_performance_regression
+  categories:
+  - performance
+  severity: high
+  applies_to:
+  - performance_optimization
+  - modify_execution_engine
+  - modify_storage_engine
+  - fix_nereids_wrong_result
+  - add_sql_function
+  description: Change may degrade performance without failing correctness tests.
+  detection_heuristics:
+  - Diff touches optimizer cost/rules, BE vectorized execution, storage scan, compaction, runtime, IO, or function hot paths.
+  mitigation:
+  - Add plan checks, benchmark notes, profile comparison, or performance justification.
+  pre_pr_gate: warn
+- id: metadata_compatibility
+  categories:
+  - compatibility
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Metadata format, catalog state, persistence, or upgrade compatibility may be affected.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: plan_regression
+  categories:
+  - correctness
+  - performance
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Query plan may change unexpectedly or degrade execution behavior.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: query_correctness
+  categories:
+  - correctness
+  severity: critical
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Query result correctness may be affected.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: transaction_visibility
+  categories:
+  - correctness
+  severity: critical
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Transaction commit, publish, rollback, or visibility behavior may be affected.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: retry_idempotency
+  categories:
+  - stability
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Retry, duplicate request, or failure recovery behavior may not be idempotent.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: data_correctness
+  categories:
+  - correctness
+  severity: critical
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Stored data, query results, or intermediate execution data may become incorrect.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: privilege_bypass
+  categories:
+  - security
+  severity: critical
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Authorization or privilege checks may be bypassed.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: security_regression
+  categories:
+  - security
+  severity: critical
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Security behavior, access control, or sensitive data handling may regress.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: operational_regression
+  categories:
+  - operability
+  severity: medium
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Deployment, configuration, observability, diagnosis, or operational behavior may regress.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: missing_or_incorrect_docs
+  categories:
+  - documentation
+  severity: medium
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: User-facing behavior is missing documentation or documentation is inconsistent with implementation.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: example_mismatch
+  categories:
+  - documentation
+  severity: medium
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Documentation examples do not match implementation, tests, or expected output.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: flaky_test
+  categories:
+  - testing
+  severity: medium
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Test may be nondeterministic, timing-sensitive, or environment-dependent.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: global_state_pollution
+  categories:
+  - testing
+  severity: medium
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Test or code change may pollute global state, session variables, cluster config, or shared resources.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: nondeterministic_test
+  categories:
+  - testing
+  severity: medium
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Test result may depend on time, ordering, randomness, concurrency, or external environment.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: ci_breakage
+  categories:
+  - ci
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Build, unit test, regression test, packaging, or CI workflow may fail.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: packaging_regression
+  categories:
+  - ci
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Packaging, distribution, Docker image, release artifact, or deployment asset may regress.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: type_inference_error
+  categories:
+  - correctness
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Type inference, implicit casting, return type derivation, or overload resolution may be incorrect.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: null_semantics_mismatch
+  categories:
+  - correctness
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: NULL behavior may be inconsistent with SQL semantics or existing Doris behavior.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: parser_compatibility
+  categories:
+  - compatibility
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Parser changes may break existing SQL syntax or introduce ambiguity.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: behavior_compatibility
+  categories:
+  - compatibility
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: User-visible behavior may change in an incompatible way.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: default_behavior_change
+  categories:
+  - compatibility
+  severity: high
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Default configuration, default SQL behavior, or default runtime behavior may change.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+- id: upgrade_compatibility
+  categories:
+  - compatibility
+  severity: critical
+  applies_to:
+  - FE
+  - BE
+  - Cloud
+  - RegressionTest
+  - Docs
+  - BuildAndRelease
+  description: Upgrade, downgrade, rolling upgrade, or persisted metadata compatibility may be affected.
+  detection_heuristics:
+  - Triggered by router.yaml, development-patterns.yaml, or changed file paths that mention this risk id.
+  - Use code diff, tests, docs, and PR description to confirm whether the risk applies.
+  mitigation:
+  - Add targeted tests or regression cases for the affected behavior.
+  - Document compatibility, operational, or user-visible behavior when applicable.
+  - Request human review from the relevant module owner when severity is high or critical.
+  pre_pr_gate: warn
+  needs_human_review: true
+  confidence: high
+pattern_risk_mapping:
+- pattern: add_sql_function
+  primary_risks:
+  - be_vectorized_function_semantics
+  - fe_wrong_sql_semantics
+  - public_behavior_change_without_docs
+  - silent_performance_regression
+  required_review_focus:
+  - Function registration consistency between FE and BE.
+  - Type inference, nullable behavior, constant columns, error behavior, and docs examples.
+  - Regression tests for normal, NULL, boundary, invalid, and type conversion cases.
+  recommended_gate: high
+- pattern: fix_nereids_wrong_result
+  primary_risks:
+  - nereids_wrong_result
+  - nereids_performance_regression
+  - missing_failure_reproduction_for_bugfix
+  - silent_performance_regression
+  required_review_focus:
+  - Failing test first.
+  - Rule preconditions.
+  - Result correctness and plan stability.
+  - Fallback and legacy planner interaction.
+  recommended_gate: critical
+- pattern: add_sql_syntax_or_statement
+  primary_risks:
+  - fe_wrong_sql_semantics
+  - fe_auth_privilege_bypass
+  - public_behavior_change_without_docs
+  required_review_focus:
+  - Parser/analyzer coverage, privilege checks, docs, compatibility, and error messages.
+  recommended_gate: high
+- pattern: add_system_table_or_information_schema
+  primary_risks:
+  - fe_auth_privilege_bypass
+  - fe_metadata_incompatibility
+  - public_behavior_change_without_docs
+  required_review_focus:
+  - Visibility and privilege filtering, metadata correctness, docs, and compatibility.
+  recommended_gate: high
+- pattern: modify_load_flow
+  primary_risks:
+  - fe_wrong_sql_semantics
+  - be_storage_data_corruption
+  - missing_failure_reproduction_for_bugfix
+  - public_behavior_change_without_docs
+  required_review_focus:
+  - Data visibility, transaction state, retry/idempotency, partial failure, and stream/broker/routine load behavior.
+  recommended_gate: critical
+- pattern: modify_storage_engine
+  primary_risks:
+  - be_storage_data_corruption
+  - be_memory_or_resource_leak
+  - missing_failure_reproduction_for_bugfix
+  - silent_performance_regression
+  required_review_focus:
+  - Data safety, compaction/delete/schema change semantics, concurrency, failure recovery, and performance.
+  recommended_gate: critical
+- pattern: modify_execution_engine
+  primary_risks:
+  - be_memory_or_resource_leak
+  - be_vectorized_function_semantics
+  - silent_performance_regression
+  required_review_focus:
+  - Cancellation, memory tracking, vectorized semantics, runtime errors, and performance.
+  recommended_gate: high
+- pattern: add_or_modify_config
+  primary_risks:
+  - config_default_or_upgrade_risk
+  - public_behavior_change_without_docs
+  required_review_focus:
+  - Default value, dynamic/static behavior, upgrade/rollback, docs, and tests.
+  recommended_gate: high
+- pattern: modify_thrift_or_proto_contract
+  primary_risks:
+  - rpc_or_generated_contract_breakage
+  - generated_code_not_updated
+  - broad_change_without_impact_analysis
+  required_review_focus:
+  - Backward compatibility, generated code, rolling upgrade, old/new service interaction.
+  recommended_gate: critical
+- pattern: modify_cloud_service
+  primary_risks:
+  - cloud_metadata_consistency
+  - cloud_operational_regression
+  - rpc_or_generated_contract_breakage
+  required_review_focus:
+  - Idempotency, retries, metadata consistency, isolation, lifecycle cleanup, and observability.
+  recommended_gate: critical
+- pattern: modify_auth_or_privilege
+  primary_risks:
+  - fe_auth_privilege_bypass
+  - public_behavior_change_without_docs
+  required_review_focus:
+  - Negative privilege tests, metadata visibility, admin operations, and docs.
+  recommended_gate: critical
+- pattern: modify_catalog_or_metadata
+  primary_risks:
+  - fe_metadata_incompatibility
+  - fe_auth_privilege_bypass
+  - public_behavior_change_without_docs
+  required_review_focus:
+  - Serialization/replay, upgrade, visibility, catalog consistency, and rollback.
+  recommended_gate: critical
+- pattern: modify_transaction_behavior
+  primary_risks:
+  - fe_metadata_incompatibility
+  - be_storage_data_corruption
+  - missing_failure_reproduction_for_bugfix
+  required_review_focus:
+  - Commit/abort/retry/idempotency, visibility, persistence, and failure recovery.
+  recommended_gate: critical
+- pattern: modify_build_or_ci
+  primary_risks:
+  - dependency_license_or_supply_chain_risk
+  - broad_change_without_impact_analysis
+  required_review_focus:
+  - Reproducibility, CI coverage, image/build compatibility, and dependency compliance.
+  recommended_gate: medium
+- pattern: update_user_documentation
+  primary_risks:
+  - docs_drift_from_implementation
+  required_review_focus:
+  - Examples, syntax, default values, version notes, and consistency with tests.
+  recommended_gate: medium
+- pattern: fix_regression_test_failure
+  primary_risks:
+  - flaky_or_polluting_regression_test
+  - missing_failure_reproduction_for_bugfix
+  required_review_focus:
+  - Fix product behavior rather than weakening tests unless expectation was wrong.
+  recommended_gate: high
+- pattern: add_external_dependency
+  primary_risks:
+  - dependency_license_or_supply_chain_risk
+  required_review_focus:
+  - License, necessity, alternatives, transitive deps, security, build impact.
+  recommended_gate: high
+- pattern: performance_optimization
+  primary_risks:
+  - silent_performance_regression
+  - nereids_performance_regression
+  - be_memory_or_resource_leak
+  required_review_focus:
+  - Correctness preservation, benchmark/profile evidence, regression tests, and guardrails.
+  recommended_gate: high
+file_risk_overrides:
+- path_pattern: fe/fe-core/src/main/java/org/apache/doris/common/Config.java
+  risks:
+  - config_default_or_upgrade_risk
+  - public_behavior_change_without_docs
+  gate: high
+  reason: FE config changes can alter production behavior and require docs/upgrade review.
+- path_pattern: be/src/common/config.*
+  risks:
+  - config_default_or_upgrade_risk
+  - silent_performance_regression
+  gate: high
+  reason: BE config changes can alter runtime behavior, resource usage, and upgrade expectations.
+- path_pattern: fe/fe-core/src/main/java/org/apache/doris/catalog/**
+  risks:
+  - fe_metadata_incompatibility
+  - fe_auth_privilege_bypass
+  gate: critical
+  reason: Catalog changes often affect metadata compatibility and visibility.
+- path_pattern: fe/fe-core/src/main/java/org/apache/doris/nereids/**
+  risks:
+  - nereids_wrong_result
+  - nereids_performance_regression
+  gate: critical
+  reason: Nereids changes can silently alter result correctness and plan search behavior.
+- path_pattern: fe/fe-core/src/main/java/org/apache/doris/planner/**
+  risks:
+  - fe_wrong_sql_semantics
+  - silent_performance_regression
+  gate: high
+  reason: Planner changes affect query plans and compatibility.
+- path_pattern: fe/fe-core/src/main/java/org/apache/doris/mysql/**
+  risks:
+  - fe_auth_privilege_bypass
+  - fe_wrong_sql_semantics
+  gate: high
+  reason: MySQL protocol/session changes affect client behavior and security boundaries.
+- path_pattern: be/src/olap/**
+  risks:
+  - be_storage_data_corruption
+  - be_memory_or_resource_leak
+  - silent_performance_regression
+  gate: critical
+  reason: OLAP storage changes can affect data safety and performance.
+- path_pattern: be/src/vec/**
+  risks:
+  - be_vectorized_function_semantics
+  - silent_performance_regression
+  gate: high
+  reason: Vectorized execution changes affect expression semantics and hot paths.
+- path_pattern: be/src/pipeline/**
+  risks:
+  - be_memory_or_resource_leak
+  - silent_performance_regression
+  gate: high
+  reason: Pipeline execution changes affect cancellation, scheduling, memory, and throughput.
+- path_pattern: gensrc/thrift/**
+  risks:
+  - rpc_or_generated_contract_breakage
+  - generated_code_not_updated
+  gate: critical
+  reason: Thrift contract changes affect multi-component compatibility.
+- path_pattern: gensrc/proto/**
+  risks:
+  - rpc_or_generated_contract_breakage
+  - generated_code_not_updated
+  gate: critical
+  reason: Proto contract changes affect service compatibility.
+- path_pattern: cloud/src/**
+  risks:
+  - cloud_metadata_consistency
+  - cloud_operational_regression
+  gate: critical
+  reason: Cloud service changes can affect metadata consistency and resource lifecycle.
+- path_pattern: regression-test/suites/**
+  risks:
+  - flaky_or_polluting_regression_test
+  gate: medium
+  reason: Regression tests must be deterministic and non-polluting.
+- path_pattern: docs/**
+  risks:
+  - docs_drift_from_implementation
+  gate: low
+  reason: Docs must remain aligned with code and tests.
+- path_pattern: pom.xml
+  risks:
+  - dependency_license_or_supply_chain_risk
+  gate: high
+  reason: Maven dependency changes require license and supply-chain review.
+- path_pattern: thirdparty/**
+  risks:
+  - dependency_license_or_supply_chain_risk
+  gate: high
+  reason: Third-party dependency changes require compliance review.
+pre_pr_risk_report_template:
+  required_sections:
+  - section: risk_summary
+    fields:
+    - overall_risk_level
+    - triggered_risks
+    - high_risk_files
+    - affected_modules
+  - section: correctness
+    fields:
+    - result_correctness_impact
+    - sql_semantics_impact
+    - metadata_or_storage_impact
+  - section: compatibility
+    fields:
+    - sql_compatibility
+    - rpc_or_generated_contract_compatibility
+    - metadata_or_storage_compatibility
+    - upgrade_or_rollback_considerations
+  - section: performance
+    fields:
+    - query_performance_impact
+    - load_performance_impact
+    - memory_cpu_io_impact
+    - benchmark_or_profile_evidence
+  - section: security
+    fields:
+    - privilege_or_visibility_impact
+    - external_input_validation
+    - dependency_or_supply_chain_impact
+  - section: testing
+    fields:
+    - tests_added_or_modified
+    - failed_case_reproduction
+    - commands_run
+    - gaps_or_manual_validation
+  - section: documentation
+    fields:
+    - docs_required
+    - docs_updated
+    - docs_not_needed_reason
+  - section: reviewer_notes
+    fields:
+    - module_owner_attention_points
+    - known_limitations
+    - follow_up_tasks
+agent_usage:
+  analyze_diff:
+    steps:
+    - Map changed files to file_risk_overrides.
+    - Map user intent or selected development pattern to pattern_risk_mapping.
+    - Add module_risks for all affected modules.
+    - Escalate overall risk to the highest triggered gate.
+    - Generate missing tests, docs, and review questions.
+  generate_code_review:
+    steps:
+    - Start with critical/high risks.
+    - Ask concrete review questions against changed files.
+    - Do not approve risky changes without explicit tests or justification.
+  generate_pr_description:
+    steps:
+    - Include risk summary and validation evidence.
+    - Mention docs and compatibility decisions.
+    - List tests run and tests not run.
+  update_after_task:
+    steps:
+    - If review comments reveal a new recurring risk, add it to cross_cutting_risks or module_risks.
+    - If a risk was overestimated or underestimated, update confidence and severity after human review.
+maintenance:
+  owner: Doris Skill maintainers
+  review_frequency: After major Doris version changes or after every 20-30 completed Agent-assisted tasks.
+  update_triggers:
+  - New recurring review comment pattern.
+  - New class of production incident or regression.
+  - New development pattern added.
+  - Major module refactor.
+  - New CI or test strategy.

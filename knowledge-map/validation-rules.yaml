@@ -1,0 +1,964 @@
+version: "0.1.0"
+name: doris-knowledge-map-validation-rules
+description: >-
+  Validation rules for the Apache Doris branch-3.1 AI Agent knowledge map.
+  These rules are used to verify YAML schema consistency, cross-file references,
+  repository path existence, confidence/verification metadata, and production
+  readiness before the knowledge map is used by automation.
+
+scope:
+  repository:
+    name: apache/doris
+    branch: branch-3.1
+    url: https://github.com/apache/doris
+  knowledge_map_files:
+    - modules.yaml
+    - directories.yaml
+    - files.yaml
+    - development-patterns.yaml
+    - test-map.yaml
+    - docs-map.yaml
+    - risk-map.yaml
+    - review-rules.yaml
+    - pr-checklist.yaml
+    - router.yaml
+    - commands.yaml
+  intended_users:
+    - AI coding agent
+    - Doris developer
+    - Code reviewer
+    - Release / CI maintainer
+
+validation_phases:
+  - id: phase_01_yaml_syntax
+    name: YAML syntax validation
+    blocking: true
+    description: Every knowledge map file must be valid YAML.
+
+  - id: phase_02_required_schema
+    name: Required field validation
+    blocking: true
+    description: Every file must contain required top-level and item-level fields.
+
+  - id: phase_03_identifier_uniqueness
+    name: Identifier uniqueness validation
+    blocking: true
+    description: IDs, names, rule IDs, command names and pattern names must not conflict.
+
+  - id: phase_04_cross_reference_integrity
+    name: Cross-file reference validation
+    blocking: true
+    description: References between modules, patterns, risks, review rules, tests, docs and commands must resolve.
+
+  - id: phase_05_repository_path_existence
+    name: Repository path existence validation
+    blocking: false
+    description: Paths referenced by the knowledge map should exist in the configured Doris branch.
+
+  - id: phase_06_confidence_and_review_status
+    name: Confidence and human review validation
+    blocking: false
+    description: Production-enforced rules must have sufficient confidence and review status.
+
+  - id: phase_07_agent_execution_safety
+    name: Agent execution safety validation
+    blocking: true
+    description: Commands that can change code, Git state, PRs or knowledge map files must require explicit confirmation.
+
+  - id: phase_08_output_contract_validation
+    name: Output contract validation
+    blocking: true
+    description: Agent commands must define stable output artifacts and machine-readable report schemas.
+
+severity_levels:
+  error:
+    description: Must be fixed before production use. Usually blocks Agent execution.
+    blocks_production: true
+  warning:
+    description: Should be fixed or manually accepted. Does not always block read-only usage.
+    blocks_production: false
+  info:
+    description: Informational quality or maintainability suggestion.
+    blocks_production: false
+
+common_metadata_policy:
+  recommended_fields:
+    - confidence
+    - needs_human_review
+    - source
+    - usage_level
+    - verified_by
+    - verified_at
+  confidence_values:
+    - high
+    - medium
+    - low
+  usage_level_values:
+    - enforce
+    - suggest
+    - reference
+  source_values:
+    - code_scan
+    - readme
+    - official_docs
+    - human_review
+    - historical_pr
+    - issue_analysis
+    - inference
+  production_rules:
+    - id: META-001
+      description: Items with usage_level=enforce should have confidence=high or be verified by a human reviewer.
+      severity: error
+    - id: META-002
+      description: Items with confidence=low must not be used as blocking rules.
+      severity: error
+    - id: META-003
+      description: Items marked needs_human_review=true may be used only as suggestions unless explicitly approved.
+      severity: warning
+    - id: META-004
+      description: Every enforce-level review rule, PR gate or command guard should include a source.
+      severity: warning
+
+file_level_rules:
+  - id: FILE-001
+    name: required_files_present
+    severity: error
+    description: All required knowledge map files must exist.
+    check:
+      type: file_exists
+      files:
+        - modules.yaml
+        - directories.yaml
+        - files.yaml
+        - development-patterns.yaml
+        - test-map.yaml
+        - docs-map.yaml
+        - risk-map.yaml
+        - review-rules.yaml
+        - pr-checklist.yaml
+        - router.yaml
+        - commands.yaml
+
+  - id: FILE-002
+    name: valid_yaml
+    severity: error
+    description: Each knowledge map file must parse as valid YAML.
+    check:
+      type: yaml_parse
+      files: "${scope.knowledge_map_files}"
+
+  - id: FILE-003
+    name: top_level_version_recommended
+    severity: warning
+    description: Each knowledge map file should include a version field.
+    check:
+      type: field_exists
+      files: "${scope.knowledge_map_files}"
+      field: version
+
+  - id: FILE-004
+    name: top_level_name_recommended
+    severity: warning
+    description: Each knowledge map file should include a name or map_name field.
+    check:
+      type: one_of_fields_exists
+      files: "${scope.knowledge_map_files}"
+      fields:
+        - name
+        - map_name
+
+schema_rules:
+  modules.yaml:
+    required_top_level_fields:
+      - modules
+    item_path: modules[]
+    required_item_fields:
+      - name
+      - description
+      - paths
+    recommended_item_fields:
+      - submodules
+      - common_changes
+      - test_strategy
+      - risk_points
+      - confidence
+      - needs_human_review
+    validations:
+      - id: MODULES-001
+        description: Module names must be unique.
+        severity: error
+        check:
+          type: unique
+          path: modules[].name
+      - id: MODULES-002
+        description: Module paths should exist in the Doris repository.
+        severity: warning
+        check:
+          type: repository_path_exists
+          path: modules[].paths[]
+
+  directories.yaml:
+    required_top_level_fields:
+      - directories
+    item_path: directories[]
+    required_item_fields:
+      - path
+      - module
+      - description
+    recommended_item_fields:
+      - type
+      - language
+      - when_to_use
+      - related_tests
+      - risk_points
+      - agent_hints
+      - confidence
+      - needs_human_review
+    validations:
+      - id: DIRECTORIES-001
+        description: Directory paths must be unique.
+        severity: error
+        check:
+          type: unique
+          path: directories[].path
+      - id: DIRECTORIES-002
+        description: Directory module must exist in modules.yaml.
+        severity: error
+        check:
+          type: reference_exists
+          source_path: directories[].module
+          target_file: modules.yaml
+          target_path: modules[].name
+      - id: DIRECTORIES-003
+        description: Directory path should exist in the Doris repository.
+        severity: warning
+        check:
+          type: repository_path_exists
+          path: directories[].path
+
+  files.yaml:
+    required_top_level_fields:
+      - key_files
+    item_path: key_files[]
+    required_item_fields:
+      - path
+      - module
+      - role
+    recommended_item_fields:
+      - change_when
+      - related_tests
+      - risk_points
+      - agent_hints
+      - confidence
+      - needs_human_review
+    validations:
+      - id: FILES-001
+        description: Key file paths must be unique.
+        severity: error
+        check:
+          type: unique
+          path: key_files[].path
+      - id: FILES-002
+        description: Key file module must exist in modules.yaml.
+        severity: error
+        check:
+          type: reference_exists
+          source_path: key_files[].module
+          target_file: modules.yaml
+          target_path: modules[].name
+      - id: FILES-003
+        description: Key file path should exist in the Doris repository unless it is a glob pattern.
+        severity: warning
+        check:
+          type: repository_path_exists_or_glob
+          path: key_files[].path
+      - id: FILES-004
+        description: File groups should reference existing module names.
+        severity: warning
+        check:
+          type: reference_exists_if_present
+          source_path: file_groups[].module
+          target_file: modules.yaml
+          target_path: modules[].name
+
+  development-patterns.yaml:
+    required_top_level_fields:
+      - patterns
+    item_path: patterns[]
+    required_item_fields:
+      - name
+      - description
+      - likely_modules
+      - likely_paths
+      - required_outputs
+      - test_strategy
+      - review_focus
+      - risk_points
+    recommended_item_fields:
+      - user_intents
+      - agent_workflow
+      - docs_strategy
+      - pre_pr_checks
+      - confidence
+      - needs_human_review
+    validations:
+      - id: PATTERNS-001
+        description: Pattern names must be unique.
+        severity: error
+        check:
+          type: unique
+          path: patterns[].name
+      - id: PATTERNS-002
+        description: Pattern likely_modules must exist in modules.yaml.
+        severity: error
+        check:
+          type: reference_exists
+          source_path: patterns[].likely_modules[]
+          target_file: modules.yaml
+          target_path: modules[].name
+      - id: PATTERNS-003
+        description: Pattern likely_paths should exist or be valid glob-style prefixes in Doris repository.
+        severity: warning
+        check:
+          type: repository_path_exists_or_glob
+          path: patterns[].likely_paths[]
+      - id: PATTERNS-004
+        description: Each production pattern should map to at least one test mapping.
+        severity: warning
+        check:
+          type: reverse_reference_exists
+          source_file: development-patterns.yaml
+          source_path: patterns[].name
+          target_file: test-map.yaml
+          target_path:
+            - pattern_to_test_mapping[].pattern
+            - pattern_test_mappings[].pattern
+
+  test-map.yaml:
+    required_top_level_fields:
+      - test_mappings
+    item_path: test_mappings[]
+    required_item_fields:
+      - change_area
+      - paths
+      - suggested_tests
+    recommended_item_fields:
+      - test_focus
+      - commands
+      - required_checks
+      - confidence
+      - needs_human_review
+    validations:
+      - id: TEST-001
+        description: Test mapping change_area should be unique or intentionally grouped.
+        severity: warning
+        check:
+          type: unique_recommended
+          path: test_mappings[].change_area
+      - id: TEST-002
+        description: Test mapping paths should exist or be valid glob-style prefixes.
+        severity: warning
+        check:
+          type: repository_path_exists_or_glob
+          path: test_mappings[].paths[]
+      - id: TEST-003
+        description: Pattern test mappings should reference existing development patterns.
+        severity: error
+        check:
+          type: reference_exists_if_present
+          source_path:
+            - pattern_to_test_mapping[].pattern
+            - pattern_test_mappings[].pattern
+          target_file: development-patterns.yaml
+          target_path: patterns[].name
+
+  docs-map.yaml:
+    required_top_level_fields:
+      - doc_change_mappings
+    item_path: doc_change_mappings[]
+    required_item_fields:
+      - change_type
+      - need_docs
+    recommended_item_fields:
+      - doc_targets
+      - required_content
+      - review_checklist
+      - confidence
+      - needs_human_review
+    validations:
+      - id: DOCS-001
+        description: Doc change_type values should be unique.
+        severity: warning
+        check:
+          type: unique_recommended
+          path: doc_change_mappings[].change_type
+      - id: DOCS-002
+        description: Doc change mappings that align with development patterns should reference existing patterns.
+        severity: warning
+        check:
+          type: reference_exists_if_similar
+          source_path: doc_change_mappings[].change_type
+          target_file: development-patterns.yaml
+          target_path: patterns[].name
+      - id: DOCS-003
+        description: Documentation target paths should exist or be marked needs_human_review=true.
+        severity: warning
+        check:
+          type: repository_path_exists_or_review_required
+          path: doc_change_mappings[].doc_targets[]
+
+  risk-map.yaml:
+    required_top_level_fields:
+      - risk_taxonomy
+      - risk_levels
+    recommended_top_level_fields:
+      - module_risks
+      - pattern_risk_mapping
+      - file_risk_overrides
+    validations:
+      - id: RISK-001
+        description: Risk IDs should be unique across taxonomy and module risks.
+        severity: error
+        check:
+          type: unique_global
+          paths:
+            - risk_taxonomy[].id
+            - module_risks[].risks[].id
+            - cross_cutting_risks[].id
+      - id: RISK-002
+        description: Module risk entries should reference existing modules.
+        severity: error
+        check:
+          type: reference_exists_if_present
+          source_path: module_risks[].module
+          target_file: modules.yaml
+          target_path: modules[].name
+      - id: RISK-003
+        description: Pattern risk mapping should reference existing development patterns.
+        severity: error
+        check:
+          type: reference_exists_if_present
+          source_path: pattern_risk_mapping[].pattern
+          target_file: development-patterns.yaml
+          target_path: patterns[].name
+      - id: RISK-004
+        description: File risk override paths should exist or be valid globs.
+        severity: warning
+        check:
+          type: repository_path_exists_or_glob
+          path: file_risk_overrides[].path
+
+  review-rules.yaml:
+    required_top_level_fields:
+      - review_rules
+    item_path: review_rules[]
+    required_item_fields:
+      - id
+      - description
+      - severity
+    recommended_item_fields:
+      - category
+      - applies_to
+      - trigger_conditions
+      - checks
+      - fix_suggestions
+      - blocks_merge
+      - confidence
+      - needs_human_review
+    validations:
+      - id: REVIEW-001
+        description: Review rule IDs must be unique.
+        severity: error
+        check:
+          type: unique
+          path: review_rules[].id
+      - id: REVIEW-002
+        description: Review rule severity must be one of the configured severity levels.
+        severity: error
+        check:
+          type: enum
+          path: review_rules[].severity
+          values:
+            - blocker
+            - critical
+            - major
+            - minor
+            - info
+      - id: REVIEW-003
+        description: Module review profiles should reference existing modules.
+        severity: warning
+        check:
+          type: reference_exists_if_present
+          source_path: module_review_profiles[].module
+          target_file: modules.yaml
+          target_path: modules[].name
+      - id: REVIEW-004
+        description: Pattern review profiles should reference existing development patterns.
+        severity: warning
+        check:
+          type: reference_exists_if_present
+          source_path: pattern_review_profiles[].pattern
+          target_file: development-patterns.yaml
+          target_path: patterns[].name
+
+  pr-checklist.yaml:
+    required_top_level_fields:
+      - stages
+    item_path: stages[]
+    required_item_fields:
+      - id
+      - name
+      - checks
+    recommended_item_fields:
+      - description
+      - required_inputs
+      - outputs
+      - blocking
+    validations:
+      - id: PR-001
+        description: PR checklist stage IDs must be unique.
+        severity: error
+        check:
+          type: unique
+          path: stages[].id
+      - id: PR-002
+        description: PR checklist referenced review rules must exist.
+        severity: error
+        check:
+          type: reference_exists_if_present
+          source_path: stages[].checks[].review_rules[]
+          target_file: review-rules.yaml
+          target_path: review_rules[].id
+      - id: PR-003
+        description: PR checklist referenced development patterns must exist.
+        severity: error
+        check:
+          type: reference_exists_if_present
+          source_path: stages[].checks[].patterns[]
+          target_file: development-patterns.yaml
+          target_path: patterns[].name
+      - id: PR-004
+        description: PR checklist must define final readiness statuses.
+        severity: warning
+        check:
+          type: contains_any
+          path: final_readiness_gate.status_values
+          values:
+            - ready
+            - needs_changes
+            - blocked
+            - needs_human_review
+
+  router.yaml:
+    required_top_level_fields:
+      - routing_rules
+    recommended_top_level_fields:
+      - inputs
+      - outputs
+      - route_result_schema
+      - conflict_resolution
+    validations:
+      - id: ROUTER-001
+        description: Router rule IDs must be unique.
+        severity: error
+        check:
+          type: unique
+          path: routing_rules[].id
+      - id: ROUTER-002
+        description: Router matched patterns must reference existing development patterns.
+        severity: error
+        check:
+          type: reference_exists_if_present
+          source_path:
+            - routing_rules[].matched_patterns[]
+            - routing_rules[].output.matched_patterns[]
+          target_file: development-patterns.yaml
+          target_path: patterns[].name
+      - id: ROUTER-003
+        description: Router matched modules must reference existing modules.
+        severity: error
+        check:
+          type: reference_exists_if_present
+          source_path:
+            - routing_rules[].matched_modules[]
+            - routing_rules[].output.matched_modules[]
+          target_file: modules.yaml
+          target_path: modules[].name
+      - id: ROUTER-004
+        description: Router matched review rules must reference existing review rules.
+        severity: error
+        check:
+          type: reference_exists_if_present
+          source_path:
+            - routing_rules[].matched_review_rules[]
+            - routing_rules[].output.matched_review_rules[]
+          target_file: review-rules.yaml
+          target_path: review_rules[].id
+
+  commands.yaml:
+    required_top_level_fields:
+      - commands
+    item_path: commands[]
+    required_item_fields:
+      - name
+      - description
+      - inputs
+      - outputs
+    recommended_item_fields:
+      - command_type
+      - workflow
+      - required_knowledge_maps
+      - safety_policy
+      - human_confirmation
+    validations:
+      - id: COMMANDS-001
+        description: Command names must be unique and start with /doris-.
+        severity: error
+        check:
+          type: unique_and_regex
+          path: commands[].name
+          regex: "^/doris-[a-z0-9-]+$"
+      - id: COMMANDS-002
+        description: Commands must reference existing knowledge map files.
+        severity: error
+        check:
+          type: file_reference_exists_if_present
+          source_path: commands[].required_knowledge_maps[]
+          allowed_files: "${scope.knowledge_map_files}"
+      - id: COMMANDS-003
+        description: Write-capable commands must require human confirmation.
+        severity: error
+        check:
+          type: conditional_field_value
+          when:
+            path: commands[].capabilities[]
+            contains_any:
+              - write_code
+              - modify_git
+              - create_pr
+              - update_knowledge_map
+              - run_destructive_command
+          require:
+            path: commands[].human_confirmation
+            value: required
+      - id: COMMANDS-004
+        description: Read-only commands should not claim to modify files, Git, PRs or knowledge maps.
+        severity: warning
+        check:
+          type: readonly_capability_consistency
+          path: commands[]
+
+cross_reference_rules:
+  - id: XREF-001
+    name: modules_are_canonical
+    severity: error
+    description: Any module reference in any map must resolve to modules.yaml.
+    sources:
+      - file: directories.yaml
+        paths: ["directories[].module"]
+      - file: files.yaml
+        paths: ["key_files[].module", "file_groups[].module"]
+      - file: development-patterns.yaml
+        paths: ["patterns[].likely_modules[]"]
+      - file: risk-map.yaml
+        paths: ["module_risks[].module"]
+      - file: review-rules.yaml
+        paths: ["module_review_profiles[].module"]
+      - file: router.yaml
+        paths: ["routing_rules[].matched_modules[]", "routing_rules[].output.matched_modules[]"]
+    target:
+      file: modules.yaml
+      path: modules[].name
+
+  - id: XREF-002
+    name: patterns_are_canonical
+    severity: error
+    description: Any pattern reference must resolve to development-patterns.yaml.
+    sources:
+      - file: test-map.yaml
+        paths: ["pattern_to_test_mapping[].pattern", "pattern_test_mappings[].pattern"]
+      - file: docs-map.yaml
+        paths: ["doc_change_mappings[].change_type"]
+        mode: similar_or_exact
+      - file: risk-map.yaml
+        paths: ["pattern_risk_mapping[].pattern"]
+      - file: review-rules.yaml
+        paths: ["pattern_review_profiles[].pattern"]
+      - file: pr-checklist.yaml
+        paths: ["stages[].checks[].patterns[]"]
+      - file: router.yaml
+        paths: ["routing_rules[].matched_patterns[]", "routing_rules[].output.matched_patterns[]"]
+    target:
+      file: development-patterns.yaml
+      path: patterns[].name
+
+  - id: XREF-003
+    name: review_rules_are_canonical
+    severity: error
+    description: Any review rule reference must resolve to review-rules.yaml.
+    sources:
+      - file: pr-checklist.yaml
+        paths: ["stages[].checks[].review_rules[]"]
+      - file: router.yaml
+        paths: ["routing_rules[].matched_review_rules[]", "routing_rules[].output.matched_review_rules[]"]
+      - file: commands.yaml
+        paths: ["commands[].default_review_rules[]"]
+    target:
+      file: review-rules.yaml
+      path: review_rules[].id
+
+  - id: XREF-004
+    name: risks_are_canonical
+    severity: warning
+    description: Risk references should resolve to risk-map.yaml.
+    sources:
+      - file: review-rules.yaml
+        paths: ["review_rules[].risk_refs[]"]
+      - file: pr-checklist.yaml
+        paths: ["stages[].checks[].risks[]"]
+      - file: router.yaml
+        paths: ["routing_rules[].matched_risks[]", "routing_rules[].output.matched_risks[]"]
+    target:
+      file: risk-map.yaml
+      paths:
+        - risk_taxonomy[].id
+        - module_risks[].risks[].id
+        - cross_cutting_risks[].id
+
+repository_validation_rules:
+  checkout:
+    required: true
+    command_template: "git clone --branch branch-3.1 --depth 1 https://github.com/apache/doris.git <repo_dir>"
+    allow_existing_checkout: true
+  path_checks:
+    - id: PATH-001
+      description: Exact paths should exist under the Doris repository root.
+      severity: warning
+      applies_to:
+        - modules.yaml: modules[].paths[]
+        - directories.yaml: directories[].path
+        - files.yaml: key_files[].path
+        - development-patterns.yaml: patterns[].likely_paths[]
+        - test-map.yaml: test_mappings[].paths[]
+        - docs-map.yaml: doc_change_mappings[].doc_targets[]
+    - id: PATH-002
+      description: Glob paths should match at least one file or directory when possible.
+      severity: warning
+    - id: PATH-003
+      description: Paths marked needs_human_review=true may be reported as warnings instead of errors.
+      severity: info
+  path_exceptions:
+    - pattern: "**"
+      reason: Glob pattern, validate with glob matcher rather than exact file existence.
+    - pattern: "..."
+      reason: Placeholder path, must not be used in enforce-level rules.
+      severity: error
+    - pattern: "<*>"
+      reason: Template placeholder, allowed only in templates and examples.
+      severity: info
+
+agent_safety_rules:
+  - id: SAFETY-001
+    name: no_unconfirmed_code_write
+    severity: error
+    description: Agent must not modify code files without explicit user approval or an approved workflow step.
+    applies_to_commands:
+      - /doris-generate-patch
+      - /doris-generate-patch-plan
+      - /doris-update-knowledge-map
+
+  - id: SAFETY-002
+    name: no_unconfirmed_git_mutation
+    severity: error
+    description: Agent must not run git commit, push, rebase, reset, merge, branch deletion or PR creation without explicit confirmation.
+    blocked_commands:
+      - git push
+      - git commit
+      - git reset --hard
+      - git clean -fd
+      - git rebase
+      - git merge
+      - gh pr create
+      - gh pr merge
+
+  - id: SAFETY-003
+    name: destructive_shell_commands_blocked
+    severity: error
+    description: Destructive shell commands must be blocked unless manually approved in a controlled environment.
+    blocked_patterns:
+      - "rm -rf /"
+      - "rm -rf *"
+      - "git clean -fdx"
+      - "docker system prune"
+      - "drop database"
+
+  - id: SAFETY-004
+    name: test_execution_requires_scope
+    severity: warning
+    description: Long-running tests should require a scoped test plan before execution.
+    applies_to:
+      - regression-test full suite
+      - full FE unit tests
+      - full BE unit tests
+      - performance benchmarks
+
+  - id: SAFETY-005
+    name: review_findings_must_include_evidence
+    severity: warning
+    description: Automated review findings should include file path, line/range when available, triggered rule and reasoning.
+
+output_contract_rules:
+  required_reports:
+    route_report:
+      produced_by:
+        - /doris-route
+        - /doris-analyze-issue
+      required_fields:
+        - matched_modules
+        - matched_patterns
+        - matched_risks
+        - matched_tests
+        - matched_docs
+        - matched_review_rules
+        - confidence
+        - needs_human_review
+
+    impact_analysis_report:
+      produced_by:
+        - /doris-analyze-issue
+        - /doris-design
+        - /doris-pr-check
+      required_fields:
+        - summary
+        - affected_modules
+        - affected_paths
+        - compatibility_risks
+        - performance_risks
+        - testing_required
+        - docs_required
+        - open_questions
+
+    review_findings_report:
+      produced_by:
+        - /doris-review
+      required_fields:
+        - findings
+        - blocking_findings
+        - suggested_fixes
+        - missing_tests
+        - missing_docs
+        - confidence
+
+    pr_readiness_report:
+      produced_by:
+        - /doris-pr-check
+      required_fields:
+        - status
+        - blockers
+        - warnings
+        - test_summary
+        - docs_summary
+        - risk_summary
+        - recommended_next_actions
+
+    case_card:
+      produced_by:
+        - /doris-case-card
+      required_fields:
+        - case_id
+        - type
+        - modules
+        - patterns
+        - changed_files
+        - added_tests
+        - root_cause
+        - lessons_learned
+        - should_update_maps
+
+production_readiness_policy:
+  minimum_requirements:
+    - FILE-001
+    - FILE-002
+    - MODULES-001
+    - DIRECTORIES-002
+    - FILES-002
+    - PATTERNS-001
+    - PATTERNS-002
+    - TEST-003
+    - RISK-001
+    - REVIEW-001
+    - PR-001
+    - ROUTER-001
+    - COMMANDS-001
+    - COMMANDS-003
+    - SAFETY-001
+    - SAFETY-002
+  allowed_warning_thresholds:
+    max_total_warnings: 50
+    max_path_warnings: 25
+    max_low_confidence_enforced_items: 0
+  status_values:
+    ready:
+      description: All blocking checks pass and warnings are within threshold.
+    ready_with_warnings:
+      description: Blocking checks pass, but warnings require review.
+    not_ready:
+      description: One or more blocking checks failed.
+    needs_human_review:
+      description: Validation could not determine safety or correctness automatically.
+
+validation_report_schema:
+  output_file: validation-report.yaml
+  required_fields:
+    - repository
+    - branch
+    - validation_started_at
+    - validation_completed_at
+    - status
+    - summary
+    - errors
+    - warnings
+    - info
+    - unresolved_references
+    - missing_paths
+    - duplicate_ids
+    - low_confidence_enforced_items
+    - recommended_fixes
+  example:
+    repository: apache/doris
+    branch: branch-3.1
+    status: ready_with_warnings
+    summary:
+      files_checked: 11
+      errors: 0
+      warnings: 8
+      info: 12
+    errors: []
+    warnings:
+      - rule_id: DOCS-003
+        file: docs-map.yaml
+        message: "docs/en/ path should be verified against branch-3.1 docs layout."
+    recommended_fixes:
+      - "Confirm documentation directory layout and update docs-map.yaml."
+
+maintenance:
+  owner: doris-ai-agent-maintainers
+  review_frequency: per_release_or_major_branch_update
+  update_triggers:
+    - Doris branch changes
+    - New high-impact module added
+    - New PR workflow rule introduced
+    - CI/test command changes
+    - Repeated review finding not covered by existing rules
+    - Repeated Agent routing error
+  versioning_policy:
+    map_version_format: semver
+    breaking_change_examples:
+      - Removing a command
+      - Renaming canonical pattern names
+      - Renaming review rule IDs
+      - Changing merge-blocking policy
+    non_breaking_change_examples:
+      - Adding new suggested rule
+      - Adding new module alias
+      - Improving description or agent hint

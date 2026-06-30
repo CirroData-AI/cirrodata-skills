@@ -1,0 +1,674 @@
+version: 0.1.0
+name: doris-knowledge-router
+description: Routes natural language requirements, GitHub issues, PR diffs, review comments, and CI/test logs to Apache Doris
+  engineering knowledge maps. This file is designed for the Doris Skill/Agent to select relevant modules, directories, files,
+  development patterns, tests, docs, risks, review rules, and PR gates before executing a workflow.
+project:
+  name: apache-doris
+  repository: https://github.com/apache/doris
+  branch: branch-3.1
+  knowledge_maps:
+    modules: modules.yaml
+    directories: directories.yaml
+    files: files.yaml
+    development_patterns: development-patterns.yaml
+    tests: test-map.yaml
+    docs: docs-map.yaml
+    risks: risk-map.yaml
+    review_rules: review-rules.yaml
+    pr_checklist: pr-checklist.yaml
+routing_policy:
+  default_confidence_threshold: medium
+  require_human_review_when:
+  - matched_confidence: low
+  - change_area: core_metadata_or_storage
+  - change_area: rpc_or_generated_contract
+  - change_area: auth_or_privilege
+  - change_area: cloud_meta_service
+  - change_area: broad_cross_module_change
+  - detected_risk_level: critical
+  usage_levels:
+    enforce: Rules that can block PR readiness when violated.
+    suggest: Rules that should produce warnings and recommendations.
+    reference: Knowledge used as background context only.
+  output_contract:
+    required_fields:
+    - route_id
+    - input_type
+    - matched_modules
+    - matched_patterns
+    - matched_paths
+    - matched_tests
+    - matched_docs
+    - matched_risks
+    - matched_review_rules
+    - required_outputs
+    - human_review_required
+    - confidence
+input_classification:
+  supported_input_types:
+  - natural_language_requirement
+  - github_issue
+  - jira_ticket
+  - git_diff
+  - pull_request
+  - review_comment
+  - ci_log
+  - regression_failure_log
+  - design_document
+  classifiers:
+  - id: classify_feature
+    description: Detects feature development requests.
+    positive_signals:
+    - add
+    - support
+    - implement
+    - introduce
+    - new function
+    - new syntax
+    - new config
+    - 新增
+    - 支持
+    - 实现
+    - 增加
+    output_type: feature
+  - id: classify_bugfix
+    description: Detects defect fixing tasks.
+    positive_signals:
+    - bug
+    - wrong result
+    - incorrect
+    - failed
+    - exception
+    - regression
+    - 修复
+    - 错误
+    - 结果不正确
+    - 异常
+    - 失败
+    output_type: bugfix
+  - id: classify_refactor
+    description: Detects refactoring or cleanup tasks.
+    positive_signals:
+    - refactor
+    - cleanup
+    - simplify
+    - rename
+    - 重构
+    - 清理
+    - 简化
+    output_type: refactor
+  - id: classify_review
+    description: Detects code review requests or review comments.
+    positive_signals:
+    - review
+    - comment
+    - suggestion
+    - nit
+    - LGTM
+    - code review
+    - 评审
+    - 审查
+    - 评论
+    output_type: review
+  - id: classify_ci_failure
+    description: Detects CI or regression failure analysis requests.
+    positive_signals:
+    - CI failed
+    - test failed
+    - regression failed
+    - build failed
+    - flaky
+    - 编译失败
+    - 测试失败
+    - 回归失败
+    output_type: ci_or_test_failure
+module_routes:
+- id: route_fe_general
+  match:
+    keywords:
+    - FE
+    - frontend
+    - analyzer
+    - planner
+    - catalog
+    - metadata
+    - session variable
+    - config
+    - query planning
+    - SQL 解析
+    - 元数据
+    - 查询规划
+    paths:
+    - fe/**
+  output:
+    modules:
+    - FE
+    directories:
+    - fe/
+    - fe/fe-core/
+    tests:
+    - FE Core General
+    - Regression Test Framework
+    risks:
+    - correctness
+    - compatibility
+    - metadata_compatibility
+    review_rules:
+    - DR-CORE-001
+    - DR-CORE-002
+    - DR-FE-001
+    confidence: high
+- id: route_nereids
+  match:
+    keywords:
+    - Nereids
+    - optimizer
+    - rewrite
+    - rule
+    - memo
+    - cascades
+    - wrong result
+    - explain plan
+    - 优化器
+    - 查询改写
+    - 执行计划
+    - 结果错误
+    paths:
+    - fe/fe-core/src/main/java/org/apache/doris/nereids/**
+    - regression-test/suites/**
+  output:
+    modules:
+    - FE
+    - Nereids
+    directories:
+    - fe/fe-core/src/main/java/org/apache/doris/nereids/
+    - regression-test/suites/
+    patterns:
+    - fix_nereids_wrong_result
+    tests:
+    - Nereids Optimizer
+    - Regression Test Framework
+    docs:
+    - modify_nereids_optimizer
+    risks:
+    - nereids_wrong_result
+    - nereids_performance_regression
+    - plan_regression
+    - missing_failure_reproduction_for_bugfix
+    review_rules:
+    - DR-CORE-001
+    - DR-NEREIDS-001
+    - DR-NEREIDS-002
+    - DR-NEREIDS-003
+    required_outputs:
+    - root_cause_analysis
+    - failed_regression_case
+    - code_patch
+    - test_report
+    confidence: high
+    notes:
+    - Use regression-test/suites/ as parent and search for Nereids-related suites/cases in the local branch.
+- id: route_be_storage
+  match:
+    keywords:
+    - BE
+    - backend
+    - storage
+    - tablet
+    - rowset
+    - segment
+    - compaction
+    - snapshot
+    - storage engine
+    - 存储
+    - 压缩
+    - 数据文件
+    paths:
+    - be/src/olap/**
+    - be/src/**
+    - be/test/**
+  output:
+    modules:
+    - BE
+    directories:
+    - be/src/
+    - be/test/
+    patterns:
+    - modify_storage_engine
+    tests:
+    - BE Storage Engine
+    - BE Core General
+    - Regression Test Framework
+    risks:
+    - be_storage_data_corruption
+    - be_memory_or_resource_leak
+    - silent_performance_regression
+    review_rules:
+    - DR-BE-001
+    - DR-BE-002
+    - DR-CORE-004
+    required_outputs:
+    - impact_analysis
+    - code_patch
+    - unit_test_or_regression_test
+    - data_correctness_notes
+    confidence: high
+- id: route_be_execution_vectorized
+  match:
+    keywords:
+    - vectorized
+    - function
+    - expression
+    - exec
+    - pipeline
+    - operator
+    - runtime
+    - UDF
+    - 向量化
+    - 算子
+    - 执行引擎
+    paths:
+    - be/src/vec/**
+    - be/src/exec/**
+    - be/src/pipeline/**
+    - be/src/runtime/**
+  output:
+    modules:
+    - BE
+    directories:
+    - be/src/vec/
+    - be/src/exec/
+    - be/src/pipeline/
+    - be/src/runtime/
+    patterns:
+    - modify_execution_engine
+    - add_sql_function
+    tests:
+    - BE Vectorized Functions
+    - BE Execution / Pipeline
+    - Regression Test Framework
+    risks:
+    - query_correctness
+    - be_memory_or_resource_leak
+    - silent_performance_regression
+    review_rules:
+    - DR-BE-002
+    - DR-BE-003
+    - DR-BE-004
+    confidence: high
+- id: route_load
+  match:
+    keywords:
+    - stream load
+    - broker load
+    - routine load
+    - load job
+    - import
+    - ingestion
+    - 导入
+    - 装载
+    - 数据写入
+    paths:
+    - fe/fe-core/src/main/java/org/apache/doris/load/**
+    - fe/fe-core/src/main/java/org/apache/doris/load/loadv2/**
+    - be/src/http/**
+    - regression-test/suites/load_p0/**
+  output:
+    modules:
+    - FE
+    - BE
+    patterns:
+    - modify_load_flow
+    tests:
+    - Load Framework
+    - Regression Test Framework
+    docs:
+    - modify_load_flow
+    risks:
+    - transaction_visibility
+    - retry_idempotency
+    - data_correctness
+    review_rules:
+    - DR-LOAD-001
+    - DR-CORE-001
+    - DR-CORE-002
+    confidence: high
+- id: route_auth_privilege
+  match:
+    keywords:
+    - auth
+    - privilege
+    - permission
+    - role
+    - user
+    - grant
+    - revoke
+    - 权限
+    - 鉴权
+    - 用户
+    - 角色
+    paths:
+    - fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/**
+  output:
+    modules:
+    - FE
+    patterns:
+    - modify_auth_or_privilege
+    tests:
+    - Auth and Privilege
+    - Regression Test Framework
+    docs:
+    - modify_auth_or_privilege
+    risks:
+    - privilege_bypass
+    - security_regression
+    review_rules:
+    - DR-FE-004
+    - DR-CORE-001
+    - DR-CORE-002
+    human_review_required: true
+    confidence: high
+- id: route_idl_rpc
+  match:
+    keywords:
+    - thrift
+    - proto
+    - protobuf
+    - RPC
+    - generated code
+    - gensrc
+    - IDL
+    - 协议
+    - 接口契约
+    paths:
+    - gensrc/thrift/**
+    - gensrc/proto/**
+    - be/src/gen_cpp/**
+  output:
+    modules:
+    - Gensrc
+    - FE
+    - BE
+    - Cloud
+    directories:
+    - gensrc/
+    patterns:
+    - modify_thrift_or_proto_contract
+    tests:
+    - Generated Sources / IDL
+    - FE Services / RPC
+    - BE Services / RPC
+    - Cloud Meta Service
+    docs:
+    - modify_thrift_or_proto_contract
+    risks:
+    - rpc_or_generated_contract_breakage
+    - generated_code_not_updated
+    - compatibility
+    review_rules:
+    - DR-IDL-001
+    - DR-CORE-004
+    human_review_required: true
+    confidence: high
+- id: route_cloud
+  match:
+    keywords:
+    - cloud
+    - meta service
+    - recycler
+    - resource manager
+    - meta-store
+    - cloud mode
+    - 云
+    - 元数据服务
+    - 回收
+    paths:
+    - cloud/**
+  output:
+    modules:
+    - Cloud
+    patterns:
+    - modify_cloud_service
+    tests:
+    - Cloud Meta Service
+    - Cloud Recycler / Resource Manager
+    docs:
+    - modify_cloud_service
+    risks:
+    - cloud_metadata_consistency
+    - retry_idempotency
+    - operational_regression
+    review_rules:
+    - DR-CLOUD-001
+    - DR-CORE-004
+    human_review_required: true
+    confidence: high
+- id: route_docs
+  match:
+    keywords:
+    - docs
+    - documentation
+    - user guide
+    - reference
+    - example
+    - 文档
+    - 用户手册
+    - 示例
+    paths:
+    - docs/**
+  output:
+    modules:
+    - Docs
+    patterns:
+    - update_user_documentation
+    tests:
+    - Documentation
+    docs:
+    - update_user_documentation
+    risks:
+    - missing_or_incorrect_docs
+    - example_mismatch
+    review_rules:
+    - DR-DOCS-001
+    confidence: high
+- id: route_regression_test
+  match:
+    keywords:
+    - regression-test
+    - suite
+    - groovy
+    - flaky
+    - sql test
+    - 回归测试
+    - 测试套件
+    paths:
+    - regression-test/**
+  output:
+    modules:
+    - RegressionTest
+    patterns:
+    - fix_regression_test_failure
+    tests:
+    - Regression Test Framework
+    risks:
+    - flaky_test
+    - global_state_pollution
+    - nondeterministic_test
+    review_rules:
+    - DR-REGTEST-001
+    - DR-REGTEST-002
+    confidence: high
+- id: route_build_ci
+  match:
+    keywords:
+    - build
+    - cmake
+    - maven
+    - github actions
+    - CI
+    - packaging
+    - docker
+    - 编译
+    - 构建
+    - 打包
+    paths:
+    - build-support/**
+    - .github/**
+    - be/CMakeLists.txt
+    - fe/pom.xml
+    - docker/**
+  output:
+    modules:
+    - BuildAndRelease
+    patterns:
+    - modify_build_or_ci
+    tests:
+    - Build / CI / Packaging
+    risks:
+    - ci_breakage
+    - packaging_regression
+    review_rules:
+    - DR-CORE-004
+    confidence: medium
+pattern_routes:
+- id: pattern_add_sql_function
+  match:
+    keywords:
+    - add SQL function
+    - new function
+    - scalar function
+    - aggregate function
+    - vectorized function
+    - 新增函数
+    - SQL 函数
+    output:
+      patterns:
+      - add_sql_function
+      modules:
+      - FE
+      - BE
+      - RegressionTest
+      - Docs
+      tests:
+      - FE Analyzer / Legacy Analysis
+      - BE Vectorized Functions
+      - Nereids Optimizer
+      - Regression Test Framework
+      docs:
+      - add_sql_function
+      risks:
+      - type_inference_error
+      - null_semantics_mismatch
+      - compatibility
+      - silent_performance_regression
+      review_rules:
+      - DR-BE-003
+      - DR-CORE-001
+      - DR-CORE-002
+- id: pattern_add_sql_statement
+  match:
+    keywords:
+    - SQL syntax
+    - statement
+    - parser
+    - grammar
+    - command
+    - 语法
+    - 语句
+    output:
+      patterns:
+      - add_sql_syntax_or_statement
+      modules:
+      - FE
+      - RegressionTest
+      - Docs
+      tests:
+      - FE Analyzer / Legacy Analysis
+      - Regression Test Framework
+      docs:
+      - add_sql_syntax_or_statement
+      risks:
+      - parser_compatibility
+      - behavior_compatibility
+      review_rules:
+      - DR-CORE-002
+      - DR-CORE-004
+- id: pattern_add_or_modify_config
+  match:
+    keywords:
+    - config
+    - configuration
+    - session variable
+    - variable
+    - default value
+    - 配置
+    - 参数
+    - 会话变量
+    output:
+      patterns:
+      - add_or_modify_config
+      modules:
+      - FE
+      - BE
+      - Docs
+      tests:
+      - Query Execution Context / Session Variables
+      - FE Core General
+      - BE Core General
+      - Regression Test Framework
+      docs:
+      - add_or_modify_config
+      risks:
+      - default_behavior_change
+      - upgrade_compatibility
+      - operational_regression
+      review_rules:
+      - DR-FE-001
+      - DR-FE-002
+      - DR-CORE-002
+fallback_route:
+  id: route_unknown_or_mixed
+  behavior:
+  - classify_input_type
+  - extract_keywords
+  - inspect_changed_paths_when_diff_available
+  - match_top_3_module_routes
+  - match_top_3_pattern_routes
+  - mark_human_review_required_when_confidence_below_threshold
+  output:
+    human_review_required: true
+    confidence: low
+    required_outputs:
+    - clarification_questions
+    - preliminary_impact_analysis
+    - candidate_modules
+    - candidate_patterns
+ranking:
+  weights:
+    explicit_path_match: 5
+    exact_keyword_match: 3
+    semantic_keyword_match: 2
+    historical_case_match: 2
+    file_extension_match: 1
+    negative_keyword_penalty: -3
+  tie_breakers:
+  - prefer_path_match_over_keyword_match
+  - prefer_pattern_route_for_task_planning
+  - prefer_module_route_for_impact_analysis
+  - prefer_high_confidence_route
+route_output_template:
+  matched_modules: []
+  matched_patterns: []
+  matched_paths: []
+  matched_files: []
+  matched_tests: []
+  matched_docs: []
+  matched_risks: []
+  matched_review_rules: []
+  required_outputs: []
+  suggested_commands: []
+  blocking_checks: []
+  human_review_required: false
+  confidence: medium
+  notes: []

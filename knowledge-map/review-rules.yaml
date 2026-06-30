@@ -1,0 +1,1106 @@
+# Apache Doris AI Agent Skill - Code Review Rules
+# Target repository: apache/doris
+# Target branch baseline: branch-3.1
+# Purpose: Provide structured review rules for AI-assisted development, PR pre-checks,
+#          reviewer comment handling, and engineering knowledge accumulation.
+# Status: Lite initial version. Requires Doris committer / module owner review.
+
+metadata:
+  name: doris-review-rules
+  version: 0.1.0
+  repository: https://github.com/apache/doris
+  baseline_branch: branch-3.1
+  generated_for:
+    - code_review
+    - pr_precheck
+    - review_comment_triage
+    - patch_self_check
+    - issue_fix_validation
+  depends_on:
+    - modules.yaml
+    - directories.yaml
+    - files.yaml
+    - development-patterns.yaml
+    - test-map.yaml
+    - docs-map.yaml
+    - risk-map.yaml
+  review_model: rule_based_plus_agent_reasoning
+  needs_human_review: true
+
+severity_levels:
+  blocker:
+    description: Must be fixed before PR is submitted or merged.
+    action: block_pr
+  high:
+    description: Serious correctness, compatibility, data safety, security, or stability issue.
+    action: require_fix_or_owner_ack
+  medium:
+    description: Meaningful maintainability, test coverage, performance, or documentation issue.
+    action: require_response_or_fix
+  low:
+    description: Style, clarity, minor maintainability, or optional improvement.
+    action: suggest_fix
+  info:
+    description: Non-blocking observation, context, or follow-up suggestion.
+    action: record_only
+
+review_scopes:
+  full_pr:
+    description: Review all changed files, tests, docs, generated files, and PR description.
+  changed_files_only:
+    description: Review only modified files and directly related tests/docs.
+  targeted_module:
+    description: Review a specific module or pattern, such as Nereids, BE storage, or docs.
+  review_comment_response:
+    description: Analyze reviewer comments and suggest fix or reply.
+
+rule_categories:
+  - correctness
+  - compatibility
+  - performance
+  - stability
+  - security
+  - data_safety
+  - test_coverage
+  - documentation
+  - maintainability
+  - build_and_ci
+  - generated_code
+  - open_source_compliance
+  - pr_process
+
+review_rules:
+  - id: DR-CORE-001
+    name: Bugfix must include reproducible failing test
+    category: test_coverage
+    severity: blocker
+    applies_when:
+      task_types:
+        - bugfix
+      patterns:
+        - fix_nereids_wrong_result
+        - fix_regression_test_failure
+      file_patterns:
+        - "fe/**"
+        - "be/**"
+        - "cloud/**"
+    check:
+      description: A bugfix should add or update a test that reproduces the original issue before the fix.
+      required_evidence:
+        - new_or_modified_unit_test
+        - new_or_modified_regression_case
+        - test_report_showing_case_passes
+    bad_signals:
+      - code_change_without_test
+      - test_only_checks_non_regression_path
+      - issue_description_has_sql_but_no_sql_case_added
+    suggested_fix:
+      - Add a focused regression or unit test that fails on the old behavior and passes after the fix.
+      - Include the issue reproduction SQL, input data, expected result, or error behavior when possible.
+    owner_hint: Module owner should verify the reproduction is minimal and relevant.
+    needs_human_review: false
+
+  - id: DR-CORE-002
+    name: User-visible behavior requires documentation
+    category: documentation
+    severity: high
+    applies_when:
+      change_types:
+        - user_visible_feature
+        - sql_syntax_change
+        - sql_function_change
+        - config_change
+        - load_behavior_change
+        - auth_behavior_change
+      file_patterns:
+        - "fe/**"
+        - "be/**"
+        - "docs/**"
+    check:
+      description: Changes visible to users should update docs or explicitly explain why docs are unnecessary.
+      required_evidence:
+        - docs_changed_or_not_needed_reason
+        - syntax_or_example_matches_tests
+    bad_signals:
+      - new_function_without_docs
+      - changed_config_without_docs
+      - changed_error_message_without_troubleshooting_update
+      - docs_examples_not_covered_by_tests
+    suggested_fix:
+      - Update corresponding English documentation.
+      - If localized docs exist, update them or state follow-up plan.
+      - Add examples that match regression tests.
+    needs_human_review: true
+
+  - id: DR-CORE-003
+    name: PR must include clear What Why How Test summary
+    category: pr_process
+    severity: medium
+    applies_when:
+      scopes:
+        - full_pr
+    check:
+      description: PR description should explain what changed, why, how it was implemented, and what was tested.
+      required_evidence:
+        - summary
+        - motivation
+        - implementation_notes
+        - test_report
+    bad_signals:
+      - empty_or_vague_pr_description
+      - missing_test_section
+      - no_risk_or_compatibility_notes_for_broad_change
+    suggested_fix:
+      - Generate a PR description with sections: Summary, Problem, Solution, Tests, Risks, Docs.
+    needs_human_review: false
+
+  - id: DR-CORE-004
+    name: Broad change requires impact analysis
+    category: maintainability
+    severity: high
+    applies_when:
+      file_patterns:
+        - "fe/fe-core/src/main/java/org/apache/doris/catalog/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/qe/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/nereids/**"
+        - "be/src/olap/**"
+        - "be/src/vec/**"
+        - "be/src/runtime/**"
+        - "gensrc/thrift/**"
+        - "gensrc/proto/**"
+        - "cloud/src/**"
+      change_size:
+        min_files: 10
+    check:
+      description: Broad or core-module changes must include an impact analysis and targeted test plan.
+      required_evidence:
+        - impacted_modules
+        - compatibility_assessment
+        - test_selection_reason
+        - rollback_or_mitigation_if_risky
+    bad_signals:
+      - many_core_files_changed_without_explanation
+      - no_compatibility_statement
+      - no_targeted_tests
+    suggested_fix:
+      - Add an impact analysis section to the design or PR.
+      - Explain affected modules, compatibility, tests, and risk mitigation.
+    needs_human_review: true
+
+  - id: DR-NEREIDS-001
+    name: Nereids changes must protect query correctness
+    category: correctness
+    severity: blocker
+    applies_when:
+      modules:
+        - Nereids
+      file_patterns:
+        - "fe/fe-core/src/main/java/org/apache/doris/nereids/**"
+    check:
+      description: Optimizer and rewrite changes must include SQL result correctness coverage.
+      required_evidence:
+        - regression_sql_case
+        - expected_result_or_ordering_statement
+        - explanation_of_rule_scope
+    bad_signals:
+      - only_explain_test_without_result_case
+      - rewrite_rule_without_negative_case
+      - missing_null_or_type_cast_case
+    suggested_fix:
+      - Add positive, negative, NULL, type coercion, and edge SQL cases when relevant.
+      - Include a regression test under the appropriate Nereids suite.
+    related_risks:
+      - nereids_wrong_result
+      - query_plan_regression
+    needs_human_review: true
+
+  - id: DR-NEREIDS-002
+    name: Nereids rule must avoid infinite rewrite or excessive search
+    category: performance
+    severity: high
+    applies_when:
+      modules:
+        - Nereids
+      file_patterns:
+        - "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/nereids/memo/**"
+    check:
+      description: New or modified optimizer rules should have clear match conditions and termination behavior.
+      required_evidence:
+        - rule_trigger_condition
+        - before_after_plan_or_explain
+        - complexity_or_scope_notes
+    bad_signals:
+      - overly_broad_pattern_match
+      - rule_can_rewrite_same_shape_repeatedly
+      - no_guard_for_nested_or_complex_plans
+    suggested_fix:
+      - Narrow the rule pattern or add guards.
+      - Add tests with nested queries, joins, subqueries, or repeated expressions if relevant.
+    needs_human_review: true
+
+  - id: DR-NEREIDS-003
+    name: Planner compatibility and fallback behavior must be considered
+    category: compatibility
+    severity: medium
+    applies_when:
+      modules:
+        - Nereids
+      change_types:
+        - query_planning_change
+        - sql_semantics_change
+    check:
+      description: Nereids changes should consider legacy planner behavior and fallback where applicable.
+      required_evidence:
+        - comparison_with_existing_behavior
+        - fallback_or_session_variable_consideration
+    bad_signals:
+      - behavior_change_without_compatibility_note
+      - no_test_for_disabled_nereids_if_behavior_shared
+    suggested_fix:
+      - Document whether the change only affects Nereids or also legacy planner behavior.
+      - Add comparison tests if necessary.
+    needs_human_review: true
+
+  - id: DR-FE-001
+    name: Config changes require default, validation, docs, and compatibility review
+    category: compatibility
+    severity: high
+    applies_when:
+      file_patterns:
+        - "fe/fe-core/src/main/java/org/apache/doris/common/Config.java"
+        - "be/src/common/config.*"
+        - "conf/**"
+      patterns:
+        - add_or_modify_config
+    check:
+      description: New or changed config options must define default value, validation, docs, upgrade behavior, and operational impact.
+      required_evidence:
+        - default_value
+        - validation_rule
+        - docs_update
+        - compatibility_note
+        - test_or_manual_verification
+    bad_signals:
+      - config_default_changes_existing_behavior
+      - no_doc_for_user_facing_config
+      - no_validation_for_range_or_enum
+    suggested_fix:
+      - Add validation and docs.
+      - Explain upgrade impact and whether restart is required.
+    needs_human_review: true
+
+  - id: DR-FE-002
+    name: Session variable changes require scope and reset safety
+    category: compatibility
+    severity: medium
+    applies_when:
+      file_patterns:
+        - "fe/fe-core/src/main/java/org/apache/doris/qe/SessionVariable.java"
+        - "fe/fe-core/src/main/java/org/apache/doris/qe/**"
+      change_types:
+        - session_variable_change
+    check:
+      description: Session variable changes must define default, scope, persistence, reset behavior, and SQL compatibility.
+      required_evidence:
+        - default_value
+        - set_show_behavior
+        - regression_case
+        - docs_update_if_user_visible
+    bad_signals:
+      - variable_not_reset_between_tests
+      - no_show_or_set_coverage
+      - default_behavior_changed_silently
+    suggested_fix:
+      - Add tests for SET/SHOW and reset behavior.
+      - Avoid global session pollution in regression tests.
+    needs_human_review: true
+
+  - id: DR-FE-003
+    name: Catalog and metadata changes require upgrade compatibility assessment
+    category: compatibility
+    severity: high
+    applies_when:
+      file_patterns:
+        - "fe/fe-core/src/main/java/org/apache/doris/catalog/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/persist/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/transaction/**"
+      patterns:
+        - modify_catalog_or_metadata
+        - modify_transaction_behavior
+    check:
+      description: Metadata changes must account for serialization, edit log, image, replay, and rolling upgrade compatibility.
+      required_evidence:
+        - serialization_compatibility_note
+        - replay_or_persistence_test
+        - upgrade_or_backward_compatibility_note
+    bad_signals:
+      - new_persisted_field_without_version_handling
+      - replay_path_not_updated
+      - no_test_for_metadata_reload
+    suggested_fix:
+      - Add compatibility handling and tests for persistence/replay paths.
+      - Document rolling upgrade assumptions if applicable.
+    needs_human_review: true
+
+  - id: DR-FE-004
+    name: Auth and privilege changes require negative permission tests
+    category: security
+    severity: blocker
+    applies_when:
+      file_patterns:
+        - "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/privilege/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/auth/**"
+      patterns:
+        - modify_auth_or_privilege
+    check:
+      description: Permission changes must test both allowed and denied access paths.
+      required_evidence:
+        - positive_permission_test
+        - negative_permission_test
+        - docs_update_if_user_visible
+    bad_signals:
+      - only_admin_path_tested
+      - no_denied_case
+      - error_message_leaks_sensitive_info
+    suggested_fix:
+      - Add tests for unauthorized users and insufficient privileges.
+      - Verify error messages are safe and helpful.
+    needs_human_review: true
+
+  - id: DR-BE-001
+    name: BE storage changes require data correctness and recovery consideration
+    category: data_safety
+    severity: blocker
+    applies_when:
+      file_patterns:
+        - "be/src/olap/**"
+        - "be/src/storage/**"
+        - "be/src/rowset/**"
+      patterns:
+        - modify_storage_engine
+    check:
+      description: Storage changes must consider data corruption, compaction, recovery, delete/merge semantics, and compatibility.
+      required_evidence:
+        - correctness_test
+        - failure_or_recovery_consideration
+        - compatibility_note_if_format_or_metadata_changes
+    bad_signals:
+      - data_format_change_without_compatibility_note
+      - no_compaction_or_delete_case_for_storage_change
+      - no_failure_path_consideration
+    suggested_fix:
+      - Add targeted BE tests and regression tests covering read/write, compaction, delete, and recovery where relevant.
+    needs_human_review: true
+
+  - id: DR-BE-002
+    name: BE memory ownership and resource release must be explicit
+    category: stability
+    severity: high
+    applies_when:
+      file_patterns:
+        - "be/src/**"
+      languages:
+        - cpp
+    check:
+      description: C++ changes should avoid leaks, use-after-free, unsafe ownership transfer, and missing cleanup on error paths.
+      required_evidence:
+        - ownership_clear_in_code
+        - error_path_cleanup
+        - unit_or_stress_test_if_risky
+    bad_signals:
+      - raw_pointer_lifetime_unclear
+      - missing_status_error_cleanup
+      - async_callback_captures_unsafe_reference
+      - large_allocation_without_limit
+    suggested_fix:
+      - Use RAII or smart pointers where appropriate.
+      - Add cleanup in all Status-returning error paths.
+      - Add memory limit or guard for large allocations.
+    needs_human_review: true
+
+  - id: DR-BE-003
+    name: Vectorized function changes require type, null, and boundary coverage
+    category: correctness
+    severity: high
+    applies_when:
+      file_patterns:
+        - "be/src/vec/functions/**"
+        - "be/src/exprs/**"
+      patterns:
+        - add_sql_function
+        - modify_execution_engine
+    check:
+      description: Vectorized function changes must validate type inference, NULL handling, constant columns, empty input, and boundary values.
+      required_evidence:
+        - null_case
+        - boundary_case
+        - type_conversion_case
+        - regression_sql_case
+    bad_signals:
+      - no_null_semantics_test
+      - only_single_happy_path_case
+      - missing_constant_column_or_empty_block_case_when_relevant
+    suggested_fix:
+      - Add regression SQL and unit tests covering nulls, types, boundaries, and invalid inputs.
+    needs_human_review: true
+
+  - id: DR-BE-004
+    name: Pipeline and execution changes require cancellation and error path review
+    category: stability
+    severity: high
+    applies_when:
+      file_patterns:
+        - "be/src/pipeline/**"
+        - "be/src/exec/**"
+        - "be/src/runtime/**"
+      patterns:
+        - modify_execution_engine
+    check:
+      description: Query execution changes must handle cancellation, timeout, error propagation, and resource cleanup.
+      required_evidence:
+        - cancellation_behavior_considered
+        - error_status_propagation
+        - resource_cleanup_on_failure
+    bad_signals:
+      - ignored_status
+      - missing_cancel_check
+      - deadlock_or_wait_without_timeout
+    suggested_fix:
+      - Ensure Status is propagated correctly.
+      - Add cancellation or failure-path test when feasible.
+    needs_human_review: true
+
+  - id: DR-IDL-001
+    name: Thrift and Proto changes require generated code and compatibility review
+    category: generated_code
+    severity: blocker
+    applies_when:
+      file_patterns:
+        - "gensrc/thrift/**"
+        - "gensrc/proto/**"
+      patterns:
+        - modify_thrift_or_proto_contract
+    check:
+      description: IDL changes must update generated code and evaluate compatibility across FE, BE, Broker, Cloud, and clients.
+      required_evidence:
+        - generated_code_updated
+        - compatibility_note
+        - all_call_sites_reviewed
+        - cross_component_tests
+    bad_signals:
+      - thrift_proto_changed_without_generated_files
+      - existing_field_reused_or_reordered_unsafely
+      - no_cross_component_test
+    suggested_fix:
+      - Regenerate sources using project-approved command.
+      - Add compatibility notes and tests covering old/new interactions.
+    needs_human_review: true
+
+  - id: DR-CLOUD-001
+    name: Cloud meta service changes require consistency and idempotency review
+    category: data_safety
+    severity: high
+    applies_when:
+      file_patterns:
+        - "cloud/src/meta-service/**"
+        - "cloud/src/meta-store/**"
+      patterns:
+        - modify_cloud_service
+    check:
+      description: Cloud metadata changes must consider idempotency, concurrent updates, failure recovery, and data consistency.
+      required_evidence:
+        - idempotency_considered
+        - concurrency_or_retry_behavior_considered
+        - failure_recovery_note
+        - cloud_unit_test
+    bad_signals:
+      - non_idempotent_retry_path
+      - no_transaction_or_compare_and_set_reasoning
+      - no_failure_path_test
+    suggested_fix:
+      - Add tests for retry, partial failure, and concurrent operations where relevant.
+    needs_human_review: true
+
+  - id: DR-LOAD-001
+    name: Load flow changes require stream/routine/broker behavior coverage
+    category: correctness
+    severity: high
+    applies_when:
+      patterns:
+        - modify_load_flow
+      file_patterns:
+        - "fe/fe-core/src/main/java/org/apache/doris/load/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/**"
+        - "fe/fe-core/src/main/java/org/apache/doris/load/routineload/**"
+        - "be/src/http/action/**"
+        - "be/src/runtime/**"
+    check:
+      description: Load behavior changes should test success, failure, retry, partial load, transaction visibility, and user-facing errors.
+      required_evidence:
+        - regression_load_case
+        - failure_case
+        - transaction_or_visibility_note
+    bad_signals:
+      - only_success_case_tested
+      - no_error_message_check
+      - no_sync_after_stream_load_when_test_requires_visibility
+    suggested_fix:
+      - Add relevant load regression cases.
+      - For streamLoad tests, synchronize visibility where necessary.
+    needs_human_review: true
+
+  - id: DR-REGTEST-001
+    name: Regression tests must avoid global pollution
+    category: test_coverage
+    severity: high
+    applies_when:
+      file_patterns:
+        - "regression-test/suites/**"
+    check:
+      description: Regression tests must avoid global state pollution and unstable dependencies.
+      required_evidence:
+        - isolated_test_state
+        - cleanup_or_unique_names
+        - deterministic_expected_results
+    bad_signals:
+      - global_session_variable_not_reset
+      - cluster_config_changed_without_restore
+      - shared_database_or_table_name_without_unique_suffix
+      - time_dependent_result_without_fixed_time
+    suggested_fix:
+      - Use local variables and unique object names.
+      - Reset session variables and cluster settings.
+      - Use fixed time values instead of current time when asserting results.
+    needs_human_review: false
+
+  - id: DR-REGTEST-002
+    name: Regression tests must be deterministic
+    category: test_coverage
+    severity: high
+    applies_when:
+      file_patterns:
+        - "regression-test/suites/**"
+    check:
+      description: SQL regression tests should avoid nondeterministic ordering, timing, randomness, and environment assumptions.
+      required_evidence:
+        - order_by_when_result_order_matters
+        - stable_expected_output
+    bad_signals:
+      - select_without_order_by_when_order_asserted
+      - current_timestamp_in_expected_result
+      - random_function_in_asserted_output
+      - environment_specific_path_or_port
+    suggested_fix:
+      - Add ORDER BY where needed.
+      - Replace dynamic time/random values with fixed values or pattern checks.
+    needs_human_review: false
+
+  - id: DR-REGTEST-003
+    name: Regression framework changes require broad validation
+    category: build_and_ci
+    severity: high
+    applies_when:
+      file_patterns:
+        - "regression-test/framework/**"
+        - "regression-test/pipeline/**"
+    check:
+      description: Changes to the regression framework itself can affect many suites and require broad validation.
+      required_evidence:
+        - framework_self_test
+        - sample_suite_validation
+        - compatibility_note
+    bad_signals:
+      - framework_change_tested_only_with_one_case
+      - no_backward_compatibility_for_existing_suites
+    suggested_fix:
+      - Run a representative set of suites and document coverage.
+    needs_human_review: true
+
+  - id: DR-DOCS-001
+    name: Documentation examples must be executable or aligned with tests
+    category: documentation
+    severity: medium
+    applies_when:
+      file_patterns:
+        - "docs/**"
+      change_types:
+        - docs_change
+        - user_visible_feature
+    check:
+      description: SQL examples, config examples, and behavior descriptions should match implementation and tests.
+      required_evidence:
+        - example_matches_regression_test_or_manual_validation
+    bad_signals:
+      - syntax_differs_from_parser
+      - config_default_differs_from_code
+      - example_uses_unsupported_behavior
+    suggested_fix:
+      - Align examples with regression tests or add a test based on the docs example.
+    needs_human_review: true
+
+  - id: DR-BUILD-001
+    name: Build and CI changes must preserve developer workflows
+    category: build_and_ci
+    severity: high
+    applies_when:
+      file_patterns:
+        - ".github/**"
+        - "build-support/**"
+        - "docker/**"
+        - "bin/**"
+        - "CMakeLists.txt"
+        - "be/CMakeLists.txt"
+        - "pom.xml"
+        - "fe/pom.xml"
+    check:
+      description: Build, packaging, and CI changes must be tested in the affected workflow and documented if commands change.
+      required_evidence:
+        - affected_build_command_tested
+        - ci_impact_note
+        - docs_update_if_user_command_changes
+    bad_signals:
+      - command_change_without_docs
+      - dependency_version_change_without_reason
+      - platform_specific_assumption
+    suggested_fix:
+      - Document command changes and verify at least one representative local or CI workflow.
+    needs_human_review: true
+
+  - id: DR-DEP-001
+    name: New external dependencies require license and necessity review
+    category: open_source_compliance
+    severity: blocker
+    applies_when:
+      patterns:
+        - add_external_dependency
+      file_patterns:
+        - "pom.xml"
+        - "fe/pom.xml"
+        - "be/**/CMakeLists.txt"
+        - "thirdparty/**"
+        - "licenses/**"
+    check:
+      description: New dependencies must justify necessity, license compatibility, community health, transitive dependencies, and alternatives.
+      required_evidence:
+        - dependency_purpose
+        - license_check
+        - alternative_analysis
+        - transitive_dependency_review
+        - security_or_maintenance_note
+    bad_signals:
+      - dependency_added_without_explanation
+      - license_unknown_or_incompatible
+      - unused_dependency
+    suggested_fix:
+      - Add dependency rationale and license information.
+      - Prefer existing dependencies when adequate.
+    needs_human_review: true
+
+  - id: DR-STYLE-001
+    name: Generated patch should minimize unrelated changes
+    category: maintainability
+    severity: medium
+    applies_when:
+      scopes:
+        - full_pr
+        - changed_files_only
+    check:
+      description: PRs should avoid unrelated formatting, refactors, file moves, or behavior changes.
+      required_evidence:
+        - changed_files_align_with_task
+    bad_signals:
+      - unrelated_formatting_noise
+      - mixed_refactor_and_feature_without_explanation
+      - large_file_move_without_need
+    suggested_fix:
+      - Split unrelated refactors into separate PRs.
+      - Revert formatting-only noise unless intentionally scoped.
+    needs_human_review: false
+
+  - id: DR-STYLE-002
+    name: Error messages should be actionable and safe
+    category: maintainability
+    severity: medium
+    applies_when:
+      file_patterns:
+        - "fe/**"
+        - "be/**"
+        - "cloud/**"
+      change_types:
+        - error_message_change
+    check:
+      description: Error messages should explain what failed without leaking secrets or internal-only details.
+      required_evidence:
+        - user_actionable_error
+        - no_sensitive_data_leak
+    bad_signals:
+      - raw_exception_or_stack_exposed_to_user
+      - secret_path_token_or_password_in_error
+      - vague_error_without_context
+    suggested_fix:
+      - Include safe context and recommended user action.
+      - Avoid exposing credentials, tokens, or sensitive paths.
+    needs_human_review: false
+
+module_review_profiles:
+  FE:
+    default_review_focus:
+      - SQL semantics
+      - metadata compatibility
+      - privilege checks
+      - session/config behavior
+      - regression test coverage
+      - documentation for user-visible changes
+    important_rules:
+      - DR-FE-001
+      - DR-FE-002
+      - DR-FE-003
+      - DR-FE-004
+      - DR-CORE-002
+      - DR-CORE-004
+
+  Nereids:
+    default_review_focus:
+      - query result correctness
+      - rule termination
+      - plan stability
+      - type coercion and NULL semantics
+      - compatibility with legacy planner where relevant
+      - regression suite coverage
+    important_rules:
+      - DR-NEREIDS-001
+      - DR-NEREIDS-002
+      - DR-NEREIDS-003
+      - DR-CORE-001
+      - DR-REGTEST-002
+
+  BE:
+    default_review_focus:
+      - data correctness
+      - memory and resource ownership
+      - cancellation and failure paths
+      - performance regression
+      - concurrency safety
+      - C++ test coverage
+    important_rules:
+      - DR-BE-001
+      - DR-BE-002
+      - DR-BE-003
+      - DR-BE-004
+      - DR-CORE-004
+
+  Cloud:
+    default_review_focus:
+      - metadata consistency
+      - idempotency
+      - retry behavior
+      - concurrent updates
+      - failure recovery
+      - cloud unit tests
+    important_rules:
+      - DR-CLOUD-001
+      - DR-IDL-001
+      - DR-CORE-004
+
+  RegressionTest:
+    default_review_focus:
+      - deterministic output
+      - isolation
+      - cleanup
+      - fixed time values
+      - no global session pollution
+      - correct suite placement
+    important_rules:
+      - DR-REGTEST-001
+      - DR-REGTEST-002
+      - DR-REGTEST-003
+
+  Docs:
+    default_review_focus:
+      - accuracy
+      - examples match code and tests
+      - config defaults match implementation
+      - syntax matches parser
+      - upgrade and compatibility notes
+    important_rules:
+      - DR-DOCS-001
+      - DR-CORE-002
+
+pattern_review_profiles:
+  add_sql_function:
+    required_rules:
+      - DR-BE-003
+      - DR-NEREIDS-001
+      - DR-CORE-002
+      - DR-REGTEST-002
+    review_focus:
+      - function registration path
+      - FE type inference
+      - BE/vectorized implementation
+      - NULL semantics
+      - type conversion
+      - boundary values
+      - docs examples
+
+  fix_nereids_wrong_result:
+    required_rules:
+      - DR-CORE-001
+      - DR-NEREIDS-001
+      - DR-NEREIDS-002
+      - DR-NEREIDS-003
+    review_focus:
+      - failing SQL reproduction
+      - root cause analysis
+      - rule matching scope
+      - negative cases
+      - plan/result correctness
+
+  add_sql_syntax_or_statement:
+    required_rules:
+      - DR-CORE-002
+      - DR-FE-003
+      - DR-REGTEST-002
+    review_focus:
+      - parser behavior
+      - analyzer validation
+      - privilege checks
+      - docs syntax section
+      - compatibility with existing syntax
+
+  modify_load_flow:
+    required_rules:
+      - DR-LOAD-001
+      - DR-FE-003
+      - DR-CORE-002
+    review_focus:
+      - transaction visibility
+      - retry behavior
+      - failure behavior
+      - stream/routine/broker load coverage
+      - user-facing errors
+
+  modify_storage_engine:
+    required_rules:
+      - DR-BE-001
+      - DR-BE-002
+      - DR-CORE-004
+    review_focus:
+      - data format compatibility
+      - compaction
+      - delete/merge semantics
+      - recovery
+      - memory and concurrency
+
+  modify_execution_engine:
+    required_rules:
+      - DR-BE-002
+      - DR-BE-004
+      - DR-CORE-004
+    review_focus:
+      - cancellation
+      - status propagation
+      - pipeline scheduling
+      - resource cleanup
+      - performance impact
+
+  add_or_modify_config:
+    required_rules:
+      - DR-FE-001
+      - DR-FE-002
+      - DR-CORE-002
+    review_focus:
+      - default value
+      - validation
+      - docs
+      - compatibility
+      - restart or dynamic behavior
+
+  modify_thrift_or_proto_contract:
+    required_rules:
+      - DR-IDL-001
+      - DR-CORE-004
+    review_focus:
+      - generated code
+      - field compatibility
+      - cross-component call sites
+      - client compatibility
+
+  modify_cloud_service:
+    required_rules:
+      - DR-CLOUD-001
+      - DR-IDL-001
+    review_focus:
+      - idempotency
+      - retry
+      - consistency
+      - failure recovery
+      - concurrent updates
+
+  add_external_dependency:
+    required_rules:
+      - DR-DEP-001
+      - DR-BUILD-001
+    review_focus:
+      - necessity
+      - license
+      - transitive dependencies
+      - build impact
+      - security and maintenance
+
+review_comment_classification:
+  categories:
+    correctness:
+      indicators:
+        - wrong result
+        - incorrect
+        - bug
+        - edge case
+        - null
+        - type coercion
+      default_severity: high
+    compatibility:
+      indicators:
+        - backward compatible
+        - rolling upgrade
+        - serialization
+        - metadata
+        - thrift
+        - proto
+      default_severity: high
+    test_gap:
+      indicators:
+        - add test
+        - regression
+        - unit test
+        - missing case
+        - coverage
+      default_severity: medium
+    docs_gap:
+      indicators:
+        - documentation
+        - docs
+        - user manual
+        - example
+      default_severity: medium
+    performance:
+      indicators:
+        - performance
+        - overhead
+        - benchmark
+        - memory
+        - CPU
+      default_severity: medium
+    style_or_maintainability:
+      indicators:
+        - naming
+        - readability
+        - refactor
+        - simplify
+        - style
+      default_severity: low
+  response_strategy:
+    fix_required:
+      when:
+        - severity in [blocker, high]
+        - reviewer_explicitly_requests_change
+      agent_action:
+        - locate_target_code
+        - propose_patch
+        - add_or_update_tests
+        - generate_reply_with_summary
+    explain_or_discuss:
+      when:
+        - reviewer_asks_question
+        - tradeoff_unclear
+      agent_action:
+        - summarize_context
+        - provide_reasoning
+        - ask_maintainer_if_design_decision_needed
+    acknowledge_and_followup:
+      when:
+        - style_or_docs_minor
+      agent_action:
+        - apply_simple_fix
+        - reply_concisely
+
+pre_pr_review_flow:
+  steps:
+    - id: collect_context
+      description: Read git diff, changed files, PR intent, issue/design docs, tests, and docs changes.
+    - id: classify_change
+      description: Map change to modules, patterns, risk categories, and review profiles.
+    - id: run_required_rules
+      description: Apply all required rules from module and pattern profiles.
+    - id: detect_missing_evidence
+      description: Check missing tests, docs, generated files, compatibility notes, or PR description sections.
+    - id: generate_findings
+      description: Produce findings with severity, evidence, file path, line/context if available, and suggested fix.
+    - id: generate_pr_summary
+      description: Produce final PR review summary, risk level, test coverage, docs status, and merge readiness.
+
+finding_output_schema:
+  fields:
+    - rule_id
+    - severity
+    - category
+    - title
+    - affected_files
+    - evidence
+    - why_it_matters
+    - suggested_fix
+    - blocking
+    - needs_human_review
+  example:
+    rule_id: DR-NEREIDS-001
+    severity: blocker
+    category: correctness
+    title: Nereids rewrite change lacks SQL result regression test
+    affected_files:
+      - fe/fe-core/src/main/java/org/apache/doris/nereids/rules/...
+    evidence: Modified optimizer rule but no regression-test/suites/nereids case found.
+    why_it_matters: Optimizer rewrite changes can produce wrong query results.
+    suggested_fix: Add a minimal SQL case reproducing the old incorrect behavior and expected result.
+    blocking: true
+    needs_human_review: true
+
+merge_readiness_policy:
+  ready:
+    conditions:
+      - no_blocker_findings
+      - all_high_findings_fixed_or_owner_acknowledged
+      - required_tests_reported
+      - docs_status_clear
+      - pr_description_complete
+  not_ready:
+    conditions:
+      - blocker_findings_exist
+      - missing_required_tests_for_bugfix_or_user_visible_feature
+      - generated_code_missing_for_idl_change
+      - dependency_license_unknown
+      - data_safety_risk_unaddressed
+  human_owner_required:
+    conditions:
+      - metadata_persistence_change
+      - storage_format_change
+      - rpc_contract_change
+      - privilege_model_change
+      - cloud_consistency_change
+      - broad_core_module_refactor
+
+maintenance:
+  update_triggers:
+    - new_common_review_comment_pattern
+    - repeated_ci_failure_class
+    - new_doris_module_or_directory
+    - new_development_pattern
+    - changed_contribution_or_docs_policy
+    - module_owner_feedback
+  update_outputs:
+    - add_or_update_review_rule
+    - link_rule_to_pattern_profile
+    - link_rule_to_module_profile
+    - add_case_card_to_experience_base
+  review_frequency: after_each_major_pr_batch_or_monthly

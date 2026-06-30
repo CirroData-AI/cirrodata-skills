@@ -1,0 +1,1231 @@
+version: 0.1.0
+project: apache-doris
+branch: branch-3.1
+generated_at: 2026-06-29
+scope: engineering_knowledge_map_lite
+notes:
+- This is an initial modules.yaml generated from apache/doris branch-3.1 public repository structure and README-level documentation.
+- Use this as Agent navigation knowledge, not as a complete code ontology.
+- Fields marked needs_human_review should be checked by Doris maintainers or module owners.
+- Virtual modules were added to make cross-file references resolvable by the validator while preserving parent-module ownership.
+source_refs:
+  repository: https://github.com/apache/doris/tree/branch-3.1
+  readme: https://raw.githubusercontent.com/apache/doris/branch-3.1/README.md
+  fe_readme: https://raw.githubusercontent.com/apache/doris/branch-3.1/fe/README
+  regression_test_readme: https://raw.githubusercontent.com/apache/doris/branch-3.1/regression-test/README.md
+modules:
+- name: FE
+  display_name: Frontend
+  category: core
+  language:
+  - Java
+  description: Doris Frontend process. It handles user request access, SQL parsing and planning, metadata management, node
+    management, query scheduling, authorization, and related control-plane logic.
+  primary_paths:
+  - fe/
+  - fe/fe-core/
+  - fe/fe-common/
+  - fe/check/
+  submodules:
+  - name: fe-core
+    path: fe/fe-core/
+    description: Main FE process module.
+    confidence: high
+  - name: fe-common
+    path: fe/fe-common/
+    description: Common classes shared by FE-related modules.
+    confidence: high
+  - name: be-java-extensions
+    path: fe/be-java-extensions/
+    description: Java extensions related to BE integration.
+    confidence: medium
+    needs_human_review: true
+  - name: hive-udf
+    path: fe/hive-udf/
+    description: Hive UDF support area.
+    confidence: medium
+    needs_human_review: true
+  - name: checkstyle
+    path: fe/check/
+    description: FE Java style and static checking configuration.
+    confidence: medium
+  - name: FECore
+    path: fe/fe-core/
+    description: Main FE implementation module.
+    confidence: medium
+    needs_human_review: true
+  - name: FEConfig
+    path: fe/fe-core/
+    description: FE configuration definitions and related behavior.
+    confidence: medium
+    needs_human_review: true
+  - name: Catalog
+    path: fe/fe-core/src/main/java/org/apache/doris/catalog/
+    description: Catalog and metadata management.
+    confidence: medium
+    needs_human_review: true
+  - name: QueryExecution
+    path: fe/fe-core/src/main/java/org/apache/doris/qe/
+    description: Query execution context, session variables, and statement coordination.
+    confidence: medium
+    needs_human_review: true
+  - name: Nereids
+    path: fe/fe-core/src/main/java/org/apache/doris/nereids/
+    description: Nereids optimizer and related planning components.
+    confidence: medium
+    needs_human_review: true
+  - name: LegacyPlanner
+    path: fe/fe-core/src/main/java/org/apache/doris/planner/
+    description: Legacy planner components.
+    confidence: medium
+    needs_human_review: true
+  - name: SQLAnalysis
+    path: fe/fe-core/src/main/java/org/apache/doris/analysis/
+    description: SQL analysis and statement models.
+    confidence: medium
+    needs_human_review: true
+  - name: MySQLProtocol
+    path: fe/fe-core/src/main/java/org/apache/doris/mysql/
+    description: MySQL protocol handling.
+    confidence: medium
+    needs_human_review: true
+  - name: Parser
+    path: fe/fe-core/src/main/java/org/apache/doris/
+    description: SQL parser-related FE area.
+    confidence: medium
+    needs_human_review: true
+  - name: Analyzer
+    path: fe/fe-core/src/main/java/org/apache/doris/analysis/
+    description: Analyzer-related FE area.
+    confidence: medium
+    needs_human_review: true
+  - name: Auth
+    path: fe/fe-core/src/main/java/org/apache/doris/
+    description: Authentication, authorization, and privilege-related FE area.
+    confidence: medium
+    needs_human_review: true
+  - name: Load
+    path: fe/fe-core/src/main/java/org/apache/doris/load/
+    description: Load job management and load-related FE logic.
+    confidence: medium
+    needs_human_review: true
+  - name: ExternalCatalogAndDatasource
+    path: fe/fe-core/src/main/java/org/apache/doris/datasource/
+    description: External catalog and datasource integration.
+    confidence: medium
+    needs_human_review: true
+  - name: FE_BE_Extensions
+    path: fe/
+    description: FE/BE Java extension and integration-related code.
+    confidence: medium
+    needs_human_review: true
+  - name: HiveUDF
+    path: fe/hive-udf/
+    description: Hive UDF related FE extension area.
+    confidence: medium
+    needs_human_review: true
+  likely_responsibilities:
+  - SQL parser, analyzer, planner, and optimizer coordination
+  - Nereids optimizer and legacy planner integration
+  - Catalog and metadata management
+  - User, privilege, authentication, and authorization logic
+  - Load job management and scheduling
+  - Cluster/node management
+  - SQL statement execution coordination
+  - FE-side service APIs and RPC coordination
+  common_change_scenarios:
+  - Add or modify SQL syntax
+  - Add or modify SQL function metadata and type inference
+  - Modify optimizer, planner, or rewrite rules
+  - Add system table, information schema, or admin statement behavior
+  - Modify catalog metadata, privilege, auth, or config behavior
+  - Fix SQL correctness bugs or plan-generation bugs
+  related_test_paths:
+  - fe/fe-core/src/test/
+  - regression-test/suites/
+  suggested_tests:
+  - FE Java unit tests
+  - Regression SQL tests
+  - Planner or Nereids targeted suites when query plans change
+  - Compatibility tests when metadata, privilege, or persisted state changes
+  doc_paths:
+  - docs/
+  - docs/zh-CN/
+  risk_points:
+  - SQL compatibility regression
+  - Query result correctness regression
+  - Query plan instability
+  - Metadata compatibility risk
+  - Privilege or authorization bypass
+  - Cluster management behavior change
+  agent_hints:
+  - For SQL behavior changes, generate a failing regression case before generating a patch.
+  - For user-visible syntax or behavior, check whether docs and examples are required.
+  - For Nereids/planner changes, include both result correctness and explain-plan-oriented tests when appropriate.
+  confidence: high
+  needs_human_review: false
+  aliases:
+  - FECore
+  - FEConfig
+  - Catalog
+  - QueryExecution
+  - Nereids
+  - LegacyPlanner
+  - SQLAnalysis
+  - MySQLProtocol
+  - Parser
+  - Analyzer
+  - Auth
+  - Load
+  - ExternalCatalogAndDatasource
+  - FE_BE_Extensions
+  - HiveUDF
+- name: BE
+  display_name: Backend
+  category: core
+  language:
+  - C++
+  description: Doris Backend process. It is responsible for data storage and query plan execution, including vectorized execution,
+    storage engine, runtime services, data loading execution, compaction, indexing, and scan/write paths.
+  primary_paths:
+  - be/
+  - be/src/
+  - be/test/
+  submodules:
+  - name: execution_engine
+    path: be/src/vec/
+    description: Vectorized query execution, expression, function, aggregation, join, scan, and pipeline execution areas.
+    confidence: medium
+    needs_human_review: true
+  - name: storage_engine
+    path: be/src/olap/
+    description: Tablet, rowset, segment, compaction, schema change, index, and storage engine logic.
+    confidence: medium
+    needs_human_review: true
+  - name: runtime
+    path: be/src/runtime/
+    description: Runtime state, descriptors, execution environment, memory and resource management.
+    confidence: medium
+    needs_human_review: true
+  - name: service_rpc
+    path: be/src/service/
+    description: BE service and RPC interfaces.
+    confidence: medium
+    needs_human_review: true
+  - name: io
+    path: be/src/io/
+    description: File system and IO abstractions.
+    confidence: medium
+    needs_human_review: true
+  - name: BECore
+    path: be/
+    description: General BE module.
+    confidence: medium
+    needs_human_review: true
+  - name: BEConfig
+    path: be/src/common/
+    description: BE configuration and common runtime definitions.
+    confidence: medium
+    needs_human_review: true
+  - name: BERuntime
+    path: be/src/runtime/
+    description: BE runtime environment and state management.
+    confidence: medium
+    needs_human_review: true
+  - name: StorageEngine
+    path: be/src/olap/
+    description: BE storage engine, tablet, rowset, segment, and compaction logic.
+    confidence: medium
+    needs_human_review: true
+  - name: BEVectorizedFunctions
+    path: be/src/vec/
+    description: Vectorized functions and expression execution.
+    confidence: medium
+    needs_human_review: true
+  - name: BEExecution
+    path: be/src/exec/
+    description: BE execution operators and pipeline-related code.
+    confidence: medium
+    needs_human_review: true
+  - name: BEIO
+    path: be/src/io/
+    description: BE IO and filesystem abstraction.
+    confidence: medium
+    needs_human_review: true
+  - name: CommonCpp
+    path: be/src/common/
+    description: Common C++ utilities and config.
+    confidence: medium
+    needs_human_review: true
+  likely_responsibilities:
+  - Query fragment execution
+  - Vectorized expression and function execution
+  - Columnar storage, tablet, rowset, segment, and index management
+  - Data scan and write paths
+  - Load execution and stream-load related execution
+  - Compaction, schema change, and storage maintenance
+  - Memory, thread, resource, and runtime state management
+  - BE service and RPC handling
+  common_change_scenarios:
+  - Add or optimize vectorized function implementation
+  - Modify scan, filter, join, aggregate, or pipeline execution behavior
+  - Modify storage format, rowset, tablet, compaction, or index logic
+  - Fix memory leak, crash, race, or performance issue
+  - Add or modify BE RPC/service behavior
+  related_test_paths:
+  - be/test/
+  - regression-test/suites/
+  - run-be-ut.sh
+  suggested_tests:
+  - BE C++ unit tests
+  - Regression SQL tests for end-to-end query correctness
+  - Performance or benchmark validation when execution/storage hot paths change
+  - ASAN/TSAN-style validation when memory or concurrency risk is high
+  doc_paths:
+  - docs/
+  - docs/zh-CN/
+  risk_points:
+  - Query correctness regression
+  - Performance regression
+  - Memory leak or use-after-free
+  - Data corruption
+  - Concurrency race
+  - Storage format or upgrade compatibility risk
+  - Cross-platform build issue
+  agent_hints:
+  - For BE hot-path changes, include both correctness and performance-risk review.
+  - For storage format or metadata changes, require explicit compatibility analysis.
+  - For C++ code, check Doris Backend C++ coding conventions before PR generation.
+  confidence: high
+  needs_human_review: false
+  aliases:
+  - BECore
+  - BEConfig
+  - BERuntime
+  - StorageEngine
+  - BEVectorizedFunctions
+  - BEExecution
+  - BEIO
+  - CommonCpp
+- name: Cloud
+  display_name: Cloud / Doris Cloud Components
+  category: core_optional
+  language:
+  - C++
+  - CMake
+  description: Cloud-related Doris components. The branch-3.1 repository contains cloud source, configuration, scripts, tests,
+    and CMake build files.
+  primary_paths:
+  - cloud/
+  - cloud/src/
+  - cloud/test/
+  - cloud/conf/
+  - cloud/script/
+  submodules:
+  - name: cloud_src
+    path: cloud/src/
+    description: Cloud component implementation area.
+    confidence: low
+    needs_human_review: true
+  - name: cloud_test
+    path: cloud/test/
+    description: Cloud unit/integration test area.
+    confidence: medium
+    needs_human_review: true
+  likely_responsibilities:
+  - Cloud-mode metadata and service components
+  - Cloud deployment/runtime support logic
+  - Cloud-specific test and configuration handling
+  common_change_scenarios:
+  - Modify cloud service behavior
+  - Modify cloud metadata/storage coordination
+  - Modify cloud build, config, or deployment scripts
+  related_test_paths:
+  - cloud/test/
+  - run-cloud-ut.sh
+  - regression-test/suites/
+  suggested_tests:
+  - Cloud unit tests
+  - Cloud-specific integration/regression tests
+  - Build validation with cloud CMake targets
+  doc_paths:
+  - docs/
+  - docs/zh-CN/
+  risk_points:
+  - Cloud deployment compatibility
+  - Metadata consistency
+  - Cross-component FE/BE/Cloud behavior mismatch
+  - Build or packaging breakage
+  agent_hints:
+  - Mark cloud changes for human review unless the Agent has cloud-specific context indexed.
+  confidence: medium
+  needs_human_review: true
+- name: RegressionTest
+  display_name: Regression Test Framework and Suites
+  category: test
+  language:
+  - Groovy
+  - SQL
+  - Java
+  - Shell
+  description: End-to-end regression testing area containing suites, framework, pipeline, test data, plugins, and case-running
+    assets.
+  primary_paths:
+  - regression-test/
+  - regression-test/suites/
+  - regression-test/framework/
+  - regression-test/data/
+  - regression-test/common/
+  - regression-test/conf/
+  - regression-test/pipeline/
+  - regression-test/plugins/
+  - regression-test/script/
+  - run-regression-test.sh
+  likely_responsibilities:
+  - SQL regression tests
+  - End-to-end correctness validation
+  - Docker-based cluster tests
+  - Compatibility and upgrade-related cases
+  - UDF regression test support
+  - Test data and framework code
+  common_change_scenarios:
+  - Add failing case for bug reproduction
+  - Add SQL cases for new feature or behavior change
+  - Add nonConcurrent cases for cluster/global state mutation
+  - Add compatibility cases for upgrade or restart scenarios
+  - Add stream-load or UDF regression tests
+  suggested_tests:
+  - Targeted suite under regression-test/suites/
+  - NonConcurrent execution for global session/config/injection cases
+  - Docker cluster test when FE/BE topology operations are required
+  - Compatibility test split into load.groovy and case groovy when restart/upgrade behavior is involved
+  risk_points:
+  - Flaky tests caused by global variables or global session variables
+  - Time-dependent tests using dynamic values such as now()
+  - Multi-FE instability after stream load without sync
+  - Test table name collision across cases
+  - Missing nonConcurrent marker for injection/global-state cases
+  agent_hints:
+  - Use def for variables to avoid global-variable pollution.
+  - Avoid global session variables and cluster config mutation unless nonConcurrent is required.
+  - Use fixed time values instead of dynamic now() in regression cases.
+  - Add sync after streamLoad before verification queries in multi-FE-sensitive cases.
+  confidence: high
+  needs_human_review: false
+  aliases:
+  - Testing
+  submodules:
+  - name: Testing
+    path: regression-test/
+    description: Regression and test framework assets.
+    confidence: medium
+    needs_human_review: true
+- name: Docs
+  display_name: Documentation
+  category: documentation
+  language:
+  - Markdown
+  - MDX
+  description: Doris user and developer documentation. User-visible behavior changes should be checked against English and
+    localized documentation requirements.
+  primary_paths:
+  - docs/
+  - docs/zh-CN/
+  likely_responsibilities:
+  - User documentation
+  - SQL/function/reference documentation
+  - Deployment, operations, and administration docs
+  - Developer and contribution documentation
+  - Release notes or upgrade notes when applicable
+  common_change_scenarios:
+  - Add or change SQL syntax, function, variable, table property, or config
+  - Add or change user-visible behavior
+  - Add feature examples and limitations
+  - Update deployment, build, or operational procedures
+  suggested_tests:
+  - Documentation link and format checks when available
+  - Example SQL validation when executable
+  risk_points:
+  - English and Chinese docs drift
+  - Missing syntax, parameter, return value, examples, limitations, or compatibility notes
+  - Stale behavior description after code change
+  agent_hints:
+  - For user-visible features, docs update should be part of PR pre-check.
+  - For SQL functions, include syntax, arguments, return type, NULL behavior, examples, and limitations.
+  confidence: medium
+  needs_human_review: true
+  aliases:
+  - ProjectOverview
+  - CommunityAndContribution
+  submodules:
+  - name: ProjectOverview
+    path: README.md
+    description: Project overview and top-level documentation.
+    confidence: medium
+    needs_human_review: true
+  - name: CommunityAndContribution
+    path: CONTRIBUTING.md
+    description: Community and contribution documentation.
+    confidence: medium
+    needs_human_review: true
+- name: Gensrc
+  display_name: Generated Sources and IDL
+  category: build_codegen
+  language:
+  - Thrift
+  - Shell
+  - Java
+  - C++
+  description: Generated source definitions and code-generation inputs, commonly used for FE/BE shared interfaces and generated
+    artifacts.
+  primary_paths:
+  - gensrc/
+  - generated-source.sh
+  likely_responsibilities:
+  - Shared IDL definitions
+  - FE/BE generated interface code
+  - Generated source artifacts used by build
+  common_change_scenarios:
+  - Add or change FE/BE RPC structures
+  - Add or change metadata or service interface definitions
+  - Regenerate source code after IDL changes
+  related_test_paths:
+  - fe/fe-core/src/test/
+  - be/test/
+  - regression-test/suites/
+  suggested_tests:
+  - Full compile or targeted generated-source build validation
+  - FE/BE compatibility tests for changed interfaces
+  - Regression tests for affected behavior
+  risk_points:
+  - FE/BE protocol mismatch
+  - Backward compatibility issue
+  - Generated code not refreshed
+  - Build breakage across languages
+  agent_hints:
+  - For IDL-like changes, require compatibility analysis and regenerated source validation.
+  confidence: medium
+  needs_human_review: true
+  aliases:
+  - GeneratedSources
+  - RPCAndIDL
+  submodules:
+  - name: GeneratedSources
+    path: gensrc/
+    description: Generated source definitions and scripts.
+    confidence: medium
+    needs_human_review: true
+  - name: RPCAndIDL
+    path: gensrc/
+    description: Thrift/proto IDL and generated RPC contracts.
+    confidence: medium
+    needs_human_review: true
+- name: BuildAndRelease
+  display_name: Build, Release, and Packaging
+  category: build_release
+  language:
+  - Shell
+  - CMake
+  - Maven
+  - Dockerfile
+  description: Build scripts, release scripts, packaging, Docker assets, CI support, and distribution configuration.
+  primary_paths:
+  - build.sh
+  - build-for-release.sh
+  - build-plugin.sh
+  - env.sh
+  - build-support/
+  - dist/
+  - docker/
+  - thirdparty/
+  - .github/
+  - CMakeLists.txt
+  - pom.xml
+  likely_responsibilities:
+  - Local build orchestration
+  - Release package generation
+  - Third-party dependency preparation
+  - Docker image and runtime support
+  - CI and static-analysis support
+  common_change_scenarios:
+  - Modify build flags or dependency versions
+  - Add third-party library or build target
+  - Modify release packaging
+  - Modify Docker/runtime assets
+  - Modify CI checks or static analysis config
+  suggested_tests:
+  - Clean build validation
+  - FE and BE unit test smoke validation where affected
+  - License and third-party dependency checks
+  - Docker build/runtime smoke tests when docker assets change
+  risk_points:
+  - Cross-platform build breakage
+  - Apache license compliance issue
+  - Third-party dependency incompatibility
+  - Release package missing files
+  - CI mismatch between local and remote builds
+  agent_hints:
+  - For third-party changes, require license, transitive dependency, and replacement analysis.
+  confidence: medium
+  needs_human_review: true
+  aliases:
+  - BuildAndStyle
+  - CI
+  - Diagnostics
+  - ThirdParty
+  submodules:
+  - name: BuildAndStyle
+    path: build-support/
+    description: Build support and style/static analysis assets.
+    confidence: medium
+    needs_human_review: true
+  - name: CI
+    path: .github/
+    description: GitHub CI workflows and checks.
+    confidence: medium
+    needs_human_review: true
+  - name: Diagnostics
+    path: minidump/
+    description: Diagnostics and minidump support area.
+    confidence: medium
+    needs_human_review: true
+  - name: ThirdParty
+    path: thirdparty/
+    description: Third-party dependency build assets.
+    confidence: medium
+    needs_human_review: true
+- name: ConfigAndDeployment
+  display_name: Configuration and Deployment Assets
+  category: ops
+  language:
+  - Shell
+  - YAML
+  - Conf
+  description: Default configuration, runtime scripts, deployment assets, and operational entrypoints.
+  primary_paths:
+  - conf/
+  - bin/
+  - docker/
+  - samples/
+  - tools/
+  - webroot/
+  likely_responsibilities:
+  - FE/BE/Broker/cloud configuration templates
+  - Startup, shutdown, and operational scripts
+  - Sample deployment and usage assets
+  - Web/static assets exposed by runtime components
+  common_change_scenarios:
+  - Add or change config variable
+  - Modify startup or deployment behavior
+  - Add operational tools or scripts
+  - Update samples or default configuration
+  suggested_tests:
+  - Startup smoke test
+  - Config compatibility validation
+  - Regression tests for behavior controlled by changed config
+  - Documentation update validation for user-facing configs
+  risk_points:
+  - Backward-incompatible config change
+  - Broken deployment script
+  - Security-sensitive default value
+  - Missing documentation for new/changed config
+  agent_hints:
+  - Config changes should trigger docs-map and compatibility review.
+  confidence: medium
+  needs_human_review: true
+  aliases:
+  - DeploymentAndTestEnvironment
+  - Samples
+  - UI
+  submodules:
+  - name: DeploymentAndTestEnvironment
+    path: docker/
+    description: Deployment and test environment assets.
+    confidence: medium
+    needs_human_review: true
+  - name: Samples
+    path: samples/
+    description: Sample assets.
+    confidence: medium
+    needs_human_review: true
+  - name: UI
+    path: ui/
+    description: UI and web assets.
+    confidence: medium
+    needs_human_review: true
+- name: PluginsAndExtensions
+  display_name: Plugins, UDF, Brokers, and Extensions
+  category: extension
+  language:
+  - Java
+  - C++
+  - Shell
+  description: Plugin and extension areas, including FE plugins, UDF samples/extensions, file-system brokers, and external
+    extension points.
+  primary_paths:
+  - fe_plugins/
+  - contrib/udf/
+  - extension/
+  - fs_brokers/apache_hdfs_broker/
+  - samples/
+  - build-plugin.sh
+  likely_responsibilities:
+  - FE plugin support
+  - UDF examples and contribution utilities
+  - HDFS broker support
+  - Extension build and packaging
+  common_change_scenarios:
+  - Add or update plugin behavior
+  - Add UDF sample or UDF runtime support
+  - Modify broker behavior
+  - Update extension build or packaging
+  related_test_paths:
+  - regression-test/suites/
+  - regression-test/java-udf-src/
+  suggested_tests:
+  - Plugin-specific build and smoke test
+  - UDF regression tests
+  - Broker integration tests when storage access changes
+  risk_points:
+  - Runtime classpath or packaging issue
+  - External system compatibility
+  - Security and permission boundary issue
+  - Missing artifacts on BE nodes for UDF tests
+  agent_hints:
+  - For UDF regression tests, ensure required JARs are copied to all BE machines.
+  confidence: medium
+  needs_human_review: true
+  aliases:
+  - Broker
+  - UDFExamples
+  - Extensions
+  - FE_BE_Extensions
+  - HiveUDF
+  submodules:
+  - name: Broker
+    path: fs_brokers/apache_hdfs_broker/
+    description: HDFS broker integration.
+    confidence: medium
+    needs_human_review: true
+  - name: UDFExamples
+    path: contrib/udf/
+    description: UDF examples and contribution code.
+    confidence: medium
+    needs_human_review: true
+  - name: Extensions
+    path: extension/
+    description: Extension area.
+    confidence: medium
+    needs_human_review: true
+- name: ToolsAndPytest
+  display_name: Tools and Python Tests
+  category: tooling_test
+  language:
+  - Python
+  - Shell
+  description: Developer tools, scripts, pytest assets, minidump support, and auxiliary test utilities.
+  primary_paths:
+  - tools/
+  - pytest/
+  - minidump/
+  - samples/
+  likely_responsibilities:
+  - Developer utilities
+  - Python-based tests or integration utilities
+  - Debugging/minidump tooling
+  - Sample assets
+  common_change_scenarios:
+  - Add developer helper tool
+  - Modify Python/integration test behavior
+  - Update debug or diagnostic support
+  suggested_tests:
+  - Tool-specific unit/smoke tests
+  - Pytest execution for affected areas
+  - Manual verification for operational tooling
+  risk_points:
+  - Tool behavior drift from main build/test workflow
+  - Environment-specific failure
+  - Missing documentation or usage examples
+  agent_hints:
+  - Tool changes should include usage examples and failure-mode documentation when developer-facing.
+  confidence: low
+  needs_human_review: true
+  aliases:
+  - Tools
+  - Pytest
+  submodules:
+  - name: Tools
+    path: tools/
+    description: Developer tools and scripts.
+    confidence: medium
+    needs_human_review: true
+  - name: Pytest
+    path: pytest/
+    description: Python/pytest based tests and utilities.
+    confidence: medium
+    needs_human_review: true
+- name: FECore
+  display_name: FECore
+  category: virtual_submodule
+  parent_module: FE
+  description: Main FE implementation module.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and FECore for routing precision.
+- name: FEConfig
+  display_name: FEConfig
+  category: virtual_submodule
+  parent_module: FE
+  description: FE configuration definitions and related behavior.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and FEConfig for routing precision.
+- name: Catalog
+  display_name: Catalog
+  category: virtual_submodule
+  parent_module: FE
+  description: Catalog and metadata management.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and Catalog for routing precision.
+- name: QueryExecution
+  display_name: QueryExecution
+  category: virtual_submodule
+  parent_module: FE
+  description: Query execution context, session variables, and statement coordination.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and QueryExecution for routing precision.
+- name: Nereids
+  display_name: Nereids
+  category: virtual_submodule
+  parent_module: FE
+  description: Nereids optimizer and related planning components.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and Nereids for routing precision.
+- name: LegacyPlanner
+  display_name: LegacyPlanner
+  category: virtual_submodule
+  parent_module: FE
+  description: Legacy planner components.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and LegacyPlanner for routing precision.
+- name: SQLAnalysis
+  display_name: SQLAnalysis
+  category: virtual_submodule
+  parent_module: FE
+  description: SQL analysis and statement models.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and SQLAnalysis for routing precision.
+- name: MySQLProtocol
+  display_name: MySQLProtocol
+  category: virtual_submodule
+  parent_module: FE
+  description: MySQL protocol handling.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and MySQLProtocol for routing precision.
+- name: Parser
+  display_name: Parser
+  category: virtual_submodule
+  parent_module: FE
+  description: SQL parser-related FE area.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and Parser for routing precision.
+- name: Analyzer
+  display_name: Analyzer
+  category: virtual_submodule
+  parent_module: FE
+  description: Analyzer-related FE area.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and Analyzer for routing precision.
+- name: Auth
+  display_name: Auth
+  category: virtual_submodule
+  parent_module: FE
+  description: Authentication, authorization, and privilege-related FE area.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and Auth for routing precision.
+- name: Load
+  display_name: Load
+  category: virtual_submodule
+  parent_module: FE
+  description: Load job management and load-related FE logic.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and Load for routing precision.
+- name: ExternalCatalogAndDatasource
+  display_name: ExternalCatalogAndDatasource
+  category: virtual_submodule
+  parent_module: FE
+  description: External catalog and datasource integration.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and ExternalCatalogAndDatasource for routing
+    precision.
+- name: FE_BE_Extensions
+  display_name: FE_BE_Extensions
+  category: virtual_submodule
+  parent_module: FE
+  description: FE/BE Java extension and integration-related code.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and FE_BE_Extensions for routing precision.
+- name: HiveUDF
+  display_name: HiveUDF
+  category: virtual_submodule
+  parent_module: FE
+  description: Hive UDF related extension area.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under FE; use FE for broad ownership and HiveUDF for routing precision.
+- name: BECore
+  display_name: BECore
+  category: virtual_submodule
+  parent_module: BE
+  description: General BE module.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BE; use BE for broad ownership and BECore for routing precision.
+- name: BEConfig
+  display_name: BEConfig
+  category: virtual_submodule
+  parent_module: BE
+  description: BE configuration and common runtime definitions.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BE; use BE for broad ownership and BEConfig for routing precision.
+- name: BERuntime
+  display_name: BERuntime
+  category: virtual_submodule
+  parent_module: BE
+  description: BE runtime environment and state management.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BE; use BE for broad ownership and BERuntime for routing precision.
+- name: StorageEngine
+  display_name: StorageEngine
+  category: virtual_submodule
+  parent_module: BE
+  description: BE storage engine, tablet, rowset, segment, and compaction logic.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BE; use BE for broad ownership and StorageEngine for routing precision.
+- name: BEVectorizedFunctions
+  display_name: BEVectorizedFunctions
+  category: virtual_submodule
+  parent_module: BE
+  description: Vectorized functions and expression execution.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BE; use BE for broad ownership and BEVectorizedFunctions for routing precision.
+- name: BEExecution
+  display_name: BEExecution
+  category: virtual_submodule
+  parent_module: BE
+  description: BE execution operators and pipeline-related code.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BE; use BE for broad ownership and BEExecution for routing precision.
+- name: BEIO
+  display_name: BEIO
+  category: virtual_submodule
+  parent_module: BE
+  description: BE IO and filesystem abstraction.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BE; use BE for broad ownership and BEIO for routing precision.
+- name: CommonCpp
+  display_name: CommonCpp
+  category: virtual_submodule
+  parent_module: BE
+  description: Common C++ utilities and config.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BE; use BE for broad ownership and CommonCpp for routing precision.
+- name: GeneratedSources
+  display_name: GeneratedSources
+  category: virtual_alias
+  parent_module: Gensrc
+  description: Generated source definitions and scripts.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under Gensrc; use Gensrc for broad ownership and GeneratedSources for routing
+    precision.
+- name: RPCAndIDL
+  display_name: RPCAndIDL
+  category: virtual_alias
+  parent_module: Gensrc
+  description: Thrift/proto IDL and generated RPC contracts.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under Gensrc; use Gensrc for broad ownership and RPCAndIDL for routing precision.
+- name: ThirdParty
+  display_name: ThirdParty
+  category: virtual_alias
+  parent_module: BuildAndRelease
+  description: Third-party dependency build assets.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BuildAndRelease; use BuildAndRelease for broad ownership and ThirdParty
+    for routing precision.
+- name: BuildAndStyle
+  display_name: BuildAndStyle
+  category: virtual_alias
+  parent_module: BuildAndRelease
+  description: Build support and style/static analysis assets.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BuildAndRelease; use BuildAndRelease for broad ownership and BuildAndStyle
+    for routing precision.
+- name: CI
+  display_name: CI
+  category: virtual_alias
+  parent_module: BuildAndRelease
+  description: CI workflows and checks.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under BuildAndRelease; use BuildAndRelease for broad ownership and CI for routing
+    precision.
+- name: Diagnostics
+  display_name: Diagnostics
+  category: virtual_alias
+  parent_module: ToolsAndPytest
+  description: Diagnostics and minidump support area.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under ToolsAndPytest; use ToolsAndPytest for broad ownership and Diagnostics
+    for routing precision.
+- name: Testing
+  display_name: Testing
+  category: virtual_alias
+  parent_module: RegressionTest
+  description: Testing and regression assets.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under RegressionTest; use RegressionTest for broad ownership and Testing for
+    routing precision.
+- name: ProjectOverview
+  display_name: ProjectOverview
+  category: virtual_alias
+  parent_module: Docs
+  description: Project overview and top-level documentation.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under Docs; use Docs for broad ownership and ProjectOverview for routing precision.
+- name: CommunityAndContribution
+  display_name: CommunityAndContribution
+  category: virtual_alias
+  parent_module: Docs
+  description: Community and contribution documentation.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under Docs; use Docs for broad ownership and CommunityAndContribution for routing
+    precision.
+- name: Broker
+  display_name: Broker
+  category: virtual_submodule
+  parent_module: PluginsAndExtensions
+  description: Broker integration.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under PluginsAndExtensions; use PluginsAndExtensions for broad ownership and
+    Broker for routing precision.
+- name: UDFExamples
+  display_name: UDFExamples
+  category: virtual_submodule
+  parent_module: PluginsAndExtensions
+  description: UDF examples and contribution code.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under PluginsAndExtensions; use PluginsAndExtensions for broad ownership and
+    UDFExamples for routing precision.
+- name: Extensions
+  display_name: Extensions
+  category: virtual_alias
+  parent_module: PluginsAndExtensions
+  description: Extension area.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under PluginsAndExtensions; use PluginsAndExtensions for broad ownership and
+    Extensions for routing precision.
+- name: Tools
+  display_name: Tools
+  category: virtual_alias
+  parent_module: ToolsAndPytest
+  description: Developer tools and scripts.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under ToolsAndPytest; use ToolsAndPytest for broad ownership and Tools for routing
+    precision.
+- name: Pytest
+  display_name: Pytest
+  category: virtual_alias
+  parent_module: ToolsAndPytest
+  description: Python/pytest based tests and utilities.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under ToolsAndPytest; use ToolsAndPytest for broad ownership and Pytest for routing
+    precision.
+- name: DeploymentAndTestEnvironment
+  display_name: DeploymentAndTestEnvironment
+  category: virtual_alias
+  parent_module: ConfigAndDeployment
+  description: Deployment and test environment assets.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under ConfigAndDeployment; use ConfigAndDeployment for broad ownership and DeploymentAndTestEnvironment
+    for routing precision.
+- name: Samples
+  display_name: Samples
+  category: virtual_alias
+  parent_module: ConfigAndDeployment
+  description: Sample assets.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under ConfigAndDeployment; use ConfigAndDeployment for broad ownership and Samples
+    for routing precision.
+- name: UI
+  display_name: UI
+  category: virtual_alias
+  parent_module: ConfigAndDeployment
+  description: UI and web assets.
+  primary_paths: []
+  confidence: medium
+  needs_human_review: true
+  agent_hints:
+  - This is a virtual module alias/submodule under ConfigAndDeployment; use ConfigAndDeployment for broad ownership and UI
+    for routing precision.
+cross_module_rules:
+- name: user_visible_behavior_requires_docs
+  description: Any user-visible SQL syntax, function, config, admin command, API, or behavior change should check docs updates.
+  applies_to:
+  - FE
+  - BE
+  - ConfigAndDeployment
+  - PluginsAndExtensions
+  - Cloud
+  required_checks:
+  - docs_updated_or_not_needed_reason
+  - examples_added_when_useful
+  - compatibility_notes_when_behavior_changes
+- name: sql_correctness_change_requires_regression_test
+  description: Planner, optimizer, function, expression, storage-read, or execution behavior changes should include regression
+    SQL coverage unless clearly impossible.
+  applies_to:
+  - FE
+  - BE
+  - RegressionTest
+  required_checks:
+  - failing_case_for_bugfix
+  - normal_case
+  - boundary_case
+  - null_or_type_case_when_relevant
+- name: generated_interface_change_requires_compatibility_review
+  description: Generated-source, IDL, RPC, metadata, or serialized structure changes require FE/BE compatibility and generated-code
+    validation.
+  applies_to:
+  - Gensrc
+  - FE
+  - BE
+  - Cloud
+  required_checks:
+  - generated_sources_refreshed
+  - backward_compatibility_review
+  - mixed_version_or_upgrade_impact
+- name: third_party_dependency_requires_license_review
+  description: Third-party dependency changes require Apache license and transitive dependency review.
+  applies_to:
+  - BuildAndRelease
+  - BE
+  - FE
+  - Cloud
+  required_checks:
+  - license_compatibility
+  - transitive_dependencies
+  - existing_alternative_analysis
+  - build_reproducibility

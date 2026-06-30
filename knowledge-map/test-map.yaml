@@ -1,0 +1,1045 @@
+version: '0.1'
+project: apache-doris
+branch: branch-3.1
+kind: test-map
+purpose: Map Apache Doris code/change areas to recommended tests, test paths, commands, validation focus, and risk checks
+  for AI Agent planning, review, and PR pre-checks.
+metadata:
+  generated_by: chatgpt
+  generation_mode: lite_initial_draft
+  source_basis:
+  - apache/doris branch-3.1 repository structure
+  - previously generated modules.yaml, directories.yaml, files.yaml, development-patterns.yaml
+  - known Doris FE/BE/regression-test organization
+  limitations:
+  - Commands and suite names should be verified against the local branch-3.1 checkout.
+  - Not generated from full CI matrix, Bazel/CMake/POM dependency graph, or historical flaky-test database.
+  - Some paths are directory-level mappings and require module-owner review.
+  human_review_required: true
+  recommended_usage:
+  - Use this file before patch generation to recommend the minimal validation set.
+  - Use this file after diff generation to check whether tests and docs are sufficient.
+  - Use this file in PR pre-check to produce a test plan and test evidence section.
+global_test_principles:
+- id: prefer_repro_first_for_bugfix
+  rule: For bugfix work, generate or identify a failing regression/unit test before proposing the fix whenever practical.
+  applies_to:
+  - bugfix
+  - wrong_result
+  - crash
+  - regression
+- id: minimize_but_cover_risk
+  rule: Start with the smallest targeted test set for the changed module, then expand to related regression suites when semantics,
+    compatibility, or storage behavior can change.
+  applies_to:
+  - all
+- id: include_docs_for_user_visible_change
+  rule: When behavior is user-visible, ensure tests are paired with documentation examples or release-note style explanation.
+  applies_to:
+  - feature
+  - behavior_change
+  - sql_syntax
+  - config
+- id: avoid_global_test_pollution
+  rule: Regression tests should avoid leaking global/session/cluster state; reset changed session variables or isolate them
+    in dedicated cases.
+  applies_to:
+  - regression-test
+- id: fixed_time_for_time_sensitive_cases
+  rule: Time/date related regression cases should use fixed timestamps or controlled session settings to avoid nondeterminism.
+  applies_to:
+  - time_function
+  - planner
+  - regression-test
+- id: sync_after_streamload_when_needed
+  rule: For stream load or asynchronous data visibility tests, include synchronization/wait logic before assertions.
+  applies_to:
+  - load
+  - regression-test
+test_command_catalog:
+- id: fe_unit_tests
+  name: FE Unit Tests
+  typical_paths:
+  - fe/fe-core/src/test/
+  - fe/fe-common/src/test/
+  commands:
+  - command: ./run-fe-ut.sh
+    context: Run FE unit tests from repository root; verify exact options locally.
+  - command: cd fe && mvn test
+    context: Alternative Maven-based FE test execution; module-level options should be verified.
+  best_for:
+  - Java logic
+  - analyzer/planner
+  - catalog
+  - privilege
+  - metadata
+  - Nereids
+  needs_human_review: true
+- id: be_unit_tests
+  name: BE Unit Tests
+  typical_paths:
+  - be/test/
+  - be/src/**/test
+  commands:
+  - command: ./run-be-ut.sh
+    context: Run BE unit tests from repository root; verify build artifacts and options locally.
+  - command: cd be && ctest
+    context: CMake/CTest style execution when build directory is prepared; exact command may vary.
+  best_for:
+  - C++ storage
+  - execution engine
+  - vectorized functions
+  - runtime
+  - IO
+  needs_human_review: true
+- id: cloud_unit_tests
+  name: Cloud Unit Tests
+  typical_paths:
+  - cloud/test/
+  - cloud/src/**
+  commands:
+  - command: ./run-cloud-ut.sh
+    context: Run Cloud unit tests; verify local branch command and dependencies.
+  best_for:
+  - meta-service
+  - meta-store
+  - recycler
+  - resource manager
+  - cloud mode behavior
+  needs_human_review: true
+- id: regression_tests
+  name: Regression SQL Tests
+  typical_paths:
+  - regression-test/suites/
+  - regression-test/data/
+  - regression-test/framework/
+  commands:
+  - command: ./run-regression-test.sh --run <suite_or_case>
+    context: Run targeted regression suite/case; replace placeholder with actual suite path.
+  - command: cd regression-test && ./run-regression-test.sh --run <suite_or_case>
+    context: Alternative location-dependent invocation; verify locally.
+  best_for:
+  - SQL semantics
+  - planner/optimizer
+  - load
+  - external catalog
+  - user-visible features
+  - wrong result bugs
+  needs_human_review: true
+- id: style_static_checks
+  name: Style and Static Checks
+  typical_paths:
+  - build-support/
+  - .github/
+  - tools/
+  commands:
+  - command: ./build-support/checkstyle/check_fe_staged.sh
+    context: Example FE style check path; verify exact script locally.
+  - command: ./build-support/check-format.sh
+    context: Example formatting/static check; verify exact script locally.
+  best_for:
+  - PR pre-check
+  - large refactor
+  - format-sensitive changes
+  needs_human_review: true
+test_mappings:
+- id: fe_core_general
+  name: FE Core General
+  change_area: FE Core General
+  matched_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/
+  recommended_test_types:
+  - fe_unit_tests
+  - regression_tests
+  recommended_tests:
+  - FE unit tests for changed package
+  - targeted regression suites for user-visible behavior
+  test_paths:
+  - fe/fe-core/src/test/
+  - regression-test/suites/
+  validation_focus:
+  - metadata correctness
+  - SQL behavior
+  - backward compatibility
+  - exception handling
+  risk_points:
+  - Changing FE logic can affect query planning, metadata, auth, load, or SQL behavior.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use regression-test/suites/ as parent and select concrete suites/cases by keyword in the local branch.
+- id: fe_analysis_analyzer
+  name: FE Analyzer / Legacy Analysis
+  change_area: FE Analyzer / Legacy Analysis
+  matched_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/analysis/
+  recommended_test_types:
+  - fe_unit_tests
+  - regression_tests
+  recommended_tests:
+  - SQL parse/analyze unit tests
+  - regression tests covering syntax and invalid cases
+  test_paths:
+  - fe/fe-core/src/test/
+  - regression-test/suites/query_p0/
+  - regression-test/suites/query_p1/
+  validation_focus:
+  - SQL syntax/analyzer behavior
+  - type resolution
+  - error message correctness
+  - legacy planner compatibility
+  risk_points:
+  - Analyzer changes can alter accepted SQL, rejected SQL, or error messages.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: fe_nereids
+  name: Nereids Optimizer
+  change_area: Nereids Optimizer
+  matched_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/nereids/
+  recommended_test_types:
+  - fe_unit_tests
+  - regression_tests
+  recommended_tests:
+  - Nereids unit tests for rule/expression changes
+  - regression-test/suites/nereids/ targeted cases
+  - EXPLAIN/shape checks when appropriate
+  test_paths:
+  - fe/fe-core/src/test/
+  - regression-test/suites/
+  validation_focus:
+  - wrong result prevention
+  - plan stability
+  - rule rewrite behavior
+  - fallback behavior
+  - edge SQL patterns
+  risk_points:
+  - Optimizer bugs often require a reproducing SQL case first.
+  - Rule changes can cause wrong results, plan regressions, or rule cycles.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use regression-test/suites/ as parent and select concrete suites/cases by keyword in the local branch.
+- id: fe_planner_legacy
+  name: Legacy Planner
+  change_area: Legacy Planner
+  matched_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/planner/
+  recommended_test_types:
+  - fe_unit_tests
+  - regression_tests
+  recommended_tests:
+  - Planner unit tests
+  - query regression tests
+  - explain regression when behavior is intentional
+  test_paths:
+  - fe/fe-core/src/test/
+  - regression-test/suites/
+  validation_focus:
+  - plan generation
+  - scan/join/aggregate planning
+  - Nereids compatibility
+  - EXPLAIN output
+  risk_points:
+  - Planner changes may affect both correctness and performance.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use regression-test/suites/ as parent and select concrete suites/cases by keyword in the local branch.
+- id: fe_catalog_metadata
+  name: Catalog and Metadata
+  change_area: Catalog and Metadata
+  matched_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/catalog/
+  - fe/fe-core/src/main/java/org/apache/doris/datasource/
+  recommended_test_types:
+  - fe_unit_tests
+  - regression_tests
+  recommended_tests:
+  - Catalog unit tests
+  - DDL regression tests
+  - external catalog regression if touched
+  test_paths:
+  - fe/fe-core/src/test/
+  - regression-test/suites/external_table_p0/
+  - regression-test/suites/ddl_p0/
+  validation_focus:
+  - metadata persistence
+  - schema compatibility
+  - external catalog behavior
+  - upgrade/rollback risk
+  risk_points:
+  - Metadata changes may require upgrade compatibility validation.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: fe_qe_session
+  name: Query Execution Context / Session Variables
+  change_area: Query Execution Context / Session Variables
+  matched_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/qe/
+  - fe/fe-core/src/main/java/org/apache/doris/
+  recommended_test_types:
+  - fe_unit_tests
+  - regression_tests
+  recommended_tests:
+  - Unit tests for variable validation/defaults
+  - regression tests reset variables after use
+  test_paths:
+  - fe/fe-core/src/test/
+  - regression-test/suites/
+  validation_focus:
+  - session variable defaults
+  - query context isolation
+  - configuration interaction
+  - error handling
+  risk_points:
+  - Session/global variables can pollute later tests if not reset.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use regression-test/suites/ as parent and select concrete suites/cases by keyword in the local branch.
+- id: fe_load
+  name: Load Framework
+  change_area: Load Framework
+  matched_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/load/
+  - fe/fe-core/src/main/java/org/apache/doris/load/routineload/
+  - fe/fe-core/src/main/java/org/apache/doris/load/loadv2/
+  recommended_test_types:
+  - fe_unit_tests
+  - regression_tests
+  recommended_tests:
+  - Load-related FE unit tests
+  - stream/routine/broker load regression suites
+  - sync/wait before assertions
+  test_paths:
+  - fe/fe-core/src/test/
+  - regression-test/suites/load_p0/
+  - regression-test/suites/load_p1/
+  validation_focus:
+  - stream load
+  - broker load
+  - routine load
+  - transaction state
+  - data visibility
+  risk_points:
+  - Load workflows are asynchronous and often require synchronization in tests.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: fe_auth_privilege
+  name: Auth and Privilege
+  change_area: Auth and Privilege
+  matched_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/
+  - fe/fe-core/src/main/java/org/apache/doris/auth/
+  recommended_test_types:
+  - fe_unit_tests
+  - regression_tests
+  recommended_tests:
+  - Privilege unit tests
+  - positive and negative SQL auth regression cases
+  test_paths:
+  - fe/fe-core/src/test/
+  - regression-test/suites/auth_p0/
+  validation_focus:
+  - authorization correctness
+  - privilege scope
+  - backward compatibility
+  - security regression
+  risk_points:
+  - Privilege changes require both allowed and denied cases.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: fe_service_rpc
+  name: FE Services / RPC
+  change_area: FE Services / RPC
+  matched_paths:
+  - fe/fe-core/src/main/java/org/apache/doris/service/
+  - fe/fe-core/src/main/java/org/apache/doris/rpc/
+  - gensrc/thrift/
+  recommended_test_types:
+  - fe_unit_tests
+  - regression_tests
+  recommended_tests:
+  - Service unit tests where available
+  - integration/regression tests for affected API
+  - IDL compatibility review
+  test_paths:
+  - fe/fe-core/src/test/
+  - gensrc/thrift/
+  - regression-test/suites/
+  validation_focus:
+  - RPC compatibility
+  - client/server contract
+  - serialization
+  - mixed-version risk
+  risk_points:
+  - Thrift/RPC changes may require regeneration and cross-component compatibility checks.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use regression-test/suites/ as parent and select concrete suites/cases by keyword in the local branch.
+- id: be_core_general
+  name: BE Core General
+  change_area: BE Core General
+  matched_paths:
+  - be/src/
+  recommended_test_types:
+  - be_unit_tests
+  - regression_tests
+  recommended_tests:
+  - BE unit tests for changed component
+  - targeted SQL regression tests if user-visible
+  test_paths:
+  - be/test/
+  - regression-test/suites/
+  validation_focus:
+  - C++ correctness
+  - memory safety
+  - runtime behavior
+  - SQL result correctness
+  risk_points:
+  - BE changes can affect performance, memory, concurrency, and data correctness.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use regression-test/suites/ as parent and select concrete suites/cases by keyword in the local branch.
+- id: be_storage_engine
+  name: BE Storage Engine
+  change_area: BE Storage Engine
+  matched_paths:
+  - be/src/olap/
+  - be/src/storage/
+  recommended_test_types:
+  - be_unit_tests
+  - regression_tests
+  recommended_tests:
+  - BE storage unit tests
+  - regression tests for insert/update/delete/compaction-visible behavior
+  - longer stress/performance tests when needed
+  test_paths:
+  - be/test/
+  - regression-test/suites/unique_with_mow_p0/
+  - regression-test/suites/delete_p0/
+  validation_focus:
+  - tablet/rowset correctness
+  - compaction
+  - delete/unique key semantics
+  - persistence
+  - upgrade compatibility
+  risk_points:
+  - Storage changes are high-risk; validate data correctness and compatibility carefully.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: be_vec_functions
+  name: BE Vectorized Functions
+  change_area: BE Vectorized Functions
+  matched_paths:
+  - be/src/vec/functions/
+  - be/src/exprs/
+  recommended_test_types:
+  - be_unit_tests
+  - regression_tests
+  recommended_tests:
+  - BE function unit tests
+  - SQL regression tests for normal/null/boundary/error cases
+  test_paths:
+  - be/test/
+  - regression-test/suites/query_p0/
+  - regression-test/suites/nereids_p0/
+  validation_focus:
+  - function result correctness
+  - NULL handling
+  - type conversion
+  - boundary values
+  - vectorized execution
+  risk_points:
+  - Function changes often need matching FE registration/type inference and docs.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: be_execution_pipeline
+  name: BE Execution / Pipeline
+  change_area: BE Execution / Pipeline
+  matched_paths:
+  - be/src/exec/
+  - be/src/pipeline/
+  - be/src/runtime/
+  recommended_test_types:
+  - be_unit_tests
+  - regression_tests
+  recommended_tests:
+  - BE unit tests for operator/runtime
+  - query regression tests
+  - profile/performance validation when needed
+  test_paths:
+  - be/test/
+  - regression-test/suites/query_p0/
+  - regression-test/suites/
+  validation_focus:
+  - operator correctness
+  - pipeline scheduling
+  - runtime state
+  - memory limits
+  - cancellation
+  risk_points:
+  - Execution changes can introduce performance regressions or resource leaks.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use regression-test/suites/ as parent and select concrete suites/cases by keyword in the local branch.
+- id: be_io_filesystem
+  name: BE IO / Filesystem
+  change_area: BE IO / Filesystem
+  matched_paths:
+  - be/src/io/
+  - be/src/http/
+  - be/src/util/
+  recommended_test_types:
+  - be_unit_tests
+  - regression_tests
+  recommended_tests:
+  - BE unit tests with mocked IO where possible
+  - external storage regression if user-visible
+  test_paths:
+  - be/test/
+  - regression-test/suites/external_table_p0/
+  validation_focus:
+  - filesystem behavior
+  - remote storage
+  - error handling
+  - retry semantics
+  - security
+  risk_points:
+  - External IO tests may require environment-specific credentials; isolate when possible.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: be_service_rpc
+  name: BE Services / RPC
+  change_area: BE Services / RPC
+  matched_paths:
+  - be/src/service/
+  - gensrc/thrift/
+  - gensrc/proto/
+  recommended_test_types:
+  - be_unit_tests
+  - regression_tests
+  recommended_tests:
+  - BE service unit tests
+  - integration/regression test for affected path
+  - IDL regeneration check
+  test_paths:
+  - be/test/
+  - gensrc/thrift/
+  - gensrc/proto/
+  - regression-test/suites/
+  validation_focus:
+  - RPC compatibility
+  - FE/BE contract
+  - serialization
+  - timeout/error handling
+  risk_points:
+  - IDL and service changes require cross-component validation.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use regression-test/suites/ as parent and select concrete suites/cases by keyword in the local branch.
+- id: cloud_meta_service
+  name: Cloud Meta Service
+  change_area: Cloud Meta Service
+  matched_paths:
+  - cloud/src/meta-service/
+  - cloud/src/meta-store/
+  recommended_test_types:
+  - cloud_unit_tests
+  recommended_tests:
+  - Cloud unit tests for changed service/store
+  - manual integration validation if available
+  test_paths:
+  - cloud/test/
+  - cloud/src/
+  validation_focus:
+  - metadata operation correctness
+  - transaction/state handling
+  - cloud mode compatibility
+  risk_points:
+  - Cloud paths may have separate build/test dependencies.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: cloud_recycler_resource
+  name: Cloud Recycler / Resource Manager
+  change_area: Cloud Recycler / Resource Manager
+  matched_paths:
+  - cloud/src/recycler/
+  - cloud/src/resource-manager/
+  recommended_test_types:
+  - cloud_unit_tests
+  recommended_tests:
+  - Cloud unit tests
+  - fault/retry cases when practical
+  test_paths:
+  - cloud/test/
+  - cloud/src/
+  validation_focus:
+  - resource lifecycle
+  - cleanup safety
+  - idempotency
+  - failure recovery
+  risk_points:
+  - Cleanup/recycler bugs can cause data/resource loss; require conservative validation.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: gensrc_idl
+  name: Generated Sources / IDL
+  change_area: Generated Sources / IDL
+  matched_paths:
+  - gensrc/thrift/
+  - gensrc/proto/
+  - gensrc/script/
+  recommended_test_types:
+  - fe_unit_tests
+  - be_unit_tests
+  - cloud_unit_tests
+  - regression_tests
+  recommended_tests:
+  - Regenerate sources
+  - compile FE/BE/Cloud
+  - targeted integration/regression tests
+  test_paths:
+  - gensrc/thrift/
+  - gensrc/proto/
+  - fe/
+  - be/
+  - cloud/
+  validation_focus:
+  - contract compatibility
+  - generated code freshness
+  - mixed component behavior
+  risk_points:
+  - IDL changes are high blast-radius and should be reviewed for backward compatibility.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+- id: regression_framework
+  name: Regression Test Framework
+  change_area: Regression Test Framework
+  matched_paths:
+  - regression-test/framework/
+  - regression-test/suites/
+  - regression-test/data/
+  recommended_test_types:
+  - regression_tests
+  recommended_tests:
+  - Self-test or targeted affected suites
+  - verify no global side effects
+  test_paths:
+  - regression-test/framework/
+  - regression-test/suites/
+  validation_focus:
+  - test harness behavior
+  - fixture isolation
+  - suite reliability
+  - flakiness
+  risk_points:
+  - Framework changes can affect many unrelated suites.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use regression-test/suites/ as parent and select concrete suites/cases by keyword in the local branch.
+- id: docs_user_visible
+  name: Documentation
+  change_area: Documentation
+  matched_paths:
+  - docs/
+  recommended_test_types:
+  - style_static_checks
+  recommended_tests:
+  - Build/lint docs if available
+  - manually verify examples against regression tests
+  test_paths:
+  - docs/
+  validation_focus:
+  - doc accuracy
+  - syntax examples
+  - English/Chinese consistency
+  - user-visible behavior alignment
+  risk_points:
+  - Docs should be updated with SQL/config/API changes and examples should match tests.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+  test_selector_hint: Use docs/ as documentation root. Run docs build/lint only if available in the local branch.
+- id: build_ci
+  name: Build / CI / Packaging
+  change_area: Build / CI / Packaging
+  matched_paths:
+  - build-support/
+  - .github/
+  - docker/
+  - thirdparty/
+  - be/CMakeLists.txt
+  - fe/pom.xml
+  recommended_test_types:
+  - style_static_checks
+  - fe_unit_tests
+  - be_unit_tests
+  recommended_tests:
+  - Run affected build path
+  - unit smoke tests
+  - license/dependency review for thirdparty changes
+  test_paths:
+  - build-support/
+  - .github/
+  - thirdparty/
+  - docker/
+  validation_focus:
+  - build reproducibility
+  - dependency/license impact
+  - CI matrix
+  - packaging
+  risk_points:
+  - Build and dependency changes can break multiple platforms or violate license rules.
+  minimum_for_small_change:
+  - Run unit tests for the directly changed package/component when available.
+  - Run one targeted regression suite/case when behavior is user-visible.
+  expand_when:
+  - The change affects public SQL semantics, metadata, storage format, RPC/IDL, privilege, or configuration defaults.
+  - The patch changes shared utilities, base classes, generated contracts, or framework code.
+  - The bug was a wrong-result, data-corruption, crash, privilege, or compatibility issue.
+  agent_hints:
+  - Inspect the actual diff before choosing final tests.
+  - Prefer existing nearby tests as patterns before creating new test structure.
+  - When unsure, mark the recommendation as needs_human_review.
+  needs_human_review: true
+  confidence: medium
+pattern_to_test_mapping:
+- pattern: add_sql_function
+  primary_test_mappings:
+  - fe_analysis_analyzer
+  - be_vec_functions
+  - fe_nereids
+  - regression_framework
+  - docs_user_visible
+  must_include:
+  - normal input
+  - NULL behavior
+  - type conversion
+  - boundary values
+  - invalid arguments
+  - documentation examples
+- pattern: fix_nereids_wrong_result
+  primary_test_mappings:
+  - fe_nereids
+  - fe_planner_legacy
+  - regression_framework
+  must_include:
+  - failing SQL reproducer
+  - result correctness
+  - plan/rule behavior when relevant
+  - fallback behavior when relevant
+- pattern: add_sql_syntax_or_statement
+  primary_test_mappings:
+  - fe_analysis_analyzer
+  - fe_planner_legacy
+  - fe_nereids
+  - docs_user_visible
+  must_include:
+  - valid syntax
+  - invalid syntax
+  - privilege or catalog interaction
+  - documentation syntax example
+- pattern: modify_load_flow
+  primary_test_mappings:
+  - fe_load
+  - be_service_rpc
+  - be_storage_engine
+  - regression_framework
+  must_include:
+  - successful load
+  - failure path
+  - transaction/visibility
+  - sync/wait before assertions
+- pattern: modify_storage_engine
+  primary_test_mappings:
+  - be_storage_engine
+  - be_execution_pipeline
+  - regression_framework
+  must_include:
+  - data correctness
+  - compaction/delete/update scenarios
+  - restart or persistence when relevant
+  - performance risk review
+- pattern: modify_thrift_or_proto_contract
+  primary_test_mappings:
+  - gensrc_idl
+  - fe_service_rpc
+  - be_service_rpc
+  - cloud_meta_service
+  must_include:
+  - generated code refreshed
+  - FE/BE compile
+  - targeted integration behavior
+  - compatibility review
+- pattern: modify_cloud_service
+  primary_test_mappings:
+  - cloud_meta_service
+  - cloud_recycler_resource
+  must_include:
+  - cloud unit test
+  - idempotency/failure case when relevant
+  - resource lifecycle safety
+- pattern: modify_auth_or_privilege
+  primary_test_mappings:
+  - fe_auth_privilege
+  - fe_catalog_metadata
+  must_include:
+  - allowed case
+  - denied case
+  - scope boundary
+  - backward compatibility
+- pattern: add_or_modify_config
+  primary_test_mappings:
+  - fe_qe_session
+  - be_core_general
+  - docs_user_visible
+  must_include:
+  - default value
+  - invalid value
+  - session/global isolation
+  - documentation
+- pattern: performance_optimization
+  primary_test_mappings:
+  - fe_nereids
+  - be_execution_pipeline
+  - be_storage_engine
+  must_include:
+  - correctness unchanged
+  - target workload benchmark/profile
+  - memory/resource check
+  - fallback/regression risk
+pr_test_report_template:
+  fields:
+  - name: changed_area
+    description: Summarize modules and paths changed.
+  - name: risk_level
+    description: low / medium / high, based on storage, RPC, privilege, wrong-result, or compatibility impact.
+  - name: tests_added
+    description: List new or updated unit/regression tests.
+  - name: tests_run
+    description: Paste exact commands and results.
+  - name: tests_not_run
+    description: Explain why any recommended test was not run.
+  - name: docs_updated
+    description: List docs changed or explain why docs are not needed.
+  - name: human_review_needed
+    description: Identify areas that require module-owner confirmation.
+  agent_rule: Generate this report before PR creation or after final patch update. Do not claim tests were run unless tool
+    output or user evidence is available.
