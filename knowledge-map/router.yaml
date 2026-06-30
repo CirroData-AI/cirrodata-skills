@@ -1,8 +1,10 @@
 version: 0.1.0
 name: doris-knowledge-router
-description: Routes natural language requirements, GitHub issues, PR diffs, review comments, and CI/test logs to Apache Doris
-  engineering knowledge maps. This file is designed for the Doris Skill/Agent to select relevant modules, directories, files,
-  development patterns, tests, docs, risks, review rules, and PR gates before executing a workflow.
+description: Routes natural language requirements, GitHub issues, PR diffs, review
+  comments, and CI/test logs to Apache Doris engineering knowledge maps. This file
+  is designed for the Doris Skill/Agent to select relevant modules, directories, files,
+  development patterns, tests, docs, risks, review rules, and PR gates before executing
+  a workflow.
 project:
   name: apache-doris
   repository: https://github.com/apache/doris
@@ -174,6 +176,15 @@ module_routes:
     - 查询改写
     - 执行计划
     - 结果错误
+    - count distinct
+    - distinct
+    - aggregate
+    - group by
+    - aggregation
+    - 聚合
+    - 执行阶段
+    - BE执行
+    - 后端执行
     paths:
     - fe/fe-core/src/main/java/org/apache/doris/nereids/**
     - regression-test/suites/**
@@ -189,6 +200,8 @@ module_routes:
     tests:
     - Nereids Optimizer
     - Regression Test Framework
+    - BE Execution / Pipeline
+    - BE Vectorized Functions
     docs:
     - modify_nereids_optimizer
     risks:
@@ -196,6 +209,10 @@ module_routes:
     - nereids_performance_regression
     - plan_regression
     - missing_failure_reproduction_for_bugfix
+    - query_correctness
+    - data_correctness
+    - type_inference_error
+    - null_semantics_mismatch
     review_rules:
     - DR-CORE-001
     - DR-NEREIDS-001
@@ -206,14 +223,27 @@ module_routes:
     - failed_regression_case
     - code_patch
     - test_report
+    - candidate_root_cause_assessment
+    - explain_plan_comparison
     confidence: high
     notes:
-    - Use regression-test/suites/ as parent and search for Nereids-related suites/cases in the local branch.
+    - Use regression-test/suites/ as parent and search for Nereids-related suites/cases
+      in the local branch.
+    candidate_root_cause_paths:
+    - nereids_plan_generation
+    - expression_or_type_semantics
+    - be_execution_or_aggregation
+    - regression_test_or_data_setup
+    investigation_policy:
+    - Treat Nereids wrong-result reports as query-correctness investigations first,
+      not as rewrite-rule bugs by default.
+    - Collect evidence to distinguish plan-generation errors from BE execution/aggregation
+      errors before generating a patch.
+    - For count distinct or aggregate wrong results, explicitly compare plan correctness
+      and BE aggregation behavior.
 - id: route_be_storage
   match:
     keywords:
-    - BE
-    - backend
     - storage
     - tablet
     - rowset
@@ -254,6 +284,63 @@ module_routes:
     - unit_test_or_regression_test
     - data_correctness_notes
     confidence: high
+- id: route_be_execution
+  match:
+    keywords:
+    - BE execution
+    - backend execution
+    - execution engine
+    - pipeline
+    - vectorized
+    - aggregate
+    - aggregation
+    - count distinct
+    - distinct
+    - runtime
+    - profile
+    - exec node
+    - 算子
+    - 执行阶段
+    - 后端执行
+    - 聚合
+    paths:
+    - be/src/**
+    - be/test/**
+  output:
+    modules:
+    - BE
+    - BEExecution
+    - BEVectorizedFunctions
+    directories:
+    - be/src/
+    - be/test/
+    - regression-test/suites/
+    patterns:
+    - modify_execution_engine
+    tests:
+    - BE Execution / Pipeline
+    - BE Vectorized Functions
+    - Regression Test Framework
+    risks:
+    - query_correctness
+    - data_correctness
+    - be_memory_or_resource_leak
+    - silent_performance_regression
+    review_rules:
+    - DR-CORE-001
+    - DR-BE-002
+    - DR-BE-003
+    - DR-BE-004
+    required_outputs:
+    - root_cause_analysis
+    - code_patch
+    - be_unit_test
+    - regression_test_if_user_visible
+    - test_report
+    confidence: medium
+    notes:
+    - Use this route when the request suggests BE runtime, aggregation, vectorized
+      execution, or pipeline behavior rather than storage-engine metadata/rowset changes.
 - id: route_be_execution_vectorized
   match:
     keywords:
@@ -672,3 +759,5 @@ route_output_template:
   human_review_required: false
   confidence: medium
   notes: []
+  candidate_root_cause_paths: []
+  investigation_policy: []

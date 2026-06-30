@@ -2,9 +2,10 @@ version: 0.1
 project: apache-doris
 branch: branch-3.1
 kind: development-patterns
-purpose: Map common Apache Doris development tasks to likely modules, files, tests, documentation updates, risk points, and
-  agent workflows. This file is intended for AI Agent routing, design generation, patch planning, test recommendation, and
-  PR pre-checks.
+purpose: Map common Apache Doris development tasks to likely modules, files, tests,
+  documentation updates, risk points, and agent workflows. This file is intended for
+  AI Agent routing, design generation, patch planning, test recommendation, and PR
+  pre-checks.
 metadata:
   generated_by: chatgpt
   generation_mode: lite_initial_draft
@@ -21,7 +22,8 @@ patterns:
 - id: add_sql_function
   name: Add SQL Function
   task_type: feature
-  description: Add a new scalar/aggregate/table-related SQL function or extend an existing function behavior.
+  description: Add a new scalar/aggregate/table-related SQL function or extend an
+    existing function behavior.
   user_intents:
   - 新增 SQL 函数
   - 扩展内置函数
@@ -56,10 +58,12 @@ patterns:
   - english_documentation
   - pr_description
   agent_workflow:
-  - Clarify function name, syntax, arguments, return type, NULL behavior, error behavior, and compatibility target.
+  - Clarify function name, syntax, arguments, return type, NULL behavior, error behavior,
+    and compatibility target.
   - Search for similar existing functions before proposing new implementation.
   - Identify FE registration/type-inference changes and BE/vectorized execution changes.
-  - Generate regression tests covering normal, NULL, boundary, invalid type, and implicit cast cases.
+  - Generate regression tests covering normal, NULL, boundary, invalid type, and implicit
+    cast cases.
   - Update user-facing function documentation when the function is visible to users.
   - Run targeted FE/BE unit tests and related regression suites.
   test_strategy:
@@ -83,7 +87,8 @@ patterns:
     - examples
     - limitations
     - compatibility_notes
-    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact
+      page paths from the local branch.
   review_focus:
   - Function semantic correctness.
   - Type inference and implicit cast behavior.
@@ -105,11 +110,15 @@ patterns:
   - Verify invalid input cases are covered.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: fix_nereids_wrong_result
   name: Fix Nereids Wrong Result
   task_type: bugfix
-  description: Fix incorrect query result, invalid rewrite, wrong plan, or optimizer rule issue in the Nereids optimizer.
+  description: Fix incorrect query result, invalid rewrite, wrong plan, or optimizer
+    rule issue in the Nereids optimizer. Route this pattern as a query-correctness
+    investigation first; do not assume the root cause is a Nereids rewrite rule before
+    evidence is collected.
   user_intents:
   - 修复 Nereids 查询结果错误
   - 修复 SQL 改写错误
@@ -139,7 +148,8 @@ patterns:
   - test_report
   - pr_description
   agent_workflow:
-  - Extract failing SQL, expected result, actual result, Doris version, session variables, and table schema.
+  - Extract failing SQL, expected result, actual result, Doris version, session variables,
+    and table schema.
   - Reproduce the failure with a minimal SQL case.
   - Add or draft a failing regression test before code fix.
   - Locate related Nereids rule, expression rewrite, analyzer, planner, or memo behavior.
@@ -159,14 +169,16 @@ patterns:
     - User-visible syntax, behavior, or limitation changes.
     likely_doc_targets:
     - docs/
-    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact
+      page paths from the local branch.
   review_focus:
   - Minimal reproduction quality.
   - Root cause clarity.
   - Whether the fix is rule-specific or general.
   - Whether the fix introduces optimizer rule loops.
   - Plan stability.
-  - Edge cases involving NULL, type coercion, join reorder, aggregate, subquery, window functions, or CTE.
+  - Edge cases involving NULL, type coercion, join reorder, aggregate, subquery, window
+    functions, or CTE.
   risk_points:
   - Fix only handles the sample SQL but misses the general rule.
   - Optimizer rule causes cyclic rewrite.
@@ -178,11 +190,222 @@ patterns:
   - Verify related Nereids suite passes.
   confidence: high
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
+  candidate_root_cause_paths:
+  - id: nereids_plan_generation
+    name: Nereids plan generation or rewrite issue
+    description: Nereids may generate a semantically wrong logical/physical plan,
+      wrong aggregate/project/join shape, wrong expression rewrite, or invalid plan
+      property.
+    likelihood_when:
+    - The SQL returns wrong result only when Nereids is enabled.
+    - Legacy planner returns the expected result.
+    - EXPLAIN or plan dump shows unexpected aggregate, join, project, filter, or expression
+      rewrite.
+    - The issue changes with optimizer rules, rewrite behavior, or plan selection.
+    inspect_modules:
+    - FE
+    - Nereids
+    - SQLAnalysis
+    - QueryExecution
+    inspect_paths:
+    - fe/fe-core/src/main/java/org/apache/doris/nereids/
+    - fe/fe-core/src/main/java/org/apache/doris/planner/
+    - regression-test/suites/
+    evidence_to_collect:
+    - minimal_reproduction_sql
+    - explain_plan_with_nereids
+    - explain_plan_without_nereids_or_legacy_comparison
+    - session_variables_related_to_nereids
+    - expected_vs_actual_result
+    recommended_first_actions:
+    - Create a failing regression SQL case before changing code.
+    - Compare EXPLAIN output with Nereids enabled and disabled when possible.
+    - Identify whether the incorrect result is caused by an incorrect plan shape or
+      expression semantics.
+    recommended_tests:
+    - Nereids Optimizer
+    - Regression Test Framework
+    risks:
+    - query_correctness
+    - plan_regression
+    - nereids_wrong_result
+    review_rules:
+    - DR-CORE-001
+    - DR-NEREIDS-001
+    - DR-NEREIDS-002
+    - DR-NEREIDS-003
+    routing_keywords:
+    - nereids
+    - optimizer
+    - rewrite
+    - rule
+    - plan
+    - explain
+    - 执行计划
+    - 改写
+  - id: expression_or_type_semantics
+    name: Expression, aggregate, type inference, or NULL semantics issue
+    description: The plan may be structurally reasonable, but expression semantics,
+      type coercion, aggregate DISTINCT semantics, NULL handling, or cast behavior
+      may be wrong.
+    likelihood_when:
+    - The issue involves count distinct, aggregate functions, casts, nullable columns,
+      decimal/string/date types, or expression evaluation.
+    - The wrong result appears around DISTINCT, GROUP BY, HAVING, CASE WHEN, function
+      calls, or implicit casts.
+    - EXPLAIN plan shape looks plausible but expression output or aggregate semantics
+      are suspicious.
+    inspect_modules:
+    - FE
+    - Nereids
+    - SQLAnalysis
+    - BE
+    - BEVectorizedFunctions
+    inspect_paths:
+    - fe/fe-core/src/main/java/org/apache/doris/nereids/
+    - fe/fe-core/src/main/java/org/apache/doris/analysis/
+    - be/src/
+    evidence_to_collect:
+    - minimal_reproduction_sql
+    - input_schema_and_types
+    - null_and_boundary_cases
+    - distinct_and_group_by_variants
+    - expected_vs_actual_result
+    recommended_first_actions:
+    - Add focused SQL cases for NULL, duplicate values, type variants, and boundary
+      inputs.
+    - Check FE-derived types and BE runtime behavior for the same expression or aggregate.
+    recommended_tests:
+    - Regression Test Framework
+    - BE Vectorized Functions
+    - Nereids Optimizer
+    risks:
+    - query_correctness
+    - type_inference_error
+    - null_semantics_mismatch
+    - data_correctness
+    review_rules:
+    - DR-CORE-001
+    - DR-BE-003
+    - DR-NEREIDS-001
+    routing_keywords:
+    - count distinct
+    - distinct
+    - aggregate
+    - group by
+    - 'null'
+    - cast
+    - type
+    - 类型
+    - 聚合
+  - id: be_execution_or_aggregation
+    name: BE execution, aggregation, pipeline, or vectorized runtime issue
+    description: FE/Nereids may produce a semantically correct plan, while BE execution,
+      aggregation state, DISTINCT hash table, vectorized function, exchange, pipeline,
+      or parallelism produces wrong output.
+    likelihood_when:
+    - EXPLAIN plan is semantically correct but query result is wrong.
+    - The issue depends on data volume, data distribution, parallelism, pipeline mode,
+      runtime filter, exchange, or aggregate implementation.
+    - The issue is unstable or only appears with specific BE execution settings.
+    inspect_modules:
+    - BE
+    - BEExecution
+    - BEVectorizedFunctions
+    - StorageEngine
+    - RegressionTest
+    inspect_paths:
+    - be/src/
+    - regression-test/suites/
+    evidence_to_collect:
+    - minimal_reproduction_sql
+    - explain_plan
+    - profile_if_available
+    - data_distribution_and_row_count
+    - pipeline_and_parallelism_session_variables
+    - expected_vs_actual_result
+    recommended_first_actions:
+    - Confirm whether the plan is semantically correct before editing Nereids rules.
+    - Run the reproduction with relevant execution settings changed, such as pipeline
+      or parallelism when available.
+    - Check aggregate and DISTINCT execution paths if the query contains count distinct.
+    recommended_tests:
+    - BE Execution / Pipeline
+    - BE Vectorized Functions
+    - Regression Test Framework
+    risks:
+    - query_correctness
+    - data_correctness
+    - be_memory_or_resource_leak
+    review_rules:
+    - DR-CORE-001
+    - DR-BE-003
+    - DR-BE-004
+    routing_keywords:
+    - be
+    - backend
+    - execution
+    - pipeline
+    - aggregate
+    - count distinct
+    - distinct
+    - runtime
+    - profile
+    - 执行
+    - 聚合
+  - id: regression_test_or_data_setup
+    name: Regression test, data setup, statistics, or session-variable issue
+    description: The observed wrong result may depend on incomplete test setup, statistics,
+      session variables, stale data, nondeterministic ordering, or environment-specific
+      behavior.
+    likelihood_when:
+    - The issue is only reproduced in a test suite or CI environment.
+    - Results differ because of session variables, statistics, ordering, injected
+      settings, or data setup.
+    - The SQL is not deterministic without ORDER BY, fixed time values, or stable
+      data preparation.
+    inspect_modules:
+    - RegressionTest
+    - FE
+    - BE
+    inspect_paths:
+    - regression-test/suites/
+    evidence_to_collect:
+    - complete_reproduction_sql
+    - table_schema_and_insert_data
+    - session_variables
+    - statistics_state_if_relevant
+    - ordering_requirements
+    recommended_first_actions:
+    - Reduce the case to deterministic SQL with explicit data setup.
+    - Check session variables and suite-level state pollution.
+    - Confirm the failure reproduces outside the original test environment.
+    recommended_tests:
+    - Regression Test Framework
+    risks:
+    - flaky_test
+    - global_state_pollution
+    - nondeterministic_test
+    review_rules:
+    - DR-REGTEST-001
+    - DR-REGTEST-002
+    routing_keywords:
+    - regression
+    - suite
+    - test
+    - session
+    - statistics
+    - order by
+    - ci
+    - 测试
+    - 统计信息
 - id: add_sql_syntax_or_statement
   name: Add SQL Syntax or Statement
   task_type: feature
-  description: Add a new SQL syntax, statement, clause, or user-facing parser/analyzer behavior.
+  description: Add a new SQL syntax, statement, clause, or user-facing parser/analyzer
+    behavior.
   user_intents:
   - 新增 SQL 语法
   - 新增 DDL/DML 语句
@@ -231,7 +454,8 @@ patterns:
     - examples
     - limitations
     - privileges_if_applicable
-    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact
+      page paths from the local branch.
   review_focus:
   - Syntax compatibility.
   - Error message quality.
@@ -245,11 +469,13 @@ patterns:
   - Incomplete documentation.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: add_system_table_or_information_schema
   name: Add System Table or Information Schema View
   task_type: feature
-  description: Add or modify system table, metadata view, information_schema table, proc node, or SHOW-related metadata surface.
+  description: Add or modify system table, metadata view, information_schema table,
+    proc node, or SHOW-related metadata surface.
   user_intents:
   - 新增系统表
   - 新增 information_schema 表
@@ -290,7 +516,8 @@ patterns:
   docs_strategy:
     required_when:
     - Always for user-visible metadata surface changes.
-    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact
+      page paths from the local branch.
   review_focus:
   - Metadata correctness.
   - Privilege and tenant isolation.
@@ -302,11 +529,13 @@ patterns:
   - Performance cost of metadata collection.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: modify_load_flow
   name: Modify Load or Data Ingestion Flow
   task_type: feature_or_bugfix
-  description: Modify Stream Load, Broker Load, Routine Load, Insert, DataX, or other data ingestion path behavior.
+  description: Modify Stream Load, Broker Load, Routine Load, Insert, DataX, or other
+    data ingestion path behavior.
   user_intents:
   - 修改导入流程
   - 修复 Stream Load 问题
@@ -336,10 +565,12 @@ patterns:
   - documentation_if_user_visible
   agent_workflow:
   - Identify the ingestion mode and transaction path.
-  - Clarify data format, error tolerance, label semantics, transaction semantics, and retry behavior.
+  - Clarify data format, error tolerance, label semantics, transaction semantics,
+    and retry behavior.
   - Locate FE scheduling/transaction changes and BE execution/storage changes.
   - Add tests for success, failure, retry, duplicate label, and partial data cases.
-  - For streamLoad-related regression tests, ensure sync behavior is considered after load.
+  - For streamLoad-related regression tests, ensure sync behavior is considered after
+    load.
   test_strategy:
     required:
     - Regression tests for target load mode.
@@ -351,7 +582,8 @@ patterns:
   docs_strategy:
     required_when:
     - User-visible load behavior or options change.
-    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact
+      page paths from the local branch.
   review_focus:
   - Transaction correctness.
   - Idempotency and retry behavior.
@@ -366,11 +598,13 @@ patterns:
   - Regression test flakiness.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: modify_storage_engine
   name: Modify BE Storage Engine
   task_type: feature_or_bugfix
-  description: Modify tablet, rowset, segment, compaction, delete bitmap, storage format, or BE storage behavior.
+  description: Modify tablet, rowset, segment, compaction, delete bitmap, storage
+    format, or BE storage behavior.
   user_intents:
   - 修改存储引擎
   - 修复 tablet/rowset/segment 问题
@@ -414,7 +648,8 @@ patterns:
   docs_strategy:
     required_when:
     - User-visible behavior, configuration, or storage compatibility changes.
-    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact
+      page paths from the local branch.
   review_focus:
   - Data correctness.
   - Persistence compatibility.
@@ -430,12 +665,13 @@ patterns:
   - Compaction instability.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: modify_execution_engine
   name: Modify BE Execution Engine or Pipeline
   task_type: feature_or_bugfix
-  description: Modify BE execution operators, pipeline engine, runtime state, expression evaluation, vectorized execution,
-    or query profile behavior.
+  description: Modify BE execution operators, pipeline engine, runtime state, expression
+    evaluation, vectorized execution, or query profile behavior.
   user_intents:
   - 修改执行引擎
   - 修改 pipeline 算子
@@ -484,11 +720,13 @@ patterns:
   - Deadlock or cancellation failure.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: add_or_modify_config
   name: Add or Modify Configuration
   task_type: feature_or_bugfix
-  description: Add, remove, rename, or change behavior/default value of FE, BE, or Cloud configuration.
+  description: Add, remove, rename, or change behavior/default value of FE, BE, or
+    Cloud configuration.
   user_intents:
   - 新增配置项
   - 修改配置默认值
@@ -520,7 +758,8 @@ patterns:
   - Clarify whether this is FE config, BE config, Cloud config, or session variable.
   - Define default value, dynamic/static behavior, validation, and upgrade compatibility.
   - Search existing similar config naming and documentation.
-  - Add tests for default, explicit setting, invalid value, and dynamic update if supported.
+  - Add tests for default, explicit setting, invalid value, and dynamic update if
+    supported.
   - Update configuration documentation.
   test_strategy:
     required:
@@ -532,7 +771,8 @@ patterns:
   docs_strategy:
     required_when:
     - Always for user-facing config/session variable changes.
-    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact
+      page paths from the local branch.
   review_focus:
   - Default value compatibility.
   - Dynamic vs restart-required behavior.
@@ -546,12 +786,13 @@ patterns:
   - Inconsistent FE/BE naming.
   confidence: high
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: modify_thrift_or_proto_contract
   name: Modify Thrift or Protobuf Contract
   task_type: feature_or_refactor
-  description: Modify generated RPC/data contract definitions under gensrc, affecting FE/BE/Cloud communication or metadata
-    structures.
+  description: Modify generated RPC/data contract definitions under gensrc, affecting
+    FE/BE/Cloud communication or metadata structures.
   user_intents:
   - 修改 thrift 接口
   - 新增 RPC 字段
@@ -578,7 +819,8 @@ patterns:
   - integration_test
   agent_workflow:
   - Identify producer and consumer of the contract.
-  - Check backward/forward compatibility, optionality, default values, and rolling upgrade behavior.
+  - Check backward/forward compatibility, optionality, default values, and rolling
+    upgrade behavior.
   - Modify IDL carefully and regenerate generated code if required by project workflow.
   - Update FE/BE/Cloud call sites.
   - Add tests covering old/new compatibility when possible.
@@ -604,7 +846,8 @@ patterns:
 - id: modify_cloud_service
   name: Modify Doris Cloud Service Components
   task_type: feature_or_bugfix
-  description: Modify cloud meta service, recycler, resource manager, or meta-store behavior.
+  description: Modify cloud meta service, recycler, resource manager, or meta-store
+    behavior.
   user_intents:
   - 修改 cloud 模块
   - 修复 meta-service 问题
@@ -656,7 +899,8 @@ patterns:
 - id: modify_auth_or_privilege
   name: Modify Authorization or Privilege Behavior
   task_type: feature_or_bugfix
-  description: Modify authentication, authorization, privilege checks, user/role handling, or visibility rules.
+  description: Modify authentication, authorization, privilege checks, user/role handling,
+    or visibility rules.
   user_intents:
   - 修改权限
   - 修复权限绕过
@@ -705,12 +949,13 @@ patterns:
   - Breaking existing user workflows.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: modify_catalog_or_metadata
   name: Modify Catalog or Metadata Management
   task_type: feature_or_bugfix
-  description: Modify database/table/partition metadata, catalog integration, external catalog behavior, persistence, or edit
-    log behavior.
+  description: Modify database/table/partition metadata, catalog integration, external
+    catalog behavior, persistence, or edit log behavior.
   user_intents:
   - 修改元数据
   - 修改 catalog
@@ -760,11 +1005,13 @@ patterns:
   - Inconsistent FE state.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: modify_transaction_behavior
   name: Modify Transaction Behavior
   task_type: feature_or_bugfix
-  description: Modify transaction manager, commit/abort/publish flow, label handling, or load-related transaction semantics.
+  description: Modify transaction manager, commit/abort/publish flow, label handling,
+    or load-related transaction semantics.
   user_intents:
   - 修改事务
   - 修复 publish version 问题
@@ -812,11 +1059,13 @@ patterns:
   - Version visibility error.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: modify_build_or_ci
   name: Modify Build, CI, or Developer Tooling
   task_type: chore_or_infra
-  description: Modify build scripts, Maven/CMake configuration, CI workflow, packaging, or developer tooling.
+  description: Modify build scripts, Maven/CMake configuration, CI workflow, packaging,
+    or developer tooling.
   user_intents:
   - 修改构建脚本
   - 修复 CI
@@ -844,7 +1093,8 @@ patterns:
   - validation_commands
   - ci_risk_summary
   agent_workflow:
-  - Identify affected build path: FE Maven, BE CMake, Cloud CMake, packaging, CI, or developer script.
+  - Identify affected build path: FE Maven, BE CMake, Cloud CMake, packaging, CI,
+      or developer script.
   - Check local and CI command impact.
   - Avoid broad dependency/version changes unless justified.
   - Provide exact validation commands.
@@ -856,7 +1106,8 @@ patterns:
   docs_strategy:
     required_when:
     - Developer workflow changes.
-    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact page paths from the local branch.
+    path_resolution_hint: Use docs/ as the stable documentation root and resolve exact
+      page paths from the local branch.
   review_focus:
   - CI portability.
   - Dependency impact.
@@ -873,8 +1124,8 @@ patterns:
 - id: update_user_documentation
   name: Update User Documentation
   task_type: docs
-  description: Add or update English/Chinese documentation for features, SQL syntax, functions, configuration, deployment,
-    or operations.
+  description: Add or update English/Chinese documentation for features, SQL syntax,
+    functions, configuration, deployment, or operations.
   user_intents:
   - 更新文档
   - 新增功能文档
@@ -891,7 +1142,8 @@ patterns:
   agent_workflow:
   - Identify whether change is user-facing.
   - Locate matching English and Chinese documentation pages.
-  - Add syntax, parameter, return value, examples, limitations, and compatibility notes as needed.
+  - Add syntax, parameter, return value, examples, limitations, and compatibility
+    notes as needed.
   - Ensure examples are executable or clearly marked conceptual.
   test_strategy:
     recommended:
@@ -909,12 +1161,13 @@ patterns:
   - Outdated examples.
   confidence: high
   needs_human_review: false
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: fix_regression_test_failure
   name: Fix Regression Test Failure
   task_type: bugfix_or_test
-  description: Fix flaky or failing regression tests, including SQL result mismatch, order instability, timing issue, streamLoad
-    sync issue, or shared state pollution.
+  description: Fix flaky or failing regression tests, including SQL result mismatch,
+    order instability, timing issue, streamLoad sync issue, or shared state pollution.
   user_intents:
   - 修复回归测试失败
   - 修复 flaky case
@@ -934,10 +1187,12 @@ patterns:
   - test_patch_or_code_patch
   - validation_report
   agent_workflow:
-  - Classify failure as product bug, test bug, order instability, environment issue, timing issue, or shared state pollution.
+  - Classify failure as product bug, test bug, order instability, environment issue,
+    timing issue, or shared state pollution.
   - Avoid updating expected results unless product behavior change is justified.
   - Check use of def for Groovy variables and avoid global/session pollution.
-  - Add order_qt where result ordering is expected to be stable or enforce order in SQL.
+  - Add order_qt where result ordering is expected to be stable or enforce order in
+    SQL.
   - For streamLoad, ensure sync behavior is handled.
   test_strategy:
     required:
@@ -957,11 +1212,13 @@ patterns:
   - Non-deterministic result ordering.
   confidence: high
   needs_human_review: false
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 - id: add_external_dependency
   name: Add External Dependency
   task_type: infra_or_feature
-  description: Add or upgrade third-party dependency in FE, BE, Cloud, docs tooling, or tests.
+  description: Add or upgrade third-party dependency in FE, BE, Cloud, docs tooling,
+    or tests.
   user_intents:
   - 新增依赖
   - 升级依赖版本
@@ -985,7 +1242,8 @@ patterns:
   - build_patch
   - validation_report
   agent_workflow:
-  - Explain why the dependency is needed and whether existing dependencies can solve the problem.
+  - Explain why the dependency is needed and whether existing dependencies can solve
+    the problem.
   - Check license compatibility and transitive dependency impact.
   - Evaluate community activity, maintenance status, binary size, and security risk.
   - Add minimal integration and validation tests.
@@ -1062,7 +1320,8 @@ patterns:
   - Plan instability.
   confidence: medium
   needs_human_review: true
-  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code search before generating a patch.
+  path_resolution_hint: Paths are branch-level anchors. Resolve exact files with code
+    search before generating a patch.
 pattern_selection_rules:
 - rule: SQL function request
   match_keywords:
@@ -1137,8 +1396,10 @@ global_agent_principles:
 - Prefer adding a failing regression test before fixing a bug.
 - Prefer minimal patches with clear module boundaries.
 - Always check whether user-visible behavior requires documentation.
-- Always include impact analysis for metadata, storage, RPC, config, or SQL syntax changes.
-- Do not update expected test results without explaining whether behavior changed intentionally.
+- Always include impact analysis for metadata, storage, RPC, config, or SQL syntax
+  changes.
+- Do not update expected test results without explaining whether behavior changed
+  intentionally.
 - Mark uncertain module/file mappings as needs_human_review.
 - Generate PR descriptions with What, Why, How, and Tests.
 - Summarize risk and validation evidence before PR creation.
