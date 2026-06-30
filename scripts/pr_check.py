@@ -1,0 +1,598 @@
+#!/usr/bin/env python3
+"""
+Apache Doris Knowledge Map PR readiness checker.
+
+This script turns a local change set (git diff / changed files / query text) into a
+PR readiness report using the Doris knowledge-map YAML files.
+
+It is intentionally conservative: it does not run builds or tests. It checks
+whether the PR appears to include the expected tests, docs, review focus, and
+risk notes for the matched Doris development pattern.
+"""
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+try:
+    import yaml
+except ImportError as exc:  # pragma: no cover
+    print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
+    raise SystemExit(2) from exc
+
+VERSION = "2026-06-30-v1-pr-readiness-check"
+
+KNOWLEDGE_FILES = [
+    "modules.yaml",
+    "directories.yaml",
+    "files.yaml",
+    "development-patterns.yaml",
+    "test-map.yaml",
+    "docs-map.yaml",
+    "risk-map.yaml",
+    "review-rules.yaml",
+    "pr-checklist.yaml",
+    "router.yaml",
+    "commands.yaml",
+]
+
+BUGFIX_WORDS = {
+    "fix", "bug", "wrong", "incorrect", "error", "failure", "failed", "regression",
+    "修复", "错误", "结果错误", "不正确", "失败", "问题", "bugfix",
+}
+USER_VISIBLE_WORDS = {
+    "sql", "syntax", "function", "config", "variable", "load", "privilege", "auth",
+    "statement", "docs", "document", "用户", "文档", "配置", "函数", "语法", "权限", "导入",
+}
+
+TEST_PATH_HINTS = (
+    "regression-test/", "/test/", "src/test/", "be/test/", "pytest/", "test/", "tests/"
+)
+DOC_PATH_HINTS = (
+    "docs/", "README", "readme", ".md", ".mdx"
+)
+CODE_EXTENSIONS = (
+    ".java", ".cpp", ".cc", ".c", ".h", ".hpp", ".proto", ".thrift", ".groovy", ".py"
+)
+BUILD_PATH_HINTS = (
+    "CMakeLists.txt", "build", "cmake/", ".github/", "docker/", "Dockerfile", "pom.xml", "thirdparty/"
+)
+IDL_HINTS = (
+    "gensrc/thrift/", "gensrc/proto/", ".thrift", ".proto"
+)
+
+
+def normalize_token(value: Any) -> str:
+    text = str(value or "").strip()
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", text)
+    text = text.replace("/", "_").replace("-", "_").replace(" ", "_")
+    text = re.sub(r"[^a-zA-Z0-9_]+", "", text)
+    text = re.sub(r"_+", "_", text)
+    return text.lower().strip("_")
+
+
+def as_list(value: Any) -> List[Any]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value]
+
+
+def unique_preserve(items: Iterable[Any]) -> List[Any]:
+    seen: Set[str] = set()
+    out: List[Any] = []
+    for item in items:
+        if item is None:
+            continue
+        key = json.dumps(item, sort_keys=True, ensure_ascii=False) if isinstance(item, (dict, list)) else str(item)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(item)
+    return out
+
+
+def load_yaml(path: Path) -> Dict[str, Any]:
+    if not path.exists():
+        return {}
+    with path.open("r", encoding="utf-8") as handle:
+        data = yaml.safe_load(handle)
+    return data if isinstance(data, dict) else {}
+
+
+def load_knowledge_map(knowledge_dir: Path) -> Dict[str, Dict[str, Any]]:
+    return {name: load_yaml(knowledge_dir / name) for name in KNOWLEDGE_FILES}
+
+
+def read_text(path: Optional[Path]) -> str:
+    if not path:
+        return ""
+    if not path.exists():
+        raise FileNotFoundError(str(path))
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def run_git(repo_dir: Path, args: Sequence[str]) -> str:
+    proc = subprocess.run(
+        ["git", *args], cwd=str(repo_dir), text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or f"git {' '.join(args)} failed")
+    return proc.stdout
+
+
+def parse_changed_files_from_diff(diff_text: str) -> List[str]:
+    files: List[str] = []
+    for line in diff_text.splitlines():
+        if line.startswith("diff --git "):
+            parts = line.split()
+            if len(parts) >= 4:
+                candidate = parts[3]
+                if candidate.startswith("b/"):
+                    candidate = candidate[2:]
+                files.append(candidate)
+        elif line.startswith("+++ b/"):
+            files.append(line[len("+++ b/"):].strip())
+    return unique_preserve(files)
+
+
+def load_changed_files(args: argparse.Namespace) -> Tuple[List[str], str]:
+    changed: List[str] = []
+    diff_text = ""
+
+    if args.changed_files:
+        changed.extend(args.changed_files)
+    if args.changed_files_file:
+        content = read_text(Path(args.changed_files_file))
+        changed.extend([line.strip() for line in content.splitlines() if line.strip()])
+    if args.diff_file:
+        diff_text = read_text(Path(args.diff_file))
+        changed.extend(parse_changed_files_from_diff(diff_text))
+
+    if args.repo_dir and args.base_ref and not changed:
+        repo_dir = Path(args.repo_dir).expanduser().resolve()
+        changed_text = run_git(repo_dir, ["diff", "--name-only", f"{args.base_ref}...HEAD"])
+        changed.extend([line.strip() for line in changed_text.splitlines() if line.strip()])
+        if not diff_text:
+            diff_text = run_git(repo_dir, ["diff", f"{args.base_ref}...HEAD"])
+
+    if args.repo_dir and args.staged and not changed:
+        repo_dir = Path(args.repo_dir).expanduser().resolve()
+        changed_text = run_git(repo_dir, ["diff", "--cached", "--name-only"])
+        changed.extend([line.strip() for line in changed_text.splitlines() if line.strip()])
+        if not diff_text:
+            diff_text = run_git(repo_dir, ["diff", "--cached"])
+
+    return unique_preserve(changed), diff_text
+
+
+def path_matches(pattern: str, path: str) -> bool:
+    pattern = pattern.strip()
+    if not pattern:
+        return False
+    if pattern.endswith("/"):
+        return path.startswith(pattern)
+    if "*" in pattern:
+        return fnmatch.fnmatch(path, pattern)
+    return path == pattern or path.startswith(pattern.rstrip("/") + "/")
+
+
+def score_route(route: Dict[str, Any], text: str, changed_files: List[str]) -> Tuple[int, List[str]]:
+    match = route.get("match", {}) if isinstance(route.get("match"), dict) else {}
+    score = 0
+    reasons: List[str] = []
+    lower_text = text.lower()
+
+    for keyword in as_list(match.get("keywords")):
+        keyword_text = str(keyword).strip()
+        if keyword_text and keyword_text.lower() in lower_text:
+            score += 3
+            reasons.append(f"keyword:{keyword_text}")
+
+    for regex in as_list(match.get("regex") or match.get("regexes")):
+        try:
+            if re.search(str(regex), text, re.IGNORECASE):
+                score += 4
+                reasons.append(f"regex:{regex}")
+        except re.error:
+            continue
+
+    for pattern in as_list(match.get("paths")):
+        matched = [p for p in changed_files if path_matches(str(pattern), p)]
+        if matched:
+            score += min(6, 2 * len(matched))
+            reasons.append(f"path:{pattern}")
+
+    return score, reasons
+
+
+def route_request(km: Dict[str, Dict[str, Any]], query: str, changed_files: List[str], diff_text: str) -> Dict[str, Any]:
+    router = km.get("router.yaml", {})
+    text = "\n".join([query or "", diff_text or "", "\n".join(changed_files)]).strip()
+
+    matched_routes: List[Dict[str, Any]] = []
+    collected: Dict[str, List[Any]] = {
+        "modules": [], "patterns": [], "directories": [], "tests": [], "docs": [],
+        "risks": [], "review_rules": [], "required_outputs": [],
+        "candidate_root_cause_paths": [], "investigation_policy": [],
+        "evidence_to_collect": [], "recommended_first_actions": [],
+    }
+
+    for route_group in ("module_routes", "pattern_routes"):
+        for route in as_list(router.get(route_group)):
+            if not isinstance(route, dict):
+                continue
+            score, reasons = score_route(route, text, changed_files)
+            if score <= 0:
+                continue
+            route_id = route.get("id") or route.get("name") or route_group
+            output = route.get("output", {}) if isinstance(route.get("output"), dict) else {}
+            matched_routes.append({"id": route_id, "score": score, "reasons": reasons})
+            for key in list(collected):
+                values = output.get(key)
+                if values is not None:
+                    collected[key].extend(as_list(values))
+            # Some root-cause fields may be stored directly on the route.
+            for key in ("candidate_root_cause_paths", "investigation_policy", "evidence_to_collect", "recommended_first_actions"):
+                if route.get(key) is not None:
+                    collected[key].extend(as_list(route.get(key)))
+
+    # Enrich from matched development patterns.
+    patterns = km.get("development-patterns.yaml", {}).get("patterns", [])
+    matched_pattern_tokens = {normalize_token(p) for p in collected["patterns"]}
+    for pattern in as_list(patterns):
+        if not isinstance(pattern, dict):
+            continue
+        names = {normalize_token(pattern.get(k)) for k in ("id", "name") if pattern.get(k)}
+        if not names.intersection(matched_pattern_tokens):
+            continue
+        for key, target in (
+            ("likely_modules", "modules"),
+            ("likely_paths", "directories"),
+            ("required_outputs", "required_outputs"),
+            ("risk_points", "risks"),
+        ):
+            collected[target].extend(as_list(pattern.get(key)))
+        for root_cause in as_list(pattern.get("candidate_root_cause_paths")):
+            collected["candidate_root_cause_paths"].append(root_cause)
+            if isinstance(root_cause, dict):
+                collected["evidence_to_collect"].extend(as_list(root_cause.get("required_evidence")))
+                collected["recommended_first_actions"].extend(as_list(root_cause.get("recommended_first_actions")))
+
+    # If routes did not match but changed files exist, infer coarse modules.
+    for p in changed_files:
+        if p.startswith("fe/"):
+            collected["modules"].append("FE")
+        if p.startswith("be/"):
+            collected["modules"].append("BE")
+        if p.startswith("regression-test/"):
+            collected["modules"].append("RegressionTest")
+        if p.startswith("docs/"):
+            collected["modules"].append("Docs")
+        if p.startswith("gensrc/"):
+            collected["modules"].append("Gensrc")
+
+    return {
+        "matched_routes": sorted(matched_routes, key=lambda x: x["score"], reverse=True),
+        "matched_modules": unique_preserve(collected["modules"]),
+        "matched_patterns": unique_preserve(collected["patterns"]),
+        "related_directories": unique_preserve(collected["directories"]),
+        "recommended_tests": unique_preserve(collected["tests"]),
+        "required_docs": unique_preserve(collected["docs"]),
+        "risks": unique_preserve(collected["risks"]),
+        "review_rules": unique_preserve(collected["review_rules"]),
+        "required_outputs": unique_preserve(collected["required_outputs"]),
+        "candidate_root_cause_paths": unique_preserve(collected["candidate_root_cause_paths"]),
+        "investigation_policy": unique_preserve(collected["investigation_policy"]),
+        "evidence_to_collect": unique_preserve(collected["evidence_to_collect"]),
+        "recommended_first_actions": unique_preserve(collected["recommended_first_actions"]),
+    }
+
+
+def classify_files(changed_files: List[str]) -> Dict[str, List[str]]:
+    groups = {
+        "code": [], "tests": [], "docs": [], "build_or_ci": [], "idl": [], "config": [], "other": []
+    }
+    for path in changed_files:
+        lower = path.lower()
+        matched = False
+        if any(h in lower for h in TEST_PATH_HINTS):
+            groups["tests"].append(path); matched = True
+        if any(h.lower() in lower for h in DOC_PATH_HINTS):
+            groups["docs"].append(path); matched = True
+        if any(h.lower() in lower for h in BUILD_PATH_HINTS):
+            groups["build_or_ci"].append(path); matched = True
+        if any(h in lower for h in IDL_HINTS):
+            groups["idl"].append(path); matched = True
+        if "config" in lower or "sessionvariable" in lower:
+            groups["config"].append(path); matched = True
+        if lower.endswith(CODE_EXTENSIONS) and not any(path in groups[k] for k in ("tests", "docs")):
+            groups["code"].append(path); matched = True
+        if not matched:
+            groups["other"].append(path)
+    return groups
+
+
+@dataclass
+class CheckFinding:
+    status: str  # pass, warning, needs_changes, blocked, manual
+    code: str
+    title: str
+    detail: str
+    recommendation: str = ""
+
+
+@dataclass
+class PRCheckReport:
+    version: str
+    readiness: str
+    confidence: str
+    changed_files_count: int
+    file_summary: Dict[str, int]
+    route: Dict[str, Any]
+    findings: List[CheckFinding] = field(default_factory=list)
+    suggested_pr_sections: Dict[str, Any] = field(default_factory=dict)
+
+
+def has_any_word(text: str, words: Set[str]) -> bool:
+    lower = text.lower()
+    return any(w.lower() in lower for w in words)
+
+
+def determine_readiness(findings: List[CheckFinding]) -> str:
+    if any(f.status == "blocked" for f in findings):
+        return "blocked"
+    if any(f.status == "needs_changes" for f in findings):
+        return "needs_changes"
+    if any(f.status in {"warning", "manual"} for f in findings):
+        return "needs_human_review"
+    return "ready"
+
+
+def build_pr_report(
+    km: Dict[str, Dict[str, Any]],
+    query: str,
+    changed_files: List[str],
+    diff_text: str,
+    test_report_text: str = "",
+    pr_description_text: str = "",
+) -> PRCheckReport:
+    route = route_request(km, query, changed_files, diff_text)
+    groups = classify_files(changed_files)
+    findings: List[CheckFinding] = []
+    text_blob = "\n".join([query or "", diff_text or "", "\n".join(changed_files)])
+
+    code_changed = bool(groups["code"] or groups["idl"] or groups["config"])
+    tests_changed = bool(groups["tests"])
+    docs_changed = bool(groups["docs"])
+    has_test_report = bool(test_report_text.strip())
+    has_pr_description = bool(pr_description_text.strip())
+    is_bugfix = has_any_word(text_blob, BUGFIX_WORDS) or any("fix" in normalize_token(p) for p in route["matched_patterns"])
+    user_visible = has_any_word(text_blob, USER_VISIBLE_WORDS) or bool(route["required_docs"]) or bool(groups["config"])
+
+    if changed_files:
+        findings.append(CheckFinding("pass", "PR-CONTEXT-001", "Changed files detected", f"Found {len(changed_files)} changed files."))
+    else:
+        findings.append(CheckFinding("manual", "PR-CONTEXT-001", "No changed files provided", "Only query text was checked. Provide changed files or diff for a real PR check.", "Run with --repo-dir and --base-ref, or pass --changed-files-file / --diff-file."))
+
+    if route["matched_routes"]:
+        findings.append(CheckFinding("pass", "PR-ROUTE-001", "Knowledge-map route matched", f"Matched {len(route['matched_routes'])} route(s): " + ", ".join(r["id"] for r in route["matched_routes"][:5])))
+    else:
+        findings.append(CheckFinding("manual", "PR-ROUTE-001", "No route matched", "The change did not match router.yaml strongly.", "Review router.yaml keywords or add a query describing the change."))
+
+    if is_bugfix:
+        if tests_changed or has_test_report:
+            findings.append(CheckFinding("pass", "PR-TEST-001", "Bugfix has test evidence", "Bugfix-like change includes tests or a test report."))
+        else:
+            findings.append(CheckFinding("needs_changes", "PR-TEST-001", "Bugfix needs reproduction test", "Bugfix-like change does not include test files or a provided test report.", "Add a failing regression case first, or attach a test report with --test-report-file."))
+
+    if code_changed and not tests_changed and not has_test_report:
+        findings.append(CheckFinding("warning", "PR-TEST-002", "Code changed without test evidence", "Code/IDL/config files changed but no tests or test report were found.", "Add relevant unit/regression tests or provide --test-report-file."))
+    elif code_changed:
+        findings.append(CheckFinding("pass", "PR-TEST-002", "Code change has test signal", "Tests changed or test report provided."))
+
+    if user_visible:
+        if docs_changed:
+            findings.append(CheckFinding("pass", "PR-DOCS-001", "User-facing change has documentation signal", "Docs were changed."))
+        else:
+            findings.append(CheckFinding("warning", "PR-DOCS-001", "User-facing change may need docs", "Route/query suggests user-visible behavior, but no docs changed.", "Update docs/ or explain why docs are not required in the PR description."))
+
+    if groups["idl"]:
+        generated_signal = any("gen_" in p or "generated" in p.lower() or "gen_cpp" in p for p in changed_files)
+        if generated_signal:
+            findings.append(CheckFinding("pass", "PR-IDL-001", "IDL change has generated-code signal", "IDL and generated files appear to be updated."))
+        else:
+            findings.append(CheckFinding("needs_changes", "PR-IDL-001", "IDL change may need generated code", "Thrift/proto files changed but no generated-code path was detected.", "Regenerate affected FE/BE/Cloud code and include compatibility notes."))
+
+    if any(normalize_token(m) == "nereids" for m in route["matched_modules"]):
+        if route["candidate_root_cause_paths"]:
+            findings.append(CheckFinding("manual", "PR-NEREIDS-001", "Nereids issue needs root-cause discrimination", "Candidate root-cause paths are present; do not assume a rule bug without evidence.", "Compare Nereids on/off results and EXPLAIN plans; check whether FE plan or BE execution is responsible."))
+        if not tests_changed and not has_test_report:
+            findings.append(CheckFinding("needs_changes", "PR-NEREIDS-002", "Nereids change needs regression coverage", "Nereids-related change has no test signal.", "Add SQL regression case under regression-test/suites/ or provide test report."))
+
+    if any(normalize_token(m) in {"be", "beexecution", "bevectorizedfunctions", "storageengine"} for m in route["matched_modules"]):
+        findings.append(CheckFinding("manual", "PR-BE-001", "BE-related change needs runtime/stability review", "BE execution/storage/vectorized changes require memory, cancellation, resource, correctness, and performance review.", "Include targeted BE unit/regression test and mention profile/perf validation when relevant."))
+
+    if not has_pr_description:
+        findings.append(CheckFinding("warning", "PR-DESC-001", "PR description not provided", "No PR description file was provided, so What/Why/How/Test sections could not be checked.", "Pass --pr-description-file or generate PR description from this report."))
+    else:
+        required_sections = ["what", "why", "how", "test"]
+        missing = [s for s in required_sections if s not in pr_description_text.lower()]
+        if missing:
+            findings.append(CheckFinding("warning", "PR-DESC-001", "PR description may be incomplete", f"Missing likely sections: {', '.join(missing)}.", "Use What / Why / How / Test format."))
+        else:
+            findings.append(CheckFinding("pass", "PR-DESC-001", "PR description has required sections", "Found What/Why/How/Test-like sections."))
+
+    confidence = "high" if changed_files and route["matched_routes"] else "medium" if route["matched_routes"] else "low"
+    readiness = determine_readiness(findings)
+    file_summary = {key: len(value) for key, value in groups.items()}
+    suggested_pr_sections = {
+        "what": "Summarize the changed Doris behavior and affected modules.",
+        "why": "Explain the issue, requirement, or root cause being addressed.",
+        "how": "Describe key implementation decisions and any compatibility considerations.",
+        "tests": route.get("recommended_tests", []),
+        "risks": route.get("risks", []),
+        "review_rules": route.get("review_rules", []),
+        "candidate_root_cause_paths": route.get("candidate_root_cause_paths", []),
+    }
+    return PRCheckReport(
+        version=VERSION,
+        readiness=readiness,
+        confidence=confidence,
+        changed_files_count=len(changed_files),
+        file_summary=file_summary,
+        route=route,
+        findings=findings,
+        suggested_pr_sections=suggested_pr_sections,
+    )
+
+
+def render_markdown(report: PRCheckReport) -> str:
+    lines = [
+        "# Doris PR Readiness Report",
+        "",
+        f"- Checker version: `{report.version}`",
+        f"- Readiness: **{report.readiness}**",
+        f"- Confidence: **{report.confidence}**",
+        f"- Changed files: {report.changed_files_count}",
+        "",
+        "## File summary",
+        "",
+    ]
+    for key, count in report.file_summary.items():
+        lines.append(f"- {key}: {count}")
+
+    route = report.route
+    lines += ["", "## Route summary", ""]
+    for title, key in (
+        ("Matched modules", "matched_modules"),
+        ("Matched patterns", "matched_patterns"),
+        ("Recommended tests", "recommended_tests"),
+        ("Required docs", "required_docs"),
+        ("Risks", "risks"),
+        ("Review rules", "review_rules"),
+    ):
+        values = route.get(key, [])
+        lines.append(f"### {title}")
+        if values:
+            for value in values:
+                lines.append(f"- `{value}`" if isinstance(value, str) else f"- `{json.dumps(value, ensure_ascii=False)}`")
+        else:
+            lines.append("- None")
+        lines.append("")
+
+    if route.get("candidate_root_cause_paths"):
+        lines += ["## Candidate root cause paths", ""]
+        for item in route["candidate_root_cause_paths"]:
+            if isinstance(item, dict):
+                lines.append(f"- **{item.get('id') or item.get('name', 'root_cause')}**: {item.get('description') or item.get('name', '')}")
+                for evidence in as_list(item.get("required_evidence")):
+                    lines.append(f"  - Evidence: {evidence}")
+            else:
+                lines.append(f"- `{item}`")
+        lines.append("")
+
+    lines += ["## Findings", ""]
+    for finding in report.findings:
+        lines.append(f"- **{finding.status.upper()}** `{finding.code}`: {finding.title}")
+        lines.append(f"  - Detail: {finding.detail}")
+        if finding.recommendation:
+            lines.append(f"  - Recommendation: {finding.recommendation}")
+    lines.append("")
+
+    lines += ["## Suggested PR sections", ""]
+    sections = report.suggested_pr_sections
+    for key in ("what", "why", "how"):
+        lines.append(f"### {key.capitalize()}")
+        lines.append(str(sections.get(key, "")))
+        lines.append("")
+    lines.append("### Tests")
+    for item in as_list(sections.get("tests")):
+        lines.append(f"- {item}")
+    lines.append("")
+    lines.append("### Risks")
+    for item in as_list(sections.get("risks")):
+        lines.append(f"- {item}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_json(report: PRCheckReport) -> str:
+    data = asdict(report)
+    data["findings"] = [asdict(f) for f in report.findings]
+    return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+def render_yaml(report: PRCheckReport) -> str:
+    data = asdict(report)
+    data["findings"] = [asdict(f) for f in report.findings]
+    return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
+
+
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Check Doris PR readiness using knowledge-map YAML files.")
+    parser.add_argument("--knowledge-map-dir", default="knowledge-map", help="Directory containing the knowledge-map YAML files.")
+    parser.add_argument("--repo-dir", default=None, help="Optional Doris git checkout used to collect git diff.")
+    parser.add_argument("--base-ref", default=None, help="Git base ref for diff, e.g. origin/branch-3.1.")
+    parser.add_argument("--staged", action="store_true", help="Check staged git changes in --repo-dir.")
+    parser.add_argument("--query", default="", help="Natural language description, Issue title/body, or reviewer context.")
+    parser.add_argument("--changed-files", nargs="*", default=[], help="Changed file paths, repo-relative.")
+    parser.add_argument("--changed-files-file", default=None, help="File containing changed paths, one per line.")
+    parser.add_argument("--diff-file", default=None, help="Patch/diff file to parse and inspect.")
+    parser.add_argument("--test-report-file", default=None, help="Optional test report text file.")
+    parser.add_argument("--pr-description-file", default=None, help="Optional PR description markdown/text file.")
+    parser.add_argument("--format", choices=["markdown", "yaml", "json"], default="markdown", help="Output format.")
+    parser.add_argument("--output", default=None, help="Output report path. Defaults to stdout.")
+    parser.add_argument("--strict", action="store_true", help="Return non-zero for needs_changes or blocked readiness.")
+    parser.add_argument("--print-version", action="store_true", help="Print checker version and exit.")
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = parse_args(argv)
+    if args.print_version:
+        print(VERSION)
+        return 0
+
+    knowledge_dir = Path(args.knowledge_map_dir).expanduser().resolve()
+    km = load_knowledge_map(knowledge_dir)
+    changed_files, diff_text = load_changed_files(args)
+    test_report_text = read_text(Path(args.test_report_file)) if args.test_report_file else ""
+    pr_description_text = read_text(Path(args.pr_description_file)) if args.pr_description_file else ""
+
+    report = build_pr_report(km, args.query, changed_files, diff_text, test_report_text, pr_description_text)
+    if args.format == "json":
+        rendered = render_json(report)
+    elif args.format == "yaml":
+        rendered = render_yaml(report)
+    else:
+        rendered = render_markdown(report)
+
+    if args.output:
+        output_path = Path(args.output).expanduser().resolve()
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(rendered, encoding="utf-8")
+        print(f"PR check readiness: {report.readiness}")
+        print(f"Report written to: {output_path}")
+    else:
+        print(rendered)
+
+    if report.readiness == "blocked":
+        return 1
+    if args.strict and report.readiness in {"needs_changes", "blocked"}:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
