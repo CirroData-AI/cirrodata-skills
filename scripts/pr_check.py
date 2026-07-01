@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
@@ -28,7 +29,7 @@ except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-06-30-v1-pr-readiness-check"
+VERSION = "2026-07-01-v2-dynamic-test-selection"
 
 KNOWLEDGE_FILES = [
     "modules.yaml",
@@ -342,6 +343,7 @@ class PRCheckReport:
     route: Dict[str, Any]
     findings: List[CheckFinding] = field(default_factory=list)
     suggested_pr_sections: Dict[str, Any] = field(default_factory=dict)
+    dynamic_test_plan: Dict[str, Any] = field(default_factory=dict)
 
 
 def has_any_word(text: str, words: Set[str]) -> bool:
@@ -359,6 +361,100 @@ def determine_readiness(findings: List[CheckFinding]) -> str:
     return "ready"
 
 
+def run_dynamic_test_selection(
+    index_dir: Optional[str],
+    query: str,
+    changed_files: List[str],
+    max_per_tier: int = 8,
+    enabled: bool = True,
+) -> Dict[str, Any]:
+    """Run scripts/select_tests.py and return its JSON plan.
+
+    This keeps pr_check.py focused on PR readiness while delegating dynamic
+    test slicing to select_tests.py. Missing index/script should not crash PR
+    checking; the report records the reason and falls back to knowledge-map tests.
+    """
+    if not enabled:
+        return {"enabled": False, "available": False, "reason": "dynamic test selection disabled"}
+
+    resolved_index = Path(index_dir or ".generated/repo-index").expanduser()
+    if not (resolved_index / "tests.jsonl").exists():
+        return {
+            "enabled": True,
+            "available": False,
+            "index_dir": str(resolved_index),
+            "error": f"tests.jsonl not found under {resolved_index}",
+            "suggestion": "Run make repo-index or scripts/build_repo_index.py first.",
+        }
+
+    selector = Path(__file__).resolve().with_name("select_tests.py")
+    if not selector.exists():
+        return {
+            "enabled": True,
+            "available": False,
+            "index_dir": str(resolved_index),
+            "error": f"select_tests.py not found beside pr_check.py: {selector}",
+            "suggestion": "Place select_tests.py in the scripts/ directory.",
+        }
+
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as tmp:
+        for path in changed_files:
+            tmp.write(str(path).strip() + "\n")
+        changed_file_path = tmp.name
+
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(selector),
+                "--index-dir",
+                str(resolved_index),
+                "--query",
+                query or "",
+                "--changed-files-file",
+                changed_file_path,
+                "--max-per-tier",
+                str(max_per_tier),
+                "--format",
+                "json",
+            ],
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+    finally:
+        try:
+            Path(changed_file_path).unlink()
+        except OSError:
+            pass
+
+    if proc.returncode != 0:
+        return {
+            "enabled": True,
+            "available": False,
+            "index_dir": str(resolved_index),
+            "error": (proc.stderr or proc.stdout or "select_tests.py failed").strip(),
+            "suggestion": "Rebuild repo index and retry test selection.",
+        }
+
+    try:
+        plan = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        return {
+            "enabled": True,
+            "available": False,
+            "index_dir": str(resolved_index),
+            "error": f"select_tests.py returned non-JSON output: {exc}",
+            "raw_output_preview": proc.stdout[:1000],
+        }
+
+    plan["enabled"] = True
+    plan["available"] = True
+    plan["index_dir"] = str(resolved_index)
+    return plan
+
+
 def build_pr_report(
     km: Dict[str, Dict[str, Any]],
     query: str,
@@ -366,8 +462,18 @@ def build_pr_report(
     diff_text: str,
     test_report_text: str = "",
     pr_description_text: str = "",
+    index_dir: Optional[str] = ".generated/repo-index",
+    max_selected_tests: int = 8,
+    enable_dynamic_test_selection: bool = True,
 ) -> PRCheckReport:
     route = route_request(km, query, changed_files, diff_text)
+    dynamic_test_plan = run_dynamic_test_selection(
+        index_dir=index_dir,
+        query=query,
+        changed_files=changed_files,
+        max_per_tier=max_selected_tests,
+        enabled=enable_dynamic_test_selection,
+    )
     groups = classify_files(changed_files)
     findings: List[CheckFinding] = []
     text_blob = "\n".join([query or "", diff_text or "", "\n".join(changed_files)])
@@ -389,6 +495,18 @@ def build_pr_report(
         findings.append(CheckFinding("pass", "PR-ROUTE-001", "Knowledge-map route matched", f"Matched {len(route['matched_routes'])} route(s): " + ", ".join(r["id"] for r in route["matched_routes"][:5])))
     else:
         findings.append(CheckFinding("manual", "PR-ROUTE-001", "No route matched", "The change did not match router.yaml strongly.", "Review router.yaml keywords or add a query describing the change."))
+
+    if dynamic_test_plan.get("enabled") is False:
+        findings.append(CheckFinding("manual", "PR-TEST-SELECT-001", "Dynamic test selection disabled", "select_tests.py was not used for this PR check.", "Enable dynamic test selection to recommend tests from the generated repo index."))
+    elif dynamic_test_plan.get("available"):
+        selected = dynamic_test_plan.get("selected_tests") or {}
+        selected_count = sum(len(selected.get(tier) or []) for tier in ("fast", "medium", "heavy"))
+        if selected_count:
+            findings.append(CheckFinding("pass", "PR-TEST-SELECT-001", "Dynamic test selection available", f"select_tests.py selected {selected_count} test candidate(s) from repo index."))
+        else:
+            findings.append(CheckFinding("warning", "PR-TEST-SELECT-001", "Dynamic test selection found no precise tests", "select_tests.py ran successfully but did not select test candidates.", "Use fallback guidance and add a focused regression/unit test."))
+    else:
+        findings.append(CheckFinding("warning", "PR-TEST-SELECT-001", "Dynamic test selection unavailable", str(dynamic_test_plan.get("error") or "No dynamic test plan was produced."), str(dynamic_test_plan.get("suggestion") or "Run repo-index first or check scripts/select_tests.py.")))
 
     if is_bugfix:
         if tests_changed or has_test_report:
@@ -436,11 +554,16 @@ def build_pr_report(
     confidence = "high" if changed_files and route["matched_routes"] else "medium" if route["matched_routes"] else "low"
     readiness = determine_readiness(findings)
     file_summary = {key: len(value) for key, value in groups.items()}
+    dynamic_selected_tests = dynamic_test_plan.get("selected_tests") if dynamic_test_plan.get("available") else {}
     suggested_pr_sections = {
         "what": "Summarize the changed Doris behavior and affected modules.",
         "why": "Explain the issue, requirement, or root cause being addressed.",
         "how": "Describe key implementation decisions and any compatibility considerations.",
-        "tests": route.get("recommended_tests", []),
+        "tests": {
+            "dynamic_selected_tests": dynamic_selected_tests or {},
+            "knowledge_map_recommended_tests": route.get("recommended_tests", []),
+            "fallback_guidance": dynamic_test_plan.get("fallback_guidance", []) if dynamic_test_plan.get("available") else [],
+        },
         "risks": route.get("risks", []),
         "review_rules": route.get("review_rules", []),
         "candidate_root_cause_paths": route.get("candidate_root_cause_paths", []),
@@ -454,6 +577,7 @@ def build_pr_report(
         route=route,
         findings=findings,
         suggested_pr_sections=suggested_pr_sections,
+        dynamic_test_plan=dynamic_test_plan,
     )
 
 
@@ -502,6 +626,46 @@ def render_markdown(report: PRCheckReport) -> str:
                 lines.append(f"- `{item}`")
         lines.append("")
 
+    plan = report.dynamic_test_plan or {}
+    lines += ["## Dynamic selected tests", ""]
+    if plan.get("available"):
+        lines.append(f"- Selector version: `{plan.get('version', 'unknown')}`")
+        lines.append(f"- Index dir: `{plan.get('index_dir', '')}`")
+        inferred = plan.get("inferred_modules") or []
+        lines.append("- Inferred modules: " + (", ".join(f"`{m}`" for m in inferred) if inferred else "none"))
+        lines.append("")
+        selected = plan.get("selected_tests") or {}
+        for tier in ("fast", "medium", "heavy"):
+            items = selected.get(tier) or []
+            lines.append(f"### {tier.title()} tests")
+            if not items:
+                lines.append("- None")
+                lines.append("")
+                continue
+            for item in items:
+                lines.append(f"- `{item.get('path')}` score={item.get('score')} confidence={item.get('confidence')}")
+                if item.get("suggested_command"):
+                    lines.append(f"  - Command: `{item.get('suggested_command')}`")
+                if item.get("reasons"):
+                    lines.append("  - Reasons: " + "; ".join(str(r) for r in item.get("reasons")[:5]))
+            lines.append("")
+        fallback = plan.get("fallback_guidance") or []
+        if fallback:
+            lines.append("### Fallback guidance")
+            for item in fallback:
+                lines.append(f"- {item.get('reason')}")
+                if item.get("suggestion"):
+                    lines.append(f"  - {item.get('suggestion')}")
+            lines.append("")
+    elif plan.get("enabled") is False:
+        lines.append("- Dynamic test selection disabled.")
+        lines.append("")
+    else:
+        lines.append(f"- Unavailable: {plan.get('error') or 'No dynamic test plan was produced.'}")
+        if plan.get("suggestion"):
+            lines.append(f"- Suggestion: {plan.get('suggestion')}")
+        lines.append("")
+
     lines += ["## Findings", ""]
     for finding in report.findings:
         lines.append(f"- **{finding.status.upper()}** `{finding.code}`: {finding.title}")
@@ -517,8 +681,24 @@ def render_markdown(report: PRCheckReport) -> str:
         lines.append(str(sections.get(key, "")))
         lines.append("")
     lines.append("### Tests")
-    for item in as_list(sections.get("tests")):
-        lines.append(f"- {item}")
+    tests_section = sections.get("tests")
+    if isinstance(tests_section, dict):
+        dyn = tests_section.get("dynamic_selected_tests") or {}
+        if any(dyn.get(tier) for tier in ("fast", "medium", "heavy")):
+            lines.append("Dynamic selected tests are listed above and should be used as the primary test plan.")
+        km_tests = tests_section.get("knowledge_map_recommended_tests") or []
+        if km_tests:
+            lines.append("Knowledge-map recommended tests:")
+            for item in as_list(km_tests):
+                lines.append(f"- {item}")
+        fallback = tests_section.get("fallback_guidance") or []
+        if fallback:
+            lines.append("Fallback guidance:")
+            for item in fallback:
+                lines.append(f"- {item.get('suggestion') or item}")
+    else:
+        for item in as_list(tests_section):
+            lines.append(f"- {item}")
     lines.append("")
     lines.append("### Risks")
     for item in as_list(sections.get("risks")):
@@ -551,6 +731,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--diff-file", default=None, help="Patch/diff file to parse and inspect.")
     parser.add_argument("--test-report-file", default=None, help="Optional test report text file.")
     parser.add_argument("--pr-description-file", default=None, help="Optional PR description markdown/text file.")
+    parser.add_argument("--index-dir", default=".generated/repo-index", help="Repo index directory generated by build_repo_index.py; used by select_tests.py.")
+    parser.add_argument("--max-selected-tests", type=int, default=8, help="Max dynamic selected tests per tier.")
+    parser.add_argument("--disable-dynamic-test-selection", action="store_true", help="Do not call select_tests.py; fall back to knowledge-map test hints only.")
     parser.add_argument("--format", choices=["markdown", "yaml", "json"], default="markdown", help="Output format.")
     parser.add_argument("--output", default=None, help="Output report path. Defaults to stdout.")
     parser.add_argument("--strict", action="store_true", help="Return non-zero for needs_changes or blocked readiness.")
@@ -570,7 +753,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     test_report_text = read_text(Path(args.test_report_file)) if args.test_report_file else ""
     pr_description_text = read_text(Path(args.pr_description_file)) if args.pr_description_file else ""
 
-    report = build_pr_report(km, args.query, changed_files, diff_text, test_report_text, pr_description_text)
+    report = build_pr_report(
+        km,
+        args.query,
+        changed_files,
+        diff_text,
+        test_report_text,
+        pr_description_text,
+        index_dir=args.index_dir,
+        max_selected_tests=args.max_selected_tests,
+        enable_dynamic_test_selection=not args.disable_dynamic_test_selection,
+    )
     if args.format == "json":
         rendered = render_json(report)
     elif args.format == "yaml":
