@@ -5,36 +5,50 @@
 #
 # Directory layout expected:
 #   cirrodata-skills/
-#   ├── knowledge-map/
-#   ├── scripts/
-#   │   ├── validate_knowledge_map.py
-#   │   ├── route_request.py
-#   │   ├── pr_check.py
-#   │   └── doris_agent_cli.py
-#   └── examples/
+#   ├── knowledge-map/          # versioned knowledge assets
+#   ├── scripts/                # versioned executable scripts only
+#   ├── examples/               # versioned golden cases / reviewed case cards
+#   └── .skill-runs/            # local runtime outputs, ignored by Git
 #
 # Team usage:
 #   make validate DORIS_REPO=/path/to/apache/doris
 #   make doris-route QUERY="修复 Nereids 下 count distinct 查询结果错误"
 #   make doris-pr-check DORIS_REPO=/path/to/apache/doris QUERY="修复 Nereids 下 count distinct 查询结果错误"
+#
+# Output policy:
+#   Runtime reports are written to .skill-runs/ by default.
+#   Do not write generated reports into scripts/.
 
 PYTHON ?= python3
 DORIS_REPO ?= $(shell pwd)/../doris
 BASE_REF ?= origin/branch-3.1
 KNOWLEDGE_MAP_DIR ?= ./knowledge-map
-REPORT_DIR ?= ./scripts
+RUN_DIR ?= ./.skill-runs
 FORMAT ?= markdown
 QUERY ?=
 STRICT ?= 0
 TEST_REPORT ?=
 PR_DESCRIPTION ?=
+REVIEW_COMMENTS ?=
 CHANGED_FILES ?=
 DIFF_FILE ?=
+TITLE ?= Doris development case
+SOURCE_TYPE ?= unknown
+CASE_ID ?= doris-case-card
 
-.PHONY: help validate validate-strict validate-no-repo doris-route doris-pr-check doris-pr-check-files doris-pr-check-diff clean-reports
+VALIDATION_REPORT ?= $(RUN_DIR)/validation-report.md
+ROUTE_REPORT ?= $(RUN_DIR)/route-report.md
+PR_CHECK_REPORT ?= $(RUN_DIR)/pr-check-report.md
+CASE_CARD_OUTPUT ?= $(RUN_DIR)/case-card.yaml
+
+.PHONY: help prepare-run-dir validate validate-strict validate-no-repo \
+	doris-route doris-pr-check doris-pr-check-files doris-pr-check-diff \
+	doris-case-card clean-reports show-reports
 
 help:
 	@echo "Doris Skill commands"
+	@echo ""
+	@echo "Runtime output directory: $(RUN_DIR)"
 	@echo ""
 	@echo "Validation:"
 	@echo "  make validate DORIS_REPO=/path/to/apache/doris"
@@ -49,33 +63,45 @@ help:
 	@echo "  make doris-pr-check-files CHANGED_FILES=/tmp/changed-files.txt QUERY=\"...\""
 	@echo "  make doris-pr-check-diff DIFF_FILE=/tmp/patch.diff QUERY=\"...\""
 	@echo ""
+	@echo "Case card:"
+	@echo "  make doris-case-card QUERY=\"...\" TITLE=\"Fix xxx\" SOURCE_TYPE=bugfix CASE_ID=fix-xxx"
+	@echo ""
+	@echo "Reports:"
+	@echo "  validation: $(VALIDATION_REPORT)"
+	@echo "  route:      $(ROUTE_REPORT)"
+	@echo "  pr-check:   $(PR_CHECK_REPORT)"
+	@echo "  case-card:  $(CASE_CARD_OUTPUT)"
+	@echo ""
 	@echo "Agent CLI equivalent:"
 	@echo "  $(PYTHON) scripts/doris_agent_cli.py /doris-pr-check --repo-dir /path/to/apache/doris --query \"...\""
 
-validate:
-	$(PYTHON) scripts/validate_knowledge_map.py \
-		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
-		--repo-dir $(DORIS_REPO) \
-		--report $(REPORT_DIR)/validation-report.md
+prepare-run-dir:
+	@mkdir -p $(RUN_DIR)
 
-validate-strict:
+validate: prepare-run-dir
 	$(PYTHON) scripts/validate_knowledge_map.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
 		--repo-dir $(DORIS_REPO) \
-		--report $(REPORT_DIR)/validation-report.md \
+		--report $(VALIDATION_REPORT)
+
+validate-strict: prepare-run-dir
+	$(PYTHON) scripts/validate_knowledge_map.py \
+		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
+		--repo-dir $(DORIS_REPO) \
+		--report $(VALIDATION_REPORT) \
 		--strict
 
-validate-no-repo:
+validate-no-repo: prepare-run-dir
 	$(PYTHON) scripts/validate_knowledge_map.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
-		--report $(REPORT_DIR)/validation-report.md
+		--report $(VALIDATION_REPORT)
 
-doris-route:
+doris-route: prepare-run-dir
 	$(PYTHON) scripts/route_request.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
 		--query "$(QUERY)" \
 		--format $(FORMAT) \
-		--output $(REPORT_DIR)/route-report.md
+		--output $(ROUTE_REPORT)
 
 doris-pr-check: validate
 	$(PYTHON) scripts/pr_check.py \
@@ -86,7 +112,7 @@ doris-pr-check: validate
 		$(if $(TEST_REPORT),--test-report-file $(TEST_REPORT),) \
 		$(if $(PR_DESCRIPTION),--pr-description-file $(PR_DESCRIPTION),) \
 		--format $(FORMAT) \
-		--output $(REPORT_DIR)/pr-check-report.md
+		--output $(PR_CHECK_REPORT)
 
 doris-pr-check-files: validate
 	$(PYTHON) scripts/pr_check.py \
@@ -96,7 +122,7 @@ doris-pr-check-files: validate
 		$(if $(TEST_REPORT),--test-report-file $(TEST_REPORT),) \
 		$(if $(PR_DESCRIPTION),--pr-description-file $(PR_DESCRIPTION),) \
 		--format $(FORMAT) \
-		--output $(REPORT_DIR)/pr-check-report.md
+		--output $(PR_CHECK_REPORT)
 
 doris-pr-check-diff: validate
 	$(PYTHON) scripts/pr_check.py \
@@ -106,9 +132,32 @@ doris-pr-check-diff: validate
 		$(if $(TEST_REPORT),--test-report-file $(TEST_REPORT),) \
 		$(if $(PR_DESCRIPTION),--pr-description-file $(PR_DESCRIPTION),) \
 		--format $(FORMAT) \
-		--output $(REPORT_DIR)/pr-check-report.md
+		--output $(PR_CHECK_REPORT)
+
+# Generate a local case card from the latest route/pr-check outputs.
+# By default the result is a runtime artifact under .skill-runs/.
+# After human review, copy accepted cards to examples/case-cards/.
+doris-case-card: prepare-run-dir
+	$(PYTHON) scripts/case_card.py \
+		--route-report $(ROUTE_REPORT) \
+		--pr-check-report $(PR_CHECK_REPORT) \
+		$(if $(PR_DESCRIPTION),--pr-description-file $(PR_DESCRIPTION),) \
+		$(if $(TEST_REPORT),--test-report-file $(TEST_REPORT),) \
+		$(if $(REVIEW_COMMENTS),--review-comments-file $(REVIEW_COMMENTS),) \
+		$(if $(CHANGED_FILES),--changed-files-file $(CHANGED_FILES),) \
+		--query "$(QUERY)" \
+		--title "$(TITLE)" \
+		--source-type "$(SOURCE_TYPE)" \
+		--output $(CASE_CARD_OUTPUT)
+
+show-reports:
+	@echo "Validation report: $(VALIDATION_REPORT)"
+	@echo "Route report:      $(ROUTE_REPORT)"
+	@echo "PR check report:   $(PR_CHECK_REPORT)"
+	@echo "Case card:         $(CASE_CARD_OUTPUT)"
 
 clean-reports:
-	rm -f $(REPORT_DIR)/validation-report.md \
-		$(REPORT_DIR)/route-report.md \
-		$(REPORT_DIR)/pr-check-report.md
+	rm -f $(VALIDATION_REPORT) \
+		$(ROUTE_REPORT) \
+		$(PR_CHECK_REPORT) \
+		$(CASE_CARD_OUTPUT)

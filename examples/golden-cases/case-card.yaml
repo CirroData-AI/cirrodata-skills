@@ -1,0 +1,310 @@
+schema_version: '1.0'
+artifact_type: doris_development_case_card
+generator:
+  name: case_card.py
+  version: 2026-06-30-v1-case-card-generator
+  generated_at: '2026-07-01T09:37:16'
+project: apache/doris
+target_branch: branch-3.1
+metadata:
+  case_id: bugfix-fix-nereids-count-distinct-wrong-result-2026-07-01
+  title: Fix Nereids count distinct wrong result
+  source_type: bugfix
+  source_refs:
+    issue_urls: []
+    pr_urls: []
+    commit_hashes: []
+    ci_urls: []
+    design_docs: []
+  status: draft
+  confidence: medium
+  needs_human_review: true
+classification:
+  task_type: bugfix
+  matched_modules:
+  - FE
+  - Nereids
+  - BE
+  - BEExecution
+  - BEVectorizedFunctions
+  - RegressionTest
+  matched_patterns:
+  - fix_nereids_wrong_result
+  - modify_execution_engine
+  matched_risks:
+  - nereids_wrong_result
+  - nereids_performance_regression
+  - plan_regression
+  - missing_failure_reproduction_for_bugfix
+  - query_correctness
+  - data_correctness
+  - type_inference_error
+  - null_semantics_mismatch
+  - be_memory_or_resource_leak
+  - silent_performance_regression
+  - Fix only handles the sample SQL but misses the general rule.
+  - Optimizer rule causes cyclic rewrite.
+  - Plan changes introduce performance regression.
+  - Old planner and Nereids behavior divergence.
+  - Memory leak or use-after-free.
+  - Incorrect vectorized column handling.
+  - Performance regression.
+  - Deadlock or cancellation failure.
+  matched_review_rules:
+  - DR-CORE-001
+  - DR-NEREIDS-001
+  - DR-NEREIDS-002
+  - DR-NEREIDS-003
+  - DR-BE-002
+  - DR-BE-003
+  - DR-BE-004
+  affected_components:
+    fe: true
+    be: true
+    cloud: false
+    regression_test: true
+    docs: false
+    gensrc: false
+    build_ci: false
+    thirdparty: false
+  change_scope: unknown
+  risk_level: critical
+problem:
+  requirement_or_bug_description: 修复 Nereids 下 count distinct 查询结果错误
+  expected_behavior: ''
+  actual_behavior: ''
+  reproduction:
+    is_reproducible: true
+    steps: []
+    sql: []
+    config: []
+    data_setup: []
+  acceptance_criteria: []
+  non_goals: []
+analysis:
+  root_cause_category: optimizer
+  candidate_root_cause_paths:
+  - id: nereids_plan_generation
+    description: Nereids may generate a semantically wrong logical/physical plan, wrong aggregate/project/join shape, wrong
+      expression rewrite, or invalid plan property.
+  - id: expression_or_type_semantics
+    description: The plan may be structurally reasonable, but expression semantics, type coercion, aggregate DISTINCT semantics,
+      NULL handling, or cast behavior may be wrong.
+  - id: be_execution_or_aggregation
+    description: FE/Nereids may produce a semantically correct plan, while BE execution, aggregation state, DISTINCT hash
+      table, vectorized function, exchange, pipeline, or parallelism produces wrong output.
+  - id: regression_test_or_data_setup
+    description: The observed wrong result may depend on incomplete test setup, statistics, session variables, stale data,
+      nondeterministic ordering, or environment-specific behavior.
+  actual_root_cause: ''
+  impact_analysis:
+    user_visible_change: true
+    compatibility_impact: sql_syntax
+    performance_impact: possible
+    security_impact: none
+    data_safety_impact: possible
+  investigation_policy: []
+  evidence_collected:
+    required: []
+    collected_or_mentioned: []
+    missing: []
+  similar_existing_implementations:
+    files: []
+    prs: []
+  design_decisions:
+  - decision: ''
+    alternatives_considered: []
+    tradeoffs: []
+implementation:
+  changed_files: []
+  generated_files: []
+  key_code_changes:
+  - summary: ''
+    files: []
+  compatibility_handling:
+    required: false
+    notes: ''
+  config_changes:
+    added: []
+    modified: []
+    removed: []
+  api_or_contract_changes:
+    thrift_changed: false
+    proto_changed: false
+    sql_syntax_changed: false
+    user_api_changed: true
+validation:
+  tests_added: []
+  tests_modified: []
+  tests_run: []
+  minimum_required_tests:
+  - Nereids Optimizer
+  - Regression Test Framework
+  - BE Execution / Pipeline
+  - BE Vectorized Functions
+  missing_tests:
+  - test: failing reproduction test
+    reason: Bugfix case should capture the failing behavior.
+    follow_up_required: true
+  - test: Nereids Optimizer, Regression Test Framework, BE Execution / Pipeline, BE Vectorized Functions
+    reason: Recommended tests are present in route result but no test evidence was recorded.
+    follow_up_required: true
+  manual_verification:
+    performed: false
+    steps: []
+  performance_validation:
+    required: true
+    summary: ''
+review:
+  reviewer_comments: []
+  review_findings:
+  - id: PR-CONTEXT-001
+    severity: manual
+    summary: No changed files provided
+    detail: Only query text was checked. Provide changed files or diff for a real PR check.
+    recommendation: Run with --repo-dir and --base-ref, or pass --changed-files-file / --diff-file.
+    resolved: false
+  - id: PR-ROUTE-001
+    severity: pass
+    summary: Knowledge-map route matched
+    detail: 'Matched 2 route(s): route_nereids, route_be_execution'
+    recommendation: ''
+    resolved: false
+  - id: PR-TEST-001
+    severity: needs_changes
+    summary: Bugfix needs reproduction test
+    detail: Bugfix-like change does not include test files or a provided test report.
+    recommendation: Add a failing regression case first, or attach a test report with --test-report-file.
+    resolved: false
+  - id: PR-DOCS-001
+    severity: warning
+    summary: User-facing change may need docs
+    detail: Route/query suggests user-visible behavior, but no docs changed.
+    recommendation: Update docs/ or explain why docs are not required in the PR description.
+    resolved: false
+  - id: PR-NEREIDS-001
+    severity: manual
+    summary: Nereids issue needs root-cause discrimination
+    detail: Candidate root-cause paths are present; do not assume a rule bug without evidence.
+    recommendation: Compare Nereids on/off results and EXPLAIN plans; check whether FE plan or BE execution is responsible.
+    resolved: false
+  - id: PR-NEREIDS-002
+    severity: needs_changes
+    summary: Nereids change needs regression coverage
+    detail: Nereids-related change has no test signal.
+    recommendation: Add SQL regression case under regression-test/suites/ or provide test report.
+    resolved: false
+  - id: PR-BE-001
+    severity: manual
+    summary: BE-related change needs runtime/stability review
+    detail: BE execution/storage/vectorized changes require memory, cancellation, resource, correctness, and performance review.
+    recommendation: Include targeted BE unit/regression test and mention profile/perf validation when relevant.
+    resolved: false
+  - id: PR-DESC-001
+    severity: warning
+    summary: PR description not provided
+    detail: No PR description file was provided, so What/Why/How/Test sections could not be checked.
+    recommendation: Pass --pr-description-file or generate PR description from this report.
+    resolved: false
+  final_review_state: not_reviewed
+pr:
+  checklist_result: needschanges
+  description_sections_detected:
+    what: false
+    why: false
+    how: false
+    tests: false
+    risks: false
+    docs: false
+    compatibility: false
+    performance: false
+  pr_description_summary: ''
+docs:
+  docs_required: true
+  docs_added_or_modified: []
+  examples_synced_with_tests: false
+  english_docs_updated: false
+  localized_docs_updated: false
+  docs_follow_up:
+  - Add docs update or explain why docs are not required in the PR description.
+lessons_learned:
+  engineering_lessons: []
+  common_pitfalls:
+  - Do not assume a Nereids rule bug before comparing Nereids on/off plans and results.
+  - BE changes need explicit resource ownership, cancellation, and error-path review.
+  - Run with --repo-dir and --base-ref, or pass --changed-files-file / --diff-file.
+  - Add a failing regression case first, or attach a test report with --test-report-file.
+  - Update docs/ or explain why docs are not required in the PR description.
+  - Compare Nereids on/off results and EXPLAIN plans; check whether FE plan or BE execution is responsible.
+  - Add SQL regression case under regression-test/suites/ or provide test report.
+  - Include targeted BE unit/regression test and mention profile/perf validation when relevant.
+  - Pass --pr-description-file or generate PR description from this report.
+  reusable_patterns:
+  - pattern: fix_nereids_wrong_result
+    applies_when: []
+    avoid_when: []
+  - pattern: modify_execution_engine
+    applies_when: []
+    avoid_when: []
+  - pattern: root_cause_path:nereids_plan_generation
+    applies_when: []
+    avoid_when: []
+  - pattern: root_cause_path:expression_or_type_semantics
+    applies_when: []
+    avoid_when: []
+  - pattern: root_cause_path:be_execution_or_aggregation
+    applies_when: []
+    avoid_when: []
+  - pattern: root_cause_path:regression_test_or_data_setup
+    applies_when: []
+    avoid_when: []
+  reviewer_preferences: []
+  testing_lessons:
+  - Bugfixes should first add or identify a failing reproduction case.
+  - 'Recommended test areas: Nereids Optimizer, Regression Test Framework, BE Execution / Pipeline, BE Vectorized Functions'
+  - Add a failing regression case first, or attach a test report with --test-report-file.
+  documentation_lessons:
+  - User-facing behavior changes should include docs or an explicit no-docs rationale.
+knowledge_map_updates:
+  should_update: true
+  proposed_updates:
+  - target_file: development-patterns.yaml
+    update_type: clarify
+    reason: Candidate root-cause paths were used; verify whether the final root cause adds a reusable diagnostic pattern.
+    proposed_change: After human review, add this case as an example under the matched development pattern if it reveals a
+      reusable investigation path.
+    requires_human_review: true
+  - target_file: risk-map.yaml
+    update_type: clarify
+    reason: Query correctness or wrong-result risk is involved.
+    proposed_change: Consider linking the accepted case as an example for query correctness risk after root cause is confirmed.
+    requires_human_review: true
+  new_entities:
+    modules: []
+    directories: []
+    files: []
+    patterns: []
+    risks: []
+    review_rules: []
+    test_mappings: []
+  stale_entities_detected: []
+quality_gates:
+  required_fields_completed: true
+  reproduction_or_acceptance_present: false
+  changed_files_recorded: false
+  tests_recorded: false
+  review_resolution_recorded: false
+  docs_decision_recorded: false
+  knowledge_update_decision_recorded: true
+  human_review_required_before_promotion: true
+promotion_policy:
+  can_promote: false
+  reason: Draft cards require human review before promotion.
+  suggested_target: cases/draft/
+source_artifacts:
+  route_report: ./.skill-runs/route-report.md
+  pr_check_report: ./.skill-runs/pr-check-report.md
+  pr_description_file: ''
+  test_report_file: ''
+  review_comments_file: ''
+  changed_files_file: ''
