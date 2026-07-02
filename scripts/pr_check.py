@@ -29,7 +29,7 @@ except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-07-01-v2-dynamic-test-selection"
+VERSION = "2026-07-02-v3-test-execution-report"
 
 KNOWLEDGE_FILES = [
     "modules.yaml",
@@ -120,6 +120,16 @@ def read_text(path: Optional[Path]) -> str:
     if not path.exists():
         raise FileNotFoundError(str(path))
     return path.read_text(encoding="utf-8", errors="replace")
+
+
+def read_json_file(path: Optional[Path]) -> Dict[str, Any]:
+    if not path:
+        return {}
+    if not path.exists():
+        raise FileNotFoundError(str(path))
+    with path.open("r", encoding="utf-8") as handle:
+        data = json.load(handle)
+    return data if isinstance(data, dict) else {}
 
 
 def run_git(repo_dir: Path, args: Sequence[str]) -> str:
@@ -344,6 +354,7 @@ class PRCheckReport:
     findings: List[CheckFinding] = field(default_factory=list)
     suggested_pr_sections: Dict[str, Any] = field(default_factory=dict)
     dynamic_test_plan: Dict[str, Any] = field(default_factory=dict)
+    test_execution_report: Dict[str, Any] = field(default_factory=dict)
 
 
 def has_any_word(text: str, words: Set[str]) -> bool:
@@ -359,6 +370,117 @@ def determine_readiness(findings: List[CheckFinding]) -> str:
     if any(f.status in {"warning", "manual"} for f in findings):
         return "needs_human_review"
     return "ready"
+
+
+def summarize_test_execution_report(report: Dict[str, Any]) -> Dict[str, Any]:
+    """Normalize run_selected_tests.py JSON into a compact PR-check summary."""
+    if not report:
+        return {"available": False}
+    summary = report.get("summary") if isinstance(report.get("summary"), dict) else {}
+    results = report.get("results") if isinstance(report.get("results"), list) else []
+    failed_results: List[Dict[str, Any]] = []
+    passed_results: List[Dict[str, Any]] = []
+    skipped_results: List[Dict[str, Any]] = []
+    timeout_results: List[Dict[str, Any]] = []
+    missing_command_results: List[Dict[str, Any]] = []
+
+    for item in results:
+        if not isinstance(item, dict):
+            continue
+        status = str(item.get("status") or "").lower()
+        if status == "passed":
+            passed_results.append(item)
+        elif status == "timeout":
+            timeout_results.append(item)
+            failed_results.append(item)
+        elif status == "skipped":
+            skipped_results.append(item)
+        elif status == "missing_command":
+            missing_command_results.append(item)
+            failed_results.append(item)
+        elif status == "failed":
+            failed_results.append(item)
+
+    return {
+        "available": True,
+        "version": report.get("version"),
+        "repo_dir": report.get("repo_dir"),
+        "selected_tests_file": report.get("selected_tests_file"),
+        "tiers_requested": report.get("tiers_requested") or [],
+        "dry_run": bool(report.get("dry_run")),
+        "timeout_sec": report.get("timeout_sec"),
+        "summary": summary,
+        "passed_count": len(passed_results),
+        "failed_count": len([r for r in failed_results if str(r.get("status", "")).lower() == "failed"]),
+        "timeout_count": len(timeout_results),
+        "skipped_count": len(skipped_results),
+        "missing_command_count": len(missing_command_results),
+        "failed_results": failed_results[:10],
+        "passed_results": passed_results[:10],
+        "results_preview": results[:20],
+    }
+
+
+def add_test_execution_findings(findings: List[CheckFinding], execution: Dict[str, Any]) -> None:
+    if not execution:
+        return
+    if not execution.get("available"):
+        findings.append(CheckFinding(
+            "manual",
+            "PR-TEST-EXEC-001",
+            "No executed test report provided",
+            "PR check did not receive run_selected_tests.py JSON output.",
+            "Run make run-selected-tests, then pass --test-execution-report .skill-runs/test-runs/test-execution-report.json.",
+        ))
+        return
+
+    summary = execution.get("summary") or {}
+    status = str(summary.get("status") or "unknown")
+    total_executed = int(summary.get("total_executed") or 0)
+    passed = int(summary.get("passed") or 0)
+    failed = int(summary.get("failed") or 0)
+    timeout = int(summary.get("timeout") or 0)
+    missing_command = int(summary.get("missing_command") or 0)
+    skipped = int(summary.get("skipped") or 0)
+    dry_run = bool(execution.get("dry_run"))
+
+    if dry_run or status == "dry_run":
+        findings.append(CheckFinding(
+            "manual",
+            "PR-TEST-EXEC-001",
+            "Selected tests were dry-run only",
+            f"run_selected_tests.py reported dry_run with {skipped} skipped candidate(s).",
+            "Run selected tests without --dry-run before relying on this PR check as execution evidence.",
+        ))
+        return
+
+    if total_executed <= 0:
+        findings.append(CheckFinding(
+            "needs_changes",
+            "PR-TEST-EXEC-001",
+            "No selected tests were executed",
+            f"run_selected_tests.py status is {status} with total_executed={total_executed}.",
+            "Execute at least the selected fast tests or explain why execution was not possible.",
+        ))
+        return
+
+    if failed or timeout or missing_command or status == "failed":
+        failed_types = summary.get("failure_types") or {}
+        findings.append(CheckFinding(
+            "needs_changes",
+            "PR-TEST-EXEC-001",
+            "Executed selected tests did not pass",
+            f"Executed {total_executed} selected test(s): passed={passed}, failed={failed}, timeout={timeout}, missing_command={missing_command}, failure_types={failed_types}.",
+            "Fix the first failing selected test or attach an updated passing execution report.",
+        ))
+        return
+
+    findings.append(CheckFinding(
+        "pass",
+        "PR-TEST-EXEC-001",
+        "Executed selected tests passed",
+        f"run_selected_tests.py executed {total_executed} selected test(s), passed={passed}, status={status}.",
+    ))
 
 
 def run_dynamic_test_selection(
@@ -465,6 +587,7 @@ def build_pr_report(
     index_dir: Optional[str] = ".generated/repo-index",
     max_selected_tests: int = 8,
     enable_dynamic_test_selection: bool = True,
+    test_execution_report: Optional[Dict[str, Any]] = None,
 ) -> PRCheckReport:
     route = route_request(km, query, changed_files, diff_text)
     dynamic_test_plan = run_dynamic_test_selection(
@@ -474,6 +597,7 @@ def build_pr_report(
         max_per_tier=max_selected_tests,
         enabled=enable_dynamic_test_selection,
     )
+    normalized_test_execution = summarize_test_execution_report(test_execution_report or {})
     groups = classify_files(changed_files)
     findings: List[CheckFinding] = []
     text_blob = "\n".join([query or "", diff_text or "", "\n".join(changed_files)])
@@ -482,6 +606,7 @@ def build_pr_report(
     tests_changed = bool(groups["tests"])
     docs_changed = bool(groups["docs"])
     has_test_report = bool(test_report_text.strip())
+    has_executed_tests = bool(normalized_test_execution.get("available") and int((normalized_test_execution.get("summary") or {}).get("passed") or 0) > 0)
     has_pr_description = bool(pr_description_text.strip())
     is_bugfix = has_any_word(text_blob, BUGFIX_WORDS) or any("fix" in normalize_token(p) for p in route["matched_patterns"])
     user_visible = has_any_word(text_blob, USER_VISIBLE_WORDS) or bool(route["required_docs"]) or bool(groups["config"])
@@ -508,13 +633,15 @@ def build_pr_report(
     else:
         findings.append(CheckFinding("warning", "PR-TEST-SELECT-001", "Dynamic test selection unavailable", str(dynamic_test_plan.get("error") or "No dynamic test plan was produced."), str(dynamic_test_plan.get("suggestion") or "Run repo-index first or check scripts/select_tests.py.")))
 
+    add_test_execution_findings(findings, normalized_test_execution)
+
     if is_bugfix:
-        if tests_changed or has_test_report:
-            findings.append(CheckFinding("pass", "PR-TEST-001", "Bugfix has test evidence", "Bugfix-like change includes tests or a test report."))
+        if tests_changed or has_test_report or has_executed_tests:
+            findings.append(CheckFinding("pass", "PR-TEST-001", "Bugfix has test evidence", "Bugfix-like change includes tests, a test report, or executed selected-test evidence."))
         else:
             findings.append(CheckFinding("needs_changes", "PR-TEST-001", "Bugfix needs reproduction test", "Bugfix-like change does not include test files or a provided test report.", "Add a failing regression case first, or attach a test report with --test-report-file."))
 
-    if code_changed and not tests_changed and not has_test_report:
+    if code_changed and not tests_changed and not has_test_report and not has_executed_tests:
         findings.append(CheckFinding("warning", "PR-TEST-002", "Code changed without test evidence", "Code/IDL/config files changed but no tests or test report were found.", "Add relevant unit/regression tests or provide --test-report-file."))
     elif code_changed:
         findings.append(CheckFinding("pass", "PR-TEST-002", "Code change has test signal", "Tests changed or test report provided."))
@@ -535,7 +662,7 @@ def build_pr_report(
     if any(normalize_token(m) == "nereids" for m in route["matched_modules"]):
         if route["candidate_root_cause_paths"]:
             findings.append(CheckFinding("manual", "PR-NEREIDS-001", "Nereids issue needs root-cause discrimination", "Candidate root-cause paths are present; do not assume a rule bug without evidence.", "Compare Nereids on/off results and EXPLAIN plans; check whether FE plan or BE execution is responsible."))
-        if not tests_changed and not has_test_report:
+        if not tests_changed and not has_test_report and not has_executed_tests:
             findings.append(CheckFinding("needs_changes", "PR-NEREIDS-002", "Nereids change needs regression coverage", "Nereids-related change has no test signal.", "Add SQL regression case under regression-test/suites/ or provide test report."))
 
     if any(normalize_token(m) in {"be", "beexecution", "bevectorizedfunctions", "storageengine"} for m in route["matched_modules"]):
@@ -563,6 +690,7 @@ def build_pr_report(
             "dynamic_selected_tests": dynamic_selected_tests or {},
             "knowledge_map_recommended_tests": route.get("recommended_tests", []),
             "fallback_guidance": dynamic_test_plan.get("fallback_guidance", []) if dynamic_test_plan.get("available") else [],
+            "test_execution_report": normalized_test_execution,
         },
         "risks": route.get("risks", []),
         "review_rules": route.get("review_rules", []),
@@ -578,6 +706,7 @@ def build_pr_report(
         findings=findings,
         suggested_pr_sections=suggested_pr_sections,
         dynamic_test_plan=dynamic_test_plan,
+        test_execution_report=normalized_test_execution,
     )
 
 
@@ -666,6 +795,45 @@ def render_markdown(report: PRCheckReport) -> str:
             lines.append(f"- Suggestion: {plan.get('suggestion')}")
         lines.append("")
 
+    execution = report.test_execution_report or {}
+    lines += ["## Executed selected tests", ""]
+    if execution.get("available"):
+        summary = execution.get("summary") or {}
+        lines.append(f"- Runner version: `{execution.get('version', 'unknown')}`")
+        lines.append(f"- Status: `{summary.get('status', 'unknown')}`")
+        lines.append(f"- Dry run: `{str(execution.get('dry_run')).lower()}`")
+        lines.append(f"- Tiers requested: {', '.join(str(x) for x in execution.get('tiers_requested') or []) or 'none'}")
+        for key in ("total_candidates", "total_executed", "passed", "failed", "timeout", "skipped", "missing_command", "duration_sec"):
+            if key in summary:
+                lines.append(f"- {key}: `{summary.get(key)}`")
+        if summary.get("failure_types"):
+            lines.append("- failure_types:")
+            for key, value in sorted((summary.get("failure_types") or {}).items()):
+                lines.append(f"  - {key}: {value}")
+        lines.append("")
+        failed = execution.get("failed_results") or []
+        if failed:
+            lines.append("### Failed / problematic executions")
+            for item in failed[:5]:
+                failure = item.get("failure_summary") or {}
+                lines.append(f"- `{item.get('status')}` {item.get('tier')}: `{item.get('path')}`")
+                lines.append(f"  - Command: `{item.get('command')}`")
+                lines.append(f"  - Log: `{item.get('log_file')}`")
+                lines.append(f"  - Failure type: `{failure.get('type')}`")
+                for err in as_list(failure.get("top_errors"))[:5]:
+                    lines.append(f"  - Error: `{err}`")
+            lines.append("")
+        passed_items = execution.get("passed_results") or []
+        if passed_items:
+            lines.append("### Passed executions")
+            for item in passed_items[:8]:
+                lines.append(f"- `{item.get('tier')}`: `{item.get('path')}` duration={item.get('duration_sec')}s")
+            lines.append("")
+    else:
+        lines.append("- No run_selected_tests.py execution report was provided.")
+        lines.append("- Pass `--test-execution-report .skill-runs/test-runs/test-execution-report.json` to include executed test results.")
+        lines.append("")
+
     lines += ["## Findings", ""]
     for finding in report.findings:
         lines.append(f"- **{finding.status.upper()}** `{finding.code}`: {finding.title}")
@@ -691,6 +859,10 @@ def render_markdown(report: PRCheckReport) -> str:
             lines.append("Knowledge-map recommended tests:")
             for item in as_list(km_tests):
                 lines.append(f"- {item}")
+        execution = tests_section.get("test_execution_report") or {}
+        if execution.get("available"):
+            summary = execution.get("summary") or {}
+            lines.append(f"Executed selected tests: status={summary.get('status')}, passed={summary.get('passed')}, failed={summary.get('failed')}, timeout={summary.get('timeout')}.")
         fallback = tests_section.get("fallback_guidance") or []
         if fallback:
             lines.append("Fallback guidance:")
@@ -730,6 +902,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--changed-files-file", default=None, help="File containing changed paths, one per line.")
     parser.add_argument("--diff-file", default=None, help="Patch/diff file to parse and inspect.")
     parser.add_argument("--test-report-file", default=None, help="Optional test report text file.")
+    parser.add_argument("--test-execution-report", default=None, help="Optional JSON report from run_selected_tests.py.")
     parser.add_argument("--pr-description-file", default=None, help="Optional PR description markdown/text file.")
     parser.add_argument("--index-dir", default=".generated/repo-index", help="Repo index directory generated by build_repo_index.py; used by select_tests.py.")
     parser.add_argument("--max-selected-tests", type=int, default=8, help="Max dynamic selected tests per tier.")
@@ -751,6 +924,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     km = load_knowledge_map(knowledge_dir)
     changed_files, diff_text = load_changed_files(args)
     test_report_text = read_text(Path(args.test_report_file)) if args.test_report_file else ""
+    test_execution_report = read_json_file(Path(args.test_execution_report)) if args.test_execution_report else {}
     pr_description_text = read_text(Path(args.pr_description_file)) if args.pr_description_file else ""
 
     report = build_pr_report(
@@ -763,6 +937,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         index_dir=args.index_dir,
         max_selected_tests=args.max_selected_tests,
         enable_dynamic_test_selection=not args.disable_dynamic_test_selection,
+        test_execution_report=test_execution_report,
     )
     if args.format == "json":
         rendered = render_json(report)

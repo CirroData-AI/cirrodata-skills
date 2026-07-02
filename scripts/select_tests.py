@@ -24,6 +24,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import re
 import sys
@@ -31,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-VERSION = "2026-07-01-v1-test-slicing-selector"
+VERSION = "2026-07-01-v2-history-cochange-selector"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 
 MODULE_HINTS: Dict[str, List[str]] = {
@@ -73,6 +74,7 @@ class TestCandidate:
     reasons: List[str] = field(default_factory=list)
     confidence: str = "medium"
     related_modules: List[str] = field(default_factory=list)
+    evidence: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def read_jsonl(path: Path) -> List[Dict[str, Any]]:
@@ -151,7 +153,124 @@ def path_tokens(paths: Iterable[str]) -> Set[str]:
     return tokens
 
 
-def score_test(test: Dict[str, Any], query_tokens: Set[str], changed_files: List[str], inferred_modules: Set[str]) -> TestCandidate:
+
+def normalize_path(path: str) -> str:
+    return str(path or "").strip().replace("\\", "/").lstrip("./")
+
+
+def path_matches_pattern(path: str, pattern: str) -> bool:
+    path = normalize_path(path)
+    pattern = normalize_path(pattern)
+    if not path or not pattern:
+        return False
+    if pattern.endswith("/**"):
+        return path.startswith(pattern[:-3].rstrip("/") + "/")
+    if pattern.endswith("/"):
+        return path.startswith(pattern)
+    if "*" in pattern or "?" in pattern or "[" in pattern:
+        return fnmatch.fnmatch(path, pattern)
+    return path == pattern or path.startswith(pattern.rstrip("/") + "/")
+
+
+def record_values(record: Dict[str, Any], keys: Sequence[str]) -> List[str]:
+    values: List[str] = []
+    for key in keys:
+        value = record.get(key)
+        if value is None:
+            continue
+        if isinstance(value, list):
+            values.extend(str(v) for v in value if v is not None)
+        else:
+            values.append(str(value))
+    return [normalize_path(v) for v in values if str(v).strip()]
+
+
+def record_number(record: Dict[str, Any], keys: Sequence[str], default: float = 0.0) -> float:
+    for key in keys:
+        value = record.get(key)
+        if value is None:
+            continue
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            continue
+    return default
+
+
+def load_history_map(index_dir: Path, explicit_path: Optional[str], disabled: bool) -> Tuple[List[Dict[str, Any]], List[str]]:
+    if disabled:
+        return [], ["history_evidence_disabled"]
+    path = Path(explicit_path).expanduser().resolve() if explicit_path else index_dir / "history-test-map.jsonl"
+    if not path.exists():
+        return [], [f"history_map_missing:{path}"]
+    try:
+        records = read_jsonl(path)
+        return records, [f"history_map_loaded:{path}", f"history_records:{len(records)}"]
+    except Exception as exc:
+        return [], [f"history_map_load_failed:{path}:{exc}"]
+
+
+def history_score_for_test(
+    test_path: str,
+    changed_files: List[str],
+    history_records: List[Dict[str, Any]],
+    max_evidence: int,
+) -> Tuple[float, List[str], List[Dict[str, Any]]]:
+    if not history_records or not changed_files or not test_path:
+        return 0.0, [], []
+
+    total = 0.0
+    reasons: List[str] = []
+    evidence: List[Dict[str, Any]] = []
+    normalized_changed = [normalize_path(p) for p in changed_files]
+    normalized_test = normalize_path(test_path)
+
+    source_keys = (
+        "source_pattern", "source_patterns", "source_path", "source_paths",
+        "code_pattern", "code_patterns", "code_path", "code_paths",
+        "changed_pattern", "changed_patterns", "changed_path", "changed_paths",
+    )
+    test_keys = (
+        "test_pattern", "test_patterns", "test_path", "test_paths",
+        "target_pattern", "target_patterns", "target_path", "target_paths",
+    )
+
+    for record in history_records:
+        source_patterns = record_values(record, source_keys)
+        test_patterns = record_values(record, test_keys)
+        if not source_patterns or not test_patterns:
+            continue
+
+        matched_sources = [cf for cf in normalized_changed if any(path_matches_pattern(cf, pat) for pat in source_patterns)]
+        if not matched_sources:
+            continue
+        matched_tests = [pat for pat in test_patterns if path_matches_pattern(normalized_test, pat)]
+        if not matched_tests:
+            continue
+
+        support = record_number(record, ("support", "count", "cochange_count", "commit_count", "occurrences"), 1.0)
+        confidence = record_number(record, ("confidence", "score", "weight"), 0.5)
+        confidence = max(0.0, min(confidence, 1.0))
+        inc = min(35.0, 8.0 + support * 2.0 + confidence * 15.0)
+        total += inc
+        reasons.append(f"history_cochange:support={support:g},confidence={confidence:.2f}")
+        if len(evidence) < max_evidence:
+            evidence.append({
+                "type": "history_cochange",
+                "score_increment": round(inc, 2),
+                "support": support,
+                "confidence": confidence,
+                "matched_changed_files": matched_sources[:5],
+                "matched_test_patterns": matched_tests[:5],
+                "source_patterns": source_patterns[:5],
+                "method": record.get("method") or record.get("source") or "git_cochange",
+            })
+
+    if total > 0:
+        total = min(60.0, total)
+    return total, reasons[:5], evidence
+
+def score_test(test: Dict[str, Any], query_tokens: Set[str], changed_files: List[str], inferred_modules: Set[str], history_records: List[Dict[str, Any]], max_history_evidence: int) -> TestCandidate:
     score = 0.0
     reasons: List[str] = []
     test_path = str(test.get("path", ""))
@@ -180,6 +299,7 @@ def score_test(test: Dict[str, Any], query_tokens: Set[str], changed_files: List
         score += inc
         reasons.append("changed_file_token_overlap:" + ",".join(sorted(list(changed_overlap))[:8]))
 
+    evidence: List[Dict[str, Any]] = []
     for cf in changed_files:
         common_prefix = longest_common_path_prefix(cf, test_path)
         if common_prefix >= 2:
@@ -187,6 +307,14 @@ def score_test(test: Dict[str, Any], query_tokens: Set[str], changed_files: List
             score += inc
             reasons.append(f"path_affinity:{common_prefix}_segments")
             break
+
+    history_score, history_reasons, history_evidence = history_score_for_test(
+        test_path, changed_files, history_records, max_history_evidence
+    )
+    if history_score > 0:
+        score += history_score
+        reasons.extend(history_reasons)
+        evidence.extend(history_evidence)
 
     # Wrong-result tasks usually need at least one regression candidate.
     lower_query = " ".join(query_tokens)
@@ -210,6 +338,7 @@ def score_test(test: Dict[str, Any], query_tokens: Set[str], changed_files: List
         reasons=reasons,
         confidence=confidence,
         related_modules=sorted(related_modules),
+        evidence=evidence,
     )
 
 
@@ -224,10 +353,12 @@ def longest_common_path_prefix(a: str, b: str) -> int:
     return count
 
 
-def select_tests(tests: List[Dict[str, Any]], query: str, changed_files: List[str], max_per_tier: int) -> Dict[str, Any]:
+def select_tests(tests: List[Dict[str, Any]], query: str, changed_files: List[str], max_per_tier: int, history_records: Optional[List[Dict[str, Any]]] = None, history_status: Optional[List[str]] = None, max_history_evidence: int = 3) -> Dict[str, Any]:
     query_tokens = tokenize(query)
     inferred_modules = infer_modules(query, changed_files)
-    candidates = [score_test(t, query_tokens, changed_files, inferred_modules) for t in tests]
+    history_records = history_records or []
+    history_status = history_status or []
+    candidates = [score_test(t, query_tokens, changed_files, inferred_modules, history_records, max_history_evidence) for t in tests]
     candidates = [c for c in candidates if c.score > 0]
     candidates.sort(key=lambda c: (-c.score, c.tier, c.path))
 
@@ -260,6 +391,15 @@ def select_tests(tests: List[Dict[str, Any]], query: str, changed_files: List[st
         "query": query,
         "changed_files": changed_files,
         "inferred_modules": sorted(inferred_modules),
+        "history_evidence": {
+            "enabled": bool(history_records),
+            "records_loaded": len(history_records),
+            "status": history_status,
+            "candidates_with_history": sum(
+                1 for items in tiers.values() for c in items
+                if any(e.get("type") == "history_cochange" for e in c.evidence)
+            ),
+        },
         "selected_tests": {tier: [c.__dict__ for c in items] for tier, items in tiers.items()},
         "fallback_guidance": fallback,
     }
@@ -275,6 +415,18 @@ def render_markdown(plan: Dict[str, Any]) -> str:
         "- Inferred modules: " + (", ".join(plan.get("inferred_modules") or []) or "none"),
         "",
     ]
+    history = plan.get("history_evidence") or {}
+    if history:
+        lines += [
+            "## History co-change evidence",
+            "",
+            f"- Enabled: {history.get('enabled')}",
+            f"- Records loaded: {history.get('records_loaded', 0)}",
+            f"- Selected candidates with history evidence: {history.get('candidates_with_history', 0)}",
+        ]
+        for status in history.get("status") or []:
+            lines.append(f"- Status: `{status}`")
+        lines.append("")
     selected = plan.get("selected_tests") or {}
     for tier in ["fast", "medium", "heavy"]:
         items = selected.get(tier) or []
@@ -289,6 +441,13 @@ def render_markdown(plan: Dict[str, Any]) -> str:
                 lines.append("  - Related modules: " + ", ".join(f"`{m}`" for m in item["related_modules"]))
             if item.get("reasons"):
                 lines.append("  - Reasons: " + "; ".join(item["reasons"]))
+            for ev in item.get("evidence") or []:
+                if ev.get("type") == "history_cochange":
+                    lines.append(
+                        "  - Evidence: history co-change "
+                        f"support={ev.get('support')} confidence={ev.get('confidence')} "
+                        f"changed={ev.get('matched_changed_files')} tests={ev.get('matched_test_patterns')}"
+                    )
             if item.get("suggested_command"):
                 lines.append(f"  - Suggested command: `{item['suggested_command']}`")
         lines.append("")
@@ -309,6 +468,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--changed-files", nargs="*", default=[], help="Changed files as command-line args.")
     parser.add_argument("--changed-files-file", default=None, help="File containing changed files, one per line.")
     parser.add_argument("--max-per-tier", type=int, default=8, help="Max selected tests per tier.")
+    parser.add_argument("--history-map-file", default=None, help="Optional history-test-map.jsonl path. Defaults to <index-dir>/history-test-map.jsonl.")
+    parser.add_argument("--disable-history-evidence", action="store_true", help="Disable git history co-change evidence.")
+    parser.add_argument("--max-history-evidence", type=int, default=3, help="Max history evidence entries retained per selected test.")
     parser.add_argument("--format", choices=["markdown", "json", "yaml"], default="markdown")
     parser.add_argument("--output", default=None, help="Optional output path.")
     parser.add_argument("--print-version", action="store_true")
@@ -328,7 +490,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     changed_files = list(dict.fromkeys(args.changed_files + file_changed))
-    plan = select_tests(tests, args.query, changed_files, args.max_per_tier)
+    history_records, history_status = load_history_map(index_dir, args.history_map_file, args.disable_history_evidence)
+    plan = select_tests(
+        tests,
+        args.query,
+        changed_files,
+        args.max_per_tier,
+        history_records=history_records,
+        history_status=history_status,
+        max_history_evidence=args.max_history_evidence,
+    )
 
     if args.format == "json":
         output = json.dumps(plan, ensure_ascii=False, indent=2)
