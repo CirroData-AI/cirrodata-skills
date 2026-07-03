@@ -1,0 +1,134 @@
+# Script Versions
+
+This file records the currently validated script versions under `scripts/` for the Doris/CirroData repo-level coding agent workflow.
+
+Generated from the current uploaded `scripts/*.py` snapshots.
+
+## Current stable baseline
+
+| Script | Version | Role | Status |
+|---|---|---|---|
+| `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Build git history co-change index for test selection. | Stable |
+| `build_repo_index.py` | `2026-07-01-v2.8-tree-sitter-child-api-fix` | Build repo file/symbol/test index with optional tree-sitter extraction. | Stable |
+| `case_card.py` | `2026-06-30-v1-case-card-generator` | Generate reusable case cards from route, PR, evidence, and test artifacts. | Stable |
+| `collect_regression_evidence.py` | `2026-07-03-v1.0.6-suite-dir-selector-placeholders` | Run top-N Doris Groovy regression candidates directly through `run-regression-test.sh`; write reproduction matrix and `evidence.yaml`. | Stable / primary evidence path |
+| `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Extract SQL from regression cases or issue SQL and optionally execute with mysql client. | Fallback / debug path |
+| `context_pack.py` | `2026-07-02-v1.3.2-be-evidence-gated-reading-order` | Build focused context pack from patch plan and repo index. | Stable |
+| `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Local command-style entry points for route and PR check. | Stable |
+| `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | Convert investigation-only plans into evidence collection notes and todo templates. | Stable |
+| `patch_planner.py` | `2026-07-02-v1.3.1-reproduction-status-call-fix` | Produce patch plan and enforce reproduction/evidence gate. | Stable |
+| `pr_check.py` | `2026-07-02-v3-test-execution-report` | PR readiness checker with selected test execution report integration. | Stable |
+| `route_request.py` | `2026-06-30-v1-knowledge-map-router` | Route task/query/diff to knowledge-map modules, risks, tests, and docs. | Stable |
+| `run_selected_tests.py` | `2026-07-01-v1.2-env-expansion-bash-path-fix` | Execute selected test plan and capture structured test run reports. | Stable |
+| `select_tests.py` | `2026-07-01-v2-history-cochange-selector` | Select fast/medium/heavy tests from repo index and history co-change evidence. | Stable |
+| `validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | Validate knowledge-map YAML schema, references, and optional repo paths. | Stable |
+
+## Recommended workflow status
+
+### Primary evidence path
+
+Use `collect_regression_evidence.py` as the primary path for Doris Groovy regression evidence.
+
+Recommended runner command:
+
+```bash
+bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}
+```
+
+Reason:
+
+- It runs the Doris regression framework directly.
+- It preserves suite setup, SQL blocks, assertions, helper functions, and framework behavior.
+- It avoids re-implementing the Groovy regression DSL in Python.
+- It prevents false positives from SQL extraction without setup.
+
+### SQL extraction path
+
+Keep `collect_sql_evidence.py` as a fallback/debug tool only.
+
+Use it for:
+
+- issue-provided SQL snippets;
+- quick mysql-client reproduction attempts;
+- generating minimal SQL evidence skeletons;
+- debugging extracted SQL candidates.
+
+Do not use it as the main path for executing arbitrary Doris Groovy regression suites.
+
+## Patch gate policy
+
+Current expected behavior:
+
+| Evidence source/status | Patch permission |
+|---|---|
+| `regression_runner` + `reproduced` | `patch_allowed` with human review |
+| `regression_runner` + `not_reproduced` | `investigation_only` |
+| `regression_runner` + `environment_missing` | `investigation_only` |
+| `regression_runner` + `reproduced_candidate_failure` | `investigation_only` unless manually confirmed |
+| `imported_from_issue` | `patch_allowed` with human review |
+| `pending_execution` / `skipped` / unknown | `investigation_only` |
+
+## Stable end-to-end flow
+
+```text
+route / pr-check
+  -> patch_planner
+  -> context_pack
+  -> collect_regression_evidence
+  -> patch_planner gate
+```
+
+Expected artifacts:
+
+```text
+.skill-runs/patch-plan.json
+.skill-runs/patch-plan.md
+.skill-runs/context-pack/context-pack.json
+.skill-runs/context-pack/context-pack.md
+.skill-runs/evidence-candidates/regression-batch-execution-report.md
+.skill-runs/evidence-candidates/regression-batch-execution-report.json
+.skill-runs/evidence.yaml
+```
+
+## Makefile targets
+
+The current Makefile should expose these regression-evidence targets:
+
+```bash
+make collect-regression-evidence-dry-run \
+  DORIS_REPO=/path/to/doris
+
+make collect-regression-evidence \
+  DORIS_REPO=/path/to/doris \
+  REGRESSION_MAX_CANDIDATES=5
+
+make doris-regression-evidence-flow \
+  DORIS_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1 \
+  QUERY="修复 Nereids 下 count distinct 查询结果错误"
+```
+
+Default runner:
+
+```makefile
+REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}
+```
+
+## Maintenance rules
+
+1. Every script must expose either `VERSION` or `SCRIPT_VERSION`.
+2. Every version change should update this file in the same commit.
+3. Regression evidence collection should prefer direct Groovy runner execution over SQL extraction.
+4. `collect_sql_evidence.py` should not grow into a full Groovy DSL interpreter.
+5. Patch automation must never bypass `patch_planner.py` reproduction/evidence gates.
+6. Generated artifacts under `.skill-runs/` and `.generated/` should remain git-ignored.
+
+## Next planned scripts
+
+Recommended next additions:
+
+| Script | Purpose |
+|---|---|
+| `import_issue_evidence.py` | Convert issue/CI evidence into standard `evidence.yaml`. |
+| `apply_patch_plan.py` | Generate conservative edit manifest from `patch-plan.json` and `context-pack.json`; no automatic source modification in v1. |
+| `agent_patch_loop.py` | Later-stage controlled loop: apply edits, run evidence/tests, update plan. |

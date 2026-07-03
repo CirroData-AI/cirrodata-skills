@@ -58,11 +58,33 @@ TEST_EXECUTION_REPORT ?= $(TEST_RUN_DIR)/test-execution-report.json
 CHANGED_FILES_OUTPUT ?= $(RUN_DIR)/changed-files.txt
 HISTORY_SUMMARY ?= $(INDEX_DIR)/history-summary.json
 HISTORY_REPORT ?= $(INDEX_DIR)/history-test-map-report.md
+PATCH_PLAN_JSON ?= $(RUN_DIR)/patch-plan.json
+PATCH_PLAN_MD ?= $(RUN_DIR)/patch-plan.md
+EVIDENCE_FILE ?= $(RUN_DIR)/evidence.yaml
+EVIDENCE_CANDIDATES_DIR ?= $(RUN_DIR)/evidence-candidates
+REGRESSION_EVIDENCE_REPORT ?= $(EVIDENCE_CANDIDATES_DIR)/regression-batch-execution-report.md
+REGRESSION_EVIDENCE_JSON ?= $(EVIDENCE_CANDIDATES_DIR)/regression-batch-execution-report.json
+REGRESSION_MAX_CANDIDATES ?= 5
+REGRESSION_TIMEOUT_SEC ?= 1800
+REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}
+REGRESSION_EVIDENCE_ARGS ?=
+CONTEXT_PACK_DIR ?= $(RUN_DIR)/context-pack
+CONTEXT_PACK_JSON ?= $(CONTEXT_PACK_DIR)/context-pack.json
+CONTEXT_PACK_MD ?= $(CONTEXT_PACK_DIR)/context-pack.md
+CONTEXT_MAX_FILES ?= 24
+CONTEXT_SNIPPET_LINES ?= 36
+CONTEXT_MAX_PRODUCTION_FILES ?= 12
+INVESTIGATION_NOTE_MD ?= $(RUN_DIR)/investigation-note.md
+INVESTIGATION_PLAN_JSON ?= $(RUN_DIR)/investigation-plan.json
+EVIDENCE_TODO ?= $(RUN_DIR)/evidence.todo.yaml
 
 .PHONY: help prepare-run-dir prepare-index-dir validate validate-strict validate-no-repo \
 	doris-route doris-pr-check doris-pr-check-files doris-pr-check-diff \
 	doris-case-card repo-index repo-index-ast history-index select-tests select-tests-from-diff \
-	select-tests-json test-env run-selected-tests run-selected-tests-dry-run clean-reports clean-index show-reports
+	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
+	doris-patch-plan doris-context-pack investigation-note doris-investigation-flow \
+	collect-regression-evidence collect-regression-evidence-dry-run doris-regression-evidence-flow \
+	clean-reports clean-index show-reports
 
 help:
 	@echo "Doris Skill commands"
@@ -100,6 +122,18 @@ help:
 	@echo "  make run-selected-tests-dry-run DORIS_REPO=/path/to/apache/doris TEST_TIERS=fast"
 	@echo "  make run-selected-tests DORIS_REPO=/path/to/apache/doris TEST_TIERS=fast TEST_MAX_TESTS=1"
 	@echo ""
+	@echo "Regression evidence:"
+	@echo "  make collect-regression-evidence-dry-run DORIS_REPO=/path/to/apache/doris"
+	@echo "  make collect-regression-evidence DORIS_REPO=/path/to/apache/doris REGRESSION_MAX_CANDIDATES=5"
+	@echo "    Default runner: $(REGRESSION_RUNNER_CMD)"
+	@echo "  make doris-regression-evidence-flow DORIS_REPO=/path/to/apache/doris QUERY="...""
+	@echo ""
+	@echo "Patch planning and investigation:"
+	@echo "  make doris-patch-plan DORIS_REPO=/path/to/apache/doris BASE_REF=origin/branch-3.1 QUERY=\"...\""
+	@echo "  make doris-context-pack DORIS_REPO=/path/to/apache/doris BASE_REF=origin/branch-3.1"
+	@echo "  make investigation-note"
+	@echo "  make doris-investigation-flow DORIS_REPO=/path/to/apache/doris QUERY=\"...\""
+	@echo ""
 	@echo "Reports:"
 	@echo "  validation: $(VALIDATION_REPORT)"
 	@echo "  route:      $(ROUTE_REPORT)"
@@ -108,6 +142,12 @@ help:
 	@echo "  tests:      $(SELECTED_TESTS_REPORT)"
 	@echo "  tests-json: $(SELECTED_TESTS_JSON)"
 	@echo "  test-run:   $(TEST_EXECUTION_REPORT)"
+	@echo "  patch-plan: $(PATCH_PLAN_MD)"
+	@echo "  context:    $(CONTEXT_PACK_MD)"
+	@echo "  invest:     $(INVESTIGATION_NOTE_MD)"
+	@echo "  evidence:   $(EVIDENCE_FILE)"
+	@echo "  regression evidence: $(REGRESSION_EVIDENCE_REPORT)"
+	@echo "  evidence-todo: $(EVIDENCE_TODO)"
 	@echo "  repo-index: $(INDEX_DIR)"
 	@echo "  history:    $(HISTORY_REPORT)"
 	@echo ""
@@ -179,6 +219,93 @@ doris-pr-check-diff: validate
 		--format $(FORMAT) \
 		--output $(PR_CHECK_REPORT)
 
+# Generate a patch plan for the next Agent coding step.
+# This target does not modify source code. It decides whether patching is allowed,
+# what evidence is missing, what context should be read, and which tests should validate the patch.
+doris-patch-plan: prepare-run-dir
+	$(PYTHON) scripts/patch_planner.py \
+		--query "$(QUERY)" \
+		--repo-dir $(DORIS_REPO) \
+		--base-ref $(BASE_REF) \
+		$(if $(wildcard $(PR_CHECK_REPORT)),--pr-check-report $(PR_CHECK_REPORT),) \
+		$(if $(wildcard $(SELECTED_TESTS_JSON)),--selected-tests-file $(SELECTED_TESTS_JSON),) \
+		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report $(TEST_EXECUTION_REPORT),) \
+		$(if $(wildcard $(EVIDENCE_FILE)),--evidence-file $(EVIDENCE_FILE),) \
+		--output-json $(PATCH_PLAN_JSON) \
+		--output-md $(PATCH_PLAN_MD)
+
+
+# Build a compact context pack for the next Agent reading step.
+# This target does not modify source code. It reads patch-plan.json and repo index,
+# then writes context-pack.json/context-pack.md under $(CONTEXT_PACK_DIR).
+doris-context-pack: prepare-run-dir
+	$(PYTHON) scripts/context_pack.py \
+		--patch-plan $(PATCH_PLAN_JSON) \
+		--repo-dir $(DORIS_REPO) \
+		--index-dir $(INDEX_DIR) \
+		--base-ref $(BASE_REF) \
+		$(if $(wildcard $(CHANGED_FILES_OUTPUT)),--changed-files-file $(CHANGED_FILES_OUTPUT),) \
+		--output-dir $(CONTEXT_PACK_DIR) \
+		--max-files $(CONTEXT_MAX_FILES) \
+		--snippet-lines $(CONTEXT_SNIPPET_LINES) \
+		--max-production-expansion-files $(CONTEXT_MAX_PRODUCTION_FILES)
+
+# Generate an evidence collection note when patch_plan says investigation_only.
+# It writes investigation-note.md, investigation-plan.json, and evidence.todo.yaml.
+investigation-note: prepare-run-dir
+	$(PYTHON) scripts/investigation_note.py \
+		--patch-plan $(PATCH_PLAN_JSON) \
+		--context-pack $(CONTEXT_PACK_JSON) \
+		--output-md $(INVESTIGATION_NOTE_MD) \
+		--output-json $(INVESTIGATION_PLAN_JSON) \
+		--output-evidence $(EVIDENCE_TODO)
+
+# Convenience flow for evidence-gated tasks: plan -> context -> investigation note.
+# Use this when patch_permission is expected to be investigation_only.
+doris-investigation-flow: doris-patch-plan doris-context-pack investigation-note
+	@echo "Investigation note: $(INVESTIGATION_NOTE_MD)"
+	@echo "Evidence template:   $(EVIDENCE_TODO)"
+	@echo "Next: cp $(EVIDENCE_TODO) $(EVIDENCE_FILE), fill evidence, then rerun make doris-patch-plan."
+
+# Dry-run Doris regression evidence collection.
+# This prints the exact regression runner commands without writing evidence.yaml.
+collect-regression-evidence-dry-run: prepare-run-dir
+	@mkdir -p $(EVIDENCE_CANDIDATES_DIR)
+	$(PYTHON) scripts/collect_regression_evidence.py \
+		--repo-dir $(DORIS_REPO) \
+		--context-pack $(CONTEXT_PACK_JSON) \
+		--output-dir $(EVIDENCE_CANDIDATES_DIR) \
+		--output-evidence $(EVIDENCE_FILE) \
+		--max-candidates $(REGRESSION_MAX_CANDIDATES) \
+		--runner-cmd '$(REGRESSION_RUNNER_CMD)' \
+		--timeout-sec $(REGRESSION_TIMEOUT_SEC) \
+		--dry-run \
+		--force \
+		$(REGRESSION_EVIDENCE_ARGS)
+
+# Execute top-N Doris Groovy regression candidates from context-pack and write evidence.yaml.
+# Default runner uses Doris regression framework with both directory and suite selector:
+#   bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}
+collect-regression-evidence: prepare-run-dir
+	@mkdir -p $(EVIDENCE_CANDIDATES_DIR)
+	$(PYTHON) scripts/collect_regression_evidence.py \
+		--repo-dir $(DORIS_REPO) \
+		--context-pack $(CONTEXT_PACK_JSON) \
+		--output-dir $(EVIDENCE_CANDIDATES_DIR) \
+		--output-evidence $(EVIDENCE_FILE) \
+		--max-candidates $(REGRESSION_MAX_CANDIDATES) \
+		--runner-cmd '$(REGRESSION_RUNNER_CMD)' \
+		--timeout-sec $(REGRESSION_TIMEOUT_SEC) \
+		--force \
+		$(REGRESSION_EVIDENCE_ARGS)
+
+# Convenience flow for evidence-gated tasks: plan -> context -> run regression evidence.
+# Rerun doris-patch-plan after this target to apply the newly written evidence.yaml gate.
+doris-regression-evidence-flow: doris-patch-plan doris-context-pack collect-regression-evidence
+	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
+	@echo "Evidence file:              $(EVIDENCE_FILE)"
+	@echo "Next: make doris-patch-plan DORIS_REPO=$(DORIS_REPO) BASE_REF=$(BASE_REF) QUERY="$(QUERY)""
+
 # Generate a local case card from the latest route/pr-check outputs.
 # By default the result is a runtime artifact under .skill-runs/.
 # After human review, copy accepted cards to examples/case-cards/.
@@ -245,26 +372,49 @@ select-tests-from-diff: prepare-run-dir
 # Generate JSON selected-test plan for run_selected_tests.py.
 # This uses $(CHANGED_FILES_OUTPUT) when it exists; run select-tests-from-diff first for diff-based selection.
 select-tests-json: prepare-run-dir
-	$(PYTHON) scripts/select_tests.py 		--index-dir $(INDEX_DIR) 		$(if $(wildcard $(CHANGED_FILES_OUTPUT)),--changed-files-file $(CHANGED_FILES_OUTPUT),) 		--query "$(QUERY)" 		--format json 		--output $(SELECTED_TESTS_JSON)
+	$(PYTHON) scripts/select_tests.py \
+		--index-dir $(INDEX_DIR) \
+		$(if $(wildcard $(CHANGED_FILES_OUTPUT)),--changed-files-file $(CHANGED_FILES_OUTPUT),) \
+		--query "$(QUERY)" \
+		--format json \
+		--output $(SELECTED_TESTS_JSON)
 
 # Write a reusable test execution environment file.
 # Export JAVA_HOME before running this target, for example:
 #   export JAVA_HOME=/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home
 #   make test-env
 test-env: prepare-run-dir
-	@if [ -z "$(JAVA_HOME)" ]; then 		echo "ERROR: JAVA_HOME is empty. Please export JAVA_HOME before running make test-env."; 		exit 2; 	fi
+	@if [ -z "$(JAVA_HOME)" ]; then \
+		echo "ERROR: JAVA_HOME is empty. Please export JAVA_HOME before running make test-env."; \
+		exit 2; \
+	fi
 	@echo "export JAVA_HOME=$(JAVA_HOME)" > $(TEST_ENV_FILE)
 	@echo 'export PATH=$$JAVA_HOME/bin:$$PATH' >> $(TEST_ENV_FILE)
 	@echo "Test env written to $(TEST_ENV_FILE)"
 
 # Dry-run selected tests without executing commands.
 run-selected-tests-dry-run: prepare-run-dir
-	$(PYTHON) scripts/run_selected_tests.py 		--repo-dir $(DORIS_REPO) 		--selected-tests-file $(SELECTED_TESTS_JSON) 		--tier $(TEST_TIERS) 		--output-dir $(TEST_RUN_DIR) 		--timeout-sec $(TEST_TIMEOUT_SEC) 		--max-tests $(TEST_MAX_TESTS) 		--env-file $(TEST_ENV_FILE) 		--dry-run
+	$(PYTHON) scripts/run_selected_tests.py \
+		--repo-dir $(DORIS_REPO) \
+		--selected-tests-file $(SELECTED_TESTS_JSON) \
+		--tier $(TEST_TIERS) \
+		--output-dir $(TEST_RUN_DIR) \
+		--timeout-sec $(TEST_TIMEOUT_SEC) \
+		--max-tests $(TEST_MAX_TESTS) \
+		--env-file $(TEST_ENV_FILE) \
+		--dry-run
 
 # Execute selected tests from $(SELECTED_TESTS_JSON).
 # Defaults are conservative: fast tier, max 3 tests, 1200 seconds per command.
 run-selected-tests: prepare-run-dir
-	$(PYTHON) scripts/run_selected_tests.py 		--repo-dir $(DORIS_REPO) 		--selected-tests-file $(SELECTED_TESTS_JSON) 		--tier $(TEST_TIERS) 		--output-dir $(TEST_RUN_DIR) 		--timeout-sec $(TEST_TIMEOUT_SEC) 		--max-tests $(TEST_MAX_TESTS) 		--env-file $(TEST_ENV_FILE)
+	$(PYTHON) scripts/run_selected_tests.py \
+		--repo-dir $(DORIS_REPO) \
+		--selected-tests-file $(SELECTED_TESTS_JSON) \
+		--tier $(TEST_TIERS) \
+		--output-dir $(TEST_RUN_DIR) \
+		--timeout-sec $(TEST_TIMEOUT_SEC) \
+		--max-tests $(TEST_MAX_TESTS) \
+		--env-file $(TEST_ENV_FILE)
 
 show-reports:
 	@echo "Validation report: $(VALIDATION_REPORT)"
@@ -274,14 +424,24 @@ show-reports:
 	@echo "Selected tests:    $(SELECTED_TESTS_REPORT)"
 	@echo "Selected tests JSON: $(SELECTED_TESTS_JSON)"
 	@echo "Test execution:    $(TEST_EXECUTION_REPORT)"
+	@echo "Patch plan JSON:   $(PATCH_PLAN_JSON)"
+	@echo "Patch plan MD:     $(PATCH_PLAN_MD)"
+	@echo "Context pack JSON: $(CONTEXT_PACK_JSON)"
+	@echo "Context pack MD:   $(CONTEXT_PACK_MD)"
+	@echo "Investigation note: $(INVESTIGATION_NOTE_MD)"
+	@echo "Investigation JSON: $(INVESTIGATION_PLAN_JSON)"
+	@echo "Evidence todo:     $(EVIDENCE_TODO)"
+	@echo "Evidence file:     $(EVIDENCE_FILE)"
+	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
+	@echo "Regression evidence JSON:   $(REGRESSION_EVIDENCE_JSON)"
 	@echo "Changed files:     $(CHANGED_FILES_OUTPUT)"
 	@echo "Repo index dir:    $(INDEX_DIR)"
 	@echo "History summary:   $(HISTORY_SUMMARY)"
 	@echo "History report:    $(HISTORY_REPORT)"
 
 clean-reports:
-	rm -f $(VALIDATION_REPORT) 		$(ROUTE_REPORT) 		$(PR_CHECK_REPORT) 		$(CASE_CARD_OUTPUT) 		$(SELECTED_TESTS_REPORT) 		$(SELECTED_TESTS_JSON) 		$(TEST_ENV_FILE) 		$(CHANGED_FILES_OUTPUT)
-	rm -rf $(TEST_RUN_DIR)
+	rm -f $(VALIDATION_REPORT) 		$(ROUTE_REPORT) 		$(PR_CHECK_REPORT) 		$(CASE_CARD_OUTPUT) 		$(SELECTED_TESTS_REPORT) 		$(SELECTED_TESTS_JSON) 		$(TEST_ENV_FILE) 		$(CHANGED_FILES_OUTPUT) 		$(PATCH_PLAN_JSON) 		$(PATCH_PLAN_MD) 		$(INVESTIGATION_NOTE_MD) 		$(INVESTIGATION_PLAN_JSON) 		$(EVIDENCE_TODO) 		$(REGRESSION_EVIDENCE_REPORT) 		$(REGRESSION_EVIDENCE_JSON)
+	rm -rf $(TEST_RUN_DIR) $(CONTEXT_PACK_DIR) $(EVIDENCE_CANDIDATES_DIR)
 
 clean-index:
 	rm -rf $(INDEX_DIR)

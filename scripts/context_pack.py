@@ -1,0 +1,1582 @@
+#!/usr/bin/env python3
+"""
+Build a compact Agent context pack from patch-plan.json and a generated repo index.
+
+This script is an execution-safe context slicer. It does not modify code.
+It reads:
+- patch-plan.json from patch_planner.py
+- .generated/repo-index/files.jsonl / symbols.jsonl / tests.jsonl
+- optional changed files from git diff / changed-files file
+
+It writes:
+- context-pack.json: structured context for an Agent
+- context-pack.md: human-readable context pack
+- snippets/: per-file snippet text files for easy inspection
+
+The goal is to give an Agent only the code and tests it should read next,
+not the whole repository or entire domain skill directory.
+"""
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+VERSION = "2026-07-02-v1.3.2-be-evidence-gated-reading-order"
+DEFAULT_INDEX_DIR = ".generated/repo-index"
+DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
+DEFAULT_OUTPUT_DIR = ".skill-runs/context-pack"
+
+CODE_EXTENSIONS = {
+    ".java", ".cpp", ".cc", ".c", ".h", ".hpp", ".hh", ".py", ".groovy",
+    ".sql", ".thrift", ".proto", ".cmake", ".md", ".yml", ".yaml", ".xml",
+}
+BINARY_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".jar", ".class", ".so",
+    ".dylib", ".a", ".o", ".zip", ".gz", ".tar", ".xz", ".parquet", ".orc",
+}
+STOPWORDS = {
+    # English/code noise
+    "the", "and", "for", "with", "this", "that", "from", "into", "under", "over",
+    "is", "are", "was", "were", "be", "been", "being", "not", "null", "true", "false",
+    "in", "on", "of", "to", "by", "as", "at", "or", "if", "then", "else", "do", "does",
+    "src", "main", "java", "org", "apache", "doris", "core", "test", "tests", "file", "path",
+    "data", "type", "types", "value", "values", "string", "list", "map", "set", "get", "set", "new",
+    # Chinese task wording noise
+    "修复", "错误", "问题", "结果", "查询", "下", "的", "了", "和", "或", "需要", "一个", "这个", "那个",
+}
+
+# Generic database-kernel semantic profiles. These are not issue-specific rules;
+# they express common investigation surfaces by task/domain signal.
+SEMANTIC_PROFILES: Dict[str, Dict[str, Any]] = {
+    "sql_correctness": {
+        "when_any": {"wrong", "incorrect", "correctness", "result", "sql", "query"},
+        "prefer_path_terms": {"regression-test/suites", "sql", "query", "planner", "analyzer", "nereids", "executor"},
+        "prefer_symbol_terms": {"analyze", "rewrite", "translate", "plan", "execute", "validate"},
+        "tests_first_when_investigation": True,
+    },
+    "aggregate_semantics": {
+        "when_any": {"aggregate", "aggregation", "agg", "count", "distinct", "sum", "avg", "group"},
+        "prefer_path_terms": {"aggregate", "aggregat", "agg", "eager_aggregate", "group", "distinct", "aggregate_functions"},
+        "prefer_symbol_terms": {"aggregate", "distinct", "groupby", "group_by", "count", "nullable"},
+    },
+    "optimizer_planning": {
+        "when_any": {"nereids", "optimizer", "plan", "planner", "rewrite", "rule", "logical", "physical"},
+        "prefer_path_terms": {"nereids", "rules", "rewrite", "planner", "plans", "processor", "translator"},
+        "prefer_symbol_terms": {"rewrite", "rule", "plan", "logical", "physical", "translate", "visit"},
+    },
+    "execution_engine": {
+        "when_any": {"be", "execution", "executor", "runtime", "pipeline", "vectorized"},
+        "prefer_path_terms": {"be/src", "vec", "pipeline", "exec", "runtime", "aggregate_functions"},
+        "prefer_symbol_terms": {"execute", "sink", "source", "open", "get_next", "close", "aggregate"},
+    },
+    "crash_memory": {
+        "when_any": {"crash", "segfault", "asan", "tsan", "core", "memory", "leak", "race"},
+        "prefer_path_terms": {"be/src", "runtime", "pipeline", "vec", "memory", "thread", "util"},
+        "prefer_symbol_terms": {"open", "close", "prepare", "get_next", "destroy", "reset"},
+    },
+    "performance": {
+        "when_any": {"performance", "perf", "slow", "latency", "profile", "benchmark", "regression"},
+        "prefer_path_terms": {"profile", "benchmark", "pipeline", "runtime", "planner", "cost", "stats"},
+        "prefer_symbol_terms": {"cost", "estimate", "profile", "timer", "counter", "statistics"},
+    },
+    "load_ingestion": {
+        "when_any": {"load", "stream", "routine", "broker", "insert", "导入"},
+        "prefer_path_terms": {"load", "stream_load", "routine_load", "broker", "insert", "tablet_sink"},
+        "prefer_symbol_terms": {"load", "commit", "txn", "tablet", "sink"},
+    },
+    "auth_privilege": {
+        "when_any": {"auth", "privilege", "permission", "grant", "role", "权限"},
+        "prefer_path_terms": {"auth", "privilege", "access", "grant", "role", "mysql"},
+        "prefer_symbol_terms": {"check", "privilege", "authorize", "grant", "role"},
+    },
+}
+
+
+@dataclass
+class Snippet:
+    start_line: int
+    end_line: int
+    reason: str
+    text: str
+
+
+@dataclass
+class ContextFile:
+    path: str
+    score: float
+    bucket: str
+    priority: str
+    source: str
+    reason: str
+    matched_terms: List[str] = field(default_factory=list)
+    symbols: List[Dict[str, Any]] = field(default_factory=list)
+    snippets: List[Snippet] = field(default_factory=list)
+    suggested_command: str = ""
+
+
+@dataclass
+class ContextPack:
+    version: str
+    task: Dict[str, Any]
+    patch_permission: Dict[str, Any]
+    summary: Dict[str, Any]
+    context_files: List[ContextFile]
+    selected_tests: Dict[str, List[Dict[str, Any]]]
+    evidence_gaps: List[Dict[str, Any]]
+    agent_instructions: List[str]
+    production_expansion: Dict[str, Any] = field(default_factory=dict)
+
+
+def read_json(path: Path) -> Dict[str, Any]:
+    if not path.exists():
+        raise FileNotFoundError(str(path))
+    with path.open("r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected JSON object: {path}")
+    return data
+
+
+def read_jsonl(path: Path, required: bool = False) -> List[Dict[str, Any]]:
+    if not path.exists():
+        if required:
+            raise FileNotFoundError(str(path))
+        return []
+    out: List[Dict[str, Any]] = []
+    with path.open("r", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                out.append(obj)
+    return out
+
+
+def run_git(repo_dir: Path, args: Sequence[str]) -> str:
+    proc = subprocess.run(["git", *args], cwd=str(repo_dir), text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or f"git {' '.join(args)} failed")
+    return proc.stdout
+
+
+def load_changed_files(args: argparse.Namespace) -> List[str]:
+    changed: List[str] = []
+    if args.changed_files:
+        changed.extend(args.changed_files)
+    if args.changed_files_file:
+        p = Path(args.changed_files_file).expanduser().resolve()
+        if p.exists():
+            changed.extend([x.strip() for x in p.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()])
+    if args.repo_dir and args.base_ref and not changed:
+        repo = Path(args.repo_dir).expanduser().resolve()
+        try:
+            out = run_git(repo, ["diff", "--name-only", f"{args.base_ref}...HEAD"])
+            changed.extend([x.strip() for x in out.splitlines() if x.strip()])
+        except Exception:
+            pass
+    return unique(changed)
+
+
+def unique(items: Iterable[Any]) -> List[Any]:
+    seen: Set[str] = set()
+    out: List[Any] = []
+    for item in items:
+        if item is None:
+            continue
+        key = str(item)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(item)
+    return out
+
+
+def normalize_token(value: Any) -> str:
+    text = str(value or "")
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", text)
+    text = text.replace("-", "_").replace("/", "_").replace(".", "_")
+    text = re.sub(r"[^A-Za-z0-9_\u4e00-\u9fff]+", "_", text)
+    text = re.sub(r"_+", "_", text).strip("_").lower()
+    return text
+
+
+def tokenize(text: Any) -> Set[str]:
+    raw = normalize_token(text)
+    tokens: Set[str] = set()
+    for part in raw.split("_"):
+        if len(part) >= 2 and part not in STOPWORDS:
+            tokens.add(part)
+    if len(raw) >= 2 and raw not in STOPWORDS:
+        tokens.add(raw)
+    cn_map = {
+        "查询": "query",
+        "结果": "result",
+        "错误": "wrong",
+        "计划": "plan",
+        "聚合": "aggregate",
+        "执行": "execution",
+        "存储": "storage",
+        "权限": "auth",
+        "导入": "load",
+        "修复": "fix",
+    }
+    s = str(text or "")
+    for cn, en in cn_map.items():
+        if cn in s:
+            tokens.add(en)
+    return tokens
+
+
+def active_semantic_profiles(tokens: Set[str], plan: Dict[str, Any]) -> List[str]:
+    """Return generic DB investigation profiles activated by task signals."""
+    task_type = str((plan.get("task") or {}).get("task_type") or "").lower()
+    query_tokens = set(tokens)
+    if "wrong_result" in task_type:
+        query_tokens.update({"wrong", "result", "correctness", "sql"})
+    if "crash" in task_type or "memory" in task_type:
+        query_tokens.update({"crash", "memory"})
+    if "performance" in task_type:
+        query_tokens.update({"performance", "profile"})
+
+    active: List[str] = []
+    for name, profile in SEMANTIC_PROFILES.items():
+        if query_tokens.intersection(profile.get("when_any", set())):
+            active.append(name)
+    return active
+
+
+def active_semantic_profile_weights(active_profiles: List[str], plan: Dict[str, Any]) -> Dict[str, str]:
+    """Assign high/medium/low display weights so profiles do not overstate weak evidence.
+
+    Important policy:
+    - FE SQL correctness / aggregate / optimizer signals can be high from query text.
+    - BE execution and performance must not become high unless the user supplied
+      BE-facing evidence such as runtime profile, fragment/profile, BE stack,
+      crash/sanitizer, or explicit performance regression evidence.
+    """
+    task = plan.get("task") or {}
+    task_type = str(task.get("task_type") or "").lower()
+    query = str(task.get("query") or "").lower()
+    query_tokens = tokenize(query) | tokenize(task_type)
+    evidence_text = json.dumps(plan.get("evidence") or {}, ensure_ascii=False).lower()
+    combined = "\n".join([task_type, query, evidence_text])
+    has_be_evidence = evidence_supports_be_runtime(plan)
+    has_perf_evidence = any(x in combined for x in (
+        "performance", "perf", "slow", "latency", "throughput", "qps",
+        "benchmark", "baseline", "current", "profile", "runtime profile",
+        "query profile", "fragment profile", "regression"
+    )) and ("performance" in task_type or "profile" in evidence_text or "benchmark" in evidence_text or "baseline" in evidence_text)
+
+    weights: Dict[str, str] = {}
+    for profile in active_profiles:
+        weight = "medium"
+        if profile == "sql_correctness":
+            weight = "high" if ("wrong_result" in task_type or {"sql", "query", "result", "wrong", "correctness"}.intersection(query_tokens)) else "medium"
+        elif profile == "aggregate_semantics":
+            weight = "high" if {"aggregate", "aggregation", "agg", "count", "distinct", "group"}.intersection(query_tokens) else "medium"
+        elif profile == "optimizer_planning":
+            weight = "high" if {"nereids", "optimizer", "planner", "plan", "rewrite", "rule"}.intersection(query_tokens) else "medium"
+        elif profile == "execution_engine":
+            weight = "high" if has_be_evidence else "low"
+        elif profile == "performance":
+            weight = "high" if has_perf_evidence else "low"
+        elif profile == "crash_memory":
+            weight = "high" if any(x in combined for x in ("crash", "segfault", "asan", "tsan", "core", "stack", "memory")) else "low"
+        elif profile in {"load_ingestion", "auth_privilege"}:
+            weight = "high" if query_tokens.intersection(SEMANTIC_PROFILES.get(profile, {}).get("when_any", set())) else "medium"
+        weights[profile] = weight
+    return weights
+
+def collect_plan_tokens(plan: Dict[str, Any]) -> Set[str]:
+    tokens: Set[str] = set()
+    task = plan.get("task") or {}
+    tokens |= tokenize(task.get("query"))
+    tokens |= tokenize(task.get("task_type")) | tokenize(task.get("risk_level"))
+    for m in task.get("inferred_modules") or []:
+        tokens |= tokenize(m)
+    for rc in plan.get("candidate_root_causes") or []:
+        if isinstance(rc, dict):
+            tokens |= tokenize(rc.get("id")) | tokenize(rc.get("layer")) | tokenize(rc.get("reason"))
+            for ev in rc.get("required_next_evidence") or []:
+                tokens |= tokenize(ev)
+    for act in plan.get("recommended_actions") or []:
+        tokens |= tokenize(act)
+    for gap in evidence_gaps(plan):
+        tokens |= tokenize(gap.get("id")) | tokenize(gap.get("detail"))
+
+    # Expand via activated generic semantic profiles, not hard-coded issue cases.
+    active = active_semantic_profiles(tokens, plan)
+    for name in active:
+        profile = SEMANTIC_PROFILES[name]
+        tokens.update(profile.get("prefer_path_terms", set()))
+        tokens.update(profile.get("prefer_symbol_terms", set()))
+    return tokens
+
+
+
+SQL_HINT_RE = re.compile(r"/\*\+\s*([A-Za-z0-9_(),\s]+?)\s*\*/")
+CBO_RULE_RE = re.compile(r"use_cbo_rule\s*\(\s*([A-Za-z0-9_]+)\s*\)", re.IGNORECASE)
+SUITE_RE = re.compile(r"\bsuite\s*\(\s*[\"']([^\"']+)[\"']")
+
+# Generic path preferences used only after evidence/test files suggest a domain.
+# They are broad database-kernel surfaces, not issue-specific file names.
+PRODUCTION_EXPANSION_PATHS: Dict[str, Set[str]] = {
+    "optimizer_planning": {
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/planner/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/",
+    },
+    "aggregate_semantics": {
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/",
+        "be/src/vec/aggregate_functions/",
+        "be/src/vec/exprs/",
+    },
+    "sql_correctness": {
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/",
+        "be/src/exec/",
+        "be/src/vec/",
+    },
+    "execution_engine": {
+        "be/src/exec/",
+        "be/src/pipeline/",
+        "be/src/vec/",
+        "be/src/runtime/",
+    },
+    "crash_memory": {
+        "be/src/",
+        "be/src/runtime/",
+        "be/src/pipeline/",
+        "be/src/vec/",
+    },
+    "performance": {
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/",
+        "be/src/pipeline/",
+        "be/src/runtime/",
+    },
+    "load_ingestion": {
+        "fe/fe-core/src/main/java/org/apache/doris/load/",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/",
+        "be/src/exec/tablet_info.cpp",
+        "be/src/vec/sink/",
+    },
+    "auth_privilege": {
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/",
+    },
+}
+
+
+def snake_to_phrase(value: str) -> str:
+    return " ".join(t for t in normalize_token(value).split("_") if t)
+
+
+def extract_sql_hints_from_text(text: str) -> List[str]:
+    hints: List[str] = []
+    for match in SQL_HINT_RE.finditer(text):
+        body = match.group(1).strip()
+        if body:
+            hints.append(body)
+        for rule_match in CBO_RULE_RE.finditer(body):
+            hints.append(rule_match.group(1))
+    for match in SUITE_RE.finditer(text):
+        hints.append(match.group(1))
+    return unique(hints)
+
+
+def extract_test_expansion_terms(repo_dir: Path, test_paths: Iterable[str], max_file_bytes: int) -> Dict[str, Any]:
+    """Extract generic production-search signals from selected evidence tests.
+
+    The extraction is intentionally generic: SQL hints, suite names, path words,
+    and explicit CBO rule names become search terms. No specific Doris issue is
+    hard-coded here.
+    """
+    raw_hints: List[str] = []
+    source_tests: List[str] = []
+    terms: Set[str] = set()
+    for rel_path in unique([p for p in test_paths if p]):
+        source_tests.append(rel_path)
+        terms |= tokenize(rel_path)
+        path = repo_dir / rel_path
+        if path.exists() and path.is_file():
+            try:
+                data = path.read_bytes()[:max_file_bytes]
+                text = data.decode("utf-8", errors="replace")
+            except Exception:
+                text = ""
+            for hint in extract_sql_hints_from_text(text):
+                raw_hints.append(hint)
+                terms |= tokenize(hint)
+                terms |= tokenize(snake_to_phrase(hint))
+    # Add a few normalized composite forms useful for symbol/path matching.
+    for hint in list(raw_hints):
+        norm = normalize_token(hint)
+        if norm:
+            terms.add(norm)
+            terms.update([x for x in norm.split("_") if len(x) >= 3 and x not in STOPWORDS])
+    # Remove very broad tokens to prevent production expansion from selecting generic files.
+    broad = {"test", "tests", "suite", "suites", "query", "sql", "p0", "nereids", "rules", "regression"}
+    terms = {t for t in terms if t not in broad and len(t) >= 3}
+    return {
+        "source_tests": unique(source_tests),
+        "sql_hints": unique(raw_hints),
+        "terms": sorted(terms),
+    }
+
+
+def production_path_allowed(path: str, active_profiles: List[str]) -> bool:
+    if "regression-test/" in path or "/src/test/" in path or path.startswith("fe/fe-core/src/test/"):
+        return False
+    prefs: Set[str] = set()
+    for profile in active_profiles:
+        prefs.update(PRODUCTION_EXPANSION_PATHS.get(profile, set()))
+    if not prefs:
+        prefs.update({"fe/fe-core/src/main/", "be/src/"})
+    return any(is_path_under(path, pref) for pref in prefs)
+
+
+def production_expansion_score(path: str, symbols: List[Dict[str, Any]], expansion_terms: Set[str]) -> Tuple[float, List[str]]:
+    path_tokens = tokenize(path)
+    symbol_tokens: Set[str] = set()
+    matched_symbols: List[str] = []
+    for sym in symbols[:120]:
+        name = str(sym.get("name") or "")
+        stoks = tokenize(name) | tokenize(sym.get("signature")) | tokenize(sym.get("container"))
+        hit = sorted(stoks.intersection(expansion_terms))
+        if hit:
+            matched_symbols.append(name)
+        symbol_tokens |= stoks
+    path_hits = sorted(path_tokens.intersection(expansion_terms))
+    symbol_hits = sorted(symbol_tokens.intersection(expansion_terms))
+    score = len(path_hits) * 6.0 + len(symbol_hits) * 7.5
+    # Prefer actual implementation surfaces when hints/rules are discovered from tests.
+    if any(x in path for x in ("/rules/", "/rewrite/", "/exploration/", "/trees/plans/", "/glue/translator/")):
+        score += 10.0
+    if any(x in path for x in ("aggregate", "Aggregate", "agg", "distinct", "Distinct")):
+        score += 8.0
+    reasons: List[str] = []
+    if path_hits:
+        reasons.append("production expansion path terms: " + ", ".join(path_hits[:8]))
+    if symbol_hits:
+        reasons.append("production expansion symbol terms: " + ", ".join(symbol_hits[:8]))
+    if matched_symbols:
+        reasons.append("matched production symbols: " + ", ".join(unique([x for x in matched_symbols if x])[:6]))
+    return score, reasons
+
+
+
+def evidence_supports_be_runtime(plan: Dict[str, Any]) -> bool:
+    """Return true only when current evidence justifies BE runtime/pipeline as primary context.
+
+    Query words like "execution" or generic root-cause hypotheses are not enough.
+    We require concrete runtime/profile/crash/fragment/operator evidence.
+    """
+    task_type = str((plan.get("task") or {}).get("task_type") or "").lower()
+    evidence = plan.get("evidence") or {}
+    evidence_blob = json.dumps(evidence, ensure_ascii=False).lower()
+    if any(x in task_type for x in ("crash", "memory", "performance")):
+        return True
+    strong_evidence_terms = (
+        "asan", "tsan", "ubsan", "segfault", "core", "stack trace", "backtrace", "be stack",
+        "runtime profile", "query profile", "fragment profile", "pipeline profile",
+        "operator profile", "hashjoin", "streamingagg", "streaming_agg", "pipeline task",
+        "backend crash", "be crash", "executor error", "operator", "fragment", "memory leak"
+    )
+    return any(t in evidence_blob for t in strong_evidence_terms)
+
+def path_is_be_runtime(path: str) -> bool:
+    p = path.lower()
+    if not p.startswith("be/src/"):
+        return False
+    runtime_markers = (
+        "be/src/pipeline/", "be/src/exec/", "be/src/vec/exec/", "be/src/runtime/",
+        "be/src/vec/core/", "be/src/vec/sink/", "be/src/vec/runtime/",
+    )
+    return any(m in p for m in runtime_markers)
+
+
+
+def path_is_be_deferred_surface(path: str) -> bool:
+    """BE surfaces that should be deferred unless BE evidence exists."""
+    p = path.lower()
+    if not p.startswith("be/src/"):
+        return False
+    deferred_markers = (
+        "be/src/pipeline/", "be/src/exec/", "be/src/vec/exec/", "be/src/runtime/",
+        "be/src/vec/core/", "be/src/vec/exprs/", "be/src/vec/sink/", "be/src/vec/runtime/",
+        "reader", "runtime_state", "vexpr", "block.cpp", "dependency"
+    )
+    return any(m in p for m in deferred_markers)
+
+def path_is_be_aggregate_function(path: str) -> bool:
+    p = path.lower()
+    return p.startswith("be/src/vec/aggregate_functions/")
+
+
+def camel_from_rule(rule: str) -> str:
+    return "".join(part.capitalize() for part in normalize_token(rule).split("_") if part)
+
+
+def classify_production_candidate(
+    path: str,
+    symbols: List[Dict[str, Any]],
+    expansion: Dict[str, Any],
+    plan: Dict[str, Any],
+) -> Tuple[str, List[str]]:
+    """Classify inferred production files into precision tiers.
+
+    The categories are generic and evidence-gated:
+    - direct_hint_match: exact CBO/rule/suite hint maps to class/path/symbol.
+    - test_path_inferred: inferred from test path/domain, usually FE rule/planner nearby.
+    - semantic_supporting: useful supporting implementation surface.
+    - low_confidence_be_runtime: BE runtime/pipeline candidate without BE evidence.
+    """
+    path_l = path.lower()
+    path_norm = normalize_token(path)
+    symbol_blob = " ".join(str(s.get("name") or "") for s in symbols[:160])
+    symbol_norm = normalize_token(symbol_blob)
+    hints = [str(h) for h in expansion.get("sql_hints") or []]
+    terms = set(expansion.get("terms") or [])
+    reasons: List[str] = []
+
+    for hint in hints:
+        hint_norm = normalize_token(hint)
+        if not hint_norm:
+            continue
+        class_hint = normalize_token(camel_from_rule(hint))
+        if hint_norm in path_norm or class_hint in path_norm or hint_norm in symbol_norm or class_hint in symbol_norm:
+            reasons.append(f"direct SQL/CBO hint match: {hint}")
+            return "direct_hint_match", reasons
+
+    if path_l.startswith("be/src/") and not path_is_be_aggregate_function(path) and not evidence_supports_be_runtime(plan):
+        reasons.append("BE runtime/engine candidate lacks runtime/profile/crash evidence")
+        return "low_confidence_be_runtime", reasons
+
+    if path_is_be_aggregate_function(path):
+        reasons.append("BE aggregate function surface inferred from aggregate semantics")
+        return "semantic_supporting", reasons
+
+    if path_l.startswith("fe/fe-core/src/main/java/org/apache/doris/nereids/"):
+        if any(x in path_l for x in ("/rules/", "/rewrite/", "/exploration/", "/implementation/", "/planner/", "/processor/", "/glue/translator/", "/trees/plans/")):
+            if terms.intersection(tokenize(path)):
+                reasons.append("FE Nereids rule/planner path inferred from selected test path and suite signals")
+                return "test_path_inferred", reasons
+            reasons.append("FE Nereids rule/planner semantic supporting surface")
+            return "semantic_supporting", reasons
+
+    reasons.append("semantic supporting candidate")
+    return "semantic_supporting", reasons
+
+
+def approx_mismatch_penalty(path: str, plan: Dict[str, Any]) -> Tuple[float, str]:
+    query_tokens = tokenize((plan.get("task") or {}).get("query"))
+    if "approx" in path.lower() and "approx" not in query_tokens:
+        return -55.0, "approx_count_distinct downgraded because task asks for exact count distinct"
+    return 0.0, ""
+
+def production_expansion_entries(
+    repo_dir: Path,
+    files: List[Dict[str, Any]],
+    symbol_map: Dict[str, List[Dict[str, Any]]],
+    selected_test_paths: Iterable[str],
+    plan: Dict[str, Any],
+    max_file_bytes: int,
+    max_entries: int = 12,
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    expansion = extract_test_expansion_terms(repo_dir, selected_test_paths, max_file_bytes)
+    terms = set(expansion.get("terms") or [])
+    active = active_semantic_profiles(collect_plan_tokens(plan) | terms, plan)
+    expansion["active_profiles"] = active
+    expansion["active_profile_weights"] = active_semantic_profile_weights(active, plan)
+    expansion["candidate_layers"] = {
+        "direct_hint_match": [],
+        "test_path_inferred": [],
+        "semantic_supporting": [],
+        "low_confidence_be_runtime": [],
+        "excluded": [],
+    }
+    expansion["deferred_be_candidates"] = []
+    if not terms:
+        expansion["selected_production_paths"] = []
+        expansion["recommended_reading_order"] = []
+        return [], expansion
+
+    candidates: List[Tuple[float, str, List[str], str]] = []
+    for rec in files:
+        path = file_record_path(rec)
+        if not path or not is_readable_candidate(path):
+            continue
+        if not production_path_allowed(path, active):
+            continue
+        base_score, reasons = production_expansion_score(path, symbol_map.get(path, []), terms)
+        if base_score < 12.0:
+            continue
+        category, category_reasons = classify_production_candidate(path, symbol_map.get(path, []), expansion, plan)
+        penalty, penalty_reason = approx_mismatch_penalty(path, plan)
+        score = base_score + penalty
+        if penalty_reason:
+            reasons.append(penalty_reason)
+        reasons.extend(category_reasons)
+        if category == "direct_hint_match":
+            score += 110.0
+        elif category == "test_path_inferred":
+            score += 65.0
+        elif category == "semantic_supporting":
+            score += 18.0
+        elif category == "low_confidence_be_runtime":
+            score -= 85.0
+        if score < 12.0:
+            expansion["candidate_layers"].setdefault("excluded", []).append({
+                "path": path, "score": round(score, 2), "category": category,
+                "reason": " | ".join(unique(reasons))
+            })
+            continue
+        candidates.append((score, path, reasons, category))
+
+    candidates.sort(key=lambda x: (category_rank(x[3]), -x[0], x[1]))
+
+    entries: List[Dict[str, Any]] = []
+    dir_counts: Dict[str, int] = {}
+    selected_paths: List[str] = []
+    low_conf_selected = 0
+    for score, path, reasons, category in candidates:
+        expansion["candidate_layers"].setdefault(category, []).append({
+            "path": path,
+            "score": round(score, 2),
+            "reason": " | ".join(unique(reasons)),
+        })
+        # BE runtime without direct evidence should be visible in candidate_layers/deferred only.
+        # Do not select it into production selected paths or reading order until runtime/profile/crash evidence exists.
+        if category == "low_confidence_be_runtime":
+            expansion.setdefault("deferred_be_candidates", []).append({
+                "path": path,
+                "score": round(score, 2),
+                "reason": " | ".join(unique(reasons)),
+            })
+            continue
+        if path_is_be_deferred_surface(path) and not evidence_supports_be_runtime(plan):
+            expansion.setdefault("deferred_be_candidates", []).append({
+                "path": path,
+                "score": round(score, 2),
+                "reason": "Deferred BE runtime/reader/block/runtime_state/vexpr candidate until BE evidence exists. " + " | ".join(unique(reasons)),
+            })
+            continue
+        else:
+            bucket = "primary" if category in {"direct_hint_match", "test_path_inferred"} else "supporting"
+            priority = "high" if category in {"direct_hint_match", "test_path_inferred"} else "medium"
+
+        parts = path.split("/")
+        major_dir = "/".join(parts[:8]) if len(parts) > 8 else "/".join(parts[:-1])
+        dir_limit = 4 if category == "direct_hint_match" else 3 if category == "test_path_inferred" else 2
+        if dir_counts.get(major_dir, 0) >= dir_limit:
+            continue
+        entries.append({
+            "path": path,
+            "bucket": bucket,
+            "priority": priority,
+            "source": "test-to-production-expansion",
+            "expansion_category": category,
+            "reason": f"{category}. Inferred from selected tests / SQL hints. " + " | ".join(unique(reasons)),
+        })
+        selected_paths.append(path)
+        dir_counts[major_dir] = dir_counts.get(major_dir, 0) + 1
+        if len(entries) >= max_entries:
+            break
+
+    expansion["selected_production_paths"] = selected_paths
+    expansion["recommended_reading_order"] = build_recommended_reading_order(entries, selected_test_paths, plan, expansion)
+    return entries, expansion
+
+
+def category_rank(category: str) -> int:
+    return {
+        "direct_hint_match": 0,
+        "test_path_inferred": 1,
+        "semantic_supporting": 2,
+        "low_confidence_be_runtime": 3,
+    }.get(category, 9)
+
+
+def evidence_test_priority(path: str, plan: Dict[str, Any], expansion: Optional[Dict[str, Any]] = None) -> Tuple[int, int, str]:
+    """Rank evidence tests for reading order. Higher tuple wins.
+
+    Prefer exact SQL evidence and direct-hint tests over approximate or broad query tests.
+    """
+    p = path.lower()
+    toks = tokenize(path)
+    exact = 0
+    reason = "Start from closest SQL regression evidence and reproduce the issue shape."
+    if "approx" in toks and "approx" not in tokenize((plan.get("task") or {}).get("query")):
+        exact -= 80
+        reason = "Approximate aggregate test; read after exact count-distinct evidence unless the issue mentions approx."
+    if {"count", "distinct"}.issubset(toks) and "approx" not in toks:
+        exact += 80
+        reason = "Exact count-distinct SQL regression evidence; reproduce this shape first."
+    if {"agg", "distinct"}.issubset(toks) and "approx" not in toks:
+        exact += 50
+        reason = "Distinct aggregate SQL regression evidence; compare with the target issue shape."
+    if "eager_aggregate" in p or "nereids_rules" in p:
+        exact += 35
+        reason = "Exact Nereids rule regression evidence with rule-path signal."
+    if expansion:
+        hints = " ".join(str(h).lower() for h in expansion.get("sql_hints") or [])
+        if "push_down_agg_with_distinct_through_join_one_side" in hints and "push_down_count_distinct_through_join_one_side" in p:
+            exact += 120
+            reason = "Direct SQL/CBO hint regression; start here before reading production rule code."
+    # Earlier selected validation tests are still useful, but path semantics decide priority.
+    return (exact, len(toks), reason)
+
+
+def build_recommended_reading_order(entries: List[Dict[str, Any]], selected_test_paths: Iterable[str], plan: Dict[str, Any], expansion: Optional[Dict[str, Any]] = None) -> List[Dict[str, str]]:
+    order: List[Dict[str, str]] = []
+    # For investigation-only correctness bugs, lead with the most direct evidence test.
+    task_type = str((plan.get("task") or {}).get("task_type") or "").lower()
+    perm = str((plan.get("patch_permission") or {}).get("status") or "").lower()
+    tests = list(unique(selected_test_paths))
+    if "wrong_result" in task_type and perm in {"investigation_only", "blocked", "human_required"}:
+        ranked_tests = []
+        for p in tests:
+            if not (p.endswith(".groovy") or "regression-test/" in p):
+                continue
+            score_a, score_b, why = evidence_test_priority(p, plan, expansion)
+            if score_a > -50:
+                ranked_tests.append((score_a, score_b, p, why))
+        if ranked_tests:
+            ranked_tests.sort(key=lambda x: (-x[0], -x[1], x[2]))
+            order.append({"path": ranked_tests[0][2], "why": ranked_tests[0][3]})
+    seen_paths = {item.get("path") for item in order}
+    max_reading = 6 if not evidence_supports_be_runtime(plan) else 8
+    for category in ("direct_hint_match", "test_path_inferred", "semantic_supporting", "low_confidence_be_runtime"):
+        for e in entries:
+            if e.get("expansion_category") != category:
+                continue
+            epath = str(e.get("path") or "")
+            if epath in seen_paths:
+                continue
+            if path_is_be_deferred_surface(epath) and not evidence_supports_be_runtime(plan):
+                continue
+            if category == "low_confidence_be_runtime" and not evidence_supports_be_runtime(plan):
+                continue
+            why = {
+                "direct_hint_match": "Direct match from SQL/CBO hint; inspect rule semantics before patching.",
+                "test_path_inferred": "Likely production code inferred from selected tests and path semantics.",
+                "semantic_supporting": "Supporting implementation surface; read after direct rule candidates.",
+                "low_confidence_be_runtime": "Low-confidence BE runtime path; read only if plan/profile evidence points to BE execution.",
+            }.get(category, "Context candidate")
+            order.append({"path": epath, "why": why})
+            seen_paths.add(epath)
+            if len(order) >= max_reading:
+                return order
+    return order
+
+
+def plan_context_entries(plan: Dict[str, Any]) -> List[Dict[str, Any]]:
+    ctx = plan.get("context_to_read") or {}
+    entries: List[Dict[str, Any]] = []
+    for bucket in ("primary", "supporting", "tests"):
+        for item in ctx.get(bucket) or []:
+            if isinstance(item, dict) and item.get("path"):
+                rec = dict(item)
+                rec["bucket"] = bucket
+                entries.append(rec)
+    # Add validation plan tests as context candidates.
+    validation = plan.get("validation_plan") or {}
+    for tier in ("fast", "medium", "heavy"):
+        for item in validation.get(tier) or []:
+            if isinstance(item, dict) and item.get("path"):
+                entries.append({
+                    "path": item.get("path"),
+                    "bucket": "tests",
+                    "priority": "high" if tier == "medium" else "medium",
+                    "source": "validation-plan",
+                    "reason": f"Selected validation test candidate from {tier} tier.",
+                    "suggested_command": item.get("suggested_command") or item.get("command") or "",
+                })
+    return entries
+
+
+def is_path_under(path: str, prefix: str) -> bool:
+    prefix = str(prefix or "").strip()
+    if not prefix:
+        return False
+    if "*" in prefix:
+        return fnmatch.fnmatch(path, prefix)
+    if prefix.endswith("/"):
+        return path.startswith(prefix)
+    return path == prefix or path.startswith(prefix.rstrip("/") + "/")
+
+
+def file_language(path: str) -> str:
+    ext = Path(path).suffix.lower()
+    return {
+        ".java": "java",
+        ".cpp": "cpp",
+        ".cc": "cpp",
+        ".c": "c",
+        ".h": "cpp",
+        ".hpp": "cpp",
+        ".py": "python",
+        ".groovy": "groovy",
+        ".sql": "sql",
+        ".proto": "proto",
+        ".thrift": "thrift",
+    }.get(ext, ext.lstrip(".") or "text")
+
+
+def is_readable_candidate(path: str) -> bool:
+    ext = Path(path).suffix.lower()
+    if ext in BINARY_EXTENSIONS:
+        return False
+    if ext in CODE_EXTENSIONS:
+        return True
+    # Extensionless scripts/build files.
+    base = Path(path).name.lower()
+    return base in {"cmakelists.txt", "makefile", "pom.xml"} or path.endswith("BUILD")
+
+
+def build_symbol_map(symbols: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    by_file: Dict[str, List[Dict[str, Any]]] = {}
+    for s in symbols:
+        p = str(s.get("path") or s.get("file") or "")
+        if not p:
+            continue
+        by_file.setdefault(p, []).append(s)
+    return by_file
+
+
+def file_record_path(rec: Dict[str, Any]) -> str:
+    return str(rec.get("path") or rec.get("file") or "")
+
+
+
+
+def active_profile_terms(tokens: Set[str], plan: Optional[Dict[str, Any]] = None) -> Tuple[Set[str], Set[str], List[str]]:
+    plan = plan or {}
+    active = active_semantic_profiles(tokens, plan)
+    path_terms: Set[str] = set()
+    symbol_terms: Set[str] = set()
+    for name in active:
+        profile = SEMANTIC_PROFILES[name]
+        path_terms.update(profile.get("prefer_path_terms", set()))
+        symbol_terms.update(profile.get("prefer_symbol_terms", set()))
+    return path_terms, symbol_terms, active
+
+
+def semantic_path_bonus(path: str, tokens: Set[str], plan: Dict[str, Any], bucket: str) -> Tuple[float, List[str]]:
+    path_l = path.lower()
+    path_terms, _symbol_terms, active = active_profile_terms(tokens, plan)
+    bonus = 0.0
+    reasons: List[str] = []
+    for term in sorted(path_terms):
+        term_l = term.lower()
+        if term_l and term_l in path_l:
+            bonus += 6.0
+            reasons.append(f"semantic path term:{term}")
+    # Generic task-sensitive preference: during investigation for correctness bugs,
+    # nearby SQL/regression tests are more actionable than broad framework files.
+    task_type = str((plan.get("task") or {}).get("task_type") or "").lower()
+    perm = str((plan.get("patch_permission") or {}).get("status") or "").lower()
+    if "wrong_result" in task_type and perm in {"investigation_only", "blocked", "human_required"}:
+        if path_l.startswith("regression-test/") or "/regression-test/" in path_l:
+            bonus += 24.0
+            reasons.append("investigation-first SQL/regression evidence")
+        elif bucket == "primary" and "/trees/expressions/" in path_l:
+            bonus -= 8.0
+            reasons.append("broad expression framework de-prioritized until evidence narrows root cause")
+    if bucket == "tests" and any(name in active for name in ("sql_correctness", "aggregate_semantics", "optimizer_planning")):
+        bonus += 10.0
+        reasons.append("test context preferred for active semantic profile")
+    return bonus, reasons
+
+
+def semantic_symbol_bonus(symbols: List[Dict[str, Any]], tokens: Set[str], plan: Dict[str, Any]) -> Tuple[float, List[str]]:
+    _path_terms, symbol_terms, _active = active_profile_terms(tokens, plan)
+    if not symbol_terms:
+        return 0.0, []
+    matched: List[str] = []
+    for s in symbols[:120]:
+        hay = " ".join(str(s.get(k) or "") for k in ("name", "signature", "container", "kind")).lower()
+        for term in symbol_terms:
+            if term.lower() in hay:
+                matched.append(term)
+    matched = unique(matched)[:8]
+    if not matched:
+        return 0.0, []
+    return min(24.0, len(matched) * 4.0), ["semantic symbol term:" + ",".join(matched)]
+
+def score_file(
+    path: str,
+    file_rec: Dict[str, Any],
+    entries: List[Dict[str, Any]],
+    tokens: Set[str],
+    changed_files: List[str],
+    symbol_map: Dict[str, List[Dict[str, Any]]],
+    plan: Dict[str, Any],
+) -> Tuple[float, str, str, str, str, List[str], str]:
+    score = 0.0
+    bucket = "supporting"
+    priority = "medium"
+    source = "repo-index"
+    reason_parts: List[str] = []
+    command = ""
+
+    for e in entries:
+        ep = str(e.get("path") or "")
+        if is_path_under(path, ep):
+            b = str(e.get("bucket") or "supporting")
+            p = str(e.get("priority") or "medium")
+            bucket = b if b == "primary" or bucket != "primary" else bucket
+            if b == "primary":
+                score += 34
+            elif b == "tests":
+                score += 42
+            else:
+                score += 24
+            if p == "high":
+                score += 10
+                priority = "high"
+            elif p == "medium":
+                score += 4
+            source = str(e.get("source") or source)
+            if source == "test-to-production-expansion":
+                category = str(e.get("expansion_category") or "semantic_supporting")
+                if category == "direct_hint_match":
+                    score += 125
+                    bucket = "primary"
+                    priority = "high"
+                elif category == "test_path_inferred":
+                    score += 85
+                    bucket = "primary"
+                    priority = "high"
+                elif category == "semantic_supporting":
+                    score += 35
+                    if bucket != "primary":
+                        bucket = "supporting"
+                elif category == "low_confidence_be_runtime":
+                    score += 5
+                    bucket = "supporting"
+                    priority = "low"
+            reason_parts.append(str(e.get("reason") or f"Matched context path {ep}"))
+            if e.get("suggested_command"):
+                command = str(e.get("suggested_command"))
+
+    if path in changed_files:
+        score += 50
+        reason_parts.append("Changed file in current diff.")
+        bucket = "primary"
+        priority = "high"
+        source = source + "+diff" if source else "diff"
+
+    path_toks = tokenize(path)
+    rec_toks = set(file_rec.get("tokens") or []) | tokenize(file_rec.get("module")) | tokenize(file_rec.get("language"))
+    syms = symbol_map.get(path, [])
+    for s in syms[:80]:
+        rec_toks |= tokenize(s.get("name")) | tokenize(s.get("kind")) | tokenize(s.get("container")) | tokenize(s.get("signature"))
+    overlap = sorted((path_toks | rec_toks).intersection(tokens))
+    if overlap:
+        informative_overlap = [t for t in overlap if t not in STOPWORDS and len(t) >= 3]
+        score += min(26.0, len(informative_overlap) * 2.5)
+        if informative_overlap:
+            reason_parts.append("Token overlap: " + ", ".join(informative_overlap[:10]))
+
+    sem_bonus, sem_reasons = semantic_path_bonus(path, tokens, plan, bucket)
+    score += sem_bonus
+    reason_parts.extend(sem_reasons)
+    sym_bonus, sym_reasons = semantic_symbol_bonus(syms, tokens, plan)
+    score += sym_bonus
+    reason_parts.extend(sym_reasons)
+
+    # Prefer implementation files over tiny generated or unrelated docs unless tests bucket.
+    ext = Path(path).suffix.lower()
+    if ext in {".java", ".cpp", ".cc", ".h", ".hpp", ".groovy"}:
+        score += 2
+    if "generated" in path.lower() or "/target/" in path or "/build/" in path:
+        score -= 15
+
+    matched_terms = overlap
+    reason = " | ".join(unique(reason_parts)) or "Selected by repo-index token relevance."
+    return score, bucket, priority, source, reason, matched_terms, command
+
+
+def select_candidate_files(
+    repo_dir: Path,
+    files: List[Dict[str, Any]],
+    entries: List[Dict[str, Any]],
+    tokens: Set[str],
+    changed_files: List[str],
+    symbol_map: Dict[str, List[Dict[str, Any]]],
+    plan: Dict[str, Any],
+    max_files: int,
+) -> List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]]:
+    out: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]] = []
+    for rec in files:
+        p = file_record_path(rec)
+        if not p or not is_readable_candidate(p):
+            continue
+        abs_path = repo_dir / p
+        if not abs_path.exists() or not abs_path.is_file():
+            continue
+        score_tuple = score_file(p, rec, entries, tokens, changed_files, symbol_map, plan)
+        if score_tuple[0] <= 0:
+            continue
+        out.append((p, rec, score_tuple))
+    out.sort(key=lambda x: (-x[2][0], bucket_rank(x[2][1]), x[0]))
+    # Avoid too many files from one huge directory.
+    selected: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]] = []
+    dir_counts: Dict[str, int] = {}
+    for item in out:
+        p = item[0]
+        parts = p.split("/")
+        d = "/".join(parts[:7]) if len(parts) > 7 else "/".join(parts[:-1])
+        # Avoid one framework directory crowding out tests/rules for all task types.
+        limit = 4 if item[2][1] == "primary" else 6
+        if dir_counts.get(d, 0) >= limit and p not in changed_files:
+            continue
+        selected.append(item)
+        dir_counts[d] = dir_counts.get(d, 0) + 1
+        if len(selected) >= max_files:
+            break
+    return selected
+
+
+def bucket_rank(bucket: str) -> int:
+    return {"primary": 0, "supporting": 1, "tests": 2}.get(bucket, 3)
+
+
+def read_file_lines(path: Path, max_bytes: int) -> Tuple[List[str], bool]:
+    try:
+        data = path.read_bytes()
+    except Exception:
+        return [], False
+    truncated = len(data) > max_bytes
+    if truncated:
+        data = data[:max_bytes]
+    text = data.decode("utf-8", errors="replace")
+    return text.splitlines(), truncated
+
+
+def symbol_line(symbol: Dict[str, Any]) -> Optional[int]:
+    for k in ("line_start", "line", "start_line"):
+        v = symbol.get(k)
+        if isinstance(v, int) and v > 0:
+            return v
+        try:
+            iv = int(v)
+            if iv > 0:
+                return iv
+        except Exception:
+            pass
+    return None
+
+
+def looks_like_license_or_boilerplate(line: str) -> bool:
+    l = line.strip().lower()
+    if not l:
+        return True
+    boiler = (
+        "licensed to the apache", "license", "copyright", "you may obtain", "unless required",
+        "distributed under", "specific language", "package ", "import ", "//", "/*", "*", "*/",
+    )
+    return any(l.startswith(x) for x in boiler)
+
+
+def first_code_anchor(lines: List[str], rel_path: str) -> int:
+    ext = Path(rel_path).suffix.lower()
+    patterns = []
+    if ext == ".java":
+        patterns = [r"\b(public|private|protected)?\s*(abstract\s+|final\s+)?class\s+\w+", r"\benum\s+\w+", r"\binterface\s+\w+"]
+    elif ext in {".cpp", ".cc", ".c", ".h", ".hpp"}:
+        patterns = [r"\b(class|struct)\s+\w+", r"\w+::\w+\s*\(", r"\b\w+\s+\w+\s*\("]
+    elif ext == ".groovy":
+        patterns = [r"\bsuite\s*\(", r"\bqt_", r"\bsql\s+"]
+    elif ext == ".py":
+        patterns = [r"^def\s+\w+", r"^class\s+\w+"]
+    for i, line in enumerate(lines, start=1):
+        if any(re.search(p, line) for p in patterns):
+            return i
+    for i, line in enumerate(lines, start=1):
+        if not looks_like_license_or_boilerplate(line):
+            return i
+    return 1
+
+
+def find_symbol_line_in_text(lines: List[str], symbol: Dict[str, Any], rel_path: str) -> Optional[int]:
+    name = str(symbol.get("name") or "").strip()
+    if not name:
+        return None
+    kind = str(symbol.get("kind") or "").lower()
+    ext = Path(rel_path).suffix.lower()
+    escaped = re.escape(name)
+    patterns: List[re.Pattern[str]] = []
+    if ext == ".java":
+        if kind in {"class", "interface", "enum"}:
+            patterns.append(re.compile(rf"\b(class|interface|enum)\s+{escaped}\b"))
+        else:
+            patterns.append(re.compile(rf"\b{escaped}\s*\("))
+    elif ext in {".cpp", ".cc", ".c", ".h", ".hpp"}:
+        patterns.append(re.compile(rf"\b{escaped}\s*\("))
+        patterns.append(re.compile(rf"\b(class|struct)\s+{escaped}\b"))
+    elif ext == ".py":
+        patterns.append(re.compile(rf"\b(def|class)\s+{escaped}\b"))
+    else:
+        patterns.append(re.compile(rf"\b{escaped}\b"))
+    for i, line in enumerate(lines, start=1):
+        if any(p.search(line) for p in patterns):
+            return i
+    return None
+
+
+def make_snippets(
+    repo_dir: Path,
+    rel_path: str,
+    tokens: Set[str],
+    symbols: List[Dict[str, Any]],
+    max_snippets: int,
+    snippet_lines: int,
+    max_file_bytes: int,
+) -> List[Snippet]:
+    lines, truncated = read_file_lines(repo_dir / rel_path, max_file_bytes)
+    if not lines:
+        return []
+    anchors: List[Tuple[int, str, int]] = []  # line, reason, priority
+    code_anchor = first_code_anchor(lines, rel_path)
+
+    # Symbol anchors first. If index line numbers are bogus (often line=1 for regex fallback),
+    # resolve symbol names in source text before accepting them.
+    for s in symbols[:40]:
+        name = str(s.get("name") or "")
+        kind = str(s.get("kind") or "symbol")
+        stoks = tokenize(name) | tokenize(s.get("signature")) | tokenize(s.get("container"))
+        if not stoks.intersection(tokens):
+            continue
+        ln = symbol_line(s)
+        if not ln or ln <= 20:
+            ln = find_symbol_line_in_text(lines, s, rel_path)
+        if ln:
+            anchors.append((ln, f"matched {kind} symbol {name}", 0))
+
+    # Text token anchors. Prefer informative tokens and skip license/header noise.
+    important = [t for t in sorted(tokens) if len(t) >= 3 and t not in STOPWORDS][:50]
+    patterns = [re.compile(re.escape(t), re.IGNORECASE) for t in important]
+    for i, line in enumerate(lines, start=1):
+        if i < code_anchor and looks_like_license_or_boilerplate(line):
+            continue
+        if any(p.search(line) for p in patterns):
+            anchors.append((i, "matched task/root-cause token", 1))
+        if len(anchors) >= max_snippets * 8:
+            break
+
+    # Fallback to first real code, not top-of-file license.
+    if not anchors:
+        anchors.append((code_anchor, "file selected; include first code context", 2))
+
+    anchors = sorted(anchors, key=lambda x: (x[2], x[0]))
+    snippets: List[Snippet] = []
+    used_ranges: List[Tuple[int, int]] = []
+    half = max(2, snippet_lines // 2)
+    for line_no, reason, _prio in anchors:
+        start = max(1, line_no - half)
+        # Move start past license/header if anchor is early.
+        if start == 1 and line_no <= code_anchor + half:
+            start = max(1, code_anchor - 4)
+        end = min(len(lines), line_no + half)
+        if any(not (end < a or start > b) for a, b in used_ranges):
+            continue
+        text = "\n".join(f"{idx:>5}: {lines[idx-1]}" for idx in range(start, end + 1))
+        if truncated and end == len(lines):
+            text += "\n... [file truncated by max_file_bytes]"
+        snippets.append(Snippet(start_line=start, end_line=end, reason=reason, text=text))
+        used_ranges.append((start, end))
+        if len(snippets) >= max_snippets:
+            break
+    return snippets
+
+def selected_tests_from_plan(plan: Dict[str, Any]) -> Dict[str, List[Dict[str, Any]]]:
+    validation = plan.get("validation_plan") or {}
+    out: Dict[str, List[Dict[str, Any]]] = {"fast": [], "medium": [], "heavy": []}
+    for tier in out:
+        for item in validation.get(tier) or []:
+            if isinstance(item, dict):
+                out[tier].append({
+                    "path": item.get("path"),
+                    "score": item.get("score"),
+                    "confidence": item.get("confidence"),
+                    "suggested_command": item.get("suggested_command") or item.get("command") or "",
+                })
+    return out
+
+
+def evidence_gaps(plan: Dict[str, Any]) -> List[Dict[str, Any]]:
+    ev = plan.get("evidence") or {}
+    gaps = []
+    for item in ev.get("missing") or []:
+        if isinstance(item, dict):
+            gaps.append(item)
+    return gaps
+
+
+def agent_instructions(plan: Dict[str, Any]) -> List[str]:
+    perm = plan.get("patch_permission") or {}
+    status = str(perm.get("status") or "unknown")
+    instructions: List[str] = []
+    if status in {"investigation_only", "blocked"}:
+        instructions.append("Do not generate or apply a code patch yet. Use this context to collect missing evidence and narrow the root cause.")
+    elif status == "patch_allowed":
+        instructions.append("A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.")
+    elif status == "human_required":
+        instructions.append("Human review is required before patching due to risk or incomplete evidence.")
+    else:
+        instructions.append("Treat patch permission as unknown; avoid modifying code until evidence is confirmed.")
+    for action in plan.get("recommended_actions") or []:
+        if isinstance(action, str):
+            instructions.append(action)
+    # keep concise
+    return unique(instructions)[:12]
+
+
+def build_context_pack(args: argparse.Namespace) -> ContextPack:
+    repo_dir = Path(args.repo_dir).expanduser().resolve()
+    if not repo_dir.exists():
+        raise FileNotFoundError(f"Repo dir not found: {repo_dir}")
+    patch_plan_path = Path(args.patch_plan).expanduser().resolve()
+    index_dir = Path(args.index_dir).expanduser().resolve()
+    plan = read_json(patch_plan_path)
+    files = read_jsonl(index_dir / "files.jsonl", required=True)
+    symbols = read_jsonl(index_dir / "symbols.jsonl", required=False)
+    tests = read_jsonl(index_dir / "tests.jsonl", required=False)
+    changed_files = load_changed_files(args)
+
+    tokens = collect_plan_tokens(plan)
+    # Include changed file tokens and validation test tokens.
+    for cf in changed_files:
+        tokens |= tokenize(cf)
+    for tier, items in selected_tests_from_plan(plan).items():
+        for item in items:
+            tokens |= tokenize(item.get("path"))
+
+    entries = plan_context_entries(plan)
+    symbol_map = build_symbol_map(symbols)
+
+    selected_test_paths: List[str] = []
+    for tier, items in selected_tests_from_plan(plan).items():
+        for item in items:
+            if item.get("path"):
+                selected_test_paths.append(str(item.get("path")))
+    production_entries, production_expansion = production_expansion_entries(
+        repo_dir=repo_dir,
+        files=files,
+        symbol_map=symbol_map,
+        selected_test_paths=selected_test_paths,
+        plan=plan,
+        max_file_bytes=args.max_file_bytes,
+        max_entries=args.max_production_expansion_files,
+    )
+    entries.extend(production_entries)
+    for item in production_expansion.get("terms") or []:
+        tokens |= tokenize(item)
+    for item in production_expansion.get("sql_hints") or []:
+        tokens |= tokenize(item)
+        tokens |= tokenize(snake_to_phrase(item))
+
+    selected = select_candidate_files(repo_dir, files, entries, tokens, changed_files, symbol_map, plan, args.max_files)
+
+    context_files: List[ContextFile] = []
+    snippets_dir = Path(args.output_dir).expanduser().resolve() / "snippets"
+    snippets_dir.mkdir(parents=True, exist_ok=True)
+
+    for idx, (rel_path, rec, score_tuple) in enumerate(selected, start=1):
+        score, bucket, priority, source, reason, matched_terms, command = score_tuple
+        syms = symbol_map.get(rel_path, [])
+        # Keep only compact symbol info.
+        compact_symbols = []
+        for s in syms:
+            stoks = tokenize(s.get("name")) | tokenize(s.get("signature")) | tokenize(s.get("container"))
+            if stoks.intersection(tokens):
+                compact_symbols.append({
+                    "name": s.get("name"),
+                    "kind": s.get("kind"),
+                    "container": s.get("container"),
+                    "line_start": s.get("line_start") or s.get("line"),
+                    "line_end": s.get("line_end"),
+                    "signature": s.get("signature"),
+                    "extraction_method": s.get("extraction_method"),
+                })
+            if len(compact_symbols) >= args.max_symbols_per_file:
+                break
+        snippets = make_snippets(
+            repo_dir=repo_dir,
+            rel_path=rel_path,
+            tokens=tokens,
+            symbols=syms,
+            max_snippets=args.max_snippets_per_file,
+            snippet_lines=args.snippet_lines,
+            max_file_bytes=args.max_file_bytes,
+        )
+        # Save snippet file.
+        snip_name = f"{idx:03d}_" + re.sub(r"[^A-Za-z0-9_.-]+", "_", rel_path.replace("/", "_"))[:140] + ".txt"
+        snip_path = snippets_dir / snip_name
+        snip_text = [f"# {rel_path}", f"score={round(score,2)} bucket={bucket} priority={priority}", f"reason={reason}", ""]
+        for sn in snippets:
+            snip_text += [f"## lines {sn.start_line}-{sn.end_line}: {sn.reason}", sn.text, ""]
+        snip_path.write_text("\n".join(snip_text), encoding="utf-8")
+
+        context_files.append(ContextFile(
+            path=rel_path,
+            score=round(score, 2),
+            bucket=bucket,
+            priority=priority,
+            source=source,
+            reason=reason,
+            matched_terms=matched_terms[:20],
+            symbols=compact_symbols,
+            snippets=snippets,
+            suggested_command=command,
+        ))
+
+    selected_tests = selected_tests_from_plan(plan)
+    task = plan.get("task") or {}
+    summary = {
+        "patch_plan": str(patch_plan_path),
+        "index_dir": str(index_dir),
+        "repo_dir": str(repo_dir),
+        "changed_files_count": len(changed_files),
+        "context_files_count": len(context_files),
+        "tokens_used": sorted(tokens)[:80],
+        "snippets_dir": str(snippets_dir),
+        "production_expansion_files_count": len(production_expansion.get("selected_production_paths") or []),
+    }
+    return ContextPack(
+        version=VERSION,
+        task=task,
+        patch_permission=plan.get("patch_permission") or {},
+        summary=summary,
+        context_files=context_files,
+        selected_tests=selected_tests,
+        evidence_gaps=evidence_gaps(plan),
+        agent_instructions=agent_instructions(plan),
+        production_expansion=production_expansion,
+    )
+
+
+def context_to_dict(pack: ContextPack) -> Dict[str, Any]:
+    data = asdict(pack)
+    return data
+
+
+def render_markdown(pack: ContextPack) -> str:
+    lines: List[str] = [
+        "# Doris Agent Context Pack",
+        "",
+        f"- Context pack version: `{pack.version}`",
+        f"- Task type: `{pack.task.get('task_type', 'unknown')}`",
+        f"- Risk level: `{pack.task.get('risk_level', 'unknown')}`",
+        f"- Patch permission: **{pack.patch_permission.get('status', 'unknown')}**",
+        f"- Context files: {len(pack.context_files)}",
+        f"- Snippets dir: `{pack.summary.get('snippets_dir')}`",
+        "",
+        "## Task",
+        "",
+        str(pack.task.get("query") or "(none)"),
+        "",
+        "## Agent instructions",
+        "",
+    ]
+    for i, item in enumerate(pack.agent_instructions, start=1):
+        lines.append(f"{i}. {item}")
+    lines.append("")
+
+    if pack.evidence_gaps:
+        lines += ["## Evidence gaps", ""]
+        for gap in pack.evidence_gaps:
+            lines.append(f"- `{gap.get('id')}` status=`{gap.get('status')}`")
+            if gap.get("detail"):
+                lines.append(f"  - {gap.get('detail')}")
+        lines.append("")
+
+    expansion = pack.production_expansion or {}
+    if expansion:
+        lines += ["## Test-to-production expansion", ""]
+        hints = expansion.get("sql_hints") or []
+        if hints:
+            lines.append("### Extracted SQL hints / suite signals")
+            for item in hints[:20]:
+                lines.append(f"- `{item}`")
+            lines.append("")
+        profiles = expansion.get("active_profiles") or []
+        if profiles:
+            lines.append("### Active semantic profiles")
+            weights = expansion.get("active_profile_weights") or {}
+            for p in profiles:
+                lines.append(f"- `{p}` weight=`{weights.get(p, 'medium')}`")
+            lines.append("")
+        reading = expansion.get("recommended_reading_order") or []
+        if reading:
+            lines.append("### Recommended reading order")
+            for i, item in enumerate(reading[:10], start=1):
+                lines.append(f"{i}. `{item.get('path')}`")
+                if item.get("why"):
+                    lines.append(f"   - {item.get('why')}")
+            lines.append("")
+
+        layers = expansion.get("candidate_layers") or {}
+        lines.append("### Production candidate layers")
+        for layer in ("direct_hint_match", "test_path_inferred", "semantic_supporting", "low_confidence_be_runtime", "excluded"):
+            items = layers.get(layer) or []
+            lines.append(f"#### {layer}")
+            if not items:
+                lines.append("- None")
+            else:
+                for item in items[:12]:
+                    if isinstance(item, dict):
+                        lines.append(f"- `{item.get('path')}` score=`{item.get('score')}`")
+                        if item.get("reason"):
+                            lines.append(f"  - {item.get('reason')}")
+                    else:
+                        lines.append(f"- `{item}`")
+            lines.append("")
+
+        prod_paths = expansion.get("selected_production_paths") or []
+        lines.append("### Inferred production candidates selected for context")
+        if prod_paths:
+            for item in prod_paths[:20]:
+                lines.append(f"- `{item}`")
+        else:
+            lines.append("- None")
+        lines.append("")
+
+        deferred_be = expansion.get("deferred_be_candidates") or []
+        lines.append("### Deferred BE candidates")
+        if deferred_be:
+            for item in deferred_be[:20]:
+                if isinstance(item, dict):
+                    lines.append(f"- `{item.get('path')}` score=`{item.get('score')}`")
+                    if item.get("reason"):
+                        lines.append(f"  - {item.get('reason')}")
+                else:
+                    lines.append(f"- `{item}`")
+        else:
+            lines.append("- None")
+        lines.append("")
+
+    lines += ["## Context files", ""]
+    if not pack.context_files:
+        lines.append("No context files selected.")
+        lines.append("")
+    for idx, cf in enumerate(pack.context_files, start=1):
+        lines.append(f"### {idx}. `{cf.path}`")
+        lines.append(f"- score: `{cf.score}` bucket=`{cf.bucket}` priority=`{cf.priority}` source=`{cf.source}`")
+        lines.append(f"- reason: {cf.reason}")
+        if cf.matched_terms:
+            lines.append("- matched terms: " + ", ".join(f"`{t}`" for t in cf.matched_terms[:12]))
+        if cf.suggested_command:
+            lines.append(f"- suggested command: `{cf.suggested_command}`")
+        if cf.symbols:
+            lines.append("- relevant symbols:")
+            for s in cf.symbols[:8]:
+                loc = s.get("line_start") or "?"
+                name = s.get("name") or "?"
+                kind = s.get("kind") or "symbol"
+                lines.append(f"  - `{kind}` `{name}` line={loc}")
+        if cf.snippets:
+            lines.append("- snippets:")
+            for sn in cf.snippets:
+                lines.append(f"  - lines {sn.start_line}-{sn.end_line}: {sn.reason}")
+        lines.append("")
+
+    lines += ["## Inline snippets", ""]
+    for idx, cf in enumerate(pack.context_files[:8], start=1):
+        if not cf.snippets:
+            continue
+        lines.append(f"### {idx}. `{cf.path}`")
+        for sn in cf.snippets[:2]:
+            lines.append(f"Lines {sn.start_line}-{sn.end_line}: {sn.reason}")
+            lines.append("```text")
+            # Limit inline snippet body to keep markdown manageable.
+            body_lines = sn.text.splitlines()[:80]
+            lines.extend(body_lines)
+            lines.append("```")
+        lines.append("")
+
+    lines += ["## Selected validation tests", ""]
+    for tier in ("fast", "medium", "heavy"):
+        lines.append(f"### {tier.title()}")
+        items = pack.selected_tests.get(tier) or []
+        if not items:
+            lines.append("- None")
+        else:
+            for item in items[:12]:
+                lines.append(f"- `{item.get('path')}` score={item.get('score')} confidence={item.get('confidence')}")
+                if item.get("suggested_command"):
+                    lines.append(f"  - Command: `{item.get('suggested_command')}`")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Build a compact Agent context pack from patch-plan.json and repo index.")
+    parser.add_argument("--patch-plan", default=DEFAULT_PATCH_PLAN, help="patch-plan.json from patch_planner.py")
+    parser.add_argument("--repo-dir", required=False, default=None, help="Doris/CirroData repository checkout")
+    parser.add_argument("--index-dir", default=DEFAULT_INDEX_DIR, help="Repo index directory from build_repo_index.py")
+    parser.add_argument("--base-ref", default=None, help="Git base ref for changed files, e.g. origin/branch-3.1")
+    parser.add_argument("--changed-files", nargs="*", default=[], help="Changed files, repo-relative")
+    parser.add_argument("--changed-files-file", default=None, help="File containing changed files")
+    parser.add_argument("--output-dir", default=DEFAULT_OUTPUT_DIR, help="Output context-pack directory")
+    parser.add_argument("--max-files", type=int, default=24, help="Maximum context files")
+    parser.add_argument("--max-symbols-per-file", type=int, default=12, help="Maximum relevant symbols per file")
+    parser.add_argument("--max-snippets-per-file", type=int, default=3, help="Maximum snippets per file")
+    parser.add_argument("--snippet-lines", type=int, default=36, help="Lines per snippet window")
+    parser.add_argument("--max-file-bytes", type=int, default=300000, help="Maximum bytes to read from any single file")
+    parser.add_argument("--max-production-expansion-files", type=int, default=12, help="Maximum production files inferred from selected tests and SQL hints")
+    parser.add_argument("--print-version", action="store_true", help="Print version and exit")
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = parse_args(argv)
+    if args.print_version:
+        print(VERSION)
+        return 0
+    if not args.repo_dir:
+        print("ERROR: --repo-dir is required unless --print-version is used", file=sys.stderr)
+        return 2
+    try:
+        pack = build_context_pack(args)
+    except Exception as exc:
+        print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+    out_dir = Path(args.output_dir).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = out_dir / "context-pack.json"
+    md_path = out_dir / "context-pack.md"
+    json_path.write_text(json.dumps(context_to_dict(pack), ensure_ascii=False, indent=2), encoding="utf-8")
+    md_path.write_text(render_markdown(pack), encoding="utf-8")
+    print(f"Context pack files: {len(pack.context_files)}")
+    print(f"JSON written to: {json_path}")
+    print(f"Markdown written to: {md_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

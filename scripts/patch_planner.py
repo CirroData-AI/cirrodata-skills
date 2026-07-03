@@ -1,0 +1,1111 @@
+#!/usr/bin/env python3
+"""
+Generate a conservative patch plan for Doris/CirroData repo-level coding tasks.
+
+This script is the bridge between PR checking and automated patching:
+- It consumes query / changed files / dynamic test plan / test execution report.
+- It classifies the task and evidence state.
+- It produces an investigation-first patch plan.
+- It never modifies source code.
+
+The key safety rule is simple: database-kernel patches are allowed only when
+root-cause evidence is sufficient. Wrong-result, crash, and performance tasks
+usually start in investigation_only mode.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+try:
+    import yaml  # type: ignore
+except Exception:  # pragma: no cover
+    yaml = None
+
+VERSION = "2026-07-02-v1.3.1-reproduction-status-call-fix"
+DEFAULT_RUN_DIR = ".skill-runs"
+DEFAULT_INDEX_DIR = ".generated/repo-index"
+DEFAULT_OUTPUT_JSON = ".skill-runs/patch-plan.json"
+DEFAULT_OUTPUT_MD = ".skill-runs/patch-plan.md"
+
+BUGFIX_WORDS = {
+    "fix", "bug", "wrong", "incorrect", "error", "failure", "failed", "regression",
+    "修复", "错误", "结果错误", "不正确", "失败", "问题", "缺陷",
+}
+WRONG_RESULT_WORDS = {
+    "wrong result", "incorrect result", "result mismatch", "query result", "count distinct",
+    "结果错误", "查询结果", "结果不正确", "结果不一致", "错结果",
+}
+CRASH_WORDS = {
+    "crash", "segfault", "segmentation fault", "core dumped", "sigsegv", "abort",
+    "崩溃", "core", "宕机", "段错误",
+}
+PERF_WORDS = {
+    "slow", "performance", "regression", "profile", "benchmark", "latency", "qps", "throughput",
+    "性能", "慢", "回退", "耗时", "profile",
+}
+FEATURE_WORDS = {
+    "add", "support", "implement", "feature", "新增", "支持", "实现", "功能",
+}
+DOC_WORDS = {"doc", "docs", "document", "readme", "文档"}
+
+MODULE_PATH_RULES: List[Tuple[str, str]] = [
+    ("fe/fe-core/src/main/java/org/apache/doris/nereids/", "Nereids"),
+    ("fe/fe-core/src/main/java/org/apache/doris/analysis/", "SQLAnalysis"),
+    ("fe/fe-core/src/main/java/org/apache/doris/catalog/", "Catalog"),
+    ("fe/fe-core/src/main/java/org/apache/doris/load/", "Load"),
+    ("fe/", "FE"),
+    ("be/src/vec/", "BEVectorizedFunctions"),
+    ("be/src/pipeline/", "BEPipeline"),
+    ("be/src/exec/", "BEExecution"),
+    ("be/src/runtime/", "BERuntime"),
+    ("be/src/olap/", "StorageEngine"),
+    ("be/", "BE"),
+    ("cloud/", "Cloud"),
+    ("gensrc/", "Gensrc"),
+    ("regression-test/", "RegressionTest"),
+    ("docs/", "Docs"),
+]
+
+QUERY_MODULE_HINTS: Dict[str, List[str]] = {
+    "Nereids": ["nereids", "optimizer", "rewrite", "plan", "cascades", "memo"],
+    "SQLCorrectness": ["wrong", "result", "query", "count", "distinct", "aggregate", "join", "null"],
+    "BEExecution": ["be", "execution", "pipeline", "runtime", "exchange", "aggregate"],
+    "StorageEngine": ["storage", "tablet", "rowset", "segment", "compaction"],
+    "Load": ["load", "stream", "routine", "broker", "insert"],
+    "Catalog": ["catalog", "metadata", "schema", "partition"],
+    "Auth": ["auth", "privilege", "grant", "role", "user"],
+    "Cloud": ["cloud", "meta", "recycler"],
+}
+
+
+@dataclass
+class EvidenceItem:
+    id: str
+    status: str  # available, missing, weak, failed, passed, unknown
+    detail: str
+    source: str = ""
+
+
+@dataclass
+class RootCauseHypothesis:
+    id: str
+    layer: str
+    confidence: str
+    reason: str
+    required_next_evidence: List[str] = field(default_factory=list)
+    suggested_context: List[str] = field(default_factory=list)
+
+
+@dataclass
+class ContextItem:
+    path: str
+    reason: str
+    priority: str = "medium"  # high, medium, low
+    source: str = "heuristic"
+
+
+@dataclass
+class PatchPermission:
+    status: str  # blocked, investigation_only, patch_allowed, human_required
+    reason: str
+    required_before_patch: List[str] = field(default_factory=list)
+
+
+@dataclass
+class PatchPlan:
+    version: str
+    task: Dict[str, Any]
+    evidence: Dict[str, List[Dict[str, Any]]]
+    candidate_root_causes: List[Dict[str, Any]]
+    context_to_read: Dict[str, List[Dict[str, Any]]]
+    recommended_actions: List[str]
+    validation_plan: Dict[str, Any]
+    patch_permission: Dict[str, Any]
+    warnings: List[str] = field(default_factory=list)
+    inputs: Dict[str, Any] = field(default_factory=dict)
+
+
+def read_text(path: Optional[str]) -> str:
+    if not path:
+        return ""
+    p = Path(path).expanduser().resolve()
+    if not p.exists():
+        return ""
+    return p.read_text(encoding="utf-8", errors="replace")
+
+
+def read_json(path: Optional[str]) -> Dict[str, Any]:
+    """Read a JSON object from path.
+
+    Missing files, empty files, non-JSON files, and non-object JSON all return {}.
+    This is intentionally tolerant because patch_planner.py can accept either
+    JSON reports or Markdown reports generated by earlier Makefile targets.
+    """
+    if not path:
+        return {}
+    p = Path(path).expanduser().resolve()
+    if not p.exists():
+        return {}
+    text = p.read_text(encoding="utf-8", errors="replace")
+    if not text.strip():
+        return {}
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return {}
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def read_yaml(path: Path) -> Dict[str, Any]:
+    if yaml is None or not path.exists():
+        return {}
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8", errors="replace"))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def read_data_file(path: Optional[str]) -> Dict[str, Any]:
+    """Read JSON/YAML evidence-like files. Missing files return {}."""
+    if not path:
+        return {}
+    p = Path(path).expanduser().resolve()
+    if not p.exists():
+        return {}
+    text = p.read_text(encoding="utf-8", errors="replace")
+    if not text.strip():
+        return {}
+    if p.suffix.lower() == ".json":
+        try:
+            data = json.loads(text)
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+    if yaml is not None:
+        try:
+            data = yaml.safe_load(text)
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+    return {}
+
+
+def nested_get(data: Dict[str, Any], paths: Sequence[Sequence[str]]) -> Any:
+    """Return the first truthy value from a list of key paths."""
+    for path in paths:
+        cur: Any = data
+        ok = True
+        for key in path:
+            if isinstance(cur, dict) and key in cur:
+                cur = cur.get(key)
+            else:
+                ok = False
+                break
+        if ok and cur not in (None, "", [], {}):
+            return cur
+    return None
+
+
+
+def evidence_root(evidence_data: Dict[str, Any]) -> Dict[str, Any]:
+    if not evidence_data:
+        return {}
+    evidence = evidence_data.get("evidence") if isinstance(evidence_data.get("evidence"), dict) else evidence_data
+    return evidence if isinstance(evidence, dict) else {}
+
+def reproduction_status(evidence_data: Dict[str, Any]) -> str:
+    """Return normalized reproduction.status from evidence.yaml, if present.
+
+    Status is intentionally a hard safety gate for wrong-result bugs:
+    - reproduced / imported_from_issue can support patching when required fields exist.
+    - not_reproduced / pending_execution / environment_missing keep patching blocked.
+    - missing status preserves compatibility with older manually-filled evidence files.
+    """
+    evidence = evidence_root(evidence_data)
+    repro = evidence.get("reproduction")
+    if isinstance(repro, dict):
+        return str(repro.get("status") or "").strip().lower()
+    return ""
+
+def reproduction_comparison(evidence_data: Dict[str, Any]) -> str:
+    evidence = evidence_root(evidence_data)
+    repro = evidence.get("reproduction")
+    if isinstance(repro, dict):
+        return str(repro.get("result_comparison") or "").strip().lower()
+    return ""
+
+def reproduction_allows_patch(evidence_data: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
+    status = reproduction_status(evidence_data)
+    comparison = reproduction_comparison(evidence_data)
+    if not status:
+        return True, "No reproduction.status provided; using legacy evidence gate.", []
+    if status == "reproduced":
+        if comparison and comparison not in {"nereids_on_differs_from_off", "wrong_result_reproduced", "differs"}:
+            return False, f"reproduction.status is reproduced but result_comparison={comparison!r} does not prove a wrong-result difference.", ["reproduction.result_comparison"]
+        return True, "Wrong-result reproduction is confirmed.", []
+    if status == "imported_from_issue":
+        return True, "Wrong-result evidence was imported from an external issue/CI source; human review remains required.", []
+    if status == "not_reproduced":
+        return False, "Current environment did not reproduce the wrong result; keep patching blocked.", ["reproduction.status=reproduced or imported_from_issue"]
+    if status == "pending_execution":
+        return False, "Evidence SQL was extracted but has not been executed yet.", ["execute evidence SQL and update reproduction.status"]
+    if status == "environment_missing":
+        return False, "Evidence execution failed or environment is incomplete; collect a valid reproduction or import issue/CI evidence.", ["working Doris execution environment or imported evidence"]
+    if status in {"partial", "unknown"}:
+        return False, f"Reproduction status is {status}; evidence is not strong enough for patching.", ["complete reproduction evidence"]
+    return False, f"Unknown reproduction.status={status!r}; keep patching blocked.", ["valid reproduction.status"]
+
+def evidence_has(evidence_data: Dict[str, Any], evidence_id: str) -> bool:
+    """Generic evidence schema adapter for wrong-result, crash, and performance gates."""
+    if not evidence_data:
+        return False
+    evidence = evidence_root(evidence_data)
+    aliases: Dict[str, List[List[str]]] = {
+        "minimal_reproduction_sql": [
+            ["minimal_reproduction_sql"], ["reproduction_sql"], ["repro_sql"], ["sql", "reproduction"],
+            ["wrong_result", "minimal_reproduction_sql"], ["wrong_result", "reproduction_sql"],
+        ],
+        "expected_result": [["expected_result"], ["expected"], ["result", "expected"], ["wrong_result", "expected_result"]],
+        "actual_result": [["actual_result"], ["actual"], ["result", "actual"], ["wrong_result", "actual_result"]],
+        "explain_nereids_on": [
+            ["explain_nereids_on"], ["explain", "nereids_on"], ["explain", "enable_nereids_planner_true"],
+            ["plans", "nereids_on"], ["wrong_result", "explain_nereids_on"],
+        ],
+        "explain_nereids_off": [
+            ["explain_nereids_off"], ["explain", "nereids_off"], ["explain", "enable_nereids_planner_false"],
+            ["plans", "nereids_off"], ["plans", "legacy"], ["wrong_result", "explain_nereids_off"],
+        ],
+        "crash_stack_or_sanitizer": [
+            ["crash_stack_or_sanitizer"], ["asan_log"], ["tsan_log"], ["gdb_backtrace"],
+            ["crash", "top_user_frame"], ["crash", "stack"],
+        ],
+        "profile_or_benchmark": [
+            ["profile_or_benchmark"], ["profile"], ["benchmark"], ["performance", "profile"],
+            ["performance", "baseline"], ["performance", "current"],
+        ],
+    }
+    return bool(nested_get(evidence, aliases.get(evidence_id, [[evidence_id]])))
+
+
+def evidence_schema_markdown() -> str:
+    return """```yaml
+# Generic evidence file schema. Fill only fields relevant to the task type.
+evidence:
+  minimal_reproduction_sql: |
+    CREATE TABLE ...;
+    INSERT INTO ...;
+    SELECT count(distinct ...) FROM ...;
+  expected_result: |
+    ...
+  actual_result: |
+    ...
+  explain:
+    nereids_on: |
+      EXPLAIN ... with enable_nereids_planner=true
+    nereids_off: |
+      EXPLAIN ... with enable_nereids_planner=false or legacy planner
+  crash:
+    top_user_frame: "be/src/...:123"
+    stack: |
+      ...
+  performance:
+    baseline: "..."
+    current: "..."
+    profile: |
+      ...
+```"""
+
+
+def read_lines(path: Optional[str]) -> List[str]:
+    if not path:
+        return []
+    p = Path(path).expanduser().resolve()
+    if not p.exists():
+        return []
+    return [line.strip() for line in p.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
+
+
+def unique(items: Iterable[Any]) -> List[Any]:
+    seen: Set[str] = set()
+    out: List[Any] = []
+    for item in items:
+        key = json.dumps(item, sort_keys=True, ensure_ascii=False) if isinstance(item, (dict, list)) else str(item)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(item)
+    return out
+
+
+def run_git(repo_dir: Optional[str], args: Sequence[str]) -> str:
+    if not repo_dir:
+        return ""
+    proc = subprocess.run(
+        ["git", *args], cwd=str(Path(repo_dir).expanduser().resolve()),
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+    )
+    if proc.returncode != 0:
+        return ""
+    return proc.stdout
+
+
+def parse_changed_files_from_diff(diff_text: str) -> List[str]:
+    files: List[str] = []
+    for line in diff_text.splitlines():
+        if line.startswith("diff --git "):
+            parts = line.split()
+            if len(parts) >= 4:
+                candidate = parts[3]
+                files.append(candidate[2:] if candidate.startswith("b/") else candidate)
+        elif line.startswith("+++ b/"):
+            files.append(line[len("+++ b/"):].strip())
+    return unique(files)
+
+
+def load_changed_files(args: argparse.Namespace) -> Tuple[List[str], str]:
+    changed: List[str] = []
+    diff_text = read_text(args.diff_file)
+    changed.extend(args.changed_files or [])
+    changed.extend(read_lines(args.changed_files_file))
+    if diff_text:
+        changed.extend(parse_changed_files_from_diff(diff_text))
+    if args.repo_dir and args.base_ref and not changed:
+        changed_text = run_git(args.repo_dir, ["diff", "--name-only", f"{args.base_ref}...HEAD"])
+        changed.extend([line.strip() for line in changed_text.splitlines() if line.strip()])
+        if not diff_text:
+            diff_text = run_git(args.repo_dir, ["diff", f"{args.base_ref}...HEAD"])
+    if args.repo_dir and args.staged and not changed:
+        changed_text = run_git(args.repo_dir, ["diff", "--cached", "--name-only"])
+        changed.extend([line.strip() for line in changed_text.splitlines() if line.strip()])
+        if not diff_text:
+            diff_text = run_git(args.repo_dir, ["diff", "--cached"])
+    return unique([p for p in changed if p]), diff_text
+
+
+def normalize_text(text: str) -> str:
+    return re.sub(r"\s+", " ", text or "").strip().lower()
+
+
+def has_any(text: str, words: Iterable[str]) -> bool:
+    lower = normalize_text(text)
+    return any(str(w).lower() in lower for w in words)
+
+
+def tokenize(text: str) -> Set[str]:
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", text or "")
+    text = text.replace("-", "_").replace("/", "_")
+    raw = re.split(r"[^A-Za-z0-9_\u4e00-\u9fff]+", text)
+    out: Set[str] = set()
+    for token in raw:
+        if not token:
+            continue
+        token = token.lower()
+        if len(token) >= 2:
+            out.add(token)
+        for part in token.split("_"):
+            if len(part) >= 2:
+                out.add(part)
+    cn = {"查询": "query", "结果": "result", "错误": "wrong", "聚合": "aggregate", "执行": "execution", "存储": "storage"}
+    for k, v in cn.items():
+        if k in text:
+            out.add(v)
+    return out
+
+
+def infer_task_type(query: str, diff_text: str, changed_files: List[str], test_exec: Dict[str, Any]) -> Tuple[str, List[str]]:
+    blob = "\n".join([query or "", diff_text or "", "\n".join(changed_files)])
+    reasons: List[str] = []
+    failure_types = ((test_exec.get("summary") or {}).get("failure_types") or {}) if test_exec else {}
+    if has_any(blob, WRONG_RESULT_WORDS):
+        reasons.append("query mentions wrong-result / result mismatch")
+        return "wrong_result_bugfix", reasons
+    if has_any(blob, CRASH_WORDS) or any(k in failure_types for k in ("segmentation_fault", "asan_error", "tsan_error")):
+        reasons.append("crash/sanitizer signal detected")
+        return "crash_or_memory_bugfix", reasons
+    if has_any(blob, PERF_WORDS):
+        reasons.append("performance/profile keywords detected")
+        return "performance_regression", reasons
+    if has_any(blob, BUGFIX_WORDS):
+        reasons.append("bugfix keywords detected")
+        return "bugfix", reasons
+    if has_any(blob, FEATURE_WORDS):
+        reasons.append("feature keywords detected")
+        return "feature_development", reasons
+    if has_any(blob, DOC_WORDS) or any(p.startswith("docs/") for p in changed_files):
+        reasons.append("documentation keywords or docs path detected")
+        return "documentation", reasons
+    reasons.append("default classification")
+    return "general_change", reasons
+
+
+def infer_modules(query: str, changed_files: List[str]) -> List[str]:
+    mods: List[str] = []
+    qtokens = tokenize(query)
+    for module, hints in QUERY_MODULE_HINTS.items():
+        if qtokens.intersection(set(hints)):
+            mods.append(module)
+    for path in changed_files:
+        for prefix, module in MODULE_PATH_RULES:
+            if path.startswith(prefix):
+                mods.append(module)
+    return unique(mods)
+
+
+def load_pr_check_data(path: Optional[str]) -> Dict[str, Any]:
+    data = read_json(path)
+    if data:
+        return data
+    text = read_text(path)
+    return {"markdown": text} if text else {}
+
+
+def selected_tests_from_pr_check(pr_data: Dict[str, Any]) -> Dict[str, Any]:
+    if not pr_data:
+        return {}
+    if isinstance(pr_data.get("dynamic_test_plan"), dict):
+        return pr_data["dynamic_test_plan"]
+    sections = pr_data.get("suggested_pr_sections") or {}
+    tests = sections.get("tests") if isinstance(sections, dict) else {}
+    if isinstance(tests, dict):
+        dyn = tests.get("dynamic_selected_tests")
+        if dyn:
+            return {"available": True, "selected_tests": dyn}
+    return {}
+
+
+def build_evidence(
+    task_type: str,
+    query: str,
+    changed_files: List[str],
+    route_data: Dict[str, Any],
+    pr_data: Dict[str, Any],
+    selected_tests: Dict[str, Any],
+    test_exec: Dict[str, Any],
+    pr_desc_text: str,
+    issue_text: str,
+    evidence_data: Dict[str, Any],
+) -> Tuple[List[EvidenceItem], List[EvidenceItem]]:
+    available: List[EvidenceItem] = []
+    missing: List[EvidenceItem] = []
+
+    if query.strip() or issue_text.strip():
+        available.append(EvidenceItem("task_description", "available", "Task description or issue text is available.", "query/issue"))
+    else:
+        missing.append(EvidenceItem("task_description", "missing", "No task description or issue text was provided."))
+
+    if evidence_data:
+        available.append(EvidenceItem("evidence_file", "available", "Structured evidence file is available.", "evidence-file"))
+        repro_status = reproduction_status(evidence_data)
+        if repro_status:
+            cmp = reproduction_comparison(evidence_data)
+            detail = f"reproduction.status={repro_status}" + (f", result_comparison={cmp}" if cmp else "")
+            status_kind = "available" if repro_status in {"reproduced", "imported_from_issue"} else "weak"
+            available.append(EvidenceItem("reproduction_status", status_kind, detail, "evidence-file"))
+
+    if changed_files:
+        available.append(EvidenceItem("changed_files", "available", f"{len(changed_files)} changed file(s) available.", "git/diff"))
+    else:
+        missing.append(EvidenceItem("changed_files", "missing", "No changed files were provided. Planning will be conservative."))
+
+    if route_data:
+        available.append(EvidenceItem("route_or_pr_check", "available", "Route or PR check data is available.", "route/pr_check"))
+    elif pr_data:
+        available.append(EvidenceItem("pr_check", "available", "PR check report is available.", "pr_check"))
+    else:
+        missing.append(EvidenceItem("route_or_pr_check", "missing", "No route/pr-check JSON was provided."))
+
+    dyn = selected_tests or selected_tests_from_pr_check(pr_data)
+    if dyn and (dyn.get("selected_tests") or dyn.get("available")):
+        selected = dyn.get("selected_tests") or {}
+        count = sum(len(selected.get(t) or []) for t in ("fast", "medium", "heavy")) if isinstance(selected, dict) else 0
+        available.append(EvidenceItem("selected_tests", "available", f"Dynamic selected tests available; candidates={count}.", "select_tests/pr_check"))
+    else:
+        missing.append(EvidenceItem("selected_tests", "missing", "No dynamic selected-tests plan was provided."))
+
+    if test_exec:
+        summary = test_exec.get("summary") or {}
+        status = str(summary.get("status") or "unknown")
+        total = summary.get("total_executed", 0)
+        if status == "passed":
+            available.append(EvidenceItem("test_execution", "passed", f"Selected tests executed and passed; total_executed={total}.", "run_selected_tests"))
+        elif status == "dry_run":
+            available.append(EvidenceItem("test_execution", "weak", "Test runner was executed in dry-run mode only.", "run_selected_tests"))
+        else:
+            available.append(EvidenceItem("test_execution", "failed", f"Selected test execution status={status}; total_executed={total}.", "run_selected_tests"))
+    else:
+        missing.append(EvidenceItem("test_execution", "missing", "No test-execution-report.json was provided."))
+
+    if pr_desc_text.strip():
+        available.append(EvidenceItem("pr_description", "available", "PR description text is available.", "pr-description"))
+
+    if task_type == "wrong_result_bugfix":
+        all_text = "\n".join([query, issue_text, pr_desc_text])
+        required = [
+            ("minimal_reproduction_sql", ["create table", "insert", "select"], "Minimal reproduction SQL is required."),
+            ("expected_result", ["expected", "expect", "期望", "正确结果"], "Expected result must be stated."),
+            ("actual_result", ["actual", "实际", "错误结果"], "Actual wrong result must be stated."),
+            ("explain_nereids_on", ["explain", "nereids on", "enable_nereids_planner=true"], "EXPLAIN with Nereids enabled is required."),
+            ("explain_nereids_off", ["nereids off", "enable_nereids_planner=false", "legacy planner"], "Result/plan comparison with Nereids disabled is required."),
+        ]
+        lower = all_text.lower()
+        for eid, hints, detail in required:
+            if evidence_has(evidence_data, eid):
+                available.append(EvidenceItem(eid, "available", f"{eid} provided by structured evidence file.", "evidence-file"))
+            elif any(h.lower() in lower for h in hints):
+                available.append(EvidenceItem(eid, "available", f"{eid} appears in provided text.", "query/issue/pr-description"))
+            else:
+                missing.append(EvidenceItem(eid, "missing", detail))
+
+    if task_type == "crash_or_memory_bugfix":
+        summary = (test_exec.get("summary") or {}) if test_exec else {}
+        failure_types = summary.get("failure_types") or {}
+        if evidence_has(evidence_data, "crash_stack_or_sanitizer"):
+            available.append(EvidenceItem("crash_signal", "available", "Crash/sanitizer evidence provided by structured evidence file.", "evidence-file"))
+        elif any(k in failure_types for k in ("segmentation_fault", "asan_error", "tsan_error")):
+            available.append(EvidenceItem("crash_signal", "available", f"Crash/sanitizer failure type(s): {', '.join(failure_types.keys())}.", "test-execution"))
+        else:
+            missing.append(EvidenceItem("crash_stack_or_sanitizer", "missing", "Crash tasks require sanitizer log, core stack, or top user frame."))
+
+    if task_type == "performance_regression":
+        text = "\n".join([query, issue_text, pr_desc_text]).lower()
+        if evidence_has(evidence_data, "profile_or_benchmark"):
+            available.append(EvidenceItem("profile_or_benchmark", "available", "Profile/benchmark evidence provided by structured evidence file.", "evidence-file"))
+        elif "profile" in text or "benchmark" in text:
+            available.append(EvidenceItem("profile_or_benchmark", "available", "Profile/benchmark evidence appears in provided text.", "query/issue"))
+        else:
+            missing.append(EvidenceItem("profile_or_benchmark", "missing", "Performance tasks require profile or benchmark baseline/current comparison."))
+
+    return available, missing
+
+
+def selected_tests_counts(plan: Dict[str, Any]) -> Dict[str, int]:
+    selected = plan.get("selected_tests") or {}
+    if not isinstance(selected, dict):
+        return {"fast": 0, "medium": 0, "heavy": 0}
+    return {tier: len(selected.get(tier) or []) for tier in ("fast", "medium", "heavy")}
+
+
+def validation_plan_from_inputs(route_data: Dict[str, Any], selected_plan: Dict[str, Any], test_exec: Dict[str, Any]) -> Dict[str, Any]:
+    selected = (selected_plan or {}).get("selected_tests") or {}
+    plan: Dict[str, Any] = {
+        "fast": selected.get("fast", []) if isinstance(selected, dict) else [],
+        "medium": selected.get("medium", []) if isinstance(selected, dict) else [],
+        "heavy": selected.get("heavy", []) if isinstance(selected, dict) else [],
+        "knowledge_map_recommended_tests": [],
+        "last_execution_summary": (test_exec.get("summary") or {}) if test_exec else {},
+    }
+    route = route_data.get("route") if "route" in route_data else route_data
+    if isinstance(route, dict):
+        plan["knowledge_map_recommended_tests"] = route.get("recommended_tests") or []
+    return plan
+
+
+def build_root_causes(task_type: str, modules: List[str], evidence_available: List[EvidenceItem], evidence_missing: List[EvidenceItem], query_text: str = "") -> List[RootCauseHypothesis]:
+    missing_ids = {e.id for e in evidence_missing}
+    has_failed_tests = any(e.id == "test_execution" and e.status == "failed" for e in evidence_available)
+    out: List[RootCauseHypothesis] = []
+
+    if task_type == "wrong_result_bugfix":
+        if "SQLCorrectness" in modules or "Nereids" in modules:
+            out.append(RootCauseHypothesis(
+                id="nereids_plan_generation",
+                layer="FE/Nereids",
+                confidence="medium" if "Nereids" in modules else "low",
+                reason="Wrong-result task with Nereids/planning signal.",
+                required_next_evidence=["minimal_reproduction_sql", "explain_nereids_on", "explain_nereids_off"],
+                suggested_context=[
+                    "fe/fe-core/src/main/java/org/apache/doris/nereids/",
+                    "fe/fe-core/src/test/java/org/apache/doris/nereids/",
+                ],
+            ))
+        out.append(RootCauseHypothesis(
+            id="expression_type_or_null_semantics",
+            layer="FE Expression/Semantics",
+            confidence="medium" if any(w in missing_ids for w in ["expected_result", "actual_result"]) else "low",
+            reason="Wrong-result bugs often involve type coercion, nullable propagation, alias, or aggregate semantics.",
+            required_next_evidence=["expected_result", "actual_result", "minimal_reproduction_sql"],
+            suggested_context=[
+                "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/",
+            ],
+        ))
+        query_lower = query_text.lower()
+        aggregate_signal = any(x in query_lower for x in ["count distinct", "distinct", "aggregate", "聚合", "去重"])
+        be_signal = "BEExecution" in modules or "BEVectorizedFunctions" in modules or "StorageEngine" in modules or "aggregate" in " ".join(modules).lower()
+        if be_signal or aggregate_signal:
+            out.append(RootCauseHypothesis(
+                id="be_execution_or_aggregation",
+                layer="BE Execution",
+                confidence="medium" if be_signal else "low",
+                reason="Aggregate/distinct query may fail in vectorized aggregation, merge, or pipeline execution; included as supporting path for count/distinct wrong-result tasks.",
+                required_next_evidence=["BE profile or targeted BE/regression failure", "plan shows execution path is semantically correct"],
+                suggested_context=["be/src/vec/aggregate_functions/", "be/src/pipeline/", "be/src/exec/"],
+            ))
+    elif task_type == "crash_or_memory_bugfix":
+        out.append(RootCauseHypothesis(
+            id="memory_lifetime_or_bounds",
+            layer="C++ Runtime/Storage/Execution",
+            confidence="medium" if has_failed_tests else "low",
+            reason="Crash/sanitizer signal requires top user frame and lifetime/bounds analysis.",
+            required_next_evidence=["asan/tsan/gdb top user frame", "reproduction command"],
+            suggested_context=["be/src/", "be/test/"],
+        ))
+    elif task_type == "performance_regression":
+        out.append(RootCauseHypothesis(
+            id="plan_or_execution_regression",
+            layer="Optimizer/Execution",
+            confidence="low",
+            reason="Performance tasks require profile and baseline/current comparison before patching.",
+            required_next_evidence=["query profile", "baseline/current latency", "EXPLAIN comparison"],
+            suggested_context=["fe/fe-core/src/main/java/org/apache/doris/nereids/", "be/src/"],
+        ))
+    else:
+        out.append(RootCauseHypothesis(
+            id="localized_code_change",
+            layer="Changed modules",
+            confidence="medium" if modules else "low",
+            reason="No high-risk database-kernel task pattern was detected; use changed files and tests to guide patching.",
+            required_next_evidence=["selected tests", "review affected files"],
+            suggested_context=[],
+        ))
+    return out
+
+
+def dedupe_context_items(items: List[ContextItem]) -> List[Dict[str, Any]]:
+    """Dedupe context by path while preserving stronger priority and merged reasons/sources."""
+    rank = {"high": 3, "medium": 2, "low": 1}
+    merged: Dict[str, Dict[str, Any]] = {}
+    for item in items:
+        path = item.path.rstrip("/") + ("/" if item.path.endswith("/") else "")
+        if path not in merged:
+            merged[path] = {
+                "path": item.path,
+                "reason": item.reason,
+                "priority": item.priority,
+                "source": item.source,
+                "reasons": [item.reason],
+                "sources": [item.source],
+            }
+            continue
+        cur = merged[path]
+        if rank.get(item.priority, 0) > rank.get(str(cur.get("priority")), 0):
+            cur["priority"] = item.priority
+        if item.reason not in cur["reasons"]:
+            cur["reasons"].append(item.reason)
+        if item.source not in cur["sources"]:
+            cur["sources"].append(item.source)
+        cur["reason"] = " | ".join(cur["reasons"][:3])
+        cur["source"] = "+".join(cur["sources"][:3])
+    out = list(merged.values())
+    for x in out:
+        x.pop("reasons", None)
+        x.pop("sources", None)
+    out.sort(key=lambda x: (-rank.get(str(x.get("priority")), 0), str(x.get("path"))))
+    return out
+
+
+def build_context(modules: List[str], changed_files: List[str], root_causes: List[RootCauseHypothesis], index_dir: str) -> Dict[str, List[ContextItem]]:
+    primary: List[ContextItem] = []
+    supporting: List[ContextItem] = []
+    tests: List[ContextItem] = []
+
+    for p in changed_files:
+        if "test" in p or p.startswith("regression-test/"):
+            tests.append(ContextItem(p, "Changed test file.", "high", "changed-files"))
+        else:
+            primary.append(ContextItem(p, "Changed source file.", "high", "changed-files"))
+
+    for rc in root_causes:
+        for p in rc.suggested_context:
+            item = ContextItem(p, f"Suggested by root-cause hypothesis {rc.id}.", "high" if rc.confidence == "medium" else "medium", "root-cause")
+            if p.startswith("regression-test") or "/test/" in p or p.endswith("test/"):
+                tests.append(item)
+            elif rc.id in {"nereids_plan_generation", "localized_code_change"}:
+                primary.append(item)
+            else:
+                supporting.append(item)
+
+    if "Nereids" in modules:
+        primary.append(ContextItem("fe/fe-core/src/main/java/org/apache/doris/nereids/", "Nereids module inferred.", "high"))
+        tests.append(ContextItem("regression-test/suites/", "SQL regression validation is required for optimizer/query correctness.", "high"))
+    if "SQLCorrectness" in modules:
+        tests.append(ContextItem("regression-test/suites/", "SQL correctness tasks require minimal SQL regression case.", "high"))
+    if any(m in modules for m in ["BEExecution", "BEVectorizedFunctions", "BEPipeline"]):
+        supporting.append(ContextItem("be/src/", "BE execution/vectorized module inferred.", "medium"))
+        tests.append(ContextItem("be/test/", "Prefer fast BE unit tests before heavier regression.", "medium"))
+    if "StorageEngine" in modules:
+        primary.append(ContextItem("be/src/olap/", "Storage engine module inferred.", "high"))
+        tests.append(ContextItem("be/test/olap/", "Storage changes require targeted unit tests.", "medium"))
+
+    return {
+        "primary": dedupe_context_items(primary)[:20],
+        "supporting": dedupe_context_items(supporting)[:20],
+        "tests": dedupe_context_items(tests)[:20],
+    }
+
+
+def build_recommended_actions(task_type: str, modules: List[str], evidence_missing: List[EvidenceItem], test_exec: Dict[str, Any]) -> List[str]:
+    missing_ids = {e.id for e in evidence_missing}
+    actions: List[str] = []
+    if task_type == "wrong_result_bugfix":
+        actions.extend([
+            "Create or locate a minimal SQL reproduction before selecting a patch location.",
+            "Compare results with Nereids enabled and disabled.",
+            "Compare EXPLAIN plans and identify whether the wrong result is caused by FE planning or BE execution.",
+            "Do not modify optimizer rules until the wrong plan shape is confirmed.",
+            "Add a SQL regression case under regression-test/suites/ that fails before the fix and passes after it.",
+        ])
+    elif task_type == "crash_or_memory_bugfix":
+        actions.extend([
+            "Collect the top user-code stack frame from ASan/TSan/GDB before patching.",
+            "Prefer a minimal unit test or reproduction command that triggers the crash.",
+            "Inspect lifetime, ownership, cancellation, and thread-safety boundaries around the top frame.",
+        ])
+    elif task_type == "performance_regression":
+        actions.extend([
+            "Collect baseline and current query profile before changing code.",
+            "Identify whether regression is caused by plan change, execution path, IO, or statistics.",
+            "Add or update benchmark/profile evidence; do not rely on one-off wall-clock timing only.",
+        ])
+    elif task_type == "feature_development":
+        actions.extend([
+            "Write design notes for SQL semantics, compatibility, tests, and documentation before patching.",
+            "Start with parser/analyzer/planner/execution impact analysis and identify required regression tests.",
+        ])
+    else:
+        actions.append("Review changed files, selected tests, and risks before generating a patch.")
+
+    summary = test_exec.get("summary") or {}
+    if summary:
+        if summary.get("failed") or summary.get("timeout") or summary.get("missing_command"):
+            actions.append("Resolve the current selected-test execution failure before broadening the patch scope.")
+        elif summary.get("status") == "passed":
+            actions.append("Selected tests passed; use this as fast feedback but still validate required medium/regression tests for database correctness.")
+    if "minimal_reproduction_sql" in missing_ids and task_type == "wrong_result_bugfix":
+        actions.insert(0, "Block patching until a minimal reproduction SQL is captured.")
+    return unique(actions)
+
+
+def decide_patch_permission(task_type: str, evidence_available: List[EvidenceItem], evidence_missing: List[EvidenceItem], test_exec: Dict[str, Any], args: argparse.Namespace, evidence_data: Dict[str, Any]) -> PatchPermission:
+    missing_ids = {e.id for e in evidence_missing}
+    available_ids = {e.id for e in evidence_available}
+    test_summary = test_exec.get("summary") or {}
+    failed_execution = bool(test_summary.get("failed") or test_summary.get("timeout") or test_summary.get("missing_command"))
+
+    if args.force_investigation_only:
+        return PatchPermission("investigation_only", "Forced by --force-investigation-only.", [])
+
+    if task_type == "wrong_result_bugfix":
+        repro_ok, repro_reason, repro_required = reproduction_allows_patch(evidence_data)
+        if not repro_ok:
+            return PatchPermission("investigation_only", repro_reason, repro_required)
+        required = ["minimal_reproduction_sql", "expected_result", "actual_result", "explain_nereids_on", "explain_nereids_off"]
+        lacking = [x for x in required if x not in available_ids]
+        if lacking:
+            return PatchPermission(
+                "investigation_only",
+                "Wrong-result database bugs require reproduction and plan comparison before patching.",
+                lacking,
+            )
+        return PatchPermission("patch_allowed", repro_reason + " Wrong-result evidence gate is satisfied; patch can be attempted with human review.", [])
+
+    if task_type == "crash_or_memory_bugfix":
+        if "crash_signal" not in available_ids:
+            return PatchPermission("investigation_only", "Crash/memory bug lacks sanitizer/core stack evidence.", ["crash_stack_or_sanitizer"])
+        return PatchPermission("patch_allowed", "Crash evidence is available; patch can be attempted with strict test validation.", [])
+
+    if task_type == "performance_regression":
+        if "profile_or_benchmark" not in available_ids:
+            return PatchPermission("investigation_only", "Performance regression lacks profile or benchmark comparison.", ["profile_or_benchmark"])
+        return PatchPermission("human_required", "Performance patches require human review even when profile evidence is present.", [])
+
+    if failed_execution and args.block_on_failed_selected_tests:
+        return PatchPermission("blocked", "Selected test execution currently fails; fix or classify the failure before automated patching.", ["passing_fast_selected_tests"])
+
+    if task_type in {"feature_development"}:
+        return PatchPermission("human_required", "Feature development requires design/compatibility review before automated patching.", ["design_or_impact_notes"])
+
+    if changed_evidence_sufficient(evidence_available):
+        return PatchPermission("patch_allowed", "Basic changed-file and selected-test evidence is available.", [])
+    return PatchPermission("investigation_only", "Insufficient evidence for safe automated patching.", ["changed_files", "selected_tests"])
+
+
+def changed_evidence_sufficient(items: List[EvidenceItem]) -> bool:
+    ids = {i.id for i in items}
+    return "changed_files" in ids and ("selected_tests" in ids or "test_execution" in ids)
+
+
+def build_plan(args: argparse.Namespace) -> PatchPlan:
+    changed_files, diff_text = load_changed_files(args)
+    issue_text = read_text(args.issue_file)
+    pr_desc_text = read_text(args.pr_description_file)
+    evidence_data = read_data_file(args.evidence_file)
+    route_data = read_json(args.route_report) or read_json(args.route_report_json)
+    pr_data = load_pr_check_data(args.pr_check_report)
+    selected_tests = read_json(args.selected_tests_file)
+    if not selected_tests:
+        selected_tests = selected_tests_from_pr_check(pr_data)
+    test_exec = read_json(args.test_execution_report)
+
+    query = args.query or ""
+    task_type, classification_reasons = infer_task_type(query + "\n" + issue_text, diff_text, changed_files, test_exec)
+    modules = infer_modules(query + "\n" + issue_text + "\n" + diff_text, changed_files)
+    risk_level = infer_risk(task_type, modules)
+
+    available, missing = build_evidence(
+        task_type=task_type,
+        query=query,
+        changed_files=changed_files,
+        route_data=route_data,
+        pr_data=pr_data,
+        selected_tests=selected_tests,
+        test_exec=test_exec,
+        pr_desc_text=pr_desc_text,
+        issue_text=issue_text,
+        evidence_data=evidence_data,
+    )
+    root_causes = build_root_causes(task_type, modules, available, missing, query + "\n" + issue_text + "\n" + pr_desc_text)
+    context = build_context(modules, changed_files, root_causes, args.index_dir)
+    actions = build_recommended_actions(task_type, modules, missing, test_exec)
+    validation = validation_plan_from_inputs(route_data or pr_data, selected_tests, test_exec)
+    permission = decide_patch_permission(task_type, available, missing, test_exec, args, evidence_data)
+
+    warnings: List[str] = []
+    if task_type == "wrong_result_bugfix" and not any(item.path.startswith("regression-test/") for item in [ContextItem(**x) for x in context.get("tests", []) if isinstance(x, dict)]):
+        warnings.append("Wrong-result task should include SQL regression context under regression-test/suites/.")
+    if not selected_tests:
+        warnings.append("No selected-tests JSON was available; run select_tests.py before patch planning.")
+    if not test_exec:
+        warnings.append("No test-execution-report JSON was available; run selected tests before patching when possible.")
+
+    return PatchPlan(
+        version=VERSION,
+        task={
+            "query": query,
+            "task_type": task_type,
+            "classification_reasons": classification_reasons,
+            "risk_level": risk_level,
+            "inferred_modules": modules,
+            "changed_files_count": len(changed_files),
+        },
+        evidence={
+            "available": [asdict(x) for x in available],
+            "missing": [asdict(x) for x in missing],
+        },
+        candidate_root_causes=[asdict(x) for x in root_causes],
+        context_to_read=context,
+        recommended_actions=actions,
+        validation_plan=validation,
+        patch_permission=asdict(permission),
+        warnings=warnings,
+        inputs={
+            "route_report": args.route_report or args.route_report_json or "",
+            "pr_check_report": args.pr_check_report or "",
+            "selected_tests_file": args.selected_tests_file or "",
+            "test_execution_report": args.test_execution_report or "",
+            "evidence_file": args.evidence_file or "",
+            "index_dir": args.index_dir,
+            "repo_dir": args.repo_dir or "",
+            "base_ref": args.base_ref or "",
+        },
+    )
+
+
+def infer_risk(task_type: str, modules: List[str]) -> str:
+    if task_type in {"wrong_result_bugfix", "crash_or_memory_bugfix"}:
+        return "high"
+    if task_type == "performance_regression":
+        return "high"
+    if any(m in modules for m in ["StorageEngine", "BEExecution", "BEVectorizedFunctions", "Cloud", "Auth"]):
+        return "high"
+    if any(m in modules for m in ["Nereids", "Catalog", "Load"]):
+        return "medium_high"
+    if task_type == "documentation":
+        return "low"
+    return "medium"
+
+
+def render_markdown(plan: PatchPlan) -> str:
+    p = asdict(plan)
+    lines: List[str] = [
+        "# Doris Patch Plan",
+        "",
+        f"- Planner version: `{p['version']}`",
+        f"- Task type: `{p['task']['task_type']}`",
+        f"- Risk level: `{p['task']['risk_level']}`",
+        f"- Patch permission: **{p['patch_permission']['status']}**",
+        f"- Changed files: {p['task']['changed_files_count']}",
+        "",
+        "## Task",
+        "",
+        f"Query: {p['task'].get('query') or '(none)'}",
+        "",
+        "Classification reasons:",
+    ]
+    for item in p["task"].get("classification_reasons") or []:
+        lines.append(f"- {item}")
+    lines.append("")
+    lines.append("Inferred modules: " + (", ".join(f"`{m}`" for m in p["task"].get("inferred_modules") or []) or "none"))
+    lines.append("")
+
+    lines += ["## Evidence", "", "### Available", ""]
+    if p["evidence"]["available"]:
+        for item in p["evidence"]["available"]:
+            lines.append(f"- `{item['id']}` status=`{item['status']}` source=`{item.get('source','')}`")
+            lines.append(f"  - {item['detail']}")
+    else:
+        lines.append("- None")
+    lines += ["", "### Missing / weak evidence", ""]
+    if p["evidence"]["missing"]:
+        for item in p["evidence"]["missing"]:
+            lines.append(f"- `{item['id']}` status=`{item['status']}`")
+            lines.append(f"  - {item['detail']}")
+    else:
+        lines.append("- None")
+    lines.append("")
+
+    lines += ["## Candidate root causes", ""]
+    for rc in p["candidate_root_causes"]:
+        lines.append(f"- **{rc['id']}** layer=`{rc['layer']}` confidence=`{rc['confidence']}`")
+        lines.append(f"  - Reason: {rc['reason']}")
+        if rc.get("required_next_evidence"):
+            lines.append("  - Required next evidence: " + "; ".join(rc["required_next_evidence"]))
+    lines.append("")
+
+    lines += ["## Context to read", ""]
+    for group in ["primary", "supporting", "tests"]:
+        lines.append(f"### {group.title()}")
+        items = p["context_to_read"].get(group) or []
+        if not items:
+            lines.append("- None")
+        for item in items:
+            lines.append(f"- `{item['path']}` priority=`{item['priority']}` source=`{item['source']}`")
+            lines.append(f"  - {item['reason']}")
+        lines.append("")
+
+    lines += ["## Recommended actions", ""]
+    for idx, action in enumerate(p["recommended_actions"], start=1):
+        lines.append(f"{idx}. {action}")
+    lines.append("")
+
+    lines += ["## Validation plan", ""]
+    for tier in ["fast", "medium", "heavy"]:
+        items = p["validation_plan"].get(tier) or []
+        lines.append(f"### {tier.title()}")
+        if not items:
+            lines.append("- None")
+        for item in items[:10]:
+            if isinstance(item, dict):
+                lines.append(f"- `{item.get('path')}` score={item.get('score')} confidence={item.get('confidence')}")
+                if item.get("suggested_command"):
+                    lines.append(f"  - Command: `{item.get('suggested_command')}`")
+            else:
+                lines.append(f"- {item}")
+        lines.append("")
+    if p["validation_plan"].get("last_execution_summary"):
+        lines.append("### Last execution summary")
+        for key, value in p["validation_plan"]["last_execution_summary"].items():
+            lines.append(f"- {key}: `{value}`")
+        lines.append("")
+
+    lines += ["## Patch permission", ""]
+    perm = p["patch_permission"]
+    lines.append(f"- Status: **{perm['status']}**")
+    lines.append(f"- Reason: {perm['reason']}")
+    if perm.get("required_before_patch"):
+        lines.append("- Required before patch:")
+        for item in perm["required_before_patch"]:
+            lines.append(f"  - `{item}`")
+    lines.append("")
+
+    if perm.get("status") == "investigation_only" and perm.get("required_before_patch"):
+        lines += ["## Evidence file schema", "", evidence_schema_markdown(), ""]
+
+    if p.get("warnings"):
+        lines += ["## Warnings", ""]
+        for warning in p["warnings"]:
+            lines.append(f"- {warning}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def write_outputs(plan: PatchPlan, output_json: str, output_md: str) -> None:
+    json_path = Path(output_json).expanduser().resolve()
+    md_path = Path(output_md).expanduser().resolve()
+    json_path.parent.mkdir(parents=True, exist_ok=True)
+    md_path.parent.mkdir(parents=True, exist_ok=True)
+    json_path.write_text(json.dumps(asdict(plan), ensure_ascii=False, indent=2), encoding="utf-8")
+    md_path.write_text(render_markdown(plan), encoding="utf-8")
+    print(f"Patch permission: {plan.patch_permission['status']}")
+    print(f"JSON plan written to: {json_path}")
+    print(f"Markdown plan written to: {md_path}")
+
+
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate a conservative patch plan for Doris/CirroData development tasks.")
+    parser.add_argument("--query", default="", help="Natural-language task, issue title/body, or PR intent.")
+    parser.add_argument("--issue-file", default=None, help="Optional issue body / reproduction text file.")
+    parser.add_argument("--repo-dir", default=None, help="Optional Doris/CirroData checkout used to infer changed files from git.")
+    parser.add_argument("--base-ref", default=None, help="Git base ref, e.g. origin/branch-3.1.")
+    parser.add_argument("--staged", action="store_true", help="Use staged changes from --repo-dir.")
+    parser.add_argument("--changed-files", nargs="*", default=[], help="Changed repo-relative paths.")
+    parser.add_argument("--changed-files-file", default=None, help="File with changed repo-relative paths.")
+    parser.add_argument("--diff-file", default=None, help="Patch/diff file to inspect.")
+    parser.add_argument("--route-report", default=None, help="Optional route report JSON. Markdown is ignored except for existence.")
+    parser.add_argument("--route-report-json", default=None, help="Optional route report JSON path.")
+    parser.add_argument("--pr-check-report", default=None, help="Optional pr-check JSON or markdown report.")
+    parser.add_argument("--selected-tests-file", default=f"{DEFAULT_RUN_DIR}/selected-tests.json", help="select_tests.py JSON output.")
+    parser.add_argument("--test-execution-report", default=f"{DEFAULT_RUN_DIR}/test-runs/test-execution-report.json", help="run_selected_tests.py JSON report.")
+    parser.add_argument("--evidence-file", default=None, help="Optional structured JSON/YAML evidence file, e.g. reproduction SQL, expected/actual result, EXPLAIN plans, sanitizer/profile evidence.")
+    parser.add_argument("--pr-description-file", default=None, help="Optional PR description text/markdown.")
+    parser.add_argument("--index-dir", default=DEFAULT_INDEX_DIR, help="Repo index directory.")
+    parser.add_argument("--output-json", default=DEFAULT_OUTPUT_JSON, help="Output JSON patch plan path.")
+    parser.add_argument("--output-md", default=DEFAULT_OUTPUT_MD, help="Output markdown patch plan path.")
+    parser.add_argument("--format", choices=["both", "json", "markdown"], default="both", help="Which outputs to generate.")
+    parser.add_argument("--force-investigation-only", action="store_true", help="Always mark permission as investigation_only.")
+    parser.add_argument("--block-on-failed-selected-tests", action="store_true", help="Block patching when selected test execution is failing.")
+    parser.add_argument("--print-version", action="store_true", help="Print version and exit.")
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = parse_args(argv)
+    if args.print_version:
+        print(VERSION)
+        return 0
+    try:
+        plan = build_plan(args)
+    except Exception as exc:
+        print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+
+    if args.format == "json":
+        output = Path(args.output_json).expanduser().resolve()
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(asdict(plan), ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Patch permission: {plan.patch_permission['status']}")
+        print(f"JSON plan written to: {output}")
+    elif args.format == "markdown":
+        output = Path(args.output_md).expanduser().resolve()
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(render_markdown(plan), encoding="utf-8")
+        print(f"Patch permission: {plan.patch_permission['status']}")
+        print(f"Markdown plan written to: {output}")
+    else:
+        write_outputs(plan, args.output_json, args.output_md)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
