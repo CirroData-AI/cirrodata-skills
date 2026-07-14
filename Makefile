@@ -128,6 +128,14 @@ FAILURE_ANALYSIS_MD ?= $(RUN_DIR)/failure-analysis.md
 FAILURE_ANALYSIS_JSON ?= $(RUN_DIR)/failure-analysis.json
 AGENT_PATCH_LOOP_DIR ?= $(RUN_DIR)/agent-patch-loop
 AGENT_LOOP_STATE_JSON ?= $(AGENT_PATCH_LOOP_DIR)/loop-state.json
+
+# Workflow release freeze artifacts.
+RELEASE_ID ?= $(shell date +%Y-%m-%d-workflow-v0.1)
+RELEASES_DIR ?= $(RUN_DIR)/releases
+RELEASE_DIR ?= $(RELEASES_DIR)/$(RELEASE_ID)
+WORKFLOW_ACCEPTANCE_MD ?= $(RELEASE_DIR)/workflow-acceptance.md
+WORKFLOW_RELEASE_TGZ ?= $(RELEASES_DIR)/$(RELEASE_ID).tar.gz
+FREEZE_WORKFLOW_ARGS ?=
 # Prefer post-patch regression evidence for post-patch checks; fall back to normal evidence-candidates.
 FAILURE_EVIDENCE_DIR ?= $(if $(wildcard $(POST_PATCH_EVIDENCE_CANDIDATES_DIR)),$(POST_PATCH_EVIDENCE_CANDIDATES_DIR),$(EVIDENCE_CANDIDATES_DIR))
 COMPILE_LOG ?=
@@ -146,7 +154,7 @@ FAILURE_ANALYZER_ARGS ?=
 	apply-patch-plan check-apply-patch-inputs cirrodata-patch-ready-flow \
 	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence \
 	failure-log-analyzer failure-log-analyzer-strict generate-failure-fixtures clean-failure-analysis \
-	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports verify-tools
+	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release verify-tools
 
 help:
 	@echo "CirroData Skill commands"
@@ -196,6 +204,10 @@ help:
 	@echo "  make cirrodata-post-patch-check-dry-run CIRRODATA_REPO=/path/to/repo QUERY='...'"
 	@echo "  make cirrodata-post-patch-check CIRRODATA_REPO=/path/to/repo QUERY='...'"
 	@echo "  make cirrodata-patch-ready-flow CIRRODATA_REPO=/path/to/repo QUERY='...' ISSUE_EVIDENCE=issue.md"
+	@echo ""
+	@echo "Workflow release freeze:"
+	@echo "  make freeze-workflow-release RELEASE_ID=2026-07-14-workflow-v0.1 QUERY='...'"
+	@echo "    Writes $(WORKFLOW_ACCEPTANCE_MD) and $(WORKFLOW_RELEASE_TGZ)"
 	@echo ""
 	@echo "Issue evidence / spec / patch manifest:"
 	@echo "  make import-issue-evidence ISSUE_EVIDENCE=issue.md REPRO_SQL=repro.sql EXPECTED_RESULT=expected.txt ACTUAL_RESULT=actual.txt"
@@ -776,6 +788,27 @@ generate-failure-fixtures: prepare-run-dir
 	@echo "Synthetic failure fixtures written under $(RUN_DIR)."
 	@echo "Run: make failure-log-analyzer"
 
+
+# Freeze the latest workflow artifacts into an auditable release baseline.
+# This target does not modify source code. It copies current .skill-runs artifacts,
+# records script versions/SHA256 hashes, writes workflow-acceptance.md, and creates a tar.gz archive.
+freeze-workflow-release: prepare-run-dir
+	$(PYTHON) scripts/freeze_workflow_release.py \
+		--run-dir $(RUN_DIR) \
+		--release-id "$(RELEASE_ID)" \
+		--releases-dir $(RELEASES_DIR) \
+		--scripts-dir scripts \
+		--makefile Makefile \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--base-ref "$(BASE_REF)" \
+		--query "$(QUERY)" \
+		--title "$(TITLE)" \
+		--force \
+		$(FREEZE_WORKFLOW_ARGS)
+	@echo "Workflow acceptance: $(WORKFLOW_ACCEPTANCE_MD)"
+	@echo "Workflow release manifest: $(RELEASE_DIR)/release-manifest.json"
+	@echo "Workflow release archive: $(WORKFLOW_RELEASE_TGZ)"
+
 verify-tools:
 	@echo "Tool versions"
 	@$(PYTHON) scripts/validate_knowledge_map.py --print-version || true
@@ -795,6 +828,7 @@ verify-tools:
 	@$(PYTHON) scripts/spec_change.py --print-version || true
 	@$(PYTHON) scripts/apply_patch_plan.py --print-version || true
 	@$(PYTHON) scripts/failure_log_analyzer.py --print-version || true
+	@$(PYTHON) scripts/freeze_workflow_release.py --print-version || true
 
 show-reports:
 	@echo "Validation report: $(VALIDATION_REPORT)"
@@ -822,6 +856,8 @@ show-reports:
 	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"
 	@echo "Failure analysis MD: $(FAILURE_ANALYSIS_MD)"
 	@echo "Failure analysis JSON: $(FAILURE_ANALYSIS_JSON)"
+	@echo "Workflow acceptance: $(WORKFLOW_ACCEPTANCE_MD)"
+	@echo "Workflow release archive: $(WORKFLOW_RELEASE_TGZ)"
 	@echo "Logs dir:          $(LOG_DIR)"
 	@echo "Command logs dir:  $(COMMAND_LOG_DIR)"
 	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"

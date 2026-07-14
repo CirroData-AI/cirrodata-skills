@@ -1,0 +1,346 @@
+# CirroData Agent Workflow Operator Guide
+
+> 角色定位：这是给研发人员、架构师、Reviewer 和 Agent operator 使用的操作手册。  
+> 目标：从 issue evidence 开始，安全地跑 patch-ready flow、post-patch-check、agent patch loop、case card 和 release freeze。
+
+## 0. 总体原则
+
+不要把这套流程理解成“Agent 自动修 bug”。正确理解是：
+
+```text
+Agent 可以辅助分析和生成 patch，但必须受到 evidence gate、manifest、测试、失败分析和人工 review 控制。
+```
+
+任何时候，只要出现以下情况，都不能标记为 fully validated：
+
+```text
+没有真实 changed files
+没有 targeted regression candidates
+selected tests 失败
+regression environment_missing
+failure analyzer 报 failure / blocked
+agent patch loop 输出 validation_incomplete / blocked / failed
+```
+
+## 1. 如何从 issue evidence 开始
+
+### 1.1 准备 evidence 文件
+
+建议放在：
+
+```text
+.skill-runs/manual-evidence/
+```
+
+示例：
+
+```bash
+mkdir -p .skill-runs/manual-evidence
+
+cat > .skill-runs/manual-evidence/issue-evidence.md <<'EOF'
+# Issue Evidence
+
+描述问题现象、版本、配置、触发条件、expected/actual 差异。
+EOF
+
+cat > .skill-runs/manual-evidence/repro.sql <<'EOF'
+-- 最小复现 SQL
+select ...;
+EOF
+
+cat > .skill-runs/manual-evidence/expected.txt <<'EOF'
+<expected result>
+EOF
+
+cat > .skill-runs/manual-evidence/actual.txt <<'EOF'
+<actual result>
+EOF
+```
+
+### 1.2 导入 issue evidence
+
+```bash
+make import-issue-evidence \
+  ISSUE_EVIDENCE=.skill-runs/manual-evidence/issue-evidence.md \
+  REPRO_SQL=.skill-runs/manual-evidence/repro.sql \
+  EXPECTED_RESULT=.skill-runs/manual-evidence/expected.txt \
+  ACTUAL_RESULT=.skill-runs/manual-evidence/actual.txt
+```
+
+检查：
+
+```bash
+grep -n "imported_from_issue" -A10 .skill-runs/evidence.yaml
+```
+
+如果这里没有 imported evidence，不能进入 patch-ready flow。
+
+## 2. 如何跑 patch-ready-flow
+
+```bash
+make cirrodata-patch-ready-flow \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1 \
+  QUERY="真实 issue 描述"
+```
+
+主要产物：
+
+| 文件 | 用途 |
+|---|---|
+| `.skill-runs/evidence.yaml` | 原始 evidence |
+| `.skill-runs/context-pack/context-pack.json` | 上下文包 |
+| `.skill-runs/patch-plan.json` | patch permission 与 plan |
+| `.skill-runs/spec-change/spec-change.json` | 变更说明 |
+| `.skill-runs/patch-apply/patch-edit-manifest.json` | allowed files / required tests |
+| `.skill-runs/agent-patch-loop/patch-instructions.md` | 给 human/Agent 的 patch 指令 |
+
+判断是否允许进入 patch：
+
+```bash
+python3 scripts/agent_patch_loop.py \
+  --output-dir .skill-runs/agent-patch-loop \
+  --force
+```
+
+如果输出 `ready_for_human_or_agent_patch`，说明可以按 manifest 进入受控 patch。仍然必须遵守：只改 `allowed_files`，测试优先在 `allowed_test_files / required_tests` 范围内补充，`review_context_files` 只读，且必须 human review。
+
+## 3. 如何跑 post-patch-check
+
+只有当 Doris/CirroData repo 中已经有真实 patch diff 时，才应该跑 post-patch-check。
+
+先确认：
+
+```bash
+git -C /path/to/doris diff --name-only origin/branch-3.1...HEAD
+```
+
+如果没有输出，post-patch-check 最终应该进入：
+
+```text
+validation_incomplete_no_changed_files
+```
+
+基础命令：
+
+```bash
+make cirrodata-post-patch-check \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1 \
+  QUERY="真实 issue 描述"
+```
+
+真实 issue 推荐准备 targeted regression candidates：
+
+```text
+.skill-runs/manual-evidence/regression-candidates.txt
+```
+
+内容示例：
+
+```text
+regression-test/suites/nereids_rules_p0/eager_aggregate/push_down_count_distinct_through_join_one_side.groovy
+regression-test/suites/nereids_rules_p0/eager_aggregate/push_down_aggr_distinct_through_join_one_side_cust.groovy
+```
+
+运行：
+
+```bash
+make cirrodata-post-patch-check \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1 \
+  QUERY="真实 issue 描述" \
+  REGRESSION_CANDIDATES_FILE=.skill-runs/manual-evidence/regression-candidates.txt
+```
+
+如果当前 Makefile 尚未支持 `REGRESSION_CANDIDATES_FILE`，可以手动执行：
+
+```bash
+python3 scripts/collect_regression_evidence.py \
+  --repo-dir /path/to/doris \
+  --context-pack .skill-runs/context-pack/context-pack.json \
+  --candidates-file .skill-runs/manual-evidence/regression-candidates.txt \
+  --output-dir .skill-runs/post-patch-evidence-candidates \
+  --output-evidence .skill-runs/post-patch-evidence.yaml \
+  --max-candidates 5 \
+  --runner-cmd 'bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}' \
+  --timeout-sec 1800 \
+  --force
+```
+
+主要产物：
+
+| 文件 | 用途 |
+|---|---|
+| `.skill-runs/changed-files.txt` | 本次 diff 文件列表 |
+| `.skill-runs/selected-tests.md/json` | 测试选择结果 |
+| `.skill-runs/test-runs/test-execution-report.md/json` | selected tests 执行报告 |
+| `.skill-runs/post-patch-evidence.yaml` | post-patch regression evidence |
+| `.skill-runs/post-patch-evidence-candidates/regression-batch-execution-report.md/json` | regression 运行矩阵 |
+| `.skill-runs/pr-check-report.md` | PR readiness |
+| `.skill-runs/failure-analysis.md/json` | 失败/验证不完整分析 |
+| `.skill-runs/patch-plan.md/json` | post-patch patch plan |
+
+## 4. 如何看 agent_patch_loop 状态
+
+```bash
+python3 scripts/agent_patch_loop.py \
+  --output-dir .skill-runs/agent-patch-loop \
+  --force \
+  --strict
+```
+
+| 状态 | 含义 | 操作建议 |
+|---|---|---|
+| `ready_for_human_or_agent_patch` | pre-patch gate 通过，可按 manifest 生成 patch | 可以继续，但必须人工 review |
+| `validation_incomplete_no_regression_candidates` | selected tests 已通过或可用，但没有 regression candidates | 补 targeted regression candidates |
+| `validation_incomplete_no_changed_files` | post-patch 阶段没有真实 changed files | 先生成真实 patch diff，或切回 pre-patch plan |
+| `validation_failed_needs_analysis` | 测试、regression 或环境失败 | 停止，先看 failure-analysis |
+| `blocked_no_patch_permission` | patch gate 不允许 | 停止，补 evidence / tests / changed files |
+| `blocked_missing_evidence` | 缺少 evidence | 停止，导入或生成 evidence |
+| `blocked_no_allowed_files` | 没有允许修改文件 | 停止，重新生成 manifest |
+| `blocked_file_scope_conflict` | 文件范围冲突 | 停止，人工审查 manifest |
+
+可以继续生成/审查 patch 的状态只有：
+
+```text
+ready_for_human_or_agent_patch
+```
+
+可以继续补验证材料、但不能 fully validated 的状态：
+
+```text
+validation_incomplete_no_regression_candidates
+validation_incomplete_no_changed_files
+```
+
+必须停止的状态：
+
+```text
+validation_failed_needs_analysis
+blocked_no_patch_permission
+blocked_missing_evidence
+blocked_no_allowed_files
+blocked_file_scope_conflict
+```
+
+## 5. 如何生成 case card
+
+```bash
+make cirrodata-case-card-full \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1 \
+  QUERY="真实 issue 描述"
+```
+
+检查重点：
+
+```bash
+grep -n "Final decision\|Post-patch validation\|Agent patch loop status\|Tests run" -A12 .skill-runs/case-card.md
+```
+
+重点看：`Final decision`、`Selected tests status`、`Failure analysis status`、`Agent patch loop status`、`Tests run`、`Regression candidates matrix`。
+
+case card 是归档材料，不是继续 patch 的依据。继续 patch 以 `agent_patch_loop.py` 当前状态为准。
+
+## 6. 如何 freeze release
+
+```bash
+make freeze-workflow-release \
+  RELEASE_ID=2026-07-14-workflow-v0.1 \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1 \
+  QUERY="真实 issue 描述"
+```
+
+产物：
+
+```text
+.skill-runs/releases/<RELEASE_ID>/
+  workflow-acceptance.md
+  release-manifest.json
+  script-versions.md
+  source-sha256.txt
+  case-card.md
+  case-card.yaml
+  selected-tests.md
+  selected-tests.json
+  test-execution-report.md
+  test-execution-report.json
+  pr-check-report.md
+  patch-plan.md
+  patch-plan.json
+  failure-analysis.md
+  failure-analysis.json
+  loop-state.json
+  agent-next-actions.md
+  post-patch-evidence.yaml
+  post-patch-regression-report.md
+  post-patch-regression-report.json
+
+.skill-runs/releases/<RELEASE_ID>.tar.gz
+.skill-runs/releases/<RELEASE_ID>.tar.gz.sha256
+```
+
+查看验收结果：
+
+```bash
+cat .skill-runs/releases/<RELEASE_ID>/workflow-acceptance.md
+cat .skill-runs/releases/<RELEASE_ID>/release-manifest.json
+```
+
+## 7. 常见问题
+
+### 7.1 为什么 selected tests passed，但 final decision 不是 passed？
+
+因为 selected tests 只是部分验证。真实数据库内核 wrong-result / planner / BE 执行问题通常还需要 regression evidence。没有 regression candidates 时，状态应是 `validation_incomplete_no_regression_candidates`。
+
+### 7.2 为什么没有 changed files 会阻塞 post-patch？
+
+post-patch validation 的前提是已经有 patch diff。没有 changed files，系统无法判断 patch 是否真的被验证。此时状态应是 `validation_incomplete_no_changed_files`。
+
+### 7.3 environment_missing 能不能继续 patch？
+
+不能直接据此继续 patch。应先判断是本地 Doris regression 环境问题，还是测试确实暴露了外部依赖问题。
+
+### 7.4 no_candidates 是失败吗？
+
+不是 source failure，但表示验证不完整。不能标记 fully validated。
+
+### 7.5 case card 里有 warning，是否表示失败？
+
+不一定。要看 warning 类型。如果是 `validation incomplete`，说明还需要补验证材料；如果是 selected test failure 或 real regression failure，则必须停止分析。
+
+## English Quick Guide
+
+### Start from issue evidence
+
+Prepare `issue-evidence.md`, `repro.sql`, `expected.txt`, and `actual.txt`, then run `make import-issue-evidence`.
+
+### Run patch-ready flow
+
+```bash
+make cirrodata-patch-ready-flow CIRRODATA_REPO=<repo> BASE_REF=<base> QUERY="<issue>"
+```
+
+### Run post-patch check
+
+Only run it after a real patch diff exists:
+
+```bash
+make cirrodata-post-patch-check CIRRODATA_REPO=<repo> BASE_REF=<base> QUERY="<issue>"
+```
+
+### Check agent loop state
+
+```bash
+python3 scripts/agent_patch_loop.py --output-dir .skill-runs/agent-patch-loop --force --strict
+```
+
+Continue only when the state is `ready_for_human_or_agent_patch`. Do not mark a patch fully validated if the state is `validation_incomplete_no_regression_candidates` or `validation_incomplete_no_changed_files`.
+
+### Freeze release
+
+```bash
+make freeze-workflow-release RELEASE_ID=<release-id> CIRRODATA_REPO=<repo> BASE_REF=<base> QUERY="<issue>"
+```
