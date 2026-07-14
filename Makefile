@@ -1,4 +1,4 @@
-# Doris Skill Makefile
+# CirroData Skill Makefile
 #
 # Place this file at the project root:
 #   cirrodata-skills/Makefile
@@ -12,18 +12,18 @@
 #   └── .skill-runs/            # local runtime outputs, ignored by Git
 #
 # Team usage:
-#   make validate DORIS_REPO=/path/to/apache/doris
-#   make doris-route QUERY="修复 Nereids 下 count distinct 查询结果错误"
-#   make doris-pr-check DORIS_REPO=/path/to/apache/doris QUERY="修复 Nereids 下 count distinct 查询结果错误"
-#   make repo-index DORIS_REPO=/path/to/apache/doris
-#   make select-tests-from-diff DORIS_REPO=/path/to/apache/doris QUERY="修复 Nereids 下 count distinct 查询结果错误"
+#   make validate CIRRODATA_REPO=/path/to/repo
+#   make cirrodata-route QUERY="修复 Nereids 下 count distinct 查询结果错误"
+#   make cirrodata-pr-check CIRRODATA_REPO=/path/to/repo QUERY="修复 Nereids 下 count distinct 查询结果错误"
+#   make repo-index CIRRODATA_REPO=/path/to/repo
+#   make select-tests-from-diff CIRRODATA_REPO=/path/to/repo QUERY="修复 Nereids 下 count distinct 查询结果错误"
 #
 # Output policy:
 #   Runtime reports are written to .skill-runs/ by default.
 #   Do not write generated reports into scripts/.
 
 PYTHON ?= python3
-DORIS_REPO ?= $(shell pwd)/../doris
+CIRRODATA_REPO ?= $(shell pwd)/../cirrodata
 BASE_REF ?= origin/branch-3.1
 KNOWLEDGE_MAP_DIR ?= ./knowledge-map
 RUN_DIR ?= ./.skill-runs
@@ -31,14 +31,14 @@ INDEX_DIR ?= ./.generated/repo-index
 FORMAT ?= markdown
 QUERY ?=
 STRICT ?= 0
-TEST_REPORT ?=
+TEST_REPORT ?= $(TEST_RUN_DIR)/test-execution-report.md
 PR_DESCRIPTION ?=
 REVIEW_COMMENTS ?=
 CHANGED_FILES ?=
 DIFF_FILE ?=
-TITLE ?= Doris development case
-SOURCE_TYPE ?= unknown
-CASE_ID ?= doris-case-card
+TITLE ?= CirroData development case
+SOURCE_TYPE ?= other
+CASE_ID ?= cirrodata-case-card
 MAX_COMMITS ?= 2000
 MIN_SUPPORT ?= 2
 HISTORY_SINCE ?=
@@ -47,6 +47,8 @@ VALIDATION_REPORT ?= $(RUN_DIR)/validation-report.md
 ROUTE_REPORT ?= $(RUN_DIR)/route-report.md
 PR_CHECK_REPORT ?= $(RUN_DIR)/pr-check-report.md
 CASE_CARD_OUTPUT ?= $(RUN_DIR)/case-card.yaml
+CASE_CARD_MD ?= $(RUN_DIR)/case-card.md
+CASE_CARD_FORMAT ?=
 SELECTED_TESTS_REPORT ?= $(RUN_DIR)/selected-tests.md
 SELECTED_TESTS_JSON ?= $(RUN_DIR)/selected-tests.json
 TEST_RUN_DIR ?= $(RUN_DIR)/test-runs
@@ -64,6 +66,13 @@ EVIDENCE_FILE ?= $(RUN_DIR)/evidence.yaml
 EVIDENCE_CANDIDATES_DIR ?= $(RUN_DIR)/evidence-candidates
 REGRESSION_EVIDENCE_REPORT ?= $(EVIDENCE_CANDIDATES_DIR)/regression-batch-execution-report.md
 REGRESSION_EVIDENCE_JSON ?= $(EVIDENCE_CANDIDATES_DIR)/regression-batch-execution-report.json
+# Post-patch regression evidence must not overwrite imported/source evidence.yaml.
+# evidence.yaml is the patch-gate input; post-patch-evidence.yaml is validation output.
+POST_PATCH_EVIDENCE_FILE ?= $(RUN_DIR)/post-patch-evidence.yaml
+POST_PATCH_EVIDENCE_CANDIDATES_DIR ?= $(RUN_DIR)/post-patch-evidence-candidates
+POST_PATCH_REGRESSION_EVIDENCE_REPORT ?= $(POST_PATCH_EVIDENCE_CANDIDATES_DIR)/regression-batch-execution-report.md
+POST_PATCH_REGRESSION_EVIDENCE_JSON ?= $(POST_PATCH_EVIDENCE_CANDIDATES_DIR)/regression-batch-execution-report.json
+CASE_CARD_REGRESSION_JSON ?= $(if $(wildcard $(POST_PATCH_REGRESSION_EVIDENCE_JSON)),$(POST_PATCH_REGRESSION_EVIDENCE_JSON),$(REGRESSION_EVIDENCE_JSON))
 REGRESSION_MAX_CANDIDATES ?= 5
 REGRESSION_TIMEOUT_SEC ?= 1800
 REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}
@@ -78,67 +87,151 @@ INVESTIGATION_NOTE_MD ?= $(RUN_DIR)/investigation-note.md
 INVESTIGATION_PLAN_JSON ?= $(RUN_DIR)/investigation-plan.json
 EVIDENCE_TODO ?= $(RUN_DIR)/evidence.todo.yaml
 
+# External issue / CI evidence import.
+# These are optional individually, but import-issue-evidence requires at least one
+# evidence input file or URL to be provided.
+ISSUE_EVIDENCE ?=
+CI_LOG ?=
+REPRO_SQL ?=
+EXPECTED_RESULT ?=
+ACTUAL_RESULT ?=
+EXPLAIN_ON ?=
+EXPLAIN_OFF ?=
+ISSUE_URL ?=
+CI_URL ?=
+EVIDENCE_SOURCE ?= issue_or_ci
+EVIDENCE_CONFIDENCE ?= medium
+EVIDENCE_NOTE ?=
+IMPORTED_EVIDENCE_REPORT ?= $(RUN_DIR)/imported-issue-evidence.md
+IMPORT_EVIDENCE_ARGS ?=
+
+# OpenSpec-style change artifacts.
+SPEC_CHANGE_DIR ?= $(RUN_DIR)/spec-change
+SPEC_CHANGE_JSON ?= $(SPEC_CHANGE_DIR)/spec-change.json
+SPEC_CHANGE_ID ?=
+SPEC_CHANGE_TITLE ?=
+
+# Controlled patch manifest artifacts. apply-patch-plan does not modify source code.
+PATCH_APPLY_DIR ?= $(RUN_DIR)/patch-apply
+PATCH_APPLY_PLAN_MD ?= $(PATCH_APPLY_DIR)/patch-apply-plan.md
+PATCH_EDIT_MANIFEST ?= $(PATCH_APPLY_DIR)/patch-edit-manifest.json
+APPLY_PATCH_ARGS ?=
+
+# Patch planner phase. Use pre_patch for initial patch planning and post_patch after source edits.
+PATCH_PHASE ?= pre_patch
+
+# Failure log analysis. Normal workflow should write logs under $(RUN_DIR);
+# manual inputs are fallback/debug only.
+LOG_DIR ?= $(RUN_DIR)/logs
+COMMAND_LOG_DIR ?= $(LOG_DIR)/commands
+FAILURE_ANALYSIS_MD ?= $(RUN_DIR)/failure-analysis.md
+FAILURE_ANALYSIS_JSON ?= $(RUN_DIR)/failure-analysis.json
+AGENT_PATCH_LOOP_DIR ?= $(RUN_DIR)/agent-patch-loop
+AGENT_LOOP_STATE_JSON ?= $(AGENT_PATCH_LOOP_DIR)/loop-state.json
+# Prefer post-patch regression evidence for post-patch checks; fall back to normal evidence-candidates.
+FAILURE_EVIDENCE_DIR ?= $(if $(wildcard $(POST_PATCH_EVIDENCE_CANDIDATES_DIR)),$(POST_PATCH_EVIDENCE_CANDIDATES_DIR),$(EVIDENCE_CANDIDATES_DIR))
+COMPILE_LOG ?=
+REGRESSION_LOG ?=
+EXTRA_LOG ?=
+FAILURE_ANALYZER_ARGS ?=
+
 .PHONY: help prepare-run-dir prepare-index-dir validate validate-strict validate-no-repo \
-	doris-route doris-pr-check doris-pr-check-files doris-pr-check-diff \
-	doris-case-card repo-index repo-index-ast history-index select-tests select-tests-from-diff \
+	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
+	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
-	doris-patch-plan doris-context-pack investigation-note doris-investigation-flow \
-	collect-regression-evidence collect-regression-evidence-dry-run doris-regression-evidence-flow \
-	clean-reports clean-index show-reports
+	cirrodata-patch-plan cirrodata-context-pack investigation-note cirrodata-investigation-flow \
+	cirrodata-investigation-flow-dry-run cirrodata-regression-evidence-flow \
+	cirrodata-post-patch-check cirrodata-post-patch-check-dry-run \
+	import-issue-evidence check-issue-evidence-inputs spec-change check-spec-change-inputs \
+	apply-patch-plan check-apply-patch-inputs cirrodata-patch-ready-flow \
+	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence \
+	failure-log-analyzer failure-log-analyzer-strict generate-failure-fixtures clean-failure-analysis \
+	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports verify-tools
 
 help:
-	@echo "Doris Skill commands"
+	@echo "CirroData Skill commands"
 	@echo ""
 	@echo "Runtime output directory: $(RUN_DIR)"
 	@echo ""
 	@echo "Validation:"
-	@echo "  make validate DORIS_REPO=/path/to/apache/doris"
-	@echo "  make validate-strict DORIS_REPO=/path/to/apache/doris"
+	@echo "  make validate CIRRODATA_REPO=/path/to/repo"
+	@echo "  make validate-strict CIRRODATA_REPO=/path/to/repo"
 	@echo "  make validate-no-repo"
 	@echo ""
 	@echo "Routing:"
-	@echo "  make doris-route QUERY=\"修复 Nereids 下 count distinct 查询结果错误\""
+	@echo "  make cirrodata-route QUERY=\"修复 Nereids 下 count distinct 查询结果错误\""
 	@echo ""
 	@echo "PR check:"
-	@echo "  make doris-pr-check DORIS_REPO=/path/to/apache/doris BASE_REF=origin/branch-3.1 QUERY=\"...\""
+	@echo "  make cirrodata-pr-check CIRRODATA_REPO=/path/to/repo BASE_REF=origin/branch-3.1 QUERY=\"...\""
 	@echo "    Includes $(TEST_EXECUTION_REPORT) when present."
-	@echo "  make doris-pr-check-files CHANGED_FILES=/tmp/changed-files.txt QUERY=\"...\""
-	@echo "  make doris-pr-check-diff DIFF_FILE=/tmp/patch.diff QUERY=\"...\""
+	@echo "  make cirrodata-pr-check-files CHANGED_FILES=/tmp/changed-files.txt QUERY=\"...\""
+	@echo "  make cirrodata-pr-check-diff DIFF_FILE=/tmp/patch.diff QUERY=\"...\""
 	@echo ""
 	@echo "Case card:"
-	@echo "  make doris-case-card QUERY=\"...\" TITLE=\"Fix xxx\" SOURCE_TYPE=bugfix CASE_ID=fix-xxx"
+	@echo "  make cirrodata-case-card QUERY=\"...\" TITLE=\"Fix xxx\" SOURCE_TYPE=bugfix CASE_ID=fix-xxx"
 	@echo ""
 	@echo "Repo index and test selection:"
-	@echo "  make repo-index DORIS_REPO=/path/to/apache/doris"
-	@echo "  make repo-index-ast DORIS_REPO=/path/to/apache/doris"
-	@echo "  make history-index DORIS_REPO=/path/to/apache/doris MAX_COMMITS=2000 MIN_SUPPORT=2"
+	@echo "  make repo-index CIRRODATA_REPO=/path/to/repo"
+	@echo "  make repo-index-ast CIRRODATA_REPO=/path/to/repo"
+	@echo "  make history-index CIRRODATA_REPO=/path/to/repo MAX_COMMITS=2000 MIN_SUPPORT=2"
 	@echo "  make select-tests QUERY=\"修复 Nereids 下 count distinct 查询结果错误\""
-	@echo "  make select-tests-from-diff DORIS_REPO=/path/to/apache/doris BASE_REF=origin/branch-3.1 QUERY=\"...\""
+	@echo "  make select-tests-from-diff CIRRODATA_REPO=/path/to/repo BASE_REF=origin/branch-3.1 QUERY=\"...\""
 	@echo "  make select-tests-json QUERY=\"...\""
 	@echo ""
 	@echo "Test execution:"
-	@echo "  export JAVA_HOME=/path/to/jdk17"
+	@echo "  make test-env  # auto-detects JAVA_HOME on macOS when possible"
 	@echo "  make test-env"
-	@echo "  make run-selected-tests-dry-run DORIS_REPO=/path/to/apache/doris TEST_TIERS=fast"
-	@echo "  make run-selected-tests DORIS_REPO=/path/to/apache/doris TEST_TIERS=fast TEST_MAX_TESTS=1"
+	@echo "  make run-selected-tests-dry-run CIRRODATA_REPO=/path/to/repo TEST_TIERS=fast"
+	@echo "  make run-selected-tests CIRRODATA_REPO=/path/to/repo TEST_TIERS=fast TEST_MAX_TESTS=1"
 	@echo ""
 	@echo "Regression evidence:"
-	@echo "  make collect-regression-evidence-dry-run DORIS_REPO=/path/to/apache/doris"
-	@echo "  make collect-regression-evidence DORIS_REPO=/path/to/apache/doris REGRESSION_MAX_CANDIDATES=5"
+	@echo "  make collect-regression-evidence-dry-run CIRRODATA_REPO=/path/to/repo"
+	@echo "  make collect-regression-evidence CIRRODATA_REPO=/path/to/repo REGRESSION_MAX_CANDIDATES=5"
 	@echo "    Default runner: $(REGRESSION_RUNNER_CMD)"
-	@echo "  make doris-regression-evidence-flow DORIS_REPO=/path/to/apache/doris QUERY="...""
+	@echo "  make cirrodata-regression-evidence-flow CIRRODATA_REPO=/path/to/repo QUERY='...'"
+	@echo ""
+	@echo "Workflows:"
+	@echo "  make cirrodata-investigation-flow-dry-run CIRRODATA_REPO=/path/to/repo QUERY='...'"
+	@echo "  make cirrodata-investigation-flow CIRRODATA_REPO=/path/to/repo BASE_REF=origin/branch-3.1 QUERY='...'"
+	@echo "  make cirrodata-post-patch-check-dry-run CIRRODATA_REPO=/path/to/repo QUERY='...'"
+	@echo "  make cirrodata-post-patch-check CIRRODATA_REPO=/path/to/repo QUERY='...'"
+	@echo "  make cirrodata-patch-ready-flow CIRRODATA_REPO=/path/to/repo QUERY='...' ISSUE_EVIDENCE=issue.md"
+	@echo ""
+	@echo "Issue evidence / spec / patch manifest:"
+	@echo "  make import-issue-evidence ISSUE_EVIDENCE=issue.md REPRO_SQL=repro.sql EXPECTED_RESULT=expected.txt ACTUAL_RESULT=actual.txt"
+	@echo "  make spec-change QUERY='...'"
+	@echo "  make apply-patch-plan"
+	@echo ""
+	@echo "Failure log analysis:"
+	@echo "  make failure-log-analyzer          # auto-scan $(RUN_DIR)/logs, current test-runs, and $(FAILURE_EVIDENCE_DIR)"
+	@echo "  make failure-log-analyzer-strict   # return non-zero when failures are found"
+	@echo "  make generate-failure-fixtures     # create synthetic logs for analyzer smoke test"
+	@echo "  make failure-log-analyzer EXTRA_LOG=/path/to/ci-log"
 	@echo ""
 	@echo "Patch planning and investigation:"
-	@echo "  make doris-patch-plan DORIS_REPO=/path/to/apache/doris BASE_REF=origin/branch-3.1 QUERY=\"...\""
-	@echo "  make doris-context-pack DORIS_REPO=/path/to/apache/doris BASE_REF=origin/branch-3.1"
+	@echo "  make cirrodata-patch-plan CIRRODATA_REPO=/path/to/repo BASE_REF=origin/branch-3.1 QUERY='...'"
+	@echo "  make cirrodata-context-pack CIRRODATA_REPO=/path/to/repo BASE_REF=origin/branch-3.1"
 	@echo "  make investigation-note"
-	@echo "  make doris-investigation-flow DORIS_REPO=/path/to/apache/doris QUERY=\"...\""
+	@echo ""
+	@echo "Cleanup:"
+	@echo "  make clean-reports       # remove report files, keep indexes"
+	@echo "  make clean-evidence      # remove evidence artifacts only"
+	@echo "  make clean-context       # remove context pack only"
+	@echo "  make clean-spec-change   # remove spec-change artifacts only"
+	@echo "  make clean-patch-apply   # remove patch manifest artifacts only"
+	@echo "  make clean-failure-analysis # remove failure analysis outputs only"
+	@echo "  make clean-test-runs     # remove selected-test execution logs only"
+	@echo "  make clean-runtime       # remove $(RUN_DIR)"
+	@echo "  make clean-index         # remove $(INDEX_DIR)"
+	@echo "  make clean-generated     # remove ./.generated"
+	@echo "  make clean-all-generated # remove runtime and generated artifacts"
 	@echo ""
 	@echo "Reports:"
 	@echo "  validation: $(VALIDATION_REPORT)"
 	@echo "  route:      $(ROUTE_REPORT)"
 	@echo "  pr-check:   $(PR_CHECK_REPORT)"
 	@echo "  case-card:  $(CASE_CARD_OUTPUT)"
+	@echo "  case-card-md: $(CASE_CARD_MD)"
 	@echo "  tests:      $(SELECTED_TESTS_REPORT)"
 	@echo "  tests-json: $(SELECTED_TESTS_JSON)"
 	@echo "  test-run:   $(TEST_EXECUTION_REPORT)"
@@ -146,13 +239,19 @@ help:
 	@echo "  context:    $(CONTEXT_PACK_MD)"
 	@echo "  invest:     $(INVESTIGATION_NOTE_MD)"
 	@echo "  evidence:   $(EVIDENCE_FILE)"
+	@echo "  post-patch evidence: $(POST_PATCH_EVIDENCE_FILE)"
 	@echo "  regression evidence: $(REGRESSION_EVIDENCE_REPORT)"
 	@echo "  evidence-todo: $(EVIDENCE_TODO)"
+	@echo "  imported evidence: $(IMPORTED_EVIDENCE_REPORT)"
+	@echo "  spec-change: $(SPEC_CHANGE_DIR)"
+	@echo "  patch-apply: $(PATCH_APPLY_DIR)"
+	@echo "  failure analysis: $(FAILURE_ANALYSIS_MD)"
+	@echo "  failure analysis JSON: $(FAILURE_ANALYSIS_JSON)"
 	@echo "  repo-index: $(INDEX_DIR)"
 	@echo "  history:    $(HISTORY_REPORT)"
 	@echo ""
-	@echo "Agent CLI equivalent:"
-	@echo "  $(PYTHON) scripts/doris_agent_cli.py /doris-pr-check --repo-dir /path/to/apache/doris --query \"...\""
+	@echo "Direct script equivalent:"
+	@echo "  $(PYTHON) scripts/pr_check.py --repo-dir /path/to/repo --query \"...\""
 
 prepare-run-dir:
 	@mkdir -p $(RUN_DIR)
@@ -163,13 +262,13 @@ prepare-index-dir:
 validate: prepare-run-dir
 	$(PYTHON) scripts/validate_knowledge_map.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--report $(VALIDATION_REPORT)
 
 validate-strict: prepare-run-dir
 	$(PYTHON) scripts/validate_knowledge_map.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--report $(VALIDATION_REPORT) \
 		--strict
 
@@ -178,26 +277,27 @@ validate-no-repo: prepare-run-dir
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
 		--report $(VALIDATION_REPORT)
 
-doris-route: prepare-run-dir
+cirrodata-route: prepare-run-dir
 	$(PYTHON) scripts/route_request.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
 		--query "$(QUERY)" \
 		--format $(FORMAT) \
 		--output $(ROUTE_REPORT)
 
-doris-pr-check: validate
+cirrodata-pr-check: validate
 	$(PYTHON) scripts/pr_check.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--base-ref $(BASE_REF) \
 		--query "$(QUERY)" \
 		$(if $(TEST_REPORT),--test-report-file $(TEST_REPORT),) \
 		$(if $(PR_DESCRIPTION),--pr-description-file $(PR_DESCRIPTION),) \
 		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report $(TEST_EXECUTION_REPORT),) \
+		$(if $(wildcard $(PATCH_EDIT_MANIFEST)),--patch-edit-manifest $(PATCH_EDIT_MANIFEST),) \
 		--format $(FORMAT) \
 		--output $(PR_CHECK_REPORT)
 
-doris-pr-check-files: validate
+cirrodata-pr-check-files: validate
 	$(PYTHON) scripts/pr_check.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
 		--changed-files-file $(CHANGED_FILES) \
@@ -205,10 +305,11 @@ doris-pr-check-files: validate
 		$(if $(TEST_REPORT),--test-report-file $(TEST_REPORT),) \
 		$(if $(PR_DESCRIPTION),--pr-description-file $(PR_DESCRIPTION),) \
 		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report $(TEST_EXECUTION_REPORT),) \
+		$(if $(wildcard $(PATCH_EDIT_MANIFEST)),--patch-edit-manifest $(PATCH_EDIT_MANIFEST),) \
 		--format $(FORMAT) \
 		--output $(PR_CHECK_REPORT)
 
-doris-pr-check-diff: validate
+cirrodata-pr-check-diff: validate
 	$(PYTHON) scripts/pr_check.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
 		--diff-file $(DIFF_FILE) \
@@ -216,17 +317,19 @@ doris-pr-check-diff: validate
 		$(if $(TEST_REPORT),--test-report-file $(TEST_REPORT),) \
 		$(if $(PR_DESCRIPTION),--pr-description-file $(PR_DESCRIPTION),) \
 		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report $(TEST_EXECUTION_REPORT),) \
+		$(if $(wildcard $(PATCH_EDIT_MANIFEST)),--patch-edit-manifest $(PATCH_EDIT_MANIFEST),) \
 		--format $(FORMAT) \
 		--output $(PR_CHECK_REPORT)
 
 # Generate a patch plan for the next Agent coding step.
 # This target does not modify source code. It decides whether patching is allowed,
 # what evidence is missing, what context should be read, and which tests should validate the patch.
-doris-patch-plan: prepare-run-dir
+cirrodata-patch-plan: prepare-run-dir
 	$(PYTHON) scripts/patch_planner.py \
 		--query "$(QUERY)" \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--base-ref $(BASE_REF) \
+		--patch-phase $(PATCH_PHASE) \
 		$(if $(wildcard $(PR_CHECK_REPORT)),--pr-check-report $(PR_CHECK_REPORT),) \
 		$(if $(wildcard $(SELECTED_TESTS_JSON)),--selected-tests-file $(SELECTED_TESTS_JSON),) \
 		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report $(TEST_EXECUTION_REPORT),) \
@@ -238,10 +341,10 @@ doris-patch-plan: prepare-run-dir
 # Build a compact context pack for the next Agent reading step.
 # This target does not modify source code. It reads patch-plan.json and repo index,
 # then writes context-pack.json/context-pack.md under $(CONTEXT_PACK_DIR).
-doris-context-pack: prepare-run-dir
+cirrodata-context-pack: prepare-run-dir
 	$(PYTHON) scripts/context_pack.py \
 		--patch-plan $(PATCH_PLAN_JSON) \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--index-dir $(INDEX_DIR) \
 		--base-ref $(BASE_REF) \
 		$(if $(wildcard $(CHANGED_FILES_OUTPUT)),--changed-files-file $(CHANGED_FILES_OUTPUT),) \
@@ -260,19 +363,38 @@ investigation-note: prepare-run-dir
 		--output-json $(INVESTIGATION_PLAN_JSON) \
 		--output-evidence $(EVIDENCE_TODO)
 
-# Convenience flow for evidence-gated tasks: plan -> context -> investigation note.
-# Use this when patch_permission is expected to be investigation_only.
-doris-investigation-flow: doris-patch-plan doris-context-pack investigation-note
-	@echo "Investigation note: $(INVESTIGATION_NOTE_MD)"
-	@echo "Evidence template:   $(EVIDENCE_TODO)"
-	@echo "Next: cp $(EVIDENCE_TODO) $(EVIDENCE_FILE), fill evidence, then rerun make doris-patch-plan."
+# Convenience flow for evidence-gated tasks.
+# Sequence:
+#   patch plan -> context pack -> regression evidence -> patch plan gate refresh -> investigation note.
+# This target is intentionally implemented as recursive make calls so cirrodata-patch-plan runs twice:
+# once before context generation and once after evidence.yaml is produced.
+cirrodata-investigation-flow: prepare-run-dir
+	$(MAKE) cirrodata-patch-plan
+	$(MAKE) cirrodata-context-pack
+	$(MAKE) collect-regression-evidence
+	$(MAKE) cirrodata-patch-plan
+	$(MAKE) investigation-note
+	@echo "Investigation note:        $(INVESTIGATION_NOTE_MD)"
+	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
+	@echo "Evidence file:             $(EVIDENCE_FILE)"
+	@echo "Patch plan:                $(PATCH_PLAN_MD)"
+	@echo 'Archive: make cirrodata-case-card-full QUERY="$(QUERY)"'
 
-# Dry-run Doris regression evidence collection.
+# Dry-run variant of the investigation flow. It verifies regression runner commands
+# without writing evidence.yaml from the regression runner.
+cirrodata-investigation-flow-dry-run: prepare-run-dir
+	$(MAKE) cirrodata-patch-plan
+	$(MAKE) cirrodata-context-pack
+	$(MAKE) collect-regression-evidence-dry-run
+	$(MAKE) investigation-note
+	@echo "Dry-run regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
+
+# Dry-run CirroData regression evidence collection.
 # This prints the exact regression runner commands without writing evidence.yaml.
 collect-regression-evidence-dry-run: prepare-run-dir
 	@mkdir -p $(EVIDENCE_CANDIDATES_DIR)
 	$(PYTHON) scripts/collect_regression_evidence.py \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--context-pack $(CONTEXT_PACK_JSON) \
 		--output-dir $(EVIDENCE_CANDIDATES_DIR) \
 		--output-evidence $(EVIDENCE_FILE) \
@@ -283,13 +405,13 @@ collect-regression-evidence-dry-run: prepare-run-dir
 		--force \
 		$(REGRESSION_EVIDENCE_ARGS)
 
-# Execute top-N Doris Groovy regression candidates from context-pack and write evidence.yaml.
-# Default runner uses Doris regression framework with both directory and suite selector:
+# Execute top-N CirroData Groovy regression candidates from context-pack and write evidence.yaml.
+# Default runner uses CirroData regression framework with both directory and suite selector:
 #   bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}
 collect-regression-evidence: prepare-run-dir
 	@mkdir -p $(EVIDENCE_CANDIDATES_DIR)
 	$(PYTHON) scripts/collect_regression_evidence.py \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--context-pack $(CONTEXT_PACK_JSON) \
 		--output-dir $(EVIDENCE_CANDIDATES_DIR) \
 		--output-evidence $(EVIDENCE_FILE) \
@@ -299,35 +421,231 @@ collect-regression-evidence: prepare-run-dir
 		--force \
 		$(REGRESSION_EVIDENCE_ARGS)
 
+# Execute post-patch regression candidates without overwriting imported/source evidence.yaml.
+# Use this from cirrodata-post-patch-check. The gate evidence remains $(EVIDENCE_FILE),
+# while validation evidence is written to $(POST_PATCH_EVIDENCE_FILE).
+collect-post-patch-regression-evidence: prepare-run-dir
+	@mkdir -p $(POST_PATCH_EVIDENCE_CANDIDATES_DIR)
+	$(PYTHON) scripts/collect_regression_evidence.py \
+		--repo-dir $(CIRRODATA_REPO) \
+		--context-pack $(CONTEXT_PACK_JSON) \
+		--output-dir $(POST_PATCH_EVIDENCE_CANDIDATES_DIR) \
+		--output-evidence $(POST_PATCH_EVIDENCE_FILE) \
+		--max-candidates $(REGRESSION_MAX_CANDIDATES) \
+		--runner-cmd '$(REGRESSION_RUNNER_CMD)' \
+		--timeout-sec $(REGRESSION_TIMEOUT_SEC) \
+		--allow-no-candidates \
+		--force \
+		$(REGRESSION_EVIDENCE_ARGS)
+
 # Convenience flow for evidence-gated tasks: plan -> context -> run regression evidence.
-# Rerun doris-patch-plan after this target to apply the newly written evidence.yaml gate.
-doris-regression-evidence-flow: doris-patch-plan doris-context-pack collect-regression-evidence
+# Rerun cirrodata-patch-plan after this target to apply the newly written evidence.yaml gate.
+cirrodata-regression-evidence-flow: cirrodata-patch-plan cirrodata-context-pack collect-regression-evidence
 	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
 	@echo "Evidence file:              $(EVIDENCE_FILE)"
-	@echo "Next: make doris-patch-plan DORIS_REPO=$(DORIS_REPO) BASE_REF=$(BASE_REF) QUERY="$(QUERY)""
+	@echo "Next: make cirrodata-patch-plan CIRRODATA_REPO=$(CIRRODATA_REPO) BASE_REF=$(BASE_REF) QUERY="$(QUERY)""
 
-# Generate a local case card from the latest route/pr-check outputs.
-# By default the result is a runtime artifact under .skill-runs/.
+# Post-patch validation flow for a local source-code change.
+# Sequence:
+#   select tests from diff -> write JSON plan -> run selected tests -> run regression evidence
+#   -> PR check -> patch plan gate refresh.
+# Use this after a human or Agent has modified CirroData source files.
+cirrodata-post-patch-check: prepare-run-dir
+	$(MAKE) select-tests-from-diff
+	$(MAKE) select-tests-json
+	$(MAKE) run-selected-tests
+	$(MAKE) collect-post-patch-regression-evidence
+	$(MAKE) cirrodata-pr-check
+	$(MAKE) cirrodata-patch-plan PATCH_PHASE=post_patch
+	$(MAKE) failure-log-analyzer || true
+	@echo "Selected tests:            $(SELECTED_TESTS_REPORT)"
+	@echo "Test execution report:     $(TEST_EXECUTION_REPORT)"
+	@echo "Post-patch regression evidence report: $(POST_PATCH_REGRESSION_EVIDENCE_REPORT)"
+	@echo "Post-patch evidence file: $(POST_PATCH_EVIDENCE_FILE)"
+	@echo "PR check report:           $(PR_CHECK_REPORT)"
+	@echo "Patch plan:                $(PATCH_PLAN_MD)"
+	@echo "Failure analysis:          $(FAILURE_ANALYSIS_MD)"
+
+# Dry-run variant of post-patch validation. It selects tests and verifies commands
+# without executing selected tests or regression suites.
+cirrodata-post-patch-check-dry-run: prepare-run-dir
+	$(MAKE) select-tests-from-diff
+	$(MAKE) select-tests-json
+	$(MAKE) run-selected-tests-dry-run
+	$(MAKE) cirrodata-patch-plan PATCH_PHASE=post_patch
+	$(MAKE) cirrodata-context-pack
+	$(MAKE) collect-regression-evidence-dry-run
+	@echo "Dry-run selected tests:     $(SELECTED_TESTS_JSON)"
+	@echo "Dry-run regression report:  $(REGRESSION_EVIDENCE_REPORT)"
+
+# Validate external issue / CI evidence input variables before importing.
+# This prevents Python tracebacks for missing sample files and gives a friendly Makefile error.
+check-issue-evidence-inputs:
+	@if [ -z "$(ISSUE_EVIDENCE)$(CI_LOG)$(REPRO_SQL)$(EXPECTED_RESULT)$(ACTUAL_RESULT)$(EXPLAIN_ON)$(EXPLAIN_OFF)$(ISSUE_URL)$(CI_URL)" ]; then \
+		echo "ERROR: no issue evidence input provided."; \
+		echo "Provide at least one of:"; \
+		echo "  ISSUE_EVIDENCE=issue.md"; \
+		echo "  CI_LOG=ci.log"; \
+		echo "  REPRO_SQL=repro.sql EXPECTED_RESULT=expected.txt ACTUAL_RESULT=actual.txt"; \
+		echo "  ISSUE_URL=https://... or CI_URL=https://..."; \
+		exit 2; \
+	fi
+	@for f in "$(ISSUE_EVIDENCE)" "$(CI_LOG)" "$(REPRO_SQL)" "$(EXPECTED_RESULT)" "$(ACTUAL_RESULT)" "$(EXPLAIN_ON)" "$(EXPLAIN_OFF)"; do \
+		if [ -n "$$f" ] && [ ! -f "$$f" ]; then \
+			echo "ERROR: evidence input file not found: $$f"; \
+			echo "Fix the path or omit that variable."; \
+			exit 2; \
+		fi; \
+	done
+
+# Import external issue / CI / human evidence into $(EVIDENCE_FILE).
+# This target does not execute SQL and does not prove root cause.
+# It standardizes already available evidence and marks it as imported_from_issue.
+import-issue-evidence: prepare-run-dir check-issue-evidence-inputs
+	$(PYTHON) scripts/import_issue_evidence.py \
+		$(if $(ISSUE_EVIDENCE),--issue-file "$(ISSUE_EVIDENCE)",) \
+		$(if $(CI_LOG),--ci-log-file "$(CI_LOG)",) \
+		$(if $(REPRO_SQL),--sql-file "$(REPRO_SQL)",) \
+		$(if $(EXPECTED_RESULT),--expected-file "$(EXPECTED_RESULT)",) \
+		$(if $(ACTUAL_RESULT),--actual-file "$(ACTUAL_RESULT)",) \
+		$(if $(EXPLAIN_ON),--explain-on-file "$(EXPLAIN_ON)",) \
+		$(if $(EXPLAIN_OFF),--explain-off-file "$(EXPLAIN_OFF)",) \
+		$(if $(ISSUE_URL),--issue-url "$(ISSUE_URL)",) \
+		$(if $(CI_URL),--ci-url "$(CI_URL)",) \
+		$(if $(EVIDENCE_NOTE),--note "$(EVIDENCE_NOTE)",) \
+		--source $(EVIDENCE_SOURCE) \
+		--confidence $(EVIDENCE_CONFIDENCE) \
+		--output-evidence $(EVIDENCE_FILE) \
+		--report $(IMPORTED_EVIDENCE_REPORT) \
+		--force \
+		$(IMPORT_EVIDENCE_ARGS)
+	@echo "Imported evidence: $(IMPORTED_EVIDENCE_REPORT)"
+	@echo "Evidence file:     $(EVIDENCE_FILE)"
+	@echo "Post-patch evidence: $(POST_PATCH_EVIDENCE_FILE)"
+	@echo "Case card regression JSON: $(CASE_CARD_REGRESSION_JSON)"
+	@echo "Imported evidence: $(IMPORTED_EVIDENCE_REPORT)"
+	@echo "Spec change dir:   $(SPEC_CHANGE_DIR)"
+	@echo "Spec change JSON:  $(SPEC_CHANGE_JSON)"
+	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
+	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"
+
+check-spec-change-inputs:
+	@if [ ! -f "$(PATCH_PLAN_JSON)" ]; then \
+		echo "ERROR: missing patch plan: $(PATCH_PLAN_JSON)"; \
+		echo "Run: make cirrodata-patch-plan CIRRODATA_REPO=/path/to/repo QUERY='...'"; \
+		exit 2; \
+	fi
+	@if [ ! -f "$(CONTEXT_PACK_JSON)" ]; then \
+		echo "ERROR: missing context pack: $(CONTEXT_PACK_JSON)"; \
+		echo "Run: make cirrodata-context-pack CIRRODATA_REPO=/path/to/repo"; \
+		exit 2; \
+	fi
+
+# Generate OpenSpec-style change artifacts from patch plan, context pack, and evidence.
+# This target writes proposal.md, requirements.md, design.md, validation.md, and spec-change.json.
+spec-change: prepare-run-dir check-spec-change-inputs
+	$(PYTHON) scripts/spec_change.py \
+		--query "$(QUERY)" \
+		$(if $(SPEC_CHANGE_ID),--change-id "$(SPEC_CHANGE_ID)",) \
+		$(if $(SPEC_CHANGE_TITLE),--title "$(SPEC_CHANGE_TITLE)",) \
+		--patch-plan $(PATCH_PLAN_JSON) \
+		--context-pack $(CONTEXT_PACK_JSON) \
+		$(if $(wildcard $(EVIDENCE_FILE)),--evidence $(EVIDENCE_FILE),) \
+		$(if $(wildcard $(REGRESSION_EVIDENCE_JSON)),--regression-report-json $(REGRESSION_EVIDENCE_JSON),) \
+		--output-dir $(SPEC_CHANGE_DIR) \
+		--force
+	@echo "Spec change dir:  $(SPEC_CHANGE_DIR)"
+	@echo "Spec change JSON: $(SPEC_CHANGE_JSON)"
+
+check-apply-patch-inputs:
+	@if [ ! -f "$(PATCH_PLAN_JSON)" ]; then \
+		echo "ERROR: missing patch plan: $(PATCH_PLAN_JSON)"; \
+		exit 2; \
+	fi
+	@if [ ! -f "$(CONTEXT_PACK_JSON)" ]; then \
+		echo "ERROR: missing context pack: $(CONTEXT_PACK_JSON)"; \
+		exit 2; \
+	fi
+	@if [ ! -f "$(SPEC_CHANGE_JSON)" ]; then \
+		echo "ERROR: missing spec change: $(SPEC_CHANGE_JSON)"; \
+		echo "Run: make spec-change QUERY='...'"; \
+		exit 2; \
+	fi
+
+# Generate a controlled patch edit manifest.
+# This target does not modify source code. It only writes a human-reviewable manifest.
+apply-patch-plan: prepare-run-dir check-apply-patch-inputs
+	$(PYTHON) scripts/apply_patch_plan.py \
+		--patch-plan $(PATCH_PLAN_JSON) \
+		--context-pack $(CONTEXT_PACK_JSON) \
+		--spec-change $(SPEC_CHANGE_JSON) \
+		$(if $(wildcard $(EVIDENCE_FILE)),--evidence $(EVIDENCE_FILE),) \
+		--output-dir $(PATCH_APPLY_DIR) \
+		--force \
+		$(APPLY_PATCH_ARGS)
+	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
+	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"
+
+# Patch-ready workflow for cases with imported external evidence.
+# Sequence:
+#   import issue evidence -> patch plan -> context pack -> spec change -> patch manifest.
+# It still does not edit source code. apply-patch-plan may remain blocked when gates are not satisfied.
+cirrodata-patch-ready-flow: prepare-run-dir
+	$(MAKE) import-issue-evidence
+	$(MAKE) cirrodata-patch-plan
+	$(MAKE) cirrodata-context-pack
+	$(MAKE) spec-change
+	$(MAKE) apply-patch-plan
+	@echo "Imported evidence: $(IMPORTED_EVIDENCE_REPORT)"
+	@echo "Patch plan:        $(PATCH_PLAN_MD)"
+	@echo "Context pack:      $(CONTEXT_PACK_MD)"
+	@echo "Spec change:       $(SPEC_CHANGE_DIR)"
+	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
+	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"
+	@echo 'Archive: make cirrodata-case-card-full QUERY="$(QUERY)"'
+
+# Generate a local case card from the latest route/pr-check outputs and flow artifacts.
+# By default it reads evidence.yaml, patch-plan.json, context-pack.json, spec-change.json,
+# patch-edit-manifest.json, and regression-batch-execution-report.json when present.
 # After human review, copy accepted cards to examples/case-cards/.
-doris-case-card: prepare-run-dir
+cirrodata-case-card: prepare-run-dir
 	$(PYTHON) scripts/case_card.py \
 		--route-report $(ROUTE_REPORT) \
 		--pr-check-report $(PR_CHECK_REPORT) \
 		$(if $(PR_DESCRIPTION),--pr-description-file $(PR_DESCRIPTION),) \
-		$(if $(TEST_REPORT),--test-report-file $(TEST_REPORT),) \
+		$(if $(wildcard $(TEST_REPORT)),--test-report-file $(TEST_REPORT),) \
+		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report-json $(TEST_EXECUTION_REPORT),) \
+		$(if $(wildcard $(FAILURE_ANALYSIS_JSON)),--failure-analysis-json $(FAILURE_ANALYSIS_JSON),) \
+		$(if $(wildcard $(AGENT_LOOP_STATE_JSON)),--agent-loop-state-json $(AGENT_LOOP_STATE_JSON),) \
 		$(if $(REVIEW_COMMENTS),--review-comments-file $(REVIEW_COMMENTS),) \
 		$(if $(CHANGED_FILES),--changed-files-file $(CHANGED_FILES),) \
+		--evidence-file $(EVIDENCE_FILE) \
+		--patch-plan-json $(PATCH_PLAN_JSON) \
+		--context-pack-json $(CONTEXT_PACK_JSON) \
+		--spec-change-json $(SPEC_CHANGE_JSON) \
+		--patch-edit-manifest $(PATCH_EDIT_MANIFEST) \
+		--regression-report-json $(CASE_CARD_REGRESSION_JSON) \
 		--query "$(QUERY)" \
 		--title "$(TITLE)" \
 		--source-type "$(SOURCE_TYPE)" \
+		$(if $(CASE_CARD_FORMAT),--format $(CASE_CARD_FORMAT),) \
 		--output $(CASE_CARD_OUTPUT)
+	@echo "Case card: $(CASE_CARD_OUTPUT)"
+
+# Archive the full current workflow state as both YAML and Markdown case cards.
+# Use this after cirrodata-investigation-flow or cirrodata-patch-ready-flow.
+cirrodata-case-card-full: prepare-run-dir
+	$(MAKE) cirrodata-case-card CASE_CARD_OUTPUT=$(CASE_CARD_OUTPUT) CASE_CARD_FORMAT=yaml
+	$(MAKE) cirrodata-case-card CASE_CARD_OUTPUT=$(CASE_CARD_MD) CASE_CARD_FORMAT=markdown
+	@echo "Full case card YAML: $(CASE_CARD_OUTPUT)"
+	@echo "Full case card MD:   $(CASE_CARD_MD)"
 
 
 # Build a lightweight repository index used by dynamic context/test selection.
 # Output is written to .generated/repo-index by default and should not be committed.
 repo-index: prepare-index-dir
 	$(PYTHON) scripts/build_repo_index.py \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--output-dir $(INDEX_DIR)
 
 # Build repository index with optional tree-sitter AST enhancement.
@@ -335,7 +653,7 @@ repo-index: prepare-index-dir
 #   python3 -m pip install tree-sitter tree-sitter-language-pack
 repo-index-ast: prepare-index-dir
 	$(PYTHON) scripts/build_repo_index.py \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--output-dir $(INDEX_DIR) \
 		--enable-tree-sitter
 
@@ -344,7 +662,7 @@ repo-index-ast: prepare-index-dir
 #   history-test-map.jsonl, history-file-test-map.jsonl, history-summary.json, history-test-map-report.md
 history-index: prepare-index-dir
 	$(PYTHON) scripts/build_history_index.py \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--output-dir $(INDEX_DIR) \
 		--max-commits $(MAX_COMMITS) \
 		--min-support $(MIN_SUPPORT) \
@@ -355,16 +673,18 @@ history-index: prepare-index-dir
 select-tests: prepare-run-dir
 	$(PYTHON) scripts/select_tests.py \
 		--index-dir $(INDEX_DIR) \
+		$(if $(wildcard $(PATCH_EDIT_MANIFEST)),--patch-edit-manifest $(PATCH_EDIT_MANIFEST),) \
 		--query "$(QUERY)" \
 		--format markdown \
 		--output $(SELECTED_TESTS_REPORT)
 
 # Capture changed files from the current branch, then select tests from the index.
 select-tests-from-diff: prepare-run-dir
-	git -C $(DORIS_REPO) diff --name-only $(BASE_REF)...HEAD > $(CHANGED_FILES_OUTPUT)
+	git -C $(CIRRODATA_REPO) diff --name-only $(BASE_REF)...HEAD > $(CHANGED_FILES_OUTPUT)
 	$(PYTHON) scripts/select_tests.py \
 		--index-dir $(INDEX_DIR) \
 		--changed-files-file $(CHANGED_FILES_OUTPUT) \
+		$(if $(wildcard $(PATCH_EDIT_MANIFEST)),--patch-edit-manifest $(PATCH_EDIT_MANIFEST),) \
 		--query "$(QUERY)" \
 		--format markdown \
 		--output $(SELECTED_TESTS_REPORT)
@@ -375,27 +695,38 @@ select-tests-json: prepare-run-dir
 	$(PYTHON) scripts/select_tests.py \
 		--index-dir $(INDEX_DIR) \
 		$(if $(wildcard $(CHANGED_FILES_OUTPUT)),--changed-files-file $(CHANGED_FILES_OUTPUT),) \
+		$(if $(wildcard $(PATCH_EDIT_MANIFEST)),--patch-edit-manifest $(PATCH_EDIT_MANIFEST),) \
 		--query "$(QUERY)" \
 		--format json \
 		--output $(SELECTED_TESTS_JSON)
 
-# Write a reusable test execution environment file.
-# Export JAVA_HOME before running this target, for example:
-#   export JAVA_HOME=/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home
-#   make test-env
+# Write a reusable test execution environment file for run_selected_tests.py.
+# Important: run_selected_tests.py expects plain KEY=VALUE lines, not shell syntax.
+# Therefore this file intentionally does not contain export, comments, if blocks, or command substitutions.
 test-env: prepare-run-dir
-	@if [ -z "$(JAVA_HOME)" ]; then \
-		echo "ERROR: JAVA_HOME is empty. Please export JAVA_HOME before running make test-env."; \
-		exit 2; \
-	fi
-	@echo "export JAVA_HOME=$(JAVA_HOME)" > $(TEST_ENV_FILE)
-	@echo 'export PATH=$$JAVA_HOME/bin:$$PATH' >> $(TEST_ENV_FILE)
-	@echo "Test env written to $(TEST_ENV_FILE)"
+	@JAVA_HOME_VALUE="$(JAVA_HOME)"; \
+	if [ -z "$$JAVA_HOME_VALUE" ] && [ -x /usr/libexec/java_home ]; then \
+		JAVA_HOME_VALUE="$$(/usr/libexec/java_home 2>/dev/null || true)"; \
+	fi; \
+	{ \
+		echo "JAVA_HOME=$$JAVA_HOME_VALUE"; \
+		if [ -n "$$JAVA_HOME_VALUE" ]; then \
+			echo "PATH=$$JAVA_HOME_VALUE/bin:$$PATH"; \
+		else \
+			echo "PATH=$$PATH"; \
+		fi; \
+	} > $(TEST_ENV_FILE); \
+	chmod 600 $(TEST_ENV_FILE); \
+	echo "Test env written to $(TEST_ENV_FILE)"
 
 # Dry-run selected tests without executing commands.
-run-selected-tests-dry-run: prepare-run-dir
+# Clean previous selected-test reports/logs first so failure analysis cannot read stale logs.
+run-selected-tests-dry-run: prepare-run-dir test-env
+	@rm -rf $(TEST_RUN_DIR)/logs
+	@rm -f $(TEST_EXECUTION_REPORT) $(TEST_RUN_DIR)/test-execution-report.md
+	@mkdir -p $(TEST_RUN_DIR)
 	$(PYTHON) scripts/run_selected_tests.py \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--selected-tests-file $(SELECTED_TESTS_JSON) \
 		--tier $(TEST_TIERS) \
 		--output-dir $(TEST_RUN_DIR) \
@@ -406,9 +737,13 @@ run-selected-tests-dry-run: prepare-run-dir
 
 # Execute selected tests from $(SELECTED_TESTS_JSON).
 # Defaults are conservative: fast tier, max 3 tests, 1200 seconds per command.
-run-selected-tests: prepare-run-dir
+# Clean previous selected-test reports/logs first so failure analysis cannot read stale logs.
+run-selected-tests: prepare-run-dir test-env
+	@rm -rf $(TEST_RUN_DIR)/logs
+	@rm -f $(TEST_EXECUTION_REPORT) $(TEST_RUN_DIR)/test-execution-report.md
+	@mkdir -p $(TEST_RUN_DIR)
 	$(PYTHON) scripts/run_selected_tests.py \
-		--repo-dir $(DORIS_REPO) \
+		--repo-dir $(CIRRODATA_REPO) \
 		--selected-tests-file $(SELECTED_TESTS_JSON) \
 		--tier $(TEST_TIERS) \
 		--output-dir $(TEST_RUN_DIR) \
@@ -416,11 +751,57 @@ run-selected-tests: prepare-run-dir
 		--max-tests $(TEST_MAX_TESTS) \
 		--env-file $(TEST_ENV_FILE)
 
+
+# Analyze failure logs discovered under $(RUN_DIR). Manual log variables are fallback/debug only.
+failure-log-analyzer: prepare-run-dir
+	$(PYTHON) scripts/failure_log_analyzer.py --run-dir $(RUN_DIR) --logs-dir $(LOG_DIR) --test-runs-dir $(TEST_RUN_DIR) --evidence-dir $(FAILURE_EVIDENCE_DIR) $(if $(COMPILE_LOG),--compile-log "$(COMPILE_LOG)",) $(if $(REGRESSION_LOG),--regression-log "$(REGRESSION_LOG)",) $(if $(EXTRA_LOG),--extra-log "$(EXTRA_LOG)",) --output-md $(FAILURE_ANALYSIS_MD) --output-json $(FAILURE_ANALYSIS_JSON) $(FAILURE_ANALYZER_ARGS)
+	@echo "Failure analysis:      $(FAILURE_ANALYSIS_MD)"
+	@echo "Failure analysis JSON: $(FAILURE_ANALYSIS_JSON)"
+
+# Strict variant for CI / patch loop use. Returns non-zero when failure/blocker findings are detected.
+failure-log-analyzer-strict: prepare-run-dir
+	$(PYTHON) scripts/failure_log_analyzer.py --run-dir $(RUN_DIR) --logs-dir $(LOG_DIR) --test-runs-dir $(TEST_RUN_DIR) --evidence-dir $(FAILURE_EVIDENCE_DIR) $(if $(COMPILE_LOG),--compile-log "$(COMPILE_LOG)",) $(if $(REGRESSION_LOG),--regression-log "$(REGRESSION_LOG)",) $(if $(EXTRA_LOG),--extra-log "$(EXTRA_LOG)",) --output-md $(FAILURE_ANALYSIS_MD) --output-json $(FAILURE_ANALYSIS_JSON) --strict $(FAILURE_ANALYZER_ARGS)
+
+# Create synthetic logs to smoke-test failure_log_analyzer.py without real CI/regression failures.
+generate-failure-fixtures: prepare-run-dir
+	@mkdir -p $(COMMAND_LOG_DIR) $(TEST_RUN_DIR) $(EVIDENCE_CANDIDATES_DIR)/candidate-001 $(EVIDENCE_CANDIDATES_DIR)/candidate-002 $(EVIDENCE_CANDIDATES_DIR)/candidate-003 $(EVIDENCE_CANDIDATES_DIR)/candidate-004 $(EVIDENCE_CANDIDATES_DIR)/candidate-005
+	@printf '%s\n' '[ERROR] COMPILATION ERROR' 'cannot find symbol' 'symbol: method foo()' 'BUILD FAILED' > $(COMMAND_LOG_DIR)/001-compile.stderr.log
+	@printf '%s\n' '{"command":"mvn package","cwd":"$(CIRRODATA_REPO)","exit_code":1,"related_target":"compile","duration_sec":12}' > $(COMMAND_LOG_DIR)/001-compile.meta.json
+	@printf '%s\n' 'Test 0 suites, failed 0 suites, fatal 0 scripts, skipped 0 scripts' 'runner_selector_matched_zero_suites' > $(EVIDENCE_CANDIDATES_DIR)/candidate-001/regression.log
+	@printf '%s\n' 'Test 3 suites, failed 2 suites, fatal 0 scripts, skipped 0 scripts' 'runner_selector_matched_multiple_suites' > $(EVIDENCE_CANDIDATES_DIR)/candidate-002/regression.log
+	@printf '%s\n' 'java.net.ConnectException: Connection refused' 'Could not connect to Doris FE' 'environment_or_external_dependency' > $(EVIDENCE_CANDIDATES_DIR)/candidate-003/regression.log
+	@printf '%s\n' 'org.apache.doris.nereids.exceptions.AnalysisException: cannot resolve slot' 'Planner exception while applying rewrite rule' > $(EVIDENCE_CANDIDATES_DIR)/candidate-004/regression.log
+	@printf '%s\n' 'Backend crashed with signal SIGSEGV' 'core dumped' 'be/src/vec/aggregate_functions/aggregate_function.cpp' > $(EVIDENCE_CANDIDATES_DIR)/candidate-005/regression.log
+	@printf '%s\n' 'Running selected tests' 'FAILED regression-test/suites/nereids_rules_p0/eager_aggregate/foo.groovy' 'AssertionError: result mismatch' > $(TEST_RUN_DIR)/selected-tests.log
+	@echo "Synthetic failure fixtures written under $(RUN_DIR)."
+	@echo "Run: make failure-log-analyzer"
+
+verify-tools:
+	@echo "Tool versions"
+	@$(PYTHON) scripts/validate_knowledge_map.py --print-version || true
+	@$(PYTHON) scripts/route_request.py --print-version || true
+	@$(PYTHON) scripts/pr_check.py --print-version || true
+	@$(PYTHON) scripts/build_repo_index.py --print-version || true
+	@$(PYTHON) scripts/build_history_index.py --print-version || true
+	@$(PYTHON) scripts/select_tests.py --print-version || true
+	@$(PYTHON) scripts/run_selected_tests.py --print-version || true
+	@$(PYTHON) scripts/patch_planner.py --print-version || true
+	@$(PYTHON) scripts/context_pack.py --print-version || true
+	@$(PYTHON) scripts/investigation_note.py --print-version || true
+	@$(PYTHON) scripts/collect_regression_evidence.py --print-version || true
+	@$(PYTHON) scripts/collect_sql_evidence.py --print-version || true
+	@$(PYTHON) scripts/case_card.py --print-version || true
+	@$(PYTHON) scripts/import_issue_evidence.py --print-version || true
+	@$(PYTHON) scripts/spec_change.py --print-version || true
+	@$(PYTHON) scripts/apply_patch_plan.py --print-version || true
+	@$(PYTHON) scripts/failure_log_analyzer.py --print-version || true
+
 show-reports:
 	@echo "Validation report: $(VALIDATION_REPORT)"
 	@echo "Route report:      $(ROUTE_REPORT)"
 	@echo "PR check report:   $(PR_CHECK_REPORT)"
 	@echo "Case card:         $(CASE_CARD_OUTPUT)"
+	@echo "Case card MD:      $(CASE_CARD_MD)"
 	@echo "Selected tests:    $(SELECTED_TESTS_REPORT)"
 	@echo "Selected tests JSON: $(SELECTED_TESTS_JSON)"
 	@echo "Test execution:    $(TEST_EXECUTION_REPORT)"
@@ -432,16 +813,77 @@ show-reports:
 	@echo "Investigation JSON: $(INVESTIGATION_PLAN_JSON)"
 	@echo "Evidence todo:     $(EVIDENCE_TODO)"
 	@echo "Evidence file:     $(EVIDENCE_FILE)"
+	@echo "Post-patch evidence: $(POST_PATCH_EVIDENCE_FILE)"
+	@echo "Case card regression JSON: $(CASE_CARD_REGRESSION_JSON)"
+	@echo "Imported evidence: $(IMPORTED_EVIDENCE_REPORT)"
+	@echo "Spec change dir:   $(SPEC_CHANGE_DIR)"
+	@echo "Spec change JSON:  $(SPEC_CHANGE_JSON)"
+	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
+	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"
+	@echo "Failure analysis MD: $(FAILURE_ANALYSIS_MD)"
+	@echo "Failure analysis JSON: $(FAILURE_ANALYSIS_JSON)"
+	@echo "Logs dir:          $(LOG_DIR)"
+	@echo "Command logs dir:  $(COMMAND_LOG_DIR)"
 	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
 	@echo "Regression evidence JSON:   $(REGRESSION_EVIDENCE_JSON)"
+	@echo "Post-patch regression evidence report: $(POST_PATCH_REGRESSION_EVIDENCE_REPORT)"
+	@echo "Post-patch regression evidence JSON:   $(POST_PATCH_REGRESSION_EVIDENCE_JSON)"
 	@echo "Changed files:     $(CHANGED_FILES_OUTPUT)"
 	@echo "Repo index dir:    $(INDEX_DIR)"
 	@echo "History summary:   $(HISTORY_SUMMARY)"
 	@echo "History report:    $(HISTORY_REPORT)"
 
 clean-reports:
-	rm -f $(VALIDATION_REPORT) 		$(ROUTE_REPORT) 		$(PR_CHECK_REPORT) 		$(CASE_CARD_OUTPUT) 		$(SELECTED_TESTS_REPORT) 		$(SELECTED_TESTS_JSON) 		$(TEST_ENV_FILE) 		$(CHANGED_FILES_OUTPUT) 		$(PATCH_PLAN_JSON) 		$(PATCH_PLAN_MD) 		$(INVESTIGATION_NOTE_MD) 		$(INVESTIGATION_PLAN_JSON) 		$(EVIDENCE_TODO) 		$(REGRESSION_EVIDENCE_REPORT) 		$(REGRESSION_EVIDENCE_JSON)
-	rm -rf $(TEST_RUN_DIR) $(CONTEXT_PACK_DIR) $(EVIDENCE_CANDIDATES_DIR)
+	rm -f \
+		$(VALIDATION_REPORT) \
+		$(ROUTE_REPORT) \
+		$(PR_CHECK_REPORT) \
+		$(CASE_CARD_OUTPUT) \
+		$(CASE_CARD_MD) \
+		$(SELECTED_TESTS_REPORT) \
+		$(SELECTED_TESTS_JSON) \
+		$(TEST_ENV_FILE) \
+		$(CHANGED_FILES_OUTPUT) \
+		$(PATCH_PLAN_JSON) \
+		$(PATCH_PLAN_MD) \
+		$(INVESTIGATION_NOTE_MD) \
+		$(INVESTIGATION_PLAN_JSON) \
+		$(EVIDENCE_TODO) \
+		$(REGRESSION_EVIDENCE_REPORT) \
+		$(REGRESSION_EVIDENCE_JSON) \
+		$(POST_PATCH_EVIDENCE_FILE) \
+		$(POST_PATCH_REGRESSION_EVIDENCE_REPORT) \
+		$(POST_PATCH_REGRESSION_EVIDENCE_JSON) \
+		$(IMPORTED_EVIDENCE_REPORT) \
+		$(FAILURE_ANALYSIS_MD) \
+		$(FAILURE_ANALYSIS_JSON)
+
+clean-evidence:
+	rm -f $(EVIDENCE_FILE) $(EVIDENCE_TODO) $(REGRESSION_EVIDENCE_REPORT) $(REGRESSION_EVIDENCE_JSON) $(POST_PATCH_EVIDENCE_FILE) $(POST_PATCH_REGRESSION_EVIDENCE_REPORT) $(POST_PATCH_REGRESSION_EVIDENCE_JSON)
+	rm -rf $(EVIDENCE_CANDIDATES_DIR) $(POST_PATCH_EVIDENCE_CANDIDATES_DIR)
+
+clean-context:
+	rm -rf $(CONTEXT_PACK_DIR)
+
+clean-spec-change:
+	rm -rf $(SPEC_CHANGE_DIR)
+
+clean-patch-apply:
+	rm -rf $(PATCH_APPLY_DIR)
+
+clean-failure-analysis:
+	rm -f $(FAILURE_ANALYSIS_MD) $(FAILURE_ANALYSIS_JSON)
+
+clean-test-runs:
+	rm -rf $(TEST_RUN_DIR)
+
+clean-runtime:
+	rm -rf $(RUN_DIR)
 
 clean-index:
 	rm -rf $(INDEX_DIR)
+
+clean-generated:
+	rm -rf ./.generated
+
+clean-all-generated: clean-runtime clean-generated

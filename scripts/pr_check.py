@@ -29,7 +29,7 @@ except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-07-02-v3-test-execution-report"
+VERSION = "2026-07-13-v3.1-manifest-aware-test-selection"
 
 KNOWLEDGE_FILES = [
     "modules.yaml",
@@ -489,6 +489,7 @@ def run_dynamic_test_selection(
     changed_files: List[str],
     max_per_tier: int = 8,
     enabled: bool = True,
+    patch_edit_manifest: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Run scripts/select_tests.py and return its JSON plan.
 
@@ -524,22 +525,27 @@ def run_dynamic_test_selection(
             tmp.write(str(path).strip() + "\n")
         changed_file_path = tmp.name
 
+    selector_cmd = [
+        sys.executable,
+        str(selector),
+        "--index-dir",
+        str(resolved_index),
+        "--query",
+        query or "",
+        "--changed-files-file",
+        changed_file_path,
+        "--max-per-tier",
+        str(max_per_tier),
+        "--format",
+        "json",
+    ]
+    manifest_path = Path(patch_edit_manifest).expanduser() if patch_edit_manifest else None
+    if manifest_path and manifest_path.exists():
+        selector_cmd.extend(["--patch-edit-manifest", str(manifest_path)])
+
     try:
         proc = subprocess.run(
-            [
-                sys.executable,
-                str(selector),
-                "--index-dir",
-                str(resolved_index),
-                "--query",
-                query or "",
-                "--changed-files-file",
-                changed_file_path,
-                "--max-per-tier",
-                str(max_per_tier),
-                "--format",
-                "json",
-            ],
+            selector_cmd,
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -574,6 +580,13 @@ def run_dynamic_test_selection(
     plan["enabled"] = True
     plan["available"] = True
     plan["index_dir"] = str(resolved_index)
+    if patch_edit_manifest:
+        plan["patch_edit_manifest_arg"] = str(Path(patch_edit_manifest).expanduser())
+        if not (Path(patch_edit_manifest).expanduser()).exists():
+            plan.setdefault("patch_manifest_evidence", {"enabled": False, "status": []})
+            plan["patch_manifest_evidence"].setdefault("status", []).append(
+                f"patch_manifest_missing:{Path(patch_edit_manifest).expanduser()}"
+            )
     return plan
 
 
@@ -588,6 +601,7 @@ def build_pr_report(
     max_selected_tests: int = 8,
     enable_dynamic_test_selection: bool = True,
     test_execution_report: Optional[Dict[str, Any]] = None,
+    patch_edit_manifest: Optional[str] = None,
 ) -> PRCheckReport:
     route = route_request(km, query, changed_files, diff_text)
     dynamic_test_plan = run_dynamic_test_selection(
@@ -596,6 +610,7 @@ def build_pr_report(
         changed_files=changed_files,
         max_per_tier=max_selected_tests,
         enabled=enable_dynamic_test_selection,
+        patch_edit_manifest=patch_edit_manifest,
     )
     normalized_test_execution = summarize_test_execution_report(test_execution_report or {})
     groups = classify_files(changed_files)
@@ -626,10 +641,30 @@ def build_pr_report(
     elif dynamic_test_plan.get("available"):
         selected = dynamic_test_plan.get("selected_tests") or {}
         selected_count = sum(len(selected.get(tier) or []) for tier in ("fast", "medium", "heavy"))
+        manifest = dynamic_test_plan.get("patch_manifest_evidence") or {}
+        manifest_tests = int(manifest.get("tests_loaded") or 0)
+        manifest_enabled = bool(manifest.get("enabled")) or manifest_tests > 0
         if selected_count:
-            findings.append(CheckFinding("pass", "PR-TEST-SELECT-001", "Dynamic test selection available", f"select_tests.py selected {selected_count} test candidate(s) from repo index."))
+            if manifest_enabled:
+                findings.append(CheckFinding(
+                    "pass",
+                    "PR-TEST-SELECT-001",
+                    "Patch manifest test selection available",
+                    f"select_tests.py selected {selected_count} test candidate(s), including {manifest_tests} test(s) loaded from patch-edit-manifest.",
+                ))
+            else:
+                findings.append(CheckFinding("pass", "PR-TEST-SELECT-001", "Dynamic test selection available", f"select_tests.py selected {selected_count} test candidate(s) from repo index."))
         else:
-            findings.append(CheckFinding("warning", "PR-TEST-SELECT-001", "Dynamic test selection found no precise tests", "select_tests.py ran successfully but did not select test candidates.", "Use fallback guidance and add a focused regression/unit test."))
+            if manifest_enabled and manifest_tests > 0:
+                findings.append(CheckFinding(
+                    "needs_changes",
+                    "PR-TEST-SELECT-001",
+                    "Patch manifest tests could not be selected",
+                    f"patch-edit-manifest provided {manifest_tests} test path(s), but select_tests.py returned no selected tests.",
+                    "Check that manifest required_tests / allowed_test_files are valid test paths and that select_tests.py v2.1+ is installed.",
+                ))
+            else:
+                findings.append(CheckFinding("warning", "PR-TEST-SELECT-001", "Dynamic test selection found no precise tests", "select_tests.py ran successfully but did not select test candidates.", "Use fallback guidance and add a focused regression/unit test."))
     else:
         findings.append(CheckFinding("warning", "PR-TEST-SELECT-001", "Dynamic test selection unavailable", str(dynamic_test_plan.get("error") or "No dynamic test plan was produced."), str(dynamic_test_plan.get("suggestion") or "Run repo-index first or check scripts/select_tests.py.")))
 
@@ -762,6 +797,12 @@ def render_markdown(report: PRCheckReport) -> str:
         lines.append(f"- Index dir: `{plan.get('index_dir', '')}`")
         inferred = plan.get("inferred_modules") or []
         lines.append("- Inferred modules: " + (", ".join(f"`{m}`" for m in inferred) if inferred else "none"))
+        manifest = plan.get("patch_manifest_evidence") or {}
+        if manifest:
+            lines.append(f"- Patch manifest enabled: `{manifest.get('enabled')}`")
+            lines.append(f"- Patch manifest tests loaded: `{manifest.get('tests_loaded', 0)}`")
+            for status in as_list(manifest.get("status"))[:5]:
+                lines.append(f"- Patch manifest status: `{status}`")
         lines.append("")
         selected = plan.get("selected_tests") or {}
         for tier in ("fast", "medium", "heavy"):
@@ -903,6 +944,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--diff-file", default=None, help="Patch/diff file to parse and inspect.")
     parser.add_argument("--test-report-file", default=None, help="Optional test report text file.")
     parser.add_argument("--test-execution-report", default=None, help="Optional JSON report from run_selected_tests.py.")
+    parser.add_argument("--patch-edit-manifest", default=None, help="Optional patch-edit-manifest.json; forwarded to select_tests.py v2.1+ for manifest-priority test selection.")
     parser.add_argument("--pr-description-file", default=None, help="Optional PR description markdown/text file.")
     parser.add_argument("--index-dir", default=".generated/repo-index", help="Repo index directory generated by build_repo_index.py; used by select_tests.py.")
     parser.add_argument("--max-selected-tests", type=int, default=8, help="Max dynamic selected tests per tier.")
@@ -938,6 +980,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         max_selected_tests=args.max_selected_tests,
         enable_dynamic_test_selection=not args.disable_dynamic_test_selection,
         test_execution_report=test_execution_report,
+        patch_edit_manifest=args.patch_edit_manifest,
     )
     if args.format == "json":
         rendered = render_json(report)

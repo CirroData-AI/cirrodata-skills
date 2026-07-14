@@ -40,7 +40,7 @@ except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-06-30-v1-case-card-generator"
+VERSION = "2026-07-13-v1.2-post-patch-validation-case-card"
 
 
 class NoAliasDumper(yaml.SafeDumper):
@@ -99,6 +99,63 @@ def write_text(path: str, content: str) -> None:
     p.write_text(content, encoding="utf-8")
 
 
+def load_json(path: Optional[str]) -> Dict[str, Any]:
+    if not path:
+        return {}
+    text = read_text(path)
+    if not text.strip():
+        return {}
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def load_yaml(path: Optional[str]) -> Dict[str, Any]:
+    if not path:
+        return {}
+    text = read_text(path)
+    if not text.strip():
+        return {}
+    try:
+        value = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def nested_get(obj: Any, path: Sequence[str], default: Any = None) -> Any:
+    cur = obj
+    for key in path:
+        if not isinstance(cur, dict) or key not in cur:
+            return default
+        cur = cur[key]
+    return cur
+
+
+def first_non_empty(*values: Any) -> Any:
+    for value in values:
+        if value not in (None, "", [], {}):
+            return value
+    return None
+
+
+def as_string_list(value: Any) -> List[str]:
+    result: List[str] = []
+    if isinstance(value, list):
+        for item in value:
+            if isinstance(item, str):
+                result.append(item)
+            elif isinstance(item, dict):
+                path = item.get("path") or item.get("file") or item.get("name") or item.get("suite_path") or item.get("test")
+                if path:
+                    result.append(str(path))
+    elif isinstance(value, str):
+        result.append(value)
+    return unique_preserve(result)
+
+
 def normalize_token(value: Any) -> str:
     text = str(value or "").strip()
     text = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", text)
@@ -127,7 +184,7 @@ def unique_preserve(items: Iterable[Any]) -> List[Any]:
     return result
 
 
-def slugify(value: str, default: str = "doris-case") -> str:
+def slugify(value: str, default: str = "cirrodata-case") -> str:
     text = normalize_token(value)
     text = text.replace("_", "-")
     return text[:80].strip("-") or default
@@ -496,12 +553,325 @@ def parse_review_comments(text: str) -> List[Dict[str, Any]]:
     return comments[:100]
 
 
+def parse_evidence_artifact(data: Dict[str, Any]) -> Dict[str, Any]:
+    evidence = data.get("evidence") if isinstance(data.get("evidence"), dict) else data
+    reproduction = evidence.get("reproduction") if isinstance(evidence.get("reproduction"), dict) else {}
+    source = first_non_empty(reproduction.get("source"), evidence.get("source"), data.get("source"), "")
+    status = first_non_empty(reproduction.get("status"), evidence.get("status"), "unknown")
+    return {
+        "status": status,
+        "source": source,
+        "confidence": first_non_empty(reproduction.get("confidence"), evidence.get("confidence"), ""),
+        "human_review_required": bool(first_non_empty(reproduction.get("human_review_required"), evidence.get("human_review_required"), False)),
+        "result_comparison": first_non_empty(reproduction.get("result_comparison"), evidence.get("result_comparison"), ""),
+        "minimal_reproduction_sql_present": bool(first_non_empty(evidence.get("minimal_reproduction_sql"), evidence.get("sql"), data.get("minimal_reproduction_sql"))),
+        "expected_result_present": bool(first_non_empty(evidence.get("expected_result"), data.get("expected_result"))),
+        "actual_result_present": bool(first_non_empty(evidence.get("actual_result"), data.get("actual_result"))),
+    }
+
+
+def normalize_patch_permission(value: Any) -> Dict[str, Any]:
+    if isinstance(value, dict):
+        return {
+            "status": value.get("status") or "unknown",
+            "reason": value.get("reason") or "",
+            "required_before_patch": as_string_list(value.get("required_before_patch")),
+        }
+    return {"status": "unknown", "reason": "", "required_before_patch": []}
+
+
+def parse_patch_plan_artifact(data: Dict[str, Any]) -> Dict[str, Any]:
+    permission = normalize_patch_permission(data.get("patch_permission"))
+    evidence = data.get("evidence") if isinstance(data.get("evidence"), dict) else {}
+    candidates = []
+    for key in ("selected_files", "candidate_files", "production_files", "implementation_files", "files_to_inspect"):
+        candidates.extend(as_string_list(data.get(key)))
+    for section_name in ("plan", "patch_plan", "implementation", "context", "reading_order"):
+        section = data.get(section_name)
+        if isinstance(section, dict):
+            for key in ("selected_files", "candidate_files", "production_files", "files", "allowed_files"):
+                candidates.extend(as_string_list(section.get(key)))
+    missing = evidence.get("missing") if isinstance(evidence.get("missing"), list) else []
+    available = evidence.get("available") if isinstance(evidence.get("available"), list) else []
+    return {
+        "patch_permission": permission,
+        "candidate_files": unique_preserve(candidates),
+        "evidence_missing": missing,
+        "evidence_available": available,
+    }
+
+
+def parse_context_pack_artifact(data: Dict[str, Any]) -> Dict[str, Any]:
+    selected_tests: List[str] = []
+    for key in ("selected_tests", "tests", "recommended_tests", "required_tests"):
+        selected_tests.extend(as_string_list(data.get(key)))
+    for section_name in ("test_plan", "tests", "context", "agent_instructions"):
+        section = data.get(section_name)
+        if isinstance(section, dict):
+            for key in ("selected_tests", "recommended_tests", "required_tests", "tests"):
+                selected_tests.extend(as_string_list(section.get(key)))
+        elif isinstance(section, list):
+            selected_tests.extend(as_string_list(section))
+    files: List[str] = []
+    for key in ("selected_files", "context_files", "files"):
+        files.extend(as_string_list(data.get(key)))
+    return {"required_tests": unique_preserve(selected_tests), "context_files": unique_preserve(files)}
+
+
+def parse_spec_change_artifact(data: Dict[str, Any], spec_dir: Optional[str]) -> Dict[str, Any]:
+    summary = first_non_empty(
+        data.get("summary"),
+        data.get("proposal_summary"),
+        nested_get(data, ["proposal", "summary"]),
+        nested_get(data, ["change", "summary"]),
+        "",
+    )
+    if not summary and spec_dir:
+        proposal = read_text(str(Path(spec_dir).expanduser() / "proposal.md"))
+        summary = summarize_text(proposal, 500)
+    requirements = []
+    for key in ("requirements", "requirement_deltas", "acceptance_criteria"):
+        requirements.extend(as_string_list(data.get(key)))
+    non_goals = as_string_list(data.get("non_goals"))
+    return {"summary": summary or "", "requirements": unique_preserve(requirements), "non_goals": non_goals}
+
+
+def parse_patch_apply_artifact(data: Dict[str, Any]) -> Dict[str, Any]:
+    manifest = data.get("manifest") if isinstance(data.get("manifest"), dict) else data
+    allowed = []
+    forbidden = []
+    required_tests = []
+    for key in ("allowed_files", "editable_files", "files_allowed"):
+        allowed.extend(as_string_list(manifest.get(key)))
+    for key in ("forbidden_files", "blocked_files", "files_forbidden"):
+        forbidden.extend(as_string_list(manifest.get(key)))
+    for key in ("required_tests", "tests", "validation_tests"):
+        required_tests.extend(as_string_list(manifest.get(key)))
+    return {
+        "permission": first_non_empty(manifest.get("permission"), manifest.get("status"), "unknown"),
+        "allowed_files": unique_preserve(allowed),
+        "forbidden_files": unique_preserve(forbidden),
+        "required_tests": unique_preserve(required_tests),
+        "edit_intent": as_string_list(manifest.get("edit_intent")),
+        "review_focus": as_string_list(manifest.get("review_focus")),
+    }
+
+
+def parse_regression_matrix(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    rows: List[Any] = []
+    for key in ("candidates", "results", "matrix", "executions"):
+        if isinstance(data.get(key), list):
+            rows = data[key]
+            break
+    if not rows and isinstance(data.get("report"), dict):
+        for key in ("candidates", "results", "matrix", "executions"):
+            if isinstance(data["report"].get(key), list):
+                rows = data["report"][key]
+                break
+    matrix: List[Dict[str, Any]] = []
+    for i, item in enumerate(rows):
+        if not isinstance(item, dict):
+            continue
+        suite = first_non_empty(item.get("suite_name"), item.get("name"), item.get("test_name"), item.get("candidate"), item.get("source_test"), item.get("suite_path"), f"candidate_{i + 1}")
+        status = first_non_empty(item.get("status"), item.get("reproduction_status"), item.get("result"), item.get("classification"), "unknown")
+        comparison = first_non_empty(item.get("comparison"), item.get("result_comparison"), item.get("reason"), item.get("diagnostic"), "")
+        matrix.append({
+            "index": item.get("index") or i + 1,
+            "suite": suite,
+            "status": status,
+            "comparison": comparison,
+            "runner_summary": first_non_empty(item.get("runner_summary"), item.get("summary"), item.get("decision_reason"), ""),
+            "log": first_non_empty(item.get("log_path"), item.get("log"), item.get("combined_log"), ""),
+        })
+    if not matrix and data:
+        candidates_executed = data.get("candidates_executed")
+        decision = str(data.get("decision") or "")
+        if candidates_executed == 0 or "no regression" in decision.lower() or "no_candidates" in decision.lower():
+            matrix.append({
+                "index": 1,
+                "suite": "__no_regression_candidates__",
+                "status": "no_candidates",
+                "comparison": "validation_incomplete",
+                "runner_summary": decision or "No regression candidates were available.",
+                "log": "",
+            })
+    return matrix
+
+
+def parse_test_execution_artifact(data: Dict[str, Any]) -> Dict[str, Any]:
+    if not isinstance(data, dict) or not data:
+        return {"status": "not_recorded", "passed": None, "summary": {}, "tests_run": []}
+    summary = data.get("summary") if isinstance(data.get("summary"), dict) else data
+    status = first_non_empty(data.get("status"), summary.get("status") if isinstance(summary, dict) else "", "unknown")
+    tests: List[Dict[str, Any]] = []
+    for key in ("results", "tests", "executed_tests"):
+        if isinstance(data.get(key), list):
+            for item in data[key]:
+                if not isinstance(item, dict):
+                    continue
+                name = first_non_empty(item.get("name"), item.get("path"), item.get("test"), item.get("candidate"), "")
+                result = first_non_empty(item.get("status"), item.get("result"), "unknown")
+                tests.append({
+                    "name": name,
+                    "result": result,
+                    "returncode": item.get("returncode"),
+                    "command": item.get("command") or "",
+                    "log": item.get("log") or item.get("log_path") or "",
+                })
+            break
+    failed = 0
+    passed_count = 0
+    if isinstance(summary, dict):
+        try:
+            failed = int(summary.get("failed", data.get("failed", 0)) or 0)
+        except Exception:
+            failed = 0
+        try:
+            passed_count = int(summary.get("passed", data.get("passed", 0)) or 0)
+        except Exception:
+            passed_count = 0
+    passed = status == "passed" or (failed == 0 and passed_count > 0)
+    return {
+        "status": status,
+        "passed": passed,
+        "summary": {
+            "total_candidates": first_non_empty(data.get("total_candidates"), summary.get("total_candidates") if isinstance(summary, dict) else None, ""),
+            "total_executed": first_non_empty(data.get("total_executed"), summary.get("total_executed") if isinstance(summary, dict) else None, ""),
+            "passed": first_non_empty(data.get("passed"), summary.get("passed") if isinstance(summary, dict) else None, ""),
+            "failed": first_non_empty(data.get("failed"), summary.get("failed") if isinstance(summary, dict) else None, ""),
+        },
+        "tests_run": tests,
+    }
+
+
+def parse_failure_analysis_artifact(data: Dict[str, Any]) -> Dict[str, Any]:
+    if not isinstance(data, dict) or not data:
+        return {"overall_status": "not_recorded", "dominant_category": "", "recommended_next_action": "", "findings_count": 0}
+    findings = data.get("findings") if isinstance(data.get("findings"), list) else []
+    return {
+        "overall_status": first_non_empty(data.get("overall_status"), data.get("status"), "unknown"),
+        "dominant_category": first_non_empty(data.get("dominant_category"), data.get("category"), ""),
+        "recommended_next_action": first_non_empty(data.get("recommended_next_action"), data.get("next_action"), ""),
+        "findings_count": len(findings),
+    }
+
+
+def parse_agent_loop_artifact(data: Dict[str, Any]) -> Dict[str, Any]:
+    if not isinstance(data, dict) or not data:
+        return {"status": "not_recorded", "next_action": ""}
+    return {
+        "status": first_non_empty(data.get("status"), nested_get(data, ["state", "status"]), "unknown"),
+        "next_action": first_non_empty(data.get("next_action"), data.get("recommended_next_action"), nested_get(data, ["state", "next_action"]), ""),
+    }
+
+
+def build_flow_summary(
+    evidence_info: Dict[str, Any],
+    patch_info: Dict[str, Any],
+    spec_info: Dict[str, Any],
+    patch_apply: Dict[str, Any],
+    regression_matrix: List[Dict[str, Any]],
+    context_info: Dict[str, Any],
+    test_execution_info: Optional[Dict[str, Any]] = None,
+    failure_analysis_info: Optional[Dict[str, Any]] = None,
+    agent_loop_info: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    test_execution_info = test_execution_info or {}
+    failure_analysis_info = failure_analysis_info or {}
+    agent_loop_info = agent_loop_info or {}
+    patch_permission = patch_info.get("patch_permission", {})
+    allowed_files = patch_apply.get("allowed_files") or patch_info.get("candidate_files") or []
+    required_tests = unique_preserve((patch_apply.get("required_tests") or []) + (context_info.get("required_tests") or []))
+    status = patch_permission.get("status") or "unknown"
+    repro_status = evidence_info.get("status") or "unknown"
+    regression_statuses = {str(r.get("status") or "") for r in regression_matrix}
+    failure_status = failure_analysis_info.get("overall_status") or ""
+    failure_category = failure_analysis_info.get("dominant_category") or ""
+    loop_status = agent_loop_info.get("status") or ""
+
+    if loop_status and loop_status not in {"not_recorded", "unknown"}:
+        final_decision = loop_status
+    elif failure_status == "failure":
+        final_decision = "validation_failed_needs_analysis"
+    elif failure_status == "warning" and failure_category == "validation incomplete":
+        final_decision = "validation_incomplete_no_regression_candidates"
+    elif "no_candidates" in regression_statuses:
+        final_decision = "validation_incomplete_no_regression_candidates"
+    elif test_execution_info.get("passed") is True and status == "patch_allowed":
+        final_decision = "selected_tests_passed_needs_regression_review"
+    elif status == "patch_allowed" and allowed_files:
+        final_decision = "patch_manifest_ready"
+    elif status == "patch_allowed":
+        final_decision = "patch_allowed_but_no_allowed_files"
+    elif status == "investigation_only":
+        final_decision = "investigation_only"
+    elif repro_status == "not_reproduced":
+        final_decision = "blocked_not_reproduced"
+    elif repro_status in {"imported_from_issue", "reproduced"}:
+        final_decision = "evidence_ready_needs_patch_plan"
+    else:
+        final_decision = "needs_human_review"
+    return {
+        "reproduction_status": repro_status,
+        "evidence_source": evidence_info.get("source") or "",
+        "patch_permission_status": status,
+        "patch_permission_reason": patch_permission.get("reason") or "",
+        "spec_change_summary": spec_info.get("summary") or "",
+        "allowed_files": unique_preserve(allowed_files),
+        "forbidden_files": patch_apply.get("forbidden_files") or [],
+        "required_tests": required_tests,
+        "regression_candidates_matrix": regression_matrix,
+        "post_patch_validation": {
+            "selected_tests_status": test_execution_info.get("status") or "not_recorded",
+            "selected_tests_passed": test_execution_info.get("passed"),
+            "selected_tests_summary": test_execution_info.get("summary") or {},
+            "failure_analysis_status": failure_analysis_info.get("overall_status") or "not_recorded",
+            "failure_analysis_dominant_category": failure_analysis_info.get("dominant_category") or "",
+            "failure_analysis_next_action": failure_analysis_info.get("recommended_next_action") or "",
+            "agent_patch_loop_status": agent_loop_info.get("status") or "not_recorded",
+            "agent_patch_loop_next_action": agent_loop_info.get("next_action") or "",
+        },
+        "final_decision": final_decision,
+    }
+
+
 def build_case_card(args: argparse.Namespace) -> Dict[str, Any]:
     route_text = read_text(args.route_report)
     pr_text = read_text(args.pr_check_report)
     pr_desc_text = read_text(args.pr_description_file)
     test_report_text = read_text(args.test_report_file)
     review_text = read_text(args.review_comments_file)
+
+    evidence_data = load_yaml(args.evidence_file)
+    patch_plan_data = load_json(args.patch_plan_json)
+    context_pack_data = load_json(args.context_pack_json)
+    spec_change_data = load_json(args.spec_change_json)
+    patch_apply_data = load_json(args.patch_edit_manifest)
+    regression_report_data = load_json(args.regression_report_json)
+    test_execution_data = load_json(args.test_execution_report_json)
+    failure_analysis_data = load_json(args.failure_analysis_json)
+    agent_loop_data = load_json(args.agent_loop_state_json)
+
+    evidence_info = parse_evidence_artifact(evidence_data)
+    patch_info = parse_patch_plan_artifact(patch_plan_data)
+    context_info = parse_context_pack_artifact(context_pack_data)
+    spec_info = parse_spec_change_artifact(spec_change_data, args.spec_change_dir)
+    patch_apply_info = parse_patch_apply_artifact(patch_apply_data)
+    regression_matrix = parse_regression_matrix(regression_report_data)
+    test_execution_info = parse_test_execution_artifact(test_execution_data)
+    failure_analysis_info = parse_failure_analysis_artifact(failure_analysis_data)
+    agent_loop_info = parse_agent_loop_artifact(agent_loop_data)
+    flow_summary = build_flow_summary(
+        evidence_info,
+        patch_info,
+        spec_info,
+        patch_apply_info,
+        regression_matrix,
+        context_info,
+        test_execution_info,
+        failure_analysis_info,
+        agent_loop_info,
+    )
 
     route = parse_route_report(route_text)
     pr = parse_pr_check_report(pr_text)
@@ -526,25 +896,25 @@ def build_case_card(args: argparse.Namespace) -> Dict[str, Any]:
     test_paths = [p for p in changed_files if is_test_path(p)]
     docs_paths = [p for p in changed_files if is_doc_path(p)]
     code_paths = [p for p in changed_files if any(pattern.search(p) for pattern in CODE_PATH_PATTERNS) and not is_test_path(p) and not is_doc_path(p)]
-    tests_run = extract_tests_run(test_report_text)
+    tests_run = test_execution_info.get("tests_run") or extract_tests_run(test_report_text)
     review_comments = parse_review_comments(review_text)
 
     docs_required = bool(required_docs) or bool(re.search(r"docs? required|need docs|文档", pr_text + route_text, re.I))
     has_docs = bool(docs_paths)
-    tests_recorded = bool(test_paths or tests_run or test_report_text)
+    tests_recorded = bool(test_paths or tests_run or test_report_text or test_execution_info.get("status") not in {None, "", "not_recorded"})
     changed_files_recorded = bool(changed_files)
 
     knowledge_update_reasons = infer_knowledge_update_reasons(candidate_paths, pr_findings, review_comments, risks)
 
     card: Dict[str, Any] = {
         "schema_version": "1.0",
-        "artifact_type": "doris_development_case_card",
+        "artifact_type": "cirrodata_development_case_card",
         "generator": {
             "name": "case_card.py",
             "version": VERSION,
             "generated_at": _dt.datetime.now().replace(microsecond=0).isoformat(),
         },
-        "project": "apache/doris",
+        "project": args.project,
         "target_branch": args.target_branch,
         "metadata": {
             "case_id": case_id,
@@ -649,6 +1019,16 @@ def build_case_card(args: argparse.Namespace) -> Dict[str, Any]:
             "description_sections_detected": {k: bool(v) for k, v in pr_desc.items()},
             "pr_description_summary": summarize_text(pr_desc_text),
         },
+        "flow_summary": flow_summary,
+        "evidence_artifacts": {
+            "reproduction": evidence_info,
+            "patch_permission": patch_info.get("patch_permission", {}),
+            "spec_change": spec_info,
+            "patch_apply": patch_apply_info,
+            "test_execution": test_execution_info,
+            "failure_analysis": failure_analysis_info,
+            "agent_patch_loop": agent_loop_info,
+        },
         "docs": {
             "docs_required": docs_required,
             "docs_added_or_modified": [{"path": p} for p in docs_paths],
@@ -701,6 +1081,16 @@ def build_case_card(args: argparse.Namespace) -> Dict[str, Any]:
             "test_report_file": args.test_report_file or "",
             "review_comments_file": args.review_comments_file or "",
             "changed_files_file": args.changed_files_file or "",
+            "evidence_file": args.evidence_file or "",
+            "patch_plan_json": args.patch_plan_json or "",
+            "context_pack_json": args.context_pack_json or "",
+            "spec_change_json": args.spec_change_json or "",
+            "spec_change_dir": args.spec_change_dir or "",
+            "patch_edit_manifest": args.patch_edit_manifest or "",
+            "regression_report_json": args.regression_report_json or "",
+            "test_execution_report_json": args.test_execution_report_json or "",
+            "failure_analysis_json": args.failure_analysis_json or "",
+            "agent_loop_state_json": args.agent_loop_state_json or "",
         },
     }
     return card
@@ -867,7 +1257,7 @@ def render_markdown(card: Dict[str, Any]) -> str:
     meta = card["metadata"]
     cls = card["classification"]
     lines = [
-        f"# Doris Case Card: {meta.get('title')}",
+        f"# CirroData Case Card: {meta.get('title')}",
         "",
         f"- Case ID: `{meta.get('case_id')}`",
         f"- Source type: `{meta.get('source_type')}`",
@@ -881,6 +1271,50 @@ def render_markdown(card: Dict[str, Any]) -> str:
         "- Matched patterns: " + ", ".join(f"`{x}`" for x in cls.get("matched_patterns", [])),
         "- Risk level: `" + str(cls.get("risk_level")) + "`",
         "- Change scope: `" + str(cls.get("change_scope")) + "`",
+        "",
+        "## Flow summary",
+        "",
+    ]
+    flow = card.get("flow_summary", {})
+    lines.extend([
+        f"- Reproduction status: `{flow.get('reproduction_status', 'unknown')}`",
+        f"- Evidence source: `{flow.get('evidence_source', '')}`",
+        f"- Patch permission: `{flow.get('patch_permission_status', 'unknown')}`",
+        f"- Final decision: `{flow.get('final_decision', 'unknown')}`",
+        f"- Patch permission reason: {flow.get('patch_permission_reason', '')}",
+        "",
+        "### Spec change summary",
+        "",
+        flow.get("spec_change_summary", "") or "Not captured",
+        "",
+        "### Allowed files",
+    ])
+    lines.extend([f"- `{x}`" for x in flow.get("allowed_files", [])] or ["- None recorded"])
+    lines.extend(["", "### Forbidden files"])
+    lines.extend([f"- `{x}`" for x in flow.get("forbidden_files", [])] or ["- None recorded"])
+    lines.extend(["", "### Required tests"])
+    lines.extend([f"- `{x}`" for x in flow.get("required_tests", [])] or ["- None recorded"])
+    lines.extend(["", "### Regression candidates matrix"])
+    matrix = flow.get("regression_candidates_matrix", [])
+    if matrix:
+        lines.append("| # | suite | status | comparison |")
+        lines.append("|---:|---|---|---|")
+        for row in matrix:
+            lines.append(f"| {row.get('index')} | `{row.get('suite')}` | `{row.get('status')}` | {row.get('comparison', '')} |")
+    else:
+        lines.append("- None recorded")
+    validation_flow = flow.get("post_patch_validation") or {}
+    lines.extend([
+        "",
+        "### Post-patch validation",
+        f"- Selected tests status: `{validation_flow.get('selected_tests_status', 'not_recorded')}`",
+        f"- Selected tests passed: `{validation_flow.get('selected_tests_passed')}`",
+        f"- Failure analysis status: `{validation_flow.get('failure_analysis_status', 'not_recorded')}`",
+        f"- Failure analysis category: `{validation_flow.get('failure_analysis_dominant_category', '')}`",
+        f"- Agent patch loop status: `{validation_flow.get('agent_patch_loop_status', 'not_recorded')}`",
+        f"- Agent next action: {validation_flow.get('agent_patch_loop_next_action', '') or validation_flow.get('failure_analysis_next_action', '')}",
+    ])
+    lines += [
         "",
         "## Problem",
         "",
@@ -921,17 +1355,20 @@ def render_markdown(card: Dict[str, Any]) -> str:
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Generate a Doris development case card.")
+    parser = argparse.ArgumentParser(description="Generate a CirroData/Doris development case card.")
     parser.add_argument("--print-version", action="store_true", help="Print script version and exit.")
     parser.add_argument("--route-report", help="Route report generated by route_request.py.")
     parser.add_argument("--pr-check-report", help="PR check report generated by pr_check.py.")
     parser.add_argument("--pr-description-file", help="Optional PR description markdown file.")
     parser.add_argument("--test-report-file", help="Optional test report file.")
+    parser.add_argument("--test-execution-report-json", default=".skill-runs/test-runs/test-execution-report.json", help="Optional structured selected test execution report JSON.")
+    parser.add_argument("--failure-analysis-json", default=".skill-runs/failure-analysis.json", help="Optional failure analysis JSON generated by failure_log_analyzer.py.")
+    parser.add_argument("--agent-loop-state-json", default=".skill-runs/agent-patch-loop/loop-state.json", help="Optional agent patch loop state JSON.")
     parser.add_argument("--review-comments-file", help="Optional review comments file.")
     parser.add_argument("--changed-files-file", help="Optional git changed files list.")
-    parser.add_argument("--repo-dir", help="Optional Doris repository path. Not used for git collection in v1; stored for context only.")
+    parser.add_argument("--repo-dir", help="Optional Doris/CirroData repository path. Not used for git collection in v1; stored for context only.")
     parser.add_argument("--base-ref", default="origin/branch-3.1", help="Base ref for context. Not used for git collection in v1.")
-    parser.add_argument("--target-branch", default="branch-3.1", help="Target Doris branch recorded in the card.")
+    parser.add_argument("--target-branch", default="branch-3.1", help="Target branch recorded in the card.")
     parser.add_argument("--query", help="Original user request, issue title, or PR intent.")
     parser.add_argument("--title", help="Case card title.")
     parser.add_argument("--case-id", help="Stable case ID. Defaults to source-type/title/date slug.")
@@ -956,6 +1393,14 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--review-state", default="not_reviewed", choices=["not_reviewed", "changes_requested", "approved", "merged"], help="Final review state.")
     parser.add_argument("--engineering-lesson", action="append", help="Engineering lesson. Can be repeated.")
     parser.add_argument("--force-knowledge-update", action="store_true", help="Force knowledge_map_updates.should_update=true.")
+    parser.add_argument("--project", default="cirrodata/doris", help="Project identifier recorded in the card.")
+    parser.add_argument("--evidence-file", default=".skill-runs/evidence.yaml", help="Optional evidence.yaml generated by regression runner or import_issue_evidence.py.")
+    parser.add_argument("--patch-plan-json", default=".skill-runs/patch-plan.json", help="Optional patch-plan.json generated by patch_planner.py.")
+    parser.add_argument("--context-pack-json", default=".skill-runs/context-pack/context-pack.json", help="Optional context-pack.json generated by context_pack.py.")
+    parser.add_argument("--spec-change-json", default=".skill-runs/spec-change/spec-change.json", help="Optional spec-change.json generated by spec_change.py.")
+    parser.add_argument("--spec-change-dir", default=".skill-runs/spec-change", help="Optional spec-change output directory used to summarize proposal.md when JSON has no summary.")
+    parser.add_argument("--patch-edit-manifest", default=".skill-runs/patch-apply/patch-edit-manifest.json", help="Optional patch-edit-manifest.json generated by apply_patch_plan.py.")
+    parser.add_argument("--regression-report-json", default=".skill-runs/evidence-candidates/regression-batch-execution-report.json", help="Optional regression batch execution report JSON.")
     parser.add_argument("--output", required=False, default="case-card.yaml", help="Output path. .md outputs markdown; otherwise YAML.")
     parser.add_argument("--format", choices=["yaml", "json", "markdown"], default=None, help="Output format. Defaults from extension.")
     return parser.parse_args(argv)

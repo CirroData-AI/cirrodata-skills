@@ -29,7 +29,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-07-02-v1.3.1-reproduction-status-call-fix"
+VERSION = "2026-07-06-v1.4-pre-post-patch-gate"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_OUTPUT_JSON = ".skill-runs/patch-plan.json"
@@ -117,6 +117,9 @@ class PatchPermission:
     status: str  # blocked, investigation_only, patch_allowed, human_required
     reason: str
     required_before_patch: List[str] = field(default_factory=list)
+    required_after_patch: List[str] = field(default_factory=list)
+    patch_phase: str = "pre_patch"
+    human_review_required: bool = True
 
 
 @dataclass
@@ -798,47 +801,100 @@ def build_recommended_actions(task_type: str, modules: List[str], evidence_missi
 
 
 def decide_patch_permission(task_type: str, evidence_available: List[EvidenceItem], evidence_missing: List[EvidenceItem], test_exec: Dict[str, Any], args: argparse.Namespace, evidence_data: Dict[str, Any]) -> PatchPermission:
+    """Decide whether patching can start.
+
+    v1.4 splits the gate into two phases:
+    - pre_patch: used before any source edit exists. Missing changed_files / selected_tests
+      are warnings or post-patch requirements, not blockers.
+    - post_patch: used after an edit exists. Changed files and selected/test execution
+      evidence are required again for review safety.
+    """
     missing_ids = {e.id for e in evidence_missing}
     available_ids = {e.id for e in evidence_available}
+    phase = getattr(args, "patch_phase", "pre_patch") or "pre_patch"
+    post_patch_requirements = ["changed_files", "selected_tests", "test_execution"]
     test_summary = test_exec.get("summary") or {}
     failed_execution = bool(test_summary.get("failed") or test_summary.get("timeout") or test_summary.get("missing_command"))
 
+    def perm(status: str, reason: str, before: Optional[List[str]] = None, after: Optional[List[str]] = None) -> PatchPermission:
+        return PatchPermission(
+            status=status,
+            reason=reason,
+            required_before_patch=before or [],
+            required_after_patch=after or [],
+            patch_phase=phase,
+            human_review_required=True,
+        )
+
     if args.force_investigation_only:
-        return PatchPermission("investigation_only", "Forced by --force-investigation-only.", [])
+        return perm("investigation_only", "Forced by --force-investigation-only.")
+
+    if phase == "post_patch":
+        lacking_post = [x for x in ("changed_files", "selected_tests") if x in missing_ids]
+        if lacking_post:
+            return perm(
+                "investigation_only",
+                "Post-patch review requires changed-file and selected-test evidence.",
+                lacking_post,
+            )
 
     if task_type == "wrong_result_bugfix":
         repro_ok, repro_reason, repro_required = reproduction_allows_patch(evidence_data)
         if not repro_ok:
-            return PatchPermission("investigation_only", repro_reason, repro_required)
-        required = ["minimal_reproduction_sql", "expected_result", "actual_result", "explain_nereids_on", "explain_nereids_off"]
-        lacking = [x for x in required if x not in available_ids]
-        if lacking:
-            return PatchPermission(
+            return perm("investigation_only", repro_reason, repro_required)
+
+        # Core behavioral evidence should exist before patching. Plan comparison is
+        # still required, but imported issue/CI evidence may be enough to start a
+        # constrained human-reviewed patch loop. Missing EXPLAIN evidence is carried
+        # as a post-patch / validation requirement rather than causing a deadlock.
+        core_required = ["minimal_reproduction_sql", "expected_result", "actual_result"]
+        plan_required = ["explain_nereids_on", "explain_nereids_off"]
+        lacking_core = [x for x in core_required if x not in available_ids]
+        lacking_plan = [x for x in plan_required if x not in available_ids]
+        if lacking_core:
+            return perm(
                 "investigation_only",
-                "Wrong-result database bugs require reproduction and plan comparison before patching.",
-                lacking,
+                "Wrong-result database bugs require reproduction SQL plus expected/actual result before patching.",
+                lacking_core,
             )
-        return PatchPermission("patch_allowed", repro_reason + " Wrong-result evidence gate is satisfied; patch can be attempted with human review.", [])
+        after = unique(lacking_plan + ([x for x in post_patch_requirements if x in missing_ids] if phase == "pre_patch" else []))
+        return perm(
+            "patch_allowed",
+            repro_reason + " Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+            [],
+            after,
+        )
 
     if task_type == "crash_or_memory_bugfix":
         if "crash_signal" not in available_ids:
-            return PatchPermission("investigation_only", "Crash/memory bug lacks sanitizer/core stack evidence.", ["crash_stack_or_sanitizer"])
-        return PatchPermission("patch_allowed", "Crash evidence is available; patch can be attempted with strict test validation.", [])
+            return perm("investigation_only", "Crash/memory bug lacks sanitizer/core stack evidence.", ["crash_stack_or_sanitizer"])
+        after = [x for x in post_patch_requirements if x in missing_ids] if phase == "pre_patch" else []
+        return perm("patch_allowed", "Crash evidence is available; a constrained patch can be attempted with strict validation.", [], after)
 
     if task_type == "performance_regression":
         if "profile_or_benchmark" not in available_ids:
-            return PatchPermission("investigation_only", "Performance regression lacks profile or benchmark comparison.", ["profile_or_benchmark"])
-        return PatchPermission("human_required", "Performance patches require human review even when profile evidence is present.", [])
+            return perm("investigation_only", "Performance regression lacks profile or benchmark comparison.", ["profile_or_benchmark"])
+        return perm("human_required", "Performance patches require human review even when profile evidence is present.", [], [x for x in post_patch_requirements if x in missing_ids])
 
     if failed_execution and args.block_on_failed_selected_tests:
-        return PatchPermission("blocked", "Selected test execution currently fails; fix or classify the failure before automated patching.", ["passing_fast_selected_tests"])
+        return perm("blocked", "Selected test execution currently fails; fix or classify the failure before automated patching.", ["passing_fast_selected_tests"])
 
     if task_type in {"feature_development"}:
-        return PatchPermission("human_required", "Feature development requires design/compatibility review before automated patching.", ["design_or_impact_notes"])
+        return perm("human_required", "Feature development requires design/compatibility review before automated patching.", ["design_or_impact_notes"])
+
+    repro_status = reproduction_status(evidence_data)
+    if phase == "pre_patch" and repro_status in {"reproduced", "imported_from_issue"}:
+        after = [x for x in post_patch_requirements if x in missing_ids]
+        return perm(
+            "patch_allowed",
+            f"reproduction.status={repro_status} is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+            [],
+            after,
+        )
 
     if changed_evidence_sufficient(evidence_available):
-        return PatchPermission("patch_allowed", "Basic changed-file and selected-test evidence is available.", [])
-    return PatchPermission("investigation_only", "Insufficient evidence for safe automated patching.", ["changed_files", "selected_tests"])
+        return perm("patch_allowed", "Basic changed-file and selected-test evidence is available.")
+    return perm("investigation_only", "Insufficient evidence for safe automated patching.", ["changed_files", "selected_tests"])
 
 
 def changed_evidence_sufficient(items: List[EvidenceItem]) -> bool:
@@ -1075,6 +1131,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--format", choices=["both", "json", "markdown"], default="both", help="Which outputs to generate.")
     parser.add_argument("--force-investigation-only", action="store_true", help="Always mark permission as investigation_only.")
     parser.add_argument("--block-on-failed-selected-tests", action="store_true", help="Block patching when selected test execution is failing.")
+    parser.add_argument("--patch-phase", choices=["pre_patch", "post_patch"], default="pre_patch", help="Gate phase. pre_patch allows patch instructions before changed files exist; post_patch requires changed/test evidence.")
     parser.add_argument("--print-version", action="store_true", help="Print version and exit.")
     return parser.parse_args(argv)
 

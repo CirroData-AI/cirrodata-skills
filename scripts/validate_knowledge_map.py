@@ -601,11 +601,15 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--report", default="validation-report.md", help="Output report path. Use .json for JSON output.")
     parser.add_argument("--format", choices=["markdown", "json"], default=None, help="Report format. Defaults from --report extension.")
     parser.add_argument("--strict", action="store_true", help="Return non-zero exit code on warnings as well as errors.")
+    parser.add_argument("--print-version", action="store_true", help="Print script version and exit.")
     return parser.parse_args(argv)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parse_args(argv)
+    if args.print_version:
+        print(SCRIPT_VERSION)
+        return 0
     knowledge_dir = Path(args.knowledge_map_dir).expanduser().resolve()
     repo_dir = Path(args.repo_dir).expanduser().resolve() if args.repo_dir else None
     report_path = Path(args.report).expanduser().resolve()

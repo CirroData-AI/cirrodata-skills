@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-VERSION = "2026-07-01-v2-history-cochange-selector"
+VERSION = "2026-07-08-v2.1-manifest-priority-low-confidence-filter"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 
 MODULE_HINTS: Dict[str, List[str]] = {
@@ -62,6 +62,119 @@ PATH_MODULE_RULES: List[Tuple[str, str]] = [
     ("regression-test/", "RegressionTest"),
     ("docs/", "Docs"),
 ]
+
+
+GENERIC_QUERY_TOKENS: Set[str] = {
+    "flow", "patch", "ready", "validation", "validate", "verify", "test", "tests",
+    "check", "run", "workflow", "agent", "plan", "change", "file", "files",
+    "验证", "流程", "测试", "执行", "检查", "补丁", "修改",
+}
+
+KNOWN_REPO_PREFIXES = (
+    "fe/", "be/", "regression-test/", "cloud/", "gensrc/", "docs/", "build-support/", ".github/",
+)
+
+TEST_FILE_SUFFIXES = (".groovy", "Test.java", "_test.cpp", "_test.cc", "test.cpp", "test.cc")
+
+
+def is_probably_repo_path(path: str) -> bool:
+    path = normalize_path(path)
+    return bool(path) and path.startswith(KNOWN_REPO_PREFIXES) and not path.endswith("/")
+
+
+def is_probably_test_path(path: str) -> bool:
+    path = normalize_path(path)
+    if not is_probably_repo_path(path):
+        return False
+    lower = path.lower()
+    return (
+        lower.startswith("regression-test/") and lower.endswith(".groovy")
+    ) or "/src/test/" in lower or "/test/" in lower or lower.endswith(("_test.cpp", "_test.cc")) or path.endswith("Test.java")
+
+
+def infer_test_type_from_path(path: str) -> str:
+    path = normalize_path(path)
+    lower = path.lower()
+    if lower.startswith("regression-test/") and lower.endswith(".groovy"):
+        return "regression"
+    if lower.startswith("fe/") and path.endswith("Test.java"):
+        return "fe_unit"
+    if lower.startswith("be/") and lower.endswith((".cpp", ".cc")):
+        return "be_unit"
+    return "test"
+
+
+def infer_tier_from_path(path: str, test_type: str) -> str:
+    if test_type in {"fe_unit", "be_unit"}:
+        return "fast"
+    if test_type == "regression":
+        return "medium"
+    return "medium"
+
+
+def suggested_command_for_path(path: str, test_type: str) -> str:
+    path = normalize_path(path)
+    stem = Path(path).stem
+    if test_type == "fe_unit":
+        return f"./run-fe-ut.sh --run {stem}"
+    if test_type == "be_unit":
+        return f"./run-be-ut.sh --run {stem}"
+    if test_type == "regression":
+        suite_dir = str(Path(path).parent).replace("\\", "/")
+        suite_name = Path(path).stem
+        return f"bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}"
+    return ""
+
+
+def load_patch_manifest(path: Optional[str]) -> Tuple[List[str], List[str]]:
+    if not path:
+        return [], []
+    p = Path(path).expanduser().resolve()
+    if not p.exists():
+        return [], [f"patch_manifest_missing:{p}"]
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return [], [f"patch_manifest_load_failed:{p}:{exc}"]
+    candidates: List[str] = []
+    for key in ("required_tests", "allowed_test_files"):
+        value = data.get(key) or []
+        if isinstance(value, list):
+            candidates.extend(str(x) for x in value)
+    cleaned = []
+    seen = set()
+    for item in candidates:
+        item = normalize_path(item)
+        if is_probably_test_path(item) and item not in seen:
+            seen.add(item)
+            cleaned.append(item)
+    return cleaned, [f"patch_manifest_loaded:{p}", f"manifest_tests:{len(cleaned)}"]
+
+
+def synthetic_test_record(path: str) -> Dict[str, Any]:
+    test_type = infer_test_type_from_path(path)
+    return {
+        "path": normalize_path(path),
+        "test_type": test_type,
+        "tier": infer_tier_from_path(path, test_type),
+        "suggested_command": suggested_command_for_path(path, test_type),
+        "tokens": list(tokenize(path)),
+        "related_modules": [infer_module_from_path_for_test(path)],
+        "module": infer_module_from_path_for_test(path),
+    }
+
+
+def infer_module_from_path_for_test(path: str) -> str:
+    path = normalize_path(path)
+    if "nereids" in path.lower():
+        return "Nereids"
+    if path.startswith("fe/"):
+        return "FE"
+    if path.startswith("be/"):
+        return "BEExecution"
+    if path.startswith("regression-test/"):
+        return "RegressionTest"
+    return "Testing"
 
 
 @dataclass
@@ -128,6 +241,7 @@ def tokenize(text: str) -> Set[str]:
     for cn, en in cn_map.items():
         if cn in text:
             tokens.add(en)
+    tokens = {t for t in tokens if t not in GENERIC_QUERY_TOKENS}
     return tokens
 
 
@@ -270,10 +384,14 @@ def history_score_for_test(
         total = min(60.0, total)
     return total, reasons[:5], evidence
 
-def score_test(test: Dict[str, Any], query_tokens: Set[str], changed_files: List[str], inferred_modules: Set[str], history_records: List[Dict[str, Any]], max_history_evidence: int) -> TestCandidate:
+def score_test(test: Dict[str, Any], query_tokens: Set[str], changed_files: List[str], inferred_modules: Set[str], history_records: List[Dict[str, Any]], max_history_evidence: int, manifest_tests: Optional[Set[str]] = None) -> TestCandidate:
     score = 0.0
     reasons: List[str] = []
     test_path = str(test.get("path", ""))
+    manifest_tests = manifest_tests or set()
+    if normalize_path(test_path) in manifest_tests:
+        score += 80.0
+        reasons.append("patch_manifest_required_test")
     test_tokens = set(test.get("tokens") or []) | tokenize(test_path)
     related_modules = set(test.get("related_modules") or [])
     module = str(test.get("module") or "")
@@ -353,17 +471,31 @@ def longest_common_path_prefix(a: str, b: str) -> int:
     return count
 
 
-def select_tests(tests: List[Dict[str, Any]], query: str, changed_files: List[str], max_per_tier: int, history_records: Optional[List[Dict[str, Any]]] = None, history_status: Optional[List[str]] = None, max_history_evidence: int = 3) -> Dict[str, Any]:
+def select_tests(tests: List[Dict[str, Any]], query: str, changed_files: List[str], max_per_tier: int, history_records: Optional[List[Dict[str, Any]]] = None, history_status: Optional[List[str]] = None, max_history_evidence: int = 3, manifest_tests: Optional[List[str]] = None, manifest_status: Optional[List[str]] = None, include_low_confidence: bool = False) -> Dict[str, Any]:
     query_tokens = tokenize(query)
     inferred_modules = infer_modules(query, changed_files)
     history_records = history_records or []
     history_status = history_status or []
-    candidates = [score_test(t, query_tokens, changed_files, inferred_modules, history_records, max_history_evidence) for t in tests]
+    manifest_tests = [normalize_path(x) for x in (manifest_tests or [])]
+    manifest_status = manifest_status or []
+    manifest_set = set(manifest_tests)
+
+    by_path: Dict[str, Dict[str, Any]] = {normalize_path(str(t.get("path", ""))): t for t in tests if t.get("path")}
+    augmented_tests = list(tests)
+    for path in manifest_tests:
+        if path not in by_path:
+            augmented_tests.append(synthetic_test_record(path))
+
+    candidates = [score_test(t, query_tokens, changed_files, inferred_modules, history_records, max_history_evidence, manifest_set) for t in augmented_tests]
     candidates = [c for c in candidates if c.score > 0]
     candidates.sort(key=lambda c: (-c.score, c.tier, c.path))
 
+    skipped_low_confidence: List[Dict[str, Any]] = []
     tiers: Dict[str, List[TestCandidate]] = {"fast": [], "medium": [], "heavy": []}
     for c in candidates:
+        if c.confidence == "low" and normalize_path(c.path) not in manifest_set and not include_low_confidence:
+            skipped_low_confidence.append(c.__dict__)
+            continue
         tier = c.tier if c.tier in tiers else "medium"
         if len(tiers[tier]) < max_per_tier:
             tiers[tier].append(c)
@@ -400,7 +532,13 @@ def select_tests(tests: List[Dict[str, Any]], query: str, changed_files: List[st
                 if any(e.get("type") == "history_cochange" for e in c.evidence)
             ),
         },
+        "patch_manifest_evidence": {
+            "enabled": bool(manifest_tests),
+            "status": manifest_status,
+            "tests_loaded": len(manifest_tests),
+        },
         "selected_tests": {tier: [c.__dict__ for c in items] for tier, items in tiers.items()},
+        "skipped_low_confidence_tests": skipped_low_confidence[:50],
         "fallback_guidance": fallback,
     }
 
@@ -427,6 +565,17 @@ def render_markdown(plan: Dict[str, Any]) -> str:
         for status in history.get("status") or []:
             lines.append(f"- Status: `{status}`")
         lines.append("")
+    manifest = plan.get("patch_manifest_evidence") or {}
+    if manifest:
+        lines += [
+            "## Patch manifest evidence",
+            "",
+            f"- Enabled: {manifest.get('enabled')}",
+            f"- Tests loaded: {manifest.get('tests_loaded', 0)}",
+        ]
+        for status in manifest.get("status") or []:
+            lines.append(f"- Status: `{status}`")
+        lines.append("")
     selected = plan.get("selected_tests") or {}
     for tier in ["fast", "medium", "heavy"]:
         items = selected.get(tier) or []
@@ -451,6 +600,12 @@ def render_markdown(plan: Dict[str, Any]) -> str:
             if item.get("suggested_command"):
                 lines.append(f"  - Suggested command: `{item['suggested_command']}`")
         lines.append("")
+    skipped_low = plan.get("skipped_low_confidence_tests") or []
+    if skipped_low:
+        lines += ["## Skipped low-confidence tests", ""]
+        for item in skipped_low[:20]:
+            lines.append(f"- `{item.get('path')}` score={item.get('score')} reasons={'; '.join(item.get('reasons') or [])}")
+        lines.append("")
     fallback = plan.get("fallback_guidance") or []
     if fallback:
         lines += ["## Fallback guidance", ""]
@@ -471,6 +626,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--history-map-file", default=None, help="Optional history-test-map.jsonl path. Defaults to <index-dir>/history-test-map.jsonl.")
     parser.add_argument("--disable-history-evidence", action="store_true", help="Disable git history co-change evidence.")
     parser.add_argument("--max-history-evidence", type=int, default=3, help="Max history evidence entries retained per selected test.")
+    parser.add_argument("--patch-edit-manifest", default=None, help="Optional patch-edit-manifest.json. Its required_tests/allowed_test_files are prioritized over low-confidence keyword matches.")
+    parser.add_argument("--include-low-confidence", action="store_true", help="Include low-confidence keyword-only matches. Default is to skip them unless they come from the patch manifest.")
     parser.add_argument("--format", choices=["markdown", "json", "yaml"], default="markdown")
     parser.add_argument("--output", default=None, help="Optional output path.")
     parser.add_argument("--print-version", action="store_true")
@@ -491,6 +648,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
     changed_files = list(dict.fromkeys(args.changed_files + file_changed))
     history_records, history_status = load_history_map(index_dir, args.history_map_file, args.disable_history_evidence)
+    manifest_tests, manifest_status = load_patch_manifest(args.patch_edit_manifest)
     plan = select_tests(
         tests,
         args.query,
@@ -499,6 +657,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         history_records=history_records,
         history_status=history_status,
         max_history_evidence=args.max_history_evidence,
+        manifest_tests=manifest_tests,
+        manifest_status=manifest_status,
+        include_low_confidence=args.include_low_confidence,
     )
 
     if args.format == "json":

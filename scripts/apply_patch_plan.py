@@ -1,0 +1,596 @@
+#!/usr/bin/env python3
+"""
+Create a controlled patch application manifest from patch plan, context pack, spec change, and evidence.
+
+v1.1 is intentionally conservative:
+- it does not edit repository files;
+- it filters non-path labels such as query/issue, evidence-file, repo-index, issue_or_ci;
+- it separates editable production/test files from review-only context files;
+- it limits allowed_files to a small ranked set so a coding agent cannot edit every related file.
+
+Outputs:
+- patch-apply-plan.md
+- patch-edit-manifest.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+try:
+    import yaml  # type: ignore
+except ImportError:  # pragma: no cover
+    yaml = None
+
+SCRIPT_VERSION = "2026-07-06-v1.1-path-filtered-ranked-manifest"
+
+FORBIDDEN_PATH_PREFIXES = (
+    ".git/",
+    ".skill-runs/",
+    ".generated/",
+    "thirdparty/",
+    "build/",
+    "output/",
+    "docs/",
+)
+
+KNOWN_REPO_PREFIXES = (
+    "fe/",
+    "be/",
+    "cloud/",
+    "regression-test/",
+    "gensrc/",
+    "bin/",
+    "conf/",
+    "tools/",
+    "build-support/",
+    "samples/",
+    "pytest/",
+    "docker/",
+    ".github/",
+)
+
+CODE_EXTENSIONS = (
+    ".java",
+    ".cpp",
+    ".cc",
+    ".cxx",
+    ".c",
+    ".h",
+    ".hpp",
+    ".hh",
+    ".proto",
+    ".thrift",
+    ".groovy",
+    ".py",
+    ".sh",
+    ".yaml",
+    ".yml",
+    ".xml",
+    ".cmake",
+    ".json",
+    ".md",
+)
+
+PRODUCTION_EXTENSIONS = (
+    ".java",
+    ".cpp",
+    ".cc",
+    ".cxx",
+    ".c",
+    ".h",
+    ".hpp",
+    ".hh",
+    ".proto",
+    ".thrift",
+    ".py",
+    ".sh",
+    ".yaml",
+    ".yml",
+    ".xml",
+    ".cmake",
+)
+
+TEST_PATH_MARKERS = (
+    "regression-test/",
+    "/src/test/",
+    "/test/",
+    "test/",
+    "tests/",
+)
+
+# Keys that are allowed to contribute file paths.  Do not include generic
+# fields such as "source" or "target" because patch plans often use those
+# for provenance labels like "query/issue" or "issue_or_ci".
+PATH_KEYS = {
+    "path",
+    "file",
+    "file_path",
+    "filepath",
+    "repo_path",
+    "relative_path",
+    "relative_file",
+    "suite_path",
+    "test_path",
+}
+
+PATH_LIST_KEYS = {
+    "paths",
+    "files",
+    "candidate_files",
+    "selected_files",
+    "production_files",
+    "selected_production_files",
+    "candidate_production_files",
+    "allowed_files",
+    "test_files",
+    "selected_tests",
+    "candidate_tests",
+    "required_tests",
+    "regression_tests",
+    "related_tests",
+}
+
+HIGH_CONFIDENCE_LOCATION_MARKERS = (
+    "allowed_files",
+    "selected_production_files",
+    "candidate_production_files",
+    "production_files",
+    "implementation_candidates",
+    "candidate_root_cause_paths",
+    "root_cause",
+    "primary_files",
+    "reading_order",
+    "patch_targets",
+)
+
+LOW_CONFIDENCE_LOCATION_MARKERS = (
+    "evidence",
+    "available",
+    "missing",
+    "source_refs",
+    "inputs",
+    "metadata",
+    "similar_existing_implementations",
+)
+
+REJECT_EXACT_VALUES = {
+    "query/issue",
+    "evidence-file",
+    "repo-index",
+    "repo-index+diff",
+    "issue_or_ci",
+    "manual",
+    "unknown",
+    "not_provided",
+    "none",
+}
+
+
+@dataclass
+class PathHit:
+    path: str
+    origin: str
+    key: str
+    score: int = 0
+    reasons: List[str] = field(default_factory=list)
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def read_json(path: Optional[str]) -> Dict[str, Any]:
+    if not path:
+        return {}
+    p = Path(path).expanduser()
+    if not p.exists():
+        return {}
+    data = json.loads(p.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
+
+
+def read_yaml(path: Optional[str]) -> Dict[str, Any]:
+    if not path:
+        return {}
+    p = Path(path).expanduser()
+    if not p.exists():
+        return {}
+    if yaml is None:
+        raise RuntimeError("PyYAML is required. Install with: pip install pyyaml")
+    data = yaml.safe_load(p.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
+
+
+def normalize_path(value: Any) -> Optional[str]:
+    if not isinstance(value, str):
+        return None
+    text = value.strip().strip("`'\"")
+    if not text:
+        return None
+    text = text[2:] if text.startswith("./") else text
+    text = text.split("#", 1)[0].strip()
+    if text in REJECT_EXACT_VALUES or text.lower() in REJECT_EXACT_VALUES:
+        return None
+    if text.startswith(("/", "http://", "https://", "git@", "mailto:")):
+        return None
+    if ".." in Path(text).parts:
+        return None
+    if any(ch in text for ch in ["\n", "\r", "\t"]):
+        return None
+    if " " in text and "/" not in text:
+        return None
+    return text.strip("/")
+
+
+def looks_like_repo_file(path: str) -> bool:
+    if not path or "/" not in path:
+        return False
+    if not path.startswith(KNOWN_REPO_PREFIXES):
+        return False
+    lower = path.lower()
+    return lower.endswith(CODE_EXTENSIONS)
+
+
+def is_forbidden_path(path: str) -> bool:
+    return path.startswith(FORBIDDEN_PATH_PREFIXES)
+
+
+def is_test_path(path: str) -> bool:
+    lower = path.lower()
+    return any(marker in lower for marker in TEST_PATH_MARKERS) or lower.endswith("test.java") or lower.endswith("_test.cpp") or lower.endswith("_test.cc")
+
+
+def is_production_path(path: str) -> bool:
+    lower = path.lower()
+    return looks_like_repo_file(path) and not is_test_path(path) and lower.endswith(PRODUCTION_EXTENSIONS)
+
+
+def unique_preserve(items: Iterable[str]) -> List[str]:
+    seen = set()
+    out: List[str] = []
+    for item in items:
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def iter_paths_from_obj(obj: Any, origin: str, location: str = "") -> Iterable[PathHit]:
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            key_s = str(key)
+            key_l = key_s.lower()
+            next_location = f"{location}.{key_s}" if location else key_s
+            if key_l in PATH_KEYS:
+                p = normalize_path(value)
+                if p and looks_like_repo_file(p):
+                    yield PathHit(path=p, origin=origin, key=next_location)
+            elif key_l in PATH_LIST_KEYS and isinstance(value, list):
+                for index, item in enumerate(value):
+                    item_location = f"{next_location}[{index}]"
+                    if isinstance(item, str):
+                        p = normalize_path(item)
+                        if p and looks_like_repo_file(p):
+                            yield PathHit(path=p, origin=origin, key=item_location)
+                    elif isinstance(item, dict):
+                        yield from iter_paths_from_obj(item, origin, item_location)
+            elif isinstance(value, (dict, list)):
+                yield from iter_paths_from_obj(value, origin, next_location)
+    elif isinstance(obj, list):
+        for index, item in enumerate(obj):
+            yield from iter_paths_from_obj(item, origin, f"{location}[{index}]")
+
+
+def score_hit(hit: PathHit, query_hint: str = "") -> PathHit:
+    loc = hit.key.lower()
+    path = hit.path.lower()
+    score = 0
+    reasons: List[str] = []
+
+    if hit.origin == "patch_plan":
+        score += 35
+        reasons.append("from patch_plan")
+    elif hit.origin == "context_pack":
+        score += 25
+        reasons.append("from context_pack")
+    elif hit.origin == "spec_change":
+        score += 15
+        reasons.append("from spec_change")
+
+    if any(marker in loc for marker in HIGH_CONFIDENCE_LOCATION_MARKERS):
+        score += 25
+        reasons.append("high-confidence location")
+    if any(marker in loc for marker in LOW_CONFIDENCE_LOCATION_MARKERS):
+        score -= 25
+        reasons.append("low-confidence metadata/evidence location")
+
+    if is_test_path(hit.path):
+        score += 10
+        reasons.append("test path")
+    elif is_production_path(hit.path):
+        score += 15
+        reasons.append("production path")
+
+    if "nereids" in query_hint.lower() and "/nereids/" in path:
+        score += 20
+        reasons.append("query mentions Nereids")
+    if "be" in query_hint.lower() and path.startswith("be/"):
+        score += 10
+        reasons.append("query mentions BE")
+    if "count distinct" in query_hint.lower() and ("aggregate" in path or "agg" in path):
+        score += 10
+        reasons.append("aggregate/count-distinct hint")
+
+    hit.score = score
+    hit.reasons = reasons
+    return hit
+
+
+def merge_hits(hits: Iterable[PathHit]) -> Dict[str, PathHit]:
+    merged: Dict[str, PathHit] = {}
+    for hit in hits:
+        cur = merged.get(hit.path)
+        if cur is None or hit.score > cur.score:
+            merged[hit.path] = hit
+        elif cur is not None and hit.score == cur.score:
+            cur.reasons = unique_preserve(cur.reasons + hit.reasons)
+    return merged
+
+
+def evidence_state(evidence: Dict[str, Any]) -> Dict[str, Any]:
+    ev = evidence.get("evidence") if isinstance(evidence.get("evidence"), dict) else evidence
+    rep = ev.get("reproduction") if isinstance(ev, dict) and isinstance(ev.get("reproduction"), dict) else {}
+    return {
+        "status": rep.get("status") or "unknown",
+        "source": rep.get("source") or "unknown",
+        "confidence": rep.get("confidence") or "unknown",
+        "human_review_required": rep.get("human_review_required", True),
+    }
+
+
+def patch_permission_state(patch_plan: Dict[str, Any]) -> Dict[str, Any]:
+    pp = patch_plan.get("patch_permission")
+    return pp if isinstance(pp, dict) else {"status": "unknown", "reason": "patch_permission missing"}
+
+
+def read_query_hint(patch_plan: Dict[str, Any], spec_change: Dict[str, Any]) -> str:
+    candidates = [
+        patch_plan.get("query"),
+        patch_plan.get("task_description"),
+        spec_change.get("query"),
+        spec_change.get("title"),
+        spec_change.get("summary"),
+    ]
+    for value in candidates:
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def collect_ranked_paths(patch_plan: Dict[str, Any], context_pack: Dict[str, Any], spec_change: Dict[str, Any]) -> Dict[str, PathHit]:
+    query_hint = read_query_hint(patch_plan, spec_change)
+    raw_hits: List[PathHit] = []
+    for origin, obj in (("patch_plan", patch_plan), ("context_pack", context_pack), ("spec_change", spec_change)):
+        raw_hits.extend(score_hit(hit, query_hint) for hit in iter_paths_from_obj(obj, origin))
+    return merge_hits(raw_hits)
+
+
+def collect_tests_from_ranked(ranked: Dict[str, PathHit], max_items: int) -> List[str]:
+    tests = [hit for hit in ranked.values() if is_test_path(hit.path) and not is_forbidden_path(hit.path)]
+    tests.sort(key=lambda h: (-h.score, h.path))
+    return [h.path for h in tests[:max_items]]
+
+
+def collect_prod_from_ranked(ranked: Dict[str, PathHit], max_items: int, min_score: int) -> Tuple[List[str], List[str], List[Dict[str, Any]]]:
+    prod: List[PathHit] = []
+    review: List[PathHit] = []
+    rejected: List[Dict[str, Any]] = []
+    for hit in ranked.values():
+        if is_forbidden_path(hit.path):
+            rejected.append({"path": hit.path, "reason": "forbidden prefix", "origin": hit.origin, "score": hit.score})
+            continue
+        if is_test_path(hit.path):
+            continue
+        if not is_production_path(hit.path):
+            rejected.append({"path": hit.path, "reason": "not a production source path", "origin": hit.origin, "score": hit.score})
+            continue
+        if hit.score >= min_score:
+            prod.append(hit)
+        else:
+            review.append(hit)
+    prod.sort(key=lambda h: (-h.score, h.path))
+    review.sort(key=lambda h: (-h.score, h.path))
+    allowed = [h.path for h in prod[:max_items]]
+    review_context = [h.path for h in prod[max_items:]] + [h.path for h in review]
+    return allowed, unique_preserve(review_context), rejected
+
+
+def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
+    patch_plan = read_json(args.patch_plan)
+    context_pack = read_json(args.context_pack)
+    spec_change = read_json(args.spec_change)
+    evidence = read_yaml(args.evidence)
+
+    pp = patch_permission_state(patch_plan)
+    ev = evidence_state(evidence)
+    ranked = collect_ranked_paths(patch_plan, context_pack, spec_change)
+
+    allowed_prod, review_context_files, rejected_path_candidates = collect_prod_from_ranked(
+        ranked,
+        max_items=args.max_allowed_files,
+        min_score=args.min_allowed_file_score,
+    )
+    allowed_tests = collect_tests_from_ranked(ranked, max_items=args.max_allowed_test_files)
+
+    status = pp.get("status", "unknown")
+    evidence_ok = ev.get("status") in {"reproduced", "imported_from_issue"}
+    permission_ok = status in {"patch_allowed", "allowed", "ready_for_patch"}
+    mode = "patch_manifest"
+    blocked_reasons: List[str] = []
+    if not permission_ok:
+        mode = "investigation_only"
+        blocked_reasons.append(f"patch_permission.status={status}")
+    if not evidence_ok:
+        mode = "investigation_only"
+        blocked_reasons.append(f"evidence.reproduction.status={ev.get('status')}")
+    if not allowed_prod and not args.allow_test_only:
+        mode = "investigation_only"
+        blocked_reasons.append("no high-confidence allowed production files were found")
+
+    if args.force_allow_manifest:
+        mode = "patch_manifest_for_human_review"
+        blocked_reasons.append("force_allow_manifest=true; human review required")
+
+    required_tests = list(allowed_tests)
+
+    manifest = {
+        "schema_version": "1.1",
+        "script_version": SCRIPT_VERSION,
+        "generated_at": utc_now_iso(),
+        "mode": mode,
+        "blocked_reasons": blocked_reasons,
+        "patch_permission": pp,
+        "evidence_state": ev,
+        "human_review_required": True,
+        "allowed_files": allowed_prod,
+        "allowed_test_files": allowed_tests,
+        "forbidden_files": [],
+        "review_context_files": review_context_files,
+        "rejected_path_candidates": rejected_path_candidates[:50],
+        "required_tests": required_tests,
+        "path_selection_policy": {
+            "max_allowed_files": args.max_allowed_files,
+            "max_allowed_test_files": args.max_allowed_test_files,
+            "min_allowed_file_score": args.min_allowed_file_score,
+            "notes": [
+                "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+                "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+                "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+            ],
+        },
+        "edit_constraints": [
+            "Do not edit files outside allowed_files or allowed_test_files.",
+            "Use review_context_files for reading only unless the manifest is regenerated.",
+            "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+            "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+            "Re-run post-patch checks before considering the patch complete.",
+        ],
+        "review_focus": [
+            "evidence gate is satisfied before code changes",
+            "patch scope is minimal",
+            "allowed_files are high-confidence implementation candidates, not every related file",
+            "required regression tests cover the issue behavior",
+            "planner/runtime semantics are preserved",
+        ],
+        "inputs": {
+            "patch_plan": args.patch_plan,
+            "context_pack": args.context_pack,
+            "spec_change": args.spec_change,
+            "evidence": args.evidence,
+        },
+    }
+    return manifest
+
+
+def render_plan(manifest: Dict[str, Any]) -> str:
+    lines = [
+        "# Patch Apply Plan",
+        "",
+        f"Script version: `{SCRIPT_VERSION}`",
+        f"Generated at: `{manifest.get('generated_at')}`",
+        f"Mode: `{manifest.get('mode')}`",
+        "",
+        "## Patch Permission",
+        "",
+        f"- Status: `{manifest.get('patch_permission', {}).get('status', 'unknown')}`",
+        f"- Reason: {manifest.get('patch_permission', {}).get('reason', 'not provided')}",
+        "",
+        "## Evidence State",
+        "",
+        f"- Reproduction status: `{manifest.get('evidence_state', {}).get('status', 'unknown')}`",
+        f"- Source: `{manifest.get('evidence_state', {}).get('source', 'unknown')}`",
+        f"- Confidence: `{manifest.get('evidence_state', {}).get('confidence', 'unknown')}`",
+        "",
+    ]
+    if manifest.get("blocked_reasons"):
+        lines += ["## Blocked Reasons", ""]
+        lines += [f"- {r}" for r in manifest["blocked_reasons"]]
+        lines.append("")
+    lines += ["## Allowed Production Files", ""]
+    lines += [f"- `{p}`" for p in manifest.get("allowed_files", [])] or ["- none"]
+    lines += ["", "## Allowed Test Files", ""]
+    lines += [f"- `{p}`" for p in manifest.get("allowed_test_files", [])] or ["- none"]
+    lines += ["", "## Review Context Files", ""]
+    lines += [f"- `{p}`" for p in manifest.get("review_context_files", [])[:30]] or ["- none"]
+    lines += ["", "## Required Tests", ""]
+    lines += [f"- `{t}`" for t in manifest.get("required_tests", [])] or ["- none"]
+    lines += ["", "## Path Selection Policy", ""]
+    for note in manifest.get("path_selection_policy", {}).get("notes", []):
+        lines.append(f"- {note}")
+    lines += ["", "## Edit Constraints", ""]
+    lines += [f"- {c}" for c in manifest.get("edit_constraints", [])]
+    lines += ["", "## Review Focus", ""]
+    lines += [f"- {r}" for r in manifest.get("review_focus", [])]
+    lines.append("")
+    return "\n".join(lines)
+
+
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate controlled patch edit manifest from CirroData Agent artifacts.")
+    parser.add_argument("--print-version", action="store_true", help="Print script version and exit.")
+    parser.add_argument("--patch-plan", default=".skill-runs/patch-plan.json")
+    parser.add_argument("--context-pack", default=".skill-runs/context-pack/context-pack.json")
+    parser.add_argument("--spec-change", default=".skill-runs/spec-change/spec-change.json")
+    parser.add_argument("--evidence", default=".skill-runs/evidence.yaml")
+    parser.add_argument("--output-dir", default=".skill-runs/patch-apply")
+    parser.add_argument("--allow-test-only", action="store_true", help="Allow a manifest that only edits tests.")
+    parser.add_argument("--force-allow-manifest", action="store_true", help="Emit a human-review manifest even when gates are not satisfied.")
+    parser.add_argument("--max-allowed-files", type=int, default=6, help="Maximum editable production files in allowed_files.")
+    parser.add_argument("--max-allowed-test-files", type=int, default=12, help="Maximum editable test files in allowed_test_files.")
+    parser.add_argument("--min-allowed-file-score", type=int, default=35, help="Minimum confidence score for editable production files.")
+    parser.add_argument("--force", action="store_true", help="Overwrite output files.")
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = parse_args(argv)
+    if args.print_version:
+        print(SCRIPT_VERSION)
+        return 0
+
+    out = Path(args.output_dir).expanduser()
+    out.mkdir(parents=True, exist_ok=True)
+    manifest_path = out / "patch-edit-manifest.json"
+    plan_path = out / "patch-apply-plan.md"
+    if not args.force:
+        for p in (manifest_path, plan_path):
+            if p.exists():
+                print(f"ERROR: output exists, pass --force to overwrite: {p}", file=sys.stderr)
+                return 2
+
+    manifest = build_manifest(args)
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    plan_path.write_text(render_plan(manifest), encoding="utf-8")
+
+    print(f"Patch apply plan written to: {plan_path}")
+    print(f"Patch edit manifest written to: {manifest_path}")
+    print(f"Mode: {manifest.get('mode')}")
+    print(f"Allowed production files: {len(manifest.get('allowed_files', []))}")
+    print(f"Allowed test files: {len(manifest.get('allowed_test_files', []))}")
+    print(f"Review context files: {len(manifest.get('review_context_files', []))}")
+    if manifest.get("blocked_reasons"):
+        print("Blocked reasons:")
+        for r in manifest["blocked_reasons"]:
+            print(f"- {r}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

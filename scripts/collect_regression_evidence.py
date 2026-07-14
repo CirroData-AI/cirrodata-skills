@@ -23,7 +23,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-VERSION = "2026-07-03-v1.0.6-suite-dir-selector-placeholders"
+VERSION = "2026-07-08-v1.0.7-allow-no-candidates"
 
 STATUS_REPRODUCED = "reproduced"
 STATUS_NOT_REPRODUCED = "not_reproduced"
@@ -31,6 +31,7 @@ STATUS_ENV_MISSING = "environment_missing"
 STATUS_CANDIDATE_FAILURE = "reproduced_candidate_failure"
 STATUS_TIMEOUT = "environment_missing"
 STATUS_SKIPPED = "skipped"
+STATUS_NO_CANDIDATES = "no_candidates"
 
 RESULT_MISMATCH_PATTERNS = [
     r"result\s*(?:mismatch|different|diff)",
@@ -394,11 +395,11 @@ def yaml_block(s: str, indent: int = 4) -> str:
 def write_evidence_yaml(path: Path, selected: Optional[Dict[str, Any]], all_results: List[Dict[str, Any]], query: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if selected is None:
-        status = STATUS_ENV_MISSING
-        comparison = "no_candidate_executed"
+        status = STATUS_NO_CANDIDATES
+        comparison = "no_regression_candidates_found"
         source = "regression_runner"
         source_test = ""
-        reason = "No regression candidate was executed."
+        reason = "No regression .groovy candidate was found in the context pack or candidates file."
         tail = ""
         cmd = []
         log = ""
@@ -515,7 +516,7 @@ def write_reports(output_dir: Path, results: List[Dict[str, Any]], evidence_file
 
 def decision_text(results: List[Dict[str, Any]]) -> str:
     if not results:
-        return "No regression candidate was executed. Keep patching blocked."
+        return "No regression .groovy candidate was found. Post-patch validation should continue with selected tests, PR checks, and failure analysis; do not treat this as reproduced evidence."
     if all(r.get("status") == STATUS_SKIPPED and r.get("comparison") == "dry_run" for r in results):
         return "Dry run only: regression candidates were selected and commands were generated, but no tests were executed and evidence.yaml was not updated unless --write-dry-run-evidence was set."
     if any(r.get("status") == STATUS_REPRODUCED for r in results):
@@ -553,6 +554,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--fail-fast", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--write-dry-run-evidence", action="store_true", help="Also write output evidence.yaml during --dry-run. Default is to leave existing evidence untouched.")
+    ap.add_argument("--allow-no-candidates", action="store_true", help="Do not fail when no regression .groovy candidates are found. Write no_candidates evidence and an empty batch report instead. Intended for post-patch validation flows.")
     ap.add_argument("--env", action="append", default=[])
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args(argv)
@@ -583,7 +585,19 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     candidates = merge_candidates(manual, context_candidates)[: max(0, args.max_candidates)]
     if not candidates:
-        raise SystemExit("ERROR: no regression .groovy candidates found")
+        if not args.allow_no_candidates:
+            raise SystemExit("ERROR: no regression .groovy candidates found")
+        output_dir.mkdir(parents=True, exist_ok=True)
+        write_evidence_yaml(evidence_file, None, [], args.query)
+        # Preserve args.runner_cmd in reports even though no command is run.
+        if not args.runner_cmd.strip():
+            args.runner_cmd = ""
+        write_reports(output_dir, [], evidence_file, [], args)
+        print(f"Wrote {output_dir / 'regression-batch-execution-report.md'}")
+        print(f"Wrote {output_dir / 'regression-batch-execution-report.json'}")
+        print(f"Wrote {evidence_file}")
+        print("Selected evidence: no_candidates")
+        return 0
 
     runner_cmd = args.runner_cmd.strip()
     cwd_mode = args.cwd
