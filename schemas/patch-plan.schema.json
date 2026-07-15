@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "patch-plan.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "version", "task", "evidence", "context_to_read", "validation_plan", "patch_permission", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.patch-plan/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "version": {"type": "string"},
+    "task": {"type": "object"},
+    "evidence": {"type": "object"},
+    "context_to_read": {"type": "object"},
+    "validation_plan": {"type": "object"},
+    "patch_permission": {"type": "object", "required": ["status"]},
+    "inputs": {"type": "object"}
+  }
+}

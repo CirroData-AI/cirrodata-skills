@@ -165,7 +165,7 @@ REGRESSION_LOG ?=
 EXTRA_LOG ?=
 FAILURE_ANALYZER_ARGS ?=
 
-.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -189,6 +189,7 @@ help:
 	@echo "  make init-run CIRRODATA_REPO=/path/to/repo BASE_REF=origin/branch-3.1 WORKFLOW_NAME=investigation QUERY='...'"
 	@echo "  make snapshot-run RUN_ID=<run-id>"
 	@echo "  make verify-run RUN_ID=<run-id>"
+	@echo "  make validate-artifacts RUN_ID=<run-id>"
 	@echo ""
 	@echo "Validation:"
 	@echo "  make test"
@@ -327,6 +328,11 @@ verify-run: prepare-run-dir
 		--repo-dir "$(CIRRODATA_REPO)" \
 		--base-ref "$(BASE_REF)"
 
+validate-artifacts: prepare-run-dir
+	$(PYTHON) scripts/validate_artifact_contract.py \
+		--schema-dir schemas \
+		--run-dir $(RUN_DIR)
+
 collect-changed-files: prepare-run-dir
 	$(PYTHON) scripts/run_manifest.py changed-files \
 		--repo-dir "$(CIRRODATA_REPO)" \
@@ -408,9 +414,9 @@ cirrodata-patch-plan: prepare-run-dir
 		--base-ref $(BASE_REF) \
 		--patch-phase $(PATCH_PHASE) \
 		$(if $(wildcard $(PR_CHECK_REPORT)),--pr-check-report $(PR_CHECK_REPORT),) \
-		$(if $(wildcard $(SELECTED_TESTS_JSON)),--selected-tests-file $(SELECTED_TESTS_JSON),) \
-		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report $(TEST_EXECUTION_REPORT),) \
-		$(if $(wildcard $(EVIDENCE_FILE)),--evidence-file $(EVIDENCE_FILE),) \
+		--selected-tests-file $(SELECTED_TESTS_JSON) \
+		--test-execution-report $(TEST_EXECUTION_REPORT) \
+		--evidence-file $(EVIDENCE_FILE) \
 		--output-json $(PATCH_PLAN_JSON) \
 		--output-md $(PATCH_PLAN_MD)
 
@@ -452,6 +458,7 @@ cirrodata-investigation-flow: init-run
 	$(MAKE) collect-regression-evidence
 	$(MAKE) cirrodata-patch-plan
 	$(MAKE) investigation-note
+	$(MAKE) validate-artifacts
 	$(MAKE) snapshot-run
 	@echo "Investigation note:        $(INVESTIGATION_NOTE_MD)"
 	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
@@ -467,6 +474,7 @@ cirrodata-investigation-flow-dry-run: init-run
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) collect-regression-evidence-dry-run
 	$(MAKE) investigation-note
+	$(MAKE) validate-artifacts
 	$(MAKE) snapshot-run
 	@echo "Dry-run regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
 
@@ -529,6 +537,7 @@ cirrodata-regression-evidence-flow: init-run
 	$(MAKE) cirrodata-patch-plan
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) collect-regression-evidence
+	$(MAKE) validate-artifacts
 	$(MAKE) snapshot-run
 	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
 	@echo "Evidence file:              $(EVIDENCE_FILE)"
@@ -548,6 +557,7 @@ cirrodata-post-patch-check: init-run
 	$(MAKE) cirrodata-pr-check
 	$(MAKE) cirrodata-patch-plan PATCH_PHASE=post_patch
 	$(MAKE) failure-log-analyzer || true
+	$(MAKE) validate-artifacts
 	$(MAKE) snapshot-run
 	@echo "Selected tests:            $(SELECTED_TESTS_REPORT)"
 	@echo "Test execution report:     $(TEST_EXECUTION_REPORT)"
@@ -567,6 +577,7 @@ cirrodata-post-patch-check-dry-run: init-run
 	$(MAKE) cirrodata-patch-plan PATCH_PHASE=post_patch
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) collect-regression-evidence-dry-run
+	$(MAKE) validate-artifacts
 	$(MAKE) snapshot-run
 	@echo "Dry-run selected tests:     $(SELECTED_TESTS_JSON)"
 	@echo "Dry-run regression report:  $(REGRESSION_EVIDENCE_REPORT)"
@@ -643,8 +654,8 @@ spec-change: prepare-run-dir check-spec-change-inputs
 		$(if $(SPEC_CHANGE_TITLE),--title "$(SPEC_CHANGE_TITLE)",) \
 		--patch-plan $(PATCH_PLAN_JSON) \
 		--context-pack $(CONTEXT_PACK_JSON) \
-		$(if $(wildcard $(EVIDENCE_FILE)),--evidence $(EVIDENCE_FILE),) \
-		$(if $(wildcard $(REGRESSION_EVIDENCE_JSON)),--regression-report-json $(REGRESSION_EVIDENCE_JSON),) \
+		--evidence $(EVIDENCE_FILE) \
+		--regression-report-json $(REGRESSION_EVIDENCE_JSON) \
 		--output-dir $(SPEC_CHANGE_DIR) \
 		--force
 	@echo "Spec change dir:  $(SPEC_CHANGE_DIR)"
@@ -672,7 +683,7 @@ apply-patch-plan: prepare-run-dir check-apply-patch-inputs
 		--patch-plan $(PATCH_PLAN_JSON) \
 		--context-pack $(CONTEXT_PACK_JSON) \
 		--spec-change $(SPEC_CHANGE_JSON) \
-		$(if $(wildcard $(EVIDENCE_FILE)),--evidence $(EVIDENCE_FILE),) \
+		--evidence $(EVIDENCE_FILE) \
 		--output-dir $(PATCH_APPLY_DIR) \
 		--force \
 		$(APPLY_PATCH_ARGS)
@@ -690,6 +701,7 @@ cirrodata-patch-ready-flow: init-run
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) spec-change
 	$(MAKE) apply-patch-plan
+	$(MAKE) validate-artifacts
 	$(MAKE) snapshot-run
 	@echo "Imported evidence: $(IMPORTED_EVIDENCE_REPORT)"
 	@echo "Patch plan:        $(PATCH_PLAN_MD)"
@@ -941,6 +953,7 @@ verify-tools:
 	@$(PYTHON) scripts/freeze_workflow_release.py --print-version || true
 	@$(PYTHON) scripts/workflow_smoke_test.py --print-version || true
 	@$(PYTHON) scripts/run_manifest.py --print-version || true
+	@$(PYTHON) scripts/validate_artifact_contract.py --print-version || true
 
 show-reports:
 	@echo "Validation report: $(VALIDATION_REPORT)"

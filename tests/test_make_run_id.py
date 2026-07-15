@@ -41,6 +41,15 @@ class MakeRunIdTest(unittest.TestCase):
         self.assertIn("Run ID: issue-123-attempt-1", proc.stdout)
         self.assertIn("Runtime output directory: ./.skill-runs/runs/issue-123-attempt-1", proc.stdout)
 
+    def test_run_scoped_optional_inputs_do_not_fall_back_to_legacy_paths(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+
+        self.assertIn("--selected-tests-file $(SELECTED_TESTS_JSON)", makefile)
+        self.assertIn("--test-execution-report $(TEST_EXECUTION_REPORT)", makefile)
+        self.assertIn("--evidence-file $(EVIDENCE_FILE)", makefile)
+        self.assertIn("--regression-report-json $(REGRESSION_EVIDENCE_JSON)", makefile)
+        self.assertNotIn("$(if $(wildcard $(EVIDENCE_FILE)),--evidence $(EVIDENCE_FILE),)", makefile)
+
 
 if __name__ == "__main__":
     unittest.main()

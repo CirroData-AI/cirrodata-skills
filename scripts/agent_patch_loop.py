@@ -31,12 +31,18 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+
+try:
     import yaml
 except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-07-14-v1.2-post-patch-no-changed-files-state"
+VERSION = "2026-07-15-v1.3-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.loop-state/v1"
 
 PATCH_ALLOWED_STATUSES = {"patch_allowed", "allowed", "ready"}
 BLOCKING_REPRO_STATUSES = {"not_reproduced", "skipped", "dry_run", "unknown", "environment_missing"}
@@ -682,7 +688,28 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     out_dir = Path(args.output_dir).expanduser()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    write_text(out_dir / "loop-state.json", json.dumps(loop_state, ensure_ascii=False, indent=2), args.force)
+    loop_state_path = out_dir / "loop-state.json"
+    loop_state = attach_artifact_metadata(
+        loop_state,
+        schema_version=SCHEMA_VERSION,
+        artifact_type="loop_state",
+        producer_name="agent_patch_loop.py",
+        producer_version=VERSION,
+        output_path=loop_state_path,
+        parent_paths=[
+            args.patch_plan,
+            args.context_pack,
+            args.evidence,
+            args.spec_change,
+            args.spec_proposal,
+            args.patch_edit_manifest,
+            args.failure_analysis,
+        ],
+    )
+
+    if loop_state_path.exists() and not args.force:
+        raise FileExistsError(f"Output already exists: {loop_state_path}. Use --force to overwrite.")
+    atomic_write_json(loop_state_path, loop_state)
     write_text(out_dir / "patch-instructions.md", render_instructions(loop_state), args.force)
     write_text(out_dir / "next-actions.md", render_next_actions(loop_state), args.force)
 

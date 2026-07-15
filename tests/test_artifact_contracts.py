@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts import artifact_metadata, validate_artifact_contract
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ArtifactContractTest(unittest.TestCase):
+    def test_all_registered_schemas_are_valid_json(self) -> None:
+        for schema_name in validate_artifact_contract.SCHEMA_FILES.values():
+            with self.subTest(schema=schema_name):
+                schema = json.loads((ROOT / "schemas" / schema_name).read_text(encoding="utf-8"))
+                self.assertEqual(schema["type"], "object")
+                self.assertIn("artifact_metadata", schema["required"])
+
+    def test_fallback_validator_accepts_patch_plan_contract(self) -> None:
+        payload = artifact_metadata.attach_artifact_metadata(
+            {
+                "version": "test",
+                "task": {},
+                "evidence": {},
+                "patch_permission": {"status": "investigation_only"},
+                "inputs": {},
+            },
+            schema_version="cirrodata.patch-plan/v1",
+            artifact_type="patch_plan",
+            producer_name="test",
+            producer_version="1",
+            output_path=None,
+        )
+
+        self.assertEqual(validate_artifact_contract.fallback_validate(payload), [])
+
+    def test_validator_rejects_missing_metadata(self) -> None:
+        errors = validate_artifact_contract.fallback_validate({
+            "schema_version": "cirrodata.patch-plan/v1",
+            "version": "test",
+            "task": {},
+            "evidence": {},
+            "patch_permission": {},
+            "inputs": {},
+        })
+
+        self.assertTrue(any("artifact_metadata" in error for error in errors))
+
+    def test_validate_path_reports_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "patch-plan.json"
+            payload = artifact_metadata.attach_artifact_metadata(
+                {"version": "test", "task": {}, "evidence": {}, "patch_permission": {"status": "blocked"}, "inputs": {}},
+                schema_version="cirrodata.patch-plan/v1",
+                artifact_type="patch_plan",
+                producer_name="test",
+                producer_version="1",
+                output_path=path,
+            )
+            path.write_text(json.dumps(payload), encoding="utf-8")
+
+            result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+
+        self.assertEqual(result["status"], "pass", result)
+
+    def test_validate_path_detects_parent_tampering(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            parent = root / "parent.json"
+            parent.write_text('{"value": 1}', encoding="utf-8")
+            path = root / "patch-plan.json"
+            payload = artifact_metadata.attach_artifact_metadata(
+                {"version": "test", "task": {}, "evidence": {}, "patch_permission": {"status": "blocked"}, "inputs": {}},
+                schema_version="cirrodata.patch-plan/v1",
+                artifact_type="patch_plan",
+                producer_name="test",
+                producer_version="1",
+                output_path=path,
+                parent_paths=[str(parent)],
+            )
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            parent.write_text('{"value": 2}', encoding="utf-8")
+
+            result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+
+        self.assertEqual(result["status"], "failure", result)
+        self.assertTrue(any("sha256 mismatch" in error for error in result["errors"]), result)
+
+
+if __name__ == "__main__":
+    unittest.main()

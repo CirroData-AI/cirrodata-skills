@@ -25,11 +25,17 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+
+try:
     import yaml  # type: ignore
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-07-06-v1.4-pre-post-patch-gate"
+VERSION = "2026-07-15-v1.5-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_OUTPUT_JSON = ".skill-runs/patch-plan.json"
@@ -1096,12 +1102,33 @@ def render_markdown(plan: PatchPlan) -> str:
     return "\n".join(lines)
 
 
-def write_outputs(plan: PatchPlan, output_json: str, output_md: str) -> None:
+def plan_to_artifact(plan: PatchPlan, args: argparse.Namespace, output_path: Path) -> Dict[str, Any]:
+    return attach_artifact_metadata(
+        asdict(plan),
+        schema_version=SCHEMA_VERSION,
+        artifact_type="patch_plan",
+        producer_name="patch_planner.py",
+        producer_version=VERSION,
+        output_path=output_path,
+        parent_paths=[
+            args.route_report,
+            args.route_report_json,
+            args.pr_check_report,
+            args.selected_tests_file,
+            args.test_execution_report,
+            args.evidence_file,
+            args.changed_files_file,
+            args.diff_file,
+        ],
+    )
+
+
+def write_outputs(plan: PatchPlan, args: argparse.Namespace, output_json: str, output_md: str) -> None:
     json_path = Path(output_json).expanduser().resolve()
     md_path = Path(output_md).expanduser().resolve()
     json_path.parent.mkdir(parents=True, exist_ok=True)
     md_path.parent.mkdir(parents=True, exist_ok=True)
-    json_path.write_text(json.dumps(asdict(plan), ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write_json(json_path, plan_to_artifact(plan, args, json_path))
     md_path.write_text(render_markdown(plan), encoding="utf-8")
     print(f"Patch permission: {plan.patch_permission['status']}")
     print(f"JSON plan written to: {json_path}")
@@ -1150,7 +1177,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.format == "json":
         output = Path(args.output_json).expanduser().resolve()
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(asdict(plan), ensure_ascii=False, indent=2), encoding="utf-8")
+        atomic_write_json(output, plan_to_artifact(plan, args, output))
         print(f"Patch permission: {plan.patch_permission['status']}")
         print(f"JSON plan written to: {output}")
     elif args.format == "markdown":
@@ -1160,7 +1187,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"Patch permission: {plan.patch_permission['status']}")
         print(f"Markdown plan written to: {output}")
     else:
-        write_outputs(plan, args.output_json, args.output_md)
+        write_outputs(plan, args, args.output_json, args.output_md)
     return 0
 
 

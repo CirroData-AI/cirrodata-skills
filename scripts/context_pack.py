@@ -29,7 +29,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-VERSION = "2026-07-02-v1.3.2-be-evidence-gated-reading-order"
+try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+
+VERSION = "2026-07-15-v1.4-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
 DEFAULT_OUTPUT_DIR = ".skill-runs/context-pack"
@@ -1380,9 +1386,16 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
     )
 
 
-def context_to_dict(pack: ContextPack) -> Dict[str, Any]:
-    data = asdict(pack)
-    return data
+def context_to_dict(pack: ContextPack, args: argparse.Namespace, output_path: Path) -> Dict[str, Any]:
+    return attach_artifact_metadata(
+        asdict(pack),
+        schema_version=SCHEMA_VERSION,
+        artifact_type="context_pack",
+        producer_name="context_pack.py",
+        producer_version=VERSION,
+        output_path=output_path,
+        parent_paths=[args.patch_plan, args.changed_files_file],
+    )
 
 
 def render_markdown(pack: ContextPack) -> str:
@@ -1570,7 +1583,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     json_path = out_dir / "context-pack.json"
     md_path = out_dir / "context-pack.md"
-    json_path.write_text(json.dumps(context_to_dict(pack), ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write_json(json_path, context_to_dict(pack, args, json_path))
     md_path.write_text(render_markdown(pack), encoding="utf-8")
     print(f"Context pack files: {len(pack.context_files)}")
     print(f"JSON written to: {json_path}")

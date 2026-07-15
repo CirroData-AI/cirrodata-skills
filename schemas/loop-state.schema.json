@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loop-state.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "artifact_type", "generator", "status", "reasons", "next_action", "scope", "validation", "source_artifacts", "loop_policy"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.loop-state/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "artifact_type": {"const": "cirrodata_agent_patch_loop_state"},
+    "generator": {"type": "object"},
+    "status": {"type": "string"},
+    "reasons": {"type": "array"},
+    "next_action": {"type": "string"},
+    "scope": {"type": "object"},
+    "validation": {"type": "object"},
+    "source_artifacts": {"type": "object"},
+    "loop_policy": {"type": "object"}
+  }
+}

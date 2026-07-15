@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "patch-edit-manifest.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "script_version", "mode", "patch_permission", "allowed_files", "allowed_test_files", "forbidden_files", "required_tests", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.patch-edit-manifest/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "script_version": {"type": "string"},
+    "mode": {"type": "string"},
+    "patch_permission": {"type": "object"},
+    "allowed_files": {"type": "array", "items": {"type": "string"}},
+    "allowed_test_files": {"type": "array", "items": {"type": "string"}},
+    "forbidden_files": {"type": "array", "items": {"type": "string"}},
+    "required_tests": {"type": "array", "items": {"type": "string"}},
+    "inputs": {"type": "object"}
+  }
+}

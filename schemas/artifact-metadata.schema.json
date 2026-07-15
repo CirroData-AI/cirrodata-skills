@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "artifact-metadata.schema.json",
+  "type": "object",
+  "required": ["schema_version", "run_id", "artifact_type", "generated_at", "producer", "parent_artifacts", "lineage_status"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.artifact-metadata/v1"},
+    "run_id": {"type": "string", "minLength": 1},
+    "artifact_type": {"type": "string", "minLength": 1},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "producer": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {"name": {"type": "string"}, "version": {"type": "string"}}
+    },
+    "run_manifest": {"type": "string"},
+    "repo_state_sha256": {"type": "string"},
+    "parent_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "exists"],
+        "properties": {
+          "path": {"type": "string"},
+          "exists": {"type": "boolean"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "size": {"type": "integer", "minimum": 0},
+          "run_id": {"type": "string"},
+          "schema_version": {"type": "string"}
+        }
+      }
+    },
+    "lineage_status": {"enum": ["bound", "unbound"]}
+  }
+}

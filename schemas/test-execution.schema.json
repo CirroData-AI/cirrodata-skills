@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-execution.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "version", "repo_dir", "selected_tests_file", "tiers_requested", "dry_run", "summary", "results"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.test-execution/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "version": {"type": "string"},
+    "repo_dir": {"type": "string"},
+    "selected_tests_file": {"type": "string"},
+    "tiers_requested": {"type": "array", "items": {"type": "string"}},
+    "dry_run": {"type": "boolean"},
+    "summary": {"type": "object", "required": ["status", "total_executed"]},
+    "results": {"type": "array"}
+  }
+}

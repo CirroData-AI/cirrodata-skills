@@ -27,7 +27,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-VERSION = "2026-07-01-v1.2-env-expansion-bash-path-fix"
+try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+
+VERSION = "2026-07-15-v1.3-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.test-execution/v1"
 DEFAULT_SELECTED_TESTS_FILE = ".skill-runs/selected-tests.json"
 DEFAULT_OUTPUT_DIR = ".skill-runs/test-runs"
 VALID_TIERS = {"fast", "medium", "heavy"}
@@ -524,9 +530,16 @@ def make_summary(results: List[TestRunResult], candidates_count: int) -> Dict[st
     return summary
 
 
-def report_to_dict(report: ExecutionReport) -> Dict[str, Any]:
-    data = asdict(report)
-    return data
+def report_to_dict(report: ExecutionReport, args: argparse.Namespace, output_path: Path) -> Dict[str, Any]:
+    return attach_artifact_metadata(
+        asdict(report),
+        schema_version=SCHEMA_VERSION,
+        artifact_type="test_execution",
+        producer_name="run_selected_tests.py",
+        producer_version=VERSION,
+        output_path=output_path,
+        parent_paths=[args.selected_tests_file, args.env_file],
+    )
 
 
 def render_markdown(report: ExecutionReport) -> str:
@@ -771,7 +784,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     json_path = output_dir / "test-execution-report.json"
     md_path = output_dir / "test-execution-report.md"
-    json_path.write_text(json.dumps(report_to_dict(report), ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write_json(json_path, report_to_dict(report, args, json_path))
     md_path.write_text(render_markdown(report), encoding="utf-8")
 
     print(f"Test execution status: {report.summary.get('status')}")

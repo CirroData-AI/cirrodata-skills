@@ -24,11 +24,17 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+
+try:
     import yaml  # type: ignore
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-06-v1.1-path-filtered-ranked-manifest"
+SCRIPT_VERSION = "2026-07-15-v1.2-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 
 FORBIDDEN_PATH_PREFIXES = (
     ".git/",
@@ -575,8 +581,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 print(f"ERROR: output exists, pass --force to overwrite: {p}", file=sys.stderr)
                 return 2
 
-    manifest = build_manifest(args)
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    manifest = attach_artifact_metadata(
+        build_manifest(args),
+        schema_version=SCHEMA_VERSION,
+        artifact_type="patch_edit_manifest",
+        producer_name="apply_patch_plan.py",
+        producer_version=SCRIPT_VERSION,
+        output_path=manifest_path,
+        parent_paths=[args.patch_plan, args.context_pack, args.spec_change, args.evidence],
+    )
+    atomic_write_json(manifest_path, manifest)
     plan_path.write_text(render_plan(manifest), encoding="utf-8")
 
     print(f"Patch apply plan written to: {plan_path}")
