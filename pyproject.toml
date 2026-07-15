@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cirrodata-skills"
+version = "0.2.0.dev0"
+description = "Evidence-gated workflow control plane for CirroData and Apache Doris agent-assisted development"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "PyYAML>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<9",
+]
+ast = [
+  "tree-sitter>=0.21,<0.26",
+  "tree-sitter-language-pack>=0.8,<1",
+]
+
+[tool.setuptools]
+py-modules = []
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]

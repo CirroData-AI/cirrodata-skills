@@ -39,7 +39,9 @@ fully_validated
 | `scripts/failure_log_analyzer.py` | `2026-07-13-v1.2-pass-aware-stale-log-filter` | 失败归因，识别 validation incomplete 与 stale logs | 稳定 |
 | `scripts/agent_patch_loop.py` | `2026-07-14-v1.2-post-patch-no-changed-files-state` | Agent patch loop 状态机 | 稳定 |
 | `scripts/case_card.py` | `2026-07-13-v1.2-post-patch-validation-case-card` | 生成研发 case card，归档最终状态 | 稳定 |
-| `scripts/freeze_workflow_release.py` | `2026-07-14-v1-freeze-workflow-release` | 固化 workflow release 产物 | 稳定 |
+| `scripts/freeze_workflow_release.py` | `2026-07-15-v1.1-run-dir-relative-artifacts` | 固化独立 run 目录的 workflow release 产物 | 开发中 |
+| `scripts/workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 校验控制面产物、Git 输入和 run artifact 血缘 | 开发中 |
+| `scripts/run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 隔离 workflow run，锁定 repo/query 身份并校验产物哈希 | 开发中 |
 | `scripts/spec_change.py` | `2026-07-03-v1-spec-change` | 生成 OpenSpec 风格变更说明 | 稳定 |
 | `scripts/investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 生成调查记录 | 稳定 |
 | `scripts/validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | 验证 knowledge-map | 稳定 |

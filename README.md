@@ -1,0 +1,165 @@
+# CirroData Agent Workflow Control Plane
+
+`cirrodata-skills` 是面向 CirroData / Apache Doris 数据库内核研发的 Agent 工作流控制面。它不直接承诺自动修复内核问题，而是通过 evidence gate、受控上下文、patch manifest、测试执行、失败分析和审计产物约束 Human/Agent 的修复过程。
+
+## 当前能力
+
+主流程如下：
+
+```text
+issue / CI / manual evidence
+  -> patch plan
+  -> context pack
+  -> spec change
+  -> patch edit manifest
+  -> human / agent patch
+  -> selected tests
+  -> targeted regression
+  -> PR check / failure analysis
+  -> agent loop decision
+  -> case card / release freeze
+```
+
+当前版本是控制面原型，不应被解释为已具备无人值守的数据库内核自动修复能力。任何真实 patch 仍需遵守 manifest 文件范围、测试门禁和人工审核要求。
+
+更完整的设计和操作说明见：
+
+- `docs/workflow-control-plane-v0.1.md`
+- `docs/operator-guide.md`
+- `workflows/`
+
+## 环境要求
+
+- Python 3.10+
+- GNU Make
+- 本地 CirroData 或 Apache Doris Git checkout
+- 执行真实回归测试时所需的 Java、Maven、CMake 等 Doris 构建依赖
+
+创建开发环境：
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -e '.[dev]'
+```
+
+需要 AST 增强索引时安装可选依赖：
+
+```bash
+.venv/bin/python -m pip install -e '.[ast]'
+```
+
+## 快速检查
+
+不依赖 Doris checkout 的基础检查：
+
+```bash
+make test PYTHON=.venv/bin/python
+make validate-no-repo PYTHON=.venv/bin/python
+```
+
+带真实仓库的知识图谱验证：
+
+```bash
+make validate \
+  PYTHON=.venv/bin/python \
+  CIRRODATA_REPO=/path/to/doris
+```
+
+查看所有命令：
+
+```bash
+make help
+```
+
+## 常用工作流
+
+调查尚不具备 patch 条件的问题：
+
+```bash
+make cirrodata-investigation-flow \
+  PYTHON=.venv/bin/python \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1 \
+  QUERY='问题描述'
+```
+
+导入外部证据并生成受控 patch manifest：
+
+```bash
+make cirrodata-patch-ready-flow \
+  PYTHON=.venv/bin/python \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1 \
+  QUERY='问题描述' \
+  ISSUE_EVIDENCE=/path/to/issue.md
+```
+
+真实代码修改后的验证：
+
+```bash
+make cirrodata-post-patch-check \
+  PYTHON=.venv/bin/python \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1 \
+  QUERY='问题描述' \
+  REGRESSION_CANDIDATES_FILE=/path/to/regression-candidates.txt
+```
+
+## 目录说明
+
+```text
+knowledge-map/   versioned database engineering knowledge
+skills/          Agent-facing skill instructions
+workflows/       workflow contracts
+schemas/         artifact contract documentation
+scripts/         control-plane tools
+tests/           automated tests
+examples/        reviewed golden cases
+.generated/      generated repository indexes, ignored by Git
+.skill-runs/     local workflow artifacts, ignored by Git
+```
+
+## 安全边界
+
+- evidence 不完整时保持 investigation/blocked 状态。
+- context pack 不能覆盖 patch permission。
+- patch 只能修改 manifest 明确允许的文件。
+- selected tests 通过不等于完整验证通过。
+- 没有真实 diff 或 targeted regression 时不得标记 fully validated。
+- 不自动 push、force push、创建 PR 或绕过人工 review。
+
+## 当前演进重点
+
+每次 Make 调用会生成独立 `RUN_ID`，高层工作流的递归步骤共享同一个运行目录：
+
+```bash
+make cirrodata-investigation-flow \
+  CIRRODATA_REPO=/path/to/doris \
+  QUERY='问题描述'
+```
+
+产物默认写入：
+
+```text
+.skill-runs/runs/<run-id>/
+```
+
+其中 `run-manifest.json` 记录 query、repo、HEAD、base SHA 以及 committed/staged/unstaged/untracked 文件；`artifact-inventory.json` 保存运行产物的 SHA-256。继续或检查已有运行时必须显式复用 ID：
+
+```bash
+make verify-run \
+  RUN_ID=<existing-run-id> \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1
+```
+
+手工分步执行时，先固定一个 ID，并在所有命令中复用：
+
+```bash
+export RUN_ID=issue-1234-attempt-1
+make init-run WORKFLOW_NAME=investigation CIRRODATA_REPO=/path/to/doris QUERY='问题描述'
+make cirrodata-patch-plan CIRRODATA_REPO=/path/to/doris QUERY='问题描述'
+make snapshot-run
+make verify-run CIRRODATA_REPO=/path/to/doris
+```

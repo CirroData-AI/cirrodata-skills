@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cirrodata.local/schemas/artifact-inventory.schema.json",
+  "title": "CirroData workflow artifact inventory",
+  "type": "object",
+  "required": ["schema_version", "run_id", "generated_at", "repo_state", "artifact_count", "artifacts", "generator"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.artifact-inventory/v1"},
+    "run_id": {"type": "string", "minLength": 1},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "repo_state": {"type": "object"},
+    "artifact_count": {"type": "integer", "minimum": 0},
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256", "size"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "size": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "generator": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {"name": {"type": "string"}, "version": {"type": "string"}}
+    }
+  }
+}

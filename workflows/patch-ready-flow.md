@@ -1,5 +1,7 @@
 # Doris Patch-Ready Flow
 
+> Current Makefile runs are isolated under `.skill-runs/runs/<RUN_ID>/`. Paths below that start with `.skill-runs/` describe the v0.1 logical layout and should be interpreted relative to the current `RUN_DIR`.
+
 ## Purpose
 
 Use this workflow when evidence is strong enough to attempt a small, controlled Doris/CirroData patch.

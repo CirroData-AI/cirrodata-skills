@@ -1,5 +1,7 @@
 # CirroData Agent Workflow Control Plane v0.1
 
+> 本文记录已冻结的 v0.1 控制面基线。当前开发版已引入 v0.2 run isolation：默认产物目录为 `.skill-runs/runs/<run-id>/`，并新增 `run-manifest.json`、`artifact-inventory.json` 和 repo/artifact 血缘校验。下文 `.skill-runs/...` 路径保留为 v0.1 历史约定。
+
 ## 1. 目标定位
 
 `cirrodata-skills` 的目标不是让大模型直接、无限制地修改数据库内核代码，而是为 Doris/CirroData 这类复杂数据库内核研发构建一个 **可审计、可复盘、可门禁控制的 Agent 工作流控制面**。

@@ -1,5 +1,7 @@
 # Context Pack Schema
 
+> v0.2 note: artifact locations are relative to `.skill-runs/runs/<RUN_ID>/`. The `.skill-runs/...` examples below preserve the v0.1 logical path names.
+
 ## Purpose
 
 `context-pack.json` and `context-pack.md` define the limited code/test context an Agent should read for a Doris/CirroData task.

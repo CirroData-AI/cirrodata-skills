@@ -26,7 +26,19 @@ PYTHON ?= python3
 CIRRODATA_REPO ?= $(shell pwd)/../cirrodata
 BASE_REF ?= origin/branch-3.1
 KNOWLEDGE_MAP_DIR ?= ./knowledge-map
-RUN_DIR ?= ./.skill-runs
+ifeq ($(origin RUN_ID), undefined)
+RUN_ID := $(shell date -u +%Y%m%dT%H%M%SZ)-$(shell $(PYTHON) -c "import uuid; print(uuid.uuid4().hex[:8])")
+endif
+RUNS_ROOT ?= ./.skill-runs/runs
+ifeq ($(origin RUN_DIR), undefined)
+RUN_DIR := $(RUNS_ROOT)/$(RUN_ID)
+else ifeq ($(origin RUN_DIR), environment)
+RUN_DIR := $(RUNS_ROOT)/$(RUN_ID)
+endif
+WORKFLOW_NAME ?= ad_hoc
+RUN_MANIFEST ?= $(RUN_DIR)/run-manifest.json
+ARTIFACT_INVENTORY ?= $(RUN_DIR)/artifact-inventory.json
+export RUN_ID RUNS_ROOT RUN_DIR WORKFLOW_NAME
 INDEX_DIR ?= ./.generated/repo-index
 FORMAT ?= markdown
 QUERY ?=
@@ -77,6 +89,10 @@ REGRESSION_MAX_CANDIDATES ?= 5
 REGRESSION_TIMEOUT_SEC ?= 1800
 REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}
 REGRESSION_EVIDENCE_ARGS ?=
+# Optional newline-separated .groovy candidates file for targeted regression validation.
+# Use this for real issue/post-patch validation when context-pack cannot infer precise suites.
+REGRESSION_CANDIDATES_FILE ?=
+REGRESSION_CANDIDATES_ARG = $(if $(REGRESSION_CANDIDATES_FILE),--candidates-file $(REGRESSION_CANDIDATES_FILE),)
 CONTEXT_PACK_DIR ?= $(RUN_DIR)/context-pack
 CONTEXT_PACK_JSON ?= $(CONTEXT_PACK_DIR)/context-pack.json
 CONTEXT_PACK_MD ?= $(CONTEXT_PACK_DIR)/context-pack.md
@@ -136,6 +152,12 @@ RELEASE_DIR ?= $(RELEASES_DIR)/$(RELEASE_ID)
 WORKFLOW_ACCEPTANCE_MD ?= $(RELEASE_DIR)/workflow-acceptance.md
 WORKFLOW_RELEASE_TGZ ?= $(RELEASES_DIR)/$(RELEASE_ID).tar.gz
 FREEZE_WORKFLOW_ARGS ?=
+
+# Workflow smoke test artifacts. This validates control-plane reports without running Doris tests.
+WORKFLOW_SMOKE_REPORT_MD ?= $(RUN_DIR)/workflow-smoke-test.md
+WORKFLOW_SMOKE_REPORT_JSON ?= $(RUN_DIR)/workflow-smoke-test.json
+WORKFLOW_SMOKE_ARGS ?=
+WORKFLOW_LINEAGE_ARGS ?= --require-lineage
 # Prefer post-patch regression evidence for post-patch checks; fall back to normal evidence-candidates.
 FAILURE_EVIDENCE_DIR ?= $(if $(wildcard $(POST_PATCH_EVIDENCE_CANDIDATES_DIR)),$(POST_PATCH_EVIDENCE_CANDIDATES_DIR),$(EVIDENCE_CANDIDATES_DIR))
 COMPILE_LOG ?=
@@ -143,7 +165,7 @@ REGRESSION_LOG ?=
 EXTRA_LOG ?=
 FAILURE_ANALYZER_ARGS ?=
 
-.PHONY: help prepare-run-dir prepare-index-dir validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -154,14 +176,22 @@ FAILURE_ANALYZER_ARGS ?=
 	apply-patch-plan check-apply-patch-inputs cirrodata-patch-ready-flow \
 	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence \
 	failure-log-analyzer failure-log-analyzer-strict generate-failure-fixtures clean-failure-analysis \
-	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release verify-tools
+	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release workflow-smoke-test workflow-smoke-test-strict verify-tools
 
 help:
 	@echo "CirroData Skill commands"
 	@echo ""
+	@echo "Run ID: $(RUN_ID)"
 	@echo "Runtime output directory: $(RUN_DIR)"
+	@echo "Use RUN_ID=<existing-id> to continue or inspect an existing workflow run."
+	@echo ""
+	@echo "Run lineage:"
+	@echo "  make init-run CIRRODATA_REPO=/path/to/repo BASE_REF=origin/branch-3.1 WORKFLOW_NAME=investigation QUERY='...'"
+	@echo "  make snapshot-run RUN_ID=<run-id>"
+	@echo "  make verify-run RUN_ID=<run-id>"
 	@echo ""
 	@echo "Validation:"
+	@echo "  make test"
 	@echo "  make validate CIRRODATA_REPO=/path/to/repo"
 	@echo "  make validate-strict CIRRODATA_REPO=/path/to/repo"
 	@echo "  make validate-no-repo"
@@ -188,13 +218,13 @@ help:
 	@echo ""
 	@echo "Test execution:"
 	@echo "  make test-env  # auto-detects JAVA_HOME on macOS when possible"
-	@echo "  make test-env"
 	@echo "  make run-selected-tests-dry-run CIRRODATA_REPO=/path/to/repo TEST_TIERS=fast"
 	@echo "  make run-selected-tests CIRRODATA_REPO=/path/to/repo TEST_TIERS=fast TEST_MAX_TESTS=1"
 	@echo ""
 	@echo "Regression evidence:"
 	@echo "  make collect-regression-evidence-dry-run CIRRODATA_REPO=/path/to/repo"
 	@echo "  make collect-regression-evidence CIRRODATA_REPO=/path/to/repo REGRESSION_MAX_CANDIDATES=5"
+	@echo "  make collect-regression-evidence CIRRODATA_REPO=/path/to/repo REGRESSION_CANDIDATES_FILE=.skill-runs/manual-evidence/regression-candidates.txt"
 	@echo "    Default runner: $(REGRESSION_RUNNER_CMD)"
 	@echo "  make cirrodata-regression-evidence-flow CIRRODATA_REPO=/path/to/repo QUERY='...'"
 	@echo ""
@@ -208,6 +238,8 @@ help:
 	@echo "Workflow release freeze:"
 	@echo "  make freeze-workflow-release RELEASE_ID=2026-07-14-workflow-v0.1 QUERY='...'"
 	@echo "    Writes $(WORKFLOW_ACCEPTANCE_MD) and $(WORKFLOW_RELEASE_TGZ)"
+	@echo "  make workflow-smoke-test CIRRODATA_REPO=/path/to/repo BASE_REF=origin/branch-3.1"
+	@echo "    Writes $(WORKFLOW_SMOKE_REPORT_MD) and $(WORKFLOW_SMOKE_REPORT_JSON)"
 	@echo ""
 	@echo "Issue evidence / spec / patch manifest:"
 	@echo "  make import-issue-evidence ISSUE_EVIDENCE=issue.md REPRO_SQL=repro.sql EXPECTED_RESULT=expected.txt ACTUAL_RESULT=actual.txt"
@@ -270,6 +302,39 @@ prepare-run-dir:
 
 prepare-index-dir:
 	@mkdir -p $(INDEX_DIR)
+
+init-run: prepare-run-dir
+	$(PYTHON) scripts/run_manifest.py init \
+		--run-dir $(RUN_DIR) \
+		--manifest $(RUN_MANIFEST) \
+		--run-id "$(RUN_ID)" \
+		--workflow "$(WORKFLOW_NAME)" \
+		--query "$(QUERY)" \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--base-ref "$(BASE_REF)"
+
+snapshot-run: prepare-run-dir
+	$(PYTHON) scripts/run_manifest.py snapshot \
+		--run-dir $(RUN_DIR) \
+		--manifest $(RUN_MANIFEST) \
+		--inventory $(ARTIFACT_INVENTORY)
+
+verify-run: prepare-run-dir
+	$(PYTHON) scripts/run_manifest.py verify \
+		--run-dir $(RUN_DIR) \
+		--manifest $(RUN_MANIFEST) \
+		--inventory $(ARTIFACT_INVENTORY) \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--base-ref "$(BASE_REF)"
+
+collect-changed-files: prepare-run-dir
+	$(PYTHON) scripts/run_manifest.py changed-files \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--base-ref "$(BASE_REF)" \
+		--output $(CHANGED_FILES_OUTPUT)
+
+test:
+	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 
 validate: prepare-run-dir
 	$(PYTHON) scripts/validate_knowledge_map.py \
@@ -380,12 +445,14 @@ investigation-note: prepare-run-dir
 #   patch plan -> context pack -> regression evidence -> patch plan gate refresh -> investigation note.
 # This target is intentionally implemented as recursive make calls so cirrodata-patch-plan runs twice:
 # once before context generation and once after evidence.yaml is produced.
-cirrodata-investigation-flow: prepare-run-dir
+cirrodata-investigation-flow: WORKFLOW_NAME = investigation
+cirrodata-investigation-flow: init-run
 	$(MAKE) cirrodata-patch-plan
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) collect-regression-evidence
 	$(MAKE) cirrodata-patch-plan
 	$(MAKE) investigation-note
+	$(MAKE) snapshot-run
 	@echo "Investigation note:        $(INVESTIGATION_NOTE_MD)"
 	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
 	@echo "Evidence file:             $(EVIDENCE_FILE)"
@@ -394,11 +461,13 @@ cirrodata-investigation-flow: prepare-run-dir
 
 # Dry-run variant of the investigation flow. It verifies regression runner commands
 # without writing evidence.yaml from the regression runner.
-cirrodata-investigation-flow-dry-run: prepare-run-dir
+cirrodata-investigation-flow-dry-run: WORKFLOW_NAME = investigation_dry_run
+cirrodata-investigation-flow-dry-run: init-run
 	$(MAKE) cirrodata-patch-plan
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) collect-regression-evidence-dry-run
 	$(MAKE) investigation-note
+	$(MAKE) snapshot-run
 	@echo "Dry-run regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
 
 # Dry-run CirroData regression evidence collection.
@@ -408,6 +477,7 @@ collect-regression-evidence-dry-run: prepare-run-dir
 	$(PYTHON) scripts/collect_regression_evidence.py \
 		--repo-dir $(CIRRODATA_REPO) \
 		--context-pack $(CONTEXT_PACK_JSON) \
+		$(REGRESSION_CANDIDATES_ARG) \
 		--output-dir $(EVIDENCE_CANDIDATES_DIR) \
 		--output-evidence $(EVIDENCE_FILE) \
 		--max-candidates $(REGRESSION_MAX_CANDIDATES) \
@@ -425,6 +495,7 @@ collect-regression-evidence: prepare-run-dir
 	$(PYTHON) scripts/collect_regression_evidence.py \
 		--repo-dir $(CIRRODATA_REPO) \
 		--context-pack $(CONTEXT_PACK_JSON) \
+		$(REGRESSION_CANDIDATES_ARG) \
 		--output-dir $(EVIDENCE_CANDIDATES_DIR) \
 		--output-evidence $(EVIDENCE_FILE) \
 		--max-candidates $(REGRESSION_MAX_CANDIDATES) \
@@ -441,6 +512,7 @@ collect-post-patch-regression-evidence: prepare-run-dir
 	$(PYTHON) scripts/collect_regression_evidence.py \
 		--repo-dir $(CIRRODATA_REPO) \
 		--context-pack $(CONTEXT_PACK_JSON) \
+		$(REGRESSION_CANDIDATES_ARG) \
 		--output-dir $(POST_PATCH_EVIDENCE_CANDIDATES_DIR) \
 		--output-evidence $(POST_PATCH_EVIDENCE_FILE) \
 		--max-candidates $(REGRESSION_MAX_CANDIDATES) \
@@ -452,7 +524,12 @@ collect-post-patch-regression-evidence: prepare-run-dir
 
 # Convenience flow for evidence-gated tasks: plan -> context -> run regression evidence.
 # Rerun cirrodata-patch-plan after this target to apply the newly written evidence.yaml gate.
-cirrodata-regression-evidence-flow: cirrodata-patch-plan cirrodata-context-pack collect-regression-evidence
+cirrodata-regression-evidence-flow: WORKFLOW_NAME = regression_evidence
+cirrodata-regression-evidence-flow: init-run
+	$(MAKE) cirrodata-patch-plan
+	$(MAKE) cirrodata-context-pack
+	$(MAKE) collect-regression-evidence
+	$(MAKE) snapshot-run
 	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
 	@echo "Evidence file:              $(EVIDENCE_FILE)"
 	@echo "Next: make cirrodata-patch-plan CIRRODATA_REPO=$(CIRRODATA_REPO) BASE_REF=$(BASE_REF) QUERY="$(QUERY)""
@@ -462,7 +539,8 @@ cirrodata-regression-evidence-flow: cirrodata-patch-plan cirrodata-context-pack 
 #   select tests from diff -> write JSON plan -> run selected tests -> run regression evidence
 #   -> PR check -> patch plan gate refresh.
 # Use this after a human or Agent has modified CirroData source files.
-cirrodata-post-patch-check: prepare-run-dir
+cirrodata-post-patch-check: WORKFLOW_NAME = post_patch
+cirrodata-post-patch-check: init-run
 	$(MAKE) select-tests-from-diff
 	$(MAKE) select-tests-json
 	$(MAKE) run-selected-tests
@@ -470,6 +548,7 @@ cirrodata-post-patch-check: prepare-run-dir
 	$(MAKE) cirrodata-pr-check
 	$(MAKE) cirrodata-patch-plan PATCH_PHASE=post_patch
 	$(MAKE) failure-log-analyzer || true
+	$(MAKE) snapshot-run
 	@echo "Selected tests:            $(SELECTED_TESTS_REPORT)"
 	@echo "Test execution report:     $(TEST_EXECUTION_REPORT)"
 	@echo "Post-patch regression evidence report: $(POST_PATCH_REGRESSION_EVIDENCE_REPORT)"
@@ -480,13 +559,15 @@ cirrodata-post-patch-check: prepare-run-dir
 
 # Dry-run variant of post-patch validation. It selects tests and verifies commands
 # without executing selected tests or regression suites.
-cirrodata-post-patch-check-dry-run: prepare-run-dir
+cirrodata-post-patch-check-dry-run: WORKFLOW_NAME = post_patch_dry_run
+cirrodata-post-patch-check-dry-run: init-run
 	$(MAKE) select-tests-from-diff
 	$(MAKE) select-tests-json
 	$(MAKE) run-selected-tests-dry-run
 	$(MAKE) cirrodata-patch-plan PATCH_PHASE=post_patch
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) collect-regression-evidence-dry-run
+	$(MAKE) snapshot-run
 	@echo "Dry-run selected tests:     $(SELECTED_TESTS_JSON)"
 	@echo "Dry-run regression report:  $(REGRESSION_EVIDENCE_REPORT)"
 
@@ -602,12 +683,14 @@ apply-patch-plan: prepare-run-dir check-apply-patch-inputs
 # Sequence:
 #   import issue evidence -> patch plan -> context pack -> spec change -> patch manifest.
 # It still does not edit source code. apply-patch-plan may remain blocked when gates are not satisfied.
-cirrodata-patch-ready-flow: prepare-run-dir
+cirrodata-patch-ready-flow: WORKFLOW_NAME = patch_ready
+cirrodata-patch-ready-flow: init-run
 	$(MAKE) import-issue-evidence
 	$(MAKE) cirrodata-patch-plan
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) spec-change
 	$(MAKE) apply-patch-plan
+	$(MAKE) snapshot-run
 	@echo "Imported evidence: $(IMPORTED_EVIDENCE_REPORT)"
 	@echo "Patch plan:        $(PATCH_PLAN_MD)"
 	@echo "Context pack:      $(CONTEXT_PACK_MD)"
@@ -692,7 +775,7 @@ select-tests: prepare-run-dir
 
 # Capture changed files from the current branch, then select tests from the index.
 select-tests-from-diff: prepare-run-dir
-	git -C $(CIRRODATA_REPO) diff --name-only $(BASE_REF)...HEAD > $(CHANGED_FILES_OUTPUT)
+	$(MAKE) collect-changed-files
 	$(PYTHON) scripts/select_tests.py \
 		--index-dir $(INDEX_DIR) \
 		--changed-files-file $(CHANGED_FILES_OUTPUT) \
@@ -792,7 +875,7 @@ generate-failure-fixtures: prepare-run-dir
 # Freeze the latest workflow artifacts into an auditable release baseline.
 # This target does not modify source code. It copies current .skill-runs artifacts,
 # records script versions/SHA256 hashes, writes workflow-acceptance.md, and creates a tar.gz archive.
-freeze-workflow-release: prepare-run-dir
+freeze-workflow-release: snapshot-run
 	$(PYTHON) scripts/freeze_workflow_release.py \
 		--run-dir $(RUN_DIR) \
 		--release-id "$(RELEASE_ID)" \
@@ -808,6 +891,33 @@ freeze-workflow-release: prepare-run-dir
 	@echo "Workflow acceptance: $(WORKFLOW_ACCEPTANCE_MD)"
 	@echo "Workflow release manifest: $(RELEASE_DIR)/release-manifest.json"
 	@echo "Workflow release archive: $(WORKFLOW_RELEASE_TGZ)"
+
+# Smoke-test current workflow artifacts without running Doris build/regression commands.
+workflow-smoke-test: prepare-run-dir
+	$(PYTHON) scripts/workflow_smoke_test.py \
+		--run-dir $(RUN_DIR) \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--base-ref "$(BASE_REF)" \
+		--release-id "$(RELEASE_ID)" \
+		--output-md $(WORKFLOW_SMOKE_REPORT_MD) \
+		--output-json $(WORKFLOW_SMOKE_REPORT_JSON) \
+		$(WORKFLOW_LINEAGE_ARGS) \
+		$(WORKFLOW_SMOKE_ARGS)
+	@echo "Workflow smoke test: $(WORKFLOW_SMOKE_REPORT_MD)"
+	@echo "Workflow smoke test JSON: $(WORKFLOW_SMOKE_REPORT_JSON)"
+
+# Strict variant returns non-zero only when the smoke test finds hard failures.
+workflow-smoke-test-strict: prepare-run-dir
+	$(PYTHON) scripts/workflow_smoke_test.py \
+		--run-dir $(RUN_DIR) \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--base-ref "$(BASE_REF)" \
+		--release-id "$(RELEASE_ID)" \
+		--output-md $(WORKFLOW_SMOKE_REPORT_MD) \
+		--output-json $(WORKFLOW_SMOKE_REPORT_JSON) \
+		$(WORKFLOW_LINEAGE_ARGS) \
+		--strict \
+		$(WORKFLOW_SMOKE_ARGS)
 
 verify-tools:
 	@echo "Tool versions"
@@ -829,6 +939,8 @@ verify-tools:
 	@$(PYTHON) scripts/apply_patch_plan.py --print-version || true
 	@$(PYTHON) scripts/failure_log_analyzer.py --print-version || true
 	@$(PYTHON) scripts/freeze_workflow_release.py --print-version || true
+	@$(PYTHON) scripts/workflow_smoke_test.py --print-version || true
+	@$(PYTHON) scripts/run_manifest.py --print-version || true
 
 show-reports:
 	@echo "Validation report: $(VALIDATION_REPORT)"
@@ -858,6 +970,11 @@ show-reports:
 	@echo "Failure analysis JSON: $(FAILURE_ANALYSIS_JSON)"
 	@echo "Workflow acceptance: $(WORKFLOW_ACCEPTANCE_MD)"
 	@echo "Workflow release archive: $(WORKFLOW_RELEASE_TGZ)"
+	@echo "Workflow smoke test: $(WORKFLOW_SMOKE_REPORT_MD)"
+	@echo "Workflow smoke test JSON: $(WORKFLOW_SMOKE_REPORT_JSON)"
+	@echo "Run manifest: $(RUN_MANIFEST)"
+	@echo "Artifact inventory: $(ARTIFACT_INVENTORY)"
+	@echo "Regression candidates file: $(REGRESSION_CANDIDATES_FILE)"
 	@echo "Logs dir:          $(LOG_DIR)"
 	@echo "Command logs dir:  $(COMMAND_LOG_DIR)"
 	@echo "Regression evidence report: $(REGRESSION_EVIDENCE_REPORT)"
@@ -892,7 +1009,9 @@ clean-reports:
 		$(POST_PATCH_REGRESSION_EVIDENCE_JSON) \
 		$(IMPORTED_EVIDENCE_REPORT) \
 		$(FAILURE_ANALYSIS_MD) \
-		$(FAILURE_ANALYSIS_JSON)
+		$(FAILURE_ANALYSIS_JSON) \
+		$(WORKFLOW_SMOKE_REPORT_MD) \
+		$(WORKFLOW_SMOKE_REPORT_JSON)
 
 clean-evidence:
 	rm -f $(EVIDENCE_FILE) $(EVIDENCE_TODO) $(REGRESSION_EVIDENCE_REPORT) $(REGRESSION_EVIDENCE_JSON) $(POST_PATCH_EVIDENCE_FILE) $(POST_PATCH_REGRESSION_EVIDENCE_REPORT) $(POST_PATCH_REGRESSION_EVIDENCE_JSON)

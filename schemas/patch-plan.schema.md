@@ -1,5 +1,7 @@
 # Patch Plan Schema
 
+> v0.2 note: artifact locations are relative to `.skill-runs/runs/<RUN_ID>/`. The `.skill-runs/...` examples below preserve the v0.1 logical path names.
+
 ## Purpose
 
 `patch-plan.json` is the patch-control artifact produced by `patch_planner.py`. It tells the Agent what the task is, what evidence exists, what context to read, what actions to take, and whether patching is allowed.

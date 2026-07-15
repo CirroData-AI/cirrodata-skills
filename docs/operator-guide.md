@@ -3,6 +3,17 @@
 > 角色定位：这是给研发人员、架构师、Reviewer 和 Agent operator 使用的操作手册。  
 > 目标：从 issue evidence 开始，安全地跑 patch-ready flow、post-patch-check、agent patch loop、case card 和 release freeze。
 
+> **v0.2 路径约定：** 当前 Makefile 默认把每次运行写入 `.skill-runs/runs/<RUN_ID>/`。本文后续出现的 `.skill-runs/<artifact>` 是 v0.1 逻辑路径；执行命令时应使用 `$RUN_DIR/<artifact>`。建议在一次问题处理开始时固定：
+>
+> ```bash
+> export RUN_ID=issue-1234-attempt-1
+> export RUN_DIR="$PWD/.skill-runs/runs/$RUN_ID"
+> export CIRRODATA_REPO=/Users/kingstar158/workspace/doris/doris
+> export BASE_REF=origin/branch-3.1
+> ```
+>
+> 高层 Make workflow 会自动创建 `run-manifest.json` 和 `artifact-inventory.json`。分步执行时先运行 `make init-run`，结束后运行 `make snapshot-run` 和 `make verify-run`。
+
 ## 0. 总体原则
 
 不要把这套流程理解成“Agent 自动修 bug”。正确理解是：
@@ -99,7 +110,7 @@ make cirrodata-patch-ready-flow \
 
 ```bash
 python3 scripts/agent_patch_loop.py \
-  --output-dir .skill-runs/agent-patch-loop \
+  --output-dir "$RUN_DIR/agent-patch-loop" \
   --force
 ```
 
@@ -158,10 +169,10 @@ make cirrodata-post-patch-check \
 ```bash
 python3 scripts/collect_regression_evidence.py \
   --repo-dir /path/to/doris \
-  --context-pack .skill-runs/context-pack/context-pack.json \
+  --context-pack "$RUN_DIR/context-pack/context-pack.json" \
   --candidates-file .skill-runs/manual-evidence/regression-candidates.txt \
-  --output-dir .skill-runs/post-patch-evidence-candidates \
-  --output-evidence .skill-runs/post-patch-evidence.yaml \
+  --output-dir "$RUN_DIR/post-patch-evidence-candidates" \
+  --output-evidence "$RUN_DIR/post-patch-evidence.yaml" \
   --max-candidates 5 \
   --runner-cmd 'bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}' \
   --timeout-sec 1800 \
@@ -185,7 +196,7 @@ python3 scripts/collect_regression_evidence.py \
 
 ```bash
 python3 scripts/agent_patch_loop.py \
-  --output-dir .skill-runs/agent-patch-loop \
+  --output-dir "$RUN_DIR/agent-patch-loop" \
   --force \
   --strict
 ```
@@ -334,7 +345,7 @@ make cirrodata-post-patch-check CIRRODATA_REPO=<repo> BASE_REF=<base> QUERY="<is
 ### Check agent loop state
 
 ```bash
-python3 scripts/agent_patch_loop.py --output-dir .skill-runs/agent-patch-loop --force --strict
+python3 scripts/agent_patch_loop.py --output-dir "$RUN_DIR/agent-patch-loop" --force --strict
 ```
 
 Continue only when the state is `ready_for_human_or_agent_patch`. Do not mark a patch fully validated if the state is `validation_incomplete_no_regression_candidates` or `validation_incomplete_no_changed_files`.

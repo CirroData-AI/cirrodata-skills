@@ -22,40 +22,41 @@ import tarfile
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-VERSION = "2026-07-14-v1-freeze-workflow-release"
+VERSION = "2026-07-15-v1.1-run-dir-relative-artifacts"
 
 
 ARTIFACTS: List[Tuple[str, str]] = [
-    ("Makefile", "Makefile"),
-    (".skill-runs/selected-tests.md", "selected-tests.md"),
-    (".skill-runs/selected-tests.json", "selected-tests.json"),
-    (".skill-runs/test-runs/test-execution-report.md", "test-execution-report.md"),
-    (".skill-runs/test-runs/test-execution-report.json", "test-execution-report.json"),
-    (".skill-runs/pr-check-report.md", "pr-check-report.md"),
-    (".skill-runs/patch-plan.md", "patch-plan.md"),
-    (".skill-runs/patch-plan.json", "patch-plan.json"),
-    (".skill-runs/failure-analysis.md", "failure-analysis.md"),
-    (".skill-runs/failure-analysis.json", "failure-analysis.json"),
-    (".skill-runs/agent-patch-loop/next-actions.md", "agent-next-actions.md"),
-    (".skill-runs/agent-patch-loop/patch-instructions.md", "agent-patch-instructions.md"),
-    (".skill-runs/agent-patch-loop/loop-state.json", "loop-state.json"),
-    (".skill-runs/case-card.md", "case-card.md"),
-    (".skill-runs/case-card.yaml", "case-card.yaml"),
-    (".skill-runs/evidence.yaml", "evidence.yaml"),
-    (".skill-runs/post-patch-evidence.yaml", "post-patch-evidence.yaml"),
-    (".skill-runs/post-patch-evidence-candidates/regression-batch-execution-report.md", "post-patch-regression-report.md"),
-    (".skill-runs/post-patch-evidence-candidates/regression-batch-execution-report.json", "post-patch-regression-report.json"),
-    (".skill-runs/evidence-candidates/regression-batch-execution-report.md", "regression-report.md"),
-    (".skill-runs/evidence-candidates/regression-batch-execution-report.json", "regression-report.json"),
-    (".skill-runs/imported-issue-evidence.md", "imported-issue-evidence.md"),
-    (".skill-runs/validation-report.md", "validation-report.md"),
-    (".skill-runs/changed-files.txt", "changed-files.txt"),
+    ("run-manifest.json", "run-manifest.json"),
+    ("artifact-inventory.json", "artifact-inventory.json"),
+    ("selected-tests.md", "selected-tests.md"),
+    ("selected-tests.json", "selected-tests.json"),
+    ("test-runs/test-execution-report.md", "test-execution-report.md"),
+    ("test-runs/test-execution-report.json", "test-execution-report.json"),
+    ("pr-check-report.md", "pr-check-report.md"),
+    ("patch-plan.md", "patch-plan.md"),
+    ("patch-plan.json", "patch-plan.json"),
+    ("failure-analysis.md", "failure-analysis.md"),
+    ("failure-analysis.json", "failure-analysis.json"),
+    ("agent-patch-loop/next-actions.md", "agent-next-actions.md"),
+    ("agent-patch-loop/patch-instructions.md", "agent-patch-instructions.md"),
+    ("agent-patch-loop/loop-state.json", "loop-state.json"),
+    ("case-card.md", "case-card.md"),
+    ("case-card.yaml", "case-card.yaml"),
+    ("evidence.yaml", "evidence.yaml"),
+    ("post-patch-evidence.yaml", "post-patch-evidence.yaml"),
+    ("post-patch-evidence-candidates/regression-batch-execution-report.md", "post-patch-regression-report.md"),
+    ("post-patch-evidence-candidates/regression-batch-execution-report.json", "post-patch-regression-report.json"),
+    ("evidence-candidates/regression-batch-execution-report.md", "regression-report.md"),
+    ("evidence-candidates/regression-batch-execution-report.json", "regression-report.json"),
+    ("imported-issue-evidence.md", "imported-issue-evidence.md"),
+    ("validation-report.md", "validation-report.md"),
+    ("changed-files.txt", "changed-files.txt"),
 ]
 
 DIR_ARTIFACTS: List[Tuple[str, str]] = [
-    (".skill-runs/context-pack", "context-pack"),
-    (".skill-runs/spec-change", "spec-change"),
-    (".skill-runs/patch-apply", "patch-apply"),
+    ("context-pack", "context-pack"),
+    ("spec-change", "spec-change"),
+    ("patch-apply", "patch-apply"),
 ]
 
 
@@ -417,8 +418,10 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     copied: List[Dict[str, str]] = []
     missing: List[str] = []
+    if copy_file_if_exists(root / args.makefile, release_dir / "Makefile"):
+        copied.append({"source": args.makefile, "dest": "Makefile", "sha256": sha256_file(release_dir / "Makefile")})
     for src_rel, dst_rel in ARTIFACTS:
-        src = root / src_rel
+        src = root / run_dir / src_rel
         dst = release_dir / dst_rel
         if copy_file_if_exists(src, dst):
             copied.append({"source": src_rel, "dest": dst_rel, "sha256": sha256_file(dst)})
@@ -426,7 +429,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             missing.append(src_rel)
 
     for src_rel, dst_rel in DIR_ARTIFACTS:
-        src = root / src_rel
+        src = root / run_dir / src_rel
         dst = release_dir / dst_rel
         if copy_dir_if_exists(src, dst):
             copied.append({"source": src_rel, "dest": dst_rel, "type": "directory"})

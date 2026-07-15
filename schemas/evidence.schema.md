@@ -1,5 +1,7 @@
 # Evidence Schema
 
+> v0.2 note: artifact locations are relative to `.skill-runs/runs/<RUN_ID>/`. The `.skill-runs/...` examples below preserve the v0.1 logical path names.
+
 ## Purpose
 
 `evidence.yaml` is the shared handoff artifact between investigation, regression execution, issue evidence import, patch planning, and post-patch validation.
