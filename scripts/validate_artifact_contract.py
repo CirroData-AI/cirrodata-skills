@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-07-15-v1.1-full-chain-contracts"
+VERSION = "2026-07-15-v1.2-patch-execution-contract"
 SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
@@ -27,6 +27,7 @@ SCHEMA_FILES = {
     "cirrodata.pr-check/v1": "pr-check.schema.json",
     "cirrodata.failure-analysis/v1": "failure-analysis.schema.json",
     "cirrodata.case-card/v1": "case-card.schema.json",
+    "cirrodata.patch-execution/v1": "patch-execution.schema.json",
 }
 FALLBACK_REQUIRED = {
     "cirrodata.patch-plan/v1": ["version", "task", "evidence", "patch_permission", "inputs"],
@@ -40,6 +41,7 @@ FALLBACK_REQUIRED = {
     "cirrodata.pr-check/v1": ["version", "readiness", "confidence", "changed_files_count", "file_summary", "route", "findings"],
     "cirrodata.failure-analysis/v1": ["artifact_type", "analyzer", "summary", "overall_status", "findings", "sources"],
     "cirrodata.case-card/v1": ["metadata", "classification", "flow_summary", "source_artifacts"],
+    "cirrodata.patch-execution/v1": ["executor_version", "status", "execute_requested", "repository", "manifest", "patch", "approval", "policy", "before", "after", "rollback", "errors"],
 }
 RUN_ARTIFACTS = [
     "evidence.yaml",
@@ -50,6 +52,7 @@ RUN_ARTIFACTS = [
     "context-pack/context-pack.json",
     "spec-change/spec-change.json",
     "patch-apply/patch-edit-manifest.json",
+    "patch-execution/patch-execution-report.json",
     "test-runs/test-execution-report.json",
     "pr-check-report.json",
     "failure-analysis.json",
@@ -62,6 +65,7 @@ PROFILE_ARTIFACTS = {
     "patch-ready": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json"],
     "post-patch": ["patch-plan.json", "context-pack/context-pack.json", "test-runs/test-execution-report.json", "post-patch-evidence-candidates/regression-batch-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json"],
     "full-chain": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json", "test-runs/test-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json", "case-card.yaml"],
+    "patch-executed": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json"],
 }
 
 

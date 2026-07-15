@@ -53,6 +53,8 @@ class MakeRunIdTest(unittest.TestCase):
         self.assertIn("agent-patch-loop: prepare-run-dir", makefile)
         self.assertIn("--profile $(ARTIFACT_PROFILE)", makefile)
         self.assertIn("--changed-files-file $(CHANGED_FILES_OUTPUT)", makefile)
+        self.assertIn("patch-executor-preflight: prepare-run-dir check-patch-executor-inputs", makefile)
+        self.assertIn("--approval-token \"$(PATCH_EXECUTOR_APPROVAL_TOKEN)\"", makefile)
 
 
 if __name__ == "__main__":

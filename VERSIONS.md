@@ -33,17 +33,18 @@ fully_validated
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
 | `scripts/patch_planner.py` | `2026-07-15-v1.5-artifact-lineage` | pre/post patch gate、patch plan 与输入血缘 | 开发中 |
 | `scripts/apply_patch_plan.py` | `2026-07-15-v1.2-artifact-lineage` | 生成带输入血缘的 patch edit manifest，不改源码 | 开发中 |
+| `scripts/patch_executor.py` | `2026-07-15-v1-manifest-constrained-patch-executor` | 按 manifest 白名单、仓库指纹和审批 token 受控应用 unified diff | 开发中 |
 | `scripts/select_tests.py` | `2026-07-08-v2.1-manifest-priority-low-confidence-filter` | manifest 优先测试选择，过滤低置信泛词 | 稳定 |
 | `scripts/run_selected_tests.py` | `2026-07-15-v1.3-artifact-lineage` | 执行 selected tests并生成带输入血缘的结构化报告 | 开发中 |
 | `scripts/pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | PR readiness 检查并生成结构化血缘 sidecar | 开发中 |
 | `scripts/failure_log_analyzer.py` | `2026-07-15-v1.3-artifact-lineage` | 失败归因并记录扫描输入血缘 | 开发中 |
 | `scripts/agent_patch_loop.py` | `2026-07-15-v1.3-artifact-lineage` | Agent patch loop 状态机与输入血缘 | 开发中 |
-| `scripts/case_card.py` | `2026-07-15-v1.3-artifact-lineage` | 生成带全链路血缘的研发 case card | 开发中 |
+| `scripts/case_card.py` | `2026-07-15-v1.4-patch-execution-lineage` | 生成包含受控 patch 执行状态的全链路 case card | 开发中 |
 | `scripts/freeze_workflow_release.py` | `2026-07-15-v1.1-run-dir-relative-artifacts` | 固化独立 run 目录的 workflow release 产物 | 开发中 |
 | `scripts/workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 校验控制面产物、Git 输入和 run artifact 血缘 | 开发中 |
 | `scripts/run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 隔离 workflow run，锁定 repo/query 身份并校验产物哈希 | 开发中 |
 | `scripts/artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 为 JSON/YAML 产物附加 run、producer 与父产物哈希 | 开发中 |
-| `scripts/validate_artifact_contract.py` | `2026-07-15-v1.1-full-chain-contracts` | 按阶段 profile 校验全链路产物契约与动态血缘 | 开发中 |
+| `scripts/validate_artifact_contract.py` | `2026-07-15-v1.2-patch-execution-contract` | 按阶段 profile 校验全链路及 patch execution 契约 | 开发中 |
 | `scripts/spec_change.py` | `2026-07-15-v1.1-artifact-lineage` | 生成带输入血缘的 OpenSpec 风格变更说明 | 开发中 |
 | `scripts/investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 生成调查记录 | 稳定 |
 | `scripts/validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | 验证 knowledge-map | 稳定 |

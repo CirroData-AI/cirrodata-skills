@@ -1,0 +1,542 @@
+#!/usr/bin/env python3
+"""Apply a unified diff only when a bound patch-edit manifest authorizes every path."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shlex
+import stat
+import subprocess
+import sys
+from pathlib import Path, PurePosixPath
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+try:
+    from scripts.artifact_metadata import (
+        attach_artifact_metadata,
+        atomic_write_json,
+        atomic_write_text,
+        sha256_file,
+        validate_artifact_lineage,
+    )
+    from scripts.run_manifest import collect_repo_state, create_or_refresh_manifest
+except ImportError:
+    from artifact_metadata import (  # type: ignore
+        attach_artifact_metadata,
+        atomic_write_json,
+        atomic_write_text,
+        sha256_file,
+        validate_artifact_lineage,
+    )
+    from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
+
+
+VERSION = "2026-07-15-v1-manifest-constrained-patch-executor"
+SCHEMA_VERSION = "cirrodata.patch-execution/v1"
+MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
+ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
+HARD_FORBIDDEN_PREFIXES = (".git", ".gitmodules", ".skill-runs", ".generated")
+UNSUPPORTED_PATCH_MARKERS = (
+    "GIT binary patch",
+    "Binary files ",
+    "deleted file mode ",
+    "rename from ",
+    "rename to ",
+    "copy from ",
+    "copy to ",
+    "old mode ",
+    "new mode ",
+)
+
+
+class PatchExecutorError(RuntimeError):
+    pass
+
+
+def read_json_object(path: Path) -> Dict[str, Any]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PatchExecutorError(f"cannot read JSON object {path}: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise PatchExecutorError(f"JSON root must be an object: {path}")
+    return payload
+
+
+def normalize_repo_path(raw: str) -> str:
+    value = str(raw or "").strip().replace("\\", "/")
+    while value.startswith("./"):
+        value = value[2:]
+    path = PurePosixPath(value)
+    if not value or path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        raise PatchExecutorError(f"unsafe repository path: {raw!r}")
+    normalized = path.as_posix()
+    lowered = normalized.casefold()
+    if any(lowered == prefix or lowered.startswith(prefix + "/") for prefix in HARD_FORBIDDEN_PREFIXES):
+        raise PatchExecutorError(f"hard-forbidden repository path: {normalized}")
+    if any(character in normalized for character in "*?[]"):
+        raise PatchExecutorError(f"glob patterns are not allowed in executable paths: {normalized}")
+    if "\x00" in normalized or "\n" in normalized or "\r" in normalized:
+        raise PatchExecutorError(f"invalid repository path: {raw!r}")
+    return normalized
+
+
+def strip_diff_prefix(raw: str, prefix: str) -> str:
+    if not raw.startswith(prefix):
+        raise PatchExecutorError(f"patch path must start with {prefix}: {raw}")
+    return normalize_repo_path(raw[len(prefix):])
+
+
+def parse_patch_paths(text: str) -> List[str]:
+    if not text.strip():
+        raise PatchExecutorError("patch file is empty")
+    for marker in UNSUPPORTED_PATCH_MARKERS:
+        if any(line.startswith(marker) for line in text.splitlines()):
+            raise PatchExecutorError(f"unsupported patch operation: {marker.strip()}")
+    paths: List[str] = []
+    for line in text.splitlines():
+        if line.startswith("new file mode "):
+            mode = line.removeprefix("new file mode ").strip()
+            if mode not in {"100644", "100755"}:
+                raise PatchExecutorError(f"new patch target must be a regular file, got mode {mode}")
+        if not line.startswith("diff --git "):
+            continue
+        try:
+            parts = shlex.split(line)
+        except ValueError as exc:
+            raise PatchExecutorError(f"invalid diff header: {line}") from exc
+        if len(parts) != 4:
+            raise PatchExecutorError(f"invalid diff header: {line}")
+        old_path = strip_diff_prefix(parts[2], "a/")
+        new_path = strip_diff_prefix(parts[3], "b/")
+        if old_path != new_path:
+            raise PatchExecutorError(f"rename/copy is not supported: {old_path} -> {new_path}")
+        if old_path not in paths:
+            paths.append(old_path)
+    if not paths:
+        raise PatchExecutorError("patch contains no 'diff --git' file sections")
+    return paths
+
+
+def normalized_manifest_paths(values: Any, label: str) -> List[str]:
+    if not isinstance(values, list):
+        raise PatchExecutorError(f"manifest {label} must be an array")
+    result: List[str] = []
+    for value in values:
+        if not isinstance(value, str):
+            raise PatchExecutorError(f"manifest {label} entries must be strings")
+        path = normalize_repo_path(value)
+        if path not in result:
+            result.append(path)
+    return result
+
+
+def is_forbidden(path: str, forbidden: Iterable[str]) -> bool:
+    return any(path == item or path.startswith(item.rstrip("/") + "/") for item in forbidden)
+
+
+def validate_manifest(manifest: Dict[str, Any]) -> Dict[str, Any]:
+    errors: List[str] = []
+    if manifest.get("schema_version") != MANIFEST_SCHEMA_VERSION:
+        errors.append(f"schema_version must be {MANIFEST_SCHEMA_VERSION}")
+    if manifest.get("mode") != "patch_manifest":
+        errors.append("manifest mode must be patch_manifest")
+    permission = manifest.get("patch_permission") if isinstance(manifest.get("patch_permission"), dict) else {}
+    if permission.get("status") not in ALLOWED_PERMISSION_STATUSES:
+        errors.append(f"patch permission is not executable: {permission.get('status') or 'missing'}")
+    blocked = manifest.get("blocked_reasons")
+    if blocked:
+        errors.append("manifest contains blocked_reasons")
+    metadata = manifest.get("artifact_metadata")
+    errors.extend(validate_artifact_lineage(metadata))
+    if not isinstance(metadata, dict) or metadata.get("lineage_status") != "bound":
+        errors.append("patch manifest must be bound to a run manifest")
+
+    allowed_prod = normalized_manifest_paths(manifest.get("allowed_files"), "allowed_files")
+    allowed_tests = normalized_manifest_paths(manifest.get("allowed_test_files"), "allowed_test_files")
+    forbidden = normalized_manifest_paths(manifest.get("forbidden_files"), "forbidden_files")
+    allowed = list(dict.fromkeys([*allowed_prod, *allowed_tests]))
+    if not allowed:
+        errors.append("manifest has no allowed files")
+    conflicts = [path for path in allowed if is_forbidden(path, forbidden)]
+    if conflicts:
+        errors.append("allowed/forbidden path conflict: " + ", ".join(conflicts))
+    if errors:
+        raise PatchExecutorError("; ".join(errors))
+    return {
+        "allowed_files": allowed,
+        "allowed_production_files": allowed_prod,
+        "allowed_test_files": allowed_tests,
+        "forbidden_files": forbidden,
+        "run_id": metadata.get("run_id"),
+        "run_manifest": metadata.get("run_manifest"),
+        "repo_state_sha256": metadata.get("repo_state_sha256"),
+    }
+
+
+def run_git(repo: Path, args: Sequence[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
+    proc = subprocess.run(
+        ["git", "-C", str(repo), *args],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    if check and proc.returncode != 0:
+        detail = proc.stderr.strip() or proc.stdout.strip() or f"git {' '.join(args)} failed"
+        raise PatchExecutorError(detail)
+    return proc
+
+
+def validate_repo(repo_dir: str) -> Path:
+    repo = Path(repo_dir).expanduser().resolve()
+    if not repo.is_dir():
+        raise PatchExecutorError(f"repository directory does not exist: {repo}")
+    root = run_git(repo, ["rev-parse", "--show-toplevel"]).stdout.strip()
+    if Path(root).resolve() != repo:
+        raise PatchExecutorError(f"--repo-dir must be the Git worktree root: {root}")
+    return repo
+
+
+def validate_repo_binding(repo: Path, manifest_scope: Dict[str, Any]) -> Dict[str, Any]:
+    run_manifest_raw = str(manifest_scope.get("run_manifest") or "")
+    if not run_manifest_raw:
+        raise PatchExecutorError("patch manifest does not reference a run manifest")
+    run_manifest_path = Path(run_manifest_raw).expanduser().resolve()
+    run_manifest = read_json_object(run_manifest_path)
+    run_repo = run_manifest.get("repo") if isinstance(run_manifest.get("repo"), dict) else {}
+    if Path(str(run_repo.get("path") or "")).expanduser().resolve() != repo:
+        raise PatchExecutorError("repository path does not match run manifest")
+    if run_manifest.get("run_id") != manifest_scope.get("run_id"):
+        raise PatchExecutorError("patch manifest run_id does not match run manifest")
+    base_ref = str(run_repo.get("base_ref") or "")
+    if not base_ref:
+        raise PatchExecutorError("run manifest repo.base_ref is missing")
+    current_state = collect_repo_state(str(repo), base_ref)
+    expected_state = str(manifest_scope.get("repo_state_sha256") or "")
+    if current_state.get("state_sha256") != expected_state:
+        raise PatchExecutorError(
+            "repository state drifted after manifest generation: "
+            f"expected={expected_state or '(missing)'}, current={current_state.get('state_sha256')}"
+        )
+    return {
+        "run_manifest": str(run_manifest_path),
+        "run_id": run_manifest.get("run_id"),
+        "base_ref": base_ref,
+        "head_sha": current_state.get("head_sha"),
+        "state_sha256": current_state.get("state_sha256"),
+        "workflow": run_manifest.get("workflow"),
+        "query": run_manifest.get("query"),
+    }
+
+
+def validate_filesystem_paths(repo: Path, paths: Iterable[str]) -> None:
+    repo_real = repo.resolve()
+    for rel in paths:
+        target = repo / rel
+        current = repo
+        for part in PurePosixPath(rel).parts:
+            current = current / part
+            if current.exists() or current.is_symlink():
+                if current.is_symlink():
+                    raise PatchExecutorError(f"symlink path component is not editable: {rel}")
+        resolved_parent = target.parent.resolve()
+        try:
+            resolved_parent.relative_to(repo_real)
+        except ValueError as exc:
+            raise PatchExecutorError(f"path resolves outside repository: {rel}") from exc
+        if target.exists() and not target.is_file():
+            raise PatchExecutorError(f"patch target is not a regular file: {rel}")
+
+
+def dirty_paths(repo: Path, paths: Sequence[str]) -> List[str]:
+    if not paths:
+        return []
+    proc = run_git(repo, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", *paths])
+    result: List[str] = []
+    for record in proc.stdout.split("\0"):
+        if not record:
+            continue
+        value = record[3:] if len(record) > 3 else record
+        if value and value not in result:
+            result.append(value)
+    return result
+
+
+def all_status_paths(repo: Path) -> Set[str]:
+    proc = run_git(repo, ["status", "--porcelain=v1", "-z", "--untracked-files=all"])
+    result: Set[str] = set()
+    for record in proc.stdout.split("\0"):
+        if record:
+            result.add(record[3:] if len(record) > 3 else record)
+    return result
+
+
+def file_snapshot(repo: Path, rel: str) -> Dict[str, Any]:
+    path = repo / rel
+    if not path.exists():
+        return {"path": rel, "exists": False}
+    info = path.stat()
+    return {
+        "path": rel,
+        "exists": True,
+        "sha256": sha256_file(path),
+        "size": info.st_size,
+        "mode": stat.S_IMODE(info.st_mode),
+    }
+
+
+def approval_token(manifest_sha256: str, patch_sha256: str) -> str:
+    return hashlib.sha256(f"{manifest_sha256}:{patch_sha256}".encode("ascii")).hexdigest()
+
+
+def git_apply_check(repo: Path, patch_path: Path) -> None:
+    run_git(repo, ["apply", "--check", "--whitespace=error-all", str(patch_path)])
+
+
+def rollback_patch(repo: Path, patch_path: Path) -> Tuple[bool, str]:
+    check = run_git(repo, ["apply", "-R", "--check", str(patch_path)], check=False)
+    if check.returncode != 0:
+        return False, check.stderr.strip() or "reverse patch check failed"
+    applied = run_git(repo, ["apply", "-R", "--whitespace=nowarn", str(patch_path)], check=False)
+    return applied.returncode == 0, applied.stderr.strip()
+
+
+def render_markdown(report: Dict[str, Any]) -> str:
+    lines = [
+        "# Manifest-Constrained Patch Execution",
+        "",
+        f"- Status: `{report.get('status')}`",
+        f"- Execute requested: `{report.get('execute_requested')}`",
+        f"- Approval token: `{report.get('approval', {}).get('expected_token', '')}`",
+        f"- Repository: `{report.get('repository', {}).get('path', '')}`",
+        "",
+        "## Patch Paths",
+        "",
+    ]
+    lines.extend(f"- `{path}`" for path in report.get("patch", {}).get("paths", []))
+    if report.get("errors"):
+        lines += ["", "## Errors", ""]
+        lines.extend(f"- {error}" for error in report["errors"])
+    lines += ["", "## Rollback", ""]
+    lines.append(str(report.get("rollback", {}).get("instruction") or "Not applicable."))
+    lines.append("")
+    return "\n".join(lines)
+
+
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Apply a unified diff within patch-edit-manifest allowlists.")
+    parser.add_argument("--print-version", action="store_true")
+    parser.add_argument("--repo-dir", required=False, default=".")
+    parser.add_argument("--manifest", required=False, default=".skill-runs/patch-apply/patch-edit-manifest.json")
+    parser.add_argument("--patch", required=False, default="")
+    parser.add_argument("--output-dir", default=".skill-runs/patch-execution")
+    parser.add_argument("--execute", action="store_true", help="Apply the patch after all checks pass.")
+    parser.add_argument("--approval-token", default="", help="Exact token printed by a successful preflight report.")
+    parser.add_argument("--force", action="store_true", help="Overwrite executor reports and patch artifacts.")
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = parse_args(argv)
+    if args.print_version:
+        print(VERSION)
+        return 0
+
+    output_dir = Path(args.output_dir).expanduser().resolve()
+    report_path = output_dir / "patch-execution-report.json"
+    markdown_path = output_dir / "patch-execution-report.md"
+    applied_patch_path = output_dir / "applied.patch"
+    rollback_patch_path = output_dir / "rollback.patch"
+    outputs = [report_path, markdown_path, applied_patch_path, rollback_patch_path]
+    if not args.force and any(path.exists() for path in outputs):
+        print(f"ERROR: output exists, pass --force to overwrite: {next(path for path in outputs if path.exists())}", file=sys.stderr)
+        return 2
+
+    manifest_path = Path(args.manifest).expanduser().resolve()
+    patch_path = Path(args.patch).expanduser().resolve() if args.patch else Path()
+    report: Dict[str, Any] = {
+        "executor_version": VERSION,
+        "status": "blocked",
+        "execute_requested": bool(args.execute),
+        "repository": {"path": str(Path(args.repo_dir).expanduser().resolve())},
+        "manifest": {"path": str(manifest_path)},
+        "patch": {"path": str(patch_path) if args.patch else "", "paths": []},
+        "approval": {"provided": bool(args.approval_token), "matched": False, "expected_token": ""},
+        "policy": {
+            "target_files_must_be_clean": True,
+            "repo_state_must_match_run_manifest": True,
+            "renames_deletes_binary_and_mode_changes_allowed": False,
+            "symlink_components_allowed": False,
+        },
+        "before": [],
+        "after": [],
+        "rollback": {},
+        "errors": [],
+    }
+    source_applied = False
+    recovery_repo: Optional[Path] = None
+    recovery_binding: Dict[str, Any] = {}
+
+    try:
+        if not manifest_path.is_file():
+            raise PatchExecutorError(f"patch manifest not found: {manifest_path}")
+        if not args.patch or not patch_path.is_file():
+            raise PatchExecutorError(f"patch file not found: {args.patch or '(missing)'}")
+        repo = validate_repo(args.repo_dir)
+        recovery_repo = repo
+        manifest = read_json_object(manifest_path)
+        scope = validate_manifest(manifest)
+        binding = validate_repo_binding(repo, scope)
+        recovery_binding = binding
+        patch_text = patch_path.read_text(encoding="utf-8")
+        patch_paths = parse_patch_paths(patch_text)
+        allowed = set(scope["allowed_files"])
+        forbidden = scope["forbidden_files"]
+        unauthorized = [path for path in patch_paths if path not in allowed]
+        if unauthorized:
+            raise PatchExecutorError("patch touches files outside manifest allowlist: " + ", ".join(unauthorized))
+        forbidden_hits = [path for path in patch_paths if is_forbidden(path, forbidden)]
+        if forbidden_hits:
+            raise PatchExecutorError("patch touches forbidden files: " + ", ".join(forbidden_hits))
+        validate_filesystem_paths(repo, patch_paths)
+        dirty = dirty_paths(repo, patch_paths)
+        if dirty:
+            raise PatchExecutorError("patch target files are already dirty: " + ", ".join(dirty))
+        git_apply_check(repo, patch_path)
+
+        manifest_sha = sha256_file(manifest_path)
+        patch_sha = sha256_file(patch_path)
+        token = approval_token(manifest_sha, patch_sha)
+        before = [file_snapshot(repo, path) for path in patch_paths]
+        status_before = all_status_paths(repo)
+        report.update({
+            "status": "ready",
+            "repository": {"path": str(repo), **binding},
+            "manifest": {"path": str(manifest_path), "approved_sha256": manifest_sha, "run_id": scope["run_id"]},
+            "patch": {"path": str(patch_path), "sha256": patch_sha, "paths": patch_paths},
+            "approval": {"provided": bool(args.approval_token), "matched": args.approval_token == token, "expected_token": token},
+            "scope": scope,
+            "before": before,
+        })
+
+        if args.execute:
+            if args.approval_token != token:
+                raise PatchExecutorError("approval token is missing or does not match the reviewed manifest and patch")
+            atomic_write_text(applied_patch_path, patch_text)
+            atomic_write_text(rollback_patch_path, patch_text)
+            run_git(repo, ["apply", "--whitespace=nowarn", str(patch_path)])
+            source_applied = True
+            after = [file_snapshot(repo, path) for path in patch_paths]
+            unchanged = [item["path"] for item, prior in zip(after, before) if item == prior]
+            status_after = all_status_paths(repo)
+            unexpected = sorted((status_after - status_before) - set(patch_paths))
+            if unchanged or unexpected:
+                rolled_back, detail = rollback_patch(repo, patch_path)
+                source_applied = not rolled_back
+                report["status"] = "rolled_back" if rolled_back else "failed"
+                report["rollback"] = {"automatic": True, "succeeded": rolled_back, "detail": detail}
+                raise PatchExecutorError(
+                    "post-apply verification failed"
+                    + (f"; unchanged={','.join(unchanged)}" if unchanged else "")
+                    + (f"; unexpected={','.join(unexpected)}" if unexpected else "")
+                )
+            try:
+                refreshed_manifest = create_or_refresh_manifest(
+                    Path(binding["run_manifest"]),
+                    str(binding["run_id"]),
+                    str(binding.get("workflow") or ""),
+                    str(binding.get("query") or ""),
+                    str(repo),
+                    str(binding["base_ref"]),
+                )
+            except Exception as refresh_error:
+                rolled_back, detail = rollback_patch(repo, patch_path)
+                source_applied = not rolled_back
+                report["status"] = "rolled_back" if rolled_back else "failed"
+                report["rollback"] = {"automatic": True, "succeeded": rolled_back, "detail": detail}
+                raise PatchExecutorError(f"failed to refresh run manifest after apply: {refresh_error}") from refresh_error
+            report["status"] = "applied"
+            report["after"] = after
+            report["repository"]["post_state_sha256"] = refreshed_manifest["repo"]["state_sha256"]
+            report["manifest"]["current_sha256"] = sha256_file(Path(binding["run_manifest"]))
+            report["rollback"] = {
+                "automatic": False,
+                "patch": str(rollback_patch_path),
+                "patch_sha256": sha256_file(rollback_patch_path),
+                "instruction": f"Review current worktree, run: git -C {shlex.quote(str(repo))} apply -R {shlex.quote(str(rollback_patch_path))}; then refresh the same run with make init-run.",
+            }
+    except Exception as exc:
+        report["errors"].append(str(exc))
+        if source_applied and recovery_repo is not None and args.patch:
+            rolled_back, detail = rollback_patch(recovery_repo, patch_path)
+            source_applied = not rolled_back
+            if rolled_back:
+                try:
+                    create_or_refresh_manifest(
+                        Path(recovery_binding["run_manifest"]),
+                        str(recovery_binding["run_id"]),
+                        str(recovery_binding.get("workflow") or ""),
+                        str(recovery_binding.get("query") or ""),
+                        str(recovery_repo),
+                        str(recovery_binding["base_ref"]),
+                    )
+                except Exception as refresh_error:
+                    detail = f"{detail}; run manifest recovery failed: {refresh_error}"
+            report["status"] = "rolled_back" if rolled_back else "failed"
+            report["rollback"] = {"automatic": True, "succeeded": rolled_back, "detail": detail}
+        elif report.get("status") == "ready":
+            report["status"] = "blocked"
+
+    try:
+        report = attach_artifact_metadata(
+            report,
+            schema_version=SCHEMA_VERSION,
+            artifact_type="patch_execution",
+            producer_name="patch_executor.py",
+            producer_version=VERSION,
+            output_path=report_path,
+            parent_paths=[str(manifest_path), str(patch_path) if args.patch else None],
+        )
+        atomic_write_text(markdown_path, render_markdown(report))
+        atomic_write_json(report_path, report)
+    except Exception as exc:
+        if source_applied and recovery_repo is not None and args.patch:
+            rolled_back, detail = rollback_patch(recovery_repo, patch_path)
+            if rolled_back:
+                source_applied = False
+                try:
+                    create_or_refresh_manifest(
+                        Path(recovery_binding["run_manifest"]),
+                        str(recovery_binding["run_id"]),
+                        str(recovery_binding.get("workflow") or ""),
+                        str(recovery_binding.get("query") or ""),
+                        str(recovery_repo),
+                        str(recovery_binding["base_ref"]),
+                    )
+                except Exception as refresh_error:
+                    detail = f"{detail}; run manifest recovery failed: {refresh_error}"
+            report["status"] = "rolled_back" if rolled_back else "failed"
+            report["rollback"] = {"automatic": True, "succeeded": rolled_back, "detail": detail}
+            report["errors"].append(f"final report write failed: {exc}")
+            try:
+                atomic_write_json(report_path, report)
+            except Exception:
+                pass
+        print(f"ERROR: failed to write executor report: {exc}", file=sys.stderr)
+        return 2
+
+    print(f"Patch executor status: {report['status']}")
+    if report.get("approval", {}).get("expected_token"):
+        print(f"Approval token: {report['approval']['expected_token']}")
+    print(f"JSON report written to: {report_path}")
+    print(f"Markdown report written to: {markdown_path}")
+    if report["errors"]:
+        for error in report["errors"]:
+            print(f"ERROR: {error}", file=sys.stderr)
+    return 0 if report["status"] in {"ready", "applied"} else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

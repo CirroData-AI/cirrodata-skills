@@ -168,7 +168,26 @@ make validate-artifacts-strict \
   ARTIFACT_PROFILE=patch-ready
 ```
 
-可用 profile：`core`、`patch-ready`、`post-patch`、`full-chain`。
+可用 profile：`core`、`patch-ready`、`patch-executed`、`post-patch`、`full-chain`。
+
+### 受 manifest 约束的 patch executor
+
+执行器只接受标准 unified diff，并分成不可变审批的两步：
+
+```bash
+make patch-executor-preflight \
+  RUN_ID=<existing-run-id> \
+  CIRRODATA_REPO=/path/to/doris \
+  PATCH_INPUT=/path/to/reviewed.patch
+
+make patch-executor-apply \
+  RUN_ID=<existing-run-id> \
+  CIRRODATA_REPO=/path/to/doris \
+  PATCH_INPUT=/path/to/reviewed.patch \
+  PATCH_EXECUTOR_APPROVAL_TOKEN=<preflight-token>
+```
+
+approval token 同时绑定 patch 和 `patch-edit-manifest.json` 的 SHA-256。执行器还会核对 run manifest 的仓库状态指纹、拒绝脏目标文件、越权路径、符号链接、路径穿越、删除/重命名、二进制 patch 和文件模式修改。成功后写入 `patch-execution/patch-execution-report.json`、`applied.patch` 和用于 `git apply -R` 的 `rollback.patch`。
 
 高层工作流会自动执行该校验；发现字段缺失、未知 schema、父产物哈希变化或跨 run 父产物时会失败，避免把混杂运行的产物固化进快照。即使某个可选输入不存在，Make 也会把本次 run 下的预期路径显式传给脚本，禁止脚本回退读取旧版 `.skill-runs/` 产物。
 

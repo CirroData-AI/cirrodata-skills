@@ -45,7 +45,7 @@ except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-07-15-v1.3-artifact-lineage"
+VERSION = "2026-07-15-v1.4-patch-execution-lineage"
 SCHEMA_VERSION = "cirrodata.case-card/v1"
 
 
@@ -771,6 +771,18 @@ def parse_agent_loop_artifact(data: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def parse_patch_execution_artifact(data: Dict[str, Any]) -> Dict[str, Any]:
+    if not isinstance(data, dict) or not data:
+        return {"status": "not_recorded", "paths": [], "approval_matched": False}
+    patch = data.get("patch") if isinstance(data.get("patch"), dict) else {}
+    approval = data.get("approval") if isinstance(data.get("approval"), dict) else {}
+    return {
+        "status": first_non_empty(data.get("status"), "unknown"),
+        "paths": as_string_list(patch.get("paths")),
+        "approval_matched": approval.get("matched") is True,
+    }
+
+
 def build_flow_summary(
     evidence_info: Dict[str, Any],
     patch_info: Dict[str, Any],
@@ -781,10 +793,12 @@ def build_flow_summary(
     test_execution_info: Optional[Dict[str, Any]] = None,
     failure_analysis_info: Optional[Dict[str, Any]] = None,
     agent_loop_info: Optional[Dict[str, Any]] = None,
+    patch_execution_info: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     test_execution_info = test_execution_info or {}
     failure_analysis_info = failure_analysis_info or {}
     agent_loop_info = agent_loop_info or {}
+    patch_execution_info = patch_execution_info or {}
     patch_permission = patch_info.get("patch_permission", {})
     allowed_files = patch_apply.get("allowed_files") or patch_info.get("candidate_files") or []
     required_tests = unique_preserve((patch_apply.get("required_tests") or []) + (context_info.get("required_tests") or []))
@@ -836,6 +850,9 @@ def build_flow_summary(
             "failure_analysis_next_action": failure_analysis_info.get("recommended_next_action") or "",
             "agent_patch_loop_status": agent_loop_info.get("status") or "not_recorded",
             "agent_patch_loop_next_action": agent_loop_info.get("next_action") or "",
+            "patch_execution_status": patch_execution_info.get("status") or "not_recorded",
+            "patch_execution_paths": patch_execution_info.get("paths") or [],
+            "patch_execution_approval_matched": patch_execution_info.get("approval_matched") is True,
         },
         "final_decision": final_decision,
     }
@@ -857,6 +874,7 @@ def build_case_card(args: argparse.Namespace) -> Dict[str, Any]:
     test_execution_data = load_json(args.test_execution_report_json)
     failure_analysis_data = load_json(args.failure_analysis_json)
     agent_loop_data = load_json(args.agent_loop_state_json)
+    patch_execution_data = load_json(args.patch_execution_report_json)
 
     evidence_info = parse_evidence_artifact(evidence_data)
     patch_info = parse_patch_plan_artifact(patch_plan_data)
@@ -867,6 +885,7 @@ def build_case_card(args: argparse.Namespace) -> Dict[str, Any]:
     test_execution_info = parse_test_execution_artifact(test_execution_data)
     failure_analysis_info = parse_failure_analysis_artifact(failure_analysis_data)
     agent_loop_info = parse_agent_loop_artifact(agent_loop_data)
+    patch_execution_info = parse_patch_execution_artifact(patch_execution_data)
     flow_summary = build_flow_summary(
         evidence_info,
         patch_info,
@@ -877,6 +896,7 @@ def build_case_card(args: argparse.Namespace) -> Dict[str, Any]:
         test_execution_info,
         failure_analysis_info,
         agent_loop_info,
+        patch_execution_info,
     )
 
     route = parse_route_report(route_text)
@@ -1097,6 +1117,7 @@ def build_case_card(args: argparse.Namespace) -> Dict[str, Any]:
             "test_execution_report_json": args.test_execution_report_json or "",
             "failure_analysis_json": args.failure_analysis_json or "",
             "agent_loop_state_json": args.agent_loop_state_json or "",
+            "patch_execution_report_json": args.patch_execution_report_json or "",
         },
     }
     return card
@@ -1319,6 +1340,8 @@ def render_markdown(card: Dict[str, Any]) -> str:
         f"- Failure analysis category: `{validation_flow.get('failure_analysis_dominant_category', '')}`",
         f"- Agent patch loop status: `{validation_flow.get('agent_patch_loop_status', 'not_recorded')}`",
         f"- Agent next action: {validation_flow.get('agent_patch_loop_next_action', '') or validation_flow.get('failure_analysis_next_action', '')}",
+        f"- Patch execution status: `{validation_flow.get('patch_execution_status', 'not_recorded')}`",
+        f"- Patch execution approval matched: `{validation_flow.get('patch_execution_approval_matched')}`",
     ])
     lines += [
         "",
@@ -1370,6 +1393,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--test-execution-report-json", default=".skill-runs/test-runs/test-execution-report.json", help="Optional structured selected test execution report JSON.")
     parser.add_argument("--failure-analysis-json", default=".skill-runs/failure-analysis.json", help="Optional failure analysis JSON generated by failure_log_analyzer.py.")
     parser.add_argument("--agent-loop-state-json", default=".skill-runs/agent-patch-loop/loop-state.json", help="Optional agent patch loop state JSON.")
+    parser.add_argument("--patch-execution-report-json", default=".skill-runs/patch-execution/patch-execution-report.json", help="Optional manifest-constrained patch execution report JSON.")
     parser.add_argument("--review-comments-file", help="Optional review comments file.")
     parser.add_argument("--changed-files-file", help="Optional git changed files list.")
     parser.add_argument("--repo-dir", help="Optional Doris/CirroData repository path. Not used for git collection in v1; stored for context only.")
@@ -1441,6 +1465,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             args.test_execution_report_json,
             args.failure_analysis_json,
             args.agent_loop_state_json,
+            args.patch_execution_report_json,
         ],
     )
     fmt = args.format

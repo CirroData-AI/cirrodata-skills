@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "patch-execution.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "executor_version", "status", "execute_requested", "repository", "manifest", "patch", "approval", "policy", "before", "after", "rollback", "errors"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.patch-execution/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "executor_version": {"type": "string"},
+    "status": {"enum": ["ready", "applied", "blocked", "failed", "rolled_back"]},
+    "execute_requested": {"type": "boolean"},
+    "repository": {"type": "object", "required": ["path"]},
+    "manifest": {"type": "object", "required": ["path"]},
+    "patch": {"type": "object", "required": ["path", "paths"]},
+    "approval": {"type": "object", "required": ["provided", "matched", "expected_token"]},
+    "policy": {"type": "object"},
+    "scope": {"type": "object"},
+    "before": {"type": "array"},
+    "after": {"type": "array"},
+    "rollback": {"type": "object"},
+    "errors": {"type": "array", "items": {"type": "string"}}
+  }
+}

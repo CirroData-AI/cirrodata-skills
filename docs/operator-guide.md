@@ -116,6 +116,8 @@ python3 scripts/agent_patch_loop.py \
 
 如果输出 `ready_for_human_or_agent_patch`，说明可以按 manifest 进入受控 patch。仍然必须遵守：只改 `allowed_files`，测试优先在 `allowed_test_files / required_tests` 范围内补充，`review_context_files` 只读，且必须 human review。
 
+受控执行统一 diff 时，先运行 `make patch-executor-preflight PATCH_INPUT=/path/to/reviewed.patch RUN_ID=<run-id>`。人工核对报告中的文件列表、manifest/patch 哈希和 approval token 后，再运行 `make patch-executor-apply` 并显式传入该 token。token 不匹配、仓库状态漂移或目标文件已有本地修改时，执行器必须停止；不要通过手工参数绕过这些门禁。
+
 ## 3. 如何跑 post-patch-check
 
 只有当 Doris/CirroData repo 中已经有真实 patch diff 时，才应该跑 post-patch-check。

@@ -134,6 +134,11 @@ PATCH_APPLY_DIR ?= $(RUN_DIR)/patch-apply
 PATCH_APPLY_PLAN_MD ?= $(PATCH_APPLY_DIR)/patch-apply-plan.md
 PATCH_EDIT_MANIFEST ?= $(PATCH_APPLY_DIR)/patch-edit-manifest.json
 APPLY_PATCH_ARGS ?=
+PATCH_INPUT ?=
+PATCH_EXECUTION_DIR ?= $(RUN_DIR)/patch-execution
+PATCH_EXECUTION_REPORT ?= $(PATCH_EXECUTION_DIR)/patch-execution-report.json
+PATCH_EXECUTOR_APPROVAL_TOKEN ?=
+PATCH_EXECUTOR_ARGS ?=
 
 # Patch planner phase. Use pre_patch for initial patch planning and post_patch after source edits.
 PATCH_PHASE ?= pre_patch
@@ -176,10 +181,10 @@ ARTIFACT_PROFILE ?= core
 	cirrodata-investigation-flow-dry-run cirrodata-regression-evidence-flow \
 	cirrodata-post-patch-check cirrodata-post-patch-check-dry-run \
 	import-issue-evidence check-issue-evidence-inputs spec-change check-spec-change-inputs \
-	apply-patch-plan check-apply-patch-inputs cirrodata-patch-ready-flow \
+	apply-patch-plan check-apply-patch-inputs patch-executor-preflight patch-executor-apply check-patch-executor-inputs cirrodata-patch-ready-flow \
 	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence collect-post-patch-regression-evidence-dry-run \
 	failure-log-analyzer failure-log-analyzer-strict agent-patch-loop generate-failure-fixtures clean-failure-analysis \
-	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release workflow-smoke-test workflow-smoke-test-strict verify-tools
+	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-patch-execution clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release workflow-smoke-test workflow-smoke-test-strict verify-tools
 
 help:
 	@echo "CirroData Skill commands"
@@ -250,6 +255,8 @@ help:
 	@echo "  make import-issue-evidence ISSUE_EVIDENCE=issue.md REPRO_SQL=repro.sql EXPECTED_RESULT=expected.txt ACTUAL_RESULT=actual.txt"
 	@echo "  make spec-change QUERY='...'"
 	@echo "  make apply-patch-plan"
+	@echo "  make patch-executor-preflight PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id>"
+	@echo "  make patch-executor-apply PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id> PATCH_EXECUTOR_APPROVAL_TOKEN=<token>"
 	@echo ""
 	@echo "Failure log analysis:"
 	@echo "  make failure-log-analyzer          # auto-scan $(RUN_DIR)/logs, current test-runs, and $(FAILURE_EVIDENCE_DIR)"
@@ -268,6 +275,7 @@ help:
 	@echo "  make clean-context       # remove context pack only"
 	@echo "  make clean-spec-change   # remove spec-change artifacts only"
 	@echo "  make clean-patch-apply   # remove patch manifest artifacts only"
+	@echo "  make clean-patch-execution # remove patch execution reports and rollback material"
 	@echo "  make clean-failure-analysis # remove failure analysis outputs only"
 	@echo "  make clean-test-runs     # remove selected-test execution logs only"
 	@echo "  make clean-runtime       # remove $(RUN_DIR)"
@@ -294,6 +302,7 @@ help:
 	@echo "  imported evidence: $(IMPORTED_EVIDENCE_REPORT)"
 	@echo "  spec-change: $(SPEC_CHANGE_DIR)"
 	@echo "  patch-apply: $(PATCH_APPLY_DIR)"
+	@echo "  patch-execution: $(PATCH_EXECUTION_REPORT)"
 	@echo "  failure analysis: $(FAILURE_ANALYSIS_MD)"
 	@echo "  failure analysis JSON: $(FAILURE_ANALYSIS_JSON)"
 	@echo "  repo-index: $(INDEX_DIR)"
@@ -668,6 +677,7 @@ import-issue-evidence: prepare-run-dir check-issue-evidence-inputs
 	@echo "Spec change JSON:  $(SPEC_CHANGE_JSON)"
 	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
 	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"
+	@echo "Patch execution:   $(PATCH_EXECUTION_REPORT)"
 
 check-spec-change-inputs:
 	@if [ ! -f "$(PATCH_PLAN_JSON)" ]; then \
@@ -726,6 +736,44 @@ apply-patch-plan: prepare-run-dir check-apply-patch-inputs
 	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
 	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"
 
+check-patch-executor-inputs:
+	@if [ -z "$(PATCH_INPUT)" ]; then \
+		echo "ERROR: PATCH_INPUT is required and must point to a reviewed unified diff."; \
+		exit 2; \
+	fi
+	@if [ ! -f "$(PATCH_INPUT)" ]; then \
+		echo "ERROR: patch input not found: $(PATCH_INPUT)"; \
+		exit 2; \
+	fi
+	@if [ ! -f "$(PATCH_EDIT_MANIFEST)" ]; then \
+		echo "ERROR: patch edit manifest not found: $(PATCH_EDIT_MANIFEST)"; \
+		exit 2; \
+	fi
+
+patch-executor-preflight: prepare-run-dir check-patch-executor-inputs
+	$(PYTHON) scripts/patch_executor.py \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		--patch "$(PATCH_INPUT)" \
+		--output-dir "$(PATCH_EXECUTION_DIR)" \
+		--force \
+		$(PATCH_EXECUTOR_ARGS)
+
+patch-executor-apply: prepare-run-dir check-patch-executor-inputs
+	@if [ -z "$(PATCH_EXECUTOR_APPROVAL_TOKEN)" ]; then \
+		echo "ERROR: PATCH_EXECUTOR_APPROVAL_TOKEN is required. Run patch-executor-preflight and review its report first."; \
+		exit 2; \
+	fi
+	$(PYTHON) scripts/patch_executor.py \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		--patch "$(PATCH_INPUT)" \
+		--output-dir "$(PATCH_EXECUTION_DIR)" \
+		--execute \
+		--approval-token "$(PATCH_EXECUTOR_APPROVAL_TOKEN)" \
+		--force \
+		$(PATCH_EXECUTOR_ARGS)
+
 # Patch-ready workflow for cases with imported external evidence.
 # Sequence:
 #   import issue evidence -> patch plan -> context pack -> spec change -> patch manifest.
@@ -760,6 +808,7 @@ cirrodata-case-card: prepare-run-dir
 		--test-execution-report-json $(TEST_EXECUTION_REPORT) \
 		--failure-analysis-json $(FAILURE_ANALYSIS_JSON) \
 		--agent-loop-state-json $(AGENT_LOOP_STATE_JSON) \
+		--patch-execution-report-json $(PATCH_EXECUTION_REPORT) \
 		$(if $(REVIEW_COMMENTS),--review-comments-file $(REVIEW_COMMENTS),) \
 		--changed-files-file $(if $(CHANGED_FILES),$(CHANGED_FILES),$(CHANGED_FILES_OUTPUT)) \
 		--evidence-file $(EVIDENCE_FILE) \
@@ -1005,6 +1054,7 @@ verify-tools:
 	@$(PYTHON) scripts/workflow_smoke_test.py --print-version || true
 	@$(PYTHON) scripts/run_manifest.py --print-version || true
 	@$(PYTHON) scripts/validate_artifact_contract.py --print-version || true
+	@$(PYTHON) scripts/patch_executor.py --print-version || true
 
 show-reports:
 	@echo "Validation report: $(VALIDATION_REPORT)"
@@ -1030,6 +1080,7 @@ show-reports:
 	@echo "Spec change JSON:  $(SPEC_CHANGE_JSON)"
 	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
 	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"
+	@echo "Patch execution report: $(PATCH_EXECUTION_REPORT)"
 	@echo "Failure analysis MD: $(FAILURE_ANALYSIS_MD)"
 	@echo "Failure analysis JSON: $(FAILURE_ANALYSIS_JSON)"
 	@echo "Workflow acceptance: $(WORKFLOW_ACCEPTANCE_MD)"
@@ -1055,8 +1106,10 @@ clean-reports:
 		$(VALIDATION_REPORT) \
 		$(ROUTE_REPORT) \
 		$(PR_CHECK_REPORT) \
+		$(PR_CHECK_JSON) \
 		$(CASE_CARD_OUTPUT) \
 		$(CASE_CARD_MD) \
+		$(CASE_CARD_JSON) \
 		$(SELECTED_TESTS_REPORT) \
 		$(SELECTED_TESTS_JSON) \
 		$(TEST_ENV_FILE) \
@@ -1089,6 +1142,9 @@ clean-spec-change:
 
 clean-patch-apply:
 	rm -rf $(PATCH_APPLY_DIR)
+
+clean-patch-execution:
+	rm -rf $(PATCH_EXECUTION_DIR)
 
 clean-failure-analysis:
 	rm -f $(FAILURE_ANALYSIS_MD) $(FAILURE_ANALYSIS_JSON)
