@@ -28,23 +28,23 @@ fully_validated
 | `scripts/build_repo_index.py` | `2026-07-01-v2.8-tree-sitter-child-api-fix` | 构建 repo 文件/测试索引 | 稳定 |
 | `scripts/route_request.py` | `2026-06-30-v1-knowledge-map-router` | 根据 query / diff 路由知识图谱 | 稳定 |
 | `scripts/context_pack.py` | `2026-07-15-v1.4-artifact-lineage` | 生成受控上下文包并记录输入血缘 | 开发中 |
-| `scripts/import_issue_evidence.py` | `2026-07-03-v1-import-issue-evidence` | 导入 issue/CI/manual evidence | 稳定 |
-| `scripts/collect_regression_evidence.py` | `2026-07-08-v1.0.7-allow-no-candidates` | 运行 Doris Groovy regression，生成 evidence | 稳定，post-patch 支持 no candidates |
+| `scripts/import_issue_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 导入 issue/CI/manual evidence 并记录输入血缘 | 开发中 |
+| `scripts/collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 运行 Doris Groovy regression，生成契约化 evidence/report | 开发中 |
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
 | `scripts/patch_planner.py` | `2026-07-15-v1.5-artifact-lineage` | pre/post patch gate、patch plan 与输入血缘 | 开发中 |
 | `scripts/apply_patch_plan.py` | `2026-07-15-v1.2-artifact-lineage` | 生成带输入血缘的 patch edit manifest，不改源码 | 开发中 |
 | `scripts/select_tests.py` | `2026-07-08-v2.1-manifest-priority-low-confidence-filter` | manifest 优先测试选择，过滤低置信泛词 | 稳定 |
 | `scripts/run_selected_tests.py` | `2026-07-15-v1.3-artifact-lineage` | 执行 selected tests并生成带输入血缘的结构化报告 | 开发中 |
-| `scripts/pr_check.py` | `2026-07-13-v3.1-manifest-aware-test-selection` | PR readiness 检查，识别 manifest-based tests | 稳定 |
-| `scripts/failure_log_analyzer.py` | `2026-07-13-v1.2-pass-aware-stale-log-filter` | 失败归因，识别 validation incomplete 与 stale logs | 稳定 |
+| `scripts/pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | PR readiness 检查并生成结构化血缘 sidecar | 开发中 |
+| `scripts/failure_log_analyzer.py` | `2026-07-15-v1.3-artifact-lineage` | 失败归因并记录扫描输入血缘 | 开发中 |
 | `scripts/agent_patch_loop.py` | `2026-07-15-v1.3-artifact-lineage` | Agent patch loop 状态机与输入血缘 | 开发中 |
-| `scripts/case_card.py` | `2026-07-13-v1.2-post-patch-validation-case-card` | 生成研发 case card，归档最终状态 | 稳定 |
+| `scripts/case_card.py` | `2026-07-15-v1.3-artifact-lineage` | 生成带全链路血缘的研发 case card | 开发中 |
 | `scripts/freeze_workflow_release.py` | `2026-07-15-v1.1-run-dir-relative-artifacts` | 固化独立 run 目录的 workflow release 产物 | 开发中 |
 | `scripts/workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 校验控制面产物、Git 输入和 run artifact 血缘 | 开发中 |
 | `scripts/run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 隔离 workflow run，锁定 repo/query 身份并校验产物哈希 | 开发中 |
-| `scripts/artifact_metadata.py` | `2026-07-15-v1-artifact-metadata` | 为核心 JSON 产物附加 run、producer 与父产物哈希 | 开发中 |
-| `scripts/validate_artifact_contract.py` | `2026-07-15-v1-artifact-contract-validator` | 按版本化 JSON Schema 校验核心产物契约 | 开发中 |
-| `scripts/spec_change.py` | `2026-07-03-v1-spec-change` | 生成 OpenSpec 风格变更说明 | 稳定 |
+| `scripts/artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 为 JSON/YAML 产物附加 run、producer 与父产物哈希 | 开发中 |
+| `scripts/validate_artifact_contract.py` | `2026-07-15-v1.1-full-chain-contracts` | 按阶段 profile 校验全链路产物契约与动态血缘 | 开发中 |
+| `scripts/spec_change.py` | `2026-07-15-v1.1-artifact-lineage` | 生成带输入血缘的 OpenSpec 风格变更说明 | 开发中 |
 | `scripts/investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 生成调查记录 | 稳定 |
 | `scripts/validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | 验证 knowledge-map | 稳定 |
 | `scripts/doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 早期 CLI 入口 | 保留 |

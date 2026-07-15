@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spec-change.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "script_version", "change_id", "title", "query", "patch_permission", "evidence_state", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.spec-change/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "script_version": {"type": "string"},
+    "change_id": {"type": "string"},
+    "title": {"type": "string"},
+    "query": {"type": "string"},
+    "patch_permission": {"type": "object"},
+    "evidence_state": {"type": "object", "required": ["status"]},
+    "inputs": {"type": "object"}
+  }
+}

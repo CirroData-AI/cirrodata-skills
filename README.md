@@ -154,11 +154,21 @@ make verify-run \
   BASE_REF=origin/branch-3.1
 ```
 
-五类核心 JSON 产物（patch plan、context pack、patch edit manifest、test execution、agent loop state）还会记录 producer、run ID、父产物 SHA-256 和版本化 `schema_version`。可在快照前单独校验契约：
+工作流结构化产物（evidence、patch plan、context pack、spec change、patch edit manifest、test execution、PR check、failure analysis、agent loop state、case card）都会记录 producer、run ID、父产物 SHA-256 和版本化 `schema_version`。可在快照前单独校验当前已有产物：
 
 ```bash
 make validate-artifacts RUN_ID=<existing-run-id>
 ```
+
+也可以按阶段严格检查必需产物：
+
+```bash
+make validate-artifacts-strict \
+  RUN_ID=<existing-run-id> \
+  ARTIFACT_PROFILE=patch-ready
+```
+
+可用 profile：`core`、`patch-ready`、`post-patch`、`full-chain`。
 
 高层工作流会自动执行该校验；发现字段缺失、未知 schema、父产物哈希变化或跨 run 父产物时会失败，避免把混杂运行的产物固化进快照。即使某个可选输入不存在，Make 也会把本次 run 下的预期路径显式传给脚本，禁止脚本回退读取旧版 `.skill-runs/` 产物。
 

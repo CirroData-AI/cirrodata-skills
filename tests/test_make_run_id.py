@@ -49,6 +49,10 @@ class MakeRunIdTest(unittest.TestCase):
         self.assertIn("--evidence-file $(EVIDENCE_FILE)", makefile)
         self.assertIn("--regression-report-json $(REGRESSION_EVIDENCE_JSON)", makefile)
         self.assertNotIn("$(if $(wildcard $(EVIDENCE_FILE)),--evidence $(EVIDENCE_FILE),)", makefile)
+        self.assertIn("--json-output $(PR_CHECK_JSON)", makefile)
+        self.assertIn("agent-patch-loop: prepare-run-dir", makefile)
+        self.assertIn("--profile $(ARTIFACT_PROFILE)", makefile)
+        self.assertIn("--changed-files-file $(CHANGED_FILES_OUTPUT)", makefile)
 
 
 if __name__ == "__main__":

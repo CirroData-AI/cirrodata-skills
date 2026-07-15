@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "case-card.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "artifact_type", "generator", "project", "metadata", "classification", "flow_summary", "source_artifacts"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.case-card/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "artifact_type": {"const": "cirrodata_development_case_card"},
+    "generator": {"type": "object"},
+    "project": {"type": "string"},
+    "metadata": {"type": "object", "required": ["case_id", "title", "status"]},
+    "classification": {"type": "object"},
+    "flow_summary": {"type": "object"},
+    "source_artifacts": {"type": "object"}
+  }
+}

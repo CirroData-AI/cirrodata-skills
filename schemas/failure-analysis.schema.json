@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "failure-analysis.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "artifact_type", "analyzer", "inputs", "summary", "overall_status", "dominant_category", "recommended_next_action", "findings", "sources"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.failure-analysis/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "artifact_type": {"const": "cirrodata_failure_analysis"},
+    "analyzer": {"type": "object"},
+    "inputs": {"type": "object"},
+    "summary": {"type": "object"},
+    "overall_status": {"type": "string"},
+    "dominant_category": {"type": "string"},
+    "recommended_next_action": {"type": "string"},
+    "findings": {"type": "array"},
+    "sources": {"type": "array"}
+  }
+}

@@ -22,11 +22,17 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+
+try:
     import yaml  # type: ignore
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-03-v1-spec-change"
+SCRIPT_VERSION = "2026-07-15-v1.1-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.spec-change/v1"
 
 
 def utc_now_iso() -> str:
@@ -283,7 +289,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     patch_permission = get_patch_permission(patch_plan)
 
     ctx: Dict[str, Any] = {
-        "schema_version": "1",
         "script_version": SCRIPT_VERSION,
         "change_id": change_id,
         "title": title,
@@ -306,19 +311,31 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     out = Path(args.output_dir).expanduser()
     out.mkdir(parents=True, exist_ok=True)
+    json_path = out / "spec-change.json"
+    ctx = attach_artifact_metadata(
+        ctx,
+        schema_version=SCHEMA_VERSION,
+        artifact_type="spec_change",
+        producer_name="spec_change.py",
+        producer_version=SCRIPT_VERSION,
+        output_path=json_path,
+        parent_paths=[args.patch_plan, args.context_pack, args.evidence, args.regression_report_json],
+    )
     files = {
         "proposal.md": render_proposal(ctx),
         "requirements.md": render_requirements(ctx),
         "design.md": render_design(ctx),
         "validation.md": render_validation(ctx),
-        "spec-change.json": json.dumps(ctx, ensure_ascii=False, indent=2),
     }
+    if not args.force:
+        existing = [out / name for name in (*files.keys(), "spec-change.json") if (out / name).exists()]
+        if existing:
+            print(f"ERROR: output exists, pass --force to overwrite: {existing[0]}", file=sys.stderr)
+            return 2
     for name, text in files.items():
         path = out / name
-        if path.exists() and not args.force:
-            print(f"ERROR: output exists, pass --force to overwrite: {path}", file=sys.stderr)
-            return 2
         path.write_text(text, encoding="utf-8")
+    atomic_write_json(json_path, ctx)
 
     print(f"Spec change written to: {out}")
     print(f"Change ID: {change_id}")

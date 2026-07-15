@@ -23,7 +23,16 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-VERSION = "2026-07-08-v1.0.7-allow-no-candidates"
+import yaml
+
+try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json, atomic_write_text
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json, atomic_write_text  # type: ignore
+
+VERSION = "2026-07-15-v1.1-artifact-lineage"
+EVIDENCE_SCHEMA_VERSION = "cirrodata.evidence/v1"
+REPORT_SCHEMA_VERSION = "cirrodata.regression-evidence-report/v1"
 
 STATUS_REPRODUCED = "reproduced"
 STATUS_NOT_REPRODUCED = "not_reproduced"
@@ -392,7 +401,13 @@ def yaml_block(s: str, indent: int = 4) -> str:
     return "|\n" + "\n".join(pad + line for line in s.splitlines())
 
 
-def write_evidence_yaml(path: Path, selected: Optional[Dict[str, Any]], all_results: List[Dict[str, Any]], query: str) -> None:
+def write_evidence_yaml(
+    path: Path,
+    selected: Optional[Dict[str, Any]],
+    all_results: List[Dict[str, Any]],
+    query: str,
+    parent_paths: Iterable[Optional[str]] = (),
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if selected is None:
         status = STATUS_NO_CANDIDATES
@@ -413,31 +428,46 @@ def write_evidence_yaml(path: Path, selected: Optional[Dict[str, Any]], all_resu
         cmd = selected.get("command", [])
         log = selected.get("combined_log", "")
 
-    lines: List[str] = []
-    lines.append("evidence:")
-    lines.append("  reproduction:")
-    lines.append(f"    status: {status}")
-    lines.append(f"    source: {source}")
-    lines.append(f"    result_comparison: {comparison}")
-    lines.append(f"    source_test: {yaml_quote(source_test)}")
-    lines.append(f"    reason: {yaml_quote(reason)}")
-    lines.append(f"    collected_at: {yaml_quote(now_iso())}")
+    reproduction: Dict[str, Any] = {
+        "status": status,
+        "source": source,
+        "result_comparison": comparison,
+        "source_test": source_test,
+        "reason": reason,
+        "collected_at": now_iso(),
+    }
     if query:
-        lines.append(f"    task_query: {yaml_quote(query)}")
+        reproduction["task_query"] = query
     if cmd:
-        lines.append(f"    command: {yaml_quote(' '.join(shlex.quote(x) for x in cmd))}")
+        reproduction["command"] = " ".join(shlex.quote(x) for x in cmd)
     if log:
-        lines.append(f"    log: {yaml_quote(log)}")
-    lines.append("  regression_candidates:")
-    for r in all_results:
-        lines.append(f"    - source_test: {yaml_quote(r.get('source_test', ''))}")
-        lines.append(f"      status: {r.get('status', '')}")
-        lines.append(f"      comparison: {r.get('comparison', '')}")
-        lines.append(f"      returncode: {r.get('returncode', '')}")
-        lines.append(f"      log: {yaml_quote(r.get('combined_log', ''))}")
-    # Keep legacy-ish fields so older patch_planner reports remain readable.
-    lines.append("  regression_runner_log_tail: " + yaml_block(tail, indent=4))
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        reproduction["log"] = log
+    payload: Dict[str, Any] = {
+        "evidence": {
+            "reproduction": reproduction,
+            "regression_candidates": [
+                {
+                    "source_test": r.get("source_test", ""),
+                    "status": r.get("status", ""),
+                    "comparison": r.get("comparison", ""),
+                    "returncode": r.get("returncode", ""),
+                    "log": r.get("combined_log", ""),
+                }
+                for r in all_results
+            ],
+            "regression_runner_log_tail": tail,
+        }
+    }
+    payload = attach_artifact_metadata(
+        payload,
+        schema_version=EVIDENCE_SCHEMA_VERSION,
+        artifact_type="evidence",
+        producer_name="collect_regression_evidence.py",
+        producer_version=VERSION,
+        output_path=path,
+        parent_paths=parent_paths,
+    )
+    atomic_write_text(path, yaml.safe_dump(payload, sort_keys=False, allow_unicode=True, width=120))
 
 
 def choose_selected_result(results: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -451,7 +481,14 @@ def choose_selected_result(results: List[Dict[str, Any]]) -> Optional[Dict[str, 
     return results[0]
 
 
-def write_reports(output_dir: Path, results: List[Dict[str, Any]], evidence_file: Path, candidates: List[str], args: argparse.Namespace) -> None:
+def write_reports(
+    output_dir: Path,
+    results: List[Dict[str, Any]],
+    evidence_file: Path,
+    candidates: List[str],
+    args: argparse.Namespace,
+    evidence_written: bool,
+) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     report_json = output_dir / "regression-batch-execution-report.json"
     report_md = output_dir / "regression-batch-execution-report.md"
@@ -468,7 +505,16 @@ def write_reports(output_dir: Path, results: List[Dict[str, Any]], evidence_file
         "results": results,
         "decision": decision_text(results),
     }
-    report_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    payload = attach_artifact_metadata(
+        payload,
+        schema_version=REPORT_SCHEMA_VERSION,
+        artifact_type="regression_evidence_report",
+        producer_name="collect_regression_evidence.py",
+        producer_version=VERSION,
+        output_path=report_json,
+        parent_paths=[args.context_pack, args.candidates_file, str(evidence_file) if evidence_written else None],
+    )
+    atomic_write_json(report_json, payload)
 
     lines: List[str] = []
     lines.append("# Regression Evidence Batch Execution Report")
@@ -588,14 +634,19 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not args.allow_no_candidates:
             raise SystemExit("ERROR: no regression .groovy candidates found")
         output_dir.mkdir(parents=True, exist_ok=True)
-        write_evidence_yaml(evidence_file, None, [], args.query)
+        evidence_written = (not args.dry_run) or args.write_dry_run_evidence
+        if evidence_written:
+            write_evidence_yaml(evidence_file, None, [], args.query, [str(context_path), args.candidates_file])
         # Preserve args.runner_cmd in reports even though no command is run.
         if not args.runner_cmd.strip():
             args.runner_cmd = ""
-        write_reports(output_dir, [], evidence_file, [], args)
+        write_reports(output_dir, [], evidence_file, [], args, evidence_written=evidence_written)
         print(f"Wrote {output_dir / 'regression-batch-execution-report.md'}")
         print(f"Wrote {output_dir / 'regression-batch-execution-report.json'}")
-        print(f"Wrote {evidence_file}")
+        if evidence_written:
+            print(f"Wrote {evidence_file}")
+        else:
+            print(f"Dry run: did not write {evidence_file}")
         print("Selected evidence: no_candidates")
         return 0
 
@@ -654,9 +705,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     selected = choose_selected_result(results)
     evidence_written = False
     if (not args.dry_run) or args.write_dry_run_evidence:
-        write_evidence_yaml(evidence_file, selected, results, args.query)
+        write_evidence_yaml(
+            evidence_file,
+            selected,
+            results,
+            args.query,
+            [str(context_path), args.candidates_file, *(r.get("combined_log") for r in results)],
+        )
         evidence_written = True
-    write_reports(output_dir, results, evidence_file, candidates, args)
+    write_reports(output_dir, results, evidence_file, candidates, args, evidence_written=evidence_written)
 
     print(f"Wrote {output_dir / 'regression-batch-execution-report.md'}")
     print(f"Wrote {output_dir / 'regression-batch-execution-report.json'}")

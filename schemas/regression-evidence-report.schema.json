@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "regression-evidence-report.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "version", "created_at", "repo_dir", "candidates_requested", "candidates_executed", "dry_run", "results", "decision"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.regression-evidence-report/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "version": {"type": "string"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "repo_dir": {"type": "string"},
+    "candidates_requested": {"type": "array"},
+    "candidates_executed": {"type": "integer", "minimum": 0},
+    "dry_run": {"type": "boolean"},
+    "results": {"type": "array"},
+    "decision": {"type": "string"}
+  }
+}

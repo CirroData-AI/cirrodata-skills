@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidence.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "evidence"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.evidence/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "evidence": {
+      "type": "object",
+      "required": ["reproduction"],
+      "properties": {"reproduction": {"type": "object", "required": ["status", "source"]}}
+    }
+  }
+}

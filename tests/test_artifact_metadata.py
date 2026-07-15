@@ -88,6 +88,41 @@ class ArtifactMetadataTest(unittest.TestCase):
         errors = artifact_metadata.validate_artifact_lineage(metadata)
         self.assertTrue(any("sha256 mismatch" in error for error in errors), errors)
 
+    def test_yaml_parent_run_id_is_recorded(self) -> None:
+        import yaml
+
+        parent = self.run_dir / "evidence.yaml"
+        parent.write_text(yaml.safe_dump({
+            "schema_version": "cirrodata.evidence/v1",
+            "artifact_metadata": {"run_id": "run-001"},
+        }), encoding="utf-8")
+
+        with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(self.manifest)}, clear=False):
+            metadata = artifact_metadata.build_artifact_metadata(
+                artifact_type="child",
+                producer_name="test",
+                producer_version="1",
+                output_path=self.run_dir / "child.json",
+                parent_paths=[str(parent)],
+            )
+
+        self.assertEqual(metadata["parent_artifacts"][0]["run_id"], "run-001")
+
+    def test_parent_created_by_later_stage_does_not_rewrite_recorded_absence(self) -> None:
+        future_parent = self.run_dir / "future.json"
+        with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(self.manifest)}, clear=False):
+            metadata = artifact_metadata.build_artifact_metadata(
+                artifact_type="child",
+                producer_name="test",
+                producer_version="1",
+                output_path=self.run_dir / "child.json",
+                parent_paths=[str(future_parent)],
+            )
+
+        future_parent.write_text('{"created": true}', encoding="utf-8")
+
+        self.assertEqual(artifact_metadata.validate_artifact_lineage(metadata), [])
+
 
 if __name__ == "__main__":
     unittest.main()

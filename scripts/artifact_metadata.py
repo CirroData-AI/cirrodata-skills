@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
 
-VERSION = "2026-07-15-v1-artifact-metadata"
+VERSION = "2026-07-15-v1.1-yaml-lineage"
 METADATA_SCHEMA_VERSION = "cirrodata.artifact-metadata/v1"
 
 
@@ -35,6 +35,18 @@ def read_json_object(path: Path) -> Dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def read_structured_object(path: Path) -> Dict[str, Any]:
+    if path.suffix.lower() not in {".yaml", ".yml"}:
+        return read_json_object(path)
+    try:
+        import yaml  # type: ignore
+
+        value = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except Exception:
         return {}
     return value if isinstance(value, dict) else {}
 
@@ -69,7 +81,7 @@ def parent_artifacts(paths: Iterable[Optional[str]]) -> List[Dict[str, Any]]:
         if path.is_file():
             stat = path.stat()
             item.update({"sha256": sha256_file(path), "size": stat.st_size})
-            parent_payload = read_json_object(path)
+            parent_payload = read_structured_object(path)
             metadata = parent_payload.get("artifact_metadata") if isinstance(parent_payload.get("artifact_metadata"), dict) else {}
             if metadata.get("run_id"):
                 item["run_id"] = metadata["run_id"]
@@ -193,12 +205,15 @@ def validate_artifact_lineage(metadata: Any) -> List[str]:
         path = Path(raw_path).expanduser().resolve()
         recorded_exists = parent.get("exists")
         current_exists = path.is_file()
-        if recorded_exists != current_exists:
-            errors.append(
-                f"{label} existence changed: recorded={recorded_exists}, current={current_exists}, path={path}"
-            )
+        if recorded_exists is False:
+            # A later workflow stage may create an input that was explicitly absent
+            # when this artifact was produced. The recorded absence remains valid.
+            continue
+        if recorded_exists is not True:
+            errors.append(f"{label}.exists must be a boolean")
             continue
         if not current_exists:
+            errors.append(f"{label} no longer exists: path={path}")
             continue
         expected_sha256 = str(parent.get("sha256") or "")
         actual_sha256 = sha256_file(path)
@@ -216,13 +231,16 @@ def validate_artifact_lineage(metadata: Any) -> List[str]:
 
 
 def atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
+    atomic_write_text(path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+
+
+def atomic_write_text(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
     temp_path = Path(temp_name)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, ensure_ascii=False, indent=2)
-            handle.write("\n")
+            handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
         temp_path.replace(path)

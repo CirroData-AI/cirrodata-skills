@@ -58,8 +58,10 @@ HISTORY_SINCE ?=
 VALIDATION_REPORT ?= $(RUN_DIR)/validation-report.md
 ROUTE_REPORT ?= $(RUN_DIR)/route-report.md
 PR_CHECK_REPORT ?= $(RUN_DIR)/pr-check-report.md
+PR_CHECK_JSON ?= $(RUN_DIR)/pr-check-report.json
 CASE_CARD_OUTPUT ?= $(RUN_DIR)/case-card.yaml
 CASE_CARD_MD ?= $(RUN_DIR)/case-card.md
+CASE_CARD_JSON ?= $(RUN_DIR)/case-card.json
 CASE_CARD_FORMAT ?=
 SELECTED_TESTS_REPORT ?= $(RUN_DIR)/selected-tests.md
 SELECTED_TESTS_JSON ?= $(RUN_DIR)/selected-tests.json
@@ -164,8 +166,9 @@ COMPILE_LOG ?=
 REGRESSION_LOG ?=
 EXTRA_LOG ?=
 FAILURE_ANALYZER_ARGS ?=
+ARTIFACT_PROFILE ?= core
 
-.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -174,8 +177,8 @@ FAILURE_ANALYZER_ARGS ?=
 	cirrodata-post-patch-check cirrodata-post-patch-check-dry-run \
 	import-issue-evidence check-issue-evidence-inputs spec-change check-spec-change-inputs \
 	apply-patch-plan check-apply-patch-inputs cirrodata-patch-ready-flow \
-	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence \
-	failure-log-analyzer failure-log-analyzer-strict generate-failure-fixtures clean-failure-analysis \
+	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence collect-post-patch-regression-evidence-dry-run \
+	failure-log-analyzer failure-log-analyzer-strict agent-patch-loop generate-failure-fixtures clean-failure-analysis \
 	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release workflow-smoke-test workflow-smoke-test-strict verify-tools
 
 help:
@@ -190,6 +193,7 @@ help:
 	@echo "  make snapshot-run RUN_ID=<run-id>"
 	@echo "  make verify-run RUN_ID=<run-id>"
 	@echo "  make validate-artifacts RUN_ID=<run-id>"
+	@echo "  make validate-artifacts-strict RUN_ID=<run-id> ARTIFACT_PROFILE=patch-ready"
 	@echo ""
 	@echo "Validation:"
 	@echo "  make test"
@@ -333,6 +337,13 @@ validate-artifacts: prepare-run-dir
 		--schema-dir schemas \
 		--run-dir $(RUN_DIR)
 
+validate-artifacts-strict: prepare-run-dir
+	$(PYTHON) scripts/validate_artifact_contract.py \
+		--schema-dir schemas \
+		--run-dir $(RUN_DIR) \
+		--strict \
+		--profile $(ARTIFACT_PROFILE)
+
 collect-changed-files: prepare-run-dir
 	$(PYTHON) scripts/run_manifest.py changed-files \
 		--repo-dir "$(CIRRODATA_REPO)" \
@@ -378,7 +389,8 @@ cirrodata-pr-check: validate
 		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report $(TEST_EXECUTION_REPORT),) \
 		$(if $(wildcard $(PATCH_EDIT_MANIFEST)),--patch-edit-manifest $(PATCH_EDIT_MANIFEST),) \
 		--format $(FORMAT) \
-		--output $(PR_CHECK_REPORT)
+		--output $(PR_CHECK_REPORT) \
+		--json-output $(PR_CHECK_JSON)
 
 cirrodata-pr-check-files: validate
 	$(PYTHON) scripts/pr_check.py \
@@ -390,7 +402,8 @@ cirrodata-pr-check-files: validate
 		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report $(TEST_EXECUTION_REPORT),) \
 		$(if $(wildcard $(PATCH_EDIT_MANIFEST)),--patch-edit-manifest $(PATCH_EDIT_MANIFEST),) \
 		--format $(FORMAT) \
-		--output $(PR_CHECK_REPORT)
+		--output $(PR_CHECK_REPORT) \
+		--json-output $(PR_CHECK_JSON)
 
 cirrodata-pr-check-diff: validate
 	$(PYTHON) scripts/pr_check.py \
@@ -402,7 +415,8 @@ cirrodata-pr-check-diff: validate
 		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report $(TEST_EXECUTION_REPORT),) \
 		$(if $(wildcard $(PATCH_EDIT_MANIFEST)),--patch-edit-manifest $(PATCH_EDIT_MANIFEST),) \
 		--format $(FORMAT) \
-		--output $(PR_CHECK_REPORT)
+		--output $(PR_CHECK_REPORT) \
+		--json-output $(PR_CHECK_JSON)
 
 # Generate a patch plan for the next Agent coding step.
 # This target does not modify source code. It decides whether patching is allowed,
@@ -413,6 +427,7 @@ cirrodata-patch-plan: prepare-run-dir
 		--repo-dir $(CIRRODATA_REPO) \
 		--base-ref $(BASE_REF) \
 		--patch-phase $(PATCH_PHASE) \
+		--changed-files-file $(CHANGED_FILES_OUTPUT) \
 		$(if $(wildcard $(PR_CHECK_REPORT)),--pr-check-report $(PR_CHECK_REPORT),) \
 		--selected-tests-file $(SELECTED_TESTS_JSON) \
 		--test-execution-report $(TEST_EXECUTION_REPORT) \
@@ -530,6 +545,22 @@ collect-post-patch-regression-evidence: prepare-run-dir
 		--force \
 		$(REGRESSION_EVIDENCE_ARGS)
 
+collect-post-patch-regression-evidence-dry-run: prepare-run-dir
+	@mkdir -p $(POST_PATCH_EVIDENCE_CANDIDATES_DIR)
+	$(PYTHON) scripts/collect_regression_evidence.py \
+		--repo-dir $(CIRRODATA_REPO) \
+		--context-pack $(CONTEXT_PACK_JSON) \
+		$(REGRESSION_CANDIDATES_ARG) \
+		--output-dir $(POST_PATCH_EVIDENCE_CANDIDATES_DIR) \
+		--output-evidence $(POST_PATCH_EVIDENCE_FILE) \
+		--max-candidates $(REGRESSION_MAX_CANDIDATES) \
+		--runner-cmd '$(REGRESSION_RUNNER_CMD)' \
+		--timeout-sec $(REGRESSION_TIMEOUT_SEC) \
+		--allow-no-candidates \
+		--dry-run \
+		--force \
+		$(REGRESSION_EVIDENCE_ARGS)
+
 # Convenience flow for evidence-gated tasks: plan -> context -> run regression evidence.
 # Rerun cirrodata-patch-plan after this target to apply the newly written evidence.yaml gate.
 cirrodata-regression-evidence-flow: WORKFLOW_NAME = regression_evidence
@@ -553,11 +584,13 @@ cirrodata-post-patch-check: init-run
 	$(MAKE) select-tests-from-diff
 	$(MAKE) select-tests-json
 	$(MAKE) run-selected-tests
-	$(MAKE) collect-post-patch-regression-evidence
 	$(MAKE) cirrodata-pr-check
 	$(MAKE) cirrodata-patch-plan PATCH_PHASE=post_patch
+	$(MAKE) cirrodata-context-pack
+	$(MAKE) collect-post-patch-regression-evidence
 	$(MAKE) failure-log-analyzer || true
-	$(MAKE) validate-artifacts
+	$(MAKE) agent-patch-loop
+	$(MAKE) validate-artifacts-strict ARTIFACT_PROFILE=post-patch
 	$(MAKE) snapshot-run
 	@echo "Selected tests:            $(SELECTED_TESTS_REPORT)"
 	@echo "Test execution report:     $(TEST_EXECUTION_REPORT)"
@@ -574,10 +607,13 @@ cirrodata-post-patch-check-dry-run: init-run
 	$(MAKE) select-tests-from-diff
 	$(MAKE) select-tests-json
 	$(MAKE) run-selected-tests-dry-run
+	$(MAKE) cirrodata-pr-check
 	$(MAKE) cirrodata-patch-plan PATCH_PHASE=post_patch
 	$(MAKE) cirrodata-context-pack
-	$(MAKE) collect-regression-evidence-dry-run
-	$(MAKE) validate-artifacts
+	$(MAKE) collect-post-patch-regression-evidence-dry-run
+	$(MAKE) failure-log-analyzer || true
+	$(MAKE) agent-patch-loop
+	$(MAKE) validate-artifacts-strict ARTIFACT_PROFILE=post-patch
 	$(MAKE) snapshot-run
 	@echo "Dry-run selected tests:     $(SELECTED_TESTS_JSON)"
 	@echo "Dry-run regression report:  $(REGRESSION_EVIDENCE_REPORT)"
@@ -701,7 +737,7 @@ cirrodata-patch-ready-flow: init-run
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) spec-change
 	$(MAKE) apply-patch-plan
-	$(MAKE) validate-artifacts
+	$(MAKE) validate-artifacts-strict ARTIFACT_PROFILE=patch-ready
 	$(MAKE) snapshot-run
 	@echo "Imported evidence: $(IMPORTED_EVIDENCE_REPORT)"
 	@echo "Patch plan:        $(PATCH_PLAN_MD)"
@@ -721,15 +757,16 @@ cirrodata-case-card: prepare-run-dir
 		--pr-check-report $(PR_CHECK_REPORT) \
 		$(if $(PR_DESCRIPTION),--pr-description-file $(PR_DESCRIPTION),) \
 		$(if $(wildcard $(TEST_REPORT)),--test-report-file $(TEST_REPORT),) \
-		$(if $(wildcard $(TEST_EXECUTION_REPORT)),--test-execution-report-json $(TEST_EXECUTION_REPORT),) \
-		$(if $(wildcard $(FAILURE_ANALYSIS_JSON)),--failure-analysis-json $(FAILURE_ANALYSIS_JSON),) \
-		$(if $(wildcard $(AGENT_LOOP_STATE_JSON)),--agent-loop-state-json $(AGENT_LOOP_STATE_JSON),) \
+		--test-execution-report-json $(TEST_EXECUTION_REPORT) \
+		--failure-analysis-json $(FAILURE_ANALYSIS_JSON) \
+		--agent-loop-state-json $(AGENT_LOOP_STATE_JSON) \
 		$(if $(REVIEW_COMMENTS),--review-comments-file $(REVIEW_COMMENTS),) \
-		$(if $(CHANGED_FILES),--changed-files-file $(CHANGED_FILES),) \
+		--changed-files-file $(if $(CHANGED_FILES),$(CHANGED_FILES),$(CHANGED_FILES_OUTPUT)) \
 		--evidence-file $(EVIDENCE_FILE) \
 		--patch-plan-json $(PATCH_PLAN_JSON) \
 		--context-pack-json $(CONTEXT_PACK_JSON) \
 		--spec-change-json $(SPEC_CHANGE_JSON) \
+		--spec-change-dir $(SPEC_CHANGE_DIR) \
 		--patch-edit-manifest $(PATCH_EDIT_MANIFEST) \
 		--regression-report-json $(CASE_CARD_REGRESSION_JSON) \
 		--query "$(QUERY)" \
@@ -744,8 +781,10 @@ cirrodata-case-card: prepare-run-dir
 cirrodata-case-card-full: prepare-run-dir
 	$(MAKE) cirrodata-case-card CASE_CARD_OUTPUT=$(CASE_CARD_OUTPUT) CASE_CARD_FORMAT=yaml
 	$(MAKE) cirrodata-case-card CASE_CARD_OUTPUT=$(CASE_CARD_MD) CASE_CARD_FORMAT=markdown
+	$(MAKE) cirrodata-case-card CASE_CARD_OUTPUT=$(CASE_CARD_JSON) CASE_CARD_FORMAT=json
 	@echo "Full case card YAML: $(CASE_CARD_OUTPUT)"
 	@echo "Full case card MD:   $(CASE_CARD_MD)"
+	@echo "Full case card JSON: $(CASE_CARD_JSON)"
 
 
 # Build a lightweight repository index used by dynamic context/test selection.
@@ -868,6 +907,18 @@ failure-log-analyzer: prepare-run-dir
 # Strict variant for CI / patch loop use. Returns non-zero when failure/blocker findings are detected.
 failure-log-analyzer-strict: prepare-run-dir
 	$(PYTHON) scripts/failure_log_analyzer.py --run-dir $(RUN_DIR) --logs-dir $(LOG_DIR) --test-runs-dir $(TEST_RUN_DIR) --evidence-dir $(FAILURE_EVIDENCE_DIR) $(if $(COMPILE_LOG),--compile-log "$(COMPILE_LOG)",) $(if $(REGRESSION_LOG),--regression-log "$(REGRESSION_LOG)",) $(if $(EXTRA_LOG),--extra-log "$(EXTRA_LOG)",) --output-md $(FAILURE_ANALYSIS_MD) --output-json $(FAILURE_ANALYSIS_JSON) --strict $(FAILURE_ANALYZER_ARGS)
+
+agent-patch-loop: prepare-run-dir
+	$(PYTHON) scripts/agent_patch_loop.py \
+		--patch-plan $(PATCH_PLAN_JSON) \
+		--context-pack $(CONTEXT_PACK_JSON) \
+		--evidence $(EVIDENCE_FILE) \
+		--spec-change $(SPEC_CHANGE_JSON) \
+		--spec-proposal $(SPEC_CHANGE_DIR)/proposal.md \
+		--patch-edit-manifest $(PATCH_EDIT_MANIFEST) \
+		--failure-analysis $(FAILURE_ANALYSIS_JSON) \
+		--output-dir $(AGENT_PATCH_LOOP_DIR) \
+		--force
 
 # Create synthetic logs to smoke-test failure_log_analyzer.py without real CI/regression failures.
 generate-failure-fixtures: prepare-run-dir

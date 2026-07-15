@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pr-check.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "version", "readiness", "confidence", "changed_files_count", "file_summary", "route", "findings", "suggested_pr_sections"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.pr-check/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "version": {"type": "string"},
+    "readiness": {"type": "string"},
+    "confidence": {"type": "string"},
+    "changed_files_count": {"type": "integer", "minimum": 0},
+    "file_summary": {"type": "object"},
+    "route": {"type": "object"},
+    "findings": {"type": "array"},
+    "suggested_pr_sections": {"type": "object"}
+  }
+}

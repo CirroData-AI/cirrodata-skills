@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 
 from scripts import artifact_metadata, validate_artifact_contract
@@ -88,6 +90,36 @@ class ArtifactContractTest(unittest.TestCase):
 
         self.assertEqual(result["status"], "failure", result)
         self.assertTrue(any("sha256 mismatch" in error for error in result["errors"]), result)
+
+    def test_validator_accepts_yaml_evidence_contract(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "evidence.yaml"
+            payload = artifact_metadata.attach_artifact_metadata(
+                {"evidence": {"reproduction": {"status": "unknown", "source": "test"}}},
+                schema_version="cirrodata.evidence/v1",
+                artifact_type="evidence",
+                producer_name="test",
+                producer_version="1",
+                output_path=path,
+            )
+            import yaml
+
+            path.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
+
+            result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+
+        self.assertEqual(result["status"], "pass", result)
+
+    def test_strict_profile_reports_missing_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):
+            status = validate_artifact_contract.main([
+                "--run-dir", temp,
+                "--schema-dir", str(ROOT / "schemas"),
+                "--strict",
+                "--profile", "patch-ready",
+            ])
+
+        self.assertEqual(status, 1)
 
 
 if __name__ == "__main__":

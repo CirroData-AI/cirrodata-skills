@@ -12,7 +12,13 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-VERSION = "2026-07-13-v1.2-pass-aware-stale-log-filter"
+try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+
+VERSION = "2026-07-15-v1.3-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.failure-analysis/v1"
 DEFAULT_MAX_BYTES = 512 * 1024
 TEXT_EXTENSIONS = {".log", ".txt", ".md", ".out", ".err", ".json", ".yaml", ".yml", ".xml", ".csv"}
 META_SUFFIXES = (".meta.json", "-meta.json", "_meta.json")
@@ -656,12 +662,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(VERSION)
         return 0
     inputs = build_input_paths(args)
-    files = list(iter_files(inputs))
+    output_json = Path(args.output_json).expanduser().resolve()
+    output_md = Path(args.output_md).expanduser().resolve()
+    files = [path for path in iter_files(inputs) if path.resolve() not in {output_json, output_md}]
     findings, sources = collect_findings_from_files(files, args.max_bytes_per_file)
     findings = dedupe_findings(findings)
     summary = summarize(findings)
     report = {
-        "schema_version": "1.2",
         "artifact_type": "cirrodata_failure_analysis",
         "analyzer": {
             "name": "failure_log_analyzer.py",
@@ -684,7 +691,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "sources": [asdict(s) for s in sources],
         "log_sources_scanned": [s.path for s in sources],
     }
-    write_text(Path(args.output_json).expanduser(), json.dumps(report, ensure_ascii=False, indent=2))
+    report = attach_artifact_metadata(
+        report,
+        schema_version=SCHEMA_VERSION,
+        artifact_type="failure_analysis",
+        producer_name="failure_log_analyzer.py",
+        producer_version=VERSION,
+        output_path=output_json,
+        parent_paths=[source.path for source in sources],
+    )
+    atomic_write_json(output_json, report)
     write_text(Path(args.output_md).expanduser(), render_markdown(report))
     print(f"Failure analyzer version: {VERSION}")
     print(f"Overall status: {summary['overall_status']}")

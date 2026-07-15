@@ -35,12 +35,18 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_text
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_text  # type: ignore
+
+try:
     import yaml
 except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-07-13-v1.2-post-patch-validation-case-card"
+VERSION = "2026-07-15-v1.3-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.case-card/v1"
 
 
 class NoAliasDumper(yaml.SafeDumper):
@@ -1411,11 +1417,35 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.print_version:
         print(VERSION)
         return 0
-    card = build_case_card(args)
-    output_path = args.output
+    output_path = Path(args.output).expanduser()
+    card = attach_artifact_metadata(
+        build_case_card(args),
+        schema_version=SCHEMA_VERSION,
+        artifact_type="case_card",
+        producer_name="case_card.py",
+        producer_version=VERSION,
+        output_path=output_path,
+        parent_paths=[
+            args.route_report,
+            args.pr_check_report,
+            args.pr_description_file,
+            args.test_report_file,
+            args.review_comments_file,
+            args.changed_files_file,
+            args.evidence_file,
+            args.patch_plan_json,
+            args.context_pack_json,
+            args.spec_change_json,
+            args.patch_edit_manifest,
+            args.regression_report_json,
+            args.test_execution_report_json,
+            args.failure_analysis_json,
+            args.agent_loop_state_json,
+        ],
+    )
     fmt = args.format
     if fmt is None:
-        suffix = Path(output_path).suffix.lower()
+        suffix = output_path.suffix.lower()
         fmt = "markdown" if suffix in {".md", ".markdown"} else "json" if suffix == ".json" else "yaml"
     if fmt == "json":
         content = json.dumps(card, ensure_ascii=False, indent=2)
@@ -1423,10 +1453,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         content = render_markdown(card)
     else:
         content = yaml.dump(card, Dumper=NoAliasDumper, allow_unicode=True, sort_keys=False, width=120)
-    write_text(output_path, content)
+    atomic_write_text(output_path, content + ("" if content.endswith("\n") else "\n"))
     print(f"Case card status: {card['metadata']['status']}")
     print(f"Case card ID: {card['metadata']['case_id']}")
-    print(f"Output written to: {Path(output_path).expanduser().resolve()}")
+    print(f"Output written to: {output_path.resolve()}")
     return 0
 
 

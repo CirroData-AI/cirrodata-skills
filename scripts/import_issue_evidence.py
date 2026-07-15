@@ -22,11 +22,17 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_text
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_text  # type: ignore
+
+try:
     import yaml  # type: ignore
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-03-v1-import-issue-evidence"
+SCRIPT_VERSION = "2026-07-15-v1.1-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.evidence/v1"
 
 SECTION_PATTERNS = {
     "minimal_reproduction_sql": [
@@ -283,9 +289,26 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "updated_by": "import_issue_evidence.py",
         "script_version": SCRIPT_VERSION,
     })
+    base = attach_artifact_metadata(
+        base,
+        schema_version=SCHEMA_VERSION,
+        artifact_type="evidence",
+        producer_name="import_issue_evidence.py",
+        producer_version=SCRIPT_VERSION,
+        output_path=output_evidence,
+        parent_paths=[
+            args.issue_file,
+            args.ci_log_file,
+            args.sql_file,
+            args.expected_file,
+            args.actual_file,
+            args.explain_on_file,
+            args.explain_off_file,
+        ],
+    )
 
     output_evidence.parent.mkdir(parents=True, exist_ok=True)
-    output_evidence.write_text(yaml_dump(base), encoding="utf-8")
+    atomic_write_text(output_evidence, yaml_dump(base))
     write_report(report_path, imported, output_evidence)
 
     print(f"Imported evidence status: {imported['reproduction']['status']}")

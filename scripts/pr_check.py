@@ -24,12 +24,18 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 try:
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+except ImportError:
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+
+try:
     import yaml
 except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-07-13-v3.1-manifest-aware-test-selection"
+VERSION = "2026-07-15-v3.2-artifact-lineage"
+SCHEMA_VERSION = "cirrodata.pr-check/v1"
 
 KNOWLEDGE_FILES = [
     "modules.yaml",
@@ -926,6 +932,29 @@ def render_json(report: PRCheckReport) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2)
 
 
+def report_to_artifact(report: PRCheckReport, args: argparse.Namespace, output_path: Path) -> Dict[str, Any]:
+    data = asdict(report)
+    data["findings"] = [asdict(f) for f in report.findings]
+    knowledge_dir = Path(args.knowledge_map_dir).expanduser().resolve()
+    return attach_artifact_metadata(
+        data,
+        schema_version=SCHEMA_VERSION,
+        artifact_type="pr_check",
+        producer_name="pr_check.py",
+        producer_version=VERSION,
+        output_path=output_path,
+        parent_paths=[
+            *(str(knowledge_dir / name) for name in KNOWLEDGE_FILES),
+            args.changed_files_file,
+            args.diff_file,
+            args.test_report_file,
+            args.test_execution_report,
+            args.patch_edit_manifest,
+            args.pr_description_file,
+        ],
+    )
+
+
 def render_yaml(report: PRCheckReport) -> str:
     data = asdict(report)
     data["findings"] = [asdict(f) for f in report.findings]
@@ -951,6 +980,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--disable-dynamic-test-selection", action="store_true", help="Do not call select_tests.py; fall back to knowledge-map test hints only.")
     parser.add_argument("--format", choices=["markdown", "yaml", "json"], default="markdown", help="Output format.")
     parser.add_argument("--output", default=None, help="Output report path. Defaults to stdout.")
+    parser.add_argument("--json-output", default=None, help="Optional structured JSON sidecar with artifact lineage metadata.")
     parser.add_argument("--strict", action="store_true", help="Return non-zero for needs_changes or blocked readiness.")
     parser.add_argument("--print-version", action="store_true", help="Print checker version and exit.")
     return parser.parse_args(argv)
@@ -982,8 +1012,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         test_execution_report=test_execution_report,
         patch_edit_manifest=args.patch_edit_manifest,
     )
+    json_artifact: Optional[Dict[str, Any]] = None
     if args.format == "json":
-        rendered = render_json(report)
+        json_path = Path(args.output or args.json_output or "pr-check-report.json").expanduser().resolve()
+        json_artifact = report_to_artifact(report, args, json_path)
+        rendered = json.dumps(json_artifact, ensure_ascii=False, indent=2)
     elif args.format == "yaml":
         rendered = render_yaml(report)
     else:
@@ -992,11 +1025,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.output:
         output_path = Path(args.output).expanduser().resolve()
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_text(rendered, encoding="utf-8")
+        if args.format == "json" and json_artifact is not None:
+            atomic_write_json(output_path, json_artifact)
+        else:
+            output_path.write_text(rendered, encoding="utf-8")
         print(f"PR check readiness: {report.readiness}")
         print(f"Report written to: {output_path}")
     else:
         print(rendered)
+
+    if args.json_output:
+        json_output = Path(args.json_output).expanduser().resolve()
+        if not (args.format == "json" and args.output and Path(args.output).expanduser().resolve() == json_output):
+            atomic_write_json(json_output, report_to_artifact(report, args, json_output))
+        print(f"JSON report written to: {json_output}")
 
     if report.readiness == "blocked":
         return 1

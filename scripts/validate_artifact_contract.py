@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate core workflow JSON artifacts against versioned contracts."""
+"""Validate structured workflow artifacts against versioned contracts."""
 from __future__ import annotations
 
 import argparse
@@ -14,13 +14,19 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-07-15-v1-artifact-contract-validator"
+VERSION = "2026-07-15-v1.1-full-chain-contracts"
 SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
     "cirrodata.patch-edit-manifest/v1": "patch-edit-manifest.schema.json",
     "cirrodata.test-execution/v1": "test-execution.schema.json",
     "cirrodata.loop-state/v1": "loop-state.schema.json",
+    "cirrodata.spec-change/v1": "spec-change.schema.json",
+    "cirrodata.evidence/v1": "evidence.schema.json",
+    "cirrodata.regression-evidence-report/v1": "regression-evidence-report.schema.json",
+    "cirrodata.pr-check/v1": "pr-check.schema.json",
+    "cirrodata.failure-analysis/v1": "failure-analysis.schema.json",
+    "cirrodata.case-card/v1": "case-card.schema.json",
 }
 FALLBACK_REQUIRED = {
     "cirrodata.patch-plan/v1": ["version", "task", "evidence", "patch_permission", "inputs"],
@@ -28,20 +34,49 @@ FALLBACK_REQUIRED = {
     "cirrodata.patch-edit-manifest/v1": ["script_version", "mode", "allowed_files", "required_tests", "inputs"],
     "cirrodata.test-execution/v1": ["version", "repo_dir", "selected_tests_file", "summary", "results"],
     "cirrodata.loop-state/v1": ["artifact_type", "generator", "status", "scope", "validation", "source_artifacts"],
+    "cirrodata.spec-change/v1": ["script_version", "change_id", "title", "patch_permission", "evidence_state", "inputs"],
+    "cirrodata.evidence/v1": ["evidence"],
+    "cirrodata.regression-evidence-report/v1": ["version", "repo_dir", "candidates_requested", "results", "decision"],
+    "cirrodata.pr-check/v1": ["version", "readiness", "confidence", "changed_files_count", "file_summary", "route", "findings"],
+    "cirrodata.failure-analysis/v1": ["artifact_type", "analyzer", "summary", "overall_status", "findings", "sources"],
+    "cirrodata.case-card/v1": ["metadata", "classification", "flow_summary", "source_artifacts"],
 }
 RUN_ARTIFACTS = [
+    "evidence.yaml",
+    "post-patch-evidence.yaml",
+    "evidence-candidates/regression-batch-execution-report.json",
+    "post-patch-evidence-candidates/regression-batch-execution-report.json",
     "patch-plan.json",
     "context-pack/context-pack.json",
+    "spec-change/spec-change.json",
     "patch-apply/patch-edit-manifest.json",
     "test-runs/test-execution-report.json",
+    "pr-check-report.json",
+    "failure-analysis.json",
     "agent-patch-loop/loop-state.json",
+    "case-card.yaml",
+    "case-card.json",
 ]
+PROFILE_ARTIFACTS = {
+    "core": ["patch-plan.json", "context-pack/context-pack.json", "patch-apply/patch-edit-manifest.json"],
+    "patch-ready": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json"],
+    "post-patch": ["patch-plan.json", "context-pack/context-pack.json", "test-runs/test-execution-report.json", "post-patch-evidence-candidates/regression-batch-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json"],
+    "full-chain": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json", "test-runs/test-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json", "case-card.yaml"],
+}
 
 
 def read_object(path: Path) -> Dict[str, Any]:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() in {".yaml", ".yml"}:
+        try:
+            import yaml  # type: ignore
+        except ImportError as exc:
+            raise ValueError("PyYAML is required to validate YAML artifacts") from exc
+        data = yaml.safe_load(text)
+    else:
+        data = json.loads(text)
     if not isinstance(data, dict):
-        raise ValueError("JSON root must be an object")
+        raise ValueError("artifact root must be an object")
     return data
 
 
@@ -80,10 +115,12 @@ def validate_path(path: Path, schema_dir: Path) -> Dict[str, Any]:
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Validate CirroData workflow artifact JSON contracts.")
+    parser = argparse.ArgumentParser(description="Validate CirroData workflow JSON/YAML artifact contracts.")
     parser.add_argument("--print-version", action="store_true")
     parser.add_argument("--schema-dir", default="schemas")
     parser.add_argument("--run-dir", default="")
+    parser.add_argument("--strict", action="store_true", help="Fail when profile-required artifacts are missing.")
+    parser.add_argument("--profile", choices=sorted(PROFILE_ARTIFACTS), default="core")
     parser.add_argument("artifacts", nargs="*")
     return parser.parse_args(argv)
 
@@ -98,11 +135,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         run_dir = Path(args.run_dir).expanduser().resolve()
         artifacts.extend(str(run_dir / rel) for rel in RUN_ARTIFACTS if (run_dir / rel).is_file())
     artifacts = list(dict.fromkeys(artifacts))
-    if not artifacts:
+    if not artifacts and not args.strict:
         print(json.dumps({"version": VERSION, "results": [], "status": "no_artifacts"}, ensure_ascii=False, indent=2))
         return 0
     schema_dir = Path(args.schema_dir).expanduser().resolve()
     results = [validate_path(Path(raw).expanduser().resolve(), schema_dir) for raw in artifacts]
+    if args.strict:
+        run_dir = Path(args.run_dir).expanduser().resolve()
+        for rel in PROFILE_ARTIFACTS[args.profile]:
+            path = run_dir / rel
+            if not path.is_file():
+                results.append({"path": str(path), "status": "failure", "engine": "profile", "errors": [f"missing required artifact for profile {args.profile}"]})
     print(json.dumps({"version": VERSION, "results": results}, ensure_ascii=False, indent=2))
     return 1 if any(item["status"] == "failure" for item in results) else 0
 
