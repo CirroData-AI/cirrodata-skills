@@ -41,7 +41,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-07-01-v2.8-tree-sitter-child-api-fix"
+VERSION = "2026-07-17-v2.10-cross-version-doris-test-commands"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -792,11 +792,12 @@ def test_tier(test_type: str) -> str:
 
 def suggested_test_command(rel_path: str, test_type: str) -> str:
     if test_type == "regression":
-        return f"./run-regression-test.sh --run {rel_path}"
+        suite_dir = str(Path(rel_path).parent).replace("\\", "/")
+        return f"./run-regression-test.sh --run -d {suite_dir} -s {Path(rel_path).stem}"
     if test_type == "fe_unit":
         return f"./run-fe-ut.sh --run {Path(rel_path).stem}"
     if test_type == "be_unit":
-        return f"./run-be-ut.sh --run {Path(rel_path).stem}"
+        return f"./run-be-ut.sh --run --filter={Path(rel_path).stem}.*"
     if test_type == "cloud_unit":
         return f"./run-cloud-ut.sh --run {Path(rel_path).stem}"
     if test_type == "python":

@@ -25,17 +25,18 @@ fully_validated
 | 脚本 | 当前版本 | 用途 | v0.1 状态 |
 |---|---|---|---|
 | `scripts/build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 构建历史 co-change 测试映射 | 稳定 |
-| `scripts/build_repo_index.py` | `2026-07-01-v2.8-tree-sitter-child-api-fix` | 构建 repo 文件/测试索引 | 稳定 |
+| `scripts/build_repo_index.py` | `2026-07-17-v2.10-cross-version-doris-test-commands` | 构建 repo 索引并生成跨 Doris 3.1/master 兼容的目录+suite 参数 | 开发中 |
 | `scripts/route_request.py` | `2026-06-30-v1-knowledge-map-router` | 根据 query / diff 路由知识图谱 | 稳定 |
-| `scripts/context_pack.py` | `2026-07-15-v1.4-artifact-lineage` | 生成受控上下文包并记录输入血缘 | 开发中 |
+| `scripts/context_pack.py` | `2026-07-15-v1.6-exact-identifier-routing` | 生成受控上下文包，隔离 profile 并优先精确符号/路径标识符 | 开发中 |
 | `scripts/import_issue_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 导入 issue/CI/manual evidence 并记录输入血缘 | 开发中 |
 | `scripts/collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 运行 Doris Groovy regression，生成契约化 evidence/report | 开发中 |
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
-| `scripts/patch_planner.py` | `2026-07-15-v1.5-artifact-lineage` | pre/post patch gate、patch plan 与输入血缘 | 开发中 |
-| `scripts/apply_patch_plan.py` | `2026-07-15-v1.2-artifact-lineage` | 生成带输入血缘的 patch edit manifest，不改源码 | 开发中 |
+| `scripts/patch_planner.py` | `2026-07-15-v1.6-vectorized-function-routing` | pre/post patch gate、向量化函数/聚合根因隔离与输入血缘 | 开发中 |
+| `scripts/apply_patch_plan.py` | `2026-07-17-v1.5-candidate-patch-contract` | candidate patch 精确约束可编辑文件，支持期望结果文件、显式 required tests 与完整血缘 | 开发中 |
 | `scripts/patch_executor.py` | `2026-07-15-v1-manifest-constrained-patch-executor` | 按 manifest 白名单、仓库指纹和审批 token 受控应用 unified diff | 开发中 |
-| `scripts/select_tests.py` | `2026-07-08-v2.1-manifest-priority-low-confidence-filter` | manifest 优先测试选择，过滤低置信泛词 | 稳定 |
-| `scripts/run_selected_tests.py` | `2026-07-15-v1.3-artifact-lineage` | 执行 selected tests并生成带输入血缘的结构化报告 | 开发中 |
+| `scripts/patch_verifier.py` | `2026-07-17-v1-execution-bound-post-patch-verifier` | 绑定 execution report、仓库状态、文件哈希与 required tests，生成最终补丁验收判定 | 开发中 |
+| `scripts/select_tests.py` | `2026-07-17-v2.4-cross-version-doris-commands` | required tests 约束执行集合，并使用跨版本兼容的 `-d`/`-s` runner 参数 | 开发中 |
+| `scripts/run_selected_tests.py` | `2026-07-17-v1.4-environment-failure-classification` | 执行 selected tests，区分 JDK 工具链错误与 FE/BE/RPC 环境阻断并记录血缘 | 开发中 |
 | `scripts/pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | PR readiness 检查并生成结构化血缘 sidecar | 开发中 |
 | `scripts/failure_log_analyzer.py` | `2026-07-15-v1.3-artifact-lineage` | 失败归因并记录扫描输入血缘 | 开发中 |
 | `scripts/agent_patch_loop.py` | `2026-07-15-v1.3-artifact-lineage` | Agent patch loop 状态机与输入血缘 | 开发中 |
@@ -68,7 +69,7 @@ fully_validated
 |---|---|---|
 | imported evidence 保留 | 通过 | `.skill-runs/evidence.yaml` 不再被 post-patch evidence 覆盖 |
 | post-patch evidence 隔离 | 通过 | 写入 `.skill-runs/post-patch-evidence.yaml` |
-| manifest-based test selection | 通过 | `select_tests.py v2.1` 优先 patch manifest required tests |
+| manifest-based test selection | 通过 | `select_tests.py v2.4` 将 required tests 作为权威集合并生成跨 Doris 版本兼容的精确 runner 参数 |
 | selected test execution | 通过 | FE/Nereids selected tests 可执行并通过 |
 | PR check manifest-aware | 通过 | `pr_check.py v3.1` 支持 patch manifest |
 | failure analyzer pass-aware | 通过 | passed tests 不再被误判为 failure |

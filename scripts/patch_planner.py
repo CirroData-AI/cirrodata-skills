@@ -34,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-07-15-v1.5-artifact-lineage"
+VERSION = "2026-07-15-v1.6-vectorized-function-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -84,6 +84,7 @@ QUERY_MODULE_HINTS: Dict[str, List[str]] = {
     "Nereids": ["nereids", "optimizer", "rewrite", "plan", "cascades", "memo"],
     "SQLCorrectness": ["wrong", "result", "query", "count", "distinct", "aggregate", "join", "null"],
     "BEExecution": ["be", "execution", "pipeline", "runtime", "exchange", "aggregate"],
+    "BEVectorizedFunctions": ["vectorized", "split_by_string", "functionsplitbystring"],
     "StorageEngine": ["storage", "tablet", "rowset", "segment", "compaction"],
     "Load": ["load", "stream", "routine", "broker", "insert"],
     "Catalog": ["catalog", "metadata", "schema", "partition"],
@@ -642,7 +643,7 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
             id="expression_type_or_null_semantics",
             layer="FE Expression/Semantics",
             confidence="medium" if any(w in missing_ids for w in ["expected_result", "actual_result"]) else "low",
-            reason="Wrong-result bugs often involve type coercion, nullable propagation, alias, or aggregate semantics.",
+            reason="Wrong-result bugs often involve type coercion, nullable propagation, or alias semantics.",
             required_next_evidence=["expected_result", "actual_result", "minimal_reproduction_sql"],
             suggested_context=[
                 "fe/fe-core/src/main/java/org/apache/doris/analysis/",
@@ -651,8 +652,25 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
         ))
         query_lower = query_text.lower()
         aggregate_signal = any(x in query_lower for x in ["count distinct", "distinct", "aggregate", "聚合", "去重"])
-        be_signal = "BEExecution" in modules or "BEVectorizedFunctions" in modules or "StorageEngine" in modules or "aggregate" in " ".join(modules).lower()
-        if be_signal or aggregate_signal:
+        vectorized_function_signal = "BEVectorizedFunctions" in modules or any(
+            x in query_lower for x in ["vectorized function", "split_by_", "functionsplit"]
+        )
+        be_signal = "BEExecution" in modules or "BEVectorizedFunctions" in modules or "StorageEngine" in modules
+        if vectorized_function_signal:
+            out.append(RootCauseHypothesis(
+                id="be_vectorized_function_execution",
+                layer="BE Vectorized Function",
+                confidence="medium",
+                reason="Wrong-result task names a BE vectorized scalar function; inspect that implementation without broadening into unrelated operator families.",
+                required_next_evidence=["targeted BE function test or SQL regression", "FE constant-folding parity"],
+                suggested_context=[
+                    "be/src/exprs/function/",
+                    "be/src/vec/functions/",
+                    "be/test/exprs/function/",
+                    "be/test/vec/function/",
+                ],
+            ))
+        elif aggregate_signal:
             out.append(RootCauseHypothesis(
                 id="be_execution_or_aggregation",
                 layer="BE Execution",
@@ -660,6 +678,15 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
                 reason="Aggregate/distinct query may fail in vectorized aggregation, merge, or pipeline execution; included as supporting path for count/distinct wrong-result tasks.",
                 required_next_evidence=["BE profile or targeted BE/regression failure", "plan shows execution path is semantically correct"],
                 suggested_context=["be/src/vec/aggregate_functions/", "be/src/pipeline/", "be/src/exec/"],
+            ))
+        elif be_signal:
+            out.append(RootCauseHypothesis(
+                id="be_execution_semantics",
+                layer="BE Execution",
+                confidence="low",
+                reason="Wrong-result task has a BE execution signal but no aggregate-specific evidence.",
+                required_next_evidence=["targeted BE or SQL regression", "plan shows the affected execution path"],
+                suggested_context=["be/src/exprs/", "be/test/exprs/"],
             ))
     elif task_type == "crash_or_memory_bugfix":
         out.append(RootCauseHypothesis(

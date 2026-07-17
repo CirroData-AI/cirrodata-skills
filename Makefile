@@ -139,6 +139,9 @@ PATCH_EXECUTION_DIR ?= $(RUN_DIR)/patch-execution
 PATCH_EXECUTION_REPORT ?= $(PATCH_EXECUTION_DIR)/patch-execution-report.json
 PATCH_EXECUTOR_APPROVAL_TOKEN ?=
 PATCH_EXECUTOR_ARGS ?=
+PATCH_VERIFICATION_DIR ?= $(RUN_DIR)/patch-verification
+PATCH_VERIFICATION_REPORT ?= $(PATCH_VERIFICATION_DIR)/patch-verification-report.json
+PATCH_VERIFIER_ARGS ?=
 
 # Patch planner phase. Use pre_patch for initial patch planning and post_patch after source edits.
 PATCH_PHASE ?= pre_patch
@@ -181,7 +184,7 @@ ARTIFACT_PROFILE ?= core
 	cirrodata-investigation-flow-dry-run cirrodata-regression-evidence-flow \
 	cirrodata-post-patch-check cirrodata-post-patch-check-dry-run \
 	import-issue-evidence check-issue-evidence-inputs spec-change check-spec-change-inputs \
-	apply-patch-plan check-apply-patch-inputs patch-executor-preflight patch-executor-apply check-patch-executor-inputs cirrodata-patch-ready-flow \
+	apply-patch-plan check-apply-patch-inputs patch-executor-preflight patch-executor-apply check-patch-executor-inputs patch-verifier patch-executor-verify-flow cirrodata-patch-ready-flow \
 	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence collect-post-patch-regression-evidence-dry-run \
 	failure-log-analyzer failure-log-analyzer-strict agent-patch-loop generate-failure-fixtures clean-failure-analysis \
 	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-patch-execution clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release workflow-smoke-test workflow-smoke-test-strict verify-tools
@@ -257,6 +260,7 @@ help:
 	@echo "  make apply-patch-plan"
 	@echo "  make patch-executor-preflight PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id>"
 	@echo "  make patch-executor-apply PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id> PATCH_EXECUTOR_APPROVAL_TOKEN=<token>"
+	@echo "  make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/applied/worktree INDEX_DIR=/path/to/index"
 	@echo ""
 	@echo "Failure log analysis:"
 	@echo "  make failure-log-analyzer          # auto-scan $(RUN_DIR)/logs, current test-runs, and $(FAILURE_EVIDENCE_DIR)"
@@ -774,6 +778,26 @@ patch-executor-apply: prepare-run-dir check-patch-executor-inputs
 		--force \
 		$(PATCH_EXECUTOR_ARGS)
 
+patch-verifier: prepare-run-dir
+	$(PYTHON) scripts/patch_verifier.py \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		--execution-report "$(PATCH_EXECUTION_REPORT)" \
+		--test-execution-report "$(TEST_EXECUTION_REPORT)" \
+		--output-dir "$(PATCH_VERIFICATION_DIR)" \
+		--force \
+		$(PATCH_VERIFIER_ARGS)
+
+# Continue an already-approved patch execution without refreshing its run identity:
+# manifest required_tests -> exact selected-test plan -> execution -> contractual verification.
+patch-executor-verify-flow: prepare-run-dir
+	$(MAKE) select-tests-json
+	$(MAKE) run-selected-tests TEST_TIERS=all TEST_MAX_TESTS=100
+	$(MAKE) patch-verifier
+	$(MAKE) validate-artifacts-strict ARTIFACT_PROFILE=patch-verified
+	$(MAKE) snapshot-run
+	@echo "Patch verification report: $(PATCH_VERIFICATION_REPORT)"
+
 # Patch-ready workflow for cases with imported external evidence.
 # Sequence:
 #   import issue evidence -> patch plan -> context pack -> spec change -> patch manifest.
@@ -901,7 +925,7 @@ select-tests-json: prepare-run-dir
 test-env: prepare-run-dir
 	@JAVA_HOME_VALUE="$(JAVA_HOME)"; \
 	if [ -z "$$JAVA_HOME_VALUE" ] && [ -x /usr/libexec/java_home ]; then \
-		JAVA_HOME_VALUE="$$(/usr/libexec/java_home 2>/dev/null || true)"; \
+		JAVA_HOME_VALUE="$$(/usr/libexec/java_home -v 17 2>/dev/null || /usr/libexec/java_home 2>/dev/null || true)"; \
 	fi; \
 	{ \
 		echo "JAVA_HOME=$$JAVA_HOME_VALUE"; \
@@ -1055,6 +1079,7 @@ verify-tools:
 	@$(PYTHON) scripts/run_manifest.py --print-version || true
 	@$(PYTHON) scripts/validate_artifact_contract.py --print-version || true
 	@$(PYTHON) scripts/patch_executor.py --print-version || true
+	@$(PYTHON) scripts/patch_verifier.py --print-version || true
 
 show-reports:
 	@echo "Validation report: $(VALIDATION_REPORT)"
@@ -1079,6 +1104,7 @@ show-reports:
 	@echo "Spec change dir:   $(SPEC_CHANGE_DIR)"
 	@echo "Spec change JSON:  $(SPEC_CHANGE_JSON)"
 	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
+	@echo "Patch verification: $(PATCH_VERIFICATION_REPORT)"
 	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"
 	@echo "Patch execution report: $(PATCH_EXECUTION_REPORT)"
 	@echo "Failure analysis MD: $(FAILURE_ANALYSIS_MD)"

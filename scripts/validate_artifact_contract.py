@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-07-15-v1.2-patch-execution-contract"
+VERSION = "2026-07-17-v1.3-patch-verification-contract"
 SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
@@ -28,6 +28,7 @@ SCHEMA_FILES = {
     "cirrodata.failure-analysis/v1": "failure-analysis.schema.json",
     "cirrodata.case-card/v1": "case-card.schema.json",
     "cirrodata.patch-execution/v1": "patch-execution.schema.json",
+    "cirrodata.patch-verification/v1": "patch-verification.schema.json",
 }
 FALLBACK_REQUIRED = {
     "cirrodata.patch-plan/v1": ["version", "task", "evidence", "patch_permission", "inputs"],
@@ -42,6 +43,7 @@ FALLBACK_REQUIRED = {
     "cirrodata.failure-analysis/v1": ["artifact_type", "analyzer", "summary", "overall_status", "findings", "sources"],
     "cirrodata.case-card/v1": ["metadata", "classification", "flow_summary", "source_artifacts"],
     "cirrodata.patch-execution/v1": ["executor_version", "status", "execute_requested", "repository", "manifest", "patch", "approval", "policy", "before", "after", "rollback", "errors"],
+    "cirrodata.patch-verification/v1": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "file_snapshots", "decision", "rollback", "errors"],
 }
 RUN_ARTIFACTS = [
     "evidence.yaml",
@@ -53,6 +55,7 @@ RUN_ARTIFACTS = [
     "spec-change/spec-change.json",
     "patch-apply/patch-edit-manifest.json",
     "patch-execution/patch-execution-report.json",
+    "patch-verification/patch-verification-report.json",
     "test-runs/test-execution-report.json",
     "pr-check-report.json",
     "failure-analysis.json",
@@ -66,7 +69,29 @@ PROFILE_ARTIFACTS = {
     "post-patch": ["patch-plan.json", "context-pack/context-pack.json", "test-runs/test-execution-report.json", "post-patch-evidence-candidates/regression-batch-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json"],
     "full-chain": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json", "test-runs/test-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json", "case-card.yaml"],
     "patch-executed": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json"],
+    "patch-verified": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json", "test-runs/test-execution-report.json", "patch-verification/patch-verification-report.json"],
 }
+
+
+def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]]:
+    """Enforce workflow-state gates that JSON Schema cannot express."""
+    if profile != "patch-verified":
+        return []
+    path = run_dir / "patch-verification/patch-verification-report.json"
+    if not path.is_file():
+        return []
+    try:
+        status = str(read_object(path).get("status") or "")
+    except Exception as exc:
+        return [{"path": str(path), "status": "failure", "engine": "profile-semantic", "errors": [str(exc)]}]
+    if status != "verified":
+        return [{
+            "path": str(path),
+            "status": "failure",
+            "engine": "profile-semantic",
+            "errors": [f"profile patch-verified requires verification status=verified, actual={status or '(missing)'}"],
+        }]
+    return []
 
 
 def read_object(path: Path) -> Dict[str, Any]:
@@ -150,6 +175,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             path = run_dir / rel
             if not path.is_file():
                 results.append({"path": str(path), "status": "failure", "engine": "profile", "errors": [f"missing required artifact for profile {args.profile}"]})
+        results.extend(profile_semantic_results(args.profile, run_dir))
     print(json.dumps({"version": VERSION, "results": results}, ensure_ascii=False, indent=2))
     return 1 if any(item["status"] == "failure" for item in results) else 0
 

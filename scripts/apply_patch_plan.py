@@ -33,7 +33,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-15-v1.2-artifact-lineage"
+SCRIPT_VERSION = "2026-07-17-v1.5-candidate-patch-contract"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 
 FORBIDDEN_PATH_PREFIXES = (
@@ -82,6 +82,7 @@ CODE_EXTENSIONS = (
     ".cmake",
     ".json",
     ".md",
+    ".out",
 )
 
 PRODUCTION_EXTENSIONS = (
@@ -186,6 +187,9 @@ class PathHit:
     key: str
     score: int = 0
     reasons: List[str] = field(default_factory=list)
+    upstream_score: float = 0.0
+    upstream_priority: str = ""
+    upstream_exact: bool = False
 
 
 def utc_now_iso() -> str:
@@ -253,6 +257,37 @@ def is_test_path(path: str) -> bool:
     return any(marker in lower for marker in TEST_PATH_MARKERS) or lower.endswith("test.java") or lower.endswith("_test.cpp") or lower.endswith("_test.cc")
 
 
+def is_test_artifact_path(path: str) -> bool:
+    """Return true for editable tests and their checked-in expected results."""
+    lower = path.lower()
+    return is_test_path(path) or lower.startswith("regression-test/data/")
+
+
+def parse_candidate_patch_paths(path: Optional[str]) -> List[str]:
+    """Read canonical paths from git-style diff headers in first-seen order."""
+    if not path:
+        return []
+    patch = Path(path).expanduser()
+    if not patch.is_file():
+        raise ValueError(f"candidate patch not found: {patch}")
+    result: List[str] = []
+    for line in patch.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^diff --git a/(.+) b/(.+)$", line)
+        if not match:
+            continue
+        old_path, new_path = match.groups()
+        if old_path != new_path:
+            raise ValueError(f"candidate patch rename is not supported: {old_path} -> {new_path}")
+        normalized = normalize_path(new_path)
+        if not normalized or not normalized.startswith(KNOWN_REPO_PREFIXES) or is_forbidden_path(normalized):
+            raise ValueError(f"invalid or forbidden candidate patch path: {new_path}")
+        result.append(normalized)
+    result = unique_preserve(result)
+    if not result:
+        raise ValueError(f"candidate patch contains no git diff paths: {patch}")
+    return result
+
+
 def is_production_path(path: str) -> bool:
     lower = path.lower()
     return looks_like_repo_file(path) and not is_test_path(path) and lower.endswith(PRODUCTION_EXTENSIONS)
@@ -277,7 +312,18 @@ def iter_paths_from_obj(obj: Any, origin: str, location: str = "") -> Iterable[P
             if key_l in PATH_KEYS:
                 p = normalize_path(value)
                 if p and looks_like_repo_file(p):
-                    yield PathHit(path=p, origin=origin, key=next_location)
+                    try:
+                        upstream_score = float(obj.get("score") or 0)
+                    except (TypeError, ValueError):
+                        upstream_score = 0.0
+                    yield PathHit(
+                        path=p,
+                        origin=origin,
+                        key=next_location,
+                        upstream_score=upstream_score,
+                        upstream_priority=str(obj.get("priority") or ""),
+                        upstream_exact="exact identifier overlap:" in str(obj.get("reason") or "").lower(),
+                    )
             elif key_l in PATH_LIST_KEYS and isinstance(value, list):
                 for index, item in enumerate(value):
                     item_location = f"{next_location}[{index}]"
@@ -306,6 +352,15 @@ def score_hit(hit: PathHit, query_hint: str = "") -> PathHit:
     elif hit.origin == "context_pack":
         score += 25
         reasons.append("from context_pack")
+        if hit.upstream_score > 0:
+            score += min(100, int(hit.upstream_score / 2))
+            reasons.append(f"context relevance score={hit.upstream_score:g}")
+        if hit.upstream_priority == "high":
+            score += 10
+            reasons.append("high-priority context candidate")
+        if hit.upstream_exact:
+            score += 100
+            reasons.append("exact identifier context match")
     elif hit.origin == "spec_change":
         score += 15
         reasons.append("from spec_change")
@@ -390,6 +445,9 @@ def collect_ranked_paths(patch_plan: Dict[str, Any], context_pack: Dict[str, Any
 
 def collect_tests_from_ranked(ranked: Dict[str, PathHit], max_items: int) -> List[str]:
     tests = [hit for hit in ranked.values() if is_test_path(hit.path) and not is_forbidden_path(hit.path)]
+    exact = [hit for hit in tests if hit.upstream_exact]
+    if exact:
+        tests = exact
     tests.sort(key=lambda h: (-h.score, h.path))
     return [h.path for h in tests[:max_items]]
 
@@ -411,6 +469,10 @@ def collect_prod_from_ranked(ranked: Dict[str, PathHit], max_items: int, min_sco
             prod.append(hit)
         else:
             review.append(hit)
+    exact_prod = [hit for hit in prod if hit.upstream_exact]
+    if exact_prod:
+        review.extend(hit for hit in prod if not hit.upstream_exact)
+        prod = exact_prod
     prod.sort(key=lambda h: (-h.score, h.path))
     review.sort(key=lambda h: (-h.score, h.path))
     allowed = [h.path for h in prod[:max_items]]
@@ -435,6 +497,17 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     )
     allowed_tests = collect_tests_from_ranked(ranked, max_items=args.max_allowed_test_files)
 
+    candidate_paths = parse_candidate_patch_paths(args.candidate_patch)
+    if candidate_paths:
+        candidate_set = set(candidate_paths)
+        ranked_paths = list(ranked)
+        allowed_prod = [path for path in candidate_paths if not is_test_artifact_path(path)]
+        allowed_tests = [path for path in candidate_paths if is_test_artifact_path(path)]
+        review_context_files = unique_preserve(
+            [path for path in review_context_files if path not in candidate_set]
+            + [path for path in ranked_paths if path not in candidate_set and path not in review_context_files]
+        )
+
     status = pp.get("status", "unknown")
     evidence_ok = ev.get("status") in {"reproduced", "imported_from_issue"}
     permission_ok = status in {"patch_allowed", "allowed", "ready_for_patch"}
@@ -454,7 +527,16 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         mode = "patch_manifest_for_human_review"
         blocked_reasons.append("force_allow_manifest=true; human review required")
 
-    required_tests = list(allowed_tests)
+    if args.required_test:
+        required_tests = unique_preserve(
+            path for raw in args.required_test
+            if (path := normalize_path(raw)) and is_test_path(path)
+        )
+        if len(required_tests) != len(unique_preserve(args.required_test)):
+            raise ValueError("--required-test must be a valid repository test path")
+    else:
+        # Expected-output artifacts are editable but not executable test suites.
+        required_tests = [path for path in allowed_tests if not path.lower().endswith(".out")]
 
     manifest = {
         "schema_version": "1.1",
@@ -479,6 +561,7 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
                 "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
                 "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
                 "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+                "When candidate_patch is supplied, editable scope is exactly its paths; ranked paths become review-only context.",
             ],
         },
         "edit_constraints": [
@@ -500,6 +583,7 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
             "context_pack": args.context_pack,
             "spec_change": args.spec_change,
             "evidence": args.evidence,
+            "candidate_patch": args.candidate_patch,
         },
     }
     return manifest
@@ -555,6 +639,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--context-pack", default=".skill-runs/context-pack/context-pack.json")
     parser.add_argument("--spec-change", default=".skill-runs/spec-change/spec-change.json")
     parser.add_argument("--evidence", default=".skill-runs/evidence.yaml")
+    parser.add_argument("--candidate-patch", default=None, help="Optional git-style patch whose paths become the exact editable scope.")
+    parser.add_argument("--required-test", action="append", default=[], help="Executable test path required after the patch; repeat as needed.")
     parser.add_argument("--output-dir", default=".skill-runs/patch-apply")
     parser.add_argument("--allow-test-only", action="store_true", help="Allow a manifest that only edits tests.")
     parser.add_argument("--force-allow-manifest", action="store_true", help="Emit a human-review manifest even when gates are not satisfied.")
@@ -588,7 +674,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         producer_name="apply_patch_plan.py",
         producer_version=SCRIPT_VERSION,
         output_path=manifest_path,
-        parent_paths=[args.patch_plan, args.context_pack, args.spec_change, args.evidence],
+        parent_paths=[args.patch_plan, args.context_pack, args.spec_change, args.evidence]
+        + ([args.candidate_patch] if args.candidate_patch else []),
     )
     atomic_write_json(manifest_path, manifest)
     plan_path.write_text(render_plan(manifest), encoding="utf-8")

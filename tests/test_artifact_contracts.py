@@ -121,6 +121,18 @@ class ArtifactContractTest(unittest.TestCase):
 
         self.assertEqual(status, 1)
 
+    def test_patch_verified_profile_rejects_non_verified_status(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            run_dir = Path(temp)
+            report = run_dir / "patch-verification" / "patch-verification-report.json"
+            report.parent.mkdir(parents=True)
+            report.write_text(json.dumps({"status": "environment_blocked"}), encoding="utf-8")
+
+            results = validate_artifact_contract.profile_semantic_results("patch-verified", run_dir)
+
+        self.assertEqual(1, len(results))
+        self.assertIn("actual=environment_blocked", results[0]["errors"][0])
+
 
 if __name__ == "__main__":
     unittest.main()

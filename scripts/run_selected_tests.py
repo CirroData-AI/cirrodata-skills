@@ -32,7 +32,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-07-15-v1.3-artifact-lineage"
+VERSION = "2026-07-17-v1.4-environment-failure-classification"
 SCHEMA_VERSION = "cirrodata.test-execution/v1"
 DEFAULT_SELECTED_TESTS_FILE = ".skill-runs/selected-tests.json"
 DEFAULT_OUTPUT_DIR = ".skill-runs/test-runs"
@@ -355,7 +355,25 @@ def classify_failure(text: str, returncode: Optional[int], timed_out: bool) -> F
             suspected_files=suspected,
             hints=["Re-run with ASan or capture a gdb backtrace if the top frame is not clear."],
         )
-    if re.search(r"(JAVA version is .*must be JDK-17|must be JDK-17|JAVA_HOME|Java version:|Unsupported class file major version)", text, re.IGNORECASE):
+    if re.search(
+        r"(Communications link failure|ConnectException|SocketException|Connection refused|Operation not permitted|"
+        r"RpcException.*timeout|timeout when waiting for send fragments rpc)",
+        text,
+        re.IGNORECASE | re.DOTALL,
+    ):
+        return FailureSummary(
+            type="environment_or_external_dependency",
+            top_errors=top_matching_lines(
+                text,
+                [r"Communications link failure", r"ConnectException", r"SocketException", r"Connection refused", r"Operation not permitted", r"RpcException", r"timeout when waiting for send fragments rpc"],
+                15,
+            ),
+            suspected_files=suspected,
+            hints=["Check FE/BE health, registered backend endpoints, and local network access before changing source code."],
+        )
+    java_versions = [int(match.group(1)) for match in re.finditer(r"Java version:\s*([0-9]+)", text, re.IGNORECASE)]
+    java_mismatch = any(version != 17 for version in java_versions)
+    if java_mismatch or re.search(r"(JAVA version is .*must be JDK-17|must be JDK-17|JAVA_HOME is not set|Unsupported class file major version)", text, re.IGNORECASE):
         return FailureSummary(
             type="toolchain_env_error",
             top_errors=top_matching_lines(text, [r"JAVA version", r"must be JDK-17", r"JAVA_HOME", r"Unsupported class file", r"Java version:"], 15),

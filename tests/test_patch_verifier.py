@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts import patch_verifier, run_manifest
+
+
+class PatchVerifierTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp_dir.name)
+        self.repo = self.root / "repo"
+        self.repo.mkdir()
+        self.git("init")
+        self.git("config", "user.email", "test@example.com")
+        self.git("config", "user.name", "Test User")
+        (self.repo / "allowed.txt").write_text("before\n", encoding="utf-8")
+        self.git("add", "allowed.txt")
+        self.git("commit", "-m", "initial")
+        (self.repo / "allowed.txt").write_text("after\n", encoding="utf-8")
+
+        self.run_dir = self.root / "runs" / "run-001"
+        self.run_dir.mkdir(parents=True)
+        state = run_manifest.collect_repo_state(str(self.repo), "HEAD")
+        self.run_manifest_path = self.run_dir / "run-manifest.json"
+        self.run_manifest_path.write_text(json.dumps({
+            "schema_version": "cirrodata.run-manifest/v1",
+            "run_id": "run-001",
+            "workflow": "test",
+            "query": "verify",
+            "query_sha256": run_manifest.sha256_text("verify"),
+            "created_at": "2026-07-17T00:00:00Z",
+            "updated_at": "2026-07-17T00:00:00Z",
+            "repo": state,
+            "repo_checkpoints": [],
+            "generator": {"name": "test", "version": "1"},
+        }), encoding="utf-8")
+        metadata = self.metadata
+        required = "regression-test/suites/query_p0/test_case.groovy"
+        self.manifest = {
+            "schema_version": "cirrodata.patch-edit-manifest/v1",
+            "artifact_metadata": metadata("patch_edit_manifest"),
+            "allowed_files": ["allowed.txt"],
+            "allowed_test_files": [],
+            "required_tests": [required],
+        }
+        after_sha = hashlib.sha256((self.repo / "allowed.txt").read_bytes()).hexdigest()
+        self.execution = {
+            "schema_version": "cirrodata.patch-execution/v1",
+            "artifact_metadata": metadata("patch_execution"),
+            "status": "applied",
+            "execute_requested": True,
+            "approval": {"matched": True},
+            "errors": [],
+            "repository": {"path": str(self.repo), "base_ref": "HEAD", "post_state_sha256": state["state_sha256"]},
+            "patch": {"paths": ["allowed.txt"]},
+            "after": [{"path": "allowed.txt", "sha256": after_sha}],
+            "rollback": {"patch": "rollback.patch"},
+        }
+        self.test_report = {
+            "schema_version": "cirrodata.test-execution/v1",
+            "artifact_metadata": metadata("test_execution"),
+            "repo_dir": str(self.repo),
+            "dry_run": False,
+            "preflight_only": False,
+            "summary": {"status": "passed", "total_executed": 1, "failure_types": {"none": 1}},
+            "results": [{"path": required, "status": "passed", "failure_summary": {"type": "none"}}],
+        }
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def git(self, *args: str) -> str:
+        proc = subprocess.run(["git", "-C", str(self.repo), *args], check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return proc.stdout
+
+    def metadata(self, artifact_type: str) -> dict:
+        return {
+            "schema_version": "cirrodata.artifact-metadata/v1",
+            "run_id": "run-001",
+            "artifact_type": artifact_type,
+            "generated_at": "2026-07-17T00:00:00Z",
+            "producer": {"name": "test", "version": "1"},
+            "run_manifest": str(self.run_manifest_path),
+            "repo_state_sha256": "",
+            "parent_artifacts": [],
+            "lineage_status": "bound",
+        }
+
+    def verify(self) -> dict:
+        return patch_verifier.build_report(
+            repo=self.repo.resolve(),
+            manifest=self.manifest,
+            execution=self.execution,
+            test_report=self.test_report,
+        )
+
+    def test_exact_required_tests_and_unchanged_patch_are_verified(self) -> None:
+        report = self.verify()
+        self.assertEqual("verified", report["status"], report)
+        self.assertTrue(report["decision"]["patch_verified"])
+
+    def test_extra_test_is_blocked(self) -> None:
+        self.test_report["results"].append({"path": "regression-test/suites/other.groovy", "status": "passed"})
+        self.test_report["summary"]["total_executed"] = 2
+        report = self.verify()
+        self.assertEqual("blocked", report["status"])
+        self.assertIn("required_test_set", {item["name"] for item in report["checks"] if item["status"] == "failure"})
+
+    def test_repository_drift_is_detected(self) -> None:
+        (self.repo / "allowed.txt").write_text("drifted\n", encoding="utf-8")
+        report = self.verify()
+        self.assertEqual("repository_drifted", report["status"])
+
+    def test_environment_failure_is_distinct(self) -> None:
+        self.test_report["summary"].update({"status": "failed", "failure_types": {"environment_or_external_dependency": 1}})
+        self.test_report["results"][0].update({"status": "failed", "failure_summary": {"type": "environment_or_external_dependency"}})
+        report = self.verify()
+        self.assertEqual("environment_blocked", report["status"])
+
+    def test_unapplied_execution_is_blocked_even_when_tests_fail(self) -> None:
+        self.execution["status"] = "ready"
+        self.test_report["summary"].update({"status": "failed", "failure_types": {"environment_or_external_dependency": 1}})
+        self.test_report["results"][0].update({"status": "failed", "failure_summary": {"type": "environment_or_external_dependency"}})
+        report = self.verify()
+        self.assertEqual("blocked", report["status"])
+
+
+if __name__ == "__main__":
+    unittest.main()

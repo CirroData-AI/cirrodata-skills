@@ -34,7 +34,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-07-15-v1.4-artifact-lineage"
+VERSION = "2026-07-15-v1.6-exact-identifier-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -220,13 +220,21 @@ def normalize_token(value: Any) -> str:
 
 
 def tokenize(text: Any) -> Set[str]:
-    raw = normalize_token(text)
+    source = str(text or "")
+    raw = normalize_token(source)
     tokens: Set[str] = set()
     for part in raw.split("_"):
         if len(part) >= 2 and part not in STOPWORDS:
             tokens.add(part)
     if len(raw) >= 2 and raw not in STOPWORDS:
         tokens.add(raw)
+    # Preserve compound identifiers from prose (for example
+    # FunctionSplitByString -> function_split_by_string). Without this, exact
+    # symbol names collapse into common words such as "function" and "split".
+    for chunk in re.split(r"[^A-Za-z0-9_\u4e00-\u9fff]+", source):
+        normalized = normalize_token(chunk)
+        if len(normalized) >= 3 and normalized not in STOPWORDS:
+            tokens.add(normalized)
     cn_map = {
         "查询": "query",
         "结果": "result",
@@ -323,12 +331,9 @@ def collect_plan_tokens(plan: Dict[str, Any]) -> Set[str]:
     for gap in evidence_gaps(plan):
         tokens |= tokenize(gap.get("id")) | tokenize(gap.get("detail"))
 
-    # Expand via activated generic semantic profiles, not hard-coded issue cases.
-    active = active_semantic_profiles(tokens, plan)
-    for name in active:
-        profile = SEMANTIC_PROFILES[name]
-        tokens.update(profile.get("prefer_path_terms", set()))
-        tokens.update(profile.get("prefer_symbol_terms", set()))
+    # Keep evidence/query tokens separate from profile preference terms. Scoring
+    # applies those preferences via active_profile_terms(); feeding them back
+    # here would let one profile activate unrelated profiles recursively.
     return tokens
 
 
@@ -1006,6 +1011,10 @@ def score_file(
         score += min(26.0, len(informative_overlap) * 2.5)
         if informative_overlap:
             reason_parts.append("Token overlap: " + ", ".join(informative_overlap[:10]))
+        exact_identifiers = [t for t in informative_overlap if "_" in t and len(t) >= 8]
+        if exact_identifiers:
+            score += min(90.0, len(exact_identifiers) * 45.0)
+            reason_parts.append("Exact identifier overlap: " + ", ".join(exact_identifiers[:4]))
 
     sem_bonus, sem_reasons = semantic_path_bonus(path, tokens, plan, bucket)
     score += sem_bonus

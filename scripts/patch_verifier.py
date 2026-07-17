@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""Verify an applied patch against its manifest, repository state, and required tests."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path, PurePosixPath
+from typing import Any, Dict, Iterable, List, Optional, Sequence
+
+try:
+    from scripts.artifact_metadata import (
+        attach_artifact_metadata,
+        atomic_write_json,
+        atomic_write_text,
+        sha256_file,
+        validate_artifact_lineage,
+    )
+    from scripts.run_manifest import collect_repo_state
+except ImportError:
+    from artifact_metadata import (  # type: ignore
+        attach_artifact_metadata,
+        atomic_write_json,
+        atomic_write_text,
+        sha256_file,
+        validate_artifact_lineage,
+    )
+    from run_manifest import collect_repo_state  # type: ignore
+
+
+VERSION = "2026-07-17-v1-execution-bound-post-patch-verifier"
+SCHEMA_VERSION = "cirrodata.patch-verification/v1"
+MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
+EXECUTION_SCHEMA_VERSION = "cirrodata.patch-execution/v1"
+TEST_SCHEMA_VERSION = "cirrodata.test-execution/v1"
+
+
+class PatchVerifierError(RuntimeError):
+    pass
+
+
+def read_json_object(path: Path) -> Dict[str, Any]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PatchVerifierError(f"cannot read JSON object {path}: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise PatchVerifierError(f"JSON root must be an object: {path}")
+    return payload
+
+
+def normalize_repo_path(raw: Any) -> str:
+    value = str(raw or "").strip().replace("\\", "/")
+    while value.startswith("./"):
+        value = value[2:]
+    path = PurePosixPath(value)
+    if not value or path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        raise PatchVerifierError(f"unsafe repository path: {raw!r}")
+    return path.as_posix()
+
+
+def normalized_paths(values: Any, label: str) -> List[str]:
+    if not isinstance(values, list):
+        raise PatchVerifierError(f"{label} must be an array")
+    result: List[str] = []
+    for value in values:
+        if not isinstance(value, str):
+            raise PatchVerifierError(f"{label} entries must be strings")
+        path = normalize_repo_path(value)
+        if path not in result:
+            result.append(path)
+    return result
+
+
+def artifact_run_id(payload: Dict[str, Any], label: str) -> str:
+    metadata = payload.get("artifact_metadata")
+    errors = validate_artifact_lineage(metadata)
+    if errors:
+        raise PatchVerifierError(f"{label} lineage invalid: {'; '.join(errors)}")
+    if not isinstance(metadata, dict) or metadata.get("lineage_status") != "bound":
+        raise PatchVerifierError(f"{label} must be bound to a run manifest")
+    return str(metadata.get("run_id") or "")
+
+
+def environment_failure(test_report: Dict[str, Any]) -> bool:
+    failure_types = (test_report.get("summary") or {}).get("failure_types") or {}
+    tokens: List[str] = []
+    if isinstance(failure_types, dict):
+        tokens.extend(str(key).lower() for key, count in failure_types.items() if count)
+    for result in test_report.get("results") or []:
+        if not isinstance(result, dict):
+            continue
+        summary = result.get("failure_summary") or {}
+        tokens.append(str(summary.get("type") or "").lower())
+    return any(
+        marker in token
+        for token in tokens
+        for marker in ("environment", "external_dependency", "connection", "dependency_setup", "toolchain")
+    )
+
+
+def current_file_hashes(repo: Path, paths: Iterable[str]) -> List[Dict[str, Any]]:
+    snapshots: List[Dict[str, Any]] = []
+    for rel in paths:
+        target = repo / rel
+        snapshots.append({
+            "path": rel,
+            "exists": target.is_file() and not target.is_symlink(),
+            "sha256": sha256_file(target) if target.is_file() and not target.is_symlink() else "",
+        })
+    return snapshots
+
+
+def build_report(
+    *,
+    repo: Path,
+    manifest: Dict[str, Any],
+    execution: Dict[str, Any],
+    test_report: Dict[str, Any],
+) -> Dict[str, Any]:
+    errors: List[str] = []
+    checks: List[Dict[str, Any]] = []
+
+    def record(name: str, passed: bool, detail: str) -> None:
+        checks.append({"name": name, "status": "pass" if passed else "failure", "detail": detail})
+        if not passed:
+            errors.append(f"{name}: {detail}")
+
+    try:
+        if manifest.get("schema_version") != MANIFEST_SCHEMA_VERSION:
+            raise PatchVerifierError(f"manifest schema_version must be {MANIFEST_SCHEMA_VERSION}")
+        if execution.get("schema_version") != EXECUTION_SCHEMA_VERSION:
+            raise PatchVerifierError(f"execution schema_version must be {EXECUTION_SCHEMA_VERSION}")
+        if test_report.get("schema_version") != TEST_SCHEMA_VERSION:
+            raise PatchVerifierError(f"test report schema_version must be {TEST_SCHEMA_VERSION}")
+        run_ids = {
+            artifact_run_id(manifest, "manifest"),
+            artifact_run_id(execution, "execution report"),
+            artifact_run_id(test_report, "test report"),
+        }
+        record("artifact_run_binding", len(run_ids) == 1 and "" not in run_ids, f"run_ids={sorted(run_ids)}")
+    except PatchVerifierError as exc:
+        record("artifact_contract", False, str(exc))
+
+    execution_ready = (
+        execution.get("status") == "applied"
+        and execution.get("execute_requested") is True
+        and (execution.get("approval") or {}).get("matched") is True
+        and not execution.get("errors")
+    )
+    record("patch_execution_applied", execution_ready, f"status={execution.get('status')}")
+
+    execution_repo = Path(str((execution.get("repository") or {}).get("path") or "")).expanduser().resolve()
+    test_repo = Path(str(test_report.get("repo_dir") or "")).expanduser().resolve()
+    record("repository_binding", execution_repo == repo and test_repo == repo, f"expected={repo}, execution={execution_repo}, tests={test_repo}")
+
+    required_tests: List[str] = []
+    patch_paths: List[str] = []
+    try:
+        required_tests = normalized_paths(manifest.get("required_tests"), "manifest.required_tests")
+        patch_paths = normalized_paths((execution.get("patch") or {}).get("paths"), "execution.patch.paths")
+        manifest_allowed = normalized_paths(manifest.get("allowed_files"), "manifest.allowed_files")
+        manifest_allowed += normalized_paths(manifest.get("allowed_test_files"), "manifest.allowed_test_files")
+        record("patch_scope", set(patch_paths).issubset(set(manifest_allowed)), f"patch_paths={patch_paths}")
+        record("required_tests_present", bool(required_tests), f"required_tests={required_tests}")
+    except PatchVerifierError as exc:
+        record("manifest_scope", False, str(exc))
+
+    expected_after = {
+        str(item.get("path") or ""): str(item.get("sha256") or "")
+        for item in execution.get("after") or []
+        if isinstance(item, dict)
+    }
+    current_after = current_file_hashes(repo, patch_paths)
+    hash_mismatches = [
+        item["path"] for item in current_after
+        if not item["exists"] or not expected_after.get(item["path"]) or item["sha256"] != expected_after[item["path"]]
+    ]
+    record("applied_file_hashes", not hash_mismatches, f"mismatches={hash_mismatches}")
+
+    expected_state = str((execution.get("repository") or {}).get("post_state_sha256") or "")
+    actual_state = ""
+    try:
+        base_ref = str((execution.get("repository") or {}).get("base_ref") or "")
+        if not base_ref:
+            raise PatchVerifierError("execution.repository.base_ref is missing")
+        actual_state = str(collect_repo_state(str(repo), base_ref).get("state_sha256") or "")
+        record("repository_state", bool(expected_state) and actual_state == expected_state, f"expected={expected_state}, actual={actual_state}")
+    except Exception as exc:
+        record("repository_state", False, str(exc))
+
+    results = test_report.get("results") if isinstance(test_report.get("results"), list) else []
+    observed = [normalize_repo_path(item.get("path")) for item in results if isinstance(item, dict) and item.get("path")]
+    duplicate_tests = sorted({path for path in observed if observed.count(path) > 1})
+    exact_tests = set(observed) == set(required_tests) and len(observed) == len(required_tests) and not duplicate_tests
+    record("required_test_set", exact_tests, f"required={required_tests}, observed={observed}, duplicates={duplicate_tests}")
+
+    summary = test_report.get("summary") if isinstance(test_report.get("summary"), dict) else {}
+    result_failures = [
+        str(item.get("path") or "") for item in results
+        if isinstance(item, dict) and item.get("status") != "passed"
+    ]
+    tests_passed = (
+        test_report.get("dry_run") is False
+        and not test_report.get("preflight_only", False)
+        and summary.get("status") == "passed"
+        and int(summary.get("total_executed") or 0) == len(required_tests)
+        and not result_failures
+        and exact_tests
+    )
+    record("required_tests_passed", tests_passed, f"summary={summary.get('status')}, failures={result_failures}")
+
+    check_failures = {item["name"] for item in checks if item["status"] == "failure"}
+    contract_failures = {
+        "artifact_contract",
+        "artifact_run_binding",
+        "patch_execution_applied",
+        "repository_binding",
+        "manifest_scope",
+        "patch_scope",
+        "required_tests_present",
+        "required_test_set",
+    }
+    drifted = bool({"applied_file_hashes", "repository_state"} & check_failures)
+    if not errors:
+        status = "verified"
+    elif contract_failures & check_failures:
+        status = "blocked"
+    elif drifted:
+        status = "repository_drifted"
+    elif "required_tests_passed" in check_failures and environment_failure(test_report):
+        status = "environment_blocked"
+    elif "required_tests_passed" in check_failures and exact_tests:
+        status = "validation_failed"
+    else:
+        status = "blocked"
+
+    return {
+        "verifier_version": VERSION,
+        "status": status,
+        "repository": {
+            "path": str(repo),
+            "expected_state_sha256": expected_state,
+            "actual_state_sha256": actual_state,
+        },
+        "inputs": {},
+        "checks": checks,
+        "required_tests": required_tests,
+        "observed_tests": observed,
+        "file_snapshots": current_after,
+        "decision": {
+            "patch_verified": status == "verified",
+            "human_review_required": status != "verified",
+            "next_action": (
+                "Patch is contractually verified and ready for human review/commit."
+                if status == "verified"
+                else "Review failed checks; use the executor rollback artifact if the patch must be reverted."
+            ),
+        },
+        "rollback": execution.get("rollback") if isinstance(execution.get("rollback"), dict) else {},
+        "errors": errors,
+    }
+
+
+def render_markdown(report: Dict[str, Any]) -> str:
+    lines = [
+        "# Post-Patch Verification",
+        "",
+        f"- Status: `{report.get('status')}`",
+        f"- Repository: `{(report.get('repository') or {}).get('path', '')}`",
+        f"- Patch verified: `{str((report.get('decision') or {}).get('patch_verified', False)).lower()}`",
+        "",
+        "## Checks",
+        "",
+    ]
+    lines.extend(f"- `{item['status']}` {item['name']}: {item['detail']}" for item in report.get("checks", []))
+    lines += ["", "## Required Tests", ""]
+    lines.extend(f"- `{path}`" for path in report.get("required_tests", []))
+    if report.get("errors"):
+        lines += ["", "## Errors", ""]
+        lines.extend(f"- {error}" for error in report["errors"])
+    lines.append("")
+    return "\n".join(lines)
+
+
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Verify an applied patch and its exact required-test execution contract.")
+    parser.add_argument("--print-version", action="store_true")
+    parser.add_argument("--repo-dir", default=".")
+    parser.add_argument("--manifest", required=False, default=".skill-runs/patch-apply/patch-edit-manifest.json")
+    parser.add_argument("--execution-report", required=False, default=".skill-runs/patch-execution/patch-execution-report.json")
+    parser.add_argument("--test-execution-report", required=False, default=".skill-runs/test-runs/test-execution-report.json")
+    parser.add_argument("--output-dir", default=".skill-runs/patch-verification")
+    parser.add_argument("--force", action="store_true")
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = parse_args(argv)
+    if args.print_version:
+        print(VERSION)
+        return 0
+    output_dir = Path(args.output_dir).expanduser().resolve()
+    report_path = output_dir / "patch-verification-report.json"
+    markdown_path = output_dir / "patch-verification-report.md"
+    if not args.force and (report_path.exists() or markdown_path.exists()):
+        print(f"ERROR: output exists, pass --force to overwrite: {report_path}", file=sys.stderr)
+        return 2
+    try:
+        repo = Path(args.repo_dir).expanduser().resolve()
+        if not repo.is_dir():
+            raise PatchVerifierError(f"repository directory does not exist: {repo}")
+        manifest_path = Path(args.manifest).expanduser().resolve()
+        execution_path = Path(args.execution_report).expanduser().resolve()
+        test_path = Path(args.test_execution_report).expanduser().resolve()
+        report = build_report(
+            repo=repo,
+            manifest=read_json_object(manifest_path),
+            execution=read_json_object(execution_path),
+            test_report=read_json_object(test_path),
+        )
+        report["inputs"] = {
+            "manifest": str(manifest_path),
+            "execution_report": str(execution_path),
+            "test_execution_report": str(test_path),
+        }
+        report = attach_artifact_metadata(
+            report,
+            schema_version=SCHEMA_VERSION,
+            artifact_type="patch_verification",
+            producer_name="patch_verifier.py",
+            producer_version=VERSION,
+            output_path=report_path,
+            parent_paths=[str(manifest_path), str(execution_path), str(test_path)],
+        )
+        atomic_write_json(report_path, report)
+        atomic_write_text(markdown_path, render_markdown(report))
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    print(f"Patch verification status: {report['status']}")
+    print(f"JSON report written to: {report_path}")
+    print(f"Markdown report written to: {markdown_path}")
+    for error in report.get("errors", []):
+        print(f"ERROR: {error}", file=sys.stderr)
+    return 0 if report["status"] == "verified" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
