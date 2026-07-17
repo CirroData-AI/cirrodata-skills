@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "commit-plan.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "planner_version", "status", "repository", "verification", "allowed_paths", "working_tree_paths", "unrelated_paths", "missing_changes", "hash_mismatches", "commit", "approval", "blockers", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.commit-plan/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "planner_version": {"type": "string"},
+    "status": {"enum": ["ready", "blocked", "committed", "failed"]},
+    "repository": {"type": "object", "required": ["path", "base_ref", "state_sha256"]},
+    "verification": {"type": "object", "required": ["path", "sha256", "status"]},
+    "allowed_paths": {"type": "array", "items": {"type": "string"}},
+    "working_tree_paths": {"type": "array", "items": {"type": "string"}},
+    "unrelated_paths": {"type": "array", "items": {"type": "string"}},
+    "missing_changes": {"type": "array", "items": {"type": "string"}},
+    "hash_mismatches": {"type": "array", "items": {"type": "string"}},
+    "commit": {"type": "object", "required": ["message", "sha"]},
+    "approval": {"type": "object", "required": ["required", "expected_token", "provided", "matched"]},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "inputs": {"type": "object"}
+  }
+}

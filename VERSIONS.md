@@ -35,6 +35,9 @@ fully_validated
 | `scripts/apply_patch_plan.py` | `2026-07-17-v1.5-candidate-patch-contract` | candidate patch 精确约束可编辑文件，支持期望结果文件、显式 required tests 与完整血缘 | 开发中 |
 | `scripts/patch_executor.py` | `2026-07-15-v1-manifest-constrained-patch-executor` | 按 manifest 白名单、仓库指纹和审批 token 受控应用 unified diff | 开发中 |
 | `scripts/patch_verifier.py` | `2026-07-17-v1-execution-bound-post-patch-verifier` | 绑定 execution report、仓库状态、文件哈希与 required tests，生成最终补丁验收判定 | 开发中 |
+| `scripts/patch_proposal.py` | `2026-07-17-v1-agent-patch-proposal-contract` | 将 Agent 根因、逐文件意图、语义变化和 expected tests 与 manifest/candidate patch 对齐 | 开发中 |
+| `scripts/test_runtime_preflight.py` | `2026-07-17-v1-doris-test-runtime-preflight` | 检查 JDK 17、regression jar、BE health 与简单 SQL，缺失时输出 environment_blocked | 开发中 |
+| `scripts/commit_planner.py` | `2026-07-17-v1-verification-bound-commit-planner` | verified 后校验文件哈希与独占工作区，使用审批 token 受控暂存和提交 | 开发中 |
 | `scripts/select_tests.py` | `2026-07-17-v2.4-cross-version-doris-commands` | required tests 约束执行集合，并使用跨版本兼容的 `-d`/`-s` runner 参数 | 开发中 |
 | `scripts/run_selected_tests.py` | `2026-07-17-v1.4-environment-failure-classification` | 执行 selected tests，区分 JDK 工具链错误与 FE/BE/RPC 环境阻断并记录血缘 | 开发中 |
 | `scripts/pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | PR readiness 检查并生成结构化血缘 sidecar | 开发中 |

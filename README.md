@@ -168,7 +168,7 @@ make validate-artifacts-strict \
   ARTIFACT_PROFILE=patch-ready
 ```
 
-可用 profile：`core`、`patch-ready`、`patch-executed`、`patch-verified`、`post-patch`、`full-chain`。
+可用 profile：`core`、`patch-ready`、`patch-proposed`、`test-runtime-ready`、`patch-executed`、`patch-verified`、`commit-ready`、`post-patch`、`full-chain`。
 
 ### 受 manifest 约束的 patch executor
 
@@ -190,6 +190,8 @@ make patch-executor-apply \
 approval token 同时绑定 patch 和 `patch-edit-manifest.json` 的 SHA-256。执行器还会核对 run manifest 的仓库状态指纹、拒绝脏目标文件、越权路径、符号链接、路径穿越、删除/重命名、二进制 patch 和文件模式修改。成功后写入 `patch-execution/patch-execution-report.json`、`applied.patch` 和用于 `git apply -R` 的 `rollback.patch`。
 
 补丁应用后运行 `make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree INDEX_DIR=/path/to/index`。该流程只执行 manifest 的 `required_tests`，随后由 `patch_verifier.py` 复核 execution report、应用后文件哈希、仓库状态和精确测试集合，生成 `patch-verification/patch-verification-report.json`。只有状态为 `verified` 的报告才能通过 `patch-verified` 严格 profile。
+
+Coding Agent 生成 candidate patch 后，必须先提供 proposal draft，并运行 `make patch-proposal PATCH_INPUT=... PATCH_PROPOSAL_INPUT=...`，把根因、逐文件修改意图、语义前后变化和 expected tests 与 manifest 精确对应。测试前运行 `make test-runtime-preflight`；JDK 17、worktree regression jar、BE health 或简单 SQL 任一必需项失败时输出 `environment_blocked`。补丁达到 `verified` 后，`commit-plan-preflight` 只在工作区恰好包含 verified paths 且哈希一致时生成 commit token，`commit-plan-execute` 仍要求人工提供该 token。
 
 高层工作流会自动执行该校验；发现字段缺失、未知 schema、父产物哈希变化或跨 run 父产物时会失败，避免把混杂运行的产物固化进快照。即使某个可选输入不存在，Make 也会把本次 run 下的预期路径显式传给脚本，禁止脚本回退读取旧版 `.skill-runs/` 产物。
 

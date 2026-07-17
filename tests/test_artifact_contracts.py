@@ -133,6 +133,23 @@ class ArtifactContractTest(unittest.TestCase):
         self.assertEqual(1, len(results))
         self.assertIn("actual=environment_blocked", results[0]["errors"][0])
 
+    def test_new_profiles_enforce_semantic_status(self) -> None:
+        cases = [
+            ("patch-proposed", "patch-proposal/patch-proposal.json", "blocked", "ready_for_review"),
+            ("test-runtime-ready", "test-runtime/test-runtime-preflight.json", "environment_blocked", "ready"),
+            ("commit-ready", "commit-plan/commit-plan.json", "blocked", "ready"),
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for profile, relative, rejected, accepted in cases:
+                with self.subTest(profile=profile):
+                    path = root / relative
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(json.dumps({"status": rejected}), encoding="utf-8")
+                    self.assertEqual(1, len(validate_artifact_contract.profile_semantic_results(profile, root)))
+                    path.write_text(json.dumps({"status": accepted}), encoding="utf-8")
+                    self.assertEqual([], validate_artifact_contract.profile_semantic_results(profile, root))
+
 
 if __name__ == "__main__":
     unittest.main()

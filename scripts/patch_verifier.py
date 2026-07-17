@@ -240,6 +240,7 @@ def build_report(
         "status": status,
         "repository": {
             "path": str(repo),
+            "base_ref": str((execution.get("repository") or {}).get("base_ref") or ""),
             "expected_state_sha256": expected_state,
             "actual_state_sha256": actual_state,
         },

@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-07-17-v1.3-patch-verification-contract"
+VERSION = "2026-07-17-v1.4-proposal-runtime-commit-contracts"
 SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
@@ -29,6 +29,9 @@ SCHEMA_FILES = {
     "cirrodata.case-card/v1": "case-card.schema.json",
     "cirrodata.patch-execution/v1": "patch-execution.schema.json",
     "cirrodata.patch-verification/v1": "patch-verification.schema.json",
+    "cirrodata.patch-proposal/v1": "patch-proposal.schema.json",
+    "cirrodata.test-runtime/v1": "test-runtime.schema.json",
+    "cirrodata.commit-plan/v1": "commit-plan.schema.json",
 }
 FALLBACK_REQUIRED = {
     "cirrodata.patch-plan/v1": ["version", "task", "evidence", "patch_permission", "inputs"],
@@ -44,6 +47,9 @@ FALLBACK_REQUIRED = {
     "cirrodata.case-card/v1": ["metadata", "classification", "flow_summary", "source_artifacts"],
     "cirrodata.patch-execution/v1": ["executor_version", "status", "execute_requested", "repository", "manifest", "patch", "approval", "policy", "before", "after", "rollback", "errors"],
     "cirrodata.patch-verification/v1": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "file_snapshots", "decision", "rollback", "errors"],
+    "cirrodata.patch-proposal/v1": ["proposal_version", "status", "root_cause", "modifications", "semantic_change", "expected_tests", "correspondence", "candidate_patch", "human_review_required", "blockers", "inputs"],
+    "cirrodata.test-runtime/v1": ["preflight_version", "status", "repository", "required_tests", "checks", "environment", "decision", "errors", "inputs"],
+    "cirrodata.commit-plan/v1": ["planner_version", "status", "repository", "verification", "allowed_paths", "working_tree_paths", "unrelated_paths", "missing_changes", "hash_mismatches", "commit", "approval", "blockers", "inputs"],
 }
 RUN_ARTIFACTS = [
     "evidence.yaml",
@@ -56,6 +62,9 @@ RUN_ARTIFACTS = [
     "patch-apply/patch-edit-manifest.json",
     "patch-execution/patch-execution-report.json",
     "patch-verification/patch-verification-report.json",
+    "patch-proposal/patch-proposal.json",
+    "test-runtime/test-runtime-preflight.json",
+    "commit-plan/commit-plan.json",
     "test-runs/test-execution-report.json",
     "pr-check-report.json",
     "failure-analysis.json",
@@ -70,26 +79,36 @@ PROFILE_ARTIFACTS = {
     "full-chain": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json", "test-runs/test-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json", "case-card.yaml"],
     "patch-executed": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json"],
     "patch-verified": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json", "test-runs/test-execution-report.json", "patch-verification/patch-verification-report.json"],
+    "patch-proposed": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json"],
+    "test-runtime-ready": ["patch-apply/patch-edit-manifest.json", "test-runtime/test-runtime-preflight.json"],
+    "commit-ready": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json"],
 }
 
 
 def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]]:
     """Enforce workflow-state gates that JSON Schema cannot express."""
-    if profile != "patch-verified":
+    requirements = {
+        "patch-verified": ("patch-verification/patch-verification-report.json", {"verified"}),
+        "patch-proposed": ("patch-proposal/patch-proposal.json", {"ready_for_review"}),
+        "test-runtime-ready": ("test-runtime/test-runtime-preflight.json", {"ready"}),
+        "commit-ready": ("commit-plan/commit-plan.json", {"ready", "committed"}),
+    }
+    if profile not in requirements:
         return []
-    path = run_dir / "patch-verification/patch-verification-report.json"
+    rel_path, accepted = requirements[profile]
+    path = run_dir / rel_path
     if not path.is_file():
         return []
     try:
         status = str(read_object(path).get("status") or "")
     except Exception as exc:
         return [{"path": str(path), "status": "failure", "engine": "profile-semantic", "errors": [str(exc)]}]
-    if status != "verified":
+    if status not in accepted:
         return [{
             "path": str(path),
             "status": "failure",
             "engine": "profile-semantic",
-            "errors": [f"profile patch-verified requires verification status=verified, actual={status or '(missing)'}"],
+            "errors": [f"profile {profile} requires status in {sorted(accepted)}, actual={status or '(missing)'}"],
         }]
     return []
 

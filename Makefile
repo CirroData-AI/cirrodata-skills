@@ -142,6 +142,19 @@ PATCH_EXECUTOR_ARGS ?=
 PATCH_VERIFICATION_DIR ?= $(RUN_DIR)/patch-verification
 PATCH_VERIFICATION_REPORT ?= $(PATCH_VERIFICATION_DIR)/patch-verification-report.json
 PATCH_VERIFIER_ARGS ?=
+PATCH_PROPOSAL_INPUT ?=
+PATCH_PROPOSAL_DIR ?= $(RUN_DIR)/patch-proposal
+PATCH_PROPOSAL_JSON ?= $(PATCH_PROPOSAL_DIR)/patch-proposal.json
+PATCH_PROPOSAL_ARGS ?=
+TEST_RUNTIME_DIR ?= $(RUN_DIR)/test-runtime
+TEST_RUNTIME_REPORT ?= $(TEST_RUNTIME_DIR)/test-runtime-preflight.json
+TEST_RUNTIME_ARGS ?=
+REGRESSION_FRAMEWORK_JAR ?=
+COMMIT_PLAN_DIR ?= $(RUN_DIR)/commit-plan
+COMMIT_PLAN_REPORT ?= $(COMMIT_PLAN_DIR)/commit-plan.json
+COMMIT_MESSAGE ?=
+COMMIT_APPROVAL_TOKEN ?=
+COMMIT_PLANNER_ARGS ?=
 
 # Patch planner phase. Use pre_patch for initial patch planning and post_patch after source edits.
 PATCH_PHASE ?= pre_patch
@@ -184,7 +197,7 @@ ARTIFACT_PROFILE ?= core
 	cirrodata-investigation-flow-dry-run cirrodata-regression-evidence-flow \
 	cirrodata-post-patch-check cirrodata-post-patch-check-dry-run \
 	import-issue-evidence check-issue-evidence-inputs spec-change check-spec-change-inputs \
-	apply-patch-plan check-apply-patch-inputs patch-executor-preflight patch-executor-apply check-patch-executor-inputs patch-verifier patch-executor-verify-flow cirrodata-patch-ready-flow \
+	apply-patch-plan check-apply-patch-inputs patch-proposal test-runtime-preflight patch-executor-preflight patch-executor-apply check-patch-executor-inputs patch-verifier patch-executor-verify-flow commit-plan-preflight commit-plan-execute cirrodata-patch-ready-flow \
 	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence collect-post-patch-regression-evidence-dry-run \
 	failure-log-analyzer failure-log-analyzer-strict agent-patch-loop generate-failure-fixtures clean-failure-analysis \
 	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-patch-execution clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release workflow-smoke-test workflow-smoke-test-strict verify-tools
@@ -261,6 +274,10 @@ help:
 	@echo "  make patch-executor-preflight PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id>"
 	@echo "  make patch-executor-apply PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id> PATCH_EXECUTOR_APPROVAL_TOKEN=<token>"
 	@echo "  make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/applied/worktree INDEX_DIR=/path/to/index"
+	@echo "  make patch-proposal RUN_ID=<run-id> PATCH_INPUT=/path/to/patch PATCH_PROPOSAL_INPUT=/path/to/draft.json"
+	@echo "  make test-runtime-preflight RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree"
+	@echo "  make commit-plan-preflight RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree COMMIT_MESSAGE='...'"
+	@echo "  make commit-plan-execute RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree COMMIT_APPROVAL_TOKEN=<token>"
 	@echo ""
 	@echo "Failure log analysis:"
 	@echo "  make failure-log-analyzer          # auto-scan $(RUN_DIR)/logs, current test-runs, and $(FAILURE_EVIDENCE_DIR)"
@@ -788,15 +805,56 @@ patch-verifier: prepare-run-dir
 		--force \
 		$(PATCH_VERIFIER_ARGS)
 
+patch-proposal: prepare-run-dir
+	$(PYTHON) scripts/patch_proposal.py \
+		--proposal-input "$(PATCH_PROPOSAL_INPUT)" \
+		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		--patch "$(PATCH_INPUT)" \
+		--output-dir "$(PATCH_PROPOSAL_DIR)" \
+		--force \
+		$(PATCH_PROPOSAL_ARGS)
+
+test-runtime-preflight: prepare-run-dir
+	$(PYTHON) scripts/test_runtime_preflight.py \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		$(if $(JAVA_HOME),--java-home "$(JAVA_HOME)",) \
+		$(if $(REGRESSION_FRAMEWORK_JAR),--regression-framework-jar "$(REGRESSION_FRAMEWORK_JAR)",) \
+		--output-dir "$(TEST_RUNTIME_DIR)" \
+		--force \
+		$(TEST_RUNTIME_ARGS)
+
 # Continue an already-approved patch execution without refreshing its run identity:
 # manifest required_tests -> exact selected-test plan -> execution -> contractual verification.
 patch-executor-verify-flow: prepare-run-dir
+	$(MAKE) test-runtime-preflight
 	$(MAKE) select-tests-json
 	$(MAKE) run-selected-tests TEST_TIERS=all TEST_MAX_TESTS=100
 	$(MAKE) patch-verifier
 	$(MAKE) validate-artifacts-strict ARTIFACT_PROFILE=patch-verified
 	$(MAKE) snapshot-run
 	@echo "Patch verification report: $(PATCH_VERIFICATION_REPORT)"
+
+commit-plan-preflight: prepare-run-dir
+	$(PYTHON) scripts/commit_planner.py \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--verification-report "$(PATCH_VERIFICATION_REPORT)" \
+		$(if $(COMMIT_MESSAGE),--commit-message "$(COMMIT_MESSAGE)",) \
+		--output-dir "$(COMMIT_PLAN_DIR)" \
+		--force \
+		$(COMMIT_PLANNER_ARGS)
+
+commit-plan-execute: prepare-run-dir
+	@if [ -z "$(COMMIT_APPROVAL_TOKEN)" ]; then echo "ERROR: COMMIT_APPROVAL_TOKEN is required"; exit 2; fi
+	$(PYTHON) scripts/commit_planner.py \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--verification-report "$(PATCH_VERIFICATION_REPORT)" \
+		$(if $(COMMIT_MESSAGE),--commit-message "$(COMMIT_MESSAGE)",) \
+		--output-dir "$(COMMIT_PLAN_DIR)" \
+		--execute \
+		--approval-token "$(COMMIT_APPROVAL_TOKEN)" \
+		--force \
+		$(COMMIT_PLANNER_ARGS)
 
 # Patch-ready workflow for cases with imported external evidence.
 # Sequence:
@@ -1080,6 +1138,9 @@ verify-tools:
 	@$(PYTHON) scripts/validate_artifact_contract.py --print-version || true
 	@$(PYTHON) scripts/patch_executor.py --print-version || true
 	@$(PYTHON) scripts/patch_verifier.py --print-version || true
+	@$(PYTHON) scripts/patch_proposal.py --print-version || true
+	@$(PYTHON) scripts/test_runtime_preflight.py --print-version || true
+	@$(PYTHON) scripts/commit_planner.py --print-version || true
 
 show-reports:
 	@echo "Validation report: $(VALIDATION_REPORT)"

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-runtime.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "preflight_version", "status", "repository", "required_tests", "checks", "environment", "decision", "errors", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.test-runtime/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "preflight_version": {"type": "string"},
+    "status": {"enum": ["ready", "environment_blocked"]},
+    "repository": {"type": "string"},
+    "required_tests": {"type": "array", "items": {"type": "string"}},
+    "checks": {"type": "array"},
+    "environment": {"type": "object"},
+    "decision": {"type": "object", "required": ["can_execute_required_tests", "next_action"]},
+    "errors": {"type": "array", "items": {"type": "string"}},
+    "inputs": {"type": "object"}
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "patch-proposal.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "proposal_version", "status", "root_cause", "modifications", "semantic_change", "expected_tests", "correspondence", "candidate_patch", "human_review_required", "blockers", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.patch-proposal/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "proposal_version": {"type": "string"},
+    "status": {"enum": ["ready_for_review", "blocked"]},
+    "root_cause": {"type": "string"},
+    "modifications": {"type": "array", "items": {"type": "object", "required": ["path", "intent"]}},
+    "semantic_change": {"type": "object", "required": ["before", "after", "invariants"]},
+    "expected_tests": {"type": "array", "items": {"type": "string"}},
+    "correspondence": {"type": "object"},
+    "candidate_patch": {"type": "object", "required": ["path", "sha256"]},
+    "human_review_required": {"const": true},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "inputs": {"type": "object"}
+  }
+}
