@@ -19,10 +19,13 @@
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 将 investigation_only 计划转换成 evidence 收集说明和 todo 模板。 | 稳定 |
 | `patch_planner.py` | `2026-07-02-v1.3.1-reproduction-status-call-fix` | 生成 patch plan，并执行复现/evidence gate。 | 稳定 |
 | `patch_executor.py` | `2026-07-19-v1.1-preserve-applied-audit` | 在 manifest、仓库状态和人工 token 约束下应用 patch；保护已成功的 canonical execution report。 | 稳定 |
+| `patch_verifier.py` | `2026-07-20-v1.1-runtime-provenance-bound-verifier` | 复核 patch、runtime 哈希来源和精确测试集合，输出最终 verified/blocked 结论。 | 稳定 |
 | `pr_check.py` | `2026-07-02-v3-test-execution-report` | PR readiness checker，已接入 selected test execution report。 | 稳定 |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 将任务、query、diff 路由到 knowledge-map 的模块、风险、测试和文档。 | 稳定 |
 | `run_selected_tests.py` | `2026-07-01-v1.2-env-expansion-bash-path-fix` | 执行 selected test plan，并捕获结构化测试执行报告。 | 稳定 |
 | `select_tests.py` | `2026-07-01-v2-history-cochange-selector` | 基于 repo index 和历史共变证据推荐 fast / medium / heavy 测试。 | 稳定 |
+| `test_runtime_preflight.py` | `2026-07-20-v1.1-minimal-runtime-hash-provenance` | 检查 JDK/测试依赖/健康状态，并按实际 FE/BE patch 范围核对构建与部署产物。 | 稳定 |
+| `validate_artifact_contract.py` | `2026-07-20-v1.5-runtime-provenance-profile` | 校验 artifact schema、血缘和阶段 profile；patch-verified 包含 test-runtime report。 | 稳定 |
 | `validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | 校验 knowledge-map YAML schema、引用和可选仓库路径。 | 稳定 |
 
 ## 推荐工作流状态

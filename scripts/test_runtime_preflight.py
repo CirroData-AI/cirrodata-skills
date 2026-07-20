@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -19,8 +20,18 @@ except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json, atomic_write_text  # type: ignore
 
 
-VERSION = "2026-07-17-v1-doris-test-runtime-preflight"
-SCHEMA_VERSION = "cirrodata.test-runtime/v1"
+VERSION = "2026-07-20-v1.1-minimal-runtime-hash-provenance"
+SCHEMA_VERSION = "cirrodata.test-runtime/v2"
+
+MODULE_PREFIXES = {"fe": "fe/", "be": "be/"}
+BUILD_ARTIFACT_CANDIDATES = {
+    "fe": ("output/fe/lib/doris-fe.jar", "fe/fe-core/target/doris-fe.jar"),
+    "be": ("output/be/lib/doris_be", "be/output/lib/doris_be"),
+}
+DEPLOYED_ARTIFACT_PATHS = {
+    "fe": "fe/lib/doris-fe.jar",
+    "be": "be/lib/doris_be",
+}
 
 
 def read_object(path: Path) -> Dict[str, Any]:
@@ -41,14 +52,77 @@ def command_result(command: List[str], *, env: Dict[str, str], timeout: int) -> 
         return {"returncode": None, "output": str(exc)}
 
 
-def build_report(args: argparse.Namespace, manifest: Dict[str, Any]) -> Dict[str, Any]:
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def artifact_snapshot(path: Optional[Path]) -> Dict[str, Any]:
+    if path is None:
+        return {"path": "", "resolved_path": "", "exists": False, "symlink": False, "sha256": "", "mtime_ns": 0}
+    requested = path.expanduser().absolute()
+    resolved = requested.resolve(strict=False)
+    exists = resolved.is_file()
+    return {
+        "path": str(requested),
+        "resolved_path": str(resolved),
+        "exists": exists,
+        "symlink": requested.is_symlink(),
+        "sha256": sha256_file(resolved) if exists else "",
+        "mtime_ns": resolved.stat().st_mtime_ns if exists else 0,
+    }
+
+
+def select_build_artifact(repo: Path, module: str, override: str) -> Path:
+    if override:
+        return Path(override)
+    candidates = [repo / rel for rel in BUILD_ARTIFACT_CANDIDATES[module]]
+    return next((path for path in candidates if path.is_file()), candidates[0])
+
+
+def select_deployed_artifact(module: str, override: str, runtime_root: str) -> Optional[Path]:
+    if override:
+        return Path(override)
+    if runtime_root:
+        return Path(runtime_root) / DEPLOYED_ARTIFACT_PATHS[module]
+    return None
+
+
+def resolve_patch_scope(manifest: Dict[str, Any], execution: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    execution_paths = ((execution or {}).get("patch") or {}).get("paths") if execution else None
+    if isinstance(execution_paths, list) and execution_paths:
+        paths = [str(path) for path in execution_paths if str(path).strip()]
+        source = "patch_execution"
+    else:
+        paths = [str(path) for path in manifest.get("allowed_files") or [] if str(path).strip()]
+        source = "patch_manifest"
+    modules = [module for module, prefix in MODULE_PREFIXES.items() if any(path.startswith(prefix) for path in paths)]
+    return {"source": source, "paths": list(dict.fromkeys(paths)), "modules": modules}
+
+
+def build_report(
+    args: argparse.Namespace,
+    manifest: Dict[str, Any],
+    execution: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     repo = Path(args.repo_dir).expanduser().resolve()
     required_tests = [str(item) for item in manifest.get("required_tests") or [] if str(item).strip()]
     regression_required = any(path.startswith("regression-test/") and path.endswith(".groovy") for path in required_tests)
     checks: List[Dict[str, Any]] = []
+    blocker_codes: List[str] = []
+    patch_scope = resolve_patch_scope(manifest, execution)
+    artifacts: Dict[str, Dict[str, Any]] = {}
 
-    def record(name: str, passed: bool, detail: str, *, required: bool = True) -> None:
-        checks.append({"name": name, "status": "pass" if passed else "failure", "required": required, "detail": detail})
+    def record(name: str, passed: bool, detail: str, *, required: bool = True, blocker_code: str = "") -> None:
+        item = {"name": name, "status": "pass" if passed else "failure", "required": required, "detail": detail}
+        if blocker_code:
+            item["blocker_code"] = blocker_code
+        checks.append(item)
+        if required and not passed and blocker_code and blocker_code not in blocker_codes:
+            blocker_codes.append(blocker_code)
 
     java_home_raw = args.java_home
     java_home_tool = Path("/usr/libexec/java_home")
@@ -63,13 +137,71 @@ def build_report(args: argparse.Namespace, manifest: Dict[str, Any]) -> Dict[str
     java_major = int(match.group(1)) if match else None
     record("jdk17", java_result.get("returncode") == 0 and java_major == 17, f"java={java_raw}, major={java_major}, output={java_result.get('output', '')[:300]}")
 
-    jar_matches = sorted((repo / "output/regression-test/lib").glob("regression-test-*.jar")) if regression_required else []
+    jar_matches = (
+        sorted(path for path in (repo / "output/regression-test/lib").glob("regression-test-*.jar") if path.is_file())
+        if regression_required
+        else []
+    )
     jar_ready = bool(jar_matches) if regression_required else True
     external_jar = Path(args.regression_framework_jar).expanduser().resolve() if args.regression_framework_jar else None
+    if regression_required and external_jar and external_jar.is_file():
+        jar_ready = True
     jar_detail = f"worktree_jars={[str(path) for path in jar_matches]}"
     if external_jar:
         jar_detail += f", external_candidate={external_jar}, exists={external_jar.is_file()}"
     record("regression_framework_jar", jar_ready, jar_detail, required=regression_required)
+
+    for module in patch_scope["modules"]:
+        build_path = select_build_artifact(repo, module, str(getattr(args, f"build_{module}_artifact", "") or ""))
+        deployed_path = select_deployed_artifact(
+            module,
+            str(getattr(args, f"deployed_{module}_artifact", "") or ""),
+            str(getattr(args, "runtime_root", "") or ""),
+        )
+        build = artifact_snapshot(build_path)
+        deployed = artifact_snapshot(deployed_path)
+        source_paths = [path for path in patch_scope["paths"] if path.startswith(MODULE_PREFIXES[module])]
+        source_mtimes = [
+            (repo / path).stat().st_mtime_ns
+            for path in source_paths
+            if (repo / path).is_file() and not (repo / path).is_symlink()
+        ]
+        newest_source_mtime_ns = max(source_mtimes, default=0)
+        hash_match = bool(build["exists"] and deployed["exists"] and build["sha256"] == deployed["sha256"])
+        fresh = bool(build["exists"] and newest_source_mtime_ns and build["mtime_ns"] >= newest_source_mtime_ns)
+        artifacts[module] = {
+            "required": True,
+            "source_paths": source_paths,
+            "newest_source_mtime_ns": newest_source_mtime_ns,
+            "build": build,
+            "deployed": deployed,
+            "hash_match": hash_match,
+            "fresh": fresh,
+        }
+        record(
+            f"{module}_build_artifact",
+            bool(build["exists"]),
+            f"path={build['path']}, resolved={build['resolved_path']}",
+            blocker_code="missing_build_artifact",
+        )
+        record(
+            f"{module}_deployed_artifact",
+            bool(deployed["exists"]),
+            f"path={deployed['path']}, resolved={deployed['resolved_path']}",
+            blocker_code="missing_deployed_artifact",
+        )
+        record(
+            f"{module}_artifact_hash",
+            hash_match,
+            f"build_sha256={build['sha256']}, deployed_sha256={deployed['sha256']}",
+            blocker_code="deployed_artifact_mismatch",
+        )
+        record(
+            f"{module}_build_freshness",
+            fresh,
+            f"newest_source_mtime_ns={newest_source_mtime_ns}, build_mtime_ns={build['mtime_ns']}",
+            blocker_code="stale_build",
+        )
 
     be_passed = True
     be_detail = "not required"
@@ -106,19 +238,22 @@ def build_report(args: argparse.Namespace, manifest: Dict[str, Any]) -> Dict[str
         "status": "ready" if not failures else "environment_blocked",
         "repository": str(repo),
         "required_tests": required_tests,
+        "patch_scope": patch_scope,
+        "artifacts": artifacts,
         "checks": checks,
         "environment": {
             "java_home": str(java_home) if java_home else "",
             "java_major": java_major,
             "be_health_url": args.be_health_url,
             "fe_endpoint": f"{args.fe_host}:{args.fe_query_port}",
-            "regression_framework_jar": str(jar_matches[0]) if jar_matches else "",
+            "regression_framework_jar": str(jar_matches[0]) if jar_matches else (str(external_jar) if external_jar else ""),
         },
         "decision": {
             "can_execute_required_tests": not failures,
             "next_action": "Run manifest required tests." if not failures else "Resolve failed runtime checks before executing tests; do not change production code.",
         },
         "errors": [f"{item['name']}: {item['detail']}" for item in failures],
+        "blocker_codes": blocker_codes,
         "inputs": {},
     }
 
@@ -137,6 +272,12 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--manifest", default=".skill-runs/patch-apply/patch-edit-manifest.json")
     parser.add_argument("--java-home", default=os.environ.get("JAVA_HOME", ""))
     parser.add_argument("--regression-framework-jar", default="")
+    parser.add_argument("--patch-execution-report", default="")
+    parser.add_argument("--runtime-root", default="")
+    parser.add_argument("--build-fe-artifact", default="")
+    parser.add_argument("--deployed-fe-artifact", default="")
+    parser.add_argument("--build-be-artifact", default="")
+    parser.add_argument("--deployed-be-artifact", default="")
     parser.add_argument("--be-health-url", default="http://127.0.0.1:8040/api/health")
     parser.add_argument("--fe-host", default="127.0.0.1")
     parser.add_argument("--fe-query-port", type=int, default=9030)
@@ -163,8 +304,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
     try:
         manifest_path = Path(args.manifest).expanduser().resolve()
-        report = build_report(args, read_object(manifest_path))
-        report["inputs"] = {"manifest": str(manifest_path)}
+        execution_path = Path(args.patch_execution_report).expanduser().resolve() if args.patch_execution_report else None
+        execution = read_object(execution_path) if execution_path and execution_path.is_file() else None
+        report = build_report(args, read_object(manifest_path), execution)
+        report["inputs"] = {
+            "manifest": str(manifest_path),
+            "patch_execution_report": str(execution_path) if execution_path else "",
+        }
         report = attach_artifact_metadata(
             report,
             schema_version=SCHEMA_VERSION,
@@ -172,7 +318,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             producer_name="test_runtime_preflight.py",
             producer_version=VERSION,
             output_path=output_json,
-            parent_paths=[str(manifest_path)],
+            parent_paths=[str(manifest_path), str(execution_path) if execution_path else None],
         )
         atomic_write_json(output_json, report)
         atomic_write_text(output_md, render_markdown(report))

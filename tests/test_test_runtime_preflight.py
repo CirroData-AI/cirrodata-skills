@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,7 +17,28 @@ class TestRuntimePreflightTest(unittest.TestCase):
             be_health_url="http://127.0.0.1:8040/api/health", timeout_sec=3,
             mysql_client="mysql", fe_host="127.0.0.1", fe_query_port=9030,
             mysql_user="root", mysql_password_env="DORIS_MYSQL_PASSWORD", sql="SELECT 1",
+            runtime_root="", build_fe_artifact="", deployed_fe_artifact="",
+            build_be_artifact="", deployed_be_artifact="",
         )
+
+    def runtime_artifacts(self, repo: Path, module: str, *, same_hash: bool = True, stale: bool = False) -> tuple[Path, dict]:
+        runtime_root = repo / "deployed"
+        source_rel = "fe/src/Example.java" if module == "fe" else "be/src/example.cpp"
+        build_rel = "output/fe/lib/doris-fe.jar" if module == "fe" else "be/output/lib/doris_be"
+        deployed_rel = "fe/lib/doris-fe.jar" if module == "fe" else "be/lib/doris_be"
+        source = repo / source_rel
+        build = repo / build_rel
+        deployed = runtime_root / deployed_rel
+        for path in (source, build, deployed):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("source", encoding="utf-8")
+        build.write_text("artifact", encoding="utf-8")
+        deployed.write_text("artifact" if same_hash else "old-artifact", encoding="utf-8")
+        source_time = 3_000_000_000 if stale else 1_000_000_000
+        os.utime(source, ns=(source_time, source_time))
+        os.utime(build, ns=(2_000_000_000, 2_000_000_000))
+        os.utime(deployed, ns=(2_000_000_000, 2_000_000_000))
+        return runtime_root, {"patch": {"paths": [source_rel]}}
 
     @mock.patch("scripts.test_runtime_preflight.urllib.request.urlopen")
     @mock.patch("scripts.test_runtime_preflight.command_result")
@@ -49,6 +71,52 @@ class TestRuntimePreflightTest(unittest.TestCase):
             report = test_runtime_preflight.build_report(args, {"required_tests": ["regression-test/suites/a.groovy"]})
         self.assertEqual("environment_blocked", report["status"])
         self.assertTrue(any(item["name"] == "regression_framework_jar" and item["status"] == "failure" for item in report["checks"]))
+
+    @mock.patch("scripts.test_runtime_preflight.command_result")
+    def test_fe_hash_and_freshness_are_ready_without_requiring_be(self, command: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            java_home = repo / "jdk17"
+            command.return_value = {"returncode": 0, "output": 'openjdk version "17.0.18"'}
+            runtime_root, execution = self.runtime_artifacts(repo, "fe")
+            args = self.args(repo, java_home)
+            args.runtime_root = str(runtime_root)
+            report = test_runtime_preflight.build_report(args, {"required_tests": []}, execution)
+
+        self.assertEqual("ready", report["status"], report)
+        self.assertEqual(["fe"], report["patch_scope"]["modules"])
+        self.assertEqual({"fe"}, set(report["artifacts"]))
+        self.assertTrue(report["artifacts"]["fe"]["hash_match"])
+        self.assertTrue(report["artifacts"]["fe"]["fresh"])
+
+    @mock.patch("scripts.test_runtime_preflight.command_result")
+    def test_deployed_hash_mismatch_is_environment_blocked(self, command: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            java_home = repo / "jdk17"
+            command.return_value = {"returncode": 0, "output": 'openjdk version "17.0.18"'}
+            runtime_root, execution = self.runtime_artifacts(repo, "be", same_hash=False)
+            args = self.args(repo, java_home)
+            args.runtime_root = str(runtime_root)
+            report = test_runtime_preflight.build_report(args, {"required_tests": []}, execution)
+
+        self.assertEqual("environment_blocked", report["status"])
+        self.assertIn("deployed_artifact_mismatch", report["blocker_codes"])
+        self.assertEqual(["be"], report["patch_scope"]["modules"])
+
+    @mock.patch("scripts.test_runtime_preflight.command_result")
+    def test_source_newer_than_build_is_stale(self, command: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            java_home = repo / "jdk17"
+            command.return_value = {"returncode": 0, "output": 'openjdk version "17.0.18"'}
+            runtime_root, execution = self.runtime_artifacts(repo, "fe", stale=True)
+            args = self.args(repo, java_home)
+            args.runtime_root = str(runtime_root)
+            report = test_runtime_preflight.build_report(args, {"required_tests": []}, execution)
+
+        self.assertEqual("environment_blocked", report["status"])
+        self.assertIn("stale_build", report["blocker_codes"])
 
 
 if __name__ == "__main__":

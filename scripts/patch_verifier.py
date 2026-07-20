@@ -28,11 +28,12 @@ except ImportError:
     from run_manifest import collect_repo_state  # type: ignore
 
 
-VERSION = "2026-07-17-v1-execution-bound-post-patch-verifier"
-SCHEMA_VERSION = "cirrodata.patch-verification/v1"
+VERSION = "2026-07-20-v1.1-runtime-provenance-bound-verifier"
+SCHEMA_VERSION = "cirrodata.patch-verification/v2"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 EXECUTION_SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 TEST_SCHEMA_VERSION = "cirrodata.test-execution/v1"
+RUNTIME_SCHEMA_VERSION = "cirrodata.test-runtime/v2"
 
 
 class PatchVerifierError(RuntimeError):
@@ -116,6 +117,7 @@ def build_report(
     repo: Path,
     manifest: Dict[str, Any],
     execution: Dict[str, Any],
+    runtime_report: Dict[str, Any],
     test_report: Dict[str, Any],
 ) -> Dict[str, Any]:
     errors: List[str] = []
@@ -133,9 +135,12 @@ def build_report(
             raise PatchVerifierError(f"execution schema_version must be {EXECUTION_SCHEMA_VERSION}")
         if test_report.get("schema_version") != TEST_SCHEMA_VERSION:
             raise PatchVerifierError(f"test report schema_version must be {TEST_SCHEMA_VERSION}")
+        if runtime_report.get("schema_version") != RUNTIME_SCHEMA_VERSION:
+            raise PatchVerifierError(f"runtime report schema_version must be {RUNTIME_SCHEMA_VERSION}")
         run_ids = {
             artifact_run_id(manifest, "manifest"),
             artifact_run_id(execution, "execution report"),
+            artifact_run_id(runtime_report, "runtime report"),
             artifact_run_id(test_report, "test report"),
         }
         record("artifact_run_binding", len(run_ids) == 1 and "" not in run_ids, f"run_ids={sorted(run_ids)}")
@@ -151,8 +156,13 @@ def build_report(
     record("patch_execution_applied", execution_ready, f"status={execution.get('status')}")
 
     execution_repo = Path(str((execution.get("repository") or {}).get("path") or "")).expanduser().resolve()
+    runtime_repo = Path(str(runtime_report.get("repository") or "")).expanduser().resolve()
     test_repo = Path(str(test_report.get("repo_dir") or "")).expanduser().resolve()
-    record("repository_binding", execution_repo == repo and test_repo == repo, f"expected={repo}, execution={execution_repo}, tests={test_repo}")
+    record(
+        "repository_binding",
+        execution_repo == repo and runtime_repo == repo and test_repo == repo,
+        f"expected={repo}, execution={execution_repo}, runtime={runtime_repo}, tests={test_repo}",
+    )
 
     required_tests: List[str] = []
     patch_paths: List[str] = []
@@ -165,6 +175,34 @@ def build_report(
         record("required_tests_present", bool(required_tests), f"required_tests={required_tests}")
     except PatchVerifierError as exc:
         record("manifest_scope", False, str(exc))
+
+    runtime_scope_paths: List[str] = []
+    try:
+        runtime_scope_paths = normalized_paths((runtime_report.get("patch_scope") or {}).get("paths"), "runtime.patch_scope.paths")
+        record("runtime_patch_scope", set(runtime_scope_paths) == set(patch_paths), f"runtime={runtime_scope_paths}, patch={patch_paths}")
+    except PatchVerifierError as exc:
+        record("runtime_patch_scope", False, str(exc))
+    runtime_ready = (
+        runtime_report.get("status") == "ready"
+        and (runtime_report.get("decision") or {}).get("can_execute_required_tests") is True
+        and not runtime_report.get("errors")
+        and not runtime_report.get("blocker_codes")
+    )
+    record("runtime_preflight_ready", runtime_ready, f"status={runtime_report.get('status')}, blockers={runtime_report.get('blocker_codes') or []}")
+    expected_modules = sorted({module for module, prefix in {"fe": "fe/", "be": "be/"}.items() if any(path.startswith(prefix) for path in patch_paths)})
+    runtime_modules = sorted(str(module) for module in (runtime_report.get("patch_scope") or {}).get("modules") or [])
+    artifacts = runtime_report.get("artifacts") if isinstance(runtime_report.get("artifacts"), dict) else {}
+    artifact_failures = [
+        module for module in expected_modules
+        if not isinstance(artifacts.get(module), dict)
+        or not artifacts[module].get("hash_match")
+        or not artifacts[module].get("fresh")
+    ]
+    record(
+        "runtime_artifact_provenance",
+        runtime_modules == expected_modules and not artifact_failures,
+        f"expected_modules={expected_modules}, runtime_modules={runtime_modules}, failures={artifact_failures}",
+    )
 
     expected_after = {
         str(item.get("path") or ""): str(item.get("sha256") or "")
@@ -220,7 +258,9 @@ def build_report(
         "patch_scope",
         "required_tests_present",
         "required_test_set",
+        "runtime_patch_scope",
     }
+    environment_checks = {"runtime_preflight_ready", "runtime_artifact_provenance"}
     drifted = bool({"applied_file_hashes", "repository_state"} & check_failures)
     if not errors:
         status = "verified"
@@ -228,6 +268,8 @@ def build_report(
         status = "blocked"
     elif drifted:
         status = "repository_drifted"
+    elif environment_checks & check_failures:
+        status = "environment_blocked"
     elif "required_tests_passed" in check_failures and environment_failure(test_report):
         status = "environment_blocked"
     elif "required_tests_passed" in check_failures and exact_tests:
@@ -290,6 +332,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--repo-dir", default=".")
     parser.add_argument("--manifest", required=False, default=".skill-runs/patch-apply/patch-edit-manifest.json")
     parser.add_argument("--execution-report", required=False, default=".skill-runs/patch-execution/patch-execution-report.json")
+    parser.add_argument("--test-runtime-report", required=False, default=".skill-runs/test-runtime/test-runtime-preflight.json")
     parser.add_argument("--test-execution-report", required=False, default=".skill-runs/test-runs/test-execution-report.json")
     parser.add_argument("--output-dir", default=".skill-runs/patch-verification")
     parser.add_argument("--force", action="store_true")
@@ -313,16 +356,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             raise PatchVerifierError(f"repository directory does not exist: {repo}")
         manifest_path = Path(args.manifest).expanduser().resolve()
         execution_path = Path(args.execution_report).expanduser().resolve()
+        runtime_path = Path(args.test_runtime_report).expanduser().resolve()
         test_path = Path(args.test_execution_report).expanduser().resolve()
         report = build_report(
             repo=repo,
             manifest=read_json_object(manifest_path),
             execution=read_json_object(execution_path),
+            runtime_report=read_json_object(runtime_path),
             test_report=read_json_object(test_path),
         )
         report["inputs"] = {
             "manifest": str(manifest_path),
             "execution_report": str(execution_path),
+            "test_runtime_report": str(runtime_path),
             "test_execution_report": str(test_path),
         }
         report = attach_artifact_metadata(
@@ -332,7 +378,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             producer_name="patch_verifier.py",
             producer_version=VERSION,
             output_path=report_path,
-            parent_paths=[str(manifest_path), str(execution_path), str(test_path)],
+            parent_paths=[str(manifest_path), str(execution_path), str(runtime_path), str(test_path)],
         )
         atomic_write_json(report_path, report)
         atomic_write_text(markdown_path, render_markdown(report))

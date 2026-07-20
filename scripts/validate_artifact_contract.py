@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-07-17-v1.4-proposal-runtime-commit-contracts"
+VERSION = "2026-07-20-v1.5-runtime-provenance-profile"
 SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
@@ -29,8 +29,10 @@ SCHEMA_FILES = {
     "cirrodata.case-card/v1": "case-card.schema.json",
     "cirrodata.patch-execution/v1": "patch-execution.schema.json",
     "cirrodata.patch-verification/v1": "patch-verification.schema.json",
+    "cirrodata.patch-verification/v2": "patch-verification-v2.schema.json",
     "cirrodata.patch-proposal/v1": "patch-proposal.schema.json",
     "cirrodata.test-runtime/v1": "test-runtime.schema.json",
+    "cirrodata.test-runtime/v2": "test-runtime-v2.schema.json",
     "cirrodata.commit-plan/v1": "commit-plan.schema.json",
 }
 FALLBACK_REQUIRED = {
@@ -47,8 +49,10 @@ FALLBACK_REQUIRED = {
     "cirrodata.case-card/v1": ["metadata", "classification", "flow_summary", "source_artifacts"],
     "cirrodata.patch-execution/v1": ["executor_version", "status", "execute_requested", "repository", "manifest", "patch", "approval", "policy", "before", "after", "rollback", "errors"],
     "cirrodata.patch-verification/v1": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "file_snapshots", "decision", "rollback", "errors"],
+    "cirrodata.patch-verification/v2": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "file_snapshots", "decision", "rollback", "errors"],
     "cirrodata.patch-proposal/v1": ["proposal_version", "status", "root_cause", "modifications", "semantic_change", "expected_tests", "correspondence", "candidate_patch", "human_review_required", "blockers", "inputs"],
     "cirrodata.test-runtime/v1": ["preflight_version", "status", "repository", "required_tests", "checks", "environment", "decision", "errors", "inputs"],
+    "cirrodata.test-runtime/v2": ["preflight_version", "status", "repository", "required_tests", "patch_scope", "artifacts", "checks", "environment", "decision", "errors", "blocker_codes", "inputs"],
     "cirrodata.commit-plan/v1": ["planner_version", "status", "repository", "verification", "allowed_paths", "working_tree_paths", "unrelated_paths", "missing_changes", "hash_mismatches", "commit", "approval", "blockers", "inputs"],
 }
 RUN_ARTIFACTS = [
@@ -78,7 +82,7 @@ PROFILE_ARTIFACTS = {
     "post-patch": ["patch-plan.json", "context-pack/context-pack.json", "test-runs/test-execution-report.json", "post-patch-evidence-candidates/regression-batch-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json"],
     "full-chain": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json", "test-runs/test-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json", "case-card.yaml"],
     "patch-executed": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json"],
-    "patch-verified": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json", "test-runs/test-execution-report.json", "patch-verification/patch-verification-report.json"],
+    "patch-verified": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json", "test-runtime/test-runtime-preflight.json", "test-runs/test-execution-report.json", "patch-verification/patch-verification-report.json"],
     "patch-proposed": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json"],
     "test-runtime-ready": ["patch-apply/patch-edit-manifest.json", "test-runtime/test-runtime-preflight.json"],
     "commit-ready": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json"],
@@ -93,24 +97,48 @@ def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]
         "test-runtime-ready": ("test-runtime/test-runtime-preflight.json", {"ready"}),
         "commit-ready": ("commit-plan/commit-plan.json", {"ready", "committed"}),
     }
-    if profile not in requirements:
-        return []
-    rel_path, accepted = requirements[profile]
-    path = run_dir / rel_path
-    if not path.is_file():
-        return []
-    try:
-        status = str(read_object(path).get("status") or "")
-    except Exception as exc:
-        return [{"path": str(path), "status": "failure", "engine": "profile-semantic", "errors": [str(exc)]}]
-    if status not in accepted:
-        return [{
-            "path": str(path),
-            "status": "failure",
-            "engine": "profile-semantic",
-            "errors": [f"profile {profile} requires status in {sorted(accepted)}, actual={status or '(missing)'}"],
-        }]
-    return []
+    results: List[Dict[str, Any]] = []
+    if profile in requirements:
+        rel_path, accepted = requirements[profile]
+        path = run_dir / rel_path
+        if path.is_file():
+            try:
+                status = str(read_object(path).get("status") or "")
+            except Exception as exc:
+                results.append({"path": str(path), "status": "failure", "engine": "profile-semantic", "errors": [str(exc)]})
+            else:
+                if status not in accepted:
+                    results.append({
+                        "path": str(path),
+                        "status": "failure",
+                        "engine": "profile-semantic",
+                        "errors": [f"profile {profile} requires status in {sorted(accepted)}, actual={status or '(missing)'}"],
+                    })
+
+    if profile in {"test-runtime-ready", "patch-verified"}:
+        runtime_path = run_dir / "test-runtime/test-runtime-preflight.json"
+        if runtime_path.is_file():
+            try:
+                runtime = read_object(runtime_path)
+                if runtime.get("schema_version") != "cirrodata.test-runtime/v2":
+                    return results
+                scope = runtime.get("patch_scope") if isinstance(runtime.get("patch_scope"), dict) else {}
+                modules = scope.get("modules") if isinstance(scope.get("modules"), list) else None
+                artifacts = runtime.get("artifacts") if isinstance(runtime.get("artifacts"), dict) else {}
+                errors: List[str] = []
+                if modules is None:
+                    errors.append("runtime patch_scope.modules is missing")
+                if runtime.get("blocker_codes"):
+                    errors.append(f"runtime blocker_codes must be empty: {runtime.get('blocker_codes')}")
+                for module in modules or []:
+                    artifact = artifacts.get(module) if isinstance(artifacts.get(module), dict) else {}
+                    if artifact.get("hash_match") is not True or artifact.get("fresh") is not True:
+                        errors.append(f"runtime artifact provenance failed for module: {module}")
+                if errors:
+                    results.append({"path": str(runtime_path), "status": "failure", "engine": "profile-semantic", "errors": errors})
+            except Exception as exc:
+                results.append({"path": str(runtime_path), "status": "failure", "engine": "profile-semantic", "errors": [str(exc)]})
+    return results
 
 
 def read_object(path: Path) -> Dict[str, Any]:

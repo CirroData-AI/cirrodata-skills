@@ -71,6 +71,17 @@ class PatchVerifierTest(unittest.TestCase):
             "summary": {"status": "passed", "total_executed": 1, "failure_types": {"none": 1}},
             "results": [{"path": required, "status": "passed", "failure_summary": {"type": "none"}}],
         }
+        self.runtime_report = {
+            "schema_version": "cirrodata.test-runtime/v2",
+            "artifact_metadata": metadata("test_runtime_preflight"),
+            "status": "ready",
+            "repository": str(self.repo),
+            "patch_scope": {"source": "patch_execution", "paths": ["allowed.txt"], "modules": []},
+            "artifacts": {},
+            "decision": {"can_execute_required_tests": True},
+            "errors": [],
+            "blocker_codes": [],
+        }
 
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
@@ -97,6 +108,7 @@ class PatchVerifierTest(unittest.TestCase):
             repo=self.repo.resolve(),
             manifest=self.manifest,
             execution=self.execution,
+            runtime_report=self.runtime_report,
             test_report=self.test_report,
         )
 
@@ -127,6 +139,21 @@ class PatchVerifierTest(unittest.TestCase):
         self.execution["status"] = "ready"
         self.test_report["summary"].update({"status": "failed", "failure_types": {"environment_or_external_dependency": 1}})
         self.test_report["results"][0].update({"status": "failed", "failure_summary": {"type": "environment_or_external_dependency"}})
+        report = self.verify()
+        self.assertEqual("blocked", report["status"])
+
+    def test_runtime_blocker_prevents_verification(self) -> None:
+        self.runtime_report.update({
+            "status": "environment_blocked",
+            "decision": {"can_execute_required_tests": False},
+            "errors": ["fe_artifact_hash: mismatch"],
+            "blocker_codes": ["deployed_artifact_mismatch"],
+        })
+        report = self.verify()
+        self.assertEqual("environment_blocked", report["status"])
+
+    def test_runtime_scope_must_match_executed_patch(self) -> None:
+        self.runtime_report["patch_scope"]["paths"] = ["other.txt"]
         report = self.verify()
         self.assertEqual("blocked", report["status"])
 

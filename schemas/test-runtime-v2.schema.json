@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-runtime-v2.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "preflight_version", "status", "repository", "required_tests", "patch_scope", "artifacts", "checks", "environment", "decision", "errors", "blocker_codes", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.test-runtime/v2"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "preflight_version": {"type": "string"},
+    "status": {"enum": ["ready", "environment_blocked"]},
+    "repository": {"type": "string"},
+    "required_tests": {"type": "array", "items": {"type": "string"}},
+    "patch_scope": {
+      "type": "object",
+      "required": ["source", "paths", "modules"],
+      "properties": {
+        "source": {"enum": ["patch_execution", "patch_manifest"]},
+        "paths": {"type": "array", "items": {"type": "string"}},
+        "modules": {"type": "array", "items": {"enum": ["fe", "be"]}, "uniqueItems": true}
+      }
+    },
+    "artifacts": {"type": "object"},
+    "checks": {"type": "array"},
+    "environment": {"type": "object"},
+    "decision": {"type": "object", "required": ["can_execute_required_tests", "next_action"]},
+    "errors": {"type": "array", "items": {"type": "string"}},
+    "blocker_codes": {
+      "type": "array",
+      "items": {"enum": ["missing_build_artifact", "missing_deployed_artifact", "deployed_artifact_mismatch", "stale_build"]},
+      "uniqueItems": true
+    },
+    "inputs": {"type": "object", "required": ["manifest", "patch_execution_report"]}
+  }
+}

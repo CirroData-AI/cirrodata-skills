@@ -146,9 +146,49 @@ class ArtifactContractTest(unittest.TestCase):
                     path = root / relative
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(json.dumps({"status": rejected}), encoding="utf-8")
-                    self.assertEqual(1, len(validate_artifact_contract.profile_semantic_results(profile, root)))
-                    path.write_text(json.dumps({"status": accepted}), encoding="utf-8")
+                    self.assertGreaterEqual(len(validate_artifact_contract.profile_semantic_results(profile, root)), 1)
+                    accepted_payload = {"status": accepted}
+                    if profile == "test-runtime-ready":
+                        accepted_payload.update({
+                            "schema_version": "cirrodata.test-runtime/v2",
+                            "patch_scope": {"modules": []},
+                            "artifacts": {},
+                            "blocker_codes": [],
+                        })
+                    path.write_text(json.dumps(accepted_payload), encoding="utf-8")
                     self.assertEqual([], validate_artifact_contract.profile_semantic_results(profile, root))
+
+    def test_runtime_profile_requires_hash_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "test-runtime/test-runtime-preflight.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({
+                "schema_version": "cirrodata.test-runtime/v2",
+                "status": "ready",
+                "patch_scope": {"modules": ["fe"]},
+                "artifacts": {"fe": {"hash_match": False, "fresh": True}},
+                "blocker_codes": [],
+            }), encoding="utf-8")
+
+            results = validate_artifact_contract.profile_semantic_results("test-runtime-ready", root)
+
+        self.assertEqual(1, len(results))
+        self.assertIn("module: fe", results[0]["errors"][0])
+
+    def test_runtime_v1_profile_remains_backward_compatible(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "test-runtime/test-runtime-preflight.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({
+                "schema_version": "cirrodata.test-runtime/v1",
+                "status": "ready",
+            }), encoding="utf-8")
+
+            results = validate_artifact_contract.profile_semantic_results("test-runtime-ready", root)
+
+        self.assertEqual([], results)
 
 
 if __name__ == "__main__":

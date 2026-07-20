@@ -191,9 +191,11 @@ approval token 同时绑定 patch 和 `patch-edit-manifest.json` 的 SHA-256。�
 
 状态为 `applied` 的 canonical execution report 是不可覆盖的审计记录；即使传入 `--force`，重复预检或执行也会被拒绝。开始新一轮前必须先归档或显式清理旧的 `patch-execution` 产物。
 
-补丁应用后运行 `make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree INDEX_DIR=/path/to/index`。该流程只执行 manifest 的 `required_tests`，随后由 `patch_verifier.py` 复核 execution report、应用后文件哈希、仓库状态和精确测试集合，生成 `patch-verification/patch-verification-report.json`。只有状态为 `verified` 的报告才能通过 `patch-verified` 严格 profile。
+补丁应用后运行 `make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree INDEX_DIR=/path/to/index RUNTIME_ROOT=/path/to/deployed/output`。该流程只执行 manifest 的 `required_tests`。现有 test-runtime report 会按真实 patch paths 检查相关 FE/BE 构建产物与部署产物的 SHA-256 和最小 freshness；随后 `patch_verifier.py` 复核 runtime report、execution report、应用后文件哈希、仓库状态和精确测试集合。只有状态为 `verified` 的报告才能通过 `patch-verified` 严格 profile。
 
 Coding Agent 生成 candidate patch 后，必须先提供 proposal draft，并运行 `make patch-proposal PATCH_INPUT=... PATCH_PROPOSAL_INPUT=...`，把根因、逐文件修改意图、语义前后变化和 expected tests 与 manifest 精确对应。测试前运行 `make test-runtime-preflight`；JDK 17、worktree regression jar、BE health 或简单 SQL 任一必需项失败时输出 `environment_blocked`。补丁达到 `verified` 后，`commit-plan-preflight` 只在工作区恰好包含 verified paths 且哈希一致、plan 状态为 `ready` 时生成 commit token；blocked plan 不签发 token，`commit-plan-execute` 仍要求人工提供有效 token。
+
+v0.2 已冻结控制面范围：现有 test-runtime/patch-verification 以 v2 契约加入最小 provenance，同时保留 v1 历史兼容；不新增独立 runtime provenance artifact，不自动编译/部署/重启，不把可选归档产物升级为 patch 门禁。后续研发只聚焦 Candidate Patch 自动生成和跨 issue 验证，详见 [v0.2 scope freeze](docs/v0.2-scope-freeze.md)。
 
 高层工作流会自动执行该校验；发现字段缺失、未知 schema、父产物哈希变化或跨 run 父产物时会失败，避免把混杂运行的产物固化进快照。即使某个可选输入不存在，Make 也会把本次 run 下的预期路径显式传给脚本，禁止脚本回退读取旧版 `.skill-runs/` 产物。
 

@@ -150,6 +150,11 @@ TEST_RUNTIME_DIR ?= $(RUN_DIR)/test-runtime
 TEST_RUNTIME_REPORT ?= $(TEST_RUNTIME_DIR)/test-runtime-preflight.json
 TEST_RUNTIME_ARGS ?=
 REGRESSION_FRAMEWORK_JAR ?=
+RUNTIME_ROOT ?=
+BUILD_FE_ARTIFACT ?=
+DEPLOYED_FE_ARTIFACT ?=
+BUILD_BE_ARTIFACT ?=
+DEPLOYED_BE_ARTIFACT ?=
 COMMIT_PLAN_DIR ?= $(RUN_DIR)/commit-plan
 COMMIT_PLAN_REPORT ?= $(COMMIT_PLAN_DIR)/commit-plan.json
 COMMIT_MESSAGE ?=
@@ -800,6 +805,7 @@ patch-verifier: prepare-run-dir
 		--repo-dir "$(CIRRODATA_REPO)" \
 		--manifest "$(PATCH_EDIT_MANIFEST)" \
 		--execution-report "$(PATCH_EXECUTION_REPORT)" \
+		--test-runtime-report "$(TEST_RUNTIME_REPORT)" \
 		--test-execution-report "$(TEST_EXECUTION_REPORT)" \
 		--output-dir "$(PATCH_VERIFICATION_DIR)" \
 		--force \
@@ -818,8 +824,14 @@ test-runtime-preflight: prepare-run-dir
 	$(PYTHON) scripts/test_runtime_preflight.py \
 		--repo-dir "$(CIRRODATA_REPO)" \
 		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		$(if $(wildcard $(PATCH_EXECUTION_REPORT)),--patch-execution-report "$(PATCH_EXECUTION_REPORT)",) \
 		$(if $(JAVA_HOME),--java-home "$(JAVA_HOME)",) \
 		$(if $(REGRESSION_FRAMEWORK_JAR),--regression-framework-jar "$(REGRESSION_FRAMEWORK_JAR)",) \
+		$(if $(RUNTIME_ROOT),--runtime-root "$(RUNTIME_ROOT)",) \
+		$(if $(BUILD_FE_ARTIFACT),--build-fe-artifact "$(BUILD_FE_ARTIFACT)",) \
+		$(if $(DEPLOYED_FE_ARTIFACT),--deployed-fe-artifact "$(DEPLOYED_FE_ARTIFACT)",) \
+		$(if $(BUILD_BE_ARTIFACT),--build-be-artifact "$(BUILD_BE_ARTIFACT)",) \
+		$(if $(DEPLOYED_BE_ARTIFACT),--deployed-be-artifact "$(DEPLOYED_BE_ARTIFACT)",) \
 		--output-dir "$(TEST_RUNTIME_DIR)" \
 		--force \
 		$(TEST_RUNTIME_ARGS)
