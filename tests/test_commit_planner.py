@@ -45,12 +45,16 @@ class CommitPlannerTest(unittest.TestCase):
         plan = commit_planner.build_plan(self.repo, self.verification(), self.verification_path, "fix: verified")
         self.assertEqual("ready", plan["status"], plan)
         self.assertEqual(["allowed.txt"], plan["allowed_paths"])
+        self.assertTrue(plan["approval"]["required"])
+        self.assertTrue(plan["approval"]["expected_token"])
 
     def test_unrelated_change_blocks_plan(self) -> None:
         (self.repo / "other.txt").write_text("other\n", encoding="utf-8")
         plan = commit_planner.build_plan(self.repo, self.verification(), self.verification_path, "fix: verified")
         self.assertEqual("blocked", plan["status"])
         self.assertEqual(["other.txt"], plan["unrelated_paths"])
+        self.assertFalse(plan["approval"]["required"])
+        self.assertEqual("", plan["approval"]["expected_token"])
 
     def test_token_binds_message(self) -> None:
         first = commit_planner.approval_token("a", "b", "one")

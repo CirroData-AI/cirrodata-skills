@@ -18,7 +18,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-07-17-v1-verification-bound-commit-planner"
+VERSION = "2026-07-20-v1.1-ready-only-approval-token"
 SCHEMA_VERSION = "cirrodata.commit-plan/v1"
 
 
@@ -106,10 +106,15 @@ def build_plan(repo: Path, verification: Dict[str, Any], verification_path: Path
     if not message.strip():
         blockers.append("commit message is empty")
     repo_state = collect_repo_state(str(repo), base_ref) if base_ref else {"state_sha256": ""}
-    token = approval_token(sha256_file(verification_path), str(repo_state.get("state_sha256") or ""), message)
+    status = "ready" if not blockers else "blocked"
+    token = (
+        approval_token(sha256_file(verification_path), str(repo_state.get("state_sha256") or ""), message)
+        if status == "ready"
+        else ""
+    )
     return {
         "planner_version": VERSION,
-        "status": "ready" if not blockers else "blocked",
+        "status": status,
         "repository": {"path": str(repo), "base_ref": base_ref, "state_sha256": repo_state.get("state_sha256", "")},
         "verification": {"path": str(verification_path), "sha256": sha256_file(verification_path), "status": verification.get("status")},
         "allowed_paths": allowed_paths,
@@ -118,14 +123,15 @@ def build_plan(repo: Path, verification: Dict[str, Any], verification_path: Path
         "missing_changes": missing_changes,
         "hash_mismatches": hash_mismatches,
         "commit": {"message": message, "sha": ""},
-        "approval": {"required": True, "expected_token": token, "provided": False, "matched": False},
+        "approval": {"required": status == "ready", "expected_token": token, "provided": False, "matched": False},
         "blockers": blockers,
         "inputs": {},
     }
 
 
 def render_markdown(plan: Dict[str, Any]) -> str:
-    lines = ["# Verified Patch Commit Plan", "", f"- Status: `{plan['status']}`", f"- Message: `{plan['commit']['message']}`", f"- Approval token: `{plan['approval']['expected_token']}`", "", "## Allowed Paths", ""]
+    token = str(plan["approval"].get("expected_token") or "not issued")
+    lines = ["# Verified Patch Commit Plan", "", f"- Status: `{plan['status']}`", f"- Message: `{plan['commit']['message']}`", f"- Approval token: `{token}`", "", "## Allowed Paths", ""]
     lines.extend(f"- `{path}`" for path in plan["allowed_paths"])
     if plan["blockers"]:
         lines += ["", "## Blockers", ""] + [f"- {item}" for item in plan["blockers"]]
@@ -184,7 +190,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         message = args.commit_message.strip() or default_message(verification)
         plan = build_plan(repo, verification, verification_path, message)
         plan["inputs"] = {"verification_report": str(verification_path)}
-        plan["approval"].update({"provided": bool(args.approval_token), "matched": args.approval_token == plan["approval"]["expected_token"]})
+        expected_token = str(plan["approval"].get("expected_token") or "")
+        plan["approval"].update({
+            "provided": bool(args.approval_token),
+            "matched": bool(expected_token) and args.approval_token == expected_token,
+        })
         if args.execute:
             result = execute_plan(repo, plan, args.approval_token)
             plan["status"] = "committed"
@@ -219,7 +229,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     atomic_write_json(output_json, plan)
     atomic_write_text(output_md, render_markdown(plan))
     print(f"Commit plan status: {plan['status']}")
-    print(f"Approval token: {plan.get('approval', {}).get('expected_token', '')}")
+    if plan.get("approval", {}).get("expected_token"):
+        print(f"Approval token: {plan['approval']['expected_token']}")
+    else:
+        print("Approval token: not issued")
     print(f"Commit plan written to: {output_json}")
     return 0 if plan["status"] in {"ready", "committed"} else 2
 

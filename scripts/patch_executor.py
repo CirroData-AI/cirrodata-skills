@@ -32,7 +32,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-07-15-v1-manifest-constrained-patch-executor"
+VERSION = "2026-07-19-v1.1-preserve-applied-audit"
 SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -350,6 +350,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     applied_patch_path = output_dir / "applied.patch"
     rollback_patch_path = output_dir / "rollback.patch"
     outputs = [report_path, markdown_path, applied_patch_path, rollback_patch_path]
+    if report_path.is_file():
+        try:
+            existing_report = read_json_object(report_path)
+        except PatchExecutorError:
+            existing_report = {}
+        if existing_report.get("status") == "applied":
+            print(
+                "ERROR: refusing to overwrite an applied patch execution report; "
+                "archive or explicitly clean the prior patch-execution artifacts before starting a new attempt",
+                file=sys.stderr,
+            )
+            return 2
     if not args.force and any(path.exists() for path in outputs):
         print(f"ERROR: output exists, pass --force to overwrite: {next(path for path in outputs if path.exists())}", file=sys.stderr)
         return 2

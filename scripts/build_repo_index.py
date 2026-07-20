@@ -41,7 +41,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-07-17-v2.10-cross-version-doris-test-commands"
+VERSION = "2026-07-17-v2.11-call-identifier-index"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -753,6 +753,33 @@ def tokenize(text: str) -> List[str]:
     return uniq[:120]
 
 
+def extract_callable_identifiers(text: str, max_items: int = 1024) -> List[str]:
+    """Extract compound call identifiers from source, SQL, and test bodies.
+
+    Paths and declared symbols alone cannot connect a generic regression suite
+    such as fold_constant_string_arithmatic.groovy to a function named inside
+    its SQL text. Keeping only compound call names provides that relationship
+    without turning the repository index into a full-text index.
+    """
+    found: List[str] = []
+    seen = set()
+    for match in re.finditer(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(", text):
+        normalized = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", match.group(1)).lower()
+        normalized = re.sub(r"_+", "_", normalized).strip("_")
+        candidates = [normalized]
+        for prefix in ("function_", "test_"):
+            if normalized.startswith(prefix):
+                candidates.append(normalized[len(prefix):])
+        for candidate in candidates:
+            if "_" not in candidate or len(candidate) < 5 or candidate in seen:
+                continue
+            seen.add(candidate)
+            found.append(candidate)
+            if len(found) >= max_items:
+                return found
+    return found
+
+
 def sha1_file(path: Path, max_bytes: Optional[int] = None) -> str:
     h = hashlib.sha1()
     with path.open("rb") as fh:
@@ -900,7 +927,8 @@ def build_index(
         symbols, extraction_method = extract_symbols(rel, module, language, content, ts_extractor, fallback_regex)
         symbol_records.extend(symbols)
         symbol_names = [s.name for s in symbols[:40]]
-        tokens = tokenize(rel + " " + " ".join(symbol_names))
+        call_identifiers = extract_callable_identifiers(content or "")
+        tokens = list(dict.fromkeys(call_identifiers + tokenize(rel + " " + " ".join(symbol_names))))
         test_flag = is_test_file(rel)
         test_type = detect_test_type(rel, ext) if test_flag else None
         file_records.append(FileRecord(

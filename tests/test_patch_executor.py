@@ -160,6 +160,22 @@ class PatchExecutorTest(unittest.TestCase):
         )
         self.assertEqual(verification["status"], "pass", verification)
 
+    def test_retry_cannot_overwrite_applied_execution_report(self) -> None:
+        patch = self.make_patch("allowed.txt", "two\n")
+        self.write_bound_manifest(["allowed.txt"])
+
+        self.assertEqual(self.execute(patch), 0)
+        token = self.read_report()["approval"]["expected_token"]
+        self.assertEqual(self.execute(patch, "--execute", "--approval-token", token), 0)
+        applied_report = (self.output_dir / "patch-execution-report.json").read_bytes()
+
+        with redirect_stdout(StringIO()):
+            self.assertEqual(self.execute(patch, "--execute", "--approval-token", token), 2)
+
+        self.assertEqual((self.output_dir / "patch-execution-report.json").read_bytes(), applied_report)
+        self.assertEqual(self.read_report()["status"], "applied")
+        self.assertEqual((self.repo / "allowed.txt").read_text(encoding="utf-8"), "two\n")
+
     def test_approved_patch_can_create_allowlisted_regular_file(self) -> None:
         patch = self.root / "new-file.patch"
         patch.write_text(

@@ -34,7 +34,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-07-15-v1.6-exact-identifier-routing"
+VERSION = "2026-07-17-v1.7-identifier-alias-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -235,6 +235,16 @@ def tokenize(text: Any) -> Set[str]:
         normalized = normalize_token(chunk)
         if len(normalized) >= 3 and normalized not in STOPWORDS:
             tokens.add(normalized)
+            # Repository symbols and test files commonly wrap the externally
+            # visible identifier (FunctionSplitByString, test_split_by_string).
+            # Keep an alias without that structural prefix so an issue naming
+            # split_by_string can match both implementation and regression
+            # artifacts without relying on broad component words like "split".
+            for prefix in ("function_", "test_"):
+                if normalized.startswith(prefix):
+                    alias = normalized[len(prefix):]
+                    if len(alias) >= 3 and alias not in STOPWORDS:
+                        tokens.add(alias)
     cn_map = {
         "查询": "query",
         "结果": "result",
@@ -252,6 +262,25 @@ def tokenize(text: Any) -> Set[str]:
         if cn in s:
             tokens.add(en)
     return tokens
+
+
+def query_exact_identifiers(plan: Dict[str, Any]) -> Set[str]:
+    """Return compound identifiers explicitly named by the user query.
+
+    Planner-enriched tokens such as inferred module names are useful ranking
+    hints, but they must not receive the same trust as a concrete identifier
+    copied from an issue or SQL statement.
+    """
+    query = str(((plan.get("task") or {}).get("query") or ""))
+    identifiers: Set[str] = set()
+    for chunk in re.split(r"[^A-Za-z0-9_\u4e00-\u9fff]+", query):
+        normalized = normalize_token(chunk)
+        if "_" in normalized and len(normalized) >= 8:
+            identifiers.add(normalized)
+            for prefix in ("function_", "test_"):
+                if normalized.startswith(prefix):
+                    identifiers.add(normalized[len(prefix):])
+    return identifiers
 
 
 def active_semantic_profiles(tokens: Set[str], plan: Dict[str, Any]) -> List[str]:
@@ -1011,9 +1040,12 @@ def score_file(
         score += min(26.0, len(informative_overlap) * 2.5)
         if informative_overlap:
             reason_parts.append("Token overlap: " + ", ".join(informative_overlap[:10]))
-        exact_identifiers = [t for t in informative_overlap if "_" in t and len(t) >= 8]
+        exact_identifiers = [t for t in informative_overlap if t in query_exact_identifiers(plan)]
         if exact_identifiers:
-            score += min(90.0, len(exact_identifiers) * 45.0)
+            # A complete identifier copied from the issue is substantially
+            # stronger than a directory/module heuristic. One exact match must
+            # outrank broad entries such as all of be/test or be/src/vec.
+            score += min(120.0, len(exact_identifiers) * 90.0)
             reason_parts.append("Exact identifier overlap: " + ", ".join(exact_identifiers[:4]))
 
     sem_bonus, sem_reasons = semantic_path_bonus(path, tokens, plan, bucket)

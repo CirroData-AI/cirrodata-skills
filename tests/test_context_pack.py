@@ -12,6 +12,44 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
         self.assertIn("function_split_by_string", tokens)
         self.assertIn("split_by_string", tokens)
 
+    def test_tokenize_unwraps_function_and_test_identifier_prefixes(self) -> None:
+        implementation_tokens = context_pack.tokenize("FunctionSplitByString")
+        test_tokens = context_pack.tokenize("test_split_by_string.groovy")
+
+        self.assertIn("split_by_string", implementation_tokens)
+        self.assertIn("split_by_string", test_tokens)
+
+    def test_exact_identifiers_only_come_from_user_query(self) -> None:
+        plan = {
+            "task": {
+                "query": "Fix wrong result in split_by_string",
+                "inferred_modules": ["BEVectorizedFunctions"],
+            }
+        }
+
+        self.assertEqual(
+            {"split_by_string"},
+            context_pack.query_exact_identifiers(plan),
+        )
+
+    def test_exact_identifier_outranks_broad_test_directory_hint(self) -> None:
+        plan = {"task": {"query": "Fix split_by_string wrong result"}}
+        tokens = context_pack.tokenize(plan["task"]["query"])
+        entries = [{"path": "be/test/", "bucket": "tests", "priority": "medium"}]
+
+        exact = context_pack.score_file(
+            "regression-test/suites/query_p0/test_split_by_string.groovy",
+            {"module": "RegressionTest", "language": "groovy", "tokens": []},
+            entries, tokens, [], {}, plan,
+        )
+        broad = context_pack.score_file(
+            "be/test/vec/exec/unrelated_test.cpp",
+            {"module": "BE", "language": "cpp", "tokens": []},
+            entries, tokens, [], {}, plan,
+        )
+
+        self.assertGreater(exact[0], broad[0])
+
     def test_execution_preferences_do_not_activate_aggregate_profile(self) -> None:
         plan = {
             "task": {

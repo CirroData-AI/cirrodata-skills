@@ -9,14 +9,16 @@
 | 脚本 | 版本 | 作用 | 状态 |
 |---|---|---|---|
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 构建 Git 历史共变索引，用于测试推荐。 | 稳定 |
-| `build_repo_index.py` | `2026-07-01-v2.8-tree-sitter-child-api-fix` | 构建仓库文件、符号、测试索引；可选使用 tree-sitter 抽取 AST 符号。 | 稳定 |
+| `build_repo_index.py` | `2026-07-17-v2.11-call-identifier-index` | 构建仓库文件、符号、测试索引；索引源码及嵌入 SQL 中的复合调用标识符。 | 稳定 |
 | `case_card.py` | `2026-06-30-v1-case-card-generator` | 从 route、PR、evidence、test 等产物生成可复用经验卡片。 | 稳定 |
 | `collect_regression_evidence.py` | `2026-07-03-v1.0.6-suite-dir-selector-placeholders` | 直接通过 `run-regression-test.sh` 执行 top-N Doris Groovy regression 候选，生成复现矩阵和 `evidence.yaml`。 | 稳定 / 主 evidence 路径 |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 从 regression case 或 issue SQL 中抽取 SQL，并可通过 mysql client 轻量执行。 | fallback / debug 路径 |
-| `context_pack.py` | `2026-07-02-v1.3.2-be-evidence-gated-reading-order` | 根据 patch plan 和 repo index 构建聚焦的 Agent 阅读上下文包。 | 稳定 |
+| `commit_planner.py` | `2026-07-20-v1.1-ready-only-approval-token` | 依据 verified 文件集合和哈希生成提交计划；仅 ready 状态签发人工提交 token。 | 稳定 |
+| `context_pack.py` | `2026-07-17-v1.7-identifier-alias-routing` | 根据 patch plan 和 repo index 构建聚焦上下文；支持函数/测试包装标识符别名和精确 query 标识符排序。 | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 提供本地命令式入口，如 route 和 PR check。 | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 将 investigation_only 计划转换成 evidence 收集说明和 todo 模板。 | 稳定 |
 | `patch_planner.py` | `2026-07-02-v1.3.1-reproduction-status-call-fix` | 生成 patch plan，并执行复现/evidence gate。 | 稳定 |
+| `patch_executor.py` | `2026-07-19-v1.1-preserve-applied-audit` | 在 manifest、仓库状态和人工 token 约束下应用 patch；保护已成功的 canonical execution report。 | 稳定 |
 | `pr_check.py` | `2026-07-02-v3-test-execution-report` | PR readiness checker，已接入 selected test execution report。 | 稳定 |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 将任务、query、diff 路由到 knowledge-map 的模块、风险、测试和文档。 | 稳定 |
 | `run_selected_tests.py` | `2026-07-01-v1.2-env-expansion-bash-path-fix` | 执行 selected test plan，并捕获结构化测试执行报告。 | 稳定 |
