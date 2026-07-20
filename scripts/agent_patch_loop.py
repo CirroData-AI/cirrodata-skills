@@ -32,8 +32,10 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 try:
     from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+    from scripts.run_manifest import collect_repo_state
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+    from run_manifest import collect_repo_state  # type: ignore
 
 try:
     import yaml
@@ -41,7 +43,7 @@ except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-07-15-v1.3-artifact-lineage"
+VERSION = "2026-07-20-v1.4-candidate-handoff"
 SCHEMA_VERSION = "cirrodata.loop-state/v1"
 
 PATCH_ALLOWED_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -185,16 +187,30 @@ def extract_reproduction(evidence: Dict[str, Any], patch_plan: Dict[str, Any]) -
 
 
 def extract_files_from_manifest(manifest: Dict[str, Any], patch_plan: Dict[str, Any], context_pack: Dict[str, Any]) -> Dict[str, List[str]]:
-    allowed = []
+    allowed_prod = []
+    allowed_tests = []
     forbidden = []
+    review_context = []
     required_tests = []
 
     for key in ("allowed_files", "editable_files", "files"):
         for item in as_list(manifest.get(key)):
             if isinstance(item, str):
-                allowed.append(item)
+                allowed_prod.append(item)
             elif isinstance(item, dict):
-                allowed.append(coalesce(item.get("path"), item.get("file"), default=""))
+                allowed_prod.append(coalesce(item.get("path"), item.get("file"), default=""))
+
+    for item in as_list(manifest.get("allowed_test_files")):
+        if isinstance(item, str):
+            allowed_tests.append(item)
+        elif isinstance(item, dict):
+            allowed_tests.append(coalesce(item.get("path"), item.get("file"), default=""))
+
+    for item in as_list(manifest.get("review_context_files")):
+        if isinstance(item, str):
+            review_context.append(item)
+        elif isinstance(item, dict):
+            review_context.append(coalesce(item.get("path"), item.get("file"), default=""))
 
     for item in as_list(manifest.get("forbidden_files")):
         if isinstance(item, str):
@@ -212,14 +228,14 @@ def extract_files_from_manifest(manifest: Dict[str, Any], patch_plan: Dict[str, 
     # Fall back to patch plan/context pack candidates when apply_patch_plan v1 uses a different shape.
     for item in as_list(dig(patch_plan, "implementation", "candidate_files", default=[])):
         if isinstance(item, str):
-            allowed.append(item)
+            allowed_prod.append(item)
         elif isinstance(item, dict):
-            allowed.append(coalesce(item.get("path"), item.get("file"), default=""))
+            allowed_prod.append(coalesce(item.get("path"), item.get("file"), default=""))
     for item in as_list(dig(patch_plan, "candidate_files", default=[])):
         if isinstance(item, str):
-            allowed.append(item)
+            allowed_prod.append(item)
         elif isinstance(item, dict):
-            allowed.append(coalesce(item.get("path"), item.get("file"), default=""))
+            allowed_prod.append(coalesce(item.get("path"), item.get("file"), default=""))
 
     for item in as_list(dig(context_pack, "selected_files", default=[])):
         if isinstance(item, str):
@@ -227,8 +243,8 @@ def extract_files_from_manifest(manifest: Dict[str, Any], patch_plan: Dict[str, 
         elif isinstance(item, dict):
             path = coalesce(item.get("path"), item.get("file"), default="")
             # context files are fallback only; avoid automatically allowing test docs if manifest exists.
-            if path and not allowed:
-                allowed.append(path)
+            if path and not allowed_prod:
+                allowed_prod.append(path)
 
     for item in as_list(dig(patch_plan, "tests", "required", default=[])) + as_list(dig(patch_plan, "test_plan", "required_tests", default=[])) + as_list(dig(context_pack, "selected_tests", default=[])):
         if isinstance(item, str):
@@ -237,10 +253,50 @@ def extract_files_from_manifest(manifest: Dict[str, Any], patch_plan: Dict[str, 
             required_tests.append(coalesce(item.get("path"), item.get("test"), item.get("name"), default=""))
 
     return {
-        "allowed_files": [x for x in unique_preserve(allowed) if norm(x)],
+        "allowed_files": [x for x in unique_preserve(allowed_prod + allowed_tests) if norm(x)],
+        "allowed_production_files": [x for x in unique_preserve(allowed_prod) if norm(x)],
+        "allowed_test_files": [x for x in unique_preserve(allowed_tests) if norm(x)],
         "forbidden_files": [x for x in unique_preserve(forbidden) if norm(x)],
+        "review_context_files": [x for x in unique_preserve(review_context) if norm(x)],
         "required_tests": [x for x in unique_preserve(required_tests) if norm(x)],
     }
+
+
+def extract_repository_binding(manifest: Dict[str, Any]) -> Dict[str, Any]:
+    metadata = manifest.get("artifact_metadata") if isinstance(manifest.get("artifact_metadata"), dict) else {}
+    run_manifest_path = norm(metadata.get("run_manifest"))
+    run_manifest = read_json(run_manifest_path)
+    repo = run_manifest.get("repo") if isinstance(run_manifest.get("repo"), dict) else {}
+    return {
+        "run_id": norm(metadata.get("run_id")),
+        "run_manifest": run_manifest_path,
+        "path": norm(repo.get("path")),
+        "base_ref": norm(repo.get("base_ref")),
+        "head_sha": norm(repo.get("head_sha")),
+        "state_sha256": norm(metadata.get("repo_state_sha256")),
+    }
+
+
+def check_repository_binding(repository: Dict[str, Any]) -> Dict[str, Any]:
+    result = dict(repository)
+    result["check_status"] = "not_requested"
+    path = norm(repository.get("path"))
+    base_ref = norm(repository.get("base_ref"))
+    expected = norm(repository.get("state_sha256"))
+    if not path or not base_ref or not expected:
+        result.update({"check_status": "blocked", "check_error": "repository binding is incomplete"})
+        return result
+    try:
+        current = collect_repo_state(path, base_ref)
+    except Exception as exc:
+        result.update({"check_status": "blocked", "check_error": str(exc)})
+        return result
+    result.update({
+        "current_head_sha": norm(current.get("head_sha")),
+        "current_state_sha256": norm(current.get("state_sha256")),
+        "check_status": "matched" if current.get("state_sha256") == expected else "drifted",
+    })
+    return result
 
 
 def extract_spec_summary(spec_change: Dict[str, Any], spec_proposal_text: str) -> Dict[str, Any]:
@@ -454,9 +510,19 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
     patch_permission = extract_patch_permission(patch_plan, manifest)
     reproduction = extract_reproduction(evidence, patch_plan)
     files = extract_files_from_manifest(manifest, patch_plan, context_pack)
+    repository = extract_repository_binding(manifest)
     spec = extract_spec_summary(spec_change, spec_proposal)
     failure = extract_failure(failure_analysis)
     decision = decide_state(patch_permission, reproduction, files, failure)
+    if getattr(args, "require_repo_binding", False):
+        repository = check_repository_binding(repository)
+        if repository.get("check_status") != "matched":
+            decision = {
+                "status": "blocked_repository_state_drift",
+                "reasons": [f"candidate repository binding check failed: {repository.get('check_status')}"],
+                "next_action": "Do not generate a candidate. Restore the recorded repository state or start a new run from the intended base.",
+                "conflicts": decision.get("conflicts", []),
+            }
 
     loop_state: Dict[str, Any] = {
         "schema_version": "1.0",
@@ -471,7 +537,10 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
         "spec_change": spec,
         "scope": {
             "allowed_files": files["allowed_files"],
+            "allowed_production_files": files["allowed_production_files"],
+            "allowed_test_files": files["allowed_test_files"],
             "forbidden_files": files["forbidden_files"],
+            "review_context_files": files["review_context_files"],
             "file_scope_conflicts": decision.get("conflicts", []),
         },
         "validation": {
@@ -495,6 +564,22 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
             "does_create_commit": False,
             "allowed_to_expand_file_scope": False,
             "max_iterations": args.max_iterations,
+        },
+        "candidate_generation": {
+            "repository": repository,
+            "editable_files": files["allowed_files"],
+            "read_only_files": files["review_context_files"],
+            "outputs": {
+                "candidate_patch": str(Path(args.candidate_dir).expanduser() / "candidate.patch"),
+                "proposal_input": str(Path(args.candidate_dir).expanduser() / "patch-proposal-input.json"),
+            },
+            "policy": {
+                "target_worktree_mutation_allowed": False,
+                "historical_issue_fix_allowed": False,
+                "prior_run_candidate_allowed": False,
+                "scope_expansion_allowed": False,
+            },
+            "finalize_command": args.candidate_finalize_command,
         },
     }
     loaded = {
@@ -672,6 +757,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--post-patch-command", default="make cirrodata-post-patch-check", help="Post-patch validation command recorded in instructions.")
     parser.add_argument("--case-card-command", default="make cirrodata-case-card-full", help="Case-card archive command recorded in instructions.")
     parser.add_argument("--max-iterations", type=int, default=3, help="Policy value recorded in loop-state. v1 does not run iterations.")
+    parser.add_argument("--candidate-dir", default=".skill-runs/candidate", help="Current-run directory for candidate outputs.")
+    parser.add_argument("--candidate-finalize-command", default="make candidate-patch-finalize", help="Deterministic candidate validation command.")
+    parser.add_argument("--require-repo-binding", action="store_true", help="Block candidate handoff unless the current repository state matches the manifest binding.")
     parser.add_argument("--force", action="store_true", help="Overwrite output files.")
     parser.add_argument("--strict", action="store_true", help="Return non-zero when patch loop is blocked or validation has failed.")
     return parser.parse_args(argv)

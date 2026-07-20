@@ -31,6 +31,7 @@ SCHEMA_FILES = {
     "cirrodata.patch-verification/v1": "patch-verification.schema.json",
     "cirrodata.patch-verification/v2": "patch-verification-v2.schema.json",
     "cirrodata.patch-proposal/v1": "patch-proposal.schema.json",
+    "cirrodata.patch-proposal/v2": "patch-proposal-v2.schema.json",
     "cirrodata.test-runtime/v1": "test-runtime.schema.json",
     "cirrodata.test-runtime/v2": "test-runtime-v2.schema.json",
     "cirrodata.commit-plan/v1": "commit-plan.schema.json",
@@ -51,6 +52,7 @@ FALLBACK_REQUIRED = {
     "cirrodata.patch-verification/v1": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "file_snapshots", "decision", "rollback", "errors"],
     "cirrodata.patch-verification/v2": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "file_snapshots", "decision", "rollback", "errors"],
     "cirrodata.patch-proposal/v1": ["proposal_version", "status", "root_cause", "modifications", "semantic_change", "expected_tests", "correspondence", "candidate_patch", "human_review_required", "blockers", "inputs"],
+    "cirrodata.patch-proposal/v2": ["proposal_version", "decision", "status", "root_cause", "evidence_refs", "source_policy", "modifications", "semantic_change", "expected_tests", "correspondence", "binding", "candidate_patch", "human_review_required", "blockers", "inputs"],
     "cirrodata.test-runtime/v1": ["preflight_version", "status", "repository", "required_tests", "checks", "environment", "decision", "errors", "inputs"],
     "cirrodata.test-runtime/v2": ["preflight_version", "status", "repository", "required_tests", "patch_scope", "artifacts", "checks", "environment", "decision", "errors", "blocker_codes", "inputs"],
     "cirrodata.commit-plan/v1": ["planner_version", "status", "repository", "verification", "allowed_paths", "working_tree_paths", "unrelated_paths", "missing_changes", "hash_mismatches", "commit", "approval", "blockers", "inputs"],
@@ -81,8 +83,8 @@ PROFILE_ARTIFACTS = {
     "patch-ready": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json"],
     "post-patch": ["patch-plan.json", "context-pack/context-pack.json", "test-runs/test-execution-report.json", "post-patch-evidence-candidates/regression-batch-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json"],
     "full-chain": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json", "test-runs/test-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json", "case-card.yaml"],
-    "patch-executed": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json"],
-    "patch-verified": ["patch-apply/patch-edit-manifest.json", "patch-execution/patch-execution-report.json", "test-runtime/test-runtime-preflight.json", "test-runs/test-execution-report.json", "patch-verification/patch-verification-report.json"],
+    "patch-executed": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json", "patch-execution/patch-execution-report.json"],
+    "patch-verified": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json", "patch-execution/patch-execution-report.json", "test-runtime/test-runtime-preflight.json", "test-runs/test-execution-report.json", "patch-verification/patch-verification-report.json"],
     "patch-proposed": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json"],
     "test-runtime-ready": ["patch-apply/patch-edit-manifest.json", "test-runtime/test-runtime-preflight.json"],
     "commit-ready": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json"],
@@ -114,6 +116,27 @@ def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]
                         "engine": "profile-semantic",
                         "errors": [f"profile {profile} requires status in {sorted(accepted)}, actual={status or '(missing)'}"],
                     })
+
+    if profile == "patch-proposed":
+        proposal_path = run_dir / "patch-proposal/patch-proposal.json"
+        if proposal_path.is_file():
+            try:
+                proposal = read_object(proposal_path)
+                if proposal.get("schema_version") == "cirrodata.patch-proposal/v2":
+                    errors: List[str] = []
+                    if proposal.get("decision") != "propose_patch":
+                        errors.append("ready patch proposal decision must be propose_patch")
+                    if not isinstance(proposal.get("candidate_patch"), dict):
+                        errors.append("ready patch proposal must contain candidate_patch")
+                    if proposal.get("blockers"):
+                        errors.append("ready patch proposal must not contain blockers")
+                    source_policy = proposal.get("source_policy") if isinstance(proposal.get("source_policy"), dict) else {}
+                    if source_policy.get("historical_fix_used") is not False or source_policy.get("prior_run_candidate_used") is not False:
+                        errors.append("ready patch proposal source policy is contaminated")
+                    if errors:
+                        results.append({"path": str(proposal_path), "status": "failure", "engine": "profile-semantic", "errors": errors})
+            except Exception as exc:
+                results.append({"path": str(proposal_path), "status": "failure", "engine": "profile-semantic", "errors": [str(exc)]})
 
     if profile in {"test-runtime-ready", "patch-verified"}:
         runtime_path = run_dir / "test-runtime/test-runtime-preflight.json"

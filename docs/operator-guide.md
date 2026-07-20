@@ -104,9 +104,9 @@ make cirrodata-patch-ready-flow \
 | `.skill-runs/patch-plan.json` | patch permission 与 plan |
 | `.skill-runs/spec-change/spec-change.json` | 变更说明 |
 | `.skill-runs/patch-apply/patch-edit-manifest.json` | allowed files / required tests |
-| `.skill-runs/agent-patch-loop/patch-instructions.md` | 给 human/Agent 的 patch 指令 |
+| `.skill-runs/agent-patch-loop/patch-instructions.md` | Candidate Patch Skill 的受控输入 |
 
-判断是否允许进入 patch：
+判断是否允许生成候选 patch：
 
 ```bash
 python3 scripts/agent_patch_loop.py \
@@ -114,9 +114,9 @@ python3 scripts/agent_patch_loop.py \
   --force
 ```
 
-如果输出 `ready_for_human_or_agent_patch`，说明可以按 manifest 进入受控 patch。仍然必须遵守：只改 `allowed_files`，测试优先在 `allowed_test_files / required_tests` 范围内补充，`review_context_files` 只读，且必须 human review。
+如果输出 `ready_for_human_or_agent_patch`，运行 `make candidate-patch-prepare`，再由 `doris-candidate-patch` Skill 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff。目标 Doris 工作区在 executor 授权前必须保持不变；旧 run 候选和目标 issue 的历史修复不得作为输入。`make candidate-patch-finalize` 会输出 `ready_for_review` 或明确的 `blocked` proposal。
 
-受控执行统一 diff 时，先运行 `make patch-executor-preflight PATCH_INPUT=/path/to/reviewed.patch RUN_ID=<run-id>`。人工核对报告中的文件列表、manifest/patch 哈希和 approval token 后，再运行 `make patch-executor-apply` 并显式传入该 token。token 不匹配、仓库状态漂移或目标文件已有本地修改时，执行器必须停止；不要通过手工参数绕过这些门禁。
+受控执行统一 diff 时，先运行 `make patch-executor-preflight PATCH_INPUT=/path/to/reviewed.patch RUN_ID=<run-id>`。Executor 必须读取同一 run 中状态为 `ready_for_review` 的 proposal。人工核对报告中的文件列表、manifest/proposal/patch 哈希和 approval token 后，再运行 `make patch-executor-apply` 并显式传入该 token。token 不匹配、仓库状态漂移或目标文件已有本地修改时，执行器必须停止；不要通过手工参数绕过这些门禁。
 
 ## 3. 如何跑 post-patch-check
 

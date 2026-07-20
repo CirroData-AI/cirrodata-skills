@@ -1,0 +1,89 @@
+---
+name: doris-candidate-patch
+description: Generate a reviewable Apache Doris candidate patch and proposal draft from a ready CirroData run without modifying the target worktree. Use when a run has patch evidence, a context pack, a spec change, and an executable patch-edit manifest, and Codex needs to analyze the bounded source context, produce candidate.patch plus patch-proposal-input.json, or return an explicit no-safe-patch blocker before manifest-constrained execution.
+---
+
+# Doris Candidate Patch
+
+Generate the Candidate Patch artifacts; do not apply them to the Doris worktree.
+
+## Preconditions
+
+1. Reuse one explicit `RUN_ID` for the whole attempt.
+2. Run `make candidate-patch-prepare RUN_ID=<id> CIRRODATA_REPO=<repo>`.
+3. Read `<RUN_DIR>/agent-patch-loop/loop-state.json` and require status `ready_for_human_or_agent_patch`.
+4. Treat `candidate_generation.repository`, `scope`, and `validation` as authoritative.
+5. Stop if the target repository state differs from the recorded state or an editable target is already dirty.
+
+## Analyze
+
+1. Read only the current run's evidence, spec change, manifest, context pack, and candidate instructions.
+2. Follow the context pack reading order. Read full repository files only when they are editable or listed as review-only context.
+3. Do not inspect an old run's candidate artifacts or the target issue's eventual fixing commit/PR.
+4. Form a concise root-cause judgment from current evidence and source behavior. Record evidence references, not hidden chain-of-thought.
+5. Prefer the smallest semantic change. Do not add a path that is absent from the manifest allowlist.
+
+## Generate
+
+Write only inside the current run's `candidate/` directory:
+
+- `candidate.patch`: standard text unified diff with `diff --git` headers.
+- `patch-proposal-input.json`: root cause, per-file intent, semantic before/after, invariants, exact expected tests, evidence references, and source-policy declarations.
+
+Do not edit, stage, commit, stash, switch, reset, or clean the target Doris repository. Do not compile, deploy, restart services, push, or create a PR.
+
+For a safe candidate, use this draft shape:
+
+```json
+{
+  "decision": "propose_patch",
+  "root_cause": "concise evidence-backed diagnosis",
+  "modifications": [{"path": "repo/path", "intent": "semantic intent"}],
+  "semantic_change": {
+    "before": "observable behavior before",
+    "after": "observable behavior after",
+    "invariants": ["behavior that must remain unchanged"]
+  },
+  "expected_tests": ["exact manifest required test"],
+  "evidence_refs": ["current-run artifact or repository path"],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "blockers": []
+}
+```
+
+If no safe patch can be produced, omit `candidate.patch` and write:
+
+```json
+{
+  "decision": "blocked",
+  "root_cause": "known diagnosis or remaining uncertainty",
+  "modifications": [],
+  "semantic_change": {"before": "", "after": "", "invariants": []},
+  "expected_tests": [],
+  "evidence_refs": ["evidence supporting the blocker"],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "blockers": ["specific reason a safe patch cannot be generated"]
+}
+```
+
+## Finalize
+
+Run:
+
+```bash
+make candidate-patch-finalize \
+  RUN_ID=<id> \
+  CIRRODATA_REPO=<repo>
+```
+
+The deterministic finalizer must check repository binding, manifest scope, proposal correspondence, exact tests, source policy, and `git apply --check`. A `ready_for_review` proposal may proceed to human-reviewed executor preflight. A `blocked` proposal is a valid diagnostic outcome but must not enter the executor.
+
+## Repair a rejected candidate
+
+Use the validator blockers to revise only the two candidate files. Do not relax the manifest or edit source to make validation pass. If the required edit falls outside the manifest, stop and regenerate upstream routing/context/manifest artifacts with human review.

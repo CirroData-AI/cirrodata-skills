@@ -11,7 +11,7 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-from scripts import patch_executor, run_manifest, validate_artifact_contract
+from scripts import artifact_metadata, patch_executor, run_manifest, validate_artifact_contract
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +36,8 @@ class PatchExecutorTest(unittest.TestCase):
         self.run_manifest_path = self.run_dir / "run-manifest.json"
         self.manifest_path = self.run_dir / "patch-apply" / "patch-edit-manifest.json"
         self.manifest_path.parent.mkdir()
+        self.proposal_path = self.run_dir / "patch-proposal" / "patch-proposal.json"
+        self.proposal_path.parent.mkdir()
         self.output_dir = self.run_dir / "patch-execution"
 
     def tearDown(self) -> None:
@@ -102,9 +104,12 @@ class PatchExecutorTest(unittest.TestCase):
         self.manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
     def execute(self, patch: Path, *extra: str) -> int:
+        if not self.proposal_path.is_file():
+            self.write_bound_proposal(patch)
         args = [
             "--repo-dir", str(self.repo),
             "--manifest", str(self.manifest_path),
+            "--proposal", str(self.proposal_path),
             "--patch", str(patch),
             "--output-dir", str(self.output_dir),
             "--force",
@@ -112,6 +117,64 @@ class PatchExecutorTest(unittest.TestCase):
         ]
         with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(self.run_manifest_path)}, clear=False):
             return patch_executor.main(args)
+
+    def write_bound_proposal(self, patch: Path, *, status: str = "ready_for_review") -> None:
+        manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        manifest_sha = artifact_metadata.sha256_file(self.manifest_path)
+        patch_sha = artifact_metadata.sha256_file(patch)
+        proposal = {
+            "schema_version": "cirrodata.patch-proposal/v2",
+            "proposal_version": "test",
+            "decision": "propose_patch",
+            "status": status,
+            "root_cause": "test cause",
+            "evidence_refs": ["test evidence"],
+            "source_policy": {"historical_fix_used": False, "prior_run_candidate_used": False},
+            "modifications": [],
+            "semantic_change": {"before": "one", "after": "two", "invariants": []},
+            "expected_tests": [],
+            "correspondence": {},
+            "binding": {
+                "run_id": "run-001",
+                "repo_path": str(self.repo),
+                "base_ref": "HEAD",
+                "head_sha": self.git("rev-parse", "HEAD").strip(),
+                "repo_state_sha256": manifest["artifact_metadata"]["repo_state_sha256"],
+                "manifest_sha256": manifest_sha,
+                "candidate_patch_sha256": patch_sha,
+            },
+            "candidate_patch": {"path": str(patch), "sha256": patch_sha},
+            "human_review_required": True,
+            "blockers": [],
+            "inputs": {},
+            "artifact_metadata": {
+                "schema_version": "cirrodata.artifact-metadata/v1",
+                "run_id": "run-001",
+                "artifact_type": "patch_proposal",
+                "generated_at": "2026-07-15T00:00:00Z",
+                "producer": {"name": "test", "version": "1"},
+                "run_manifest": str(self.run_manifest_path),
+                "repo_state_sha256": manifest["artifact_metadata"]["repo_state_sha256"],
+                "parent_artifacts": [
+                    {
+                        "path": str(self.manifest_path),
+                        "exists": True,
+                        "sha256": manifest_sha,
+                        "size": self.manifest_path.stat().st_size,
+                        "run_id": "run-001",
+                        "schema_version": "cirrodata.patch-edit-manifest/v1",
+                    },
+                    {
+                        "path": str(patch),
+                        "exists": True,
+                        "sha256": patch_sha,
+                        "size": patch.stat().st_size,
+                    },
+                ],
+                "lineage_status": "bound",
+            },
+        }
+        self.proposal_path.write_text(json.dumps(proposal), encoding="utf-8")
 
     def read_report(self) -> dict:
         return json.loads((self.output_dir / "patch-execution-report.json").read_text(encoding="utf-8"))
@@ -226,6 +289,7 @@ class PatchExecutorTest(unittest.TestCase):
     def test_make_preflight_target(self) -> None:
         patch = self.make_patch("allowed.txt", "two\n")
         self.write_bound_manifest(["allowed.txt"])
+        self.write_bound_proposal(patch)
 
         proc = subprocess.run(
             [
@@ -236,6 +300,7 @@ class PatchExecutorTest(unittest.TestCase):
                 f"RUN_MANIFEST={self.run_manifest_path}",
                 f"CIRRODATA_REPO={self.repo}",
                 f"PATCH_EDIT_MANIFEST={self.manifest_path}",
+                f"PATCH_PROPOSAL_JSON={self.proposal_path}",
                 f"PATCH_INPUT={patch}",
                 f"PATCH_EXECUTION_DIR={self.output_dir}",
             ],
@@ -260,6 +325,58 @@ class PatchExecutorTest(unittest.TestCase):
         self.assertEqual(report["status"], "blocked")
         self.assertTrue(any("outside manifest allowlist" in error for error in report["errors"]), report)
         self.assertEqual((self.repo / "other.txt").read_text(encoding="utf-8"), "alpha\n")
+
+    def test_missing_or_blocked_proposal_is_rejected(self) -> None:
+        patch = self.make_patch("allowed.txt", "two\n")
+        self.write_bound_manifest(["allowed.txt"])
+        self.write_bound_proposal(patch, status="blocked")
+
+        self.assertEqual(self.execute(patch), 2)
+        self.assertTrue(any("proposal status is not executable" in error for error in self.read_report()["errors"]))
+
+    def test_missing_proposal_is_rejected(self) -> None:
+        patch = self.make_patch("allowed.txt", "two\n")
+        self.write_bound_manifest(["allowed.txt"])
+        missing = self.run_dir / "missing-proposal.json"
+        args = [
+            "--repo-dir", str(self.repo),
+            "--manifest", str(self.manifest_path),
+            "--proposal", str(missing),
+            "--patch", str(patch),
+            "--output-dir", str(self.output_dir),
+            "--force",
+        ]
+
+        with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(self.run_manifest_path)}, clear=False):
+            self.assertEqual(patch_executor.main(args), 2)
+
+        self.assertTrue(any("patch proposal not found" in error for error in self.read_report()["errors"]))
+
+    def test_proposal_patch_hash_mismatch_is_rejected(self) -> None:
+        generated = self.make_patch("allowed.txt", "two\n")
+        patch = self.root / "first.patch"
+        patch.write_bytes(generated.read_bytes())
+        other_patch = self.make_patch("allowed.txt", "three\n")
+        self.write_bound_manifest(["allowed.txt"])
+        self.write_bound_proposal(other_patch)
+
+        self.assertEqual(self.execute(patch), 2)
+        self.assertTrue(any("patch SHA-256" in error for error in self.read_report()["errors"]))
+
+    def test_approval_token_changes_when_proposal_changes(self) -> None:
+        patch = self.make_patch("allowed.txt", "two\n")
+        self.write_bound_manifest(["allowed.txt"])
+        self.write_bound_proposal(patch)
+        self.assertEqual(self.execute(patch), 0)
+        first_token = self.read_report()["approval"]["expected_token"]
+
+        proposal = json.loads(self.proposal_path.read_text(encoding="utf-8"))
+        proposal["root_cause"] = "reviewed wording"
+        self.proposal_path.write_text(json.dumps(proposal), encoding="utf-8")
+        self.assertEqual(self.execute(patch), 0)
+        second_token = self.read_report()["approval"]["expected_token"]
+
+        self.assertNotEqual(first_token, second_token)
 
     def test_repo_state_drift_is_rejected(self) -> None:
         patch = self.make_patch("allowed.txt", "two\n")

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "patch-proposal-v2.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "proposal_version", "decision", "status", "root_cause", "evidence_refs", "source_policy", "modifications", "semantic_change", "expected_tests", "correspondence", "binding", "candidate_patch", "human_review_required", "blockers", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.patch-proposal/v2"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "proposal_version": {"type": "string"},
+    "decision": {"enum": ["propose_patch", "blocked"]},
+    "status": {"enum": ["ready_for_review", "blocked"]},
+    "root_cause": {"type": "string"},
+    "evidence_refs": {"type": "array", "items": {"type": "string"}},
+    "source_policy": {
+      "type": "object",
+      "required": ["historical_fix_used", "prior_run_candidate_used"],
+      "properties": {
+        "historical_fix_used": {"type": "boolean"},
+        "prior_run_candidate_used": {"type": "boolean"}
+      }
+    },
+    "modifications": {"type": "array", "items": {"type": "object", "required": ["path", "intent"]}},
+    "semantic_change": {"type": "object", "required": ["before", "after", "invariants"]},
+    "expected_tests": {"type": "array", "items": {"type": "string"}},
+    "correspondence": {"type": "object"},
+    "binding": {"type": "object", "required": ["run_id", "repo_path", "base_ref", "head_sha", "repo_state_sha256", "manifest_sha256", "candidate_patch_sha256"]},
+    "candidate_patch": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "object", "required": ["path", "sha256"]}
+      ]
+    },
+    "human_review_required": {"const": true},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "inputs": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"decision": {"const": "blocked"}}},
+      "then": {
+        "properties": {
+          "status": {"const": "blocked"},
+          "candidate_patch": {"type": "null"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"decision": {"const": "propose_patch"}}},
+      "then": {
+        "properties": {
+          "candidate_patch": {"type": "object", "required": ["path", "sha256"]}
+        }
+      }
+    }
+  ]
+}

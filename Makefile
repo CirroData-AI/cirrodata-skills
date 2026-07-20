@@ -146,6 +146,9 @@ PATCH_PROPOSAL_INPUT ?=
 PATCH_PROPOSAL_DIR ?= $(RUN_DIR)/patch-proposal
 PATCH_PROPOSAL_JSON ?= $(PATCH_PROPOSAL_DIR)/patch-proposal.json
 PATCH_PROPOSAL_ARGS ?=
+CANDIDATE_DIR ?= $(RUN_DIR)/candidate
+CANDIDATE_PATCH ?= $(CANDIDATE_DIR)/candidate.patch
+CANDIDATE_PROPOSAL_INPUT ?= $(CANDIDATE_DIR)/patch-proposal-input.json
 TEST_RUNTIME_DIR ?= $(RUN_DIR)/test-runtime
 TEST_RUNTIME_REPORT ?= $(TEST_RUNTIME_DIR)/test-runtime-preflight.json
 TEST_RUNTIME_ARGS ?=
@@ -172,6 +175,7 @@ FAILURE_ANALYSIS_MD ?= $(RUN_DIR)/failure-analysis.md
 FAILURE_ANALYSIS_JSON ?= $(RUN_DIR)/failure-analysis.json
 AGENT_PATCH_LOOP_DIR ?= $(RUN_DIR)/agent-patch-loop
 AGENT_LOOP_STATE_JSON ?= $(AGENT_PATCH_LOOP_DIR)/loop-state.json
+AGENT_PATCH_LOOP_ARGS ?=
 
 # Workflow release freeze artifacts.
 RELEASE_ID ?= $(shell date +%Y-%m-%d-workflow-v0.1)
@@ -202,7 +206,7 @@ ARTIFACT_PROFILE ?= core
 	cirrodata-investigation-flow-dry-run cirrodata-regression-evidence-flow \
 	cirrodata-post-patch-check cirrodata-post-patch-check-dry-run \
 	import-issue-evidence check-issue-evidence-inputs spec-change check-spec-change-inputs \
-	apply-patch-plan check-apply-patch-inputs patch-proposal test-runtime-preflight patch-executor-preflight patch-executor-apply check-patch-executor-inputs patch-verifier patch-executor-verify-flow commit-plan-preflight commit-plan-execute cirrodata-patch-ready-flow \
+	apply-patch-plan check-apply-patch-inputs candidate-patch-prepare candidate-patch-finalize patch-proposal test-runtime-preflight patch-executor-preflight patch-executor-apply check-patch-executor-inputs patch-verifier patch-executor-verify-flow commit-plan-preflight commit-plan-execute cirrodata-patch-ready-flow \
 	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence collect-post-patch-regression-evidence-dry-run \
 	failure-log-analyzer failure-log-analyzer-strict agent-patch-loop generate-failure-fixtures clean-failure-analysis \
 	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-patch-execution clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release workflow-smoke-test workflow-smoke-test-strict verify-tools
@@ -276,6 +280,8 @@ help:
 	@echo "  make import-issue-evidence ISSUE_EVIDENCE=issue.md REPRO_SQL=repro.sql EXPECTED_RESULT=expected.txt ACTUAL_RESULT=actual.txt"
 	@echo "  make spec-change QUERY='...'"
 	@echo "  make apply-patch-plan"
+	@echo "  make candidate-patch-prepare RUN_ID=<run-id> CIRRODATA_REPO=/path/to/doris"
+	@echo "  make candidate-patch-finalize RUN_ID=<run-id> CIRRODATA_REPO=/path/to/doris"
 	@echo "  make patch-executor-preflight PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id>"
 	@echo "  make patch-executor-apply PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id> PATCH_EXECUTOR_APPROVAL_TOKEN=<token>"
 	@echo "  make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/applied/worktree INDEX_DIR=/path/to/index"
@@ -775,11 +781,16 @@ check-patch-executor-inputs:
 		echo "ERROR: patch edit manifest not found: $(PATCH_EDIT_MANIFEST)"; \
 		exit 2; \
 	fi
+	@if [ ! -f "$(PATCH_PROPOSAL_JSON)" ]; then \
+		echo "ERROR: ready patch proposal not found: $(PATCH_PROPOSAL_JSON)"; \
+		exit 2; \
+	fi
 
 patch-executor-preflight: prepare-run-dir check-patch-executor-inputs
 	$(PYTHON) scripts/patch_executor.py \
 		--repo-dir "$(CIRRODATA_REPO)" \
 		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		--proposal "$(PATCH_PROPOSAL_JSON)" \
 		--patch "$(PATCH_INPUT)" \
 		--output-dir "$(PATCH_EXECUTION_DIR)" \
 		--force \
@@ -793,6 +804,7 @@ patch-executor-apply: prepare-run-dir check-patch-executor-inputs
 	$(PYTHON) scripts/patch_executor.py \
 		--repo-dir "$(CIRRODATA_REPO)" \
 		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		--proposal "$(PATCH_PROPOSAL_JSON)" \
 		--patch "$(PATCH_INPUT)" \
 		--output-dir "$(PATCH_EXECUTION_DIR)" \
 		--execute \
@@ -813,12 +825,26 @@ patch-verifier: prepare-run-dir
 
 patch-proposal: prepare-run-dir
 	$(PYTHON) scripts/patch_proposal.py \
+		--repo-dir "$(CIRRODATA_REPO)" \
 		--proposal-input "$(PATCH_PROPOSAL_INPUT)" \
 		--manifest "$(PATCH_EDIT_MANIFEST)" \
 		--patch "$(PATCH_INPUT)" \
 		--output-dir "$(PATCH_PROPOSAL_DIR)" \
 		--force \
 		$(PATCH_PROPOSAL_ARGS)
+
+candidate-patch-prepare: prepare-run-dir
+	$(MAKE) agent-patch-loop AGENT_PATCH_LOOP_ARGS="--strict --require-repo-binding"
+	@mkdir -p $(CANDIDATE_DIR)
+	@echo "Candidate instructions: $(AGENT_PATCH_LOOP_DIR)/patch-instructions.md"
+	@echo "Candidate patch output: $(CANDIDATE_PATCH)"
+	@echo "Proposal draft output:  $(CANDIDATE_PROPOSAL_INPUT)"
+
+candidate-patch-finalize: prepare-run-dir
+	$(MAKE) patch-proposal \
+		PATCH_INPUT="$(if $(wildcard $(CANDIDATE_PATCH)),$(CANDIDATE_PATCH),)" \
+		PATCH_PROPOSAL_INPUT="$(CANDIDATE_PROPOSAL_INPUT)"
+	$(MAKE) validate-artifacts-strict ARTIFACT_PROFILE=patch-proposed
 
 test-runtime-preflight: prepare-run-dir
 	$(PYTHON) scripts/test_runtime_preflight.py \
@@ -1061,7 +1087,10 @@ agent-patch-loop: prepare-run-dir
 		--patch-edit-manifest $(PATCH_EDIT_MANIFEST) \
 		--failure-analysis $(FAILURE_ANALYSIS_JSON) \
 		--output-dir $(AGENT_PATCH_LOOP_DIR) \
-		--force
+		--candidate-dir $(CANDIDATE_DIR) \
+		--candidate-finalize-command "make candidate-patch-finalize RUN_ID=$(RUN_ID) CIRRODATA_REPO=$(CIRRODATA_REPO)" \
+		--force \
+		$(AGENT_PATCH_LOOP_ARGS)
 
 # Create synthetic logs to smoke-test failure_log_analyzer.py without real CI/regression failures.
 generate-failure-fixtures: prepare-run-dir

@@ -12,7 +12,8 @@ issue / CI / manual evidence
   -> context pack
   -> spec change
   -> patch edit manifest
-  -> human / agent patch
+  -> Candidate Patch Skill (proposal + unified diff)
+  -> human-authorized patch executor
   -> selected tests
   -> targeted regression
   -> PR check / failure analysis
@@ -187,13 +188,15 @@ make patch-executor-apply \
   PATCH_EXECUTOR_APPROVAL_TOKEN=<preflight-token>
 ```
 
-approval token 同时绑定 patch 和 `patch-edit-manifest.json` 的 SHA-256。执行器还会核对 run manifest 的仓库状态指纹、拒绝脏目标文件、越权路径、符号链接、路径穿越、删除/重命名、二进制 patch 和文件模式修改。成功后写入 `patch-execution/patch-execution-report.json`、`applied.patch` 和用于 `git apply -R` 的 `rollback.patch`。
+approval token 同时绑定 patch、`patch-proposal.json` 和 `patch-edit-manifest.json` 的 SHA-256。执行器还会核对 run manifest 的仓库状态指纹、拒绝脏目标文件、越权路径、符号链接、路径穿越、删除/重命名、二进制 patch 和文件模式修改。成功后写入 `patch-execution/patch-execution-report.json`、`applied.patch` 和用于 `git apply -R` 的 `rollback.patch`。
 
 状态为 `applied` 的 canonical execution report 是不可覆盖的审计记录；即使传入 `--force`，重复预检或执行也会被拒绝。开始新一轮前必须先归档或显式清理旧的 `patch-execution` 产物。
 
 补丁应用后运行 `make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree INDEX_DIR=/path/to/index RUNTIME_ROOT=/path/to/deployed/output`。该流程只执行 manifest 的 `required_tests`。现有 test-runtime report 会按真实 patch paths 检查相关 FE/BE 构建产物与部署产物的 SHA-256 和最小 freshness；随后 `patch_verifier.py` 复核 runtime report、execution report、应用后文件哈希、仓库状态和精确测试集合。只有状态为 `verified` 的报告才能通过 `patch-verified` 严格 profile。
 
-Coding Agent 生成 candidate patch 后，必须先提供 proposal draft，并运行 `make patch-proposal PATCH_INPUT=... PATCH_PROPOSAL_INPUT=...`，把根因、逐文件修改意图、语义前后变化和 expected tests 与 manifest 精确对应。测试前运行 `make test-runtime-preflight`；JDK 17、worktree regression jar、BE health 或简单 SQL 任一必需项失败时输出 `environment_blocked`。补丁达到 `verified` 后，`commit-plan-preflight` 只在工作区恰好包含 verified paths 且哈希一致、plan 状态为 `ready` 时生成 commit token；blocked plan 不签发 token，`commit-plan-execute` 仍要求人工提供有效 token。
+Candidate Patch 阶段由 `doris-candidate-patch` Skill 执行：先运行 `make candidate-patch-prepare` 固化当前 run 的仓库状态、可编辑范围、只读上下文和 required tests；Coding Agent 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff，不修改 Doris 工作区，也不得读取旧 run 候选或目标 issue 的历史修复。随后运行 `make candidate-patch-finalize`，由 `patch-proposal/v2` 校验仓库绑定、范围、语义对应、精确测试与 `git apply --check`。无法形成安全补丁时输出明确的 `blocked` proposal，不进入 executor。
+
+Executor 必须读取状态为 `ready_for_review` 的 proposal。approval token 同时绑定 `patch-edit-manifest.json`、`patch-proposal.json` 和 `candidate.patch` 的 SHA-256，任一文件变化都会使旧 token 失效。测试前运行 `make test-runtime-preflight`；JDK 17、worktree regression jar、BE health 或简单 SQL 任一必需项失败时输出 `environment_blocked`。补丁达到 `verified` 后，`commit-plan-preflight` 只在工作区恰好包含 verified paths 且哈希一致、plan 状态为 `ready` 时生成 commit token；blocked plan 不签发 token，`commit-plan-execute` 仍要求人工提供有效 token。
 
 v0.2 已冻结控制面范围：现有 test-runtime/patch-verification 以 v2 契约加入最小 provenance，同时保留 v1 历史兼容；不新增独立 runtime provenance artifact，不自动编译/部署/重启，不把可选归档产物升级为 patch 门禁。后续研发只聚焦 Candidate Patch 自动生成和跨 issue 验证，详见 [v0.2 scope freeze](docs/v0.2-scope-freeze.md)。
 

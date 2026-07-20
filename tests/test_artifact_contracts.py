@@ -55,7 +55,15 @@ class ArtifactContractTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "patch-plan.json"
             payload = artifact_metadata.attach_artifact_metadata(
-                {"version": "test", "task": {}, "evidence": {}, "patch_permission": {"status": "blocked"}, "inputs": {}},
+                {
+                    "version": "test",
+                    "task": {},
+                    "evidence": {},
+                    "context_to_read": {},
+                    "validation_plan": {},
+                    "patch_permission": {"status": "blocked"},
+                    "inputs": {},
+                },
                 schema_version="cirrodata.patch-plan/v1",
                 artifact_type="patch_plan",
                 producer_name="test",
@@ -157,6 +165,24 @@ class ArtifactContractTest(unittest.TestCase):
                         })
                     path.write_text(json.dumps(accepted_payload), encoding="utf-8")
                     self.assertEqual([], validate_artifact_contract.profile_semantic_results(profile, root))
+
+    def test_patch_proposed_v2_rejects_contaminated_source_policy(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "patch-proposal" / "patch-proposal.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({
+                "schema_version": "cirrodata.patch-proposal/v2",
+                "status": "ready_for_review",
+                "decision": "propose_patch",
+                "candidate_patch": {"path": "candidate.patch", "sha256": "a" * 64},
+                "blockers": [],
+                "source_policy": {"historical_fix_used": True, "prior_run_candidate_used": False},
+            }), encoding="utf-8")
+
+            results = validate_artifact_contract.profile_semantic_results("patch-proposed", root)
+
+        self.assertTrue(any("contaminated" in error for result in results for error in result["errors"]))
 
     def test_runtime_profile_requires_hash_provenance(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

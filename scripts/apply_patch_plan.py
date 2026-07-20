@@ -561,7 +561,8 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
                 "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
                 "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
                 "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
-                "When candidate_patch is supplied, editable scope is exactly its paths; ranked paths become review-only context.",
+                "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+                "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence.",
             ],
         },
         "edit_constraints": [
@@ -639,7 +640,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--context-pack", default=".skill-runs/context-pack/context-pack.json")
     parser.add_argument("--spec-change", default=".skill-runs/spec-change/spec-change.json")
     parser.add_argument("--evidence", default=".skill-runs/evidence.yaml")
-    parser.add_argument("--candidate-patch", default=None, help="Optional git-style patch whose paths become the exact editable scope.")
+    parser.add_argument("--candidate-patch", default=None, help="Legacy/manual input that narrows editable scope to exact patch paths; do not use in the normal Candidate Patch sequence.")
     parser.add_argument("--required-test", action="append", default=[], help="Executable test path required after the patch; repeat as needed.")
     parser.add_argument("--output-dir", default=".skill-runs/patch-apply")
     parser.add_argument("--allow-test-only", action="store_true", help="Allow a manifest that only edits tests.")
