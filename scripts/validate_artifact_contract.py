@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-07-20-v1.5-runtime-provenance-profile"
+VERSION = "2026-07-20-v1.6-profile-scoped-discovery"
 SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
@@ -89,6 +89,12 @@ PROFILE_ARTIFACTS = {
     "test-runtime-ready": ["patch-apply/patch-edit-manifest.json", "test-runtime/test-runtime-preflight.json"],
     "commit-ready": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json"],
 }
+
+
+def discover_run_artifacts(run_dir: Path, profile: Optional[str] = None) -> List[str]:
+    """Discover either the full run or only artifacts owned by one strict profile."""
+    relative_paths = PROFILE_ARTIFACTS[profile] if profile else RUN_ARTIFACTS
+    return [str(run_dir / rel) for rel in relative_paths if (run_dir / rel).is_file()]
 
 
 def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]]:
@@ -232,7 +238,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     artifacts = list(args.artifacts)
     if args.run_dir:
         run_dir = Path(args.run_dir).expanduser().resolve()
-        artifacts.extend(str(run_dir / rel) for rel in RUN_ARTIFACTS if (run_dir / rel).is_file())
+        artifacts.extend(discover_run_artifacts(run_dir, args.profile if args.strict else None))
     artifacts = list(dict.fromkeys(artifacts))
     if not artifacts and not args.strict:
         print(json.dumps({"version": VERSION, "results": [], "status": "no_artifacts"}, ensure_ascii=False, indent=2))

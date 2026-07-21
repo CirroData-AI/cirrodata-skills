@@ -129,6 +129,23 @@ class ArtifactContractTest(unittest.TestCase):
 
         self.assertEqual(status, 1)
 
+    def test_profile_scoped_discovery_excludes_later_stage_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            run_dir = Path(temp)
+            proposal = run_dir / "patch-proposal" / "patch-proposal.json"
+            execution = run_dir / "patch-execution" / "patch-execution-report.json"
+            proposal.parent.mkdir(parents=True)
+            execution.parent.mkdir(parents=True)
+            proposal.write_text("{}", encoding="utf-8")
+            execution.write_text("{}", encoding="utf-8")
+
+            profile_paths = validate_artifact_contract.discover_run_artifacts(run_dir, "patch-proposed")
+            full_run_paths = validate_artifact_contract.discover_run_artifacts(run_dir)
+
+        self.assertIn(str(proposal), profile_paths)
+        self.assertNotIn(str(execution), profile_paths)
+        self.assertIn(str(execution), full_run_paths)
+
     def test_patch_verified_profile_rejects_non_verified_status(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             run_dir = Path(temp)

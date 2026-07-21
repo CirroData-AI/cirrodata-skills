@@ -48,7 +48,7 @@ fully_validated
 | `scripts/workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 校验控制面产物、Git 输入和 run artifact 血缘 | 开发中 |
 | `scripts/run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 隔离 workflow run，锁定 repo/query 身份并校验产物哈希 | 开发中 |
 | `scripts/artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 为 JSON/YAML 产物附加 run、producer 与父产物哈希 | 开发中 |
-| `scripts/validate_artifact_contract.py` | `2026-07-15-v1.2-patch-execution-contract` | 按阶段 profile 校验全链路及 patch execution 契约 | 开发中 |
+| `scripts/validate_artifact_contract.py` | `2026-07-20-v1.6-profile-scoped-discovery` | 严格 profile 只发现并校验当前阶段产物，避免更晚阶段的陈旧报告阻塞候选重入 | 开发中 |
 | `scripts/spec_change.py` | `2026-07-15-v1.1-artifact-lineage` | 生成带输入血缘的 OpenSpec 风格变更说明 | 开发中 |
 | `scripts/investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 生成调查记录 | 稳定 |
 | `scripts/validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | 验证 knowledge-map | 稳定 |
