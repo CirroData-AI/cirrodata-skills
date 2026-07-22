@@ -39,6 +39,82 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
             apply_patch_plan.collect_tests_from_ranked(ranked, max_items=12),
         )
 
+    def test_exact_identifier_calls_focus_required_tests(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            paths = {
+                "regression-test/suites/query_p0/test_direct.groovy": 10,
+                "regression-test/suites/nereids_p0/test_fold.groovy": 7,
+                "regression-test/suites/load_p0/test_incidental.groovy": 2,
+            }
+            ranked = {}
+            for index, (path, count) in enumerate(paths.items()):
+                target = repo / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(
+                    "\n".join(["sql \"select split_by_string('', ',')\""] * count),
+                    encoding="utf-8",
+                )
+                ranked[path] = apply_patch_plan.PathHit(
+                    path=path,
+                    origin="context_pack",
+                    key=f"context_files[{index}].path",
+                    score=200 - index,
+                    upstream_exact=True,
+                )
+
+            selected = apply_patch_plan.collect_tests_from_ranked(
+                ranked,
+                max_items=12,
+                repo_dir=repo,
+                exact_identifiers=["split_by_string"],
+            )
+
+        self.assertEqual(
+            [
+                "regression-test/suites/query_p0/test_direct.groovy",
+                "regression-test/suites/nereids_p0/test_fold.groovy",
+            ],
+            selected,
+        )
+
+    def test_selected_groovy_suite_adds_existing_expected_output(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            output = repo / "regression-test/data/query_p0/test_split.out"
+            output.parent.mkdir(parents=True)
+            output.write_text("-- expected", encoding="utf-8")
+
+            selected = apply_patch_plan.add_paired_regression_outputs(
+                ["regression-test/suites/query_p0/test_split.groovy"],
+                repo,
+            )
+
+        self.assertEqual(
+            [
+                "regression-test/suites/query_p0/test_split.groovy",
+                "regression-test/data/query_p0/test_split.out",
+            ],
+            selected,
+        )
+
+    def test_identifier_counter_keeps_sql_literals_without_counting_comment_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test.groovy"
+            path.write_text(
+                "sql \"select '/*'\"\n"
+                "// sql \"select split_by_string('', ',')\"\n"
+                "/*\n"
+                "sql \"select split_by_string('', ',')\"\n"
+                "*/\n"
+                "testFoldConst(\"select split_by_string('', ',')\")\n",
+                encoding="utf-8",
+            )
+
+            count = apply_patch_plan.active_identifier_call_count(path, ["split_by_string"])
+
+        self.assertEqual(1, count)
+
     def test_candidate_patch_paths_are_exact_and_include_expected_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             patch = Path(tmp) / "candidate.patch"

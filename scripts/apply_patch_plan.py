@@ -33,7 +33,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-17-v1.5-candidate-patch-contract"
+SCRIPT_VERSION = "2026-07-22-v1.6-focused-tests-expected-output"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 
 FORBIDDEN_PATH_PREFIXES = (
@@ -422,7 +422,9 @@ def patch_permission_state(patch_plan: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def read_query_hint(patch_plan: Dict[str, Any], spec_change: Dict[str, Any]) -> str:
+    task = patch_plan.get("task") if isinstance(patch_plan.get("task"), dict) else {}
     candidates = [
+        task.get("query"),
         patch_plan.get("query"),
         patch_plan.get("task_description"),
         spec_change.get("query"),
@@ -435,6 +437,69 @@ def read_query_hint(patch_plan: Dict[str, Any], spec_change: Dict[str, Any]) -> 
     return ""
 
 
+def query_exact_identifiers(patch_plan: Dict[str, Any], spec_change: Dict[str, Any]) -> List[str]:
+    """Return compound identifiers explicitly named by the issue or change request."""
+    query = read_query_hint(patch_plan, spec_change)
+    identifiers: List[str] = []
+    for chunk in re.split(r"[^A-Za-z0-9_]+", query):
+        normalized = re.sub(r"_+", "_", chunk.strip("_").lower())
+        if "_" in normalized and len(normalized) >= 8:
+            identifiers.append(normalized)
+            for prefix in ("function_", "test_"):
+                if normalized.startswith(prefix):
+                    identifiers.append(normalized[len(prefix):])
+    return unique_preserve(item for item in identifiers if item)
+
+
+def repo_dir_from_plan(patch_plan: Dict[str, Any]) -> Optional[Path]:
+    inputs = patch_plan.get("inputs") if isinstance(patch_plan.get("inputs"), dict) else {}
+    raw = str(inputs.get("repo_dir") or "").strip()
+    if not raw:
+        return None
+    repo_dir = Path(raw).expanduser().resolve()
+    return repo_dir if repo_dir.is_dir() else None
+
+
+def active_identifier_call_count(path: Path, identifiers: Sequence[str]) -> int:
+    """Count exact identifier calls outside line and block comments."""
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return 0
+    patterns = [re.compile(rf"\b{re.escape(identifier)}\s*\(", re.IGNORECASE) for identifier in identifiers]
+    count = 0
+    in_block_comment = False
+    for raw_line in lines:
+        stripped = raw_line.lstrip()
+        if in_block_comment:
+            if "*/" in stripped:
+                in_block_comment = False
+            continue
+        if stripped.startswith("/*"):
+            in_block_comment = "*/" not in stripped[2:]
+            continue
+        if not stripped or stripped.startswith(("//", "#")):
+            continue
+        code = raw_line.split("//", 1)[0]
+        count += sum(len(pattern.findall(code)) for pattern in patterns)
+    return count
+
+
+def paired_regression_output(repo_dir: Optional[Path], test_path: str) -> Optional[str]:
+    """Map a selected Groovy suite to its checked-in expected output when present."""
+    prefix = "regression-test/suites/"
+    if repo_dir is None or not test_path.startswith(prefix) or not test_path.endswith(".groovy"):
+        return None
+    relative = test_path[len(prefix):-len(".groovy")]
+    output_path = f"regression-test/data/{relative}.out"
+    return output_path if (repo_dir / output_path).is_file() else None
+
+
+def add_paired_regression_outputs(tests: Sequence[str], repo_dir: Optional[Path]) -> List[str]:
+    outputs = [output for test in tests if (output := paired_regression_output(repo_dir, test))]
+    return unique_preserve([*tests, *outputs])
+
+
 def collect_ranked_paths(patch_plan: Dict[str, Any], context_pack: Dict[str, Any], spec_change: Dict[str, Any]) -> Dict[str, PathHit]:
     query_hint = read_query_hint(patch_plan, spec_change)
     raw_hits: List[PathHit] = []
@@ -443,11 +508,34 @@ def collect_ranked_paths(patch_plan: Dict[str, Any], context_pack: Dict[str, Any
     return merge_hits(raw_hits)
 
 
-def collect_tests_from_ranked(ranked: Dict[str, PathHit], max_items: int) -> List[str]:
+def collect_tests_from_ranked(
+    ranked: Dict[str, PathHit],
+    max_items: int,
+    *,
+    repo_dir: Optional[Path] = None,
+    exact_identifiers: Sequence[str] = (),
+) -> List[str]:
     tests = [hit for hit in ranked.values() if is_test_path(hit.path) and not is_forbidden_path(hit.path)]
     exact = [hit for hit in tests if hit.upstream_exact]
     if exact:
         tests = exact
+    if repo_dir is not None and exact_identifiers:
+        counts = {
+            hit.path: active_identifier_call_count(repo_dir / hit.path, exact_identifiers)
+            for hit in tests
+        }
+        max_count = max(counts.values(), default=0)
+        if max_count:
+            threshold = max(1, (max_count + 1) // 2)
+            focused = [hit for hit in tests if counts[hit.path] >= threshold]
+            if focused:
+                tests = focused
+                for hit in tests:
+                    hit.reasons = unique_preserve(
+                        hit.reasons + [f"active exact identifier calls={counts[hit.path]}"]
+                    )
+                tests.sort(key=lambda h: (-counts[h.path], -h.score, h.path))
+                return [hit.path for hit in tests[:max_items]]
     tests.sort(key=lambda h: (-h.score, h.path))
     return [h.path for h in tests[:max_items]]
 
@@ -489,13 +577,20 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     pp = patch_permission_state(patch_plan)
     ev = evidence_state(evidence)
     ranked = collect_ranked_paths(patch_plan, context_pack, spec_change)
+    repo_dir = repo_dir_from_plan(patch_plan)
 
     allowed_prod, review_context_files, rejected_path_candidates = collect_prod_from_ranked(
         ranked,
         max_items=args.max_allowed_files,
         min_score=args.min_allowed_file_score,
     )
-    allowed_tests = collect_tests_from_ranked(ranked, max_items=args.max_allowed_test_files)
+    allowed_tests = collect_tests_from_ranked(
+        ranked,
+        max_items=args.max_allowed_test_files,
+        repo_dir=repo_dir,
+        exact_identifiers=query_exact_identifiers(patch_plan, spec_change),
+    )
+    allowed_tests = add_paired_regression_outputs(allowed_tests, repo_dir)
 
     candidate_paths = parse_candidate_patch_paths(args.candidate_patch)
     if candidate_paths:
@@ -562,6 +657,8 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
                 "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
                 "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
                 "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+                "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+                "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
                 "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence.",
             ],
         },

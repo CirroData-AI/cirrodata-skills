@@ -32,7 +32,7 @@ fully_validated
 | `scripts/collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 运行 Doris Groovy regression，生成契约化 evidence/report | 开发中 |
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
 | `scripts/patch_planner.py` | `2026-07-15-v1.6-vectorized-function-routing` | pre/post patch gate、向量化函数/聚合根因隔离与输入血缘 | 开发中 |
-| `scripts/apply_patch_plan.py` | `2026-07-17-v1.5-candidate-patch-contract` | candidate patch 精确约束可编辑文件，支持期望结果文件、显式 required tests 与完整血缘 | 开发中 |
+| `scripts/apply_patch_plan.py` | `2026-07-22-v1.6-focused-tests-expected-output` | 按 issue 精确标识符聚焦 required tests，自动纳入 Groovy 配套 `.out`，并保留候选补丁精确约束 | 开发中 |
 | `scripts/patch_executor.py` | `2026-07-15-v1-manifest-constrained-patch-executor` | 按 manifest 白名单、仓库指纹和审批 token 受控应用 unified diff | 开发中 |
 | `scripts/patch_verifier.py` | `2026-07-17-v1-execution-bound-post-patch-verifier` | 绑定 execution report、仓库状态、文件哈希与 required tests，生成最终补丁验收判定 | 开发中 |
 | `scripts/patch_proposal.py` | `2026-07-17-v1-agent-patch-proposal-contract` | 将 Agent 根因、逐文件意图、语义变化和 expected tests 与 manifest/candidate patch 对齐 | 开发中 |
