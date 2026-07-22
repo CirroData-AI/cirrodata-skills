@@ -34,7 +34,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-07-17-v1.7-identifier-alias-routing"
+VERSION = "2026-07-22-v1.8-exact-content-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -966,6 +966,49 @@ def semantic_symbol_bonus(symbols: List[Dict[str, Any]], tokens: Set[str], plan:
         return 0.0, []
     return min(24.0, len(matched) * 4.0), ["semantic symbol term:" + ",".join(matched)]
 
+def exact_identifier_patterns(identifiers: Iterable[str]) -> Dict[str, re.Pattern[str]]:
+    """Build boundary-aware patterns for snake_case and camelCase occurrences."""
+    patterns: Dict[str, re.Pattern[str]] = {}
+    for identifier in identifiers:
+        parts = [part for part in identifier.split("_") if part]
+        if not parts:
+            continue
+        body = r"[_-]?".join(re.escape(part) for part in parts)
+        patterns[identifier] = re.compile(rf"\b{body}\b", re.IGNORECASE)
+    return patterns
+
+
+def active_exact_identifier_matches(
+    path: Path,
+    identifiers: Iterable[str],
+    max_bytes: int,
+) -> List[str]:
+    """Find named issue identifiers in source/test bodies, excluding comment lines."""
+    patterns = exact_identifier_patterns(identifiers)
+    if not patterns:
+        return []
+    try:
+        text = path.read_bytes()[:max_bytes].decode("utf-8", errors="replace")
+    except OSError:
+        return []
+    active_lines: List[str] = []
+    in_block_comment = False
+    for raw_line in text.splitlines():
+        stripped = raw_line.lstrip()
+        if in_block_comment:
+            if "*/" in stripped:
+                in_block_comment = False
+            continue
+        if stripped.startswith("/*"):
+            in_block_comment = "*/" not in stripped[2:]
+            continue
+        if not stripped or stripped.startswith(("//", "#")):
+            continue
+        active_lines.append(raw_line.split("//", 1)[0])
+    active_text = "\n".join(active_lines)
+    return [identifier for identifier, pattern in patterns.items() if pattern.search(active_text)]
+
+
 def score_file(
     path: str,
     file_rec: Dict[str, Any],
@@ -974,6 +1017,7 @@ def score_file(
     changed_files: List[str],
     symbol_map: Dict[str, List[Dict[str, Any]]],
     plan: Dict[str, Any],
+    exact_content_identifiers: Sequence[str] = (),
 ) -> Tuple[float, str, str, str, str, List[str], str]:
     score = 0.0
     bucket = "supporting"
@@ -1048,6 +1092,15 @@ def score_file(
             score += min(120.0, len(exact_identifiers) * 90.0)
             reason_parts.append("Exact identifier overlap: " + ", ".join(exact_identifiers[:4]))
 
+    if exact_content_identifiers:
+        score += min(160.0, len(exact_content_identifiers) * 130.0)
+        priority = "high"
+        reason_parts.append(
+            "Exact identifier overlap: "
+            + ", ".join(exact_content_identifiers[:4])
+            + " (file content)"
+        )
+
     sem_bonus, sem_reasons = semantic_path_bonus(path, tokens, plan, bucket)
     score += sem_bonus
     reason_parts.extend(sem_reasons)
@@ -1076,8 +1129,10 @@ def select_candidate_files(
     symbol_map: Dict[str, List[Dict[str, Any]]],
     plan: Dict[str, Any],
     max_files: int,
+    max_file_bytes: int,
 ) -> List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]]:
     out: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]] = []
+    exact_identifiers = query_exact_identifiers(plan)
     for rec in files:
         p = file_record_path(rec)
         if not p or not is_readable_candidate(p):
@@ -1085,7 +1140,17 @@ def select_candidate_files(
         abs_path = repo_dir / p
         if not abs_path.exists() or not abs_path.is_file():
             continue
-        score_tuple = score_file(p, rec, entries, tokens, changed_files, symbol_map, plan)
+        content_matches = active_exact_identifier_matches(abs_path, exact_identifiers, max_file_bytes)
+        score_tuple = score_file(
+            p,
+            rec,
+            entries,
+            tokens,
+            changed_files,
+            symbol_map,
+            plan,
+            content_matches,
+        )
         if score_tuple[0] <= 0:
             continue
         out.append((p, rec, score_tuple))
@@ -1122,6 +1187,12 @@ def read_file_lines(path: Path, max_bytes: int) -> Tuple[List[str], bool]:
         data = data[:max_bytes]
     text = data.decode("utf-8", errors="replace")
     return text.splitlines(), truncated
+
+
+def prepare_snippets_dir(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+    for stale_snippet in path.glob("*.txt"):
+        stale_snippet.unlink()
 
 
 def symbol_line(symbol: Dict[str, Any]) -> Optional[int]:
@@ -1347,11 +1418,22 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         tokens |= tokenize(item)
         tokens |= tokenize(snake_to_phrase(item))
 
-    selected = select_candidate_files(repo_dir, files, entries, tokens, changed_files, symbol_map, plan, args.max_files)
+    selected = select_candidate_files(
+        repo_dir,
+        files,
+        entries,
+        tokens,
+        changed_files,
+        symbol_map,
+        plan,
+        args.max_files,
+        args.max_file_bytes,
+    )
+
+    snippets_dir = Path(args.output_dir).expanduser().resolve() / "snippets"
+    prepare_snippets_dir(snippets_dir)
 
     context_files: List[ContextFile] = []
-    snippets_dir = Path(args.output_dir).expanduser().resolve() / "snippets"
-    snippets_dir.mkdir(parents=True, exist_ok=True)
 
     for idx, (rel_path, rec, score_tuple) in enumerate(selected, start=1):
         score, bucket, priority, source, reason, matched_terms, command = score_tuple

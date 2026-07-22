@@ -38,6 +38,23 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
 
         self.assertIn("be_execution_or_aggregation", {cause.id for cause in causes})
 
+    def test_backup_restore_bug_routes_state_replica_and_targeted_tests(self) -> None:
+        query = (
+            "Fix cloud restore reserve_replica allocation and persist it through FE restart"
+        )
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes("bugfix", modules, [], [], query)
+
+        self.assertIn("BackupRestore", modules)
+        self.assertEqual(
+            ["backup_restore_state_and_replica_semantics"],
+            [cause.id for cause in causes],
+        )
+        context = patch_planner.build_context(modules, [], causes, "")
+        test_paths = {item["path"] for item in context["tests"]}
+        self.assertIn("fe/fe-core/src/test/java/org/apache/doris/backup/", test_paths)
+        self.assertIn("regression-test/suites/restore_p0/", test_paths)
+
 
 if __name__ == "__main__":
     unittest.main()

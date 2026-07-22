@@ -34,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-07-15-v1.6-vectorized-function-routing"
+VERSION = "2026-07-22-v1.7-backup-restore-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -63,6 +63,8 @@ FEATURE_WORDS = {
 DOC_WORDS = {"doc", "docs", "document", "readme", "文档"}
 
 MODULE_PATH_RULES: List[Tuple[str, str]] = [
+    ("fe/fe-core/src/main/java/org/apache/doris/cloud/backup/", "BackupRestore"),
+    ("fe/fe-core/src/main/java/org/apache/doris/backup/", "BackupRestore"),
     ("fe/fe-core/src/main/java/org/apache/doris/nereids/", "Nereids"),
     ("fe/fe-core/src/main/java/org/apache/doris/analysis/", "SQLAnalysis"),
     ("fe/fe-core/src/main/java/org/apache/doris/catalog/", "Catalog"),
@@ -90,6 +92,7 @@ QUERY_MODULE_HINTS: Dict[str, List[str]] = {
     "Catalog": ["catalog", "metadata", "schema", "partition"],
     "Auth": ["auth", "privilege", "grant", "role", "user"],
     "Cloud": ["cloud", "meta", "recycler"],
+    "BackupRestore": ["backup", "restore", "snapshot", "reserve_replica", "reservereplica"],
 }
 
 
@@ -706,6 +709,28 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
             required_next_evidence=["query profile", "baseline/current latency", "EXPLAIN comparison"],
             suggested_context=["fe/fe-core/src/main/java/org/apache/doris/nereids/", "be/src/"],
         ))
+    elif "BackupRestore" in modules:
+        out.append(RootCauseHypothesis(
+            id="backup_restore_state_and_replica_semantics",
+            layer="FE Backup/Restore",
+            confidence="medium",
+            reason=(
+                "Backup/restore bug signals require checking restore-job state persistence, "
+                "metadata replay, and replica-allocation reconstruction together."
+            ),
+            required_next_evidence=[
+                "targeted backup/restore regression or FE unit test",
+                "metadata serialization/replay coverage when restart behavior is involved",
+            ],
+            suggested_context=[
+                "fe/fe-core/src/main/java/org/apache/doris/backup/",
+                "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/",
+                "fe/fe-core/src/test/java/org/apache/doris/backup/",
+                "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/",
+                "regression-test/suites/backup_restore/",
+                "regression-test/suites/restore_p0/",
+            ],
+        ))
     else:
         out.append(RootCauseHypothesis(
             id="localized_code_change",
@@ -813,6 +838,12 @@ def build_recommended_actions(task_type: str, modules: List[str], evidence_missi
             "Collect baseline and current query profile before changing code.",
             "Identify whether regression is caused by plan change, execution path, IO, or statistics.",
             "Add or update benchmark/profile evidence; do not rely on one-off wall-clock timing only.",
+        ])
+    elif "BackupRestore" in modules:
+        actions.extend([
+            "Trace restore properties from statement parsing through job construction and metadata replay.",
+            "Verify replica allocation reconstruction separately from restore-job property persistence.",
+            "Prefer targeted RestoreJob/CloudRestoreJob unit coverage plus the narrowest backup/restore regression.",
         ])
     elif task_type == "feature_development":
         actions.extend([

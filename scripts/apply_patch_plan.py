@@ -33,7 +33,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-22-v1.6-focused-tests-expected-output"
+SCRIPT_VERSION = "2026-07-22-v1.7-identifier-occurrence-tests"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 
 FORBIDDEN_PATH_PREFIXES = (
@@ -460,13 +460,19 @@ def repo_dir_from_plan(patch_plan: Dict[str, Any]) -> Optional[Path]:
     return repo_dir if repo_dir.is_dir() else None
 
 
-def active_identifier_call_count(path: Path, identifiers: Sequence[str]) -> int:
-    """Count exact identifier calls outside line and block comments."""
+def active_identifier_occurrence_count(path: Path, identifiers: Sequence[str]) -> int:
+    """Count snake_case/camelCase identifier occurrences outside comment lines."""
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return 0
-    patterns = [re.compile(rf"\b{re.escape(identifier)}\s*\(", re.IGNORECASE) for identifier in identifiers]
+    patterns = []
+    for identifier in identifiers:
+        parts = [part for part in identifier.split("_") if part]
+        if not parts:
+            continue
+        body = r"[_-]?".join(re.escape(part) for part in parts)
+        patterns.append(re.compile(rf"\b{body}\b", re.IGNORECASE))
     count = 0
     in_block_comment = False
     for raw_line in lines:
@@ -508,6 +514,33 @@ def collect_ranked_paths(patch_plan: Dict[str, Any], context_pack: Dict[str, Any
     return merge_hits(raw_hits)
 
 
+def normalized_test_subject(path: str) -> str:
+    stem = re.sub(r"[^a-z0-9]+", "", Path(path).stem.lower())
+    if stem.startswith("test"):
+        stem = stem[4:]
+    if stem.endswith("test"):
+        stem = stem[:-4]
+    return stem
+
+
+def directly_related_unit_test(test_path: str, production_paths: Sequence[str]) -> bool:
+    if "/src/test/" not in test_path.lower() and not test_path.lower().startswith("be/test/"):
+        return False
+    subject = normalized_test_subject(test_path)
+    return bool(subject) and any(subject == normalized_test_subject(path) for path in production_paths)
+
+
+def unique_hits(hits: Iterable[PathHit]) -> List[PathHit]:
+    selected: List[PathHit] = []
+    seen = set()
+    for hit in hits:
+        if hit.path in seen:
+            continue
+        seen.add(hit.path)
+        selected.append(hit)
+    return selected
+
+
 def collect_tests_from_ranked(
     ranked: Dict[str, PathHit],
     max_items: int,
@@ -516,25 +549,34 @@ def collect_tests_from_ranked(
     exact_identifiers: Sequence[str] = (),
 ) -> List[str]:
     tests = [hit for hit in ranked.values() if is_test_path(hit.path) and not is_forbidden_path(hit.path)]
+    exact_production_paths = [
+        hit.path for hit in ranked.values()
+        if hit.upstream_exact and is_production_path(hit.path) and not is_test_path(hit.path)
+    ]
+    related = [hit for hit in tests if directly_related_unit_test(hit.path, exact_production_paths)]
+    related_paths = {hit.path for hit in related}
     exact = [hit for hit in tests if hit.upstream_exact]
     if exact:
-        tests = exact
+        tests = unique_hits([*related, *exact])
     if repo_dir is not None and exact_identifiers:
         counts = {
-            hit.path: active_identifier_call_count(repo_dir / hit.path, exact_identifiers)
+            hit.path: active_identifier_occurrence_count(repo_dir / hit.path, exact_identifiers)
             for hit in tests
         }
         max_count = max(counts.values(), default=0)
         if max_count:
             threshold = max(1, (max_count + 1) // 2)
-            focused = [hit for hit in tests if counts[hit.path] >= threshold]
+            focused = [
+                hit for hit in tests
+                if hit.path in related_paths or counts[hit.path] >= threshold
+            ]
             if focused:
                 tests = focused
                 for hit in tests:
                     hit.reasons = unique_preserve(
-                        hit.reasons + [f"active exact identifier calls={counts[hit.path]}"]
+                        hit.reasons + [f"active exact identifier occurrences={counts[hit.path]}"]
                     )
-                tests.sort(key=lambda h: (-counts[h.path], -h.score, h.path))
+                tests.sort(key=lambda h: (h.path not in related_paths, -counts[h.path], -h.score, h.path))
                 return [hit.path for hit in tests[:max_items]]
     tests.sort(key=lambda h: (-h.score, h.path))
     return [h.path for h in tests[:max_items]]

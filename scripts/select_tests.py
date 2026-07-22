@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-VERSION = "2026-07-17-v2.4-cross-version-doris-commands"
+VERSION = "2026-07-22-v2.5-manifest-tests-unbounded"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 
 MODULE_HINTS: Dict[str, List[str]] = {
@@ -522,7 +522,9 @@ def select_tests(tests: List[Dict[str, Any]], query: str, changed_files: List[st
             skipped_low_confidence.append(c.__dict__)
             continue
         tier = c.tier if c.tier in tiers else "medium"
-        if len(tiers[tier]) < max_per_tier:
+        # A manifest is an execution contract, so its required tests must not be
+        # silently truncated by the heuristic feedback-size limit.
+        if manifest_set or len(tiers[tier]) < max_per_tier:
             tiers[tier].append(c)
 
     # Add fallback suggestions when index has no precise test matches.

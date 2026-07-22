@@ -28,7 +28,7 @@ except ImportError:
     from run_manifest import collect_repo_state  # type: ignore
 
 
-VERSION = "2026-07-20-v1.1-runtime-provenance-bound-verifier"
+VERSION = "2026-07-22-v1.2-partial-tests-environment-blocked"
 SCHEMA_VERSION = "cirrodata.patch-verification/v2"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 EXECUTION_SCHEMA_VERSION = "cirrodata.patch-execution/v1"
@@ -230,8 +230,16 @@ def build_report(
     results = test_report.get("results") if isinstance(test_report.get("results"), list) else []
     observed = [normalize_repo_path(item.get("path")) for item in results if isinstance(item, dict) and item.get("path")]
     duplicate_tests = sorted({path for path in observed if observed.count(path) > 1})
-    exact_tests = set(observed) == set(required_tests) and len(observed) == len(required_tests) and not duplicate_tests
-    record("required_test_set", exact_tests, f"required={required_tests}, observed={observed}, duplicates={duplicate_tests}")
+    unexpected_tests = sorted(set(observed) - set(required_tests))
+    missing_tests = sorted(set(required_tests) - set(observed))
+    valid_test_subset = not duplicate_tests and not unexpected_tests
+    exact_tests = valid_test_subset and not missing_tests and len(observed) == len(required_tests)
+    record(
+        "required_test_set",
+        valid_test_subset,
+        f"required={required_tests}, observed={observed}, unexpected={unexpected_tests}, duplicates={duplicate_tests}",
+    )
+    record("required_test_completion", exact_tests, f"missing={missing_tests}")
 
     summary = test_report.get("summary") if isinstance(test_report.get("summary"), dict) else {}
     result_failures = [
@@ -297,7 +305,11 @@ def build_report(
             "next_action": (
                 "Patch is contractually verified and ready for human review/commit."
                 if status == "verified"
-                else "Review failed checks; use the executor rollback artifact if the patch must be reverted."
+                else (
+                    "Provide the required runtime and execute the missing manifest tests; do not change production code."
+                    if status == "environment_blocked"
+                    else "Review failed checks; use the executor rollback artifact if the patch must be reverted."
+                )
             ),
         },
         "rollback": execution.get("rollback") if isinstance(execution.get("rollback"), dict) else {},

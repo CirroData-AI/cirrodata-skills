@@ -54,6 +54,27 @@ class SelectTestsManifestContractTest(unittest.TestCase):
             "./run-be-ut.sh --run --filter=function_string_test.*",
         )
 
+    def test_manifest_tests_are_not_truncated_by_tier_limit(self) -> None:
+        required = [
+            f"regression-test/suites/backup_restore/test_case_{index}.groovy"
+            for index in range(10)
+        ]
+
+        plan = select_tests.select_tests(
+            [select_tests.synthetic_test_record(path) for path in required],
+            query="backup restore",
+            changed_files=[],
+            max_per_tier=8,
+            manifest_tests=required,
+        )
+
+        selected = [
+            item["path"]
+            for tier in plan["selected_tests"].values()
+            for item in tier
+        ]
+        self.assertCountEqual(selected, required)
+
     def test_allowed_tests_are_fallback_for_legacy_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             manifest = Path(tmp) / "patch-edit-manifest.json"

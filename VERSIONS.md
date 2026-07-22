@@ -27,19 +27,19 @@ fully_validated
 | `scripts/build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 构建历史 co-change 测试映射 | 稳定 |
 | `scripts/build_repo_index.py` | `2026-07-17-v2.10-cross-version-doris-test-commands` | 构建 repo 索引并生成跨 Doris 3.1/master 兼容的目录+suite 参数 | 开发中 |
 | `scripts/route_request.py` | `2026-06-30-v1-knowledge-map-router` | 根据 query / diff 路由知识图谱 | 稳定 |
-| `scripts/context_pack.py` | `2026-07-15-v1.6-exact-identifier-routing` | 生成受控上下文包，隔离 profile 并优先精确符号/路径标识符 | 开发中 |
+| `scripts/context_pack.py` | `2026-07-22-v1.8-exact-content-routing` | 生成受控上下文包，并从源码/测试正文识别 issue 中的精确配置键、字段和函数标识符 | 开发中 |
 | `scripts/import_issue_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 导入 issue/CI/manual evidence 并记录输入血缘 | 开发中 |
 | `scripts/collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 运行 Doris Groovy regression，生成契约化 evidence/report | 开发中 |
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
-| `scripts/patch_planner.py` | `2026-07-15-v1.6-vectorized-function-routing` | pre/post patch gate、向量化函数/聚合根因隔离与输入血缘 | 开发中 |
-| `scripts/apply_patch_plan.py` | `2026-07-22-v1.6-focused-tests-expected-output` | 按 issue 精确标识符聚焦 required tests，自动纳入 Groovy 配套 `.out`，并保留候选补丁精确约束 | 开发中 |
+| `scripts/patch_planner.py` | `2026-07-22-v1.7-backup-restore-routing` | pre/post patch gate、向量化函数/聚合隔离，以及 Backup/Restore 状态和副本语义路由 | 开发中 |
+| `scripts/apply_patch_plan.py` | `2026-07-22-v1.7-identifier-occurrence-tests` | 按 issue 精确标识符正文出现次数聚焦 required tests，自动纳入 Groovy 配套 `.out` | 开发中 |
 | `scripts/patch_executor.py` | `2026-07-15-v1-manifest-constrained-patch-executor` | 按 manifest 白名单、仓库指纹和审批 token 受控应用 unified diff | 开发中 |
-| `scripts/patch_verifier.py` | `2026-07-17-v1-execution-bound-post-patch-verifier` | 绑定 execution report、仓库状态、文件哈希与 required tests，生成最终补丁验收判定 | 开发中 |
+| `scripts/patch_verifier.py` | `2026-07-22-v1.2-partial-tests-environment-blocked` | 绑定 execution report、仓库状态、文件哈希与 required tests；允许环境阻塞时保留合法测试子集，但继续拒绝额外或重复测试 | 开发中 |
 | `scripts/patch_proposal.py` | `2026-07-17-v1-agent-patch-proposal-contract` | 将 Agent 根因、逐文件意图、语义变化和 expected tests 与 manifest/candidate patch 对齐 | 开发中 |
 | `scripts/test_runtime_preflight.py` | `2026-07-17-v1-doris-test-runtime-preflight` | 检查 JDK 17、regression jar、BE health 与简单 SQL，缺失时输出 environment_blocked | 开发中 |
 | `scripts/commit_planner.py` | `2026-07-17-v1-verification-bound-commit-planner` | verified 后校验文件哈希与独占工作区，使用审批 token 受控暂存和提交 | 开发中 |
-| `scripts/select_tests.py` | `2026-07-17-v2.4-cross-version-doris-commands` | required tests 约束执行集合，并使用跨版本兼容的 `-d`/`-s` runner 参数 | 开发中 |
-| `scripts/run_selected_tests.py` | `2026-07-17-v1.4-environment-failure-classification` | 执行 selected tests，区分 JDK 工具链错误与 FE/BE/RPC 环境阻断并记录血缘 | 开发中 |
+| `scripts/select_tests.py` | `2026-07-22-v2.5-manifest-tests-unbounded` | required tests 约束执行集合且不受启发式分层数量上限截断，并使用跨版本兼容的 runner 参数 | 开发中 |
+| `scripts/run_selected_tests.py` | `2026-07-22-v1.6-make-env-isolation` | 执行 selected tests，隔离递归 Make 控制变量，区分 JDK 工具链错误与 FE/BE/RPC 环境阻断并记录血缘 | 开发中 |
 | `scripts/pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | PR readiness 检查并生成结构化血缘 sidecar | 开发中 |
 | `scripts/failure_log_analyzer.py` | `2026-07-15-v1.3-artifact-lineage` | 失败归因并记录扫描输入血缘 | 开发中 |
 | `scripts/agent_patch_loop.py` | `2026-07-15-v1.3-artifact-lineage` | Agent patch loop 状态机与输入血缘 | 开发中 |
@@ -49,7 +49,7 @@ fully_validated
 | `scripts/run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 隔离 workflow run，锁定 repo/query 身份并校验产物哈希 | 开发中 |
 | `scripts/artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 为 JSON/YAML 产物附加 run、producer 与父产物哈希 | 开发中 |
 | `scripts/validate_artifact_contract.py` | `2026-07-20-v1.6-profile-scoped-discovery` | 严格 profile 只发现并校验当前阶段产物，避免更晚阶段的陈旧报告阻塞候选重入 | 开发中 |
-| `scripts/spec_change.py` | `2026-07-15-v1.1-artifact-lineage` | 生成带输入血缘的 OpenSpec 风格变更说明 | 开发中 |
+| `scripts/spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 生成带输入血缘且绑定真实任务类型的 OpenSpec 变更说明，隔离跨领域要求 | 开发中 |
 | `scripts/investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 生成调查记录 | 稳定 |
 | `scripts/validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | 验证 knowledge-map | 稳定 |
 | `scripts/doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 早期 CLI 入口 | 保留 |

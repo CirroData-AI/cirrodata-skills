@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+import tempfile
+from pathlib import Path
 
 from scripts import context_pack
 
@@ -49,6 +51,35 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
         )
 
         self.assertGreater(exact[0], broad[0])
+
+    def test_exact_identifier_content_matches_property_and_camel_case_field(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            snake = Path(tmp) / "restore.groovy"
+            snake.write_text('properties("reserve_replica" = "true")\n', encoding="utf-8")
+            camel = Path(tmp) / "RestoreJob.java"
+            camel.write_text("private boolean reserveReplica = false;\n", encoding="utf-8")
+
+            snake_matches = context_pack.active_exact_identifier_matches(
+                snake, {"reserve_replica"}, 4096
+            )
+            camel_matches = context_pack.active_exact_identifier_matches(
+                camel, {"reserve_replica"}, 4096
+            )
+
+        self.assertEqual(["reserve_replica"], snake_matches)
+        self.assertEqual(["reserve_replica"], camel_matches)
+
+    def test_prepare_snippets_dir_removes_stale_generated_snippets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            snippets = Path(tmp) / "snippets"
+            snippets.mkdir()
+            (snippets / "stale.txt").write_text("old", encoding="utf-8")
+            (snippets / "keep.json").write_text("{}", encoding="utf-8")
+
+            context_pack.prepare_snippets_dir(snippets)
+
+            self.assertFalse((snippets / "stale.txt").exists())
+            self.assertTrue((snippets / "keep.json").exists())
 
     def test_execution_preferences_do_not_activate_aggregate_profile(self) -> None:
         plan = {

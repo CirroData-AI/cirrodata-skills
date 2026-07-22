@@ -31,7 +31,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-15-v1.1-artifact-lineage"
+SCRIPT_VERSION = "2026-07-22-v1.2-task-bound-requirements"
 SCHEMA_VERSION = "cirrodata.spec-change/v1"
 
 
@@ -136,7 +136,22 @@ def collect_tests(patch_plan: Dict[str, Any], context_pack: Dict[str, Any]) -> L
 
 
 def infer_change_type(query: str, patch_plan: Dict[str, Any]) -> str:
-    text = (query + " " + json.dumps(patch_plan, ensure_ascii=False)).lower()
+    task = patch_plan.get("task") if isinstance(patch_plan.get("task"), dict) else {}
+    task_type = str(task.get("task_type") or "").lower()
+    modules = set(task.get("inferred_modules") or [])
+    if "BackupRestore" in modules:
+        return "bugfix_backup_restore"
+    if task_type == "wrong_result_bugfix":
+        return "bugfix_wrong_result"
+    if task_type == "crash_or_memory_bugfix":
+        return "bugfix_crash"
+    if task_type == "performance_regression":
+        return "performance"
+    if task_type == "feature_development":
+        return "feature"
+    if task_type == "bugfix":
+        return "bugfix"
+    text = query.lower()
     if any(k in text for k in ["wrong result", "错误结果", "结果错误", "count distinct", "semantic", "语义"]):
         return "bugfix_wrong_result"
     if any(k in text for k in ["crash", "npe", "exception", "崩溃"]):
@@ -157,6 +172,10 @@ def requirement_lines(change_type: str, query: str, evidence_state: Dict[str, An
     if change_type == "bugfix_wrong_result":
         lines.insert(0, "- The planner and execution result SHALL match the documented expected result for the minimal reproduction case.")
         lines.insert(1, "- Optimizer rewrites SHALL preserve SQL semantics across Nereids and legacy/planner-off comparison paths.")
+    elif change_type == "bugfix_backup_restore":
+        lines.insert(0, "- Restore with `reserve_replica = true` SHALL preserve the source replica allocation.")
+        lines.insert(1, "- Restore-job properties SHALL survive FE serialization, restart, and metadata replay.")
+        lines.insert(2, "- Validation SHALL cover replica reconstruction and persisted restore-job state as separate behaviors.")
     elif change_type == "feature":
         lines.insert(0, "- The feature SHALL define user-visible syntax, semantics, error behavior, and compatibility constraints before code changes.")
     if evidence_state.get("status") == "imported_from_issue":
@@ -219,6 +238,20 @@ def render_requirements(ctx: Dict[str, Any]) -> str:
 
 def render_design(ctx: Dict[str, Any]) -> str:
     files = ctx["candidate_files"] or ["No candidate files found in artifacts."]
+    implementation_rules = [
+        "- Start from the selected context pack reading order.",
+        "- Prefer tightening preconditions or localized behavior fixes over broad rewrites.",
+    ]
+    if ctx["change_type"] == "bugfix_backup_restore":
+        implementation_rules.extend([
+            "- Trace restore properties from statement parsing through job construction and metadata replay.",
+            "- Treat replica allocation reconstruction and persisted restore-job state as separate correctness paths.",
+        ])
+    else:
+        implementation_rules.extend([
+            "- For FE optimizer/planner changes, verify both rule applicability and semantic preservation.",
+            "- For BE/runtime changes, require explicit evidence before reading or modifying BE code.",
+        ])
     return "\n".join([
         f"# Design Notes: {ctx['title']}",
         "",
@@ -228,10 +261,7 @@ def render_design(ctx: Dict[str, Any]) -> str:
         "",
         "## Implementation Rules",
         "",
-        "- Start from the selected context pack reading order.",
-        "- Prefer tightening preconditions or localized behavior fixes over broad rewrites.",
-        "- For FE optimizer/planner changes, verify both rule applicability and semantic preservation.",
-        "- For BE/runtime changes, require explicit evidence before reading or modifying BE code.",
+        *implementation_rules,
         "",
     ])
 

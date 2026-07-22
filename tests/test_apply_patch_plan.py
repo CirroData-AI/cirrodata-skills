@@ -111,9 +111,68 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            count = apply_patch_plan.active_identifier_call_count(path, ["split_by_string"])
+            count = apply_patch_plan.active_identifier_occurrence_count(path, ["split_by_string"])
 
         self.assertEqual(1, count)
+
+    def test_identifier_counter_matches_property_key_and_camel_case_field(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "RestoreJob.java"
+            path.write_text(
+                'properties.put("reserve_replica", "true");\n'
+                "private boolean reserveReplica = false;\n",
+                encoding="utf-8",
+            )
+
+            count = apply_patch_plan.active_identifier_occurrence_count(
+                path, ["reserve_replica"]
+            )
+
+        self.assertEqual(2, count)
+
+    def test_exact_production_keeps_directly_related_unit_test(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            regression_path = "regression-test/suites/restore_p0/test_restore.groovy"
+            regression = repo / regression_path
+            regression.parent.mkdir(parents=True)
+            regression.write_text('"reserve_replica" = "true"\n', encoding="utf-8")
+            unit_path = "fe/fe-core/src/test/java/org/apache/doris/backup/RestoreJobTest.java"
+            unit = repo / unit_path
+            unit.parent.mkdir(parents=True)
+            unit.write_text("class RestoreJobTest {}\n", encoding="utf-8")
+            ranked = {
+                "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java":
+                    apply_patch_plan.PathHit(
+                        path="fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java",
+                        origin="context_pack",
+                        key="context_files[0].path",
+                        score=200,
+                        upstream_exact=True,
+                    ),
+                regression_path: apply_patch_plan.PathHit(
+                    path=regression_path,
+                    origin="context_pack",
+                    key="context_files[1].path",
+                    score=190,
+                    upstream_exact=True,
+                ),
+                unit_path: apply_patch_plan.PathHit(
+                    path=unit_path,
+                    origin="context_pack",
+                    key="context_files[2].path",
+                    score=100,
+                ),
+            }
+
+            selected = apply_patch_plan.collect_tests_from_ranked(
+                ranked,
+                max_items=12,
+                repo_dir=repo,
+                exact_identifiers=["reserve_replica"],
+            )
+
+        self.assertEqual([unit_path, regression_path], selected)
 
     def test_candidate_patch_paths_are_exact_and_include_expected_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

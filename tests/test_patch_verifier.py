@@ -152,6 +152,40 @@ class PatchVerifierTest(unittest.TestCase):
         report = self.verify()
         self.assertEqual("environment_blocked", report["status"])
 
+    def test_runtime_blocker_allows_manifest_test_subset(self) -> None:
+        second_required = "regression-test/suites/query_p0/test_second.groovy"
+        self.manifest["required_tests"].append(second_required)
+        self.runtime_report.update({
+            "status": "environment_blocked",
+            "decision": {"can_execute_required_tests": False},
+            "errors": ["regression framework unavailable"],
+            "blocker_codes": ["missing_regression_runtime"],
+        })
+
+        report = self.verify()
+
+        self.assertEqual("environment_blocked", report["status"])
+        checks = {item["name"]: item for item in report["checks"]}
+        self.assertEqual("pass", checks["required_test_set"]["status"])
+        self.assertEqual("failure", checks["required_test_completion"]["status"])
+        self.assertIn(second_required, checks["required_test_completion"]["detail"])
+
+    def test_runtime_blocker_does_not_allow_unexpected_test(self) -> None:
+        self.runtime_report.update({
+            "status": "environment_blocked",
+            "decision": {"can_execute_required_tests": False},
+            "errors": ["regression framework unavailable"],
+            "blocker_codes": ["missing_regression_runtime"],
+        })
+        self.test_report["results"].append({"path": "regression-test/suites/unexpected.groovy", "status": "passed"})
+        self.test_report["summary"]["total_executed"] = 2
+
+        report = self.verify()
+
+        self.assertEqual("blocked", report["status"])
+        checks = {item["name"]: item for item in report["checks"]}
+        self.assertEqual("failure", checks["required_test_set"]["status"])
+
     def test_runtime_scope_must_match_executed_patch(self) -> None:
         self.runtime_report["patch_scope"]["paths"] = ["other.txt"]
         report = self.verify()

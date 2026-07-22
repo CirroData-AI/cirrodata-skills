@@ -32,7 +32,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-07-17-v1.4-environment-failure-classification"
+VERSION = "2026-07-22-v1.6-make-env-isolation"
 SCHEMA_VERSION = "cirrodata.test-execution/v1"
 DEFAULT_SELECTED_TESTS_FILE = ".skill-runs/selected-tests.json"
 DEFAULT_OUTPUT_DIR = ".skill-runs/test-runs"
@@ -209,6 +209,45 @@ def apply_env_overrides(base_env: Dict[str, str], overrides: Dict[str, str]) -> 
             value = value + ":/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         effective[key] = value
     return effective
+
+
+def resolve_relative_tool_env(env: Dict[str, str], launch_dir: Path) -> Dict[str, str]:
+    """Resolve inherited tool paths before commands switch to the target repo.
+
+    Make command-line variables are exported to child processes. A common
+    invocation uses ``PYTHON=.venv/bin/python`` from the CirroData checkout;
+    without normalization Doris scripts later resolve that path from the Doris
+    worktree and fail before running any test.
+    """
+    resolved: Dict[str, str] = {}
+    for key in ("PYTHON",):
+        raw = env.get(key, "").strip()
+        if not raw or "/" not in raw:
+            continue
+        path = Path(raw).expanduser()
+        if path.is_absolute():
+            continue
+        candidate = (launch_dir / path).resolve()
+        if candidate.is_file():
+            value = str(candidate)
+            env[key] = value
+            resolved[key] = value
+    return resolved
+
+
+def isolate_recursive_make_env(env: Dict[str, str]) -> Dict[str, str]:
+    """Prevent the workflow Make invocation from overriding target-repo tools.
+
+    Command-line Make variables are propagated through these control variables.
+    They belong to the CirroData orchestration process, not to recursive Make
+    calls started later by Doris test scripts.
+    """
+    overrides: Dict[str, str] = {}
+    for key in ("MAKEFLAGS", "MAKEOVERRIDES", "MFLAGS"):
+        if env.get(key):
+            env[key] = ""
+            overrides[key] = ""
+    return overrides
 
 
 def run_probe(command: str, repo_dir: Path, env: Dict[str, str], timeout_sec: int = 15) -> Dict[str, Any]:
@@ -657,7 +696,14 @@ def run_selected_tests(args: argparse.Namespace) -> ExecutionReport:
     # Apply in order so CLI --env can reference variables defined by --env-file.
     effective_env = apply_env_overrides(os.environ.copy(), env_file_overrides)
     effective_env = apply_env_overrides(effective_env, cli_env_overrides)
-    raw_env_overrides = {**env_file_overrides, **cli_env_overrides}
+    resolved_tool_overrides = resolve_relative_tool_env(effective_env, Path.cwd())
+    make_env_overrides = isolate_recursive_make_env(effective_env)
+    raw_env_overrides = {
+        **env_file_overrides,
+        **cli_env_overrides,
+        **resolved_tool_overrides,
+        **make_env_overrides,
+    }
     env_overrides = {k: effective_env.get(k, v) for k, v in raw_env_overrides.items()}
     environment_snapshot = collect_environment_snapshot(repo_dir, effective_env, env_overrides)
 
