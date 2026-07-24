@@ -78,6 +78,66 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
             selected,
         )
 
+    def test_explicit_root_cause_paths_focus_manifest_scope(self) -> None:
+        context = {
+            "context_files": [
+                {
+                    "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/"
+                            "trees/plans/commands/info/BaseViewInfo.java",
+                    "score": 180.0,
+                    "priority": "high",
+                    "source": "root-cause",
+                },
+                {
+                    "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/"
+                            "rules/analysis/NormalizeAggregate.java",
+                    "score": 170.0,
+                    "priority": "high",
+                    "source": "repo-index",
+                },
+                {
+                    "path": "regression-test/suites/ddl_p0/create_view_nereids/"
+                            "test_create_view_nereids.groovy",
+                    "score": 160.0,
+                    "priority": "high",
+                    "source": "root-cause",
+                },
+                {
+                    "path": "fe/fe-core/src/test/java/org/apache/doris/nereids/"
+                            "rules/analysis/NormalizeAggregateTest.java",
+                    "score": 150.0,
+                    "priority": "high",
+                    "source": "repo-index",
+                },
+            ]
+        }
+
+        ranked = apply_patch_plan.collect_ranked_paths({}, context, {})
+        allowed, review, _ = apply_patch_plan.collect_prod_from_ranked(
+            ranked, max_items=6, min_score=35
+        )
+        tests = apply_patch_plan.collect_tests_from_ranked(ranked, max_items=12)
+
+        self.assertEqual(
+            [
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/"
+                "trees/plans/commands/info/BaseViewInfo.java"
+            ],
+            allowed,
+        )
+        self.assertIn(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/"
+            "rules/analysis/NormalizeAggregate.java",
+            review,
+        )
+        self.assertEqual(
+            [
+                "regression-test/suites/ddl_p0/create_view_nereids/"
+                "test_create_view_nereids.groovy"
+            ],
+            tests,
+        )
+
     def test_selected_groovy_suite_adds_existing_expected_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)

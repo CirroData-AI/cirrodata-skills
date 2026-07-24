@@ -108,6 +108,29 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
         self.assertNotIn("aggregate_semantics", active)
         self.assertIn("execution_engine", active)
 
+    def test_create_view_cte_activates_sql_analysis_profile(self) -> None:
+        plan = {
+            "task": {
+                "query": "CREATE VIEW CTE SELECT star has an invalid qualifier",
+                "task_type": "bugfix",
+                "inferred_modules": ["SQLAnalysis"],
+            }
+        }
+
+        active = context_pack.active_semantic_profiles(
+            context_pack.collect_plan_tokens(plan),
+            plan,
+        )
+
+        self.assertIn("sql_analysis", active)
+        self.assertNotIn("aggregate_semantics", active)
+        self.assertNotIn("execution_engine", active)
+        self.assertTrue(context_pack.production_path_allowed(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/"
+            "trees/plans/commands/info/BaseViewInfo.java",
+            active,
+        ))
+
 
 if __name__ == "__main__":
     unittest.main()

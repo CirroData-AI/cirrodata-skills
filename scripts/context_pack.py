@@ -68,6 +68,20 @@ SEMANTIC_PROFILES: Dict[str, Dict[str, Any]] = {
         "prefer_symbol_terms": {"analyze", "rewrite", "translate", "plan", "execute", "validate"},
         "tests_first_when_investigation": True,
     },
+    "sql_analysis": {
+        "when_any": {
+            "analysis", "analyze", "analyzer", "bind", "binder", "column",
+            "cte", "qualifier", "star", "view",
+        },
+        "prefer_path_terms": {
+            "analysis", "analyzer", "bind", "create_view", "parser", "view",
+            "commands", "ddl_p0", "view_p0",
+        },
+        "prefer_symbol_terms": {
+            "analyze", "bind", "rewrite", "rewriteSql", "slot", "star",
+            "qualifier", "visit",
+        },
+    },
     "aggregate_semantics": {
         "when_any": {"aggregate", "aggregation", "agg", "count", "distinct", "sum", "avg", "group"},
         "prefer_path_terms": {"aggregate", "aggregat", "agg", "eager_aggregate", "group", "distinct", "aggregate_functions"},
@@ -298,6 +312,25 @@ def active_semantic_profiles(tokens: Set[str], plan: Dict[str, Any]) -> List[str
     for name, profile in SEMANTIC_PROFILES.items():
         if query_tokens.intersection(profile.get("when_any", set())):
             active.append(name)
+    view_scope_signal = (
+        "sql_analysis" in active
+        and "view" in query_tokens
+        and query_tokens.intersection({"cte", "qualifier", "column", "star"})
+    )
+    if view_scope_signal:
+        # Error messages such as "in AGGREGATE clause" describe the analyzer
+        # location, not necessarily aggregate execution. Keep routing on the
+        # create-view/name-resolution surface unless stronger issue evidence
+        # explicitly names optimizer or BE behavior.
+        active = [
+            name for name in active
+            if name not in {
+                "sql_correctness",
+                "aggregate_semantics",
+                "optimizer_planning",
+                "execution_engine",
+            }
+        ]
     return active
 
 
@@ -328,6 +361,10 @@ def active_semantic_profile_weights(active_profiles: List[str], plan: Dict[str, 
         weight = "medium"
         if profile == "sql_correctness":
             weight = "high" if ("wrong_result" in task_type or {"sql", "query", "result", "wrong", "correctness"}.intersection(query_tokens)) else "medium"
+        elif profile == "sql_analysis":
+            weight = "high" if {
+                "view", "cte", "qualifier", "column", "star", "bind", "analysis",
+            }.intersection(query_tokens) else "medium"
         elif profile == "aggregate_semantics":
             weight = "high" if {"aggregate", "aggregation", "agg", "count", "distinct", "group"}.intersection(query_tokens) else "medium"
         elif profile == "optimizer_planning":
@@ -374,6 +411,12 @@ SUITE_RE = re.compile(r"\bsuite\s*\(\s*[\"']([^\"']+)[\"']")
 # Generic path preferences used only after evidence/test files suggest a domain.
 # They are broad database-kernel surfaces, not issue-specific file names.
 PRODUCTION_EXPANSION_PATHS: Dict[str, Set[str]] = {
+    "sql_analysis": {
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+    },
     "optimizer_planning": {
         "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/",
         "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/",
@@ -512,7 +555,10 @@ def production_expansion_score(path: str, symbols: List[Dict[str, Any]], expansi
     symbol_hits = sorted(symbol_tokens.intersection(expansion_terms))
     score = len(path_hits) * 6.0 + len(symbol_hits) * 7.5
     # Prefer actual implementation surfaces when hints/rules are discovered from tests.
-    if any(x in path for x in ("/rules/", "/rewrite/", "/exploration/", "/trees/plans/", "/glue/translator/")):
+    if any(x in path for x in (
+        "/rules/", "/rewrite/", "/analysis/", "/parser/", "/exploration/",
+        "/trees/plans/", "/glue/translator/",
+    )):
         score += 10.0
     if any(x in path for x in ("aggregate", "Aggregate", "agg", "distinct", "Distinct")):
         score += 8.0
@@ -619,7 +665,11 @@ def classify_production_candidate(
         return "semantic_supporting", reasons
 
     if path_l.startswith("fe/fe-core/src/main/java/org/apache/doris/nereids/"):
-        if any(x in path_l for x in ("/rules/", "/rewrite/", "/exploration/", "/implementation/", "/planner/", "/processor/", "/glue/translator/", "/trees/plans/")):
+        if any(x in path_l for x in (
+            "/rules/", "/rewrite/", "/analysis/", "/parser/", "/exploration/",
+            "/implementation/", "/planner/", "/processor/", "/glue/translator/",
+            "/trees/plans/",
+        )):
             if terms.intersection(tokenize(path)):
                 reasons.append("FE Nereids rule/planner path inferred from selected test path and suite signals")
                 return "test_path_inferred", reasons

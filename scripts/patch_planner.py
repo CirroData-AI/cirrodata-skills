@@ -34,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-07-22-v1.7-backup-restore-routing"
+VERSION = "2026-07-23-v1.8-fe-sql-analysis-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -42,7 +42,8 @@ DEFAULT_OUTPUT_JSON = ".skill-runs/patch-plan.json"
 DEFAULT_OUTPUT_MD = ".skill-runs/patch-plan.md"
 
 BUGFIX_WORDS = {
-    "fix", "bug", "wrong", "incorrect", "error", "failure", "failed", "regression",
+    "fix", "bug", "wrong", "incorrect", "error", "failure", "failed", "fails",
+    "unknown column", "regression",
     "修复", "错误", "结果错误", "不正确", "失败", "问题", "缺陷",
 }
 WRONG_RESULT_WORDS = {
@@ -84,8 +85,12 @@ MODULE_PATH_RULES: List[Tuple[str, str]] = [
 
 QUERY_MODULE_HINTS: Dict[str, List[str]] = {
     "Nereids": ["nereids", "optimizer", "rewrite", "plan", "cascades", "memo"],
+    "SQLAnalysis": [
+        "analyze", "analyzer", "analysis", "bind", "binder", "column", "qualifier",
+        "cte", "view", "star", "sql",
+    ],
     "SQLCorrectness": ["wrong", "result", "query", "count", "distinct", "aggregate", "join", "null"],
-    "BEExecution": ["be", "execution", "pipeline", "runtime", "exchange", "aggregate"],
+    "BEExecution": ["be", "execution", "pipeline", "runtime", "exchange"],
     "BEVectorizedFunctions": ["vectorized", "split_by_string", "functionsplitbystring"],
     "StorageEngine": ["storage", "tablet", "rowset", "segment", "compaction"],
     "Load": ["load", "stream", "routine", "broker", "insert"],
@@ -472,7 +477,17 @@ def infer_modules(query: str, changed_files: List[str]) -> List[str]:
         for prefix, module in MODULE_PATH_RULES:
             if path.startswith(prefix):
                 mods.append(module)
-    return unique(mods)
+    mods = unique(mods)
+    view_analysis_signal = (
+        "SQLAnalysis" in mods
+        and "view" in qtokens
+        and qtokens.intersection({"cte", "qualifier", "column", "star"})
+    )
+    if view_analysis_signal:
+        mods = [module for module in mods if module != "BEExecution"]
+        if not qtokens.intersection({"wrong", "result", "incorrect", "correctness"}):
+            mods = [module for module in mods if module != "SQLCorrectness"]
+    return mods
 
 
 def load_pr_check_data(path: Optional[str]) -> Dict[str, Any]:
@@ -709,6 +724,38 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
             required_next_evidence=["query profile", "baseline/current latency", "EXPLAIN comparison"],
             suggested_context=["fe/fe-core/src/main/java/org/apache/doris/nereids/", "be/src/"],
         ))
+    elif "SQLAnalysis" in modules:
+        query_lower = query_text.lower()
+        create_view_signal = (
+            "view" in query_lower
+            and any(signal in query_lower for signal in (
+                "create view", "cte", "qualifier", "unknown column", "select star",
+            ))
+        )
+        out.append(RootCauseHypothesis(
+            id="create_view_sql_rewrite" if create_view_signal else "fe_sql_name_resolution",
+            layer="FE SQL Analysis",
+            confidence="medium",
+            reason=(
+                "The failure is produced while persisting or re-analyzing a view definition; "
+                "inspect create-view SQL rewriting, star expansion, and scoped slot binding."
+                if create_view_signal else
+                "The task contains FE analyzer/name-resolution signals; inspect scoped binding "
+                "and SQL rewriting before considering execution code."
+            ),
+            required_next_evidence=[
+                "minimal SQL reproduction",
+                "SHOW CREATE VIEW or analyzer error comparison",
+                "explicit-projection control case",
+            ],
+            suggested_context=[
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+                "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
+                "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+            ],
+        ))
     elif "BackupRestore" in modules:
         out.append(RootCauseHypothesis(
             id="backup_restore_state_and_replica_semantics",
@@ -792,7 +839,12 @@ def build_context(modules: List[str], changed_files: List[str], root_causes: Lis
             item = ContextItem(p, f"Suggested by root-cause hypothesis {rc.id}.", "high" if rc.confidence == "medium" else "medium", "root-cause")
             if p.startswith("regression-test") or "/test/" in p or p.endswith("test/"):
                 tests.append(item)
-            elif rc.id in {"nereids_plan_generation", "localized_code_change"}:
+            elif rc.id in {
+                "nereids_plan_generation",
+                "localized_code_change",
+                "create_view_sql_rewrite",
+                "fe_sql_name_resolution",
+            }:
                 primary.append(item)
             else:
                 supporting.append(item)

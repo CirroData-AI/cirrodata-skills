@@ -33,7 +33,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-22-v1.7-identifier-occurrence-tests"
+SCRIPT_VERSION = "2026-07-23-v1.8-root-cause-scope-focus"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 
 FORBIDDEN_PATH_PREFIXES = (
@@ -190,6 +190,7 @@ class PathHit:
     upstream_score: float = 0.0
     upstream_priority: str = ""
     upstream_exact: bool = False
+    upstream_source: str = ""
 
 
 def utc_now_iso() -> str:
@@ -323,6 +324,7 @@ def iter_paths_from_obj(obj: Any, origin: str, location: str = "") -> Iterable[P
                         upstream_score=upstream_score,
                         upstream_priority=str(obj.get("priority") or ""),
                         upstream_exact="exact identifier overlap:" in str(obj.get("reason") or "").lower(),
+                        upstream_source=str(obj.get("source") or ""),
                     )
             elif key_l in PATH_LIST_KEYS and isinstance(value, list):
                 for index, item in enumerate(value):
@@ -549,6 +551,12 @@ def collect_tests_from_ranked(
     exact_identifiers: Sequence[str] = (),
 ) -> List[str]:
     tests = [hit for hit in ranked.values() if is_test_path(hit.path) and not is_forbidden_path(hit.path)]
+    root_cause_tests = [
+        hit for hit in tests
+        if "root-cause" in hit.upstream_source.split("+")
+    ]
+    if root_cause_tests:
+        tests = root_cause_tests
     exact_production_paths = [
         hit.path for hit in ranked.values()
         if hit.upstream_exact and is_production_path(hit.path) and not is_test_path(hit.path)
@@ -599,6 +607,13 @@ def collect_prod_from_ranked(ranked: Dict[str, PathHit], max_items: int, min_sco
             prod.append(hit)
         else:
             review.append(hit)
+    root_cause_prod = [
+        hit for hit in prod
+        if "root-cause" in hit.upstream_source.split("+")
+    ]
+    if root_cause_prod:
+        review.extend(hit for hit in prod if hit not in root_cause_prod)
+        prod = root_cause_prod
     exact_prod = [hit for hit in prod if hit.upstream_exact]
     if exact_prod:
         review.extend(hit for hit in prod if not hit.upstream_exact)
@@ -626,6 +641,18 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         max_items=args.max_allowed_files,
         min_score=args.min_allowed_file_score,
     )
+    query_hint = read_query_hint(patch_plan, spec_change).lower()
+    if (
+        allowed_prod
+        and all(path.startswith("fe/") for path in allowed_prod)
+        and not any(term in query_hint for term in (
+            " be ", "backend", "runtime profile", "pipeline", "vectorized", "be/src/",
+        ))
+    ):
+        review_context_files = [
+            path for path in review_context_files
+            if not path.startswith("be/")
+        ]
     allowed_tests = collect_tests_from_ranked(
         ranked,
         max_items=args.max_allowed_test_files,

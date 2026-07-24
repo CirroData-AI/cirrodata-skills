@@ -55,6 +55,32 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
         self.assertIn("fe/fe-core/src/test/java/org/apache/doris/backup/", test_paths)
         self.assertIn("regression-test/suites/restore_p0/", test_paths)
 
+    def test_create_view_unknown_column_routes_to_fe_sql_analysis(self) -> None:
+        query = (
+            "CREATE VIEW with a CTE SELECT star persists the outer qualifier "
+            "and querying the column fails with Unknown column in AGGREGATE clause"
+        )
+
+        task_type, _ = patch_planner.infer_task_type(query, "", [], {})
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
+        context = patch_planner.build_context(modules, [], causes, "")
+
+        self.assertEqual("bugfix", task_type)
+        self.assertIn("SQLAnalysis", modules)
+        self.assertNotIn("BEExecution", modules)
+        self.assertIn("create_view_sql_rewrite", {cause.id for cause in causes})
+        primary_paths = {item["path"] for item in context["primary"]}
+        test_paths = {item["path"] for item in context["tests"]}
+        self.assertIn(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+            primary_paths,
+        )
+        self.assertIn(
+            "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
+            test_paths,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
