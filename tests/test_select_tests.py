@@ -7,6 +7,18 @@ from scripts import select_tests
 
 
 class SelectTestsManifestContractTest(unittest.TestCase):
+    def test_mysql_local_load_does_not_infer_sql_analysis_from_mysql(self) -> None:
+        modules = select_tests.infer_modules(
+            "LOAD DATA LOCAL into missing partition disconnects MySQL connection",
+            [
+                "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/"
+                "MysqlLoadManager.java",
+            ],
+        )
+
+        self.assertIn("Load", modules)
+        self.assertNotIn("SQLAnalysis", modules)
+
     def test_required_tests_take_precedence_over_allowed_test_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             manifest = Path(tmp) / "patch-edit-manifest.json"

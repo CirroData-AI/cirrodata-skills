@@ -34,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-07-23-v1.8-fe-sql-analysis-routing"
+VERSION = "2026-07-28-v1.9-mysql-local-load-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -93,7 +93,10 @@ QUERY_MODULE_HINTS: Dict[str, List[str]] = {
     "BEExecution": ["be", "execution", "pipeline", "runtime", "exchange"],
     "BEVectorizedFunctions": ["vectorized", "split_by_string", "functionsplitbystring"],
     "StorageEngine": ["storage", "tablet", "rowset", "segment", "compaction"],
-    "Load": ["load", "stream", "routine", "broker", "insert"],
+    "Load": [
+        "load", "stream", "routine", "broker", "insert", "infile",
+        "local_infile", "导入", "加载",
+    ],
     "Catalog": ["catalog", "metadata", "schema", "partition"],
     "Auth": ["auth", "privilege", "grant", "role", "user"],
     "Cloud": ["cloud", "meta", "recycler"],
@@ -434,7 +437,19 @@ def tokenize(text: str) -> Set[str]:
         for part in token.split("_"):
             if len(part) >= 2:
                 out.add(part)
-    cn = {"查询": "query", "结果": "result", "错误": "wrong", "聚合": "aggregate", "执行": "execution", "存储": "storage"}
+    cn = {
+        "查询": "query",
+        "结果": "result",
+        "错误": "wrong",
+        "聚合": "aggregate",
+        "执行": "execution",
+        "存储": "storage",
+        "导入": "load",
+        "加载": "load",
+        "连接": "connection",
+        "断开": "disconnect",
+        "分区": "partition",
+    }
     for k, v in cn.items():
         if k in text:
             out.add(v)
@@ -470,9 +485,19 @@ def infer_task_type(query: str, diff_text: str, changed_files: List[str], test_e
 def infer_modules(query: str, changed_files: List[str]) -> List[str]:
     mods: List[str] = []
     qtokens = tokenize(query)
+    query_lower = normalize_text(query)
+    mysql_local_load_signal = any(signal in query_lower for signal in (
+        "load data local",
+        "local infile",
+        "local_infile",
+        "mysql load",
+        "mysql local",
+    ))
     for module, hints in QUERY_MODULE_HINTS.items():
         if qtokens.intersection(set(hints)):
             mods.append(module)
+    if mysql_local_load_signal:
+        mods.extend(["Load", "FE"])
     for path in changed_files:
         for prefix, module in MODULE_PATH_RULES:
             if path.startswith(prefix):
@@ -487,6 +512,14 @@ def infer_modules(query: str, changed_files: List[str]) -> List[str]:
         mods = [module for module in mods if module != "BEExecution"]
         if not qtokens.intersection({"wrong", "result", "incorrect", "correctness"}):
             mods = [module for module in mods if module != "SQLCorrectness"]
+    if mysql_local_load_signal and not qtokens.intersection({
+        "analyze", "analyzer", "analysis", "bind", "binder", "column",
+        "qualifier", "cte", "view", "star",
+    }):
+        # Camel-case tokenization expands MySQL to my_sql. The resulting generic
+        # "sql" token must not route LOCAL INFILE transport failures into the
+        # SQL analyzer merely because the protocol name contains "SQL".
+        mods = [module for module in mods if module not in {"SQLAnalysis", "SQLCorrectness"}]
     return mods
 
 
@@ -644,7 +677,38 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
     has_failed_tests = any(e.id == "test_execution" and e.status == "failed" for e in evidence_available)
     out: List[RootCauseHypothesis] = []
 
-    if task_type == "wrong_result_bugfix":
+    query_lower = query_text.lower()
+    mysql_local_load_signal = "Load" in modules and any(signal in query_lower for signal in (
+        "load data local",
+        "local infile",
+        "local_infile",
+        "mysql load",
+        "mysql local",
+    ))
+
+    if mysql_local_load_signal:
+        out.append(RootCauseHypothesis(
+            id="mysql_local_infile_packet_lifecycle",
+            layer="FE MySQL Load Protocol",
+            confidence="medium",
+            reason=(
+                "LOCAL INFILE failures can leave file-data packets unread or allow competing "
+                "readers to consume the same MySQL channel; inspect packet ownership, async "
+                "producer completion, and error-path draining before returning to command dispatch."
+            ),
+            required_next_evidence=[
+                "FE log around LOCAL INFILE failure and the next command",
+                "deterministic FE unit test for one-reader packet ownership",
+                "large-file retry showing the connection remains usable",
+            ],
+            suggested_context=[
+                "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+                "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+                "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/MysqlLoadManagerTest.java",
+                "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java",
+            ],
+        ))
+    elif task_type == "wrong_result_bugfix":
         if "SQLCorrectness" in modules or "Nereids" in modules:
             out.append(RootCauseHypothesis(
                 id="nereids_plan_generation",
@@ -668,7 +732,6 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
                 "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/",
             ],
         ))
-        query_lower = query_text.lower()
         aggregate_signal = any(x in query_lower for x in ["count distinct", "distinct", "aggregate", "聚合", "去重"])
         vectorized_function_signal = "BEVectorizedFunctions" in modules or any(
             x in query_lower for x in ["vectorized function", "split_by_", "functionsplit"]
@@ -844,6 +907,7 @@ def build_context(modules: List[str], changed_files: List[str], root_causes: Lis
                 "localized_code_change",
                 "create_view_sql_rewrite",
                 "fe_sql_name_resolution",
+                "mysql_local_infile_packet_lifecycle",
             }:
                 primary.append(item)
             else:
@@ -860,6 +924,17 @@ def build_context(modules: List[str], changed_files: List[str], root_causes: Lis
     if "StorageEngine" in modules:
         primary.append(ContextItem("be/src/olap/", "Storage engine module inferred.", "high"))
         tests.append(ContextItem("be/test/olap/", "Storage changes require targeted unit tests.", "medium"))
+    if "Load" in modules:
+        primary.append(ContextItem(
+            "fe/fe-core/src/main/java/org/apache/doris/load/",
+            "FE load-ingestion module inferred.",
+            "medium",
+        ))
+        tests.append(ContextItem(
+            "fe/fe-core/src/test/java/org/apache/doris/load/",
+            "Load-ingestion changes require targeted FE unit tests.",
+            "medium",
+        ))
 
     return {
         "primary": dedupe_context_items(primary)[:20],

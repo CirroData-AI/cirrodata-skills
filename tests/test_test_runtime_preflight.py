@@ -18,6 +18,7 @@ class TestRuntimePreflightTest(unittest.TestCase):
             mysql_client="mysql", fe_host="127.0.0.1", fe_query_port=9030,
             mysql_user="root", mysql_password_env="DORIS_MYSQL_PASSWORD", sql="SELECT 1",
             runtime_root="", build_fe_artifact="", deployed_fe_artifact="",
+            build_fe_common_artifact="", deployed_fe_common_artifact="",
             build_be_artifact="", deployed_be_artifact="",
         )
 
@@ -103,6 +104,33 @@ class TestRuntimePreflightTest(unittest.TestCase):
         self.assertEqual("environment_blocked", report["status"])
         self.assertIn("deployed_artifact_mismatch", report["blocker_codes"])
         self.assertEqual(["be"], report["patch_scope"]["modules"])
+
+    @mock.patch("scripts.test_runtime_preflight.command_result")
+    def test_fe_common_patch_checks_its_separate_deployable_jar(self, command: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            java_home = repo / "jdk17"
+            command.return_value = {"returncode": 0, "output": 'openjdk version "17.0.18"'}
+            source = repo / "fe/fe-common/src/main/java/Example.java"
+            build = repo / "output/fe/lib/fe-common-1.2-SNAPSHOT.jar"
+            deployed = repo / "deployed/fe/lib/fe-common-1.2-SNAPSHOT.jar"
+            for path in (source, build, deployed):
+                path.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text("source", encoding="utf-8")
+            build.write_text("new-common", encoding="utf-8")
+            deployed.write_text("old-common", encoding="utf-8")
+            os.utime(source, ns=(1_000_000_000, 1_000_000_000))
+            os.utime(build, ns=(2_000_000_000, 2_000_000_000))
+            args = self.args(repo, java_home)
+            args.runtime_root = str(repo / "deployed")
+            execution = {"patch": {"paths": ["fe/fe-common/src/main/java/Example.java"]}}
+            report = test_runtime_preflight.build_report(args, {"required_tests": []}, execution)
+
+        self.assertEqual("environment_blocked", report["status"])
+        self.assertEqual(["fe"], report["patch_scope"]["modules"])
+        self.assertEqual(["fe_common"], report["patch_scope"]["deployables"])
+        self.assertEqual({"fe_common"}, set(report["artifacts"]))
+        self.assertIn("deployed_artifact_mismatch", report["blocker_codes"])
 
     @mock.patch("scripts.test_runtime_preflight.command_result")
     def test_source_newer_than_build_is_stale(self, command: mock.Mock) -> None:

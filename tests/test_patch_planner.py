@@ -81,6 +81,41 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             test_paths,
         )
 
+    def test_mysql_local_load_disconnect_routes_to_packet_lifecycle(self) -> None:
+        query = (
+            "Fix LOAD DATA LOCAL into a missing partition: MySQL connection "
+            "probabilistically disconnects instead of returning Unknown partition"
+        )
+
+        task_type, _ = patch_planner.infer_task_type(query, "", [], {})
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
+        context = patch_planner.build_context(modules, [], causes, "")
+
+        self.assertEqual("bugfix", task_type)
+        self.assertIn("Load", modules)
+        self.assertIn("FE", modules)
+        self.assertNotIn("SQLAnalysis", modules)
+        self.assertNotIn("SQLCorrectness", modules)
+        self.assertEqual(
+            ["mysql_local_infile_packet_lifecycle"],
+            [cause.id for cause in causes],
+        )
+        primary_paths = {item["path"] for item in context["primary"]}
+        test_paths = {item["path"] for item in context["tests"]}
+        self.assertIn(
+            "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+            primary_paths,
+        )
+        self.assertIn(
+            "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+            primary_paths,
+        )
+        self.assertIn(
+            "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/MysqlLoadManagerTest.java",
+            test_paths,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

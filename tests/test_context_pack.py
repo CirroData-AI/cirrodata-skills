@@ -69,6 +69,37 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
         self.assertEqual(["reserve_replica"], snake_matches)
         self.assertEqual(["reserve_replica"], camel_matches)
 
+    def test_exact_root_cause_source_survives_broad_directory_match(self) -> None:
+        path = "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+        entries = [
+            {
+                "path": path,
+                "bucket": "primary",
+                "priority": "high",
+                "source": "root-cause",
+                "reason": "Exact root-cause candidate.",
+            },
+            {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/load/",
+                "bucket": "primary",
+                "priority": "medium",
+                "source": "heuristic",
+                "reason": "Broad module context.",
+            },
+        ]
+
+        scored = context_pack.score_file(
+            path,
+            {"module": "Load", "language": "java", "tokens": []},
+            entries,
+            {"load", "mysql"},
+            [],
+            {},
+            {"task": {"query": "LOAD DATA LOCAL"}},
+        )
+
+        self.assertEqual("root-cause+heuristic", scored[3])
+
     def test_prepare_snippets_dir_removes_stale_generated_snippets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             snippets = Path(tmp) / "snippets"
@@ -128,6 +159,36 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
         self.assertTrue(context_pack.production_path_allowed(
             "fe/fe-core/src/main/java/org/apache/doris/nereids/"
             "trees/plans/commands/info/BaseViewInfo.java",
+            active,
+        ))
+
+    def test_mysql_local_load_does_not_activate_sql_profiles(self) -> None:
+        plan = {
+            "task": {
+                "query": (
+                    "LOAD DATA LOCAL into missing partition disconnects the "
+                    "MySQL connection"
+                ),
+                "task_type": "bugfix",
+                "inferred_modules": ["Load", "FE", "Catalog"],
+            }
+        }
+
+        active = context_pack.active_semantic_profiles(
+            context_pack.collect_plan_tokens(plan),
+            plan,
+        )
+
+        self.assertIn("load_ingestion", active)
+        self.assertNotIn("sql_correctness", active)
+        self.assertNotIn("sql_analysis", active)
+        self.assertTrue(context_pack.production_path_allowed(
+            "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+            active,
+        ))
+        self.assertTrue(context_pack.production_path_allowed(
+            "fe/fe-common/src/main/java/org/apache/doris/common/io/"
+            "ByteBufferNetworkInputStream.java",
             active,
         ))
 

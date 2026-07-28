@@ -32,14 +32,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-VERSION = "2026-07-22-v2.5-manifest-tests-unbounded"
+VERSION = "2026-07-28-v2.6-mysql-local-load-routing"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 
 MODULE_HINTS: Dict[str, List[str]] = {
     "Nereids": ["nereids", "optimizer", "plan", "rewrite", "memo", "cascades", "aggregate", "distinct"],
     "SQLAnalysis": ["analysis", "analyzer", "parser", "sql", "syntax", "statement"],
     "Catalog": ["catalog", "metadata", "schema", "partition", "table"],
-    "Load": ["load", "stream", "routine", "broker", "insert"],
+    "Load": ["load", "stream", "routine", "broker", "insert", "infile", "local_infile"],
     "StorageEngine": ["olap", "tablet", "rowset", "segment", "compaction", "storage"],
     "BEExecution": ["exec", "pipeline", "runtime", "join", "aggregate", "exchange"],
     "BEVectorizedFunctions": ["vec", "vectorized", "function", "agg", "aggregate", "distinct"],
@@ -251,6 +251,7 @@ def tokenize(text: str) -> Set[str]:
         "存储": "storage",
         "权限": "auth",
         "导入": "load",
+        "加载": "load",
     }
     for cn, en in cn_map.items():
         if cn in text:
@@ -262,15 +263,29 @@ def tokenize(text: str) -> Set[str]:
 def infer_modules(query: str, changed_files: List[str]) -> Set[str]:
     modules: Set[str] = set()
     query_tokens = tokenize(query)
+    query_lower = re.sub(r"\s+", " ", query or "").strip().lower()
+    mysql_local_load_signal = any(signal in query_lower for signal in (
+        "load data local",
+        "local infile",
+        "local_infile",
+        "mysql load",
+        "mysql local",
+    ))
     for module, hints in MODULE_HINTS.items():
         if query_tokens.intersection(hints):
             modules.add(module)
+    if mysql_local_load_signal:
+        modules.add("Load")
     for path in changed_files:
         for prefix, module in PATH_MODULE_RULES:
             if path.startswith(prefix):
                 modules.add(module)
     if any("regression-test/" in p for p in changed_files):
         modules.add("RegressionTest")
+    if mysql_local_load_signal and not query_tokens.intersection({
+        "analysis", "analyzer", "parser", "syntax", "statement",
+    }):
+        modules.discard("SQLAnalysis")
     return modules
 
 

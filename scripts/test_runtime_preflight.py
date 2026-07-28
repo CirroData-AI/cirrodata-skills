@@ -20,18 +20,28 @@ except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json, atomic_write_text  # type: ignore
 
 
-VERSION = "2026-07-20-v1.1-minimal-runtime-hash-provenance"
+VERSION = "2026-07-28-v1.2-minimal-deployable-hash-provenance"
 SCHEMA_VERSION = "cirrodata.test-runtime/v2"
 
 MODULE_PREFIXES = {"fe": "fe/", "be": "be/"}
 BUILD_ARTIFACT_CANDIDATES = {
     "fe": ("output/fe/lib/doris-fe.jar", "fe/fe-core/target/doris-fe.jar"),
+    "fe_common": (
+        "output/fe/lib/fe-common-1.2-SNAPSHOT.jar",
+        "fe/fe-common/target/doris-fe-common.jar",
+    ),
     "be": ("output/be/lib/doris_be", "be/output/lib/doris_be"),
 }
 DEPLOYED_ARTIFACT_PATHS = {
     "fe": "fe/lib/doris-fe.jar",
+    "fe_common": "fe/lib/fe-common-1.2-SNAPSHOT.jar",
     "be": "be/lib/doris_be",
 }
+DEPLOYABLE_PREFIXES = (
+    ("fe_common", "fe/fe-common/"),
+    ("fe", "fe/"),
+    ("be", "be/"),
+)
 
 
 def read_object(path: Path) -> Dict[str, Any]:
@@ -100,7 +110,19 @@ def resolve_patch_scope(manifest: Dict[str, Any], execution: Optional[Dict[str, 
         paths = [str(path) for path in manifest.get("allowed_files") or [] if str(path).strip()]
         source = "patch_manifest"
     modules = [module for module, prefix in MODULE_PREFIXES.items() if any(path.startswith(prefix) for path in paths)]
-    return {"source": source, "paths": list(dict.fromkeys(paths)), "modules": modules}
+    deployable_paths: Dict[str, List[str]] = {}
+    for path in paths:
+        for deployable, prefix in DEPLOYABLE_PREFIXES:
+            if path.startswith(prefix):
+                deployable_paths.setdefault(deployable, []).append(path)
+                break
+    return {
+        "source": source,
+        "paths": list(dict.fromkeys(paths)),
+        "modules": modules,
+        "deployables": list(deployable_paths),
+        "deployable_paths": deployable_paths,
+    }
 
 
 def build_report(
@@ -151,16 +173,20 @@ def build_report(
         jar_detail += f", external_candidate={external_jar}, exists={external_jar.is_file()}"
     record("regression_framework_jar", jar_ready, jar_detail, required=regression_required)
 
-    for module in patch_scope["modules"]:
-        build_path = select_build_artifact(repo, module, str(getattr(args, f"build_{module}_artifact", "") or ""))
+    for deployable in patch_scope["deployables"]:
+        build_path = select_build_artifact(
+            repo,
+            deployable,
+            str(getattr(args, f"build_{deployable}_artifact", "") or ""),
+        )
         deployed_path = select_deployed_artifact(
-            module,
-            str(getattr(args, f"deployed_{module}_artifact", "") or ""),
+            deployable,
+            str(getattr(args, f"deployed_{deployable}_artifact", "") or ""),
             str(getattr(args, "runtime_root", "") or ""),
         )
         build = artifact_snapshot(build_path)
         deployed = artifact_snapshot(deployed_path)
-        source_paths = [path for path in patch_scope["paths"] if path.startswith(MODULE_PREFIXES[module])]
+        source_paths = patch_scope["deployable_paths"][deployable]
         source_mtimes = [
             (repo / path).stat().st_mtime_ns
             for path in source_paths
@@ -169,7 +195,7 @@ def build_report(
         newest_source_mtime_ns = max(source_mtimes, default=0)
         hash_match = bool(build["exists"] and deployed["exists"] and build["sha256"] == deployed["sha256"])
         fresh = bool(build["exists"] and newest_source_mtime_ns and build["mtime_ns"] >= newest_source_mtime_ns)
-        artifacts[module] = {
+        artifacts[deployable] = {
             "required": True,
             "source_paths": source_paths,
             "newest_source_mtime_ns": newest_source_mtime_ns,
@@ -179,25 +205,25 @@ def build_report(
             "fresh": fresh,
         }
         record(
-            f"{module}_build_artifact",
+            f"{deployable}_build_artifact",
             bool(build["exists"]),
             f"path={build['path']}, resolved={build['resolved_path']}",
             blocker_code="missing_build_artifact",
         )
         record(
-            f"{module}_deployed_artifact",
+            f"{deployable}_deployed_artifact",
             bool(deployed["exists"]),
             f"path={deployed['path']}, resolved={deployed['resolved_path']}",
             blocker_code="missing_deployed_artifact",
         )
         record(
-            f"{module}_artifact_hash",
+            f"{deployable}_artifact_hash",
             hash_match,
             f"build_sha256={build['sha256']}, deployed_sha256={deployed['sha256']}",
             blocker_code="deployed_artifact_mismatch",
         )
         record(
-            f"{module}_build_freshness",
+            f"{deployable}_build_freshness",
             fresh,
             f"newest_source_mtime_ns={newest_source_mtime_ns}, build_mtime_ns={build['mtime_ns']}",
             blocker_code="stale_build",
@@ -276,6 +302,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--runtime-root", default="")
     parser.add_argument("--build-fe-artifact", default="")
     parser.add_argument("--deployed-fe-artifact", default="")
+    parser.add_argument("--build-fe-common-artifact", default="")
+    parser.add_argument("--deployed-fe-common-artifact", default="")
     parser.add_argument("--build-be-artifact", default="")
     parser.add_argument("--deployed-be-artifact", default="")
     parser.add_argument("--be-health-url", default="http://127.0.0.1:8040/api/health")

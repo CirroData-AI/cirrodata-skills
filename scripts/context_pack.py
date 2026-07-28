@@ -34,7 +34,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-07-22-v1.8-exact-content-routing"
+VERSION = "2026-07-28-v1.9-mysql-local-load-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -108,9 +108,18 @@ SEMANTIC_PROFILES: Dict[str, Dict[str, Any]] = {
         "prefer_symbol_terms": {"cost", "estimate", "profile", "timer", "counter", "statistics"},
     },
     "load_ingestion": {
-        "when_any": {"load", "stream", "routine", "broker", "insert", "导入"},
-        "prefer_path_terms": {"load", "stream_load", "routine_load", "broker", "insert", "tablet_sink"},
-        "prefer_symbol_terms": {"load", "commit", "txn", "tablet", "sink"},
+        "when_any": {
+            "load", "stream", "routine", "broker", "insert", "infile",
+            "local_infile", "导入", "加载",
+        },
+        "prefer_path_terms": {
+            "load", "loadv2", "mysql", "stream_load", "routine_load", "broker",
+            "insert", "tablet_sink", "common/io",
+        },
+        "prefer_symbol_terms": {
+            "load", "commit", "txn", "tablet", "sink", "fetchonepacket",
+            "inputstream", "channel", "packet", "drain",
+        },
     },
     "auth_privilege": {
         "when_any": {"auth", "privilege", "permission", "grant", "role", "权限"},
@@ -312,6 +321,30 @@ def active_semantic_profiles(tokens: Set[str], plan: Dict[str, Any]) -> List[str
     for name, profile in SEMANTIC_PROFILES.items():
         if query_tokens.intersection(profile.get("when_any", set())):
             active.append(name)
+    query = str((plan.get("task") or {}).get("query") or "").lower()
+    mysql_local_load_signal = any(signal in query for signal in (
+        "load data local",
+        "local infile",
+        "local_infile",
+        "mysql load",
+        "mysql local",
+    ))
+    if mysql_local_load_signal:
+        # "MySQL" contributes a generic "sql" token, but LOCAL INFILE packet
+        # lifecycle bugs are transport/ingestion issues unless the task also
+        # supplies an explicit analyzer signal.
+        active = [
+            name for name in active
+            if name not in {
+                "sql_correctness",
+                "sql_analysis",
+                "aggregate_semantics",
+                "optimizer_planning",
+                "execution_engine",
+            }
+        ]
+        if "load_ingestion" not in active:
+            active.append("load_ingestion")
     view_scope_signal = (
         "sql_analysis" in active
         and "view" in query_tokens
@@ -461,6 +494,8 @@ PRODUCTION_EXPANSION_PATHS: Dict[str, Set[str]] = {
     "load_ingestion": {
         "fe/fe-core/src/main/java/org/apache/doris/load/",
         "fe/fe-core/src/main/java/org/apache/doris/load/routineload/",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/",
+        "fe/fe-common/src/main/java/org/apache/doris/common/io/",
         "be/src/exec/tablet_info.cpp",
         "be/src/vec/sink/",
     },
@@ -1073,6 +1108,7 @@ def score_file(
     bucket = "supporting"
     priority = "medium"
     source = "repo-index"
+    sources: List[str] = []
     reason_parts: List[str] = []
     command = ""
 
@@ -1093,8 +1129,9 @@ def score_file(
                 priority = "high"
             elif p == "medium":
                 score += 4
-            source = str(e.get("source") or source)
-            if source == "test-to-production-expansion":
+            entry_source = str(e.get("source") or source)
+            sources.append(entry_source)
+            if entry_source == "test-to-production-expansion":
                 category = str(e.get("expansion_category") or "semantic_supporting")
                 if category == "direct_hint_match":
                     score += 125
@@ -1121,7 +1158,7 @@ def score_file(
         reason_parts.append("Changed file in current diff.")
         bucket = "primary"
         priority = "high"
-        source = source + "+diff" if source else "diff"
+        sources.append("diff")
 
     path_toks = tokenize(path)
     rec_toks = set(file_rec.get("tokens") or []) | tokenize(file_rec.get("module")) | tokenize(file_rec.get("language"))
@@ -1167,6 +1204,7 @@ def score_file(
 
     matched_terms = overlap
     reason = " | ".join(unique(reason_parts)) or "Selected by repo-index token relevance."
+    source = "+".join(unique(sources)) if sources else source
     return score, bucket, priority, source, reason, matched_terms, command
 
 

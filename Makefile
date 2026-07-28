@@ -156,6 +156,8 @@ REGRESSION_FRAMEWORK_JAR ?=
 RUNTIME_ROOT ?=
 BUILD_FE_ARTIFACT ?=
 DEPLOYED_FE_ARTIFACT ?=
+BUILD_FE_COMMON_ARTIFACT ?=
+DEPLOYED_FE_COMMON_ARTIFACT ?=
 BUILD_BE_ARTIFACT ?=
 DEPLOYED_BE_ARTIFACT ?=
 COMMIT_PLAN_DIR ?= $(RUN_DIR)/commit-plan
@@ -856,6 +858,8 @@ test-runtime-preflight: prepare-run-dir
 		$(if $(RUNTIME_ROOT),--runtime-root "$(RUNTIME_ROOT)",) \
 		$(if $(BUILD_FE_ARTIFACT),--build-fe-artifact "$(BUILD_FE_ARTIFACT)",) \
 		$(if $(DEPLOYED_FE_ARTIFACT),--deployed-fe-artifact "$(DEPLOYED_FE_ARTIFACT)",) \
+		$(if $(BUILD_FE_COMMON_ARTIFACT),--build-fe-common-artifact "$(BUILD_FE_COMMON_ARTIFACT)",) \
+		$(if $(DEPLOYED_FE_COMMON_ARTIFACT),--deployed-fe-common-artifact "$(DEPLOYED_FE_COMMON_ARTIFACT)",) \
 		$(if $(BUILD_BE_ARTIFACT),--build-be-artifact "$(BUILD_BE_ARTIFACT)",) \
 		$(if $(DEPLOYED_BE_ARTIFACT),--deployed-be-artifact "$(DEPLOYED_BE_ARTIFACT)",) \
 		--output-dir "$(TEST_RUNTIME_DIR)" \
