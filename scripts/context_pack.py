@@ -34,7 +34,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-07-28-v1.9-mysql-local-load-routing"
+VERSION = "2026-07-29-v1.10-direct-cpp-include-companions"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -1261,6 +1261,115 @@ def select_candidate_files(
     return selected
 
 
+CPP_SOURCE_EXTENSIONS = {".c", ".cc", ".cpp", ".cxx"}
+CPP_HEADER_EXTENSIONS = {".h", ".hh", ".hpp", ".hxx"}
+QUOTED_INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
+
+
+def resolve_repository_header(
+    repo_dir: Path,
+    source_path: str,
+    include_path: str,
+) -> Optional[str]:
+    """Resolve a quoted C/C++ include to a repository-relative header path."""
+    include = Path(include_path)
+    if include.is_absolute() or ".." in include.parts or include.suffix.lower() not in CPP_HEADER_EXTENSIONS:
+        return None
+
+    source = Path(source_path)
+    candidates = [source.parent / include, include]
+    source_parts = source.parts
+    if "src" in source_parts:
+        src_index = source_parts.index("src")
+        candidates.append(Path(*source_parts[:src_index + 1]) / include)
+
+    repo_root = repo_dir.resolve()
+    for candidate in unique(candidates):
+        absolute = (repo_dir / candidate).resolve()
+        try:
+            relative = absolute.relative_to(repo_root)
+        except ValueError:
+            continue
+        if absolute.is_file():
+            return relative.as_posix()
+    return None
+
+
+def expand_direct_cpp_include_companions(
+    repo_dir: Path,
+    selected: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]],
+    file_records: Dict[str, Dict[str, Any]],
+    max_files: int,
+    max_file_bytes: int,
+) -> Tuple[
+    List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]],
+    List[Dict[str, str]],
+]:
+    """Keep directly included repository headers beside high-confidence C/C++ candidates."""
+    selected_paths = {path for path, _rec, _score in selected}
+    companions_by_source: Dict[str, List[str]] = {}
+
+    for source_path, _rec, score_tuple in selected:
+        score, bucket, priority, source, reason, _matched_terms, _command = score_tuple
+        if (
+            Path(source_path).suffix.lower() not in CPP_SOURCE_EXTENSIONS
+            or bucket == "tests"
+            or priority != "high"
+            or score < 100
+            or not (
+                "exact identifier overlap:" in reason.lower()
+                or "root-cause" in source.split("+")
+                or "direct_hint_match" in reason
+            )
+        ):
+            continue
+        lines, _truncated = read_file_lines(repo_dir / source_path, max_file_bytes)
+        for line in lines:
+            match = QUOTED_INCLUDE_RE.match(line)
+            if not match:
+                continue
+            companion = resolve_repository_header(repo_dir, source_path, match.group(1))
+            if companion and companion not in selected_paths and companion in file_records:
+                companions_by_source.setdefault(source_path, []).append(companion)
+            if len(companions_by_source.get(source_path, [])) >= 2:
+                break
+
+    expanded: List[
+        Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]
+    ] = []
+    companion_metadata: List[Dict[str, str]] = []
+    emitted: Set[str] = set()
+    for source_path, rec, score_tuple in selected:
+        if source_path not in emitted:
+            expanded.append((source_path, rec, score_tuple))
+            emitted.add(source_path)
+        source_score, source_bucket, _priority, _source, _reason, matched_terms, _command = score_tuple
+        for companion in companions_by_source.get(source_path, []):
+            if companion in emitted:
+                continue
+            companion_reason = (
+                f"Direct repository header included by {source_path}; "
+                "companion of a high-confidence C/C++ implementation candidate."
+            )
+            expanded.append((
+                companion,
+                file_records[companion],
+                (
+                    max(100.0, source_score - 0.5),
+                    source_bucket,
+                    "high",
+                    "direct-include-companion",
+                    companion_reason,
+                    matched_terms,
+                    "",
+                ),
+            ))
+            emitted.add(companion)
+            companion_metadata.append({"source": source_path, "path": companion})
+
+    return expanded[:max_files], companion_metadata
+
+
 def bucket_rank(bucket: str) -> int:
     return {"primary": 0, "supporting": 1, "tests": 2}.get(bucket, 3)
 
@@ -1517,6 +1626,19 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         args.max_files,
         args.max_file_bytes,
     )
+    file_records = {
+        path: rec
+        for rec in files
+        if (path := file_record_path(rec))
+    }
+    selected, direct_include_companions = expand_direct_cpp_include_companions(
+        repo_dir=repo_dir,
+        selected=selected,
+        file_records=file_records,
+        max_files=args.max_files,
+        max_file_bytes=args.max_file_bytes,
+    )
+    production_expansion["direct_include_companions"] = direct_include_companions
 
     snippets_dir = Path(args.output_dir).expanduser().resolve() / "snippets"
     prepare_snippets_dir(snippets_dir)

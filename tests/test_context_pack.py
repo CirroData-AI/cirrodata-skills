@@ -112,6 +112,61 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
             self.assertFalse((snippets / "stale.txt").exists())
             self.assertTrue((snippets / "keep.json").exists())
 
+    def test_direct_repository_header_is_kept_with_exact_cpp_candidate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            source = repo / "be/src/vec/functions/int_div.cpp"
+            header = repo / "be/src/vec/functions/int_div.h"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                '#include "vec/functions/int_div.h"\nvoid register_int_divide();\n',
+                encoding="utf-8",
+            )
+            header.write_text("struct DivideIntegralImpl {};\n", encoding="utf-8")
+            selected = [(
+                "be/src/vec/functions/int_div.cpp",
+                {"path": "be/src/vec/functions/int_div.cpp"},
+                (
+                    175.0,
+                    "supporting",
+                    "high",
+                    "heuristic",
+                    "Exact identifier overlap: int_divide (file content)",
+                    ["int_divide"],
+                    "",
+                ),
+            )]
+            records = {
+                "be/src/vec/functions/int_div.cpp": selected[0][1],
+                "be/src/vec/functions/int_div.h": {
+                    "path": "be/src/vec/functions/int_div.h"
+                },
+            }
+
+            expanded, companions = context_pack.expand_direct_cpp_include_companions(
+                repo,
+                selected,
+                records,
+                max_files=4,
+                max_file_bytes=4096,
+            )
+
+        self.assertEqual(
+            [
+                "be/src/vec/functions/int_div.cpp",
+                "be/src/vec/functions/int_div.h",
+            ],
+            [item[0] for item in expanded],
+        )
+        self.assertEqual(
+            [{
+                "source": "be/src/vec/functions/int_div.cpp",
+                "path": "be/src/vec/functions/int_div.h",
+            }],
+            companions,
+        )
+        self.assertEqual("direct-include-companion", expanded[1][2][3])
+
     def test_execution_preferences_do_not_activate_aggregate_profile(self) -> None:
         plan = {
             "task": {

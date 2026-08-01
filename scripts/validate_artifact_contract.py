@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-07-20-v1.6-profile-scoped-discovery"
+VERSION = "2026-08-01-v1.7-quality-and-delivery-contracts"
 SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
@@ -35,6 +35,8 @@ SCHEMA_FILES = {
     "cirrodata.test-runtime/v1": "test-runtime.schema.json",
     "cirrodata.test-runtime/v2": "test-runtime-v2.schema.json",
     "cirrodata.commit-plan/v1": "commit-plan.schema.json",
+    "cirrodata.candidate-quality/v1": "candidate-quality.schema.json",
+    "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
     "cirrodata.patch-plan/v1": ["version", "task", "evidence", "patch_permission", "inputs"],
@@ -56,6 +58,8 @@ FALLBACK_REQUIRED = {
     "cirrodata.test-runtime/v1": ["preflight_version", "status", "repository", "required_tests", "checks", "environment", "decision", "errors", "inputs"],
     "cirrodata.test-runtime/v2": ["preflight_version", "status", "repository", "required_tests", "patch_scope", "artifacts", "checks", "environment", "decision", "errors", "blocker_codes", "inputs"],
     "cirrodata.commit-plan/v1": ["planner_version", "status", "repository", "verification", "allowed_paths", "working_tree_paths", "unrelated_paths", "missing_changes", "hash_mismatches", "commit", "approval", "blockers", "inputs"],
+    "cirrodata.candidate-quality/v1": ["gate_version", "status", "run_id", "repository", "proposal", "manifest", "candidate_patch", "checks", "evidence", "semantic_test_coverage", "decision", "blockers", "inputs"],
+    "cirrodata.delivery-status/v1": ["delivery_version", "status", "run_id", "repository", "verification", "commit", "delivery", "policy", "checks", "blockers", "inputs"],
 }
 RUN_ARTIFACTS = [
     "evidence.yaml",
@@ -69,8 +73,10 @@ RUN_ARTIFACTS = [
     "patch-execution/patch-execution-report.json",
     "patch-verification/patch-verification-report.json",
     "patch-proposal/patch-proposal.json",
+    "candidate-quality/candidate-quality-report.json",
     "test-runtime/test-runtime-preflight.json",
     "commit-plan/commit-plan.json",
+    "delivery-status/delivery-status.json",
     "test-runs/test-execution-report.json",
     "pr-check-report.json",
     "failure-analysis.json",
@@ -83,11 +89,12 @@ PROFILE_ARTIFACTS = {
     "patch-ready": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json"],
     "post-patch": ["patch-plan.json", "context-pack/context-pack.json", "test-runs/test-execution-report.json", "post-patch-evidence-candidates/regression-batch-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json"],
     "full-chain": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json", "test-runs/test-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json", "case-card.yaml"],
-    "patch-executed": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json", "patch-execution/patch-execution-report.json"],
-    "patch-verified": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json", "patch-execution/patch-execution-report.json", "test-runtime/test-runtime-preflight.json", "test-runs/test-execution-report.json", "patch-verification/patch-verification-report.json"],
-    "patch-proposed": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json"],
+    "patch-executed": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json", "candidate-quality/candidate-quality-report.json", "patch-execution/patch-execution-report.json"],
+    "patch-verified": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json", "candidate-quality/candidate-quality-report.json", "patch-execution/patch-execution-report.json", "test-runtime/test-runtime-preflight.json", "test-runs/test-execution-report.json", "patch-verification/patch-verification-report.json"],
+    "patch-proposed": ["patch-apply/patch-edit-manifest.json", "patch-proposal/patch-proposal.json", "candidate-quality/candidate-quality-report.json"],
     "test-runtime-ready": ["patch-apply/patch-edit-manifest.json", "test-runtime/test-runtime-preflight.json"],
     "commit-ready": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json"],
+    "run-closed": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json", "delivery-status/delivery-status.json"],
 }
 
 
@@ -104,6 +111,7 @@ def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]
         "patch-proposed": ("patch-proposal/patch-proposal.json", {"ready_for_review"}),
         "test-runtime-ready": ("test-runtime/test-runtime-preflight.json", {"ready"}),
         "commit-ready": ("commit-plan/commit-plan.json", {"ready", "committed"}),
+        "run-closed": ("delivery-status/delivery-status.json", {"closed"}),
     }
     results: List[Dict[str, Any]] = []
     if profile in requirements:
@@ -143,6 +151,51 @@ def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]
                         results.append({"path": str(proposal_path), "status": "failure", "engine": "profile-semantic", "errors": errors})
             except Exception as exc:
                 results.append({"path": str(proposal_path), "status": "failure", "engine": "profile-semantic", "errors": [str(exc)]})
+
+    if profile in {"patch-proposed", "patch-executed", "patch-verified"}:
+        quality_path = run_dir / "candidate-quality/candidate-quality-report.json"
+        if quality_path.is_file():
+            try:
+                quality = read_object(quality_path)
+                errors = []
+                if quality.get("status") != "passed":
+                    errors.append(f"candidate quality status must be passed, actual={quality.get('status') or '(missing)'}")
+                if not (quality.get("decision") or {}).get("executor_allowed"):
+                    errors.append("candidate quality gate does not allow executor")
+                if quality.get("blockers"):
+                    errors.append("candidate quality gate contains blockers")
+                if errors:
+                    results.append({"path": str(quality_path), "status": "failure", "engine": "profile-semantic", "errors": errors})
+            except Exception as exc:
+                results.append({"path": str(quality_path), "status": "failure", "engine": "profile-semantic", "errors": [str(exc)]})
+
+    if profile == "run-closed":
+        delivery_path = run_dir / "delivery-status/delivery-status.json"
+        if delivery_path.is_file():
+            try:
+                report = read_object(delivery_path)
+                delivery = report.get("delivery") if isinstance(report.get("delivery"), dict) else {}
+                state = delivery.get("state")
+                errors = []
+                if delivery.get("default_stop") != "committed_local":
+                    errors.append("delivery default_stop must be committed_local")
+                if state == "committed_local":
+                    if delivery.get("external_delivery_confirmed") or delivery.get("remote_url") or delivery.get("remote_ref"):
+                        errors.append("committed_local must not claim external delivery")
+                elif state == "pushed_fork":
+                    if not delivery.get("external_delivery_confirmed") or not delivery.get("remote_url") or not delivery.get("remote_ref"):
+                        errors.append("pushed_fork requires confirmed remote delivery")
+                    if delivery.get("submitted_to_upstream") or delivery.get("upstream_submission_authorized") or delivery.get("pull_request_url"):
+                        errors.append("pushed_fork must not claim upstream submission")
+                elif state == "submitted_upstream":
+                    if not delivery.get("external_delivery_confirmed") or not delivery.get("upstream_submission_authorized"):
+                        errors.append("submitted_upstream requires confirmed delivery and separate authorization")
+                    if not delivery.get("submitted_to_upstream") or not delivery.get("pull_request_url"):
+                        errors.append("submitted_upstream requires submission flag and pull request URL")
+                if errors:
+                    results.append({"path": str(delivery_path), "status": "failure", "engine": "profile-semantic", "errors": errors})
+            except Exception as exc:
+                results.append({"path": str(delivery_path), "status": "failure", "engine": "profile-semantic", "errors": [str(exc)]})
 
     if profile in {"test-runtime-ready", "patch-verified"}:
         runtime_path = run_dir / "test-runtime/test-runtime-preflight.json"

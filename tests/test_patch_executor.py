@@ -38,6 +38,8 @@ class PatchExecutorTest(unittest.TestCase):
         self.manifest_path.parent.mkdir()
         self.proposal_path = self.run_dir / "patch-proposal" / "patch-proposal.json"
         self.proposal_path.parent.mkdir()
+        self.quality_path = self.run_dir / "candidate-quality" / "candidate-quality-report.json"
+        self.quality_path.parent.mkdir()
         self.output_dir = self.run_dir / "patch-execution"
 
     def tearDown(self) -> None:
@@ -106,10 +108,13 @@ class PatchExecutorTest(unittest.TestCase):
     def execute(self, patch: Path, *extra: str) -> int:
         if not self.proposal_path.is_file():
             self.write_bound_proposal(patch)
+        if not self.quality_path.is_file():
+            self.write_bound_quality(patch)
         args = [
             "--repo-dir", str(self.repo),
             "--manifest", str(self.manifest_path),
             "--proposal", str(self.proposal_path),
+            "--quality-report", str(self.quality_path),
             "--patch", str(patch),
             "--output-dir", str(self.output_dir),
             "--force",
@@ -175,6 +180,37 @@ class PatchExecutorTest(unittest.TestCase):
             },
         }
         self.proposal_path.write_text(json.dumps(proposal), encoding="utf-8")
+
+    def write_bound_quality(self, patch: Path, *, status: str = "passed") -> None:
+        proposal_sha = artifact_metadata.sha256_file(self.proposal_path)
+        manifest_sha = artifact_metadata.sha256_file(self.manifest_path)
+        patch_sha = artifact_metadata.sha256_file(patch)
+        payload = {
+            "gate_version": "test",
+            "status": status,
+            "run_id": "run-001",
+            "repository": {"path": str(self.repo), "base_ref": "HEAD", "head_sha": self.git("rev-parse", "HEAD").strip()},
+            "proposal": {"path": str(self.proposal_path), "sha256": proposal_sha, "status": "ready_for_review"},
+            "manifest": {"path": str(self.manifest_path), "sha256": manifest_sha},
+            "candidate_patch": {"path": str(patch), "sha256": patch_sha, "paths": patch_executor.parse_patch_paths(patch.read_text(encoding="utf-8"))},
+            "checks": [],
+            "evidence": [],
+            "semantic_test_coverage": [],
+            "decision": {"executor_allowed": status == "passed", "human_review_required": True},
+            "blockers": [] if status == "passed" else ["quality blocked"],
+            "inputs": {},
+        }
+        with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(self.run_manifest_path)}, clear=False):
+            payload = artifact_metadata.attach_artifact_metadata(
+                payload,
+                schema_version="cirrodata.candidate-quality/v1",
+                artifact_type="candidate_quality_report",
+                producer_name="test",
+                producer_version="1",
+                output_path=self.quality_path,
+                parent_paths=[str(self.proposal_path), str(self.manifest_path), str(patch)],
+            )
+        self.quality_path.write_text(json.dumps(payload), encoding="utf-8")
 
     def read_report(self) -> dict:
         return json.loads((self.output_dir / "patch-execution-report.json").read_text(encoding="utf-8"))
@@ -290,6 +326,7 @@ class PatchExecutorTest(unittest.TestCase):
         patch = self.make_patch("allowed.txt", "two\n")
         self.write_bound_manifest(["allowed.txt"])
         self.write_bound_proposal(patch)
+        self.write_bound_quality(patch)
 
         proc = subprocess.run(
             [
@@ -301,6 +338,7 @@ class PatchExecutorTest(unittest.TestCase):
                 f"CIRRODATA_REPO={self.repo}",
                 f"PATCH_EDIT_MANIFEST={self.manifest_path}",
                 f"PATCH_PROPOSAL_JSON={self.proposal_path}",
+                f"CANDIDATE_QUALITY_REPORT={self.quality_path}",
                 f"PATCH_INPUT={patch}",
                 f"PATCH_EXECUTION_DIR={self.output_dir}",
             ],
@@ -373,10 +411,23 @@ class PatchExecutorTest(unittest.TestCase):
         proposal = json.loads(self.proposal_path.read_text(encoding="utf-8"))
         proposal["root_cause"] = "reviewed wording"
         self.proposal_path.write_text(json.dumps(proposal), encoding="utf-8")
+        self.assertEqual(self.execute(patch), 2)
+        self.assertTrue(any("quality" in error for error in self.read_report()["errors"]))
+
+        self.write_bound_quality(patch)
         self.assertEqual(self.execute(patch), 0)
         second_token = self.read_report()["approval"]["expected_token"]
 
         self.assertNotEqual(first_token, second_token)
+
+    def test_blocked_candidate_quality_is_rejected(self) -> None:
+        patch = self.make_patch("allowed.txt", "two\n")
+        self.write_bound_manifest(["allowed.txt"])
+        self.write_bound_proposal(patch)
+        self.write_bound_quality(patch, status="blocked")
+
+        self.assertEqual(self.execute(patch), 2)
+        self.assertTrue(any("quality status is not executable" in error for error in self.read_report()["errors"]))
 
     def test_repo_state_drift_is_rejected(self) -> None:
         patch = self.make_patch("allowed.txt", "two\n")

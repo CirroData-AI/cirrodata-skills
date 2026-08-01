@@ -114,9 +114,11 @@ python3 scripts/agent_patch_loop.py \
   --force
 ```
 
-如果输出 `ready_for_human_or_agent_patch`，运行 `make candidate-patch-prepare`，再由 `doris-candidate-patch` Skill 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff。目标 Doris 工作区在 executor 授权前必须保持不变；旧 run 候选和目标 issue 的历史修复不得作为输入。`make candidate-patch-finalize` 会输出 `ready_for_review` 或明确的 `blocked` proposal。
+如果输出 `ready_for_human_or_agent_patch`，运行 `make candidate-patch-prepare`，再由 `doris-candidate-patch` Skill 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff。目标 Doris 工作区在 executor 授权前必须保持不变；旧 run 候选和目标 issue 的历史修复不得作为输入。`make candidate-patch-finalize` 会同时输出 proposal 和 Candidate Quality Gate；只有 `ready_for_review + passed` 才能继续。
 
-受控执行统一 diff 时，先运行 `make patch-executor-preflight PATCH_INPUT=/path/to/reviewed.patch RUN_ID=<run-id>`。Executor 必须读取同一 run 中状态为 `ready_for_review` 的 proposal。人工核对报告中的文件列表、manifest/proposal/patch 哈希和 approval token 后，再运行 `make patch-executor-apply` 并显式传入该 token。token 不匹配、仓库状态漂移或目标文件已有本地修改时，执行器必须停止；不要通过手工参数绕过这些门禁。
+受控执行统一 diff 时，先运行 `make patch-executor-preflight PATCH_INPUT=/path/to/reviewed.patch RUN_ID=<run-id>`。Executor 必须读取同一 run 中状态为 `ready_for_review` 的 proposal 和 `passed` 的质量报告。人工核对报告中的文件列表、四项绑定哈希和 approval token 后，再运行 `make patch-executor-apply` 并显式传入该 token。token 不匹配、质量报告变化、仓库状态漂移或目标文件已有本地修改时，执行器必须停止；不要通过手工参数绕过这些门禁。
+
+验证并提交后，执行 `make delivery-status ... DELIVERY_STATE=committed_local` 收口。只有确实发生个人 fork 推送时才记录 `pushed_fork`；只有获得独立授权并存在上游 PR 时才记录 `submitted_upstream`。CirroData 不把 push 或社区提交隐含在 commit 动作中。
 
 ## 3. 如何跑 post-patch-check
 

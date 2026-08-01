@@ -157,6 +157,7 @@ When the manifest is executable:
 1. Run `make candidate-patch-prepare`.
 2. Use the `doris-candidate-patch` Skill to write only the current run's candidate artifacts.
 3. Run `make candidate-patch-finalize`.
-4. Review a `ready_for_review` proposal and run patch executor preflight.
+4. Require both a `ready_for_review` proposal and a `passed` Candidate Quality Gate.
+5. Review the bound artifacts and run patch executor preflight.
 
 The pre-candidate manifest is the editable upper bound. Do not regenerate it from the candidate patch in the normal flow; the proposal and executor bind the exact patch paths and hashes. After authorized source application, run `post-patch-check.md`.

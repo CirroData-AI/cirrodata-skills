@@ -233,6 +233,29 @@ class ArtifactContractTest(unittest.TestCase):
 
         self.assertEqual([], results)
 
+    def test_run_closed_rejects_upstream_state_without_authorization(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "delivery-status/delivery-status.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({
+                "status": "closed",
+                "delivery": {
+                    "state": "submitted_upstream",
+                    "default_stop": "committed_local",
+                    "remote_url": "https://github.com/apache/doris.git",
+                    "remote_ref": "topic",
+                    "pull_request_url": "",
+                    "external_delivery_confirmed": True,
+                    "upstream_submission_authorized": False,
+                    "submitted_to_upstream": True,
+                },
+            }), encoding="utf-8")
+
+            results = validate_artifact_contract.profile_semantic_results("run-closed", root)
+
+        self.assertTrue(any("authorization" in error for result in results for error in result["errors"]))
+
 
 if __name__ == "__main__":
     unittest.main()

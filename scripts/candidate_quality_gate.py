@@ -1,0 +1,347 @@
+#!/usr/bin/env python3
+"""Evaluate a candidate proposal before a patch approval token can be issued."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+try:
+    from scripts.artifact_metadata import (
+        attach_artifact_metadata,
+        atomic_write_json,
+        atomic_write_text,
+        sha256_file,
+        validate_artifact_lineage,
+    )
+    from scripts.patch_executor import parse_patch_paths, validate_manifest
+except ImportError:
+    from artifact_metadata import (  # type: ignore
+        attach_artifact_metadata,
+        atomic_write_json,
+        atomic_write_text,
+        sha256_file,
+        validate_artifact_lineage,
+    )
+    from patch_executor import parse_patch_paths, validate_manifest  # type: ignore
+
+
+VERSION = "2026-08-01-v1-candidate-quality-gate"
+SCHEMA_VERSION = "cirrodata.candidate-quality/v1"
+TEST_MARKERS = ("/test/", "/tests/", "regression-test/", "_test.", "test_")
+SELF_EVIDENCE_PREFIXES = (
+    "candidate/",
+    "patch-proposal/",
+    "candidate-quality/",
+    "patch-execution/",
+    "patch-verification/",
+    "commit-plan/",
+    "delivery-status/",
+)
+
+
+class CandidateQualityError(RuntimeError):
+    pass
+
+
+def read_object(path: Path) -> Dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise CandidateQualityError(f"cannot read JSON object {path}: {exc}") from exc
+    if not isinstance(value, dict):
+        raise CandidateQualityError(f"JSON root must be an object: {path}")
+    return value
+
+
+def strings(value: Any) -> List[str]:
+    if not isinstance(value, list):
+        return []
+    return list(dict.fromkeys(str(item).strip() for item in value if str(item).strip()))
+
+
+def is_test_path(path: str) -> bool:
+    lowered = f"/{path.lower()}"
+    return any(marker in lowered for marker in TEST_MARKERS)
+
+
+def resolve_evidence_ref(
+    raw: str,
+    *,
+    run_dir: Path,
+    run_id: str,
+    repo: Path,
+    repository_paths: set[str],
+) -> Tuple[str, Optional[Path], str]:
+    value = str(raw or "").strip()
+    run_prefix = f".skill-runs/runs/{run_id}/"
+    if value.startswith(run_prefix):
+        relative = value[len(run_prefix):]
+        if relative.startswith(SELF_EVIDENCE_PREFIXES):
+            return "invalid", None, "candidate or downstream artifacts cannot justify the candidate root cause"
+        target = (run_dir / relative).resolve()
+        try:
+            target.relative_to(run_dir.resolve())
+        except ValueError:
+            return "invalid", None, "current-run evidence escapes run directory"
+        return "current_run", target, ""
+    candidate = Path(value).expanduser()
+    if candidate.is_absolute():
+        target = candidate.resolve()
+        try:
+            relative = target.relative_to(run_dir.resolve()).as_posix()
+            if relative.startswith(SELF_EVIDENCE_PREFIXES):
+                return "invalid", target, "candidate or downstream artifacts cannot justify the candidate root cause"
+            return "current_run", target, ""
+        except ValueError:
+            pass
+        try:
+            relative = target.relative_to(repo.resolve()).as_posix()
+        except ValueError:
+            return "invalid", None, "absolute evidence is outside current run and repository"
+        if relative not in repository_paths:
+            return "invalid", target, "repository evidence is outside manifest context"
+        return "repository", target, ""
+    normalized = Path(value).as_posix().removeprefix("./")
+    if normalized in repository_paths:
+        return "repository", (repo / normalized).resolve(), ""
+    target = (run_dir / normalized).resolve()
+    try:
+        target.relative_to(run_dir.resolve())
+    except ValueError:
+        return "invalid", None, "relative evidence escapes current run"
+    relative = target.relative_to(run_dir.resolve()).as_posix()
+    if relative.startswith(SELF_EVIDENCE_PREFIXES):
+        return "invalid", target, "candidate or downstream artifacts cannot justify the candidate root cause"
+    return "current_run", target, ""
+
+
+def check(name: str, passed: bool, detail: str) -> Dict[str, Any]:
+    return {"name": name, "status": "pass" if passed else "fail", "detail": detail}
+
+
+def build_report(
+    proposal: Dict[str, Any],
+    manifest: Dict[str, Any],
+    patch_path: Path,
+    *,
+    proposal_path: Path,
+    manifest_path: Path,
+    repo: Path,
+    run_dir: Path,
+) -> Dict[str, Any]:
+    scope = validate_manifest(manifest)
+    metadata = proposal.get("artifact_metadata") if isinstance(proposal.get("artifact_metadata"), dict) else {}
+    run_id = str(metadata.get("run_id") or scope.get("run_id") or "")
+    blockers: List[str] = []
+    checks: List[Dict[str, Any]] = []
+
+    proposal_ready = proposal.get("status") == "ready_for_review" and not proposal.get("blockers")
+    checks.append(check("proposal_ready", proposal_ready, str(proposal.get("status") or "missing")))
+    if not proposal_ready:
+        blockers.append("candidate proposal is not ready for review")
+
+    lineage_errors = validate_artifact_lineage(metadata)
+    lineage_ok = not lineage_errors and metadata.get("lineage_status") == "bound"
+    checks.append(check("proposal_lineage", lineage_ok, "; ".join(lineage_errors) or str(metadata.get("lineage_status") or "missing")))
+    if not lineage_ok:
+        blockers.append("proposal lineage is not bound and valid")
+
+    patch_paths = parse_patch_paths(patch_path.read_text(encoding="utf-8"))
+    allowed = set(scope.get("allowed_files") or [])
+    unauthorized = [path for path in patch_paths if path not in allowed]
+    checks.append(check("manifest_scope", not unauthorized, "exact patch paths are manifest-authorized" if not unauthorized else ", ".join(unauthorized)))
+    if unauthorized:
+        blockers.append("patch paths outside manifest: " + ", ".join(unauthorized))
+
+    proposal_paths = [str(item.get("path") or "") for item in proposal.get("modifications") or [] if isinstance(item, dict)]
+    path_correspondence = proposal_paths == patch_paths
+    checks.append(check("proposal_patch_correspondence", path_correspondence, f"proposal={proposal_paths}, patch={patch_paths}"))
+    if not path_correspondence:
+        blockers.append("proposal modification paths must exactly match patch order and paths")
+
+    root_cause = str(proposal.get("root_cause") or "").strip()
+    root_cause_ok = len(root_cause) >= 40
+    checks.append(check("root_cause_specificity", root_cause_ok, f"characters={len(root_cause)}"))
+    if not root_cause_ok:
+        blockers.append("root cause is too vague to justify an executable patch")
+
+    repository_paths = allowed | set(strings(manifest.get("review_context_files"))) | set(strings(manifest.get("required_tests")))
+    evidence_results: List[Dict[str, Any]] = []
+    current_run_count = 0
+    repository_count = 0
+    for raw in strings(proposal.get("evidence_refs")):
+        kind, target, error = resolve_evidence_ref(
+            raw,
+            run_dir=run_dir,
+            run_id=run_id,
+            repo=repo,
+            repository_paths=repository_paths,
+        )
+        exists = bool(target and target.is_file())
+        if kind == "current_run" and exists:
+            current_run_count += 1
+        if kind == "repository" and exists:
+            repository_count += 1
+        evidence_results.append({"ref": raw, "kind": kind, "exists": exists, "error": error or ("" if exists else "file not found")})
+    evidence_ok = current_run_count > 0 and repository_count > 0 and all(item["exists"] and not item["error"] for item in evidence_results)
+    checks.append(check("root_cause_evidence", evidence_ok, f"current_run={current_run_count}, repository={repository_count}"))
+    if not evidence_ok:
+        blockers.append("root cause must reference existing current-run evidence and manifest-bounded repository evidence")
+
+    modifications = proposal.get("modifications") if isinstance(proposal.get("modifications"), list) else []
+    weak_intents = [str(item.get("path") or "") for item in modifications if isinstance(item, dict) and len(str(item.get("intent") or "").strip()) < 12]
+    checks.append(check("per_file_intent", not weak_intents, "all patch paths have concrete intent" if not weak_intents else ", ".join(weak_intents)))
+    if weak_intents:
+        blockers.append("missing or vague per-file intent: " + ", ".join(weak_intents))
+
+    semantic = proposal.get("semantic_change") if isinstance(proposal.get("semantic_change"), dict) else {}
+    before = str(semantic.get("before") or "").strip()
+    after = str(semantic.get("after") or "").strip()
+    invariants = strings(semantic.get("invariants"))
+    semantic_ok = len(before) >= 12 and len(after) >= 12 and bool(invariants)
+    checks.append(check("semantic_contract", semantic_ok, f"before={len(before)}, after={len(after)}, invariants={len(invariants)}"))
+    if not semantic_ok:
+        blockers.append("semantic before/after and at least one invariant are required")
+
+    expected_tests = strings(proposal.get("expected_tests"))
+    required_tests = strings(manifest.get("required_tests"))
+    exact_tests = expected_tests == required_tests
+    modified_tests = [path for path in patch_paths if is_test_path(path)]
+    declared_coverage = proposal.get("test_coverage") if isinstance(proposal.get("test_coverage"), list) else []
+    coverage: List[Dict[str, Any]] = []
+    if declared_coverage:
+        for item in declared_coverage:
+            if not isinstance(item, dict):
+                continue
+            coverage.append({
+                "semantic": str(item.get("semantic") or "").strip(),
+                "tests": strings(item.get("tests")),
+                "rationale": str(item.get("rationale") or "").strip(),
+                "source": "declared",
+            })
+    elif modified_tests:
+        test_intents = [str(item.get("intent") or "").strip() for item in modifications if isinstance(item, dict) and str(item.get("path") or "") in modified_tests]
+        rationale = " ".join(item for item in test_intents if item)
+        for semantic_text in [after, *invariants]:
+            coverage.append({"semantic": semantic_text, "tests": expected_tests, "rationale": rationale, "source": "derived_from_modified_test_intent"})
+    covered_tests_valid = bool(coverage) and all(
+        item["semantic"] and item["rationale"] and item["tests"] and set(item["tests"]).issubset(set(expected_tests))
+        for item in coverage
+    )
+    test_ok = exact_tests and bool(expected_tests) and covered_tests_valid
+    checks.append(check("semantic_test_coverage", test_ok, f"required={len(required_tests)}, coverage={len(coverage)}, modified_tests={len(modified_tests)}"))
+    if not test_ok:
+        blockers.append("key semantics must map to exact manifest tests with a concrete rationale")
+
+    source_policy = proposal.get("source_policy") if isinstance(proposal.get("source_policy"), dict) else {}
+    source_ok = source_policy.get("historical_fix_used") is False and source_policy.get("prior_run_candidate_used") is False
+    checks.append(check("candidate_source_policy", source_ok, json.dumps(source_policy, sort_keys=True)))
+    if not source_ok:
+        blockers.append("candidate source policy is contaminated")
+
+    proposal_binding = proposal.get("binding") if isinstance(proposal.get("binding"), dict) else {}
+    hashes_ok = (
+        proposal_binding.get("manifest_sha256") == sha256_file(manifest_path)
+        and proposal_binding.get("candidate_patch_sha256") == sha256_file(patch_path)
+    )
+    checks.append(check("artifact_hash_binding", hashes_ok, "proposal binds current manifest and patch" if hashes_ok else "proposal hash binding mismatch"))
+    if not hashes_ok:
+        blockers.append("proposal does not bind the current manifest and candidate patch")
+
+    return {
+        "gate_version": VERSION,
+        "status": "passed" if not blockers else "blocked",
+        "run_id": run_id,
+        "repository": {"path": str(repo.resolve()), "base_ref": str(proposal_binding.get("base_ref") or ""), "head_sha": str(proposal_binding.get("head_sha") or "")},
+        "proposal": {"path": str(proposal_path), "sha256": sha256_file(proposal_path), "status": proposal.get("status")},
+        "manifest": {"path": str(manifest_path), "sha256": sha256_file(manifest_path)},
+        "candidate_patch": {"path": str(patch_path), "sha256": sha256_file(patch_path), "paths": patch_paths},
+        "checks": checks,
+        "evidence": evidence_results,
+        "semantic_test_coverage": coverage,
+        "decision": {"executor_allowed": not blockers, "human_review_required": True},
+        "blockers": list(dict.fromkeys(blockers)),
+        "inputs": {},
+    }
+
+
+def render_markdown(report: Dict[str, Any]) -> str:
+    lines = ["# Candidate Quality Gate", "", f"- Status: `{report['status']}`", f"- Executor allowed: `{report['decision']['executor_allowed']}`", "", "## Checks", ""]
+    lines.extend(f"- `{item['status']}` {item['name']}: {item['detail']}" for item in report["checks"])
+    if report["blockers"]:
+        lines += ["", "## Blockers", ""] + [f"- {item}" for item in report["blockers"]]
+    lines.append("")
+    return "\n".join(lines)
+
+
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Gate a candidate patch on evidence, scope, semantics, and tests.")
+    parser.add_argument("--print-version", action="store_true")
+    parser.add_argument("--repo-dir", default=".")
+    parser.add_argument("--proposal", required=False, default="")
+    parser.add_argument("--manifest", required=False, default="")
+    parser.add_argument("--patch", required=False, default="")
+    parser.add_argument("--output-dir", default=".skill-runs/candidate-quality")
+    parser.add_argument("--force", action="store_true")
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = parse_args(argv)
+    if args.print_version:
+        print(VERSION)
+        return 0
+    output_dir = Path(args.output_dir).expanduser().resolve()
+    output_json = output_dir / "candidate-quality-report.json"
+    output_md = output_dir / "candidate-quality-report.md"
+    if not args.force and (output_json.exists() or output_md.exists()):
+        print(f"ERROR: output exists, pass --force to overwrite: {output_json}", file=sys.stderr)
+        return 2
+    try:
+        proposal_path = Path(args.proposal).expanduser().resolve()
+        manifest_path = Path(args.manifest).expanduser().resolve()
+        patch_path = Path(args.patch).expanduser().resolve()
+        for label, path in (("proposal", proposal_path), ("manifest", manifest_path), ("patch", patch_path)):
+            if not path.is_file():
+                raise CandidateQualityError(f"{label} not found: {path}")
+        proposal = read_object(proposal_path)
+        manifest = read_object(manifest_path)
+        metadata = proposal.get("artifact_metadata") if isinstance(proposal.get("artifact_metadata"), dict) else {}
+        run_manifest = Path(str(metadata.get("run_manifest") or "")).expanduser().resolve()
+        if not run_manifest.is_file():
+            raise CandidateQualityError("proposal does not reference an existing run manifest")
+        run_dir = run_manifest.parent
+        report = build_report(
+            proposal,
+            manifest,
+            patch_path,
+            proposal_path=proposal_path,
+            manifest_path=manifest_path,
+            repo=Path(args.repo_dir).expanduser().resolve(),
+            run_dir=run_dir,
+        )
+        report["inputs"] = {"proposal": str(proposal_path), "manifest": str(manifest_path), "candidate_patch": str(patch_path)}
+        report = attach_artifact_metadata(
+            report,
+            schema_version=SCHEMA_VERSION,
+            artifact_type="candidate_quality_report",
+            producer_name="candidate_quality_gate.py",
+            producer_version=VERSION,
+            output_path=output_json,
+            parent_paths=[str(proposal_path), str(manifest_path), str(patch_path)],
+        )
+        atomic_write_json(output_json, report)
+        atomic_write_text(output_md, render_markdown(report))
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    print(f"Candidate quality status: {report['status']}")
+    print(f"Candidate quality report: {output_json}")
+    return 0 if report["status"] == "passed" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

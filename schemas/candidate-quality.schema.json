@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "candidate-quality.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "gate_version", "status", "run_id", "repository", "proposal", "manifest", "candidate_patch", "checks", "evidence", "semantic_test_coverage", "decision", "blockers", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.candidate-quality/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "gate_version": {"type": "string"},
+    "status": {"enum": ["passed", "blocked"]},
+    "run_id": {"type": "string", "minLength": 1},
+    "repository": {"type": "object", "required": ["path", "base_ref", "head_sha"]},
+    "proposal": {"type": "object", "required": ["path", "sha256", "status"]},
+    "manifest": {"type": "object", "required": ["path", "sha256"]},
+    "candidate_patch": {"type": "object", "required": ["path", "sha256", "paths"]},
+    "checks": {"type": "array", "items": {"type": "object", "required": ["name", "status", "detail"]}},
+    "evidence": {"type": "array", "items": {"type": "object", "required": ["ref", "kind", "exists", "error"]}},
+    "semantic_test_coverage": {"type": "array", "items": {"type": "object", "required": ["semantic", "tests", "rationale", "source"]}},
+    "decision": {"type": "object", "required": ["executor_allowed", "human_review_required"]},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "inputs": {"type": "object"}
+  }
+}

@@ -28,7 +28,7 @@ Generate the Candidate Patch artifacts; do not apply them to the Doris worktree.
 Write only inside the current run's `candidate/` directory:
 
 - `candidate.patch`: standard text unified diff with `diff --git` headers.
-- `patch-proposal-input.json`: root cause, per-file intent, semantic before/after, invariants, exact expected tests, evidence references, and source-policy declarations.
+- `patch-proposal-input.json`: root cause, per-file intent, semantic before/after, invariants, exact expected tests, semantic-to-test coverage, evidence references, and source-policy declarations.
 
 Do not edit, stage, commit, stash, switch, reset, or clean the target Doris repository. Do not compile, deploy, restart services, push, or create a PR.
 
@@ -45,6 +45,13 @@ For a safe candidate, use this draft shape:
     "invariants": ["behavior that must remain unchanged"]
   },
   "expected_tests": ["exact manifest required test"],
+  "test_coverage": [
+    {
+      "semantic": "observable behavior or invariant covered by the test",
+      "tests": ["exact manifest required test"],
+      "rationale": "how the assertions distinguish the fixed behavior from the old behavior"
+    }
+  ],
   "evidence_refs": ["current-run artifact or repository path"],
   "source_policy": {
     "historical_fix_used": false,
@@ -82,7 +89,7 @@ make candidate-patch-finalize \
   CIRRODATA_REPO=<repo>
 ```
 
-The deterministic finalizer must check repository binding, manifest scope, proposal correspondence, exact tests, source policy, and `git apply --check`. A `ready_for_review` proposal may proceed to human-reviewed executor preflight. A `blocked` proposal is a valid diagnostic outcome but must not enter the executor.
+The deterministic finalizer must check repository binding, manifest scope, proposal correspondence, exact tests, source policy, and `git apply --check`. It then runs the Candidate Quality Gate, which requires current-run root-cause evidence, concrete per-file intent, semantic-to-test coverage, and uncontaminated source policy. Only a `passed` quality report may proceed to human-reviewed executor preflight. A blocked proposal or quality report is a valid diagnostic outcome but must not enter the executor.
 
 ## Repair a rejected candidate
 

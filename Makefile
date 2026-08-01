@@ -146,6 +146,9 @@ PATCH_PROPOSAL_INPUT ?=
 PATCH_PROPOSAL_DIR ?= $(RUN_DIR)/patch-proposal
 PATCH_PROPOSAL_JSON ?= $(PATCH_PROPOSAL_DIR)/patch-proposal.json
 PATCH_PROPOSAL_ARGS ?=
+CANDIDATE_QUALITY_DIR ?= $(RUN_DIR)/candidate-quality
+CANDIDATE_QUALITY_REPORT ?= $(CANDIDATE_QUALITY_DIR)/candidate-quality-report.json
+CANDIDATE_QUALITY_ARGS ?=
 CANDIDATE_DIR ?= $(RUN_DIR)/candidate
 CANDIDATE_PATCH ?= $(CANDIDATE_DIR)/candidate.patch
 CANDIDATE_PROPOSAL_INPUT ?= $(CANDIDATE_DIR)/patch-proposal-input.json
@@ -165,6 +168,13 @@ COMMIT_PLAN_REPORT ?= $(COMMIT_PLAN_DIR)/commit-plan.json
 COMMIT_MESSAGE ?=
 COMMIT_APPROVAL_TOKEN ?=
 COMMIT_PLANNER_ARGS ?=
+DELIVERY_STATUS_DIR ?= $(RUN_DIR)/delivery-status
+DELIVERY_STATUS_REPORT ?= $(DELIVERY_STATUS_DIR)/delivery-status.json
+DELIVERY_STATE ?= committed_local
+DELIVERY_REMOTE_URL ?=
+DELIVERY_REMOTE_REF ?=
+DELIVERY_PULL_REQUEST_URL ?=
+DELIVERY_STATUS_ARGS ?=
 
 # Patch planner phase. Use pre_patch for initial patch planning and post_patch after source edits.
 PATCH_PHASE ?= pre_patch
@@ -208,7 +218,7 @@ ARTIFACT_PROFILE ?= core
 	cirrodata-investigation-flow-dry-run cirrodata-regression-evidence-flow \
 	cirrodata-post-patch-check cirrodata-post-patch-check-dry-run \
 	import-issue-evidence check-issue-evidence-inputs spec-change check-spec-change-inputs \
-	apply-patch-plan check-apply-patch-inputs candidate-patch-prepare candidate-patch-finalize patch-proposal test-runtime-preflight patch-executor-preflight patch-executor-apply check-patch-executor-inputs patch-verifier patch-executor-verify-flow commit-plan-preflight commit-plan-execute cirrodata-patch-ready-flow \
+	apply-patch-plan check-apply-patch-inputs candidate-patch-prepare candidate-patch-finalize patch-proposal candidate-quality-gate test-runtime-preflight patch-executor-preflight patch-executor-apply check-patch-executor-inputs patch-verifier patch-executor-verify-flow commit-plan-preflight commit-plan-execute delivery-status cirrodata-patch-ready-flow \
 	collect-regression-evidence collect-regression-evidence-dry-run collect-post-patch-regression-evidence collect-post-patch-regression-evidence-dry-run \
 	failure-log-analyzer failure-log-analyzer-strict agent-patch-loop generate-failure-fixtures clean-failure-analysis \
 	clean-reports clean-evidence clean-context clean-spec-change clean-patch-apply clean-patch-execution clean-test-runs clean-runtime clean-index clean-generated clean-all-generated show-reports freeze-workflow-release workflow-smoke-test workflow-smoke-test-strict verify-tools
@@ -284,6 +294,7 @@ help:
 	@echo "  make apply-patch-plan"
 	@echo "  make candidate-patch-prepare RUN_ID=<run-id> CIRRODATA_REPO=/path/to/doris"
 	@echo "  make candidate-patch-finalize RUN_ID=<run-id> CIRRODATA_REPO=/path/to/doris"
+	@echo "  make candidate-quality-gate RUN_ID=<run-id> CIRRODATA_REPO=/path/to/doris"
 	@echo "  make patch-executor-preflight PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id>"
 	@echo "  make patch-executor-apply PATCH_INPUT=/path/to/change.patch RUN_ID=<run-id> PATCH_EXECUTOR_APPROVAL_TOKEN=<token>"
 	@echo "  make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/applied/worktree INDEX_DIR=/path/to/index"
@@ -291,6 +302,7 @@ help:
 	@echo "  make test-runtime-preflight RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree"
 	@echo "  make commit-plan-preflight RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree COMMIT_MESSAGE='...'"
 	@echo "  make commit-plan-execute RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree COMMIT_APPROVAL_TOKEN=<token>"
+	@echo "  make delivery-status RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree DELIVERY_STATE=committed_local"
 	@echo ""
 	@echo "Failure log analysis:"
 	@echo "  make failure-log-analyzer          # auto-scan $(RUN_DIR)/logs, current test-runs, and $(FAILURE_EVIDENCE_DIR)"
@@ -787,12 +799,17 @@ check-patch-executor-inputs:
 		echo "ERROR: ready patch proposal not found: $(PATCH_PROPOSAL_JSON)"; \
 		exit 2; \
 	fi
+	@if [ ! -f "$(CANDIDATE_QUALITY_REPORT)" ]; then \
+		echo "ERROR: passed candidate quality report not found: $(CANDIDATE_QUALITY_REPORT)"; \
+		exit 2; \
+	fi
 
 patch-executor-preflight: prepare-run-dir check-patch-executor-inputs
 	$(PYTHON) scripts/patch_executor.py \
 		--repo-dir "$(CIRRODATA_REPO)" \
 		--manifest "$(PATCH_EDIT_MANIFEST)" \
 		--proposal "$(PATCH_PROPOSAL_JSON)" \
+		--quality-report "$(CANDIDATE_QUALITY_REPORT)" \
 		--patch "$(PATCH_INPUT)" \
 		--output-dir "$(PATCH_EXECUTION_DIR)" \
 		--force \
@@ -807,6 +824,7 @@ patch-executor-apply: prepare-run-dir check-patch-executor-inputs
 		--repo-dir "$(CIRRODATA_REPO)" \
 		--manifest "$(PATCH_EDIT_MANIFEST)" \
 		--proposal "$(PATCH_PROPOSAL_JSON)" \
+		--quality-report "$(CANDIDATE_QUALITY_REPORT)" \
 		--patch "$(PATCH_INPUT)" \
 		--output-dir "$(PATCH_EXECUTION_DIR)" \
 		--execute \
@@ -835,6 +853,16 @@ patch-proposal: prepare-run-dir
 		--force \
 		$(PATCH_PROPOSAL_ARGS)
 
+candidate-quality-gate: prepare-run-dir
+	$(PYTHON) scripts/candidate_quality_gate.py \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--proposal "$(PATCH_PROPOSAL_JSON)" \
+		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		--patch "$(CANDIDATE_PATCH)" \
+		--output-dir "$(CANDIDATE_QUALITY_DIR)" \
+		--force \
+		$(CANDIDATE_QUALITY_ARGS)
+
 candidate-patch-prepare: prepare-run-dir
 	$(MAKE) agent-patch-loop AGENT_PATCH_LOOP_ARGS="--strict --require-repo-binding"
 	@mkdir -p $(CANDIDATE_DIR)
@@ -846,6 +874,7 @@ candidate-patch-finalize: prepare-run-dir
 	$(MAKE) patch-proposal \
 		PATCH_INPUT="$(if $(wildcard $(CANDIDATE_PATCH)),$(CANDIDATE_PATCH),)" \
 		PATCH_PROPOSAL_INPUT="$(CANDIDATE_PROPOSAL_INPUT)"
+	$(MAKE) candidate-quality-gate
 	$(MAKE) validate-artifacts-strict ARTIFACT_PROFILE=patch-proposed
 
 test-runtime-preflight: prepare-run-dir
@@ -897,6 +926,19 @@ commit-plan-execute: prepare-run-dir
 		--approval-token "$(COMMIT_APPROVAL_TOKEN)" \
 		--force \
 		$(COMMIT_PLANNER_ARGS)
+
+delivery-status: prepare-run-dir
+	$(PYTHON) scripts/delivery_status.py \
+		--repo-dir "$(CIRRODATA_REPO)" \
+		--commit-plan "$(COMMIT_PLAN_REPORT)" \
+		--delivery-state "$(DELIVERY_STATE)" \
+		$(if $(DELIVERY_REMOTE_URL),--remote-url "$(DELIVERY_REMOTE_URL)",) \
+		$(if $(DELIVERY_REMOTE_REF),--remote-ref "$(DELIVERY_REMOTE_REF)",) \
+		$(if $(DELIVERY_PULL_REQUEST_URL),--pull-request-url "$(DELIVERY_PULL_REQUEST_URL)",) \
+		--output-dir "$(DELIVERY_STATUS_DIR)" \
+		--force \
+		$(DELIVERY_STATUS_ARGS)
+	$(MAKE) validate-artifacts-strict ARTIFACT_PROFILE=run-closed
 
 # Patch-ready workflow for cases with imported external evidence.
 # Sequence:

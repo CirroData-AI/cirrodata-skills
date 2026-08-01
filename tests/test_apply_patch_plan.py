@@ -234,6 +234,55 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
 
         self.assertEqual([unit_path, regression_path], selected)
 
+    def test_exact_production_keeps_direct_include_companion_editable(self) -> None:
+        context = {
+            "context_files": [
+                {
+                    "path": "be/src/vec/functions/int_div.cpp",
+                    "score": 175.0,
+                    "priority": "high",
+                    "source": "heuristic",
+                    "reason": "Exact identifier overlap: int_divide (file content)",
+                },
+                {
+                    "path": "be/src/vec/functions/int_div.h",
+                    "score": 174.5,
+                    "priority": "high",
+                    "source": "direct-include-companion",
+                    "reason": (
+                        "Direct repository header included by "
+                        "be/src/vec/functions/int_div.cpp"
+                    ),
+                },
+                {
+                    "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/"
+                            "ArithmeticExpr.java",
+                    "score": 160.0,
+                    "priority": "high",
+                    "source": "repo-index",
+                },
+            ]
+        }
+
+        ranked = apply_patch_plan.collect_ranked_paths({}, context, {})
+        allowed, review, _ = apply_patch_plan.collect_prod_from_ranked(
+            ranked,
+            max_items=6,
+            min_score=35,
+        )
+
+        self.assertEqual(
+            [
+                "be/src/vec/functions/int_div.cpp",
+                "be/src/vec/functions/int_div.h",
+            ],
+            allowed,
+        )
+        self.assertIn(
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+            review,
+        )
+
     def test_candidate_patch_paths_are_exact_and_include_expected_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             patch = Path(tmp) / "candidate.patch"

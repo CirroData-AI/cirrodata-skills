@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "delivery-status.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "delivery_version", "status", "run_id", "repository", "verification", "commit", "delivery", "policy", "checks", "blockers", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.delivery-status/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "delivery_version": {"type": "string"},
+    "status": {"enum": ["closed", "blocked"]},
+    "run_id": {"type": "string", "minLength": 1},
+    "repository": {"type": "object", "required": ["path", "base_ref"]},
+    "verification": {"type": "object", "required": ["path", "sha256", "status"]},
+    "commit": {"type": "object", "required": ["sha", "message", "verified_paths", "actual_paths"]},
+    "delivery": {
+      "type": "object",
+      "required": ["state", "default_stop", "remote_url", "remote_ref", "pull_request_url", "external_delivery_confirmed", "upstream_submission_authorized", "submitted_to_upstream"],
+      "properties": {"state": {"enum": ["committed_local", "pushed_fork", "submitted_upstream"]}, "default_stop": {"const": "committed_local"}}
+    },
+    "policy": {"type": "object", "required": ["local_commit_is_default_terminal_state", "push_requires_separate_human_action", "upstream_submission_requires_separate_authorization"]},
+    "checks": {"type": "array"},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "inputs": {"type": "object"}
+  }
+}

@@ -128,6 +128,16 @@ REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {su
 5. Patch 自动化不得绕过 `patch_planner.py` 的复现/evidence gate。
 6. `.skill-runs/` 和 `.generated/` 下的生成产物应保持 git-ignored。
 
+## 2026-08-01 Candidate 质量与交付收口
+
+| 脚本 | 版本 | 契约 |
+|---|---|---|
+| `candidate_quality_gate.py` | `2026-08-01-v1-candidate-quality-gate` | 在 executor 授权前绑定根因证据、manifest 范围、逐文件意图、语义测试覆盖、来源策略和候选哈希。 |
+| `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 记录 `committed_local`、`pushed_fork` 或独立授权的 `submitted_upstream`；默认停在本地提交。 |
+| `patch_executor.py` | `2026-08-01-v1.3-quality-gate-bound-approval` | 强制要求通过 Candidate Quality Gate，并将其 SHA-256 纳入授权 token。 |
+| `patch_proposal.py` | `2026-08-01-v2.1-quality-coverage-contract` | 保留候选草稿显式声明的语义—测试覆盖关系。 |
+| `validate_artifact_contract.py` | `2026-08-01-v1.7-quality-and-delivery-contracts` | 校验 Candidate Quality Gate、交付收口产物和对应 profile。 |
+
 ## 下一步计划脚本
 
 建议后续新增：

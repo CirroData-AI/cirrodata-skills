@@ -37,7 +37,7 @@ except ImportError:
     )
 
 
-VERSION = "2026-07-20-v2-candidate-generation-contract"
+VERSION = "2026-08-01-v2.1-quality-coverage-contract"
 SCHEMA_VERSION = "cirrodata.patch-proposal/v2"
 DECISIONS = {"propose_patch", "blocked"}
 
@@ -84,6 +84,14 @@ def build_proposal(
     evidence_refs = strings(draft.get("evidence_refs"))
     source_policy = draft.get("source_policy") if isinstance(draft.get("source_policy"), dict) else {}
     declared_blockers = strings(draft.get("blockers"))
+    test_coverage = []
+    for item in draft.get("test_coverage") or []:
+        if isinstance(item, dict):
+            test_coverage.append({
+                "semantic": str(item.get("semantic") or "").strip(),
+                "tests": strings(item.get("tests")),
+                "rationale": str(item.get("rationale") or "").strip(),
+            })
     blockers: List[str] = []
 
     if decision not in DECISIONS:
@@ -150,6 +158,7 @@ def build_proposal(
             "invariants": strings(semantic.get("invariants")),
         },
         "expected_tests": expected_tests,
+        "test_coverage": test_coverage,
         "correspondence": {
             "patch_paths": patch_paths,
             "manifest_allowed_paths": allowed,

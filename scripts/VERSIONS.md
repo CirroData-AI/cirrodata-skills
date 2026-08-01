@@ -123,6 +123,16 @@ REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {su
 5. Patch automation must never bypass `patch_planner.py` reproduction/evidence gates.
 6. Generated artifacts under `.skill-runs/` and `.generated/` should remain git-ignored.
 
+## 2026-08-01 Candidate quality and delivery closure
+
+| Script | Version | Contract |
+|---|---|---|
+| `candidate_quality_gate.py` | `2026-08-01-v1-candidate-quality-gate` | Binds root-cause evidence, manifest scope, per-file intent, semantic test coverage, source policy, and candidate hashes before executor approval. |
+| `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | Records `committed_local`, `pushed_fork`, or separately authorized `submitted_upstream`; local commit is the default stop. |
+| `patch_executor.py` | `2026-08-01-v1.3-quality-gate-bound-approval` | Requires a passed Candidate Quality Gate and includes its SHA-256 in the approval token. |
+| `patch_proposal.py` | `2026-08-01-v2.1-quality-coverage-contract` | Preserves explicit semantic-to-test coverage from the candidate draft. |
+| `validate_artifact_contract.py` | `2026-08-01-v1.7-quality-and-delivery-contracts` | Validates Candidate Quality Gate and delivery closure artifacts and profiles. |
+
 ## Next planned scripts
 
 Recommended next additions:

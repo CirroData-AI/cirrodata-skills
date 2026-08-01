@@ -32,7 +32,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-07-20-v1.2-proposal-bound-approval"
+VERSION = "2026-08-01-v1.3-quality-gate-bound-approval"
 SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -244,6 +244,61 @@ def validate_proposal(
     }
 
 
+def validate_quality_report(
+    quality: Dict[str, Any],
+    quality_path: Path,
+    proposal_path: Path,
+    manifest_path: Path,
+    patch_path: Path,
+    manifest_scope: Dict[str, Any],
+) -> Dict[str, Any]:
+    errors: List[str] = []
+    if quality.get("schema_version") != "cirrodata.candidate-quality/v1":
+        errors.append("candidate quality schema_version must be cirrodata.candidate-quality/v1")
+    if quality.get("status") != "passed":
+        errors.append(f"candidate quality status is not executable: {quality.get('status') or 'missing'}")
+    if not (quality.get("decision") or {}).get("executor_allowed"):
+        errors.append("candidate quality gate does not allow executor")
+    if quality.get("blockers"):
+        errors.append("candidate quality report contains blockers")
+    metadata = quality.get("artifact_metadata") if isinstance(quality.get("artifact_metadata"), dict) else {}
+    errors.extend(validate_artifact_lineage(metadata))
+    if metadata.get("lineage_status") != "bound":
+        errors.append("candidate quality report must be bound to current artifacts")
+    if metadata.get("run_id") != manifest_scope.get("run_id") or quality.get("run_id") != manifest_scope.get("run_id"):
+        errors.append("candidate quality run_id does not match manifest run_id")
+
+    expected = {
+        proposal_path.resolve(): sha256_file(proposal_path),
+        manifest_path.resolve(): sha256_file(manifest_path),
+        patch_path.resolve(): sha256_file(patch_path),
+    }
+    parents = metadata.get("parent_artifacts") if isinstance(metadata.get("parent_artifacts"), list) else []
+    actual = {
+        Path(str(item.get("path") or "")).expanduser().resolve(): str(item.get("sha256") or "")
+        for item in parents
+        if isinstance(item, dict) and item.get("path")
+    }
+    for path, digest in expected.items():
+        if actual.get(path) != digest:
+            errors.append(f"candidate quality report is not bound to current artifact: {path}")
+    if str((quality.get("proposal") or {}).get("sha256") or "") != expected[proposal_path.resolve()]:
+        errors.append("candidate quality proposal SHA-256 mismatch")
+    if str((quality.get("manifest") or {}).get("sha256") or "") != expected[manifest_path.resolve()]:
+        errors.append("candidate quality manifest SHA-256 mismatch")
+    if str((quality.get("candidate_patch") or {}).get("sha256") or "") != expected[patch_path.resolve()]:
+        errors.append("candidate quality patch SHA-256 mismatch")
+    if errors:
+        raise PatchExecutorError("; ".join(errors))
+    return {
+        "path": str(quality_path),
+        "sha256": sha256_file(quality_path),
+        "schema_version": quality.get("schema_version"),
+        "status": quality.get("status"),
+        "run_id": quality.get("run_id"),
+    }
+
+
 def run_git(repo: Path, args: Sequence[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
     proc = subprocess.run(
         ["git", "-C", str(repo), *args],
@@ -356,8 +411,10 @@ def file_snapshot(repo: Path, rel: str) -> Dict[str, Any]:
     }
 
 
-def approval_token(manifest_sha256: str, proposal_sha256: str, patch_sha256: str) -> str:
-    return hashlib.sha256(f"{manifest_sha256}:{proposal_sha256}:{patch_sha256}".encode("ascii")).hexdigest()
+def approval_token(manifest_sha256: str, proposal_sha256: str, quality_sha256: str, patch_sha256: str) -> str:
+    return hashlib.sha256(
+        f"{manifest_sha256}:{proposal_sha256}:{quality_sha256}:{patch_sha256}".encode("ascii")
+    ).hexdigest()
 
 
 def git_apply_check(repo: Path, patch_path: Path) -> None:
@@ -400,6 +457,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--repo-dir", required=False, default=".")
     parser.add_argument("--manifest", required=False, default=".skill-runs/patch-apply/patch-edit-manifest.json")
     parser.add_argument("--proposal", required=False, default=".skill-runs/patch-proposal/patch-proposal.json")
+    parser.add_argument("--quality-report", required=False, default=".skill-runs/candidate-quality/candidate-quality-report.json")
     parser.add_argument("--patch", required=False, default="")
     parser.add_argument("--output-dir", default=".skill-runs/patch-execution")
     parser.add_argument("--execute", action="store_true", help="Apply the patch after all checks pass.")
@@ -438,6 +496,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     manifest_path = Path(args.manifest).expanduser().resolve()
     proposal_path = Path(args.proposal).expanduser().resolve()
+    quality_path = Path(args.quality_report).expanduser().resolve()
     patch_path = Path(args.patch).expanduser().resolve() if args.patch else Path()
     report: Dict[str, Any] = {
         "executor_version": VERSION,
@@ -446,6 +505,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "repository": {"path": str(Path(args.repo_dir).expanduser().resolve())},
         "manifest": {"path": str(manifest_path)},
         "proposal": {"path": str(proposal_path)},
+        "quality_gate": {"path": str(quality_path)},
         "patch": {"path": str(patch_path) if args.patch else "", "paths": []},
         "approval": {"provided": bool(args.approval_token), "matched": False, "expected_token": ""},
         "policy": {
@@ -468,6 +528,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             raise PatchExecutorError(f"patch manifest not found: {manifest_path}")
         if not proposal_path.is_file():
             raise PatchExecutorError(f"patch proposal not found: {proposal_path}")
+        if not quality_path.is_file():
+            raise PatchExecutorError(f"candidate quality report not found: {quality_path}")
         if not args.patch or not patch_path.is_file():
             raise PatchExecutorError(f"patch file not found: {args.patch or '(missing)'}")
         repo = validate_repo(args.repo_dir)
@@ -476,6 +538,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         scope = validate_manifest(manifest)
         proposal = read_json_object(proposal_path)
         proposal_scope = validate_proposal(proposal, proposal_path, manifest_path, patch_path, scope)
+        quality = read_json_object(quality_path)
+        quality_scope = validate_quality_report(
+            quality, quality_path, proposal_path, manifest_path, patch_path, scope
+        )
         binding = validate_repo_binding(repo, scope)
         recovery_binding = binding
         patch_text = patch_path.read_text(encoding="utf-8")
@@ -497,7 +563,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         manifest_sha = sha256_file(manifest_path)
         patch_sha = sha256_file(patch_path)
         proposal_sha = sha256_file(proposal_path)
-        token = approval_token(manifest_sha, proposal_sha, patch_sha)
+        quality_sha = sha256_file(quality_path)
+        token = approval_token(manifest_sha, proposal_sha, quality_sha, patch_sha)
         before = [file_snapshot(repo, path) for path in patch_paths]
         status_before = all_status_paths(repo)
         report.update({
@@ -505,6 +572,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "repository": {"path": str(repo), **binding},
             "manifest": {"path": str(manifest_path), "approved_sha256": manifest_sha, "run_id": scope["run_id"]},
             "proposal": {**proposal_scope, "approved_sha256": proposal_sha},
+            "quality_gate": {**quality_scope, "approved_sha256": quality_sha},
             "patch": {"path": str(patch_path), "sha256": patch_sha, "paths": patch_paths},
             "approval": {"provided": bool(args.approval_token), "matched": args.approval_token == token, "expected_token": token},
             "scope": scope,
@@ -513,7 +581,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         if args.execute:
             if args.approval_token != token:
-                raise PatchExecutorError("approval token is missing or does not match the reviewed manifest and patch")
+                raise PatchExecutorError("approval token is missing or does not match the reviewed manifest, proposal, quality gate, and patch")
             atomic_write_text(applied_patch_path, patch_text)
             atomic_write_text(rollback_patch_path, patch_text)
             run_git(repo, ["apply", "--whitespace=nowarn", str(patch_path)])
@@ -587,7 +655,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             producer_name="patch_executor.py",
             producer_version=VERSION,
             output_path=report_path,
-            parent_paths=[str(manifest_path), str(proposal_path), str(patch_path) if args.patch else None],
+            parent_paths=[str(manifest_path), str(proposal_path), str(quality_path), str(patch_path) if args.patch else None],
         )
         atomic_write_text(markdown_path, render_markdown(report))
         atomic_write_json(report_path, report)

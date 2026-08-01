@@ -33,7 +33,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-23-v1.8-root-cause-scope-focus"
+SCRIPT_VERSION = "2026-07-29-v1.9-direct-include-companions"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 
 FORBIDDEN_PATH_PREFIXES = (
@@ -190,6 +190,7 @@ class PathHit:
     upstream_score: float = 0.0
     upstream_priority: str = ""
     upstream_exact: bool = False
+    upstream_companion: bool = False
     upstream_source: str = ""
 
 
@@ -324,6 +325,10 @@ def iter_paths_from_obj(obj: Any, origin: str, location: str = "") -> Iterable[P
                         upstream_score=upstream_score,
                         upstream_priority=str(obj.get("priority") or ""),
                         upstream_exact="exact identifier overlap:" in str(obj.get("reason") or "").lower(),
+                        upstream_companion=(
+                            "direct-include-companion"
+                            in str(obj.get("source") or "").lower().split("+")
+                        ),
                         upstream_source=str(obj.get("source") or ""),
                     )
             elif key_l in PATH_LIST_KEYS and isinstance(value, list):
@@ -363,6 +368,9 @@ def score_hit(hit: PathHit, query_hint: str = "") -> PathHit:
         if hit.upstream_exact:
             score += 100
             reasons.append("exact identifier context match")
+        if hit.upstream_companion:
+            score += 90
+            reasons.append("direct include companion of high-confidence context candidate")
     elif hit.origin == "spec_change":
         score += 15
         reasons.append("from spec_change")
@@ -616,8 +624,12 @@ def collect_prod_from_ranked(ranked: Dict[str, PathHit], max_items: int, min_sco
         prod = root_cause_prod
     exact_prod = [hit for hit in prod if hit.upstream_exact]
     if exact_prod:
-        review.extend(hit for hit in prod if not hit.upstream_exact)
-        prod = exact_prod
+        exact_or_companion = [
+            hit for hit in prod
+            if hit.upstream_exact or hit.upstream_companion
+        ]
+        review.extend(hit for hit in prod if hit not in exact_or_companion)
+        prod = exact_or_companion
     prod.sort(key=lambda h: (-h.score, h.path))
     review.sort(key=lambda h: (-h.score, h.path))
     allowed = [h.path for h in prod[:max_items]]
