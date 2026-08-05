@@ -32,7 +32,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-08-05-v1.4-attempt-aware-quality-contract"
+VERSION = "2026-08-05-v1.5-final-attempt-aware-quality-contract"
 SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -240,8 +240,23 @@ def validate_proposal(
             errors.append("proposal attempt_id must be a lowercase SHA-256 digest")
         if attempt.get("manifest_sha256") != manifest_sha:
             errors.append("proposal attempt manifest SHA-256 mismatch")
-        if attempt.get("attempt_number") != 1 or attempt.get("repairs_used") != 0 or attempt.get("max_repairs") != 1:
-            errors.append("proposal initial attempt budget is invalid")
+        attempt_number = int(attempt.get("attempt_number") or 0)
+        repairs_used = int(attempt.get("repairs_used") or 0)
+        previous_sha = str(attempt.get("previous_attempt_sha256") or "")
+        budget_valid = (
+            attempt.get("max_repairs") == 1
+            and (
+                (attempt_number == 1 and repairs_used == 0 and not previous_sha)
+                or (
+                    attempt_number == 2
+                    and repairs_used == 1
+                    and len(previous_sha) == 64
+                    and all(char in "0123456789abcdef" for char in previous_sha)
+                )
+            )
+        )
+        if not budget_valid:
+            errors.append("proposal attempt budget is invalid")
 
     if errors:
         raise PatchExecutorError("; ".join(errors))

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loop-state-v3.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "artifact_type", "generator", "status", "reasons", "next_action", "scope", "validation", "source_artifacts", "loop_policy", "candidate_generation", "cycle"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.loop-state/v3"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "artifact_type": {"const": "cirrodata_agent_patch_loop_state"},
+    "generator": {"type": "object"},
+    "status": {"enum": ["ready_for_human_or_agent_patch", "candidate_ready", "quality_blocked_repairable", "quality_blocked_terminal", "exhausted"]},
+    "reasons": {"type": "array"},
+    "next_action": {"enum": ["regenerate_candidate_artifacts", "review_executor", "repair_once", "terminal_blocked"]},
+    "scope": {"type": "object"},
+    "validation": {"type": "object"},
+    "source_artifacts": {"type": "object"},
+    "loop_policy": {"type": "object"},
+    "candidate_generation": {
+      "type": "object",
+      "required": ["attempt", "repository", "editable_files", "read_only_files", "outputs", "policy", "finalize_command"],
+      "properties": {
+        "attempt": {
+          "type": "object",
+          "required": ["attempt_id", "attempt_number", "status", "manifest_sha256", "input_artifact_hashes", "previous_attempt_sha256", "repairs_used", "max_repairs", "manifest_immutable", "allowed_transitions"],
+          "properties": {
+            "attempt_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "attempt_number": {"type": "integer", "minimum": 1, "maximum": 2},
+            "status": {"enum": ["prepared", "ready", "quality_blocked_repairable", "quality_blocked_terminal", "exhausted"]},
+            "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "input_artifact_hashes": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^$|^[0-9a-f]{64}$"}},
+            "previous_attempt_sha256": {"type": "string", "pattern": "^$|^[0-9a-f]{64}$"},
+            "repairs_used": {"type": "integer", "minimum": 0, "maximum": 1},
+            "max_repairs": {"const": 1},
+            "manifest_immutable": {"const": true},
+            "allowed_transitions": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+            "generated_outputs": {"type": "object"},
+            "quality_blockers": {"type": "array"},
+            "repairability": {"enum": ["none", "repair_once", "terminal"]}
+          },
+          "allOf": [
+            {
+              "if": {"properties": {"attempt_number": {"const": 1}}},
+              "then": {"properties": {"repairs_used": {"const": 0}, "previous_attempt_sha256": {"const": ""}}}
+            },
+            {
+              "if": {"properties": {"attempt_number": {"const": 2}}},
+              "then": {"properties": {"repairs_used": {"const": 1}, "previous_attempt_sha256": {"pattern": "^[0-9a-f]{64}$"}}}
+            }
+          ]
+        },
+        "repository": {"type": "object"},
+        "editable_files": {"type": "array", "items": {"type": "string"}},
+        "read_only_files": {"type": "array", "items": {"type": "string"}},
+        "outputs": {"type": "object"},
+        "policy": {"type": "object"},
+        "finalize_command": {"type": "string"}
+      }
+    },
+    "cycle": {
+      "type": "object",
+      "required": ["orchestrator", "current_attempt", "next_action", "executor_allowed", "repair_allowed"],
+      "properties": {
+        "orchestrator": {"type": "object"},
+        "current_attempt": {"type": "integer", "minimum": 1, "maximum": 2},
+        "next_action": {"enum": ["regenerate_candidate_artifacts", "review_executor", "repair_once", "terminal_blocked"]},
+        "executor_allowed": {"type": "boolean"},
+        "repair_allowed": {"type": "boolean"},
+        "repair_constraints": {"type": "object"}
+      }
+    }
+  }
+}

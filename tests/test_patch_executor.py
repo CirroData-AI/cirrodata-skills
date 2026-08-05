@@ -123,7 +123,14 @@ class PatchExecutorTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(self.run_manifest_path)}, clear=False):
             return patch_executor.main(args)
 
-    def write_bound_proposal(self, patch: Path, *, status: str = "ready_for_review", attempt_aware: bool = False) -> None:
+    def write_bound_proposal(
+        self,
+        patch: Path,
+        *,
+        status: str = "ready_for_review",
+        attempt_aware: bool = False,
+        attempt_number: int = 1,
+    ) -> None:
         manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         manifest_sha = artifact_metadata.sha256_file(self.manifest_path)
         patch_sha = artifact_metadata.sha256_file(patch)
@@ -182,9 +189,10 @@ class PatchExecutorTest(unittest.TestCase):
         if attempt_aware:
             proposal.update({
                 "attempt": {
-                    "attempt_id": "a" * 64, "attempt_number": 1,
+                    "attempt_id": "a" * 64, "attempt_number": attempt_number,
                     "manifest_sha256": manifest_sha, "input_artifact_hashes": {},
-                    "previous_attempt_sha256": "", "repairs_used": 0, "max_repairs": 1,
+                    "previous_attempt_sha256": "" if attempt_number == 1 else "b" * 64,
+                    "repairs_used": attempt_number - 1, "max_repairs": 1,
                 },
                 "semantic_items": [], "test_coverage": [],
                 "repairability": {"status": "none", "repairs_used": 0, "max_repairs": 1},
@@ -216,11 +224,7 @@ class PatchExecutorTest(unittest.TestCase):
             "inputs": {},
         }
         if attempt_aware:
-            payload["attempt"] = {
-                "attempt_id": "a" * 64, "attempt_number": 1,
-                "manifest_sha256": manifest_sha, "input_artifact_hashes": {},
-                "previous_attempt_sha256": "", "repairs_used": 0, "max_repairs": 1,
-            }
+            payload["attempt"] = json.loads(self.proposal_path.read_text(encoding="utf-8"))["attempt"]
             payload["blocker_details"] = []
         with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(self.run_manifest_path)}, clear=False):
             payload = artifact_metadata.attach_artifact_metadata(
@@ -292,6 +296,15 @@ class PatchExecutorTest(unittest.TestCase):
         self.assertEqual("ready", report["status"])
         self.assertEqual("a" * 64, report["proposal"]["attempt_id"])
         self.assertEqual("cirrodata.candidate-quality/v2", report["quality_gate"]["schema_version"])
+
+    def test_preflight_accepts_single_repair_attempt_two(self) -> None:
+        patch = self.make_patch("allowed.txt", "two\n")
+        self.write_bound_manifest(["allowed.txt"])
+        self.write_bound_proposal(patch, attempt_aware=True, attempt_number=2)
+        self.write_bound_quality(patch, attempt_aware=True)
+
+        self.assertEqual(self.execute(patch), 0)
+        self.assertEqual("ready", self.read_report()["status"])
 
     def test_retry_cannot_overwrite_applied_execution_report(self) -> None:
         patch = self.make_patch("allowed.txt", "two\n")

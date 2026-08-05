@@ -38,7 +38,7 @@ except ImportError:
     )
 
 
-VERSION = "2026-08-05-v3-attempt-and-correspondence-contract"
+VERSION = "2026-08-05-v3.1-single-repair-attempt-contract"
 SCHEMA_VERSION = "cirrodata.patch-proposal/v3"
 DECISIONS = {"propose_patch", "blocked"}
 REPAIRABLE_CODES = {
@@ -93,8 +93,8 @@ def validate_attempt_binding(
     expected_run_id: str = "",
 ) -> tuple[Dict[str, Any], List[Dict[str, str]]]:
     details: List[Dict[str, str]] = []
-    if loop_state.get("schema_version") != "cirrodata.loop-state/v2":
-        details.append(blocker("attempt_loop_schema_invalid", "candidate attempt requires cirrodata.loop-state/v2"))
+    if loop_state.get("schema_version") not in {"cirrodata.loop-state/v2", "cirrodata.loop-state/v3"}:
+        details.append(blocker("attempt_loop_schema_invalid", "candidate attempt requires cirrodata.loop-state/v2 or v3"))
     metadata = loop_state.get("artifact_metadata") if isinstance(loop_state.get("artifact_metadata"), dict) else {}
     lineage_errors = validate_artifact_lineage(metadata)
     if lineage_errors or metadata.get("lineage_status") != "bound":
@@ -110,8 +110,23 @@ def validate_attempt_binding(
         details.append(blocker("attempt_state_invalid", f"attempt status must be prepared, actual={attempt.get('status') or 'missing'}"))
     if attempt.get("manifest_sha256") != manifest_sha256:
         details.append(blocker("attempt_manifest_drift", "attempt manifest SHA-256 does not match current manifest"))
-    if attempt.get("attempt_number") != 1 or attempt.get("repairs_used") != 0 or attempt.get("max_repairs") != 1:
-        details.append(blocker("attempt_budget_invalid", "initial candidate attempt must be number 1 with zero of one repair used"))
+    attempt_number = int(attempt.get("attempt_number") or 0)
+    repairs_used = int(attempt.get("repairs_used") or 0)
+    previous_sha = str(attempt.get("previous_attempt_sha256") or "")
+    budget_valid = (
+        attempt.get("max_repairs") == 1
+        and (
+            (attempt_number == 1 and repairs_used == 0 and not previous_sha)
+            or (
+                attempt_number == 2
+                and repairs_used == 1
+                and len(previous_sha) == 64
+                and all(char in "0123456789abcdef" for char in previous_sha)
+            )
+        )
+    )
+    if not budget_valid:
+        details.append(blocker("attempt_budget_invalid", "candidate attempt must be initial #1 or the single bound repair #2"))
     if attempt.get("manifest_immutable") is not True:
         details.append(blocker("attempt_manifest_mutable", "candidate attempt must declare manifest_immutable=true"))
     attempt_id = str(attempt.get("attempt_id") or "")
@@ -119,11 +134,11 @@ def validate_attempt_binding(
         details.append(blocker("attempt_identity_invalid", "attempt_id must be a lowercase SHA-256 digest"))
     return {
         "attempt_id": attempt_id,
-        "attempt_number": int(attempt.get("attempt_number") or 0),
+        "attempt_number": attempt_number,
         "manifest_sha256": str(attempt.get("manifest_sha256") or ""),
         "input_artifact_hashes": dict(attempt.get("input_artifact_hashes") or {}),
-        "previous_attempt_sha256": str(attempt.get("previous_attempt_sha256") or ""),
-        "repairs_used": int(attempt.get("repairs_used") or 0),
+        "previous_attempt_sha256": previous_sha,
+        "repairs_used": repairs_used,
         "max_repairs": int(attempt.get("max_repairs") or 0),
     }, details
 

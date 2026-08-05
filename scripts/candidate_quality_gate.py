@@ -28,7 +28,7 @@ except ImportError:
     from patch_executor import parse_patch_paths, validate_manifest  # type: ignore
 
 
-VERSION = "2026-08-05-v2-attempt-aware-quality-gate"
+VERSION = "2026-08-05-v2.1-single-repair-aware-quality-gate"
 SCHEMA_VERSION = "cirrodata.candidate-quality/v2"
 LEGACY_SCHEMA_VERSION = "cirrodata.candidate-quality/v1"
 TEST_MARKERS = ("/test/", "/tests/", "regression-test/", "_test.", "test_")
@@ -311,13 +311,24 @@ def build_report(
     attempt_ok = True
     if attempt_aware:
         attempt_id = str(attempt.get("attempt_id") or "")
+        attempt_number = int(attempt.get("attempt_number") or 0)
+        repairs_used = int(attempt.get("repairs_used") or 0)
+        previous_sha = str(attempt.get("previous_attempt_sha256") or "")
+        budget_ok = (
+            (attempt_number == 1 and repairs_used == 0 and not previous_sha)
+            or (
+                attempt_number == 2
+                and repairs_used == 1
+                and len(previous_sha) == 64
+                and all(char in "0123456789abcdef" for char in previous_sha)
+            )
+        )
         attempt_ok = (
             len(attempt_id) == 64
             and all(char in "0123456789abcdef" for char in attempt_id)
             and attempt.get("manifest_sha256") == sha256_file(manifest_path)
-            and attempt.get("attempt_number") == 1
-            and attempt.get("repairs_used") == 0
             and attempt.get("max_repairs") == 1
+            and budget_ok
         )
     checks.append(check("candidate_attempt", attempt_ok, "attempt identity and budget are valid" if attempt_ok else "attempt identity, manifest, or repair budget mismatch"))
     if not attempt_ok:

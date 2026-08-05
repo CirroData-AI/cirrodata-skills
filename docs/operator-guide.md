@@ -114,7 +114,7 @@ python3 scripts/agent_patch_loop.py \
   --force
 ```
 
-如果输出 `ready_for_human_or_agent_patch`，运行 `make candidate-patch-prepare`，确认 `loop-state/v2` 中的 Candidate Attempt 已绑定当前 manifest 与输入哈希，再由 `doris-candidate-patch` Skill 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff。目标 Doris 工作区在 executor 授权前必须保持不变；旧 run 候选和目标 issue 的历史修复不得作为输入。新 draft 必须显式声明 modification-to-semantic 与 semantic-to-test 对应。`make candidate-patch-finalize` 会同时输出 proposal v3 和 Candidate Quality v2；只有 `ready_for_review + passed` 才能继续，`repair_once` 仅表示可进入后续受控修订，不授权操作者直接覆盖候选。
+如果输出 `ready_for_human_or_agent_patch`，运行 `make candidate-cycle CANDIDATE_CYCLE_ACTION=prepare`，确认 `loop-state/v2` 中的 Candidate Attempt 已绑定当前 manifest 与输入哈希，再由 `doris-candidate-patch` Skill 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff。目标 Doris 工作区在 executor 授权前必须保持不变；旧 run 候选和目标 issue 的历史修复不得作为输入。新 draft 必须显式声明 modification-to-semantic 与 semantic-to-test 对应。随后运行同一入口并设置 `CANDIDATE_CYCLE_ACTION=finalize`。输出 `review_executor` 才能继续；输出 `repair_once` 时必须以 `CANDIDATE_CYCLE_ACTION=repair` 打开唯一的 attempt #2，禁止直接覆盖候选。可随时用 `CANDIDATE_CYCLE_ACTION=status` 查看权威下一步。
 
 受控执行统一 diff 时，先运行 `make patch-executor-preflight PATCH_INPUT=/path/to/reviewed.patch RUN_ID=<run-id>`。Executor 必须读取同一 run 中状态为 `ready_for_review` 的 proposal 和 `passed` 的质量报告。人工核对报告中的文件列表、四项绑定哈希和 approval token 后，再运行 `make patch-executor-apply` 并显式传入该 token。token 不匹配、质量报告变化、仓库状态漂移或目标文件已有本地修改时，执行器必须停止；不要通过手工参数绕过这些门禁。
 

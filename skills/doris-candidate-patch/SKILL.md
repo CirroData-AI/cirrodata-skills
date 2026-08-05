@@ -10,7 +10,7 @@ Generate the Candidate Patch artifacts; do not apply them to the Doris worktree.
 ## Preconditions
 
 1. Reuse one explicit `RUN_ID` for the whole attempt.
-2. Run `make candidate-patch-prepare RUN_ID=<id> CIRRODATA_REPO=<repo>`.
+2. Run `make candidate-cycle CANDIDATE_CYCLE_ACTION=prepare RUN_ID=<id> CIRRODATA_REPO=<repo>`.
 3. Read `<RUN_DIR>/agent-patch-loop/loop-state.json` and require status `ready_for_human_or_agent_patch`.
 4. Require `cirrodata.loop-state/v2`; copy no attempt fields into the draft, but treat `candidate_generation.attempt` as the immutable identity and budget for this generation.
 5. Treat `candidate_generation.repository`, `scope`, and `validation` as authoritative.
@@ -85,16 +85,26 @@ If no safe patch can be produced, omit `candidate.patch` and write:
 
 ## Finalize
 
-Run:
+Run the unified finalizer:
 
 ```bash
-make candidate-patch-finalize \
+make candidate-cycle \
+  CANDIDATE_CYCLE_ACTION=finalize \
   RUN_ID=<id> \
   CIRRODATA_REPO=<repo>
 ```
 
-The deterministic finalizer binds the proposal to the current attempt and checks repository binding, immutable manifest scope, proposal correspondence, exact tests, source policy, and `git apply --check`. It then runs the Candidate Quality Gate, which requires current-run root-cause evidence, concrete per-file intent, explicit modification-to-semantic correspondence, explicit semantic-to-test coverage, and uncontaminated source policy. Only a `passed` quality report may proceed to human-reviewed executor preflight. A blocked result reports either `repair_once` or `terminal`, but Batch 1 does not execute the repair transition automatically.
+The deterministic finalizer binds the proposal to the current attempt and checks repository binding, immutable manifest scope, proposal correspondence, exact tests, source policy, and `git apply --check`. It then runs the Candidate Quality Gate and returns exactly one next action: `review_executor`, `repair_once`, or `terminal_blocked`. Only `review_executor` may proceed to human-reviewed executor preflight.
 
 ## Repair a rejected candidate
 
-Do not revise a rejected candidate until the control plane has opened an explicit repair attempt. Never edit attempt identity, relax the manifest, or edit source to make validation pass. A terminal blocker ends the attempt. If the required edit falls outside the manifest, stop and regenerate upstream routing/context/manifest artifacts with human review.
+If the next action is `repair_once`, run:
+
+```bash
+make candidate-cycle \
+  CANDIDATE_CYCLE_ACTION=repair \
+  RUN_ID=<id> \
+  CIRRODATA_REPO=<repo>
+```
+
+The operator archives attempt #1 and opens attempt #2 with the same manifest and input hashes. Read the new `attempt-02-prepared.json`, then revise only `candidate.patch` and `patch-proposal-input.json` to address its recorded repairable blockers. Finalize once more through the unified command. Never edit attempt identity, relax the manifest, change required tests, or edit source to make validation pass. Attempt #2 cannot open another repair; another rejection becomes `exhausted` or terminal. If the required edit falls outside the manifest, stop and regenerate upstream routing/context/manifest artifacts with human review.

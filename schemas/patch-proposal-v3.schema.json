@@ -14,7 +14,16 @@
     "source_policy": {"type": "object", "required": ["historical_fix_used", "prior_run_candidate_used"]},
     "attempt": {
       "type": "object",
-      "required": ["attempt_id", "attempt_number", "manifest_sha256", "input_artifact_hashes", "previous_attempt_sha256", "repairs_used", "max_repairs"]
+      "required": ["attempt_id", "attempt_number", "manifest_sha256", "input_artifact_hashes", "previous_attempt_sha256", "repairs_used", "max_repairs"],
+      "properties": {
+        "attempt_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "attempt_number": {"type": "integer", "minimum": 1, "maximum": 2},
+        "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "input_artifact_hashes": {"type": "object"},
+        "previous_attempt_sha256": {"type": "string", "pattern": "^$|^[0-9a-f]{64}$"},
+        "repairs_used": {"type": "integer", "minimum": 0, "maximum": 1},
+        "max_repairs": {"const": 1}
+      }
     },
     "modifications": {"type": "array", "items": {"type": "object", "required": ["path", "intent", "semantic_refs"]}},
     "semantic_change": {"type": "object", "required": ["before", "after", "invariants"]},
@@ -31,6 +40,8 @@
     "inputs": {"type": "object"}
   },
   "allOf": [
+    {"if": {"properties": {"attempt": {"properties": {"attempt_number": {"const": 1}}}}}, "then": {"properties": {"attempt": {"properties": {"repairs_used": {"const": 0}, "previous_attempt_sha256": {"const": ""}}}}}},
+    {"if": {"properties": {"attempt": {"properties": {"attempt_number": {"const": 2}}}}}, "then": {"properties": {"attempt": {"properties": {"repairs_used": {"const": 1}, "previous_attempt_sha256": {"pattern": "^[0-9a-f]{64}$"}}}}}},
     {
       "if": {"properties": {"decision": {"const": "blocked"}}},
       "then": {"properties": {"status": {"const": "blocked"}, "candidate_patch": {"type": "null"}}}

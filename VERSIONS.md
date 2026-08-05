@@ -33,10 +33,11 @@ fully_validated
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
 | `scripts/patch_planner.py` | `2026-07-22-v1.7-backup-restore-routing` | pre/post patch gate、向量化函数/聚合隔离，以及 Backup/Restore 状态和副本语义路由 | 开发中 |
 | `scripts/apply_patch_plan.py` | `2026-07-22-v1.7-identifier-occurrence-tests` | 按 issue 精确标识符正文出现次数聚焦 required tests，自动纳入 Groovy 配套 `.out` | 开发中 |
-| `scripts/patch_executor.py` | `2026-08-05-v1.4-attempt-aware-quality-contract` | 按 manifest 白名单、仓库指纹、Candidate Attempt/Quality 和审批 token 受控应用 unified diff | 开发中 |
+| `scripts/patch_executor.py` | `2026-08-05-v1.5-final-attempt-aware-quality-contract` | 按 manifest 白名单、仓库指纹、最终 Candidate Attempt/Quality 和审批 token 受控应用 unified diff | 开发中 |
 | `scripts/patch_verifier.py` | `2026-07-22-v1.2-partial-tests-environment-blocked` | 绑定 execution report、仓库状态、文件哈希与 required tests；允许环境阻塞时保留合法测试子集，但继续拒绝额外或重复测试 | 开发中 |
-| `scripts/patch_proposal.py` | `2026-08-05-v3-attempt-and-correspondence-contract` | 将 Candidate Attempt、逐文件语义引用、显式测试覆盖与 manifest/candidate patch 对齐 | 开发中 |
-| `scripts/candidate_quality_gate.py` | `2026-08-05-v2-attempt-aware-quality-gate` | 校验 Attempt、证据、修改到语义及语义到测试的显式对应，并分类 repairable/terminal blocker | 开发中 |
+| `scripts/patch_proposal.py` | `2026-08-05-v3.1-single-repair-attempt-contract` | 将初始或唯一修订 Attempt、逐文件语义引用、显式测试覆盖与 manifest/candidate patch 对齐 | 开发中 |
+| `scripts/candidate_quality_gate.py` | `2026-08-05-v2.1-single-repair-aware-quality-gate` | 校验 Attempt、证据、修改到语义及语义到测试的显式对应，并按剩余预算分类 blocker | 开发中 |
+| `scripts/candidate_cycle.py` | `2026-08-05-v1-single-repair-candidate-cycle` | 统一 prepare/finalize/status/repair，保存不可变 attempt 快照并最多开放一次候选修订 | 开发中 |
 | `scripts/test_runtime_preflight.py` | `2026-07-17-v1-doris-test-runtime-preflight` | 检查 JDK 17、regression jar、BE health 与简单 SQL，缺失时输出 environment_blocked | 开发中 |
 | `scripts/commit_planner.py` | `2026-07-17-v1-verification-bound-commit-planner` | verified 后校验文件哈希与独占工作区，使用审批 token 受控暂存和提交 | 开发中 |
 | `scripts/select_tests.py` | `2026-07-22-v2.5-manifest-tests-unbounded` | required tests 约束执行集合且不受启发式分层数量上限截断，并使用跨版本兼容的 runner 参数 | 开发中 |

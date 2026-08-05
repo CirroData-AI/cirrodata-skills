@@ -33,12 +33,12 @@
       "required": ["attempt_id", "attempt_number", "manifest_sha256", "input_artifact_hashes", "previous_attempt_sha256", "repairs_used", "max_repairs"],
       "properties": {
         "attempt_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "attempt_number": {"type": "integer", "minimum": 1},
+        "attempt_number": {"type": "integer", "minimum": 1, "maximum": 2},
         "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "input_artifact_hashes": {"type": "object"},
-        "previous_attempt_sha256": {"type": "string"},
-        "repairs_used": {"type": "integer", "minimum": 0},
-        "max_repairs": {"type": "integer", "minimum": 1}
+        "previous_attempt_sha256": {"type": "string", "pattern": "^$|^[0-9a-f]{64}$"},
+        "repairs_used": {"type": "integer", "minimum": 0, "maximum": 1},
+        "max_repairs": {"const": 1}
       }
     },
     "decision": {
@@ -66,6 +66,8 @@
     "inputs": {"type": "object"}
   },
   "allOf": [
+    {"if": {"properties": {"attempt": {"properties": {"attempt_number": {"const": 1}}}}}, "then": {"properties": {"attempt": {"properties": {"repairs_used": {"const": 0}, "previous_attempt_sha256": {"const": ""}}}}}},
+    {"if": {"properties": {"attempt": {"properties": {"attempt_number": {"const": 2}}}}}, "then": {"properties": {"attempt": {"properties": {"repairs_used": {"const": 1}, "previous_attempt_sha256": {"pattern": "^[0-9a-f]{64}$"}}}}}},
     {
       "if": {"properties": {"status": {"const": "passed"}}},
       "then": {
