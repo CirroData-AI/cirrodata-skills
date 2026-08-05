@@ -18,7 +18,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-07-20-v1.1-ready-only-approval-token"
+VERSION = "2026-08-05-v1.2-issue-verified-only"
 SCHEMA_VERSION = "cirrodata.commit-plan/v1"
 
 
@@ -89,8 +89,14 @@ def build_plan(repo: Path, verification: Dict[str, Any], verification_path: Path
     base_ref = str((verification.get("repository") or {}).get("base_ref") or "")
     verified_repo = Path(str((verification.get("repository") or {}).get("path") or "")).expanduser().resolve()
     blockers: List[str] = []
-    if verification.get("status") != "verified" or not (verification.get("decision") or {}).get("patch_verified"):
-        blockers.append(f"verification status is not verified: {verification.get('status')}")
+    decision = verification.get("decision") or {}
+    if (
+        verification.get("status") != "issue_verified"
+        or not decision.get("patch_verified")
+        or not decision.get("issue_reproduction_verified")
+        or not decision.get("commit_allowed")
+    ):
+        blockers.append(f"verification status is not issue_verified: {verification.get('status')}")
     if not base_ref:
         blockers.append("verification repository.base_ref is missing")
     if verified_repo != repo.resolve():

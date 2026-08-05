@@ -28,11 +28,11 @@ except ImportError:
     from run_manifest import collect_repo_state  # type: ignore
 
 
-VERSION = "2026-07-22-v1.2-partial-tests-environment-blocked"
-SCHEMA_VERSION = "cirrodata.patch-verification/v2"
+VERSION = "2026-08-05-v3-issue-reproduction-contract"
+SCHEMA_VERSION = "cirrodata.patch-verification/v3"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 EXECUTION_SCHEMA_VERSION = "cirrodata.patch-execution/v1"
-TEST_SCHEMA_VERSION = "cirrodata.test-execution/v1"
+TEST_SCHEMA_VERSIONS = {"cirrodata.test-execution/v1", "cirrodata.test-execution/v2"}
 RUNTIME_SCHEMA_VERSION = "cirrodata.test-runtime/v2"
 
 
@@ -133,8 +133,8 @@ def build_report(
             raise PatchVerifierError(f"manifest schema_version must be {MANIFEST_SCHEMA_VERSION}")
         if execution.get("schema_version") != EXECUTION_SCHEMA_VERSION:
             raise PatchVerifierError(f"execution schema_version must be {EXECUTION_SCHEMA_VERSION}")
-        if test_report.get("schema_version") != TEST_SCHEMA_VERSION:
-            raise PatchVerifierError(f"test report schema_version must be {TEST_SCHEMA_VERSION}")
+        if test_report.get("schema_version") not in TEST_SCHEMA_VERSIONS:
+            raise PatchVerifierError(f"test report schema_version must be one of {sorted(TEST_SCHEMA_VERSIONS)}")
         if runtime_report.get("schema_version") != RUNTIME_SCHEMA_VERSION:
             raise PatchVerifierError(f"runtime report schema_version must be {RUNTIME_SCHEMA_VERSION}")
         run_ids = {
@@ -229,15 +229,20 @@ def build_report(
 
     results = test_report.get("results") if isinstance(test_report.get("results"), list) else []
     observed = [normalize_repo_path(item.get("path")) for item in results if isinstance(item, dict) and item.get("path")]
+    invalid_roles = [
+        str(item.get("path") or "") for item in results
+        if test_report.get("schema_version") == "cirrodata.test-execution/v2"
+        and isinstance(item, dict) and item.get("role") != "required_test"
+    ]
     duplicate_tests = sorted({path for path in observed if observed.count(path) > 1})
     unexpected_tests = sorted(set(observed) - set(required_tests))
     missing_tests = sorted(set(required_tests) - set(observed))
-    valid_test_subset = not duplicate_tests and not unexpected_tests
+    valid_test_subset = not duplicate_tests and not unexpected_tests and not invalid_roles
     exact_tests = valid_test_subset and not missing_tests and len(observed) == len(required_tests)
     record(
         "required_test_set",
         valid_test_subset,
-        f"required={required_tests}, observed={observed}, unexpected={unexpected_tests}, duplicates={duplicate_tests}",
+        f"required={required_tests}, observed={observed}, unexpected={unexpected_tests}, duplicates={duplicate_tests}, invalid_roles={invalid_roles}",
     )
     record("required_test_completion", exact_tests, f"missing={missing_tests}")
 
@@ -256,6 +261,47 @@ def build_report(
     )
     record("required_tests_passed", tests_passed, f"summary={summary.get('status')}, failures={result_failures}")
 
+    reproduction = test_report.get("issue_reproduction") if isinstance(test_report.get("issue_reproduction"), dict) else {}
+    before = reproduction.get("before") if isinstance(reproduction.get("before"), dict) else {}
+    after = reproduction.get("after") if isinstance(reproduction.get("after"), dict) else {}
+    reproduction_provided = reproduction.get("status") == "captured"
+    reproduction_sources = {
+        str(observation.get("source") or "") for observation in (before, after) if observation.get("source")
+    }
+    parent_paths = {
+        str(item.get("path") or "")
+        for item in ((test_report.get("artifact_metadata") or {}).get("parent_artifacts") or [])
+        if isinstance(item, dict) and item.get("exists") is True
+    }
+    reproduction_bound = reproduction_provided and len(reproduction_sources) == 2 and reproduction_sources.issubset(parent_paths)
+    same_case = bool(reproduction.get("case_id")) and reproduction.get("case_id") == before.get("case_id") == after.get("case_id")
+    before_reproduced = before.get("phase") == "before" and before.get("status") == "reproduced"
+    after_resolved = after.get("phase") == "after" and after.get("status") == "resolved"
+    evidence_complete = all(
+        observation.get(key)
+        for observation in (before, after)
+        for key in ("command", "expected", "actual", "evidence_refs", "source")
+    ) if reproduction_provided else False
+    issue_reproduction_verified = reproduction_bound and same_case and before_reproduced and after_resolved and evidence_complete
+    reproduction_environment_blocked = any(
+        observation.get("status") == "environment_blocked" for observation in (before, after)
+    )
+    reproduction_failed = reproduction_provided and not issue_reproduction_verified and not reproduction_environment_blocked
+    checks.append({
+        "name": "issue_reproduction",
+        "status": "pass" if issue_reproduction_verified else ("not_run" if not reproduction_provided else "failure"),
+        "detail": (
+            f"case_id={reproduction.get('case_id')}, before={before.get('status')}, after={after.get('status')}, "
+            f"evidence_complete={evidence_complete}"
+        ),
+    })
+    if reproduction_provided:
+        record(
+            "reproduction_input_binding",
+            reproduction_bound,
+            f"sources={sorted(reproduction_sources)}, bound_parents={sorted(reproduction_sources & parent_paths)}",
+        )
+
     check_failures = {item["name"] for item in checks if item["status"] == "failure"}
     contract_failures = {
         "artifact_contract",
@@ -266,12 +312,20 @@ def build_report(
         "patch_scope",
         "required_tests_present",
         "required_test_set",
+        "reproduction_input_binding",
         "runtime_patch_scope",
     }
     environment_checks = {"runtime_preflight_ready", "runtime_artifact_provenance"}
     drifted = bool({"applied_file_hashes", "repository_state"} & check_failures)
-    if not errors:
-        status = "verified"
+    contract_verified = not errors
+    if contract_verified and issue_reproduction_verified:
+        status = "issue_verified"
+    elif contract_verified and not reproduction_provided:
+        status = "contractually_verified"
+    elif contract_verified and reproduction_environment_blocked:
+        status = "environment_blocked"
+    elif contract_verified and reproduction_failed:
+        status = "validation_failed"
     elif contract_failures & check_failures:
         status = "blocked"
     elif drifted:
@@ -298,13 +352,19 @@ def build_report(
         "checks": checks,
         "required_tests": required_tests,
         "observed_tests": observed,
+        "issue_reproduction": reproduction,
         "file_snapshots": current_after,
         "decision": {
-            "patch_verified": status == "verified",
-            "human_review_required": status != "verified",
+            "contract_verified": contract_verified,
+            "issue_reproduction_verified": issue_reproduction_verified,
+            "patch_verified": status == "issue_verified",
+            "commit_allowed": status == "issue_verified",
+            "human_review_required": status != "issue_verified",
             "next_action": (
-                "Patch is contractually verified and ready for human review/commit."
-                if status == "verified"
+                "Required tests and issue before/after reproduction are verified; human commit review may proceed."
+                if status == "issue_verified"
+                else "Required tests passed, but issue reproduction is not bound; do not create a commit plan."
+                if status == "contractually_verified"
                 else (
                     "Provide the required runtime and execute the missing manifest tests; do not change production code."
                     if status == "environment_blocked"
@@ -324,6 +384,7 @@ def render_markdown(report: Dict[str, Any]) -> str:
         f"- Status: `{report.get('status')}`",
         f"- Repository: `{(report.get('repository') or {}).get('path', '')}`",
         f"- Patch verified: `{str((report.get('decision') or {}).get('patch_verified', False)).lower()}`",
+        f"- Contract verified: `{str((report.get('decision') or {}).get('contract_verified', False)).lower()}`",
         "",
         "## Checks",
         "",
@@ -402,7 +463,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(f"Markdown report written to: {markdown_path}")
     for error in report.get("errors", []):
         print(f"ERROR: {error}", file=sys.stderr)
-    return 0 if report["status"] == "verified" else 2
+    return 0 if report["status"] in {"issue_verified", "contractually_verified"} else 2
 
 
 if __name__ == "__main__":

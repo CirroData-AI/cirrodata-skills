@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-execution-v2.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "version", "repo_dir", "selected_tests_file", "tiers_requested", "dry_run", "summary", "results", "issue_reproduction"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.test-execution/v2"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "version": {"type": "string"},
+    "repo_dir": {"type": "string"},
+    "selected_tests_file": {"type": "string"},
+    "tiers_requested": {"type": "array", "items": {"type": "string"}},
+    "dry_run": {"type": "boolean"},
+    "summary": {"type": "object", "required": ["status", "total_executed"]},
+    "results": {"type": "array", "items": {"type": "object", "required": ["path", "status", "role"], "properties": {"role": {"const": "required_test"}}}},
+    "issue_reproduction": {"type": "object", "required": ["status", "case_id", "before", "after"], "properties": {"status": {"enum": ["not_provided", "captured"]}, "case_id": {"type": "string"}, "before": {"type": "object"}, "after": {"type": "object"}}}
+  }
+}

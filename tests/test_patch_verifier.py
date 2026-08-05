@@ -112,10 +112,61 @@ class PatchVerifierTest(unittest.TestCase):
             test_report=self.test_report,
         )
 
-    def test_exact_required_tests_and_unchanged_patch_are_verified(self) -> None:
+    def bind_reproduction_sources(self) -> tuple[str, str]:
+        paths = []
+        for name in ("before.json", "after.json"):
+            path = self.run_dir / name
+            path.write_text("{}\n", encoding="utf-8")
+            self.test_report["artifact_metadata"]["parent_artifacts"].append({
+                "path": str(path), "exists": True,
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "size": path.stat().st_size,
+            })
+            paths.append(str(path))
+        return paths[0], paths[1]
+
+    def test_exact_required_tests_without_reproduction_are_contractually_verified(self) -> None:
         report = self.verify()
-        self.assertEqual("verified", report["status"], report)
-        self.assertTrue(report["decision"]["patch_verified"])
+        self.assertEqual("contractually_verified", report["status"], report)
+        self.assertTrue(report["decision"]["contract_verified"])
+        self.assertFalse(report["decision"]["patch_verified"])
+
+    def test_bound_before_after_reproduction_is_issue_verified(self) -> None:
+        before_source, after_source = self.bind_reproduction_sources()
+        self.test_report["schema_version"] = "cirrodata.test-execution/v2"
+        self.test_report["results"][0]["role"] = "required_test"
+        self.test_report["issue_reproduction"] = {
+            "status": "captured", "case_id": "issue-1",
+            "before": {"phase": "before", "case_id": "issue-1", "status": "reproduced", "command": "sql", "expected": "error", "actual": "error", "evidence_refs": ["before.log"], "source": before_source},
+            "after": {"phase": "after", "case_id": "issue-1", "status": "resolved", "command": "sql", "expected": "success", "actual": "success", "evidence_refs": ["after.log"], "source": after_source},
+        }
+        report = self.verify()
+        self.assertEqual("issue_verified", report["status"], report)
+        self.assertTrue(report["decision"]["issue_reproduction_verified"])
+        self.assertTrue(report["decision"]["commit_allowed"])
+
+    def test_still_reproduced_after_patch_fails_validation(self) -> None:
+        before_source, after_source = self.bind_reproduction_sources()
+        self.test_report["schema_version"] = "cirrodata.test-execution/v2"
+        self.test_report["results"][0]["role"] = "required_test"
+        self.test_report["issue_reproduction"] = {
+            "status": "captured", "case_id": "issue-1",
+            "before": {"phase": "before", "case_id": "issue-1", "status": "reproduced", "command": "sql", "expected": "error", "actual": "error", "evidence_refs": ["before.log"], "source": before_source},
+            "after": {"phase": "after", "case_id": "issue-1", "status": "still_reproduced", "command": "sql", "expected": "success", "actual": "error", "evidence_refs": ["after.log"], "source": after_source},
+        }
+        report = self.verify()
+        self.assertEqual("validation_failed", report["status"])
+
+    def test_unbound_reproduction_sources_are_blocked(self) -> None:
+        self.test_report["schema_version"] = "cirrodata.test-execution/v2"
+        self.test_report["results"][0]["role"] = "required_test"
+        self.test_report["issue_reproduction"] = {
+            "status": "captured", "case_id": "issue-1",
+            "before": {"phase": "before", "case_id": "issue-1", "status": "reproduced", "command": "sql", "expected": "error", "actual": "error", "evidence_refs": ["before.log"], "source": "/tmp/unbound-before.json"},
+            "after": {"phase": "after", "case_id": "issue-1", "status": "resolved", "command": "sql", "expected": "success", "actual": "success", "evidence_refs": ["after.log"], "source": "/tmp/unbound-after.json"},
+        }
+        report = self.verify()
+        self.assertEqual("blocked", report["status"])
+        self.assertFalse(report["decision"]["commit_allowed"])
 
     def test_extra_test_is_blocked(self) -> None:
         self.test_report["results"].append({"path": "regression-test/suites/other.groovy", "status": "passed"})

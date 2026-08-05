@@ -14,12 +14,13 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-08-01-v1.7-quality-and-delivery-contracts"
+VERSION = "2026-08-05-v1.8-issue-reproduction-contract"
 SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
     "cirrodata.patch-edit-manifest/v1": "patch-edit-manifest.schema.json",
     "cirrodata.test-execution/v1": "test-execution.schema.json",
+    "cirrodata.test-execution/v2": "test-execution-v2.schema.json",
     "cirrodata.loop-state/v1": "loop-state.schema.json",
     "cirrodata.loop-state/v2": "loop-state-v2.schema.json",
     "cirrodata.loop-state/v3": "loop-state-v3.schema.json",
@@ -32,6 +33,7 @@ SCHEMA_FILES = {
     "cirrodata.patch-execution/v1": "patch-execution.schema.json",
     "cirrodata.patch-verification/v1": "patch-verification.schema.json",
     "cirrodata.patch-verification/v2": "patch-verification-v2.schema.json",
+    "cirrodata.patch-verification/v3": "patch-verification-v3.schema.json",
     "cirrodata.patch-proposal/v1": "patch-proposal.schema.json",
     "cirrodata.patch-proposal/v2": "patch-proposal-v2.schema.json",
     "cirrodata.patch-proposal/v3": "patch-proposal-v3.schema.json",
@@ -47,6 +49,7 @@ FALLBACK_REQUIRED = {
     "cirrodata.context-pack/v1": ["version", "task", "summary", "context_files", "selected_tests"],
     "cirrodata.patch-edit-manifest/v1": ["script_version", "mode", "allowed_files", "required_tests", "inputs"],
     "cirrodata.test-execution/v1": ["version", "repo_dir", "selected_tests_file", "summary", "results"],
+    "cirrodata.test-execution/v2": ["version", "repo_dir", "selected_tests_file", "summary", "results", "issue_reproduction"],
     "cirrodata.loop-state/v1": ["artifact_type", "generator", "status", "scope", "validation", "source_artifacts"],
     "cirrodata.loop-state/v2": ["artifact_type", "generator", "status", "scope", "validation", "source_artifacts", "candidate_generation"],
     "cirrodata.loop-state/v3": ["artifact_type", "generator", "status", "scope", "validation", "source_artifacts", "candidate_generation", "cycle"],
@@ -59,6 +62,7 @@ FALLBACK_REQUIRED = {
     "cirrodata.patch-execution/v1": ["executor_version", "status", "execute_requested", "repository", "manifest", "patch", "approval", "policy", "before", "after", "rollback", "errors"],
     "cirrodata.patch-verification/v1": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "file_snapshots", "decision", "rollback", "errors"],
     "cirrodata.patch-verification/v2": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "file_snapshots", "decision", "rollback", "errors"],
+    "cirrodata.patch-verification/v3": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "issue_reproduction", "file_snapshots", "decision", "rollback", "errors"],
     "cirrodata.patch-proposal/v1": ["proposal_version", "status", "root_cause", "modifications", "semantic_change", "expected_tests", "correspondence", "candidate_patch", "human_review_required", "blockers", "inputs"],
     "cirrodata.patch-proposal/v2": ["proposal_version", "decision", "status", "root_cause", "evidence_refs", "source_policy", "modifications", "semantic_change", "expected_tests", "correspondence", "binding", "candidate_patch", "human_review_required", "blockers", "inputs"],
     "cirrodata.patch-proposal/v3": ["proposal_version", "decision", "status", "root_cause", "evidence_refs", "source_policy", "attempt", "modifications", "semantic_change", "semantic_items", "expected_tests", "test_coverage", "correspondence", "binding", "candidate_patch", "human_review_required", "repairability", "blocker_details", "blockers", "inputs"],
@@ -115,7 +119,7 @@ def discover_run_artifacts(run_dir: Path, profile: Optional[str] = None) -> List
 def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]]:
     """Enforce workflow-state gates that JSON Schema cannot express."""
     requirements = {
-        "patch-verified": ("patch-verification/patch-verification-report.json", {"verified"}),
+        "patch-verified": ("patch-verification/patch-verification-report.json", {"issue_verified"}),
         "patch-proposed": ("patch-proposal/patch-proposal.json", {"ready_for_review"}),
         "test-runtime-ready": ("test-runtime/test-runtime-preflight.json", {"ready"}),
         "commit-ready": ("commit-plan/commit-plan.json", {"ready", "committed"}),

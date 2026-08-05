@@ -2,12 +2,34 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+import json
 from pathlib import Path
 
 from scripts import run_selected_tests
 
 
 class RunSelectedTestsFailureClassificationTest(unittest.TestCase):
+    def test_load_issue_reproduction_binds_matching_pair(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for phase, status in (("before", "reproduced"), ("after", "resolved")):
+                path = Path(tmp) / f"{phase}.json"
+                path.write_text(json.dumps({
+                    "phase": phase, "case_id": "issue-1", "status": status,
+                    "command": "select 1", "expected": "ok", "actual": "ok",
+                    "evidence_refs": [f"{phase}.log"],
+                }), encoding="utf-8")
+                paths.append(str(path))
+
+            result = run_selected_tests.load_issue_reproduction(*paths)
+
+        self.assertEqual("captured", result["status"])
+        self.assertEqual("issue-1", result["case_id"])
+
+    def test_load_issue_reproduction_rejects_incomplete_pair(self) -> None:
+        with self.assertRaisesRegex(ValueError, "requires both"):
+            run_selected_tests.load_issue_reproduction("before.json", None)
+
     def test_relative_python_env_is_resolved_before_repo_cwd_change(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             launch_dir = Path(tmp)

@@ -33,8 +33,8 @@ class CommitPlannerTest(unittest.TestCase):
     def verification(self) -> dict:
         digest = hashlib.sha256((self.repo / "allowed.txt").read_bytes()).hexdigest()
         payload = {
-            "status": "verified",
-            "decision": {"patch_verified": True},
+            "status": "issue_verified",
+            "decision": {"patch_verified": True, "issue_reproduction_verified": True, "commit_allowed": True},
             "repository": {"path": str(self.repo), "base_ref": "HEAD"},
             "file_snapshots": [{"path": "allowed.txt", "sha256": digest}],
         }
@@ -54,6 +54,15 @@ class CommitPlannerTest(unittest.TestCase):
         self.assertEqual("blocked", plan["status"])
         self.assertEqual(["other.txt"], plan["unrelated_paths"])
         self.assertFalse(plan["approval"]["required"])
+        self.assertEqual("", plan["approval"]["expected_token"])
+
+    def test_contract_only_verification_never_issues_token(self) -> None:
+        verification = self.verification()
+        verification["status"] = "contractually_verified"
+        verification["decision"] = {"patch_verified": False, "issue_reproduction_verified": False, "commit_allowed": False}
+        self.verification_path.write_text(json.dumps(verification), encoding="utf-8")
+        plan = commit_planner.build_plan(self.repo, verification, self.verification_path, "fix: verified")
+        self.assertEqual("blocked", plan["status"])
         self.assertEqual("", plan["approval"]["expected_token"])
 
     def test_token_binds_message(self) -> None:

@@ -34,14 +34,14 @@ fully_validated
 | `scripts/patch_planner.py` | `2026-07-22-v1.7-backup-restore-routing` | pre/post patch gate、向量化函数/聚合隔离，以及 Backup/Restore 状态和副本语义路由 | 开发中 |
 | `scripts/apply_patch_plan.py` | `2026-07-22-v1.7-identifier-occurrence-tests` | 按 issue 精确标识符正文出现次数聚焦 required tests，自动纳入 Groovy 配套 `.out` | 开发中 |
 | `scripts/patch_executor.py` | `2026-08-05-v1.5-final-attempt-aware-quality-contract` | 按 manifest 白名单、仓库指纹、最终 Candidate Attempt/Quality 和审批 token 受控应用 unified diff | 开发中 |
-| `scripts/patch_verifier.py` | `2026-07-22-v1.2-partial-tests-environment-blocked` | 绑定 execution report、仓库状态、文件哈希与 required tests；允许环境阻塞时保留合法测试子集，但继续拒绝额外或重复测试 | 开发中 |
+| `scripts/patch_verifier.py` | `2026-08-05-v3-issue-reproduction-contract` | 绑定 execution、runtime、哈希、required tests 与 issue before/after；区分 issue_verified 和 contractually_verified | 开发中 |
 | `scripts/patch_proposal.py` | `2026-08-05-v3.1-single-repair-attempt-contract` | 将初始或唯一修订 Attempt、逐文件语义引用、显式测试覆盖与 manifest/candidate patch 对齐 | 开发中 |
 | `scripts/candidate_quality_gate.py` | `2026-08-05-v2.1-single-repair-aware-quality-gate` | 校验 Attempt、证据、修改到语义及语义到测试的显式对应，并按剩余预算分类 blocker | 开发中 |
 | `scripts/candidate_cycle.py` | `2026-08-05-v1-single-repair-candidate-cycle` | 统一 prepare/finalize/status/repair，保存不可变 attempt 快照并最多开放一次候选修订 | 开发中 |
 | `scripts/test_runtime_preflight.py` | `2026-07-17-v1-doris-test-runtime-preflight` | 检查 JDK 17、regression jar、BE health 与简单 SQL，缺失时输出 environment_blocked | 开发中 |
-| `scripts/commit_planner.py` | `2026-07-17-v1-verification-bound-commit-planner` | verified 后校验文件哈希与独占工作区，使用审批 token 受控暂存和提交 | 开发中 |
+| `scripts/commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 仅对 issue_verified 报告校验文件哈希与独占工作区并签发人工提交 token | 开发中 |
 | `scripts/select_tests.py` | `2026-07-22-v2.5-manifest-tests-unbounded` | required tests 约束执行集合且不受启发式分层数量上限截断，并使用跨版本兼容的 runner 参数 | 开发中 |
-| `scripts/run_selected_tests.py` | `2026-07-22-v1.6-make-env-isolation` | 执行 selected tests，隔离递归 Make 控制变量，区分 JDK 工具链错误与 FE/BE/RPC 环境阻断并记录血缘 | 开发中 |
+| `scripts/run_selected_tests.py` | `2026-08-05-v2-issue-reproduction-binding` | 执行 required tests，并把同 case 的 issue before/after observation 绑定到 test-execution/v2 血缘 | 开发中 |
 | `scripts/pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | PR readiness 检查并生成结构化血缘 sidecar | 开发中 |
 | `scripts/failure_log_analyzer.py` | `2026-07-15-v1.3-artifact-lineage` | 失败归因并记录扫描输入血缘 | 开发中 |
 | `scripts/agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | 生成绑定不可变 manifest 与输入哈希的 Candidate Attempt 初始状态 | 开发中 |
@@ -50,7 +50,7 @@ fully_validated
 | `scripts/workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 校验控制面产物、Git 输入和 run artifact 血缘 | 开发中 |
 | `scripts/run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 隔离 workflow run，锁定 repo/query 身份并校验产物哈希 | 开发中 |
 | `scripts/artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 为 JSON/YAML 产物附加 run、producer 与父产物哈希 | 开发中 |
-| `scripts/validate_artifact_contract.py` | `2026-07-20-v1.6-profile-scoped-discovery` | 严格 profile 只发现并校验当前阶段产物，避免更晚阶段的陈旧报告阻塞候选重入 | 开发中 |
+| `scripts/validate_artifact_contract.py` | `2026-08-05-v1.8-issue-reproduction-contract` | 校验 test-execution/v2、patch-verification/v3，并要求 patch-verified profile 达到 issue_verified | 开发中 |
 | `scripts/spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 生成带输入血缘且绑定真实任务类型的 OpenSpec 变更说明，隔离跨领域要求 | 开发中 |
 | `scripts/investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 生成调查记录 | 稳定 |
 | `scripts/validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | 验证 knowledge-map | 稳定 |

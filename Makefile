@@ -71,6 +71,9 @@ TEST_TIMEOUT_SEC ?= 1200
 TEST_MAX_TESTS ?= 3
 TEST_ENV_FILE ?= $(RUN_DIR)/test-env.sh
 TEST_EXECUTION_REPORT ?= $(TEST_RUN_DIR)/test-execution-report.json
+ISSUE_REPRODUCTION_BEFORE ?=
+ISSUE_REPRODUCTION_AFTER ?=
+ISSUE_REPRODUCTION_ARGS = $(if $(ISSUE_REPRODUCTION_BEFORE),--reproduction-before "$(ISSUE_REPRODUCTION_BEFORE)",) $(if $(ISSUE_REPRODUCTION_AFTER),--reproduction-after "$(ISSUE_REPRODUCTION_AFTER)",)
 CHANGED_FILES_OUTPUT ?= $(RUN_DIR)/changed-files.txt
 HISTORY_SUMMARY ?= $(INDEX_DIR)/history-summary.json
 HISTORY_REPORT ?= $(INDEX_DIR)/history-test-map-report.md
@@ -1151,6 +1154,7 @@ run-selected-tests-dry-run: prepare-run-dir test-env
 		--timeout-sec $(TEST_TIMEOUT_SEC) \
 		--max-tests $(TEST_MAX_TESTS) \
 		--env-file $(TEST_ENV_FILE) \
+		$(ISSUE_REPRODUCTION_ARGS) \
 		--dry-run
 
 # Execute selected tests from $(SELECTED_TESTS_JSON).
@@ -1167,7 +1171,8 @@ run-selected-tests: prepare-run-dir test-env
 		--output-dir $(TEST_RUN_DIR) \
 		--timeout-sec $(TEST_TIMEOUT_SEC) \
 		--max-tests $(TEST_MAX_TESTS) \
-		--env-file $(TEST_ENV_FILE)
+		--env-file $(TEST_ENV_FILE) \
+		$(ISSUE_REPRODUCTION_ARGS)
 
 
 # Analyze failure logs discovered under $(RUN_DIR). Manual log variables are fallback/debug only.

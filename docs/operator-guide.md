@@ -86,6 +86,32 @@ grep -n "imported_from_issue" -A10 .skill-runs/evidence.yaml
 
 如果这里没有 imported evidence，不能进入 patch-ready flow。
 
+### 1.3 记录 issue before/after observation
+
+在补丁应用前后分别保存 JSON；两个文件必须使用相同 `case_id`。before 的成功复现状态为 `reproduced`，after 的修复确认状态为 `resolved`：
+
+```json
+{
+  "phase": "before",
+  "case_id": "issue-1234",
+  "status": "reproduced",
+  "command": "mysql ... < repro.sql",
+  "expected": "original failure is observable",
+  "actual": "ERROR ...",
+  "evidence_refs": ["before.log"]
+}
+```
+
+after 文件使用相同字段，把 `phase` 改为 `after`、`status` 改为 `resolved`，并记录修复后的实际结果。执行测试时传入：
+
+```bash
+make run-selected-tests \
+  ISSUE_REPRODUCTION_BEFORE=/path/to/before.json \
+  ISSUE_REPRODUCTION_AFTER=/path/to/after.json
+```
+
+只提供其中一个文件会直接失败；两个文件都不提供时允许完成 required tests，但 verifier 只会输出 `contractually_verified`，commit planner 不会签发 token。
+
 ## 2. 如何跑 patch-ready-flow
 
 ```bash

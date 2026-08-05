@@ -32,8 +32,8 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-07-22-v1.6-make-env-isolation"
-SCHEMA_VERSION = "cirrodata.test-execution/v1"
+VERSION = "2026-08-05-v2-issue-reproduction-binding"
+SCHEMA_VERSION = "cirrodata.test-execution/v2"
 DEFAULT_SELECTED_TESTS_FILE = ".skill-runs/selected-tests.json"
 DEFAULT_OUTPUT_DIR = ".skill-runs/test-runs"
 VALID_TIERS = {"fast", "medium", "heavy"}
@@ -62,6 +62,7 @@ class TestRunResult:
     confidence: Optional[str] = None
     reasons: List[str] = field(default_factory=list)
     failure_summary: FailureSummary = field(default_factory=FailureSummary)
+    role: str = "required_test"
 
 
 @dataclass
@@ -77,6 +78,53 @@ class ExecutionReport:
     environment: Dict[str, Any]
     summary: Dict[str, Any]
     results: List[TestRunResult]
+    issue_reproduction: Dict[str, Any] = field(default_factory=dict)
+
+
+def load_issue_reproduction(before_path: Optional[str], after_path: Optional[str]) -> Dict[str, Any]:
+    """Normalize externally captured before/after observations into this report.
+
+    Observation files are deliberately small, generic JSON inputs. Their hashes are
+    bound by artifact metadata; the verifier, not this runner, decides whether the
+    pair proves the issue was reproduced before and resolved after the patch.
+    """
+    if not before_path and not after_path:
+        return {"status": "not_provided", "case_id": "", "before": {}, "after": {}}
+    if not before_path or not after_path:
+        raise ValueError("issue reproduction requires both --reproduction-before and --reproduction-after")
+
+    def load(path: str, phase: str) -> Dict[str, Any]:
+        source = Path(path).expanduser().resolve()
+        payload = read_json(source)
+        if str(payload.get("phase") or "") != phase:
+            raise ValueError(f"{source} phase must be {phase!r}")
+        required = ["case_id", "status", "command", "expected", "actual", "evidence_refs"]
+        missing = [key for key in required if not payload.get(key)]
+        if missing:
+            raise ValueError(f"{source} missing reproduction fields: {', '.join(missing)}")
+        if not isinstance(payload.get("evidence_refs"), list):
+            raise ValueError(f"{source} evidence_refs must be an array")
+        return {
+            "phase": phase,
+            "case_id": str(payload["case_id"]),
+            "status": str(payload["status"]),
+            "command": str(payload["command"]),
+            "expected": str(payload["expected"]),
+            "actual": str(payload["actual"]),
+            "evidence_refs": [str(value) for value in payload["evidence_refs"]],
+            "source": str(source),
+        }
+
+    before = load(before_path, "before")
+    after = load(after_path, "after")
+    if before["case_id"] != after["case_id"]:
+        raise ValueError("before/after reproduction case_id values do not match")
+    return {
+        "status": "captured",
+        "case_id": before["case_id"],
+        "before": before,
+        "after": after,
+    }
 
 
 def read_json(path: Path) -> Dict[str, Any]:
@@ -595,7 +643,7 @@ def report_to_dict(report: ExecutionReport, args: argparse.Namespace, output_pat
         producer_name="run_selected_tests.py",
         producer_version=VERSION,
         output_path=output_path,
-        parent_paths=[args.selected_tests_file, args.env_file],
+        parent_paths=[args.selected_tests_file, args.env_file, args.reproduction_before, args.reproduction_after],
     )
 
 
@@ -619,6 +667,16 @@ def render_markdown(report: ExecutionReport) -> str:
         lines.append("- failure_types:")
         for key, value in sorted(report.summary["failure_types"].items()):
             lines.append(f"  - {key}: {value}")
+    lines.append("")
+
+    reproduction = report.issue_reproduction or {}
+    lines += ["## Issue reproduction", "", f"- Status: `{reproduction.get('status', 'not_provided')}`"]
+    if reproduction.get("case_id"):
+        lines.append(f"- Case ID: `{reproduction['case_id']}`")
+    for phase in ("before", "after"):
+        observation = reproduction.get(phase) or {}
+        if observation:
+            lines.append(f"- {phase}: `{observation.get('status')}` — {observation.get('actual')}")
     lines.append("")
 
     env = report.environment or {}
@@ -706,6 +764,7 @@ def run_selected_tests(args: argparse.Namespace) -> ExecutionReport:
     }
     env_overrides = {k: effective_env.get(k, v) for k, v in raw_env_overrides.items()}
     environment_snapshot = collect_environment_snapshot(repo_dir, effective_env, env_overrides)
+    issue_reproduction = load_issue_reproduction(args.reproduction_before, args.reproduction_after)
 
     if args.preflight:
         summary = {
@@ -732,6 +791,7 @@ def run_selected_tests(args: argparse.Namespace) -> ExecutionReport:
             environment=environment_snapshot,
             summary=summary,
             results=[],
+            issue_reproduction=issue_reproduction,
         )
 
     results: List[TestRunResult] = []
@@ -766,6 +826,7 @@ def run_selected_tests(args: argparse.Namespace) -> ExecutionReport:
                     top_errors=["selected test item did not include suggested_command"],
                     hints=["Regenerate repo index or add command-generation logic for this test type."],
                 ),
+                role="required_test",
             )
         else:
             status, returncode, duration, failure = run_command(
@@ -792,6 +853,7 @@ def run_selected_tests(args: argparse.Namespace) -> ExecutionReport:
                 confidence=item.get("confidence"),
                 reasons=list(item.get("reasons") or []),
                 failure_summary=failure,
+                role="required_test",
             )
         results.append(result)
         if args.fail_fast and result.status in {"failed", "timeout", "missing_command"}:
@@ -810,6 +872,7 @@ def run_selected_tests(args: argparse.Namespace) -> ExecutionReport:
         environment=environment_snapshot,
         summary=summary,
         results=results,
+        issue_reproduction=issue_reproduction,
     )
 
 
@@ -826,6 +889,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--env", action="append", default=[], help="Environment override KEY=VALUE. Can be repeated, e.g. --env JAVA_HOME=/path/to/jdk17. Values like $PATH are expanded by the runner.")
     parser.add_argument("--env-file", default=None, help="Optional env file with KEY=VALUE or export KEY=VALUE lines. CLI --env overrides this file.")
     parser.add_argument("--preflight", action="store_true", help="Only collect and report execution environment; do not run selected tests.")
+    parser.add_argument("--reproduction-before", default=None, help="JSON observation captured before applying the patch.")
+    parser.add_argument("--reproduction-after", default=None, help="JSON observation captured after applying the patch.")
     parser.add_argument("--print-version", action="store_true", help="Print version and exit.")
     return parser.parse_args(argv)
 
