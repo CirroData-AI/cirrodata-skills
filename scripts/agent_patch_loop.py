@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import hashlib
 import json
 import os
 import re
@@ -31,10 +32,10 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 try:
-    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+    from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json, sha256_file
     from scripts.run_manifest import collect_repo_state
 except ImportError:
-    from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json, sha256_file  # type: ignore
     from run_manifest import collect_repo_state  # type: ignore
 
 try:
@@ -43,8 +44,8 @@ except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-07-20-v1.4-candidate-handoff"
-SCHEMA_VERSION = "cirrodata.loop-state/v1"
+VERSION = "2026-08-05-v2-candidate-attempt-contract"
+SCHEMA_VERSION = "cirrodata.loop-state/v2"
 
 PATCH_ALLOWED_STATUSES = {"patch_allowed", "allowed", "ready"}
 BLOCKING_REPRO_STATUSES = {"not_reproduced", "skipped", "dry_run", "unknown", "environment_missing"}
@@ -239,7 +240,8 @@ def extract_files_from_manifest(manifest: Dict[str, Any], patch_plan: Dict[str, 
 
     for item in as_list(dig(context_pack, "selected_files", default=[])):
         if isinstance(item, str):
-            allowed.append(item)
+            if not allowed_prod:
+                allowed_prod.append(item)
         elif isinstance(item, dict):
             path = coalesce(item.get("path"), item.get("file"), default="")
             # context files are fallback only; avoid automatically allowing test docs if manifest exists.
@@ -297,6 +299,53 @@ def check_repository_binding(repository: Dict[str, Any]) -> Dict[str, Any]:
         "check_status": "matched" if current.get("state_sha256") == expected else "drifted",
     })
     return result
+
+
+def artifact_hashes(paths: Dict[str, str]) -> Dict[str, str]:
+    result: Dict[str, str] = {}
+    for name, raw in paths.items():
+        path = Path(str(raw or "")).expanduser()
+        result[name] = sha256_file(path.resolve()) if path.is_file() else ""
+    return result
+
+
+def build_candidate_attempt(
+    repository: Dict[str, Any],
+    manifest_path: str,
+    source_paths: Dict[str, str],
+    *,
+    prepared: bool,
+) -> Dict[str, Any]:
+    manifest = Path(manifest_path).expanduser().resolve()
+    manifest_sha = sha256_file(manifest) if manifest.is_file() else ""
+    inputs = artifact_hashes(source_paths)
+    run_id = norm(repository.get("run_id"))
+    identity_payload = json.dumps(
+        {
+            "run_id": run_id,
+            "attempt_number": 1,
+            "manifest_sha256": manifest_sha,
+            "input_artifact_hashes": inputs,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return {
+        "attempt_id": hashlib.sha256(identity_payload.encode("utf-8")).hexdigest(),
+        "attempt_number": 1,
+        "status": "prepared" if prepared else "terminal_blocked",
+        "manifest_sha256": manifest_sha,
+        "input_artifact_hashes": inputs,
+        "previous_attempt_sha256": "",
+        "repairs_used": 0,
+        "max_repairs": 1,
+        "manifest_immutable": True,
+        "allowed_transitions": (
+            ["generated", "terminal_blocked"]
+            if prepared
+            else []
+        ),
+    }
 
 
 def extract_spec_summary(spec_change: Dict[str, Any], spec_proposal_text: str) -> Dict[str, Any]:
@@ -524,8 +573,24 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
                 "conflicts": decision.get("conflicts", []),
             }
 
+    source_artifacts = {
+        "patch_plan": args.patch_plan,
+        "context_pack": args.context_pack,
+        "evidence": args.evidence,
+        "spec_change": args.spec_change,
+        "spec_proposal": args.spec_proposal,
+        "patch_edit_manifest": args.patch_edit_manifest,
+        "failure_analysis": args.failure_analysis,
+    }
+    attempt = build_candidate_attempt(
+        repository,
+        args.patch_edit_manifest,
+        source_artifacts,
+        prepared=decision["status"] == "ready_for_human_or_agent_patch",
+    )
+
     loop_state: Dict[str, Any] = {
-        "schema_version": "1.0",
+        "schema_version": SCHEMA_VERSION,
         "artifact_type": "cirrodata_agent_patch_loop_state",
         "generator": {"name": "agent_patch_loop.py", "version": VERSION, "generated_at": now_iso()},
         "status": decision["status"],
@@ -549,15 +614,7 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
             "case_card_command": args.case_card_command,
         },
         "failure_analysis": failure,
-        "source_artifacts": {
-            "patch_plan": args.patch_plan,
-            "context_pack": args.context_pack,
-            "evidence": args.evidence,
-            "spec_change": args.spec_change,
-            "spec_proposal": args.spec_proposal,
-            "patch_edit_manifest": args.patch_edit_manifest,
-            "failure_analysis": args.failure_analysis,
-        },
+        "source_artifacts": source_artifacts,
         "loop_policy": {
             "does_modify_source": False,
             "does_call_llm": False,
@@ -566,6 +623,7 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
             "max_iterations": args.max_iterations,
         },
         "candidate_generation": {
+            "attempt": attempt,
             "repository": repository,
             "editable_files": files["allowed_files"],
             "read_only_files": files["review_context_files"],
@@ -578,6 +636,7 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
                 "historical_issue_fix_allowed": False,
                 "prior_run_candidate_allowed": False,
                 "scope_expansion_allowed": False,
+                "max_repairs": 1,
             },
             "finalize_command": args.candidate_finalize_command,
         },
@@ -599,6 +658,8 @@ def render_instructions(loop_state: Dict[str, Any]) -> str:
     scope = loop_state.get("scope", {})
     validation = loop_state.get("validation", {})
     failure = loop_state.get("failure_analysis", {})
+    generation = loop_state.get("candidate_generation", {})
+    attempt = generation.get("attempt", {}) if isinstance(generation, dict) else {}
 
     lines = [
         "# CirroData Agent Patch Loop Instructions",
@@ -611,6 +672,17 @@ def render_instructions(loop_state: Dict[str, Any]) -> str:
     for reason in loop_state.get("reasons", []):
         lines.append(f"- {reason}")
     lines += ["", f"Next action: **{loop_state.get('next_action')}**", ""]
+
+    lines += [
+        "## Candidate attempt",
+        "",
+        f"- Attempt ID: `{attempt.get('attempt_id', '')}`",
+        f"- Attempt number: `{attempt.get('attempt_number', '')}`",
+        f"- Attempt status: `{attempt.get('status', '')}`",
+        f"- Immutable manifest SHA-256: `{attempt.get('manifest_sha256', '')}`",
+        f"- Repair budget: `{attempt.get('repairs_used', 0)}/{attempt.get('max_repairs', 1)}`",
+        "",
+    ]
 
     lines += [
         "## Safety policy",

@@ -26,6 +26,8 @@ issue / CI / manual evidence
 更完整的设计和操作说明见：
 
 - `docs/workflow-control-plane-v0.1.md`
+- `docs/v0.2-scope-freeze.md`
+- `docs/v0.3-scope-freeze-and-implementation-plan.md`
 - `docs/operator-guide.md`
 - `workflows/`
 
@@ -194,11 +196,11 @@ approval token 同时绑定 patch、`patch-proposal.json`、`candidate-quality-r
 
 补丁应用后运行 `make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree INDEX_DIR=/path/to/index RUNTIME_ROOT=/path/to/deployed/output`。该流程只执行 manifest 的 `required_tests`。现有 test-runtime report 会按真实 patch paths 检查相关 FE/BE 构建产物与部署产物的 SHA-256 和最小 freshness；随后 `patch_verifier.py` 复核 runtime report、execution report、应用后文件哈希、仓库状态和精确测试集合。只有状态为 `verified` 的报告才能通过 `patch-verified` 严格 profile。
 
-Candidate Patch 阶段由 `doris-candidate-patch` Skill 执行：manifest 会从源码和测试正文识别 issue 明确命名的复合标识符（包括函数、配置键和 camelCase 字段），据此聚焦 required tests，并自动把已选 Groovy suite 的现存 `.out` 加入可编辑测试产物。Planner 对 Backup/Restore 类问题同时约束状态持久化、metadata replay 和副本恢复上下文。随后运行 `make candidate-patch-prepare` 固化当前 run 的仓库状态、可编辑范围、只读上下文和 required tests；Coding Agent 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff，不修改 Doris 工作区，也不得读取旧 run 候选或目标 issue 的历史修复。`make candidate-patch-finalize` 先由 `patch-proposal/v2` 校验仓库绑定、范围、精确测试与 `git apply --check`，再生成独立的 `candidate-quality-report.json`，审核当前 run 根因证据、逐文件意图、关键语义与测试覆盖关系以及候选来源策略。proposal 或质量报告任一 blocked 都不得进入 executor。
+Candidate Patch 阶段由 `doris-candidate-patch` Skill 执行：manifest 会从源码和测试正文识别 issue 明确命名的复合标识符（包括函数、配置键和 camelCase 字段），据此聚焦 required tests，并自动把已选 Groovy suite 的现存 `.out` 加入可编辑测试产物。Planner 对 Backup/Restore 类问题同时约束状态持久化、metadata replay 和副本恢复上下文。随后运行 `make candidate-patch-prepare` 固化当前 run 的仓库状态、可编辑范围、只读上下文、required tests，以及绑定不可变 manifest 和输入哈希的 Candidate Attempt；Coding Agent 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff，不修改 Doris 工作区，也不得读取旧 run 候选或目标 issue 的历史修复。`make candidate-patch-finalize` 由 `patch-proposal/v3` 校验 Attempt、仓库绑定、范围、逐文件到语义项的对应、显式语义测试覆盖、精确测试与 `git apply --check`，再生成 `candidate-quality/v2` 报告并把 blocker 分类为 `repair_once` 或 `terminal`。历史 v0.2 artifact 仍可读取，但新候选不得依赖推导式 coverage。proposal 或质量报告任一 blocked 都不得进入 executor。
 
 Executor 必须同时读取状态为 `ready_for_review` 的 proposal 和状态为 `passed` 的 Candidate Quality Gate。approval token 同时绑定 `patch-edit-manifest.json`、`patch-proposal.json`、`candidate-quality-report.json` 和 `candidate.patch` 的 SHA-256，任一文件变化都会使旧 token 失效。测试前运行 `make test-runtime-preflight`；JDK 17、worktree regression jar、BE health 或简单 SQL 任一必需项失败时输出 `environment_blocked`。此时 verifier 可保留已执行且属于 manifest 的合法测试子集，并明确列出未执行项；额外或重复测试仍属于契约违规并输出 `blocked`。补丁达到 `verified` 后，`commit-plan-preflight` 只在工作区恰好包含 verified paths 且哈希一致、plan 状态为 `ready` 时生成 commit token；blocked plan 不签发 token，`commit-plan-execute` 仍要求人工提供有效 token。提交后用 `make delivery-status DELIVERY_STATE=committed_local` 收口；本地提交是默认终点，`pushed_fork` 和 `submitted_upstream` 必须显式记录，社区提交还要求独立人工授权。
 
-v0.2 已冻结控制面范围：现有 test-runtime/patch-verification 以 v2 契约加入最小 provenance，同时保留 v1 历史兼容；不新增独立 runtime provenance artifact，不自动编译/部署/重启，不把可选归档产物升级为 patch 门禁。后续研发只聚焦 Candidate Patch 自动生成和跨 issue 验证，详见 [v0.2 scope freeze](docs/v0.2-scope-freeze.md)。
+v0.2 已按 `accepted_with_known_limits` 冻结；Candidate Quality Gate 和 delivery closure 作为 v0.2.1 安全加固基线。v0.3 只建设 Candidate Attempt、单次受限 repair、issue reproduction 结论绑定和一次最新链路真实验收，不自动编译/部署/提交/推送，也不增加单案例路由。详见 [v0.3 scope freeze and implementation plan](docs/v0.3-scope-freeze-and-implementation-plan.md)。
 
 高层工作流会自动执行该校验；发现字段缺失、未知 schema、父产物哈希变化或跨 run 父产物时会失败，避免把混杂运行的产物固化进快照。即使某个可选输入不存在，Make 也会把本次 run 下的预期路径显式传给脚本，禁止脚本回退读取旧版 `.skill-runs/` 产物。
 

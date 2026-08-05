@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "patch-proposal-v3.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "proposal_version", "decision", "status", "root_cause", "evidence_refs", "source_policy", "attempt", "modifications", "semantic_change", "semantic_items", "expected_tests", "test_coverage", "correspondence", "binding", "candidate_patch", "human_review_required", "repairability", "blocker_details", "blockers", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.patch-proposal/v3"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "proposal_version": {"type": "string"},
+    "decision": {"enum": ["propose_patch", "blocked"]},
+    "status": {"enum": ["ready_for_review", "blocked"]},
+    "root_cause": {"type": "string"},
+    "evidence_refs": {"type": "array", "items": {"type": "string"}},
+    "source_policy": {"type": "object", "required": ["historical_fix_used", "prior_run_candidate_used"]},
+    "attempt": {
+      "type": "object",
+      "required": ["attempt_id", "attempt_number", "manifest_sha256", "input_artifact_hashes", "previous_attempt_sha256", "repairs_used", "max_repairs"]
+    },
+    "modifications": {"type": "array", "items": {"type": "object", "required": ["path", "intent", "semantic_refs"]}},
+    "semantic_change": {"type": "object", "required": ["before", "after", "invariants"]},
+    "semantic_items": {"type": "array", "items": {"type": "object", "required": ["id", "kind", "description"]}},
+    "expected_tests": {"type": "array", "items": {"type": "string"}},
+    "test_coverage": {"type": "array", "items": {"type": "object", "required": ["semantic_ref", "tests", "rationale"]}},
+    "correspondence": {"type": "object"},
+    "binding": {"type": "object", "required": ["run_id", "repo_path", "base_ref", "head_sha", "repo_state_sha256", "manifest_sha256", "candidate_patch_sha256"]},
+    "candidate_patch": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["path", "sha256"]}]},
+    "human_review_required": {"const": true},
+    "repairability": {"type": "object", "required": ["status", "repairs_used", "max_repairs"], "properties": {"status": {"enum": ["none", "repair_once", "terminal"]}}},
+    "blocker_details": {"type": "array", "items": {"type": "object", "required": ["code", "classification", "message"], "properties": {"classification": {"enum": ["repairable", "terminal"]}}}},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "inputs": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"decision": {"const": "blocked"}}},
+      "then": {"properties": {"status": {"const": "blocked"}, "candidate_patch": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "ready_for_review"}}},
+      "then": {
+        "properties": {
+          "decision": {"const": "propose_patch"},
+          "candidate_patch": {"type": "object"},
+          "blockers": {"maxItems": 0},
+          "blocker_details": {"maxItems": 0},
+          "repairability": {"properties": {"status": {"const": "none"}}}
+        }
+      }
+    }
+  ]
+}

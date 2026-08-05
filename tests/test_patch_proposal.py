@@ -24,6 +24,15 @@ class PatchProposalTest(unittest.TestCase):
             "allowed_test_files": [],
             "required_tests": ["regression-test/suites/a.groovy"],
         }
+        self.attempt = {
+            "attempt_id": "a" * 64,
+            "attempt_number": 1,
+            "manifest_sha256": "b" * 64,
+            "input_artifact_hashes": {"context": "c" * 64},
+            "previous_attempt_sha256": "",
+            "repairs_used": 0,
+            "max_repairs": 1,
+        }
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -32,14 +41,16 @@ class PatchProposalTest(unittest.TestCase):
         draft = {
             "decision": "propose_patch",
             "root_cause": "empty input bypasses element emission",
-            "modifications": [{"path": "be/src/a.cpp", "intent": "emit the semantic empty element"}],
+            "modifications": [{"path": "be/src/a.cpp", "intent": "emit the semantic empty element", "semantic_refs": ["empty-input"]}],
             "semantic_change": {"before": "returns []", "after": "returns [empty]", "invariants": ["null unchanged"]},
+            "semantic_items": [{"id": "empty-input", "kind": "boundary", "description": "empty input emits one empty element"}],
             "expected_tests": ["regression-test/suites/a.groovy"],
+            "test_coverage": [{"semantic_ref": "empty-input", "tests": ["regression-test/suites/a.groovy"], "rationale": "assert the empty-input result"}],
             "evidence_refs": ["evidence.yaml"],
             "source_policy": {"historical_fix_used": False, "prior_run_candidate_used": False},
             "blockers": [],
         }
-        report = patch_proposal.build_proposal(draft, self.manifest, self.patch)
+        report = patch_proposal.build_proposal(draft, self.manifest, self.patch, attempt_binding=self.attempt)
         self.assertEqual("ready_for_review", report["status"], report)
 
     def test_missing_intent_and_test_mismatch_are_blocked(self) -> None:
@@ -53,7 +64,7 @@ class PatchProposalTest(unittest.TestCase):
             "source_policy": {"historical_fix_used": False, "prior_run_candidate_used": False},
             "blockers": [],
         }
-        report = patch_proposal.build_proposal(draft, self.manifest, self.patch)
+        report = patch_proposal.build_proposal(draft, self.manifest, self.patch, attempt_binding=self.attempt)
         self.assertEqual("blocked", report["status"])
         self.assertTrue(any("missing per-file intent" in item for item in report["blockers"]))
         self.assertTrue(any("expected_tests" in item for item in report["blockers"]))
@@ -70,7 +81,7 @@ class PatchProposalTest(unittest.TestCase):
             "blockers": ["no safe production path is established"],
         }
 
-        report = patch_proposal.build_proposal(draft, self.manifest, None)
+        report = patch_proposal.build_proposal(draft, self.manifest, None, attempt_binding=self.attempt)
 
         self.assertEqual("blocked", report["status"])
         self.assertIsNone(report["candidate_patch"])
@@ -88,10 +99,49 @@ class PatchProposalTest(unittest.TestCase):
             "blockers": [],
         }
 
-        report = patch_proposal.build_proposal(draft, self.manifest, self.patch)
+        report = patch_proposal.build_proposal(draft, self.manifest, self.patch, attempt_binding=self.attempt)
 
         self.assertEqual("blocked", report["status"])
         self.assertTrue(any("historical_fix_used" in item for item in report["blockers"]))
+
+    def test_second_repair_budget_is_terminal(self) -> None:
+        attempt = dict(self.attempt, attempt_number=2, repairs_used=1)
+        errors = [patch_proposal.blocker("attempt_budget_invalid", "repair budget already consumed")]
+        report = patch_proposal.build_proposal(
+            {
+                "decision": "propose_patch",
+                "root_cause": "candidate needs another edit after the single repair",
+                "modifications": [],
+                "semantic_change": {"before": "old behavior", "after": "new behavior", "invariants": []},
+                "expected_tests": [],
+                "evidence_refs": ["evidence.yaml"],
+                "source_policy": {"historical_fix_used": False, "prior_run_candidate_used": False},
+                "blockers": [],
+            },
+            self.manifest,
+            self.patch,
+            attempt_binding=attempt,
+            attempt_errors=errors,
+        )
+
+        self.assertEqual("terminal", report["repairability"]["status"])
+
+    @mock.patch.object(patch_proposal, "validate_artifact_lineage", return_value=[])
+    def test_cross_run_attempt_is_terminal(self, _lineage: mock.Mock) -> None:
+        loop_state = {
+            "schema_version": "cirrodata.loop-state/v2",
+            "artifact_metadata": {"lineage_status": "bound", "run_id": "other-run"},
+            "candidate_generation": {"attempt": {
+                **self.attempt,
+                "status": "prepared",
+                "manifest_immutable": True,
+            }},
+        }
+
+        _attempt, errors = patch_proposal.validate_attempt_binding(loop_state, "b" * 64, "run-1")
+
+        self.assertTrue(any(item["code"] == "attempt_cross_run_input" for item in errors))
+        self.assertTrue(all(item["classification"] == "terminal" for item in errors))
 
 
 class PatchProposalMainTest(unittest.TestCase):
@@ -127,7 +177,7 @@ class PatchProposalMainTest(unittest.TestCase):
                         "allowed_files": ["be/src/a.cpp"],
                         "allowed_test_files": [],
                         "forbidden_files": [],
-                        "required_tests": [],
+                        "required_tests": ["regression-test/suites/a.groovy"],
                         "inputs": {},
                     },
                     schema_version="cirrodata.patch-edit-manifest/v1",
@@ -137,6 +187,44 @@ class PatchProposalMainTest(unittest.TestCase):
                     output_path=manifest_path,
                 )
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            loop_state_path = run_dir / "agent-patch-loop" / "loop-state.json"
+            loop_state_path.parent.mkdir()
+            with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(run_manifest_path)}, clear=False):
+                loop_state = artifact_metadata.attach_artifact_metadata(
+                    {
+                        "artifact_type": "cirrodata_agent_patch_loop_state",
+                        "generator": {"name": "test", "version": "1"},
+                        "status": "ready_for_human_or_agent_patch",
+                        "reasons": [],
+                        "next_action": "generate",
+                        "scope": {},
+                        "validation": {},
+                        "source_artifacts": {},
+                        "loop_policy": {},
+                        "candidate_generation": {
+                            "attempt": {
+                                "attempt_id": "a" * 64,
+                                "attempt_number": 1,
+                                "status": "prepared",
+                                "manifest_sha256": artifact_metadata.sha256_file(manifest_path),
+                                "input_artifact_hashes": {},
+                                "previous_attempt_sha256": "",
+                                "repairs_used": 0,
+                                "max_repairs": 1,
+                                "manifest_immutable": True,
+                                "allowed_transitions": ["generated", "terminal_blocked"],
+                            },
+                            "repository": {}, "editable_files": [], "read_only_files": [],
+                            "outputs": {}, "policy": {}, "finalize_command": "finalize",
+                        },
+                    },
+                    schema_version="cirrodata.loop-state/v2",
+                    artifact_type="agent_patch_loop_state",
+                    producer_name="test",
+                    producer_version="1",
+                    output_path=loop_state_path,
+                )
+            loop_state_path.write_text(json.dumps(loop_state), encoding="utf-8")
             target.write_text("two\n", encoding="utf-8")
             patch_text = subprocess.run(
                 ["git", "-C", str(repo), "diff", "--", "be/src/a.cpp"],
@@ -152,9 +240,11 @@ class PatchProposalMainTest(unittest.TestCase):
             draft_path.write_text(json.dumps({
                 "decision": "propose_patch",
                 "root_cause": "a returns the old value",
-                "modifications": [{"path": "be/src/a.cpp", "intent": "return the new value"}],
+                "modifications": [{"path": "be/src/a.cpp", "intent": "return the new value", "semantic_refs": ["new-value"]}],
                 "semantic_change": {"before": "one", "after": "two", "invariants": []},
-                "expected_tests": [],
+                "semantic_items": [{"id": "new-value", "kind": "behavior", "description": "return the corrected value"}],
+                "expected_tests": ["regression-test/suites/a.groovy"],
+                "test_coverage": [{"semantic_ref": "new-value", "tests": ["regression-test/suites/a.groovy"], "rationale": "assert the corrected value"}],
                 "evidence_refs": ["evidence.yaml"],
                 "source_policy": {"historical_fix_used": False, "prior_run_candidate_used": False},
                 "blockers": [],
@@ -166,6 +256,7 @@ class PatchProposalMainTest(unittest.TestCase):
                     "--repo-dir", str(repo),
                     "--proposal-input", str(draft_path),
                     "--manifest", str(manifest_path),
+                    "--loop-state", str(loop_state_path),
                     "--patch", str(patch_path),
                     "--output-dir", str(output_dir),
                     "--force",
@@ -174,7 +265,7 @@ class PatchProposalMainTest(unittest.TestCase):
             self.assertEqual(0, status)
             proposal_path = output_dir / "patch-proposal.json"
             proposal = json.loads(proposal_path.read_text(encoding="utf-8"))
-            self.assertEqual("cirrodata.patch-proposal/v2", proposal["schema_version"])
+            self.assertEqual("cirrodata.patch-proposal/v3", proposal["schema_version"])
             self.assertEqual(str(repo.resolve()), proposal["binding"]["repo_path"])
             self.assertEqual("ready_for_review", proposal["status"])
             contract = validate_artifact_contract.validate_path(proposal_path, ROOT / "schemas")

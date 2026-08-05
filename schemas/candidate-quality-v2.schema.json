@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "candidate-quality-v2.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "gate_version", "status", "run_id", "repository", "proposal", "manifest", "candidate_patch", "checks", "evidence", "semantic_test_coverage", "attempt", "decision", "blocker_details", "blockers", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.candidate-quality/v2"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "gate_version": {"type": "string"},
+    "status": {"enum": ["passed", "blocked"]},
+    "run_id": {"type": "string", "minLength": 1},
+    "repository": {"type": "object", "required": ["path", "base_ref", "head_sha"]},
+    "proposal": {"type": "object", "required": ["path", "sha256", "status"]},
+    "manifest": {"type": "object", "required": ["path", "sha256"]},
+    "candidate_patch": {"type": "object", "required": ["path", "sha256", "paths"]},
+    "checks": {"type": "array", "items": {"type": "object", "required": ["name", "status", "detail"]}},
+    "evidence": {"type": "array", "items": {"type": "object", "required": ["ref", "kind", "exists", "error"]}},
+    "semantic_test_coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["semantic_ref", "tests", "rationale", "source"],
+        "properties": {
+          "semantic_ref": {"type": "string", "minLength": 1},
+          "tests": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "rationale": {"type": "string", "minLength": 1},
+          "source": {"const": "declared"}
+        }
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "required": ["attempt_id", "attempt_number", "manifest_sha256", "input_artifact_hashes", "previous_attempt_sha256", "repairs_used", "max_repairs"],
+      "properties": {
+        "attempt_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "attempt_number": {"type": "integer", "minimum": 1},
+        "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "input_artifact_hashes": {"type": "object"},
+        "previous_attempt_sha256": {"type": "string"},
+        "repairs_used": {"type": "integer", "minimum": 0},
+        "max_repairs": {"type": "integer", "minimum": 1}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["executor_allowed", "human_review_required", "repairability"],
+      "properties": {
+        "executor_allowed": {"type": "boolean"},
+        "human_review_required": {"const": true},
+        "repairability": {"enum": ["none", "repair_once", "terminal"]}
+      }
+    },
+    "blocker_details": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "classification", "message"],
+        "properties": {
+          "code": {"type": "string", "minLength": 1},
+          "classification": {"enum": ["repairable", "terminal"]},
+          "message": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "inputs": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "passed"}}},
+      "then": {
+        "properties": {
+          "blockers": {"maxItems": 0},
+          "blocker_details": {"maxItems": 0},
+          "decision": {"properties": {"executor_allowed": {"const": true}, "repairability": {"const": "none"}}}
+        }
+      }
+    }
+  ]
+}

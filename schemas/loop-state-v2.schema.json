@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loop-state-v2.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "artifact_type", "generator", "status", "reasons", "next_action", "scope", "validation", "source_artifacts", "loop_policy", "candidate_generation"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.loop-state/v2"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "artifact_type": {"const": "cirrodata_agent_patch_loop_state"},
+    "generator": {"type": "object"},
+    "status": {"type": "string"},
+    "reasons": {"type": "array"},
+    "next_action": {"type": "string"},
+    "scope": {"type": "object"},
+    "validation": {"type": "object"},
+    "source_artifacts": {"type": "object"},
+    "loop_policy": {"type": "object"},
+    "candidate_generation": {
+      "type": "object",
+      "required": ["attempt", "repository", "editable_files", "read_only_files", "outputs", "policy", "finalize_command"],
+      "properties": {
+        "attempt": {
+          "type": "object",
+          "required": ["attempt_id", "attempt_number", "status", "manifest_sha256", "input_artifact_hashes", "previous_attempt_sha256", "repairs_used", "max_repairs", "manifest_immutable", "allowed_transitions"],
+          "properties": {
+            "attempt_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "attempt_number": {"const": 1},
+            "status": {"enum": ["prepared", "terminal_blocked"]},
+            "manifest_sha256": {"type": "string", "pattern": "^$|^[0-9a-f]{64}$"},
+            "input_artifact_hashes": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^$|^[0-9a-f]{64}$"}},
+            "previous_attempt_sha256": {"const": ""},
+            "repairs_used": {"const": 0},
+            "max_repairs": {"const": 1},
+            "manifest_immutable": {"const": true},
+            "allowed_transitions": {"type": "array", "items": {"enum": ["generated", "terminal_blocked"]}, "uniqueItems": true}
+          }
+        },
+        "repository": {"type": "object"},
+        "editable_files": {"type": "array", "items": {"type": "string"}},
+        "read_only_files": {"type": "array", "items": {"type": "string"}},
+        "outputs": {"type": "object"},
+        "policy": {"type": "object"},
+        "finalize_command": {"type": "string"}
+      }
+    }
+  }
+}

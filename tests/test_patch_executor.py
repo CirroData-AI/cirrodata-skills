@@ -123,12 +123,12 @@ class PatchExecutorTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(self.run_manifest_path)}, clear=False):
             return patch_executor.main(args)
 
-    def write_bound_proposal(self, patch: Path, *, status: str = "ready_for_review") -> None:
+    def write_bound_proposal(self, patch: Path, *, status: str = "ready_for_review", attempt_aware: bool = False) -> None:
         manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
         manifest_sha = artifact_metadata.sha256_file(self.manifest_path)
         patch_sha = artifact_metadata.sha256_file(patch)
         proposal = {
-            "schema_version": "cirrodata.patch-proposal/v2",
+            "schema_version": "cirrodata.patch-proposal/v3" if attempt_aware else "cirrodata.patch-proposal/v2",
             "proposal_version": "test",
             "decision": "propose_patch",
             "status": status,
@@ -179,9 +179,20 @@ class PatchExecutorTest(unittest.TestCase):
                 "lineage_status": "bound",
             },
         }
+        if attempt_aware:
+            proposal.update({
+                "attempt": {
+                    "attempt_id": "a" * 64, "attempt_number": 1,
+                    "manifest_sha256": manifest_sha, "input_artifact_hashes": {},
+                    "previous_attempt_sha256": "", "repairs_used": 0, "max_repairs": 1,
+                },
+                "semantic_items": [], "test_coverage": [],
+                "repairability": {"status": "none", "repairs_used": 0, "max_repairs": 1},
+                "blocker_details": [],
+            })
         self.proposal_path.write_text(json.dumps(proposal), encoding="utf-8")
 
-    def write_bound_quality(self, patch: Path, *, status: str = "passed") -> None:
+    def write_bound_quality(self, patch: Path, *, status: str = "passed", attempt_aware: bool = False) -> None:
         proposal_sha = artifact_metadata.sha256_file(self.proposal_path)
         manifest_sha = artifact_metadata.sha256_file(self.manifest_path)
         patch_sha = artifact_metadata.sha256_file(patch)
@@ -196,14 +207,25 @@ class PatchExecutorTest(unittest.TestCase):
             "checks": [],
             "evidence": [],
             "semantic_test_coverage": [],
-            "decision": {"executor_allowed": status == "passed", "human_review_required": True},
+            "decision": {
+                "executor_allowed": status == "passed",
+                "human_review_required": True,
+                **({"repairability": "none" if status == "passed" else "terminal"} if attempt_aware else {}),
+            },
             "blockers": [] if status == "passed" else ["quality blocked"],
             "inputs": {},
         }
+        if attempt_aware:
+            payload["attempt"] = {
+                "attempt_id": "a" * 64, "attempt_number": 1,
+                "manifest_sha256": manifest_sha, "input_artifact_hashes": {},
+                "previous_attempt_sha256": "", "repairs_used": 0, "max_repairs": 1,
+            }
+            payload["blocker_details"] = []
         with mock.patch.dict(os.environ, {"RUN_ID": "run-001", "RUN_MANIFEST": str(self.run_manifest_path)}, clear=False):
             payload = artifact_metadata.attach_artifact_metadata(
                 payload,
-                schema_version="cirrodata.candidate-quality/v1",
+                schema_version="cirrodata.candidate-quality/v2" if attempt_aware else "cirrodata.candidate-quality/v1",
                 artifact_type="candidate_quality_report",
                 producer_name="test",
                 producer_version="1",
@@ -258,6 +280,18 @@ class PatchExecutorTest(unittest.TestCase):
             "HEAD",
         )
         self.assertEqual(verification["status"], "pass", verification)
+
+    def test_preflight_accepts_attempt_bound_v3_contract(self) -> None:
+        patch = self.make_patch("allowed.txt", "two\n")
+        self.write_bound_manifest(["allowed.txt"])
+        self.write_bound_proposal(patch, attempt_aware=True)
+        self.write_bound_quality(patch, attempt_aware=True)
+
+        self.assertEqual(self.execute(patch), 0)
+        report = self.read_report()
+        self.assertEqual("ready", report["status"])
+        self.assertEqual("a" * 64, report["proposal"]["attempt_id"])
+        self.assertEqual("cirrodata.candidate-quality/v2", report["quality_gate"]["schema_version"])
 
     def test_retry_cannot_overwrite_applied_execution_report(self) -> None:
         patch = self.make_patch("allowed.txt", "two\n")

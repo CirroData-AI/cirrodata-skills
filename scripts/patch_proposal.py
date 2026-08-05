@@ -14,6 +14,7 @@ try:
         atomic_write_json,
         atomic_write_text,
         sha256_file,
+        validate_artifact_lineage,
     )
     from scripts.patch_executor import (
         PatchExecutorError,
@@ -25,7 +26,7 @@ try:
         validate_repo_binding,
     )
 except ImportError:
-    from artifact_metadata import attach_artifact_metadata, atomic_write_json, atomic_write_text, sha256_file  # type: ignore
+    from artifact_metadata import attach_artifact_metadata, atomic_write_json, atomic_write_text, sha256_file, validate_artifact_lineage  # type: ignore
     from patch_executor import (  # type: ignore
         PatchExecutorError,
         dirty_paths,
@@ -37,9 +38,25 @@ except ImportError:
     )
 
 
-VERSION = "2026-08-01-v2.1-quality-coverage-contract"
-SCHEMA_VERSION = "cirrodata.patch-proposal/v2"
+VERSION = "2026-08-05-v3-attempt-and-correspondence-contract"
+SCHEMA_VERSION = "cirrodata.patch-proposal/v3"
 DECISIONS = {"propose_patch", "blocked"}
+REPAIRABLE_CODES = {
+    "candidate_patch_missing",
+    "missing_file_intent",
+    "extra_file_intent",
+    "test_set_mismatch",
+    "semantic_contract_incomplete",
+    "semantic_items_missing",
+    "semantic_item_duplicate",
+    "modification_semantic_refs_missing",
+    "modification_semantic_ref_invalid",
+    "semantic_item_unreferenced",
+    "test_coverage_missing",
+    "test_coverage_invalid",
+    "semantic_item_uncovered",
+    "required_test_uncovered",
+}
 
 
 class ProposalError(RuntimeError):
@@ -62,6 +79,55 @@ def strings(values: Any) -> List[str]:
     return list(dict.fromkeys(str(value).strip() for value in values if str(value).strip()))
 
 
+def blocker(code: str, message: str) -> Dict[str, str]:
+    return {
+        "code": code,
+        "classification": "repairable" if code in REPAIRABLE_CODES else "terminal",
+        "message": message,
+    }
+
+
+def validate_attempt_binding(
+    loop_state: Dict[str, Any],
+    manifest_sha256: str,
+    expected_run_id: str = "",
+) -> tuple[Dict[str, Any], List[Dict[str, str]]]:
+    details: List[Dict[str, str]] = []
+    if loop_state.get("schema_version") != "cirrodata.loop-state/v2":
+        details.append(blocker("attempt_loop_schema_invalid", "candidate attempt requires cirrodata.loop-state/v2"))
+    metadata = loop_state.get("artifact_metadata") if isinstance(loop_state.get("artifact_metadata"), dict) else {}
+    lineage_errors = validate_artifact_lineage(metadata)
+    if lineage_errors or metadata.get("lineage_status") != "bound":
+        details.append(blocker("attempt_lineage_invalid", "; ".join(lineage_errors) or "loop-state lineage is not bound"))
+    if expected_run_id and metadata.get("run_id") != expected_run_id:
+        details.append(blocker("attempt_cross_run_input", "loop-state run_id does not match patch manifest run_id"))
+    generation = loop_state.get("candidate_generation") if isinstance(loop_state.get("candidate_generation"), dict) else {}
+    attempt = generation.get("attempt") if isinstance(generation.get("attempt"), dict) else {}
+    if not attempt:
+        details.append(blocker("attempt_missing", "candidate_generation.attempt is required"))
+        return {}, details
+    if attempt.get("status") != "prepared":
+        details.append(blocker("attempt_state_invalid", f"attempt status must be prepared, actual={attempt.get('status') or 'missing'}"))
+    if attempt.get("manifest_sha256") != manifest_sha256:
+        details.append(blocker("attempt_manifest_drift", "attempt manifest SHA-256 does not match current manifest"))
+    if attempt.get("attempt_number") != 1 or attempt.get("repairs_used") != 0 or attempt.get("max_repairs") != 1:
+        details.append(blocker("attempt_budget_invalid", "initial candidate attempt must be number 1 with zero of one repair used"))
+    if attempt.get("manifest_immutable") is not True:
+        details.append(blocker("attempt_manifest_mutable", "candidate attempt must declare manifest_immutable=true"))
+    attempt_id = str(attempt.get("attempt_id") or "")
+    if len(attempt_id) != 64 or any(char not in "0123456789abcdef" for char in attempt_id):
+        details.append(blocker("attempt_identity_invalid", "attempt_id must be a lowercase SHA-256 digest"))
+    return {
+        "attempt_id": attempt_id,
+        "attempt_number": int(attempt.get("attempt_number") or 0),
+        "manifest_sha256": str(attempt.get("manifest_sha256") or ""),
+        "input_artifact_hashes": dict(attempt.get("input_artifact_hashes") or {}),
+        "previous_attempt_sha256": str(attempt.get("previous_attempt_sha256") or ""),
+        "repairs_used": int(attempt.get("repairs_used") or 0),
+        "max_repairs": int(attempt.get("max_repairs") or 0),
+    }, details
+
+
 def build_proposal(
     draft: Dict[str, Any],
     manifest: Dict[str, Any],
@@ -69,41 +135,58 @@ def build_proposal(
     *,
     repository_binding: Optional[Dict[str, Any]] = None,
     manifest_sha256: str = "",
+    attempt_binding: Optional[Dict[str, Any]] = None,
+    attempt_errors: Optional[List[Dict[str, str]]] = None,
 ) -> Dict[str, Any]:
     decision = str(draft.get("decision") or "propose_patch").strip()
     allowed = strings(manifest.get("allowed_files")) + strings(manifest.get("allowed_test_files"))
     required_tests = strings(manifest.get("required_tests"))
     modifications = draft.get("modifications") if isinstance(draft.get("modifications"), list) else []
     intents: Dict[str, str] = {}
+    modification_semantics: Dict[str, List[str]] = {}
     for item in modifications:
         if isinstance(item, dict) and str(item.get("path") or "").strip():
             intents[str(item["path"]).strip()] = str(item.get("intent") or "").strip()
+            modification_semantics[str(item["path"]).strip()] = strings(item.get("semantic_refs"))
     semantic = draft.get("semantic_change") if isinstance(draft.get("semantic_change"), dict) else {}
     root_cause = str(draft.get("root_cause") or "").strip()
     expected_tests = strings(draft.get("expected_tests"))
     evidence_refs = strings(draft.get("evidence_refs"))
     source_policy = draft.get("source_policy") if isinstance(draft.get("source_policy"), dict) else {}
     declared_blockers = strings(draft.get("blockers"))
+    semantic_items = []
+    for item in draft.get("semantic_items") or []:
+        if isinstance(item, dict):
+            semantic_items.append({
+                "id": str(item.get("id") or "").strip(),
+                "kind": str(item.get("kind") or "").strip(),
+                "description": str(item.get("description") or "").strip(),
+            })
     test_coverage = []
     for item in draft.get("test_coverage") or []:
         if isinstance(item, dict):
             test_coverage.append({
-                "semantic": str(item.get("semantic") or "").strip(),
+                "semantic_ref": str(item.get("semantic_ref") or "").strip(),
                 "tests": strings(item.get("tests")),
                 "rationale": str(item.get("rationale") or "").strip(),
             })
-    blockers: List[str] = []
+    blocker_details: List[Dict[str, str]] = list(attempt_errors or [])
+
+    def add(code: str, message: str) -> None:
+        blocker_details.append(blocker(code, message))
 
     if decision not in DECISIONS:
-        blockers.append(f"decision must be one of {sorted(DECISIONS)}")
+        add("decision_invalid", f"decision must be one of {sorted(DECISIONS)}")
     if not root_cause:
-        blockers.append("root_cause is required")
+        add("root_cause_missing", "root_cause is required")
     if not evidence_refs:
-        blockers.append("evidence_refs is required")
+        add("root_cause_evidence_missing", "evidence_refs is required")
     if source_policy.get("historical_fix_used") is not False:
-        blockers.append("source_policy.historical_fix_used must be false")
+        add("historical_fix_contamination", "source_policy.historical_fix_used must be false")
     if source_policy.get("prior_run_candidate_used") is not False:
-        blockers.append("source_policy.prior_run_candidate_used must be false")
+        add("prior_run_contamination", "source_policy.prior_run_candidate_used must be false")
+    if not attempt_binding:
+        add("attempt_missing", "candidate attempt binding is required")
 
     patch_paths: List[str] = []
     candidate_patch: Optional[Dict[str, Any]] = None
@@ -119,26 +202,78 @@ def build_proposal(
 
     if decision == "propose_patch":
         if candidate_patch is None:
-            blockers.append("candidate.patch is required for propose_patch")
+            add("candidate_patch_missing", "candidate.patch is required for propose_patch")
         if unauthorized:
-            blockers.append("patch paths outside manifest: " + ", ".join(unauthorized))
+            add("manifest_scope_violation", "patch paths outside manifest: " + ", ".join(unauthorized))
         if missing_intents:
-            blockers.append("missing per-file intent: " + ", ".join(missing_intents))
+            add("missing_file_intent", "missing per-file intent: " + ", ".join(missing_intents))
         if extra_intents:
-            blockers.append("proposal intents not present in patch: " + ", ".join(extra_intents))
+            add("extra_file_intent", "proposal intents not present in patch: " + ", ".join(extra_intents))
         if missing_tests or extra_tests:
-            blockers.append(f"expected_tests must exactly match manifest required_tests; missing={missing_tests}, extra={extra_tests}")
+            add("test_set_mismatch", f"expected_tests must exactly match manifest required_tests; missing={missing_tests}, extra={extra_tests}")
         missing_semantics = [key for key in ("before", "after") if not str(semantic.get(key) or "").strip()]
         if missing_semantics:
-            blockers.append("semantic_change missing: " + ", ".join(missing_semantics))
+            add("semantic_contract_incomplete", "semantic_change missing: " + ", ".join(missing_semantics))
+        semantic_ids = [item["id"] for item in semantic_items if item["id"]]
+        duplicate_semantic_ids = sorted({item for item in semantic_ids if semantic_ids.count(item) > 1})
+        if not semantic_items or any(not item["id"] or not item["kind"] or not item["description"] for item in semantic_items):
+            add("semantic_items_missing", "semantic_items requires non-empty id, kind, and description entries")
+        if duplicate_semantic_ids:
+            add("semantic_item_duplicate", "duplicate semantic item ids: " + ", ".join(duplicate_semantic_ids))
+        semantic_id_set = set(semantic_ids)
+        missing_modification_refs = [path for path in patch_paths if not modification_semantics.get(path)]
+        invalid_modification_refs = sorted({ref for refs in modification_semantics.values() for ref in refs if ref not in semantic_id_set})
+        referenced_semantics = {ref for refs in modification_semantics.values() for ref in refs}
+        unreferenced_semantics = sorted(semantic_id_set - referenced_semantics)
+        if missing_modification_refs:
+            add("modification_semantic_refs_missing", "modifications missing semantic_refs: " + ", ".join(missing_modification_refs))
+        if invalid_modification_refs:
+            add("modification_semantic_ref_invalid", "unknown modification semantic_refs: " + ", ".join(invalid_modification_refs))
+        if unreferenced_semantics:
+            add("semantic_item_unreferenced", "semantic items not referenced by a modification: " + ", ".join(unreferenced_semantics))
+        if not test_coverage:
+            add("test_coverage_missing", "explicit test_coverage is required")
+        invalid_coverage = [
+            item for item in test_coverage
+            if not item["semantic_ref"]
+            or item["semantic_ref"] not in semantic_id_set
+            or not item["tests"]
+            or not set(item["tests"]).issubset(set(expected_tests))
+            or not item["rationale"]
+        ]
+        if invalid_coverage:
+            add("test_coverage_invalid", "test_coverage must reference known semantics and exact expected tests with rationale")
+        covered_semantics = {item["semantic_ref"] for item in test_coverage if item["semantic_ref"] in semantic_id_set}
+        uncovered_semantics = sorted(semantic_id_set - covered_semantics)
+        covered_tests = {test for item in test_coverage for test in item["tests"]}
+        uncovered_tests = sorted(set(expected_tests) - covered_tests)
+        if uncovered_semantics:
+            add("semantic_item_uncovered", "semantic items without test coverage: " + ", ".join(uncovered_semantics))
+        if uncovered_tests:
+            add("required_test_uncovered", "required tests absent from semantic coverage: " + ", ".join(uncovered_tests))
         if declared_blockers:
-            blockers.extend(declared_blockers)
+            for message in declared_blockers:
+                add("candidate_declared_blocker", message)
     elif decision == "blocked":
         if candidate_patch is not None:
-            blockers.append("blocked decision must not include candidate.patch")
+            add("blocked_candidate_has_patch", "blocked decision must not include candidate.patch")
         if not declared_blockers:
-            blockers.append("blocked decision requires at least one blocker")
-        blockers.extend(declared_blockers)
+            add("blocked_reason_missing", "blocked decision requires at least one blocker")
+        for message in declared_blockers:
+            add("candidate_declared_blocker", message)
+
+    unique_details: List[Dict[str, str]] = []
+    seen_details = set()
+    for item in blocker_details:
+        key = (item["code"], item["message"])
+        if key not in seen_details:
+            seen_details.add(key)
+            unique_details.append(item)
+    blockers = [item["message"] for item in unique_details]
+    only_repairable = bool(unique_details) and all(item["classification"] == "repairable" for item in unique_details)
+    repairs_used = int((attempt_binding or {}).get("repairs_used") or 0)
+    max_repairs = int((attempt_binding or {}).get("max_repairs") or 1)
+    repairability = "repair_once" if only_repairable and repairs_used < max_repairs else ("terminal" if unique_details else "none")
 
     binding = repository_binding or {}
     return {
@@ -151,12 +286,17 @@ def build_proposal(
             "historical_fix_used": source_policy.get("historical_fix_used"),
             "prior_run_candidate_used": source_policy.get("prior_run_candidate_used"),
         },
-        "modifications": [{"path": path, "intent": intents.get(path, "")} for path in patch_paths],
+        "attempt": dict(attempt_binding or {}),
+        "modifications": [
+            {"path": path, "intent": intents.get(path, ""), "semantic_refs": modification_semantics.get(path, [])}
+            for path in patch_paths
+        ],
         "semantic_change": {
             "before": str(semantic.get("before") or "").strip(),
             "after": str(semantic.get("after") or "").strip(),
             "invariants": strings(semantic.get("invariants")),
         },
+        "semantic_items": semantic_items,
         "expected_tests": expected_tests,
         "test_coverage": test_coverage,
         "correspondence": {
@@ -180,7 +320,13 @@ def build_proposal(
         },
         "candidate_patch": candidate_patch,
         "human_review_required": True,
-        "blockers": list(dict.fromkeys(blockers)),
+        "repairability": {
+            "status": repairability,
+            "repairs_used": repairs_used,
+            "max_repairs": max_repairs,
+        },
+        "blocker_details": unique_details,
+        "blockers": blockers,
         "inputs": {},
     }
 
@@ -222,6 +368,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--repo-dir", default=".")
     parser.add_argument("--proposal-input", required=False, default="")
     parser.add_argument("--manifest", required=False, default=".skill-runs/patch-apply/patch-edit-manifest.json")
+    parser.add_argument("--loop-state", required=False, default="")
     parser.add_argument("--patch", required=False, default="")
     parser.add_argument("--output-dir", default=".skill-runs/patch-proposal")
     parser.add_argument("--force", action="store_true")
@@ -244,12 +391,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             raise ProposalError("--proposal-input is required")
         draft_path = Path(args.proposal_input).expanduser().resolve()
         manifest_path = Path(args.manifest).expanduser().resolve()
+        loop_state_path = Path(args.loop_state).expanduser().resolve() if args.loop_state else None
         patch_path = Path(args.patch).expanduser().resolve() if args.patch else None
         draft = read_object(draft_path)
         manifest = read_object(manifest_path)
         scope = validate_manifest(manifest)
         repo = validate_repo(args.repo_dir)
         repository_binding = {"path": str(repo), **validate_repo_binding(repo, scope)}
+        if loop_state_path is None or not loop_state_path.is_file():
+            raise ProposalError("--loop-state is required and must reference the current loop-state/v2 artifact")
+        loop_state = read_object(loop_state_path)
+        manifest_metadata = manifest.get("artifact_metadata") if isinstance(manifest.get("artifact_metadata"), dict) else {}
+        attempt_binding, attempt_errors = validate_attempt_binding(
+            loop_state,
+            sha256_file(manifest_path),
+            str(manifest_metadata.get("run_id") or ""),
+        )
         decision = str(draft.get("decision") or "propose_patch").strip()
         if decision == "propose_patch" and (patch_path is None or not patch_path.is_file()):
             raise ProposalError("--patch is required for propose_patch")
@@ -261,23 +418,28 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             patch_path,
             repository_binding=repository_binding,
             manifest_sha256=sha256_file(manifest_path),
+            attempt_binding=attempt_binding,
+            attempt_errors=attempt_errors,
         )
         if report["status"] == "ready_for_review" and patch_path is not None:
             dirty = dirty_paths(repo, report["correspondence"]["patch_paths"])
             if dirty:
-                report["blockers"].append("patch target files are already dirty: " + ", ".join(dirty))
+                report["blocker_details"].append(blocker("repository_target_dirty", "patch target files are already dirty: " + ", ".join(dirty)))
             try:
                 git_apply_check(repo, patch_path)
             except PatchExecutorError as exc:
-                report["blockers"].append(f"git apply check failed: {exc}")
-            if report["blockers"]:
+                report["blocker_details"].append(blocker("patch_apply_check_failed", f"git apply check failed: {exc}"))
+            if report["blocker_details"]:
                 report["status"] = "blocked"
+                report["blockers"] = list(dict.fromkeys(item["message"] for item in report["blocker_details"]))
+                report["repairability"]["status"] = "terminal"
         report["inputs"] = {
             "proposal_input": str(draft_path),
             "manifest": str(manifest_path),
             "candidate_patch": str(patch_path) if patch_path is not None else "",
+            "loop_state": str(loop_state_path),
         }
-        parent_paths = [str(draft_path), str(manifest_path)]
+        parent_paths = [str(draft_path), str(manifest_path), str(loop_state_path)]
         if patch_path is not None:
             parent_paths.append(str(patch_path))
         report = attach_artifact_metadata(

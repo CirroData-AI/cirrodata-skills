@@ -114,6 +114,83 @@ class CandidateQualityGateTest(unittest.TestCase):
         self.assertEqual("blocked", report["status"])
         self.assertTrue(any("semantics" in blocker for blocker in report["blockers"]))
 
+    @mock.patch.object(candidate_quality_gate, "validate_artifact_lineage", return_value=[])
+    def test_v3_explicit_semantic_coverage_and_attempt_pass(self, _lineage: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            proposal, manifest, patch, proposal_path, manifest_path, repo, run_dir = self.fixture(Path(temp))
+            proposal["schema_version"] = "cirrodata.patch-proposal/v3"
+            proposal["semantic_items"] = [{"id": "boundary", "kind": "boundary", "description": "safe boundary result"}]
+            for item in proposal["modifications"]:
+                item["semantic_refs"] = ["boundary"]
+            proposal["test_coverage"] = [{
+                "semantic_ref": "boundary",
+                "tests": ["regression-test/suites/fix.groovy"],
+                "rationale": "assert the corrected boundary and unchanged normal behavior",
+            }]
+            proposal["attempt"] = {
+                "attempt_id": "a" * 64,
+                "attempt_number": 1,
+                "manifest_sha256": artifact_metadata.sha256_file(manifest_path),
+                "input_artifact_hashes": {},
+                "previous_attempt_sha256": "",
+                "repairs_used": 0,
+                "max_repairs": 1,
+            }
+            report = candidate_quality_gate.build_report(
+                proposal, manifest, patch,
+                proposal_path=proposal_path, manifest_path=manifest_path, repo=repo, run_dir=run_dir,
+            )
+
+        self.assertEqual("passed", report["status"], report)
+        self.assertEqual("none", report["decision"]["repairability"])
+
+    @mock.patch.object(candidate_quality_gate, "validate_artifact_lineage", return_value=[])
+    def test_v3_missing_coverage_is_repairable_once(self, _lineage: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            proposal, manifest, patch, proposal_path, manifest_path, repo, run_dir = self.fixture(Path(temp))
+            proposal["schema_version"] = "cirrodata.patch-proposal/v3"
+            proposal["semantic_items"] = [{"id": "boundary", "kind": "boundary", "description": "safe boundary result"}]
+            for item in proposal["modifications"]:
+                item["semantic_refs"] = ["boundary"]
+            proposal["test_coverage"] = []
+            proposal["attempt"] = {
+                "attempt_id": "a" * 64, "attempt_number": 1,
+                "manifest_sha256": artifact_metadata.sha256_file(manifest_path),
+                "input_artifact_hashes": {}, "previous_attempt_sha256": "",
+                "repairs_used": 0, "max_repairs": 1,
+            }
+            report = candidate_quality_gate.build_report(
+                proposal, manifest, patch,
+                proposal_path=proposal_path, manifest_path=manifest_path, repo=repo, run_dir=run_dir,
+            )
+
+        self.assertEqual("blocked", report["status"])
+        self.assertEqual("repair_once", report["decision"]["repairability"])
+        self.assertTrue(all(item["classification"] == "repairable" for item in report["blocker_details"]))
+
+    @mock.patch.object(candidate_quality_gate, "validate_artifact_lineage", return_value=[])
+    def test_v3_manifest_drift_is_terminal(self, _lineage: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            proposal, manifest, patch, proposal_path, manifest_path, repo, run_dir = self.fixture(Path(temp))
+            proposal["schema_version"] = "cirrodata.patch-proposal/v3"
+            proposal["semantic_items"] = [{"id": "boundary", "kind": "boundary", "description": "safe boundary result"}]
+            for item in proposal["modifications"]:
+                item["semantic_refs"] = ["boundary"]
+            proposal["test_coverage"] = [{"semantic_ref": "boundary", "tests": ["regression-test/suites/fix.groovy"], "rationale": "assert boundary"}]
+            proposal["attempt"] = {
+                "attempt_id": "a" * 64, "attempt_number": 1,
+                "manifest_sha256": "b" * 64,
+                "input_artifact_hashes": {}, "previous_attempt_sha256": "",
+                "repairs_used": 0, "max_repairs": 1,
+            }
+            report = candidate_quality_gate.build_report(
+                proposal, manifest, patch,
+                proposal_path=proposal_path, manifest_path=manifest_path, repo=repo, run_dir=run_dir,
+            )
+
+        self.assertEqual("terminal", report["decision"]["repairability"])
+        self.assertTrue(any(item["code"] == "candidate_attempt" for item in report["blocker_details"]))
+
 
 if __name__ == "__main__":
     unittest.main()

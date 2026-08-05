@@ -848,6 +848,7 @@ patch-proposal: prepare-run-dir
 		--repo-dir "$(CIRRODATA_REPO)" \
 		--proposal-input "$(PATCH_PROPOSAL_INPUT)" \
 		--manifest "$(PATCH_EDIT_MANIFEST)" \
+		--loop-state "$(AGENT_LOOP_STATE_JSON)" \
 		--patch "$(PATCH_INPUT)" \
 		--output-dir "$(PATCH_PROPOSAL_DIR)" \
 		--force \

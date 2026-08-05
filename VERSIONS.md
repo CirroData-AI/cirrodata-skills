@@ -33,16 +33,17 @@ fully_validated
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
 | `scripts/patch_planner.py` | `2026-07-22-v1.7-backup-restore-routing` | pre/post patch gate、向量化函数/聚合隔离，以及 Backup/Restore 状态和副本语义路由 | 开发中 |
 | `scripts/apply_patch_plan.py` | `2026-07-22-v1.7-identifier-occurrence-tests` | 按 issue 精确标识符正文出现次数聚焦 required tests，自动纳入 Groovy 配套 `.out` | 开发中 |
-| `scripts/patch_executor.py` | `2026-07-15-v1-manifest-constrained-patch-executor` | 按 manifest 白名单、仓库指纹和审批 token 受控应用 unified diff | 开发中 |
+| `scripts/patch_executor.py` | `2026-08-05-v1.4-attempt-aware-quality-contract` | 按 manifest 白名单、仓库指纹、Candidate Attempt/Quality 和审批 token 受控应用 unified diff | 开发中 |
 | `scripts/patch_verifier.py` | `2026-07-22-v1.2-partial-tests-environment-blocked` | 绑定 execution report、仓库状态、文件哈希与 required tests；允许环境阻塞时保留合法测试子集，但继续拒绝额外或重复测试 | 开发中 |
-| `scripts/patch_proposal.py` | `2026-07-17-v1-agent-patch-proposal-contract` | 将 Agent 根因、逐文件意图、语义变化和 expected tests 与 manifest/candidate patch 对齐 | 开发中 |
+| `scripts/patch_proposal.py` | `2026-08-05-v3-attempt-and-correspondence-contract` | 将 Candidate Attempt、逐文件语义引用、显式测试覆盖与 manifest/candidate patch 对齐 | 开发中 |
+| `scripts/candidate_quality_gate.py` | `2026-08-05-v2-attempt-aware-quality-gate` | 校验 Attempt、证据、修改到语义及语义到测试的显式对应，并分类 repairable/terminal blocker | 开发中 |
 | `scripts/test_runtime_preflight.py` | `2026-07-17-v1-doris-test-runtime-preflight` | 检查 JDK 17、regression jar、BE health 与简单 SQL，缺失时输出 environment_blocked | 开发中 |
 | `scripts/commit_planner.py` | `2026-07-17-v1-verification-bound-commit-planner` | verified 后校验文件哈希与独占工作区，使用审批 token 受控暂存和提交 | 开发中 |
 | `scripts/select_tests.py` | `2026-07-22-v2.5-manifest-tests-unbounded` | required tests 约束执行集合且不受启发式分层数量上限截断，并使用跨版本兼容的 runner 参数 | 开发中 |
 | `scripts/run_selected_tests.py` | `2026-07-22-v1.6-make-env-isolation` | 执行 selected tests，隔离递归 Make 控制变量，区分 JDK 工具链错误与 FE/BE/RPC 环境阻断并记录血缘 | 开发中 |
 | `scripts/pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | PR readiness 检查并生成结构化血缘 sidecar | 开发中 |
 | `scripts/failure_log_analyzer.py` | `2026-07-15-v1.3-artifact-lineage` | 失败归因并记录扫描输入血缘 | 开发中 |
-| `scripts/agent_patch_loop.py` | `2026-07-15-v1.3-artifact-lineage` | Agent patch loop 状态机与输入血缘 | 开发中 |
+| `scripts/agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | 生成绑定不可变 manifest 与输入哈希的 Candidate Attempt 初始状态 | 开发中 |
 | `scripts/case_card.py` | `2026-07-15-v1.4-patch-execution-lineage` | 生成包含受控 patch 执行状态的全链路 case card | 开发中 |
 | `scripts/freeze_workflow_release.py` | `2026-07-15-v1.1-run-dir-relative-artifacts` | 固化独立 run 目录的 workflow release 产物 | 开发中 |
 | `scripts/workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 校验控制面产物、Git 输入和 run artifact 血缘 | 开发中 |

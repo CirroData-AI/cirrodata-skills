@@ -12,8 +12,9 @@ Generate the Candidate Patch artifacts; do not apply them to the Doris worktree.
 1. Reuse one explicit `RUN_ID` for the whole attempt.
 2. Run `make candidate-patch-prepare RUN_ID=<id> CIRRODATA_REPO=<repo>`.
 3. Read `<RUN_DIR>/agent-patch-loop/loop-state.json` and require status `ready_for_human_or_agent_patch`.
-4. Treat `candidate_generation.repository`, `scope`, and `validation` as authoritative.
-5. Stop if the target repository state differs from the recorded state or an editable target is already dirty.
+4. Require `cirrodata.loop-state/v2`; copy no attempt fields into the draft, but treat `candidate_generation.attempt` as the immutable identity and budget for this generation.
+5. Treat `candidate_generation.repository`, `scope`, and `validation` as authoritative.
+6. Stop if the target repository state differs from the recorded state, the manifest hash differs from `attempt.manifest_sha256`, or an editable target is already dirty.
 
 ## Analyze
 
@@ -38,16 +39,19 @@ For a safe candidate, use this draft shape:
 {
   "decision": "propose_patch",
   "root_cause": "concise evidence-backed diagnosis",
-  "modifications": [{"path": "repo/path", "intent": "semantic intent"}],
+  "modifications": [{"path": "repo/path", "intent": "semantic intent", "semantic_refs": ["behavior-1"]}],
   "semantic_change": {
     "before": "observable behavior before",
     "after": "observable behavior after",
     "invariants": ["behavior that must remain unchanged"]
   },
+  "semantic_items": [
+    {"id": "behavior-1", "kind": "behavior", "description": "observable behavior introduced or preserved"}
+  ],
   "expected_tests": ["exact manifest required test"],
   "test_coverage": [
     {
-      "semantic": "observable behavior or invariant covered by the test",
+      "semantic_ref": "behavior-1",
       "tests": ["exact manifest required test"],
       "rationale": "how the assertions distinguish the fixed behavior from the old behavior"
     }
@@ -89,8 +93,8 @@ make candidate-patch-finalize \
   CIRRODATA_REPO=<repo>
 ```
 
-The deterministic finalizer must check repository binding, manifest scope, proposal correspondence, exact tests, source policy, and `git apply --check`. It then runs the Candidate Quality Gate, which requires current-run root-cause evidence, concrete per-file intent, semantic-to-test coverage, and uncontaminated source policy. Only a `passed` quality report may proceed to human-reviewed executor preflight. A blocked proposal or quality report is a valid diagnostic outcome but must not enter the executor.
+The deterministic finalizer binds the proposal to the current attempt and checks repository binding, immutable manifest scope, proposal correspondence, exact tests, source policy, and `git apply --check`. It then runs the Candidate Quality Gate, which requires current-run root-cause evidence, concrete per-file intent, explicit modification-to-semantic correspondence, explicit semantic-to-test coverage, and uncontaminated source policy. Only a `passed` quality report may proceed to human-reviewed executor preflight. A blocked result reports either `repair_once` or `terminal`, but Batch 1 does not execute the repair transition automatically.
 
 ## Repair a rejected candidate
 
-Use the validator blockers to revise only the two candidate files. Do not relax the manifest or edit source to make validation pass. If the required edit falls outside the manifest, stop and regenerate upstream routing/context/manifest artifacts with human review.
+Do not revise a rejected candidate until the control plane has opened an explicit repair attempt. Never edit attempt identity, relax the manifest, or edit source to make validation pass. A terminal blocker ends the attempt. If the required edit falls outside the manifest, stop and regenerate upstream routing/context/manifest artifacts with human review.

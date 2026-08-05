@@ -28,8 +28,9 @@ except ImportError:
     from patch_executor import parse_patch_paths, validate_manifest  # type: ignore
 
 
-VERSION = "2026-08-01-v1-candidate-quality-gate"
-SCHEMA_VERSION = "cirrodata.candidate-quality/v1"
+VERSION = "2026-08-05-v2-attempt-aware-quality-gate"
+SCHEMA_VERSION = "cirrodata.candidate-quality/v2"
+LEGACY_SCHEMA_VERSION = "cirrodata.candidate-quality/v1"
 TEST_MARKERS = ("/test/", "/tests/", "regression-test/", "_test.", "test_")
 SELF_EVIDENCE_PREFIXES = (
     "candidate/",
@@ -44,6 +45,25 @@ SELF_EVIDENCE_PREFIXES = (
 
 class CandidateQualityError(RuntimeError):
     pass
+
+
+REPAIRABLE_CHECKS = {
+    "proposal_ready",
+    "proposal_patch_correspondence",
+    "root_cause_specificity",
+    "per_file_intent",
+    "semantic_contract",
+    "modification_semantic_correspondence",
+    "semantic_test_coverage",
+}
+
+
+def blocker_detail(check_name: str, message: str) -> Dict[str, str]:
+    return {
+        "code": check_name,
+        "classification": "repairable" if check_name in REPAIRABLE_CHECKS else "terminal",
+        "message": message,
+    }
 
 
 def read_object(path: Path) -> Dict[str, Any]:
@@ -133,6 +153,8 @@ def build_report(
     run_dir: Path,
 ) -> Dict[str, Any]:
     scope = validate_manifest(manifest)
+    proposal_schema = str(proposal.get("schema_version") or "")
+    attempt_aware = proposal_schema == "cirrodata.patch-proposal/v3"
     metadata = proposal.get("artifact_metadata") if isinstance(proposal.get("artifact_metadata"), dict) else {}
     run_id = str(metadata.get("run_id") or scope.get("run_id") or "")
     blockers: List[str] = []
@@ -212,29 +234,63 @@ def build_report(
     modified_tests = [path for path in patch_paths if is_test_path(path)]
     declared_coverage = proposal.get("test_coverage") if isinstance(proposal.get("test_coverage"), list) else []
     coverage: List[Dict[str, Any]] = []
+    semantic_items = proposal.get("semantic_items") if isinstance(proposal.get("semantic_items"), list) else []
+    semantic_ids = {
+        str(item.get("id") or "").strip()
+        for item in semantic_items
+        if isinstance(item, dict) and str(item.get("id") or "").strip()
+    }
     if declared_coverage:
         for item in declared_coverage:
             if not isinstance(item, dict):
                 continue
-            coverage.append({
-                "semantic": str(item.get("semantic") or "").strip(),
+            coverage_item = {
                 "tests": strings(item.get("tests")),
                 "rationale": str(item.get("rationale") or "").strip(),
                 "source": "declared",
-            })
-    elif modified_tests:
+            }
+            coverage_item["semantic_ref" if attempt_aware else "semantic"] = str(
+                item.get("semantic_ref") or item.get("semantic") or ""
+            ).strip()
+            coverage.append(coverage_item)
+    elif modified_tests and not attempt_aware:
         test_intents = [str(item.get("intent") or "").strip() for item in modifications if isinstance(item, dict) and str(item.get("path") or "") in modified_tests]
         rationale = " ".join(item for item in test_intents if item)
         for semantic_text in [after, *invariants]:
             coverage.append({"semantic": semantic_text, "tests": expected_tests, "rationale": rationale, "source": "derived_from_modified_test_intent"})
     covered_tests_valid = bool(coverage) and all(
-        item["semantic"] and item["rationale"] and item["tests"] and set(item["tests"]).issubset(set(expected_tests))
+        str(item.get("semantic_ref") or item.get("semantic") or "")
+        and item["rationale"]
+        and item["tests"]
+        and set(item["tests"]).issubset(set(expected_tests))
         for item in coverage
     )
-    test_ok = exact_tests and bool(expected_tests) and covered_tests_valid
+    if attempt_aware:
+        covered_semantics = {str(item.get("semantic_ref") or "") for item in coverage}
+        covered_tests = {test for item in coverage for test in item["tests"]}
+        coverage_complete = bool(semantic_ids) and semantic_ids.issubset(covered_semantics) and set(expected_tests).issubset(covered_tests)
+    else:
+        coverage_complete = True
+    test_ok = exact_tests and bool(expected_tests) and covered_tests_valid and coverage_complete
     checks.append(check("semantic_test_coverage", test_ok, f"required={len(required_tests)}, coverage={len(coverage)}, modified_tests={len(modified_tests)}"))
     if not test_ok:
         blockers.append("key semantics must map to exact manifest tests with a concrete rationale")
+
+    modification_correspondence_ok = True
+    if attempt_aware:
+        modification_correspondence_ok = bool(semantic_ids) and all(
+            bool(strings(item.get("semantic_refs")))
+            and set(strings(item.get("semantic_refs"))).issubset(semantic_ids)
+            for item in modifications
+            if isinstance(item, dict)
+        )
+    checks.append(check(
+        "modification_semantic_correspondence",
+        modification_correspondence_ok,
+        "all modifications map to declared semantic items" if modification_correspondence_ok else "missing or unknown semantic_refs",
+    ))
+    if not modification_correspondence_ok:
+        blockers.append("every modification must map to declared semantic items")
 
     source_policy = proposal.get("source_policy") if isinstance(proposal.get("source_policy"), dict) else {}
     source_ok = source_policy.get("historical_fix_used") is False and source_policy.get("prior_run_candidate_used") is False
@@ -251,6 +307,38 @@ def build_report(
     if not hashes_ok:
         blockers.append("proposal does not bind the current manifest and candidate patch")
 
+    attempt = proposal.get("attempt") if isinstance(proposal.get("attempt"), dict) else {}
+    attempt_ok = True
+    if attempt_aware:
+        attempt_id = str(attempt.get("attempt_id") or "")
+        attempt_ok = (
+            len(attempt_id) == 64
+            and all(char in "0123456789abcdef" for char in attempt_id)
+            and attempt.get("manifest_sha256") == sha256_file(manifest_path)
+            and attempt.get("attempt_number") == 1
+            and attempt.get("repairs_used") == 0
+            and attempt.get("max_repairs") == 1
+        )
+    checks.append(check("candidate_attempt", attempt_ok, "attempt identity and budget are valid" if attempt_ok else "attempt identity, manifest, or repair budget mismatch"))
+    if not attempt_ok:
+        blockers.append("candidate attempt identity, manifest binding, or repair budget is invalid")
+
+    failed_checks = [item["name"] for item in checks if item["status"] == "fail"]
+    unique_blockers = list(dict.fromkeys(blockers))
+    blocker_details = [
+        blocker_detail(name, blockers[index] if index < len(blockers) else f"quality check failed: {name}")
+        for index, name in enumerate(failed_checks)
+    ]
+    repairs_used = int(attempt.get("repairs_used") or 0)
+    max_repairs = int(attempt.get("max_repairs") or 1)
+    repairable = (
+        attempt_aware
+        and bool(blocker_details)
+        and all(item["classification"] == "repairable" for item in blocker_details)
+        and repairs_used < max_repairs
+    )
+    repairability = "none" if not blocker_details else ("repair_once" if repairable else "terminal")
+
     return {
         "gate_version": VERSION,
         "status": "passed" if not blockers else "blocked",
@@ -262,8 +350,14 @@ def build_report(
         "checks": checks,
         "evidence": evidence_results,
         "semantic_test_coverage": coverage,
-        "decision": {"executor_allowed": not blockers, "human_review_required": True},
-        "blockers": list(dict.fromkeys(blockers)),
+        "attempt": attempt if attempt_aware else {},
+        "decision": {
+            "executor_allowed": not blockers,
+            "human_review_required": True,
+            "repairability": repairability,
+        },
+        "blocker_details": blocker_details,
+        "blockers": unique_blockers,
         "inputs": {},
     }
 
@@ -324,9 +418,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             run_dir=run_dir,
         )
         report["inputs"] = {"proposal": str(proposal_path), "manifest": str(manifest_path), "candidate_patch": str(patch_path)}
+        output_schema = (
+            SCHEMA_VERSION
+            if proposal.get("schema_version") == "cirrodata.patch-proposal/v3"
+            else LEGACY_SCHEMA_VERSION
+        )
         report = attach_artifact_metadata(
             report,
-            schema_version=SCHEMA_VERSION,
+            schema_version=output_schema,
             artifact_type="candidate_quality_report",
             producer_name="candidate_quality_gate.py",
             producer_version=VERSION,

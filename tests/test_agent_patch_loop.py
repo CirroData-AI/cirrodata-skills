@@ -93,6 +93,14 @@ class AgentPatchLoopCandidateHandoffTest(unittest.TestCase):
             self.assertEqual(["fe/src/B.java"], state["candidate_generation"]["read_only_files"])
             self.assertEqual("origin/branch-3.1", state["candidate_generation"]["repository"]["base_ref"])
             self.assertFalse(state["candidate_generation"]["policy"]["target_worktree_mutation_allowed"])
+            attempt = state["candidate_generation"]["attempt"]
+            self.assertEqual(1, attempt["attempt_number"])
+            self.assertEqual("prepared", attempt["status"])
+            self.assertEqual(0, attempt["repairs_used"])
+            self.assertEqual(1, attempt["max_repairs"])
+            self.assertTrue(attempt["manifest_immutable"])
+            self.assertEqual(agent_patch_loop.sha256_file(manifest), attempt["manifest_sha256"])
+            self.assertEqual(64, len(attempt["attempt_id"]))
             self.assertEqual(
                 str(candidate_dir / "candidate.patch"),
                 state["candidate_generation"]["outputs"]["candidate_patch"],

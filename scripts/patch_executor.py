@@ -32,7 +32,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-08-01-v1.3-quality-gate-bound-approval"
+VERSION = "2026-08-05-v1.4-attempt-aware-quality-contract"
 SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -184,8 +184,8 @@ def validate_proposal(
 ) -> Dict[str, Any]:
     errors: List[str] = []
     schema_version = str(proposal.get("schema_version") or "")
-    if schema_version not in {"cirrodata.patch-proposal/v1", "cirrodata.patch-proposal/v2"}:
-        errors.append("proposal schema_version must be cirrodata.patch-proposal/v1 or v2")
+    if schema_version not in {"cirrodata.patch-proposal/v1", "cirrodata.patch-proposal/v2", "cirrodata.patch-proposal/v3"}:
+        errors.append("proposal schema_version must be cirrodata.patch-proposal/v1, v2, or v3")
     if proposal.get("status") != "ready_for_review":
         errors.append(f"proposal status is not executable: {proposal.get('status') or 'missing'}")
     if proposal.get("human_review_required") is not True:
@@ -216,7 +216,7 @@ def validate_proposal(
     if parent_hashes.get(patch_path.resolve()) != patch_sha:
         errors.append("proposal is not bound to the current patch SHA-256")
 
-    if schema_version == "cirrodata.patch-proposal/v2":
+    if schema_version in {"cirrodata.patch-proposal/v2", "cirrodata.patch-proposal/v3"}:
         binding = proposal.get("binding") if isinstance(proposal.get("binding"), dict) else {}
         if proposal.get("decision") != "propose_patch":
             errors.append("proposal decision must be propose_patch")
@@ -233,6 +233,16 @@ def validate_proposal(
         if source_policy.get("historical_fix_used") is not False or source_policy.get("prior_run_candidate_used") is not False:
             errors.append("proposal source policy permits contaminated candidate inputs")
 
+    attempt = proposal.get("attempt") if isinstance(proposal.get("attempt"), dict) else {}
+    if schema_version == "cirrodata.patch-proposal/v3":
+        attempt_id = str(attempt.get("attempt_id") or "")
+        if len(attempt_id) != 64 or any(char not in "0123456789abcdef" for char in attempt_id):
+            errors.append("proposal attempt_id must be a lowercase SHA-256 digest")
+        if attempt.get("manifest_sha256") != manifest_sha:
+            errors.append("proposal attempt manifest SHA-256 mismatch")
+        if attempt.get("attempt_number") != 1 or attempt.get("repairs_used") != 0 or attempt.get("max_repairs") != 1:
+            errors.append("proposal initial attempt budget is invalid")
+
     if errors:
         raise PatchExecutorError("; ".join(errors))
     return {
@@ -241,6 +251,7 @@ def validate_proposal(
         "schema_version": schema_version,
         "status": proposal.get("status"),
         "run_id": metadata.get("run_id"),
+        "attempt_id": str(attempt.get("attempt_id") or ""),
     }
 
 
@@ -251,10 +262,12 @@ def validate_quality_report(
     manifest_path: Path,
     patch_path: Path,
     manifest_scope: Dict[str, Any],
+    proposal_scope: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     errors: List[str] = []
-    if quality.get("schema_version") != "cirrodata.candidate-quality/v1":
-        errors.append("candidate quality schema_version must be cirrodata.candidate-quality/v1")
+    quality_schema = str(quality.get("schema_version") or "")
+    if quality_schema not in {"cirrodata.candidate-quality/v1", "cirrodata.candidate-quality/v2"}:
+        errors.append("candidate quality schema_version must be cirrodata.candidate-quality/v1 or v2")
     if quality.get("status") != "passed":
         errors.append(f"candidate quality status is not executable: {quality.get('status') or 'missing'}")
     if not (quality.get("decision") or {}).get("executor_allowed"):
@@ -288,12 +301,20 @@ def validate_quality_report(
         errors.append("candidate quality manifest SHA-256 mismatch")
     if str((quality.get("candidate_patch") or {}).get("sha256") or "") != expected[patch_path.resolve()]:
         errors.append("candidate quality patch SHA-256 mismatch")
+    if quality_schema == "cirrodata.candidate-quality/v2":
+        attempt = quality.get("attempt") if isinstance(quality.get("attempt"), dict) else {}
+        if str(attempt.get("attempt_id") or "") != str((proposal_scope or {}).get("attempt_id") or ""):
+            errors.append("candidate quality attempt_id does not match proposal")
+        if attempt.get("manifest_sha256") != expected[manifest_path.resolve()]:
+            errors.append("candidate quality attempt manifest SHA-256 mismatch")
+        if (quality.get("decision") or {}).get("repairability") != "none":
+            errors.append("passed candidate quality report must have repairability=none")
     if errors:
         raise PatchExecutorError("; ".join(errors))
     return {
         "path": str(quality_path),
         "sha256": sha256_file(quality_path),
-        "schema_version": quality.get("schema_version"),
+        "schema_version": quality_schema,
         "status": quality.get("status"),
         "run_id": quality.get("run_id"),
     }
@@ -540,7 +561,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         proposal_scope = validate_proposal(proposal, proposal_path, manifest_path, patch_path, scope)
         quality = read_json_object(quality_path)
         quality_scope = validate_quality_report(
-            quality, quality_path, proposal_path, manifest_path, patch_path, scope
+            quality, quality_path, proposal_path, manifest_path, patch_path, scope, proposal_scope
         )
         binding = validate_repo_binding(repo, scope)
         recovery_binding = binding

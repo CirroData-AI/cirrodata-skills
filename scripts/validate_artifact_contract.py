@@ -21,6 +21,7 @@ SCHEMA_FILES = {
     "cirrodata.patch-edit-manifest/v1": "patch-edit-manifest.schema.json",
     "cirrodata.test-execution/v1": "test-execution.schema.json",
     "cirrodata.loop-state/v1": "loop-state.schema.json",
+    "cirrodata.loop-state/v2": "loop-state-v2.schema.json",
     "cirrodata.spec-change/v1": "spec-change.schema.json",
     "cirrodata.evidence/v1": "evidence.schema.json",
     "cirrodata.regression-evidence-report/v1": "regression-evidence-report.schema.json",
@@ -32,10 +33,12 @@ SCHEMA_FILES = {
     "cirrodata.patch-verification/v2": "patch-verification-v2.schema.json",
     "cirrodata.patch-proposal/v1": "patch-proposal.schema.json",
     "cirrodata.patch-proposal/v2": "patch-proposal-v2.schema.json",
+    "cirrodata.patch-proposal/v3": "patch-proposal-v3.schema.json",
     "cirrodata.test-runtime/v1": "test-runtime.schema.json",
     "cirrodata.test-runtime/v2": "test-runtime-v2.schema.json",
     "cirrodata.commit-plan/v1": "commit-plan.schema.json",
     "cirrodata.candidate-quality/v1": "candidate-quality.schema.json",
+    "cirrodata.candidate-quality/v2": "candidate-quality-v2.schema.json",
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
@@ -44,6 +47,7 @@ FALLBACK_REQUIRED = {
     "cirrodata.patch-edit-manifest/v1": ["script_version", "mode", "allowed_files", "required_tests", "inputs"],
     "cirrodata.test-execution/v1": ["version", "repo_dir", "selected_tests_file", "summary", "results"],
     "cirrodata.loop-state/v1": ["artifact_type", "generator", "status", "scope", "validation", "source_artifacts"],
+    "cirrodata.loop-state/v2": ["artifact_type", "generator", "status", "scope", "validation", "source_artifacts", "candidate_generation"],
     "cirrodata.spec-change/v1": ["script_version", "change_id", "title", "patch_permission", "evidence_state", "inputs"],
     "cirrodata.evidence/v1": ["evidence"],
     "cirrodata.regression-evidence-report/v1": ["version", "repo_dir", "candidates_requested", "results", "decision"],
@@ -55,10 +59,12 @@ FALLBACK_REQUIRED = {
     "cirrodata.patch-verification/v2": ["verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "file_snapshots", "decision", "rollback", "errors"],
     "cirrodata.patch-proposal/v1": ["proposal_version", "status", "root_cause", "modifications", "semantic_change", "expected_tests", "correspondence", "candidate_patch", "human_review_required", "blockers", "inputs"],
     "cirrodata.patch-proposal/v2": ["proposal_version", "decision", "status", "root_cause", "evidence_refs", "source_policy", "modifications", "semantic_change", "expected_tests", "correspondence", "binding", "candidate_patch", "human_review_required", "blockers", "inputs"],
+    "cirrodata.patch-proposal/v3": ["proposal_version", "decision", "status", "root_cause", "evidence_refs", "source_policy", "attempt", "modifications", "semantic_change", "semantic_items", "expected_tests", "test_coverage", "correspondence", "binding", "candidate_patch", "human_review_required", "repairability", "blocker_details", "blockers", "inputs"],
     "cirrodata.test-runtime/v1": ["preflight_version", "status", "repository", "required_tests", "checks", "environment", "decision", "errors", "inputs"],
     "cirrodata.test-runtime/v2": ["preflight_version", "status", "repository", "required_tests", "patch_scope", "artifacts", "checks", "environment", "decision", "errors", "blocker_codes", "inputs"],
     "cirrodata.commit-plan/v1": ["planner_version", "status", "repository", "verification", "allowed_paths", "working_tree_paths", "unrelated_paths", "missing_changes", "hash_mismatches", "commit", "approval", "blockers", "inputs"],
     "cirrodata.candidate-quality/v1": ["gate_version", "status", "run_id", "repository", "proposal", "manifest", "candidate_patch", "checks", "evidence", "semantic_test_coverage", "decision", "blockers", "inputs"],
+    "cirrodata.candidate-quality/v2": ["gate_version", "status", "run_id", "repository", "proposal", "manifest", "candidate_patch", "checks", "evidence", "semantic_test_coverage", "attempt", "decision", "blocker_details", "blockers", "inputs"],
     "cirrodata.delivery-status/v1": ["delivery_version", "status", "run_id", "repository", "verification", "commit", "delivery", "policy", "checks", "blockers", "inputs"],
 }
 RUN_ARTIFACTS = [
@@ -136,7 +142,7 @@ def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]
         if proposal_path.is_file():
             try:
                 proposal = read_object(proposal_path)
-                if proposal.get("schema_version") == "cirrodata.patch-proposal/v2":
+                if proposal.get("schema_version") in {"cirrodata.patch-proposal/v2", "cirrodata.patch-proposal/v3"}:
                     errors: List[str] = []
                     if proposal.get("decision") != "propose_patch":
                         errors.append("ready patch proposal decision must be propose_patch")
@@ -147,6 +153,11 @@ def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]
                     source_policy = proposal.get("source_policy") if isinstance(proposal.get("source_policy"), dict) else {}
                     if source_policy.get("historical_fix_used") is not False or source_policy.get("prior_run_candidate_used") is not False:
                         errors.append("ready patch proposal source policy is contaminated")
+                    if proposal.get("schema_version") == "cirrodata.patch-proposal/v3":
+                        if not isinstance(proposal.get("attempt"), dict):
+                            errors.append("ready v3 patch proposal must contain attempt binding")
+                        if not proposal.get("semantic_items") or not proposal.get("test_coverage"):
+                            errors.append("ready v3 patch proposal must contain explicit semantic coverage")
                     if errors:
                         results.append({"path": str(proposal_path), "status": "failure", "engine": "profile-semantic", "errors": errors})
             except Exception as exc:
