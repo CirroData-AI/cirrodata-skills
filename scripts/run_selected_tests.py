@@ -32,7 +32,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-08-05-v2-issue-reproduction-binding"
+VERSION = "2026-08-11-v3-compiler-first-failure-classification"
 SCHEMA_VERSION = "cirrodata.test-execution/v2"
 DEFAULT_SELECTED_TESTS_FILE = ".skill-runs/selected-tests.json"
 DEFAULT_OUTPUT_DIR = ".skill-runs/test-runs"
@@ -421,14 +421,18 @@ def classify_failure(text: str, returncode: Optional[int], timed_out: bool) -> F
     lowered = text.lower()
     suspected = extract_suspected_files(text)
 
-    if "addresssanitizer" in lowered or "asan" in lowered and "error" in lowered:
+    if re.search(
+        r"(ERROR:\s*AddressSanitizer|SUMMARY:\s*AddressSanitizer|AddressSanitizer:DEADLYSIGNAL)",
+        text,
+        re.IGNORECASE,
+    ):
         return FailureSummary(
             type="asan_error",
             top_errors=top_matching_lines(text, [r"ERROR: AddressSanitizer", r"heap-use-after-free", r"stack-use-after", r"buffer-overflow", r"SEGV"], 12),
             suspected_files=suspected,
             hints=["Inspect the top user-code frame, allocation stack, and free stack before patching."],
         )
-    if "threadsanitizer" in lowered or "data race" in lowered:
+    if re.search(r"(WARNING:\s*ThreadSanitizer|SUMMARY:\s*ThreadSanitizer|\bdata race\b)", text, re.IGNORECASE):
         return FailureSummary(
             type="tsan_error",
             top_errors=top_matching_lines(text, [r"WARNING: ThreadSanitizer", r"data race", r"mutex", r"atomic"], 12),
@@ -466,6 +470,13 @@ def classify_failure(text: str, returncode: Optional[int], timed_out: bool) -> F
             top_errors=top_matching_lines(text, [r"JAVA version", r"must be JDK-17", r"JAVA_HOME", r"Unsupported class file", r"Java version:"], 15),
             suspected_files=suspected,
             hints=["Use JDK 17 for Doris FE tests, and pass JAVA_HOME explicitly with --env or --env-file."],
+        )
+    if re.search(r"unsupported argument\s+['\"]{0,2}\s*['\"]{0,2}\s+to option\s+['\"]-march=", text, re.IGNORECASE):
+        return FailureSummary(
+            type="toolchain_env_error",
+            top_errors=top_matching_lines(text, [r"unsupported argument.*-march=", r"ARM_MARCH is"], 15),
+            suspected_files=suspected,
+            hints=["Set a non-empty ARM_MARCH CMake value appropriate for the target architecture before rerunning the build."],
         )
     if re.search(r"(^|\s)(error:|fatal error:|undefined reference|ld:|clang: error|gcc: error|javac|compilation failure)", text, re.IGNORECASE | re.MULTILINE):
         return FailureSummary(

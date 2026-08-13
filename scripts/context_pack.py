@@ -34,7 +34,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-07-29-v1.10-direct-cpp-include-companions"
+VERSION = "2026-08-05-v1.11-short-callable-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -58,6 +58,16 @@ STOPWORDS = {
     # Chinese task wording noise
     "修复", "错误", "问题", "结果", "查询", "下", "的", "了", "和", "或", "需要", "一个", "这个", "那个",
 }
+
+# Diagnostic/status names occur across the whole codebase and are poor exact
+# routing anchors even when they contain underscores. Keep them as ordinary
+# tokens, but never award the high-trust identifier bonus used for a named SQL
+# function, property, field, or test.
+GENERIC_DIAGNOSTIC_IDENTIFIERS = {
+    "invalid_argument", "internal_error", "runtime_error", "not_found",
+    "not_supported", "unknown_error",
+}
+CALLABLE_IDENTIFIER_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 
 # Generic database-kernel semantic profiles. These are not issue-specific rules;
 # they express common investigation surfaces by task/domain signal.
@@ -298,11 +308,22 @@ def query_exact_identifiers(plan: Dict[str, Any]) -> Set[str]:
     identifiers: Set[str] = set()
     for chunk in re.split(r"[^A-Za-z0-9_\u4e00-\u9fff]+", query):
         normalized = normalize_token(chunk)
-        if "_" in normalized and len(normalized) >= 8:
+        if (
+            "_" in normalized
+            and len(normalized) >= 8
+            and normalized not in GENERIC_DIAGNOSTIC_IDENTIFIERS
+        ):
             identifiers.add(normalized)
             for prefix in ("function_", "test_"):
                 if normalized.startswith(prefix):
                     identifiers.add(normalized[len(prefix):])
+    # SQL and expression functions are frequently short (mod, abs, if). A
+    # callable copied verbatim from the issue is stronger than generic prose,
+    # so retain it even when normal token heuristics would consider it broad.
+    for match in CALLABLE_IDENTIFIER_RE.finditer(query):
+        normalized = normalize_token(match.group(1))
+        if len(normalized) >= 2 and normalized not in STOPWORDS:
+            identifiers.add(normalized)
     return identifiers
 
 

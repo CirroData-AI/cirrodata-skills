@@ -34,6 +34,19 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
             context_pack.query_exact_identifiers(plan),
         )
 
+    def test_short_sql_callable_is_an_exact_identifier(self) -> None:
+        plan = {"task": {"query": "SELECT mod(int_1, tiny_1)"}}
+
+        self.assertIn("mod", context_pack.query_exact_identifiers(plan))
+
+    def test_generic_diagnostic_is_not_an_exact_identifier(self) -> None:
+        plan = {"task": {"query": "mod(a,b) fails with INVALID_ARGUMENT"}}
+
+        identifiers = context_pack.query_exact_identifiers(plan)
+
+        self.assertIn("mod", identifiers)
+        self.assertNotIn("invalid_argument", identifiers)
+
     def test_exact_identifier_outranks_broad_test_directory_hint(self) -> None:
         plan = {"task": {"query": "Fix split_by_string wrong result"}}
         tokens = context_pack.tokenize(plan["task"]["query"])

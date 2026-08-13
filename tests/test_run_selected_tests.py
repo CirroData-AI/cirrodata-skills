@@ -77,6 +77,34 @@ class RunSelectedTestsFailureClassificationTest(unittest.TestCase):
 
         self.assertEqual("toolchain_env_error", summary.type)
 
+    def test_asan_build_flags_do_not_hide_compile_error(self) -> None:
+        summary = run_selected_tests.classify_failure(
+            "Build type is ASAN_UT\n-fsanitize=address\nmetrics.h:88:45: error: no member named 'fetch_add'\n"
+            "ninja: build stopped: subcommand failed.",
+            returncode=1,
+            timed_out=False,
+        )
+
+        self.assertEqual("compile_error", summary.type)
+
+    def test_real_address_sanitizer_report_is_asan_error(self) -> None:
+        summary = run_selected_tests.classify_failure(
+            "ERROR: AddressSanitizer: heap-use-after-free on address 0x1234",
+            returncode=1,
+            timed_out=False,
+        )
+
+        self.assertEqual("asan_error", summary.type)
+
+    def test_empty_arm_march_is_toolchain_error(self) -> None:
+        summary = run_selected_tests.classify_failure(
+            "clang-16: error: unsupported argument '' to option '-march='",
+            returncode=1,
+            timed_out=False,
+        )
+
+        self.assertEqual("toolchain_env_error", summary.type)
+
 
 if __name__ == "__main__":
     unittest.main()

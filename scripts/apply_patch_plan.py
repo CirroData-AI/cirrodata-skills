@@ -33,8 +33,14 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-29-v1.9-direct-include-companions"
+SCRIPT_VERSION = "2026-08-05-v1.10-short-callable-test-focus"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
+GENERIC_DIAGNOSTIC_IDENTIFIERS = {
+    "invalid_argument", "internal_error", "runtime_error", "not_found",
+    "not_supported", "unknown_error",
+}
+CALLABLE_IDENTIFIER_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+CALLABLE_STOPWORDS = {"if", "for", "while", "select", "where", "from", "values"}
 
 FORBIDDEN_PATH_PREFIXES = (
     ".git/",
@@ -453,11 +459,19 @@ def query_exact_identifiers(patch_plan: Dict[str, Any], spec_change: Dict[str, A
     identifiers: List[str] = []
     for chunk in re.split(r"[^A-Za-z0-9_]+", query):
         normalized = re.sub(r"_+", "_", chunk.strip("_").lower())
-        if "_" in normalized and len(normalized) >= 8:
+        if (
+            "_" in normalized
+            and len(normalized) >= 8
+            and normalized not in GENERIC_DIAGNOSTIC_IDENTIFIERS
+        ):
             identifiers.append(normalized)
             for prefix in ("function_", "test_"):
                 if normalized.startswith(prefix):
                     identifiers.append(normalized[len(prefix):])
+    for match in CALLABLE_IDENTIFIER_RE.finditer(query):
+        normalized = match.group(1).lower()
+        if len(normalized) >= 2 and normalized not in CALLABLE_STOPWORDS:
+            identifiers.append(normalized)
     return unique_preserve(item for item in identifiers if item)
 
 
@@ -537,7 +551,24 @@ def directly_related_unit_test(test_path: str, production_paths: Sequence[str]) 
     if "/src/test/" not in test_path.lower() and not test_path.lower().startswith("be/test/"):
         return False
     subject = normalized_test_subject(test_path)
-    return bool(subject) and any(subject == normalized_test_subject(path) for path in production_paths)
+    if bool(subject) and any(subject == normalized_test_subject(path) for path in production_paths):
+        return True
+    return (
+        test_path.lower().startswith("be/test/vec/function/")
+        and any(path.lower().startswith("be/src/vec/functions/") for path in production_paths)
+    )
+
+
+def test_path_names_identifier(path: str, identifiers: Sequence[str]) -> bool:
+    stem = re.sub(r"[^a-z0-9]+", "_", Path(path).stem.lower()).strip("_")
+    parts = {part for part in stem.split("_") if part}
+    return any(identifier in parts for identifier in identifiers)
+
+
+def test_path_identifier_specificity(path: str, identifiers: Sequence[str]) -> int:
+    subject = normalized_test_subject(path)
+    normalized = [re.sub(r"[^a-z0-9]+", "", value.lower()) for value in identifiers]
+    return 0 if subject in normalized else 1
 
 
 def unique_hits(hits: Iterable[PathHit]) -> List[PathHit]:
@@ -574,6 +605,20 @@ def collect_tests_from_ranked(
     exact = [hit for hit in tests if hit.upstream_exact]
     if exact:
         tests = unique_hits([*related, *exact])
+    short_identifiers = [identifier for identifier in exact_identifiers if len(identifier) <= 3]
+    if short_identifiers:
+        named = sorted(
+            [hit for hit in tests if test_path_names_identifier(hit.path, short_identifiers)],
+            key=lambda hit: (
+                test_path_identifier_specificity(hit.path, short_identifiers),
+                -hit.score,
+                hit.path,
+            ),
+        )
+        focused = unique_hits([*related, *named[:1]])
+        if focused:
+            focused.sort(key=lambda hit: (hit.path not in related_paths, -hit.score, hit.path))
+            return [hit.path for hit in focused[:max_items]]
     if repo_dir is not None and exact_identifiers:
         counts = {
             hit.path: active_identifier_occurrence_count(repo_dir / hit.path, exact_identifiers)

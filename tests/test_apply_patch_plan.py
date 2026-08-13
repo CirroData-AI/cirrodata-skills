@@ -78,6 +78,39 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
             selected,
         )
 
+    def test_short_callable_keeps_function_unit_and_best_named_regression(self) -> None:
+        ranked = {
+            "be/src/vec/functions/modulo.cpp": apply_patch_plan.PathHit(
+                path="be/src/vec/functions/modulo.cpp", origin="context_pack",
+                key="context_files[0].path", score=180, upstream_exact=True,
+            ),
+            "be/test/vec/function/function_arithmetic_test.cpp": apply_patch_plan.PathHit(
+                path="be/test/vec/function/function_arithmetic_test.cpp", origin="context_pack",
+                key="context_files[1].path", score=190, upstream_exact=True,
+            ),
+            "be/test/util/bit_stream_utils_test.cpp": apply_patch_plan.PathHit(
+                path="be/test/util/bit_stream_utils_test.cpp", origin="context_pack",
+                key="context_files[2].path", score=195, upstream_exact=True,
+            ),
+            "regression-test/suites/query_p0/test_mod.groovy": apply_patch_plan.PathHit(
+                path="regression-test/suites/query_p0/test_mod.groovy", origin="context_pack",
+                key="context_files[3].path", score=200, upstream_exact=True,
+            ),
+            "regression-test/suites/correctness_p0/test_orderby_mod.groovy": apply_patch_plan.PathHit(
+                path="regression-test/suites/correctness_p0/test_orderby_mod.groovy", origin="context_pack",
+                key="context_files[4].path", score=210, upstream_exact=True,
+            ),
+        }
+
+        selected = apply_patch_plan.collect_tests_from_ranked(
+            ranked, max_items=12, exact_identifiers=["mod"]
+        )
+
+        self.assertEqual([
+            "be/test/vec/function/function_arithmetic_test.cpp",
+            "regression-test/suites/query_p0/test_mod.groovy",
+        ], selected)
+
     def test_explicit_root_cause_paths_focus_manifest_scope(self) -> None:
         context = {
             "context_files": [

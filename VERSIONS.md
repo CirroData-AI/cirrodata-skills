@@ -27,12 +27,12 @@ fully_validated
 | `scripts/build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 构建历史 co-change 测试映射 | 稳定 |
 | `scripts/build_repo_index.py` | `2026-07-17-v2.10-cross-version-doris-test-commands` | 构建 repo 索引并生成跨 Doris 3.1/master 兼容的目录+suite 参数 | 开发中 |
 | `scripts/route_request.py` | `2026-06-30-v1-knowledge-map-router` | 根据 query / diff 路由知识图谱 | 稳定 |
-| `scripts/context_pack.py` | `2026-07-22-v1.8-exact-content-routing` | 生成受控上下文包，并从源码/测试正文识别 issue 中的精确配置键、字段和函数标识符 | 开发中 |
+| `scripts/context_pack.py` | `2026-08-05-v1.11-short-callable-routing` | 识别 issue 中的精确配置键、字段和函数标识符；保留短 SQL callable，并抑制通用错误码的高权重路由 | 开发中 |
 | `scripts/import_issue_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 导入 issue/CI/manual evidence 并记录输入血缘 | 开发中 |
 | `scripts/collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 运行 Doris Groovy regression，生成契约化 evidence/report | 开发中 |
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
 | `scripts/patch_planner.py` | `2026-07-22-v1.7-backup-restore-routing` | pre/post patch gate、向量化函数/聚合隔离，以及 Backup/Restore 状态和副本语义路由 | 开发中 |
-| `scripts/apply_patch_plan.py` | `2026-07-22-v1.7-identifier-occurrence-tests` | 按 issue 精确标识符正文出现次数聚焦 required tests，自动纳入 Groovy 配套 `.out` | 开发中 |
+| `scripts/apply_patch_plan.py` | `2026-08-05-v1.10-short-callable-test-focus` | 聚焦精确标识符测试；短 callable 只保留直接函数单测与最高相关命名 regression，并纳入配套 `.out` | 开发中 |
 | `scripts/patch_executor.py` | `2026-08-05-v1.5-final-attempt-aware-quality-contract` | 按 manifest 白名单、仓库指纹、最终 Candidate Attempt/Quality 和审批 token 受控应用 unified diff | 开发中 |
 | `scripts/patch_verifier.py` | `2026-08-05-v3-issue-reproduction-contract` | 绑定 execution、runtime、哈希、required tests 与 issue before/after；区分 issue_verified 和 contractually_verified | 开发中 |
 | `scripts/patch_proposal.py` | `2026-08-05-v3.1-single-repair-attempt-contract` | 将初始或唯一修订 Attempt、逐文件语义引用、显式测试覆盖与 manifest/candidate patch 对齐 | 开发中 |
@@ -41,9 +41,9 @@ fully_validated
 | `scripts/test_runtime_preflight.py` | `2026-07-17-v1-doris-test-runtime-preflight` | 检查 JDK 17、regression jar、BE health 与简单 SQL，缺失时输出 environment_blocked | 开发中 |
 | `scripts/commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 仅对 issue_verified 报告校验文件哈希与独占工作区并签发人工提交 token | 开发中 |
 | `scripts/select_tests.py` | `2026-07-22-v2.5-manifest-tests-unbounded` | required tests 约束执行集合且不受启发式分层数量上限截断，并使用跨版本兼容的 runner 参数 | 开发中 |
-| `scripts/run_selected_tests.py` | `2026-08-05-v2-issue-reproduction-binding` | 执行 required tests，并把同 case 的 issue before/after observation 绑定到 test-execution/v2 血缘 | 开发中 |
+| `scripts/run_selected_tests.py` | `2026-08-11-v3-compiler-first-failure-classification` | 执行 required tests、绑定 issue before/after，并仅凭真实 sanitizer 签名识别 ASAN/TSAN，避免将 ASAN 构建日志中的普通编译错误误判为运行时错误 | 开发中 |
 | `scripts/pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | PR readiness 检查并生成结构化血缘 sidecar | 开发中 |
-| `scripts/failure_log_analyzer.py` | `2026-07-15-v1.3-artifact-lineage` | 失败归因并记录扫描输入血缘 | 开发中 |
+| `scripts/failure_log_analyzer.py` | `2026-08-11-v1.4-compiler-first-classification` | 失败归因并记录扫描输入血缘；将 selected-test 编译摘要提升为 compile failure，并收紧 sanitizer 运行时信号 | 开发中 |
 | `scripts/agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | 生成绑定不可变 manifest 与输入哈希的 Candidate Attempt 初始状态 | 开发中 |
 | `scripts/case_card.py` | `2026-07-15-v1.4-patch-execution-lineage` | 生成包含受控 patch 执行状态的全链路 case card | 开发中 |
 | `scripts/freeze_workflow_release.py` | `2026-07-15-v1.1-run-dir-relative-artifacts` | 固化独立 run 目录的 workflow release 产物 | 开发中 |
