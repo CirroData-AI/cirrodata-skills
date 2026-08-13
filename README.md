@@ -23,11 +23,26 @@ issue / CI / manual evidence
 
 当前版本是控制面原型，不应被解释为已具备无人值守的数据库内核自动修复能力。任何真实 patch 仍需遵守 manifest 文件范围、测试门禁和人工审核要求。
 
+## Skill 产品入口
+
+默认从 `$doris-repair-cycle` 启动、继续或检查完整修复流程。它负责读取当前 run 状态并编排各阶段，但不绕过人工审批，也不自动编译、部署、提交或推送。
+
+`$doris-candidate-patch` 是第二个公开能力，只负责已经 prepare 的 Candidate 生成阶段，不修改 Doris worktree。
+
+以下旧名称继续保留，作为显式内部阶段或兼容入口，不参与默认隐式触发：
+
+- `$doris-patch-plan`
+- `$doris-context-pack`
+- `$doris-regression-evidence`
+
+所有 Skill 都从其已安装的 `SKILL.md` 向上定位同时包含 `Makefile` 和所需 `scripts/` 的控制面根目录，并使用 `make -C "$CIRRODATA_SKILLS_ROOT" ...`。操作者不需要先切换到本仓库目录。权威产品清单见 `skills/skill-product.yaml`。
+
 更完整的设计和操作说明见：
 
 - `docs/workflow-control-plane-v0.1.md`
 - `docs/v0.2-scope-freeze.md`
 - `docs/v0.3-scope-freeze-and-implementation-plan.md`
+- `docs/v0.4-team-operating-model-and-release-plan.md`
 - `docs/operator-guide.md`
 - `workflows/`
 
@@ -59,6 +74,7 @@ python3 -m venv .venv
 ```bash
 make test PYTHON=.venv/bin/python
 make validate-no-repo PYTHON=.venv/bin/python
+make validate-skills PYTHON=.venv/bin/python
 ```
 
 带真实仓库的知识图谱验证：

@@ -1,4 +1,17 @@
-# Skill: Doris Context Pack
+---
+name: doris-context-pack
+description: Generate or inspect the bounded evidence-aware source and test context pack for one CirroData Doris run without modifying source. This is an explicit compatibility/internal-stage entry point; use it when an operator asks to run, debug, or review context selection by itself, and use doris-repair-cycle for the normal end-to-end repair workflow.
+---
+
+# Doris Context Pack
+
+This compatibility name remains available for explicit stage operation. Use `$doris-repair-cycle` as the default public workflow entry.
+
+## Locate the control plane
+
+Resolve this installed `SKILL.md`, then walk upward until both `Makefile` and `scripts/context_pack.py` exist; call that directory `CIRRODATA_SKILLS_ROOT`. Stop if it cannot be found. Run Make targets with `make -C "$CIRRODATA_SKILLS_ROOT"`; invoke the script by absolute path under that root. Do not depend on the caller's current directory.
+
+For a direct compatibility-stage invocation, set `RUN_DIR="$CIRRODATA_SKILLS_ROOT/.skill-runs/runs/<run-id>"` and `INDEX_DIR="$CIRRODATA_SKILLS_ROOT/.generated/repo-index"`. Use only those absolute paths below.
 
 ## Purpose
 
@@ -9,13 +22,13 @@ This skill does not modify source code.
 ## Tool
 
 ```bash
-python3 scripts/context_pack.py
+python3 "$CIRRODATA_SKILLS_ROOT/scripts/context_pack.py"
 ```
 
 Current stable version:
 
 ```text
-2026-07-02-v1.3.2-be-evidence-gated-reading-order
+2026-08-05-v1.11-short-callable-routing
 ```
 
 ## When to use
@@ -33,10 +46,10 @@ Use it when:
 
 Required:
 
-- `.skill-runs/patch-plan.json`
-- `.generated/repo-index/files.jsonl`
-- `.generated/repo-index/symbols.jsonl`
-- `.generated/repo-index/tests.jsonl`
+- `$RUN_DIR/patch-plan.json`
+- `$INDEX_DIR/files.jsonl`
+- `$INDEX_DIR/symbols.jsonl`
+- `$INDEX_DIR/tests.jsonl`
 
 Optional:
 
@@ -47,11 +60,11 @@ Optional:
 ## Command
 
 ```bash
-python3 scripts/context_pack.py \
+python3 "$CIRRODATA_SKILLS_ROOT/scripts/context_pack.py" \
   --repo-dir /path/to/doris \
-  --patch-plan .skill-runs/patch-plan.json \
-  --index-dir .generated/repo-index \
-  --output-dir .skill-runs/context-pack \
+  --patch-plan "$RUN_DIR/patch-plan.json" \
+  --index-dir "$INDEX_DIR" \
+  --output-dir "$RUN_DIR/context-pack" \
   --max-files 24 \
   --snippet-lines 36 \
   --max-production-files 12
@@ -60,14 +73,14 @@ python3 scripts/context_pack.py \
 Equivalent Makefile target:
 
 ```bash
-make doris-context-pack \
-  DORIS_REPO=/path/to/doris
+make -C "$CIRRODATA_SKILLS_ROOT" cirrodata-context-pack \
+  CIRRODATA_REPO=/path/to/doris
 ```
 
 ## Outputs
 
 ```text
-.skill-runs/context-pack/
+$RUN_DIR/context-pack/
 ├── context-pack.json
 ├── context-pack.md
 └── snippets/

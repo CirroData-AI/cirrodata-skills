@@ -1,0 +1,62 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from scripts import validate_skill_product
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SkillProductTest(unittest.TestCase):
+    def test_repository_skill_product_is_valid(self):
+        self.assertEqual([], validate_skill_product.validate(ROOT))
+
+    def test_compatibility_skill_cannot_be_implicit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill_dir = root / "skills" / "legacy-stage"
+            (skill_dir / "agents").mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text(
+                "---\nname: legacy-stage\ndescription: Explicit compatibility stage for a test workflow.\n---\n\n"
+                "Use CIRRODATA_SKILLS_ROOT and make -C \"$CIRRODATA_SKILLS_ROOT\".\n",
+                encoding="utf-8",
+            )
+            (skill_dir / "agents" / "openai.yaml").write_text(
+                "interface:\n"
+                "  display_name: \"Legacy Stage\"\n"
+                "  short_description: \"Explicit compatibility workflow stage\"\n"
+                "  default_prompt: \"Use $legacy-stage for this explicit stage.\"\n",
+                encoding="utf-8",
+            )
+            errors = validate_skill_product.validate_skill(root, "legacy-stage", compatibility=True)
+            self.assertIn(
+                "compatibility skill legacy-stage must disable implicit invocation",
+                errors,
+            )
+
+    def test_public_prompt_must_name_the_skill(self):
+        agent = {
+            "interface": {
+                "display_name": "Public Stage",
+                "short_description": "A sufficiently long public stage description",
+                "default_prompt": "Use the public workflow.",
+            }
+        }
+        with mock.patch.object(validate_skill_product, "read_yaml", return_value=agent):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                skill_dir = root / "skills" / "public-stage"
+                (skill_dir / "agents").mkdir(parents=True)
+                (skill_dir / "SKILL.md").write_text(
+                    "---\nname: public-stage\ndescription: Public workflow stage used for testing.\n---\n\n"
+                    "Use CIRRODATA_SKILLS_ROOT and make -C \"$CIRRODATA_SKILLS_ROOT\".\n",
+                    encoding="utf-8",
+                )
+                errors = validate_skill_product.validate_skill(root, "public-stage", compatibility=False)
+        self.assertIn("default_prompt for public-stage must mention $public-stage", errors)
+
+
+if __name__ == "__main__":
+    unittest.main()

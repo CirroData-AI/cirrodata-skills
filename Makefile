@@ -215,7 +215,7 @@ EXTRA_LOG ?=
 FAILURE_ANALYZER_ARGS ?=
 ARTIFACT_PROFILE ?= core
 
-.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -247,6 +247,7 @@ help:
 	@echo "  make validate CIRRODATA_REPO=/path/to/repo"
 	@echo "  make validate-strict CIRRODATA_REPO=/path/to/repo"
 	@echo "  make validate-no-repo"
+	@echo "  make validate-skills"
 	@echo ""
 	@echo "Routing:"
 	@echo "  make cirrodata-route QUERY=\"修复 Nereids 下 count distinct 查询结果错误\""
@@ -368,6 +369,9 @@ prepare-run-dir:
 
 prepare-index-dir:
 	@mkdir -p $(INDEX_DIR)
+
+validate-skills:
+	$(PYTHON) scripts/validate_skill_product.py --root $(CURDIR)
 
 init-run: prepare-run-dir
 	$(PYTHON) scripts/run_manifest.py init \

@@ -1,4 +1,17 @@
-# Skill: Doris Regression Evidence
+---
+name: doris-regression-evidence
+description: Run or inspect targeted Apache Doris Groovy regression evidence collection for one CirroData run and convert results into structured evidence without editing source. This is an explicit compatibility/internal-stage entry point; use it when an operator asks to collect or debug regression evidence alone, and use doris-repair-cycle for the normal end-to-end repair workflow.
+---
+
+# Doris Regression Evidence
+
+This compatibility name remains available for explicit stage operation. Use `$doris-repair-cycle` as the default public workflow entry.
+
+## Locate the control plane
+
+Resolve this installed `SKILL.md`, then walk upward until both `Makefile` and `scripts/collect_regression_evidence.py` exist; call that directory `CIRRODATA_SKILLS_ROOT`. Stop if it cannot be found. Run Make targets with `make -C "$CIRRODATA_SKILLS_ROOT"`; invoke the script by absolute path under that root. Do not depend on the caller's current directory.
+
+For a direct compatibility-stage invocation, set `RUN_DIR="$CIRRODATA_SKILLS_ROOT/.skill-runs/runs/<run-id>"`. Use only absolute paths derived from it below.
 
 ## Purpose
 
@@ -9,13 +22,13 @@ This is the primary evidence collection path for Doris regression cases.
 ## Tool
 
 ```bash
-python3 scripts/collect_regression_evidence.py
+python3 "$CIRRODATA_SKILLS_ROOT/scripts/collect_regression_evidence.py"
 ```
 
 Current stable version:
 
 ```text
-2026-07-03-v1.0.6-suite-dir-selector-placeholders
+2026-07-15-v1.1-artifact-lineage
 ```
 
 ## When to use
@@ -39,18 +52,18 @@ Do not use this skill when:
 ## Required inputs
 
 - `--repo-dir`: local Doris repository
-- `--context-pack`: `.skill-runs/context-pack/context-pack.json`
-- `--output-dir`: `.skill-runs/evidence-candidates`
-- `--output-evidence`: `.skill-runs/evidence.yaml`
+- `--context-pack`: `$RUN_DIR/context-pack/context-pack.json`
+- `--output-dir`: `$RUN_DIR/evidence-candidates`
+- `--output-evidence`: `$RUN_DIR/evidence.yaml`
 
 ## Recommended command
 
 ```bash
-python3 scripts/collect_regression_evidence.py \
+python3 "$CIRRODATA_SKILLS_ROOT/scripts/collect_regression_evidence.py" \
   --repo-dir /path/to/doris \
-  --context-pack .skill-runs/context-pack/context-pack.json \
-  --output-dir .skill-runs/evidence-candidates \
-  --output-evidence .skill-runs/evidence.yaml \
+  --context-pack "$RUN_DIR/context-pack/context-pack.json" \
+  --output-dir "$RUN_DIR/evidence-candidates" \
+  --output-evidence "$RUN_DIR/evidence.yaml" \
   --max-candidates 5 \
   --runner-cmd 'bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}' \
   --timeout-sec 1800 \
@@ -60,8 +73,8 @@ python3 scripts/collect_regression_evidence.py \
 Equivalent Makefile target:
 
 ```bash
-make collect-regression-evidence \
-  DORIS_REPO=/path/to/doris \
+make -C "$CIRRODATA_SKILLS_ROOT" collect-regression-evidence \
+  CIRRODATA_REPO=/path/to/doris \
   REGRESSION_MAX_CANDIDATES=5
 ```
 
@@ -90,13 +103,13 @@ bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}
 ## Outputs
 
 ```text
-.skill-runs/evidence-candidates/
+$RUN_DIR/evidence-candidates/
 ├── regression-batch-execution-report.md
 ├── regression-batch-execution-report.json
 └── regression-candidates/
     └── <candidate>/logs/combined.log
 
-.skill-runs/evidence.yaml
+$RUN_DIR/evidence.yaml
 ```
 
 ## Status classification

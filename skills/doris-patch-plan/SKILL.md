@@ -1,4 +1,17 @@
-# Skill: Doris Patch Plan
+---
+name: doris-patch-plan
+description: Generate or inspect the conservative evidence-gated patch plan and patch permission for one CirroData Doris run without editing source. This is an explicit compatibility/internal-stage entry point; use it when an operator asks to run, debug, or review patch planning alone, and use doris-repair-cycle for the normal end-to-end repair workflow.
+---
+
+# Doris Patch Plan
+
+This compatibility name remains available for explicit stage operation. Use `$doris-repair-cycle` as the default public workflow entry.
+
+## Locate the control plane
+
+Resolve this installed `SKILL.md`, then walk upward until both `Makefile` and `scripts/patch_planner.py` exist; call that directory `CIRRODATA_SKILLS_ROOT`. Stop if it cannot be found. Run Make targets with `make -C "$CIRRODATA_SKILLS_ROOT"`; invoke the script by absolute path under that root. Do not depend on the caller's current directory.
+
+For a direct compatibility-stage invocation, set `RUN_DIR="$CIRRODATA_SKILLS_ROOT/.skill-runs/runs/<run-id>"`. Use only absolute paths derived from it below.
 
 ## Purpose
 
@@ -9,13 +22,13 @@ This skill does not modify source code.
 ## Tool
 
 ```bash
-python3 scripts/patch_planner.py
+python3 "$CIRRODATA_SKILLS_ROOT/scripts/patch_planner.py"
 ```
 
 Current stable version:
 
 ```text
-2026-07-02-v1.3.1-reproduction-status-call-fix
+2026-07-28-v1.9-mysql-local-load-routing
 ```
 
 ## When to use
@@ -39,31 +52,31 @@ Required:
 
 Recommended:
 
-- `--pr-check-report .skill-runs/pr-check-report.md`
-- `--selected-tests-file .skill-runs/selected-tests.json`
-- `--test-execution-report .skill-runs/test-runs/test-execution-report.json`
-- `--evidence-file .skill-runs/evidence.yaml`
+- `--pr-check-report $RUN_DIR/pr-check-report.md`
+- `--selected-tests-file $RUN_DIR/selected-tests.json`
+- `--test-execution-report $RUN_DIR/test-runs/test-execution-report.json`
+- `--evidence-file $RUN_DIR/evidence.yaml`
 
 ## Command
 
 ```bash
-python3 scripts/patch_planner.py \
+python3 "$CIRRODATA_SKILLS_ROOT/scripts/patch_planner.py" \
   --query "..." \
   --repo-dir /path/to/doris \
   --base-ref origin/branch-3.1 \
-  --pr-check-report .skill-runs/pr-check-report.md \
-  --selected-tests-file .skill-runs/selected-tests.json \
-  --test-execution-report .skill-runs/test-runs/test-execution-report.json \
-  --evidence-file .skill-runs/evidence.yaml \
-  --output-json .skill-runs/patch-plan.json \
-  --output-md .skill-runs/patch-plan.md
+  --pr-check-report "$RUN_DIR/pr-check-report.md" \
+  --selected-tests-file "$RUN_DIR/selected-tests.json" \
+  --test-execution-report "$RUN_DIR/test-runs/test-execution-report.json" \
+  --evidence-file "$RUN_DIR/evidence.yaml" \
+  --output-json "$RUN_DIR/patch-plan.json" \
+  --output-md "$RUN_DIR/patch-plan.md"
 ```
 
 Equivalent Makefile target:
 
 ```bash
-make doris-patch-plan \
-  DORIS_REPO=/path/to/doris \
+make -C "$CIRRODATA_SKILLS_ROOT" cirrodata-patch-plan \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="..."
 ```
@@ -71,8 +84,8 @@ make doris-patch-plan \
 ## Outputs
 
 ```text
-.skill-runs/patch-plan.json
-.skill-runs/patch-plan.md
+$RUN_DIR/patch-plan.json
+$RUN_DIR/patch-plan.md
 ```
 
 ## Patch permission states

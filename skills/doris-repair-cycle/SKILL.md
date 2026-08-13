@@ -1,0 +1,92 @@
+---
+name: doris-repair-cycle
+description: Orchestrate the human-approved CirroData workflow for an Apache Doris issue from evidence and bounded planning through candidate generation, manifest-constrained execution, exact verification, and local delivery closure. Use this as the default public entry point when starting, resuming, inspecting, or deciding the next safe action for a Doris repair run; delegate only the bounded candidate-generation stage to doris-candidate-patch.
+---
+
+# Doris Repair Cycle
+
+Use this as the public entry point for a CirroData repair run. Preserve every evidence, manifest, runtime, verification, and human-authorization gate; do not turn the workflow into an unattended repair loop.
+
+## Locate the control plane
+
+Resolve the installed skill directory first. Derive `CIRRODATA_SKILLS_ROOT` by walking upward from this `SKILL.md` until both `Makefile` and `scripts/candidate_cycle.py` exist. Stop if no such directory exists; do not assume the current working directory is the control-plane root.
+
+Run every Make target with the resolved root:
+
+```bash
+make -C "$CIRRODATA_SKILLS_ROOT" <target> \
+  RUN_ID=<run-id> \
+  CIRRODATA_REPO=/path/to/doris \
+  BASE_REF=origin/branch-3.1
+```
+
+Treat the target Doris checkout and the control-plane root as different repositories. Write workflow artifacts only under the run directory selected by the control plane.
+
+## Decide where to start
+
+1. Reuse the caller's explicit `RUN_ID` when resuming a run. Do not search other runs for missing artifacts.
+2. Start with `cirrodata-investigation-flow` when reproduction or expected/actual evidence is incomplete.
+3. Start with `cirrodata-patch-ready-flow` when reviewed issue or CI evidence already establishes the failure.
+4. Read the current run's `run-manifest.json`, `artifact-inventory.json`, and authoritative stage report before choosing the next action.
+5. Stop on repository, base-ref, run identity, lineage, or artifact hash drift.
+
+## Orchestrate the repair
+
+Follow this sequence without merging gates:
+
+```text
+evidence
+  -> patch plan and context pack
+  -> spec change and patch-edit manifest
+  -> candidate cycle prepare
+  -> doris-candidate-patch
+  -> candidate cycle finalize
+  -> human-reviewed executor token and apply
+  -> runtime preflight
+  -> exact required tests and issue reproduction
+  -> patch verification
+  -> human-reviewed commit token
+  -> committed_local delivery closure
+```
+
+Use the compatibility stage skills only when an operator explicitly requests an individual stage:
+
+- `$doris-patch-plan`: inspect or regenerate conservative patch permission.
+- `$doris-context-pack`: inspect or regenerate bounded source/test context.
+- `$doris-regression-evidence`: collect Groovy regression evidence.
+
+Do not invoke those compatibility skills merely because their names resemble a substep; the high-level Make workflows already orchestrate them.
+
+## Generate the candidate
+
+Prepare or inspect the candidate state through the single cycle entry:
+
+```bash
+make -C "$CIRRODATA_SKILLS_ROOT" candidate-cycle \
+  CANDIDATE_CYCLE_ACTION=prepare \
+  RUN_ID=<run-id> \
+  CIRRODATA_REPO=/path/to/doris
+```
+
+When the state is `ready_for_human_or_agent_patch`, use `$doris-candidate-patch`. That skill may write only the current run's `candidate/candidate.patch` and `candidate/patch-proposal-input.json`; it must not edit the Doris worktree.
+
+Finalize with `CANDIDATE_CYCLE_ACTION=finalize`. Continue only when the deterministic next action is `review_executor`. `repair_once` applies only to pre-execution candidate-quality blockers and cannot expand the manifest or required tests.
+
+## Execute and verify
+
+Require human review of every executor approval token. After apply, run runtime preflight before tests. Treat these conclusions distinctly:
+
+- `issue_verified`: exact contract and bound before/after issue behavior passed; commit planning may continue.
+- `contractually_verified`: required tests passed but issue behavior was not fully bound; do not issue a commit token.
+- `environment_blocked`: preserve evidence and stop until the environment is corrected.
+- `blocked`: stop on scope, lineage, repository, test-set, or behavior failure.
+
+Do not automatically compile, deploy, restart FE/BE, commit, push, create a PR, or modify an issue. These remain explicit operator actions. End the default workflow at `committed_local`; record fork or upstream delivery only after a separately authorized external action actually occurred.
+
+## Handle failure
+
+Run the existing failure analyzer and follow its bounded next action. It classifies and records failures but does not authorize an automatic post-test source refinement. Environment, toolchain, and unrelated baseline failures must remain blocked rather than causing source edits.
+
+## Compatibility boundary
+
+Keep `doris-candidate-patch`, `doris-patch-plan`, `doris-context-pack`, and `doris-regression-evidence` available under their existing names. Treat the latter three as explicit compatibility/internal-stage entry points. Do not change their underlying planning, context, or evidence semantics in this product-shape batch.

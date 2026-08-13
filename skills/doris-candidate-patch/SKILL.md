@@ -7,10 +7,16 @@ description: Generate a reviewable Apache Doris candidate patch and proposal dra
 
 Generate the Candidate Patch artifacts; do not apply them to the Doris worktree.
 
+Use `$doris-repair-cycle` as the default public workflow entry. Invoke this Skill directly only for the bounded candidate-generation stage of an already prepared run.
+
+## Locate the control plane
+
+Resolve this installed `SKILL.md`, then walk upward until both `Makefile` and `scripts/candidate_cycle.py` exist; call that directory `CIRRODATA_SKILLS_ROOT`. Stop if it cannot be found. Run every Make command below with `make -C "$CIRRODATA_SKILLS_ROOT"`; never depend on the caller's current directory.
+
 ## Preconditions
 
 1. Reuse one explicit `RUN_ID` for the whole attempt.
-2. Run `make candidate-cycle CANDIDATE_CYCLE_ACTION=prepare RUN_ID=<id> CIRRODATA_REPO=<repo>`.
+2. Run `make -C "$CIRRODATA_SKILLS_ROOT" candidate-cycle CANDIDATE_CYCLE_ACTION=prepare RUN_ID=<id> CIRRODATA_REPO=<repo>`.
 3. Read `<RUN_DIR>/agent-patch-loop/loop-state.json` and require status `ready_for_human_or_agent_patch`.
 4. Require `cirrodata.loop-state/v2`; copy no attempt fields into the draft, but treat `candidate_generation.attempt` as the immutable identity and budget for this generation.
 5. Treat `candidate_generation.repository`, `scope`, and `validation` as authoritative.
@@ -88,7 +94,7 @@ If no safe patch can be produced, omit `candidate.patch` and write:
 Run the unified finalizer:
 
 ```bash
-make candidate-cycle \
+make -C "$CIRRODATA_SKILLS_ROOT" candidate-cycle \
   CANDIDATE_CYCLE_ACTION=finalize \
   RUN_ID=<id> \
   CIRRODATA_REPO=<repo>
@@ -101,7 +107,7 @@ The deterministic finalizer binds the proposal to the current attempt and checks
 If the next action is `repair_once`, run:
 
 ```bash
-make candidate-cycle \
+make -C "$CIRRODATA_SKILLS_ROOT" candidate-cycle \
   CANDIDATE_CYCLE_ACTION=repair \
   RUN_ID=<id> \
   CIRRODATA_REPO=<repo>
