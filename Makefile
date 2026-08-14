@@ -214,8 +214,12 @@ REGRESSION_LOG ?=
 EXTRA_LOG ?=
 FAILURE_ANALYZER_ARGS ?=
 ARTIFACT_PROFILE ?= core
+RELEASE_DIST_DIR ?= ./dist
+RELEASE_SMOKE_DIR ?= /tmp/cirrodata-skills-release-smoke
+RELEASE_WHEEL ?= $(firstword $(wildcard $(RELEASE_DIST_DIR)/cirrodata_skills-*.whl))
+RELEASE_BUILD_PYTHON ?= $(PYTHON)
 
-.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills build-release validate-release release-smoke-test collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -248,6 +252,9 @@ help:
 	@echo "  make validate-strict CIRRODATA_REPO=/path/to/repo"
 	@echo "  make validate-no-repo"
 	@echo "  make validate-skills"
+	@echo "  make build-release"
+	@echo "  make validate-release"
+	@echo "  make release-smoke-test"
 	@echo ""
 	@echo "Routing:"
 	@echo "  make cirrodata-route QUERY=\"修复 Nereids 下 count distinct 查询结果错误\""
@@ -372,6 +379,18 @@ prepare-index-dir:
 
 validate-skills:
 	$(PYTHON) scripts/validate_skill_product.py --root $(CURDIR)
+
+build-release:
+	@mkdir -p $(RELEASE_DIST_DIR)
+	$(RELEASE_BUILD_PYTHON) setup.py --quiet bdist_wheel --dist-dir $(RELEASE_DIST_DIR)
+
+validate-release:
+	@test -n "$(RELEASE_WHEEL)" || (echo "ERROR: no release wheel found under $(RELEASE_DIST_DIR)" && exit 2)
+	$(PYTHON) scripts/validate_release_bundle.py --wheel $(RELEASE_WHEEL)
+
+release-smoke-test:
+	@test -n "$(RELEASE_WHEEL)" || (echo "ERROR: no release wheel found under $(RELEASE_DIST_DIR)" && exit 2)
+	$(PYTHON) scripts/smoke_installed_release.py --wheel $(RELEASE_WHEEL) --work-dir $(RELEASE_SMOKE_DIR) --python $(PYTHON) --force
 
 init-run: prepare-run-dir
 	$(PYTHON) scripts/run_manifest.py init \

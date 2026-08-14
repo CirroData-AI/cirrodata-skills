@@ -67,6 +67,28 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[ast]'
 ```
 
+## 安装发布包
+
+构建完整控制面 wheel（构建解释器需要 setuptools/wheel；`setup.py` 仅作为确定性的 setuptools 构建入口，不执行安装）：
+
+```bash
+make build-release RELEASE_BUILD_PYTHON=python3
+make validate-release PYTHON=.venv/bin/python
+make release-smoke-test PYTHON=.venv/bin/python
+```
+
+wheel 同时包含 Python CLI、Makefile、脚本、Schema、知识库、工作流和 5 个发布 Skill。安装后无需保留源码 checkout：
+
+```bash
+python3 -m pip install /path/to/cirrodata_skills-*.whl
+cirrodata-skills root
+cirrodata-skills validate
+cirrodata-skills install-skills
+cirrodata-skills make --workspace /path/to/writable-state help
+```
+
+安装目录只保存只读控制面资源；`.skill-runs` 和 repo index 写入 `--workspace` 指定的操作者目录。`install-skills` 默认将 5 个 Skill 链接到 `~/.codex/skills`，可用 `--target` 指定其他目录。
+
 ## 快速检查
 
 不依赖 Doris checkout 的基础检查：

@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Install a CirroData wheel into an isolated target and exercise its public CLI."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+VERSION = "2026-08-13-v1-installed-release-smoke"
+
+
+def run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(command, cwd=cwd, env=env, text=True, capture_output=True, check=False)
+    if result.returncode:
+        if result.stdout:
+            print(result.stdout, file=sys.stdout)
+        if result.stderr:
+            print(result.stderr, file=sys.stderr)
+        raise RuntimeError(f"command failed ({result.returncode}): {' '.join(command)}")
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wheel", required=True, type=Path)
+    parser.add_argument("--work-dir", required=True, type=Path)
+    parser.add_argument("--python", default=sys.executable)
+    parser.add_argument("--force", action="store_true")
+    parser.add_argument("--print-version", action="store_true")
+    args = parser.parse_args()
+    if args.print_version:
+        print(VERSION)
+        return 0
+
+    wheel = args.wheel.resolve()
+    work_dir = args.work_dir.resolve()
+    python_path = Path(args.python).expanduser()
+    if not python_path.is_absolute():
+        python_path = Path.cwd() / python_path
+    # Keep a virtualenv interpreter symlink intact; resolving it would switch
+    # sys.prefix and lose the environment's installed runtime dependencies.
+    python = str(python_path.absolute())
+    if work_dir.exists():
+        if not args.force:
+            raise SystemExit(f"ERROR: smoke work directory exists: {work_dir}; use --force")
+        shutil.rmtree(work_dir)
+    target = work_dir / "target"
+    skills = work_dir / "codex-skills"
+    workspace = work_dir / "workspace"
+    target.mkdir(parents=True)
+
+    pip_env = os.environ.copy()
+    pip_env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
+    run(
+        [python, "-m", "pip", "install", "--no-index", "--no-deps", "--target", str(target), str(wheel)],
+        cwd=work_dir,
+        env=pip_env,
+    )
+    env = os.environ.copy()
+    env.pop("CIRRODATA_SKILLS_ROOT", None)
+    env["PYTHONPATH"] = str(target)
+    env["PATH"] = str(target / "bin") + os.pathsep + env.get("PATH", "")
+    cli = [str(target / "bin" / "cirrodata-skills")]
+    command_result = run(cli + ["root", "--json"], cwd=work_dir, env=env)
+    command_payload = json.loads(command_result.stdout)
+    installed_root = Path(command_payload["root"])
+    if not installed_root.is_relative_to(target):
+        raise RuntimeError(f"CLI resolved outside isolated installation: {installed_root}")
+    run(cli + ["validate"], cwd=work_dir, env=env)
+    run(cli + ["install-skills", "--target", str(skills)], cwd=work_dir, env=env)
+    run(cli + ["make", "--workspace", str(workspace), "help"], cwd=work_dir, env=env)
+    run(cli + ["make", "--workspace", str(workspace), "validate-no-repo"], cwd=work_dir, env=env)
+
+    skill_links = sorted(path.name for path in skills.iterdir() if path.is_symlink())
+    if len(skill_links) != 5:
+        raise RuntimeError(f"expected five installed Skill links, found: {skill_links}")
+    if not (workspace / "runs").is_dir() or not (workspace / "repo-index").is_dir():
+        raise RuntimeError("CLI did not create caller-owned runtime workspace directories")
+    reports = list((workspace / "runs").glob("*/validation-report.md"))
+    if not reports:
+        raise RuntimeError("installed bundle did not produce a knowledge-map validation report")
+    print(f"Installed release smoke passed: root={installed_root}, skills={len(skill_links)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
