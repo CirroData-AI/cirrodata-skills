@@ -105,6 +105,20 @@ hermes skills list
 
 如目标位置已有旧版本，人工核对后增加 `--force`；安装器不会静默覆盖。可用 `--mode symlink` 或 `--mode copy` 显式覆盖 profile 默认模式。Hermes 的安装形态已纳入发布 smoke，但首次真实问题单团队试用仍需按 release gate 保存独立 evidence。
 
+公开修复流程必须先建立显式输入契约。将人工审核过的 issue 文件放入当前 run 专属输入目录，然后执行：
+
+```bash
+cirrodata-skills bootstrap \
+  --workspace /path/to/cirrodata-workspace \
+  --run-id issue-123-hermes-v1-abcdef0 \
+  --repo /path/to/clean/doris-worktree \
+  --base-ref origin/branch-3.1 \
+  --query 'reviewed issue summary' \
+  --evidence /path/to/cirrodata-workspace/inputs/issue-123-hermes-v1-abcdef0/issue.md
+```
+
+bootstrap 拒绝 dirty worktree、`HEAD != BASE_REF`、旧 run、run 输入目录外的 evidence，以及控制面/目标仓库与 runtime workspace 混用。后续统一使用 `cirrodata-skills make --workspace ...`；从权限或环境阻塞恢复时必须先执行 `bootstrap-check`，不得通过搜索其他 `.skill-runs` 补全上下文。
+
 `VERSION` 是产品版本的唯一来源。当前候选版本为 `0.4.0rc1`，建议 Git tag 为
 `v0.4.0-rc1`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
 [发布检查清单](docs/release-checklist.md)、[Changelog](CHANGELOG.md) 和

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cirrodata.local/schemas/repair-cycle-input.schema.json",
+  "title": "CirroData Repair Cycle Input Contract",
+  "type": "object",
+  "required": [
+    "schema_version", "status", "run_id", "workspace", "run_dir", "input_root", "query",
+    "repository", "evidence", "allowed_read_roots", "source_policy", "binding_sha256"
+  ],
+  "properties": {
+    "schema_version": {"const": "cirrodata.repair-cycle-input/v1"},
+    "status": {"const": "ready"},
+    "run_id": {"type": "string", "minLength": 3},
+    "workspace": {"type": "string", "minLength": 1},
+    "run_dir": {"type": "string", "minLength": 1},
+    "input_root": {"type": "string", "minLength": 1},
+    "query": {"type": "string", "minLength": 1},
+    "repository": {
+      "type": "object",
+      "required": ["path", "base_ref", "head_sha", "base_sha"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "base_ref": {"type": "string", "minLength": 1},
+        "head_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "base_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"}
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256", "size"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "size": {"type": "integer", "minimum": 0}
+        },
+        "additionalProperties": false
+      }
+    },
+    "allowed_read_roots": {"type": "array", "minItems": 4, "items": {"type": "string"}},
+    "source_policy": {
+      "type": "object",
+      "required": [
+        "filesystem_discovery_allowed", "prior_run_used", "prior_candidate_used", "historical_fix_used"
+      ],
+      "properties": {
+        "filesystem_discovery_allowed": {"const": false},
+        "prior_run_used": {"const": false},
+        "prior_candidate_used": {"const": false},
+        "historical_fix_used": {"const": false}
+      },
+      "additionalProperties": false
+    },
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": true
+}

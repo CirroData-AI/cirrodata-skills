@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
+from .repair_cycle_bootstrap import BootstrapError, create_contract, verify_contract
 
 
 ROOT_MARKERS = ("Makefile", "scripts/candidate_cycle.py", "skills/skill-product.yaml")
@@ -83,6 +84,13 @@ def command_make(args: argparse.Namespace) -> int:
     runs_root, index_dir = workspace_paths(workspace)
     runs_root.mkdir(parents=True, exist_ok=True)
     index_dir.mkdir(parents=True, exist_ok=True)
+    make_args = list(args.make_args)
+    run_id = next((value.split("=", 1)[1] for value in make_args if value.startswith("RUN_ID=")), "")
+    if run_id and (runs_root / run_id / "repair-cycle-input.json").is_file():
+        make_args.extend([
+            "REQUIRE_REPAIR_BOOTSTRAP=1",
+            f"CIRRODATA_WORKSPACE={workspace.expanduser().resolve()}",
+        ])
     command = [
         "make",
         "-C",
@@ -90,7 +98,7 @@ def command_make(args: argparse.Namespace) -> int:
         f"PYTHON={sys.executable}",
         f"RUNS_ROOT={runs_root}",
         f"INDEX_DIR={index_dir}",
-        *args.make_args,
+        *make_args,
     ]
     return run_command(command)
 
@@ -131,6 +139,8 @@ def command_install_skills(args: argparse.Namespace) -> int:
             destination.symlink_to(source, target_is_directory=True)
         else:
             shutil.copytree(source, destination)
+            if args.runtime == "hermes":
+                add_hermes_requirements(destination / "SKILL.md")
         installed.append(name)
     print(
         f"Installed {len(installed)} CirroData Skills into {target} "
@@ -138,6 +148,48 @@ def command_install_skills(args: argparse.Namespace) -> int:
     )
     for name in installed:
         print(f"- {name}")
+    return 0
+
+
+def add_hermes_requirements(skill_md: Path) -> None:
+    import yaml
+
+    text = skill_md.read_text(encoding="utf-8")
+    if not text.startswith("---\n") or "\n---\n" not in text[4:]:
+        raise CliError(f"Skill has invalid frontmatter: {skill_md}")
+    frontmatter_text, body = text[4:].split("\n---\n", 1)
+    frontmatter = yaml.safe_load(frontmatter_text)
+    if not isinstance(frontmatter, dict):
+        raise CliError(f"Skill frontmatter must be an object: {skill_md}")
+    metadata = frontmatter.setdefault("metadata", {})
+    hermes = metadata.setdefault("hermes", {})
+    hermes["requires_toolsets"] = ["terminal", "file", "skills"]
+    rendered = yaml.safe_dump(frontmatter, sort_keys=False, allow_unicode=True).rstrip()
+    skill_md.write_text(f"---\n{rendered}\n---\n{body}", encoding="utf-8")
+
+
+def command_bootstrap(args: argparse.Namespace) -> int:
+    path = create_contract(
+        workspace_value=args.workspace,
+        run_id=args.run_id,
+        repo_value=args.repo,
+        base_ref=args.base_ref,
+        query=args.query,
+        evidence_values=args.evidence,
+        control_root_value=str(control_plane_root()),
+    )
+    print(f"Repair-cycle input ready: {path}")
+    return 0
+
+
+def command_bootstrap_check(args: argparse.Namespace) -> int:
+    path = verify_contract(
+        workspace_value=args.workspace,
+        run_id=args.run_id,
+        repo_value=args.repo,
+        base_ref=args.base_ref,
+    )
+    print(f"Repair-cycle input valid: {path}")
     return 0
 
 
@@ -152,6 +204,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     validate = subparsers.add_parser("validate", help="Validate the installed Skill product")
     validate.set_defaults(handler=command_validate)
+
+    bootstrap = subparsers.add_parser("bootstrap", help="Bind explicit clean repair-cycle inputs")
+    bootstrap.add_argument("--workspace", required=True)
+    bootstrap.add_argument("--run-id", required=True)
+    bootstrap.add_argument("--repo", required=True)
+    bootstrap.add_argument("--base-ref", required=True)
+    bootstrap.add_argument("--query", required=True)
+    bootstrap.add_argument("--evidence", action="append", required=True)
+    bootstrap.set_defaults(handler=command_bootstrap)
+
+    bootstrap_check = subparsers.add_parser("bootstrap-check", help="Rebind and verify repair-cycle inputs")
+    bootstrap_check.add_argument("--workspace", required=True)
+    bootstrap_check.add_argument("--run-id", required=True)
+    bootstrap_check.add_argument("--repo", required=True)
+    bootstrap_check.add_argument("--base-ref", required=True)
+    bootstrap_check.set_defaults(handler=command_bootstrap_check)
 
     make = subparsers.add_parser("make", help="Run a bundled Make target with caller-owned runtime state")
     make.add_argument(
@@ -185,7 +253,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         args = build_parser().parse_args(argv)
         return int(args.handler(args))
-    except CliError as exc:
+    except (CliError, BootstrapError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 

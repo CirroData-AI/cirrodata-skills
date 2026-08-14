@@ -111,6 +111,36 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
             "regression-test/suites/query_p0/test_mod.groovy",
         ], selected)
 
+    def test_short_callable_manifest_rejects_incidental_production_matches(self) -> None:
+        ranked = {
+            path: apply_patch_plan.PathHit(
+                path=path,
+                origin="context_pack",
+                key=f"context_files[{index}].path",
+                score=220 - index,
+                upstream_exact=True,
+            )
+            for index, path in enumerate([
+                "be/src/vec/functions/modulo.cpp",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+                "be/src/service/arrow_flight/flight_sql_info.cpp",
+                "be/src/util/pretty_printer.h",
+                "be/src/vec/functions/url/tldLookup.generated.cpp",
+            ])
+        }
+
+        allowed, review, _ = apply_patch_plan.collect_prod_from_ranked(
+            ranked,
+            max_items=6,
+            min_score=35,
+            exact_identifiers=["mod"],
+            query_hint="Issue 51062 BE vectorized arithmetic: mod(int_1, tiny_1) fails",
+        )
+
+        self.assertEqual(["be/src/vec/functions/modulo.cpp"], allowed)
+        self.assertIn("fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java", review)
+        self.assertIn("be/src/service/arrow_flight/flight_sql_info.cpp", review)
+
     def test_explicit_root_cause_paths_focus_manifest_scope(self) -> None:
         context = {
             "context_files": [

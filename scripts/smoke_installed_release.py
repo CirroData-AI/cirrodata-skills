@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 
-VERSION = "2026-08-14-v4-hermes-install-profile"
+VERSION = "2026-08-14-v5-hermes-isolated-bootstrap"
 
 
 def run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -103,6 +103,36 @@ def main() -> int:
     run(cli + ["make", "--workspace", str(workspace), "help"], cwd=work_dir, env=env)
     run(cli + ["make", "--workspace", str(workspace), "validate-no-repo"], cwd=work_dir, env=env)
 
+    repo = work_dir / "clean-repo"
+    repo.mkdir()
+    run(["git", "init", "-q", str(repo)], cwd=work_dir, env=env)
+    run(["git", "-C", str(repo), "config", "user.name", "Release Smoke"], cwd=work_dir, env=env)
+    run(["git", "-C", str(repo), "config", "user.email", "release-smoke@example.com"], cwd=work_dir, env=env)
+    (repo / "source.cpp").write_text("int value = 1;\n", encoding="utf-8")
+    run(["git", "-C", str(repo), "add", "source.cpp"], cwd=work_dir, env=env)
+    run(["git", "-C", str(repo), "commit", "-qm", "base"], cwd=work_dir, env=env)
+    run_id = "release-smoke-hermes-v1"
+    evidence = workspace / "inputs" / run_id / "issue.md"
+    evidence.parent.mkdir(parents=True)
+    evidence.write_text("reviewed release smoke evidence\n", encoding="utf-8")
+    run(
+        cli + [
+            "bootstrap", "--workspace", str(workspace), "--run-id", run_id,
+            "--repo", str(repo), "--base-ref", "HEAD", "--query", "release smoke issue",
+            "--evidence", str(evidence),
+        ],
+        cwd=work_dir,
+        env=env,
+    )
+    run(
+        cli + [
+            "bootstrap-check", "--workspace", str(workspace), "--run-id", run_id,
+            "--repo", str(repo), "--base-ref", "HEAD",
+        ],
+        cwd=work_dir,
+        env=env,
+    )
+
     skill_links = sorted(path.name for path in codex_skills.iterdir() if path.is_symlink())
     if len(skill_links) != 5:
         raise RuntimeError(f"expected five installed Skill links, found: {skill_links}")
@@ -111,6 +141,14 @@ def main() -> int:
     )
     if len(hermes_copies) != 5:
         raise RuntimeError(f"expected five detached Hermes Skill copies, found: {hermes_copies}")
+    import yaml
+
+    for name in hermes_copies:
+        text = (hermes_skills / name / "SKILL.md").read_text(encoding="utf-8")
+        metadata = yaml.safe_load(text.split("---", 2)[1])
+        required = ((metadata.get("metadata") or {}).get("hermes") or {}).get("requires_toolsets")
+        if required != ["terminal", "file", "skills"]:
+            raise RuntimeError(f"Hermes toolset contract missing for {name}: {required}")
     if not (workspace / "runs").is_dir() or not (workspace / "repo-index").is_dir():
         raise RuntimeError("CLI did not create caller-owned runtime workspace directories")
     reports = list((workspace / "runs").glob("*/validation-report.md"))

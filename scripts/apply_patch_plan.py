@@ -565,6 +565,17 @@ def test_path_names_identifier(path: str, identifiers: Sequence[str]) -> bool:
     return any(identifier in parts for identifier in identifiers)
 
 
+def production_path_names_short_identifier(path: str, identifiers: Sequence[str]) -> bool:
+    """Require a strong basename signal before a short callable may authorize source edits."""
+    stem = re.sub(r"[^a-z0-9]+", "_", Path(path).stem.lower()).strip("_")
+    parts = [part for part in stem.split("_") if part]
+    for identifier in identifiers:
+        normalized = re.sub(r"[^a-z0-9]+", "", identifier.lower())
+        if normalized and any(part == normalized or part.startswith(normalized) for part in parts):
+            return True
+    return False
+
+
 def test_path_identifier_specificity(path: str, identifiers: Sequence[str]) -> int:
     subject = normalized_test_subject(path)
     normalized = [re.sub(r"[^a-z0-9]+", "", value.lower()) for value in identifiers]
@@ -643,7 +654,14 @@ def collect_tests_from_ranked(
     return [h.path for h in tests[:max_items]]
 
 
-def collect_prod_from_ranked(ranked: Dict[str, PathHit], max_items: int, min_score: int) -> Tuple[List[str], List[str], List[Dict[str, Any]]]:
+def collect_prod_from_ranked(
+    ranked: Dict[str, PathHit],
+    max_items: int,
+    min_score: int,
+    *,
+    exact_identifiers: Sequence[str] = (),
+    query_hint: str = "",
+) -> Tuple[List[str], List[str], List[Dict[str, Any]]]:
     prod: List[PathHit] = []
     review: List[PathHit] = []
     rejected: List[Dict[str, Any]] = []
@@ -667,6 +685,22 @@ def collect_prod_from_ranked(ranked: Dict[str, PathHit], max_items: int, min_sco
     if root_cause_prod:
         review.extend(hit for hit in prod if hit not in root_cause_prod)
         prod = root_cause_prod
+    short_identifiers = [identifier for identifier in exact_identifiers if len(identifier) <= 3]
+    if short_identifiers and not root_cause_prod:
+        named_prod = [
+            hit for hit in prod
+            if production_path_names_short_identifier(hit.path, short_identifiers)
+        ]
+        if named_prod:
+            query_lower = query_hint.lower()
+            be_explicit = any(token in query_lower for token in (" be ", "backend", "vectorized", "be/src/"))
+            fe_explicit = any(token in query_lower for token in (" fe ", "frontend", "nereids", "fe/fe-core/"))
+            if be_explicit and not fe_explicit and any(hit.path.startswith("be/") for hit in named_prod):
+                named_prod = [hit for hit in named_prod if hit.path.startswith("be/")]
+            elif fe_explicit and not be_explicit and any(hit.path.startswith("fe/") for hit in named_prod):
+                named_prod = [hit for hit in named_prod if hit.path.startswith("fe/")]
+            review.extend(hit for hit in prod if hit not in named_prod)
+            prod = named_prod
     exact_prod = [hit for hit in prod if hit.upstream_exact]
     if exact_prod:
         exact_or_companion = [
@@ -693,12 +727,16 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     ranked = collect_ranked_paths(patch_plan, context_pack, spec_change)
     repo_dir = repo_dir_from_plan(patch_plan)
 
+    exact_identifiers = query_exact_identifiers(patch_plan, spec_change)
+    query_hint_original = read_query_hint(patch_plan, spec_change)
     allowed_prod, review_context_files, rejected_path_candidates = collect_prod_from_ranked(
         ranked,
         max_items=args.max_allowed_files,
         min_score=args.min_allowed_file_score,
+        exact_identifiers=exact_identifiers,
+        query_hint=query_hint_original,
     )
-    query_hint = read_query_hint(patch_plan, spec_change).lower()
+    query_hint = query_hint_original.lower()
     if (
         allowed_prod
         and all(path.startswith("fe/") for path in allowed_prod)
@@ -714,7 +752,7 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         ranked,
         max_items=args.max_allowed_test_files,
         repo_dir=repo_dir,
-        exact_identifiers=query_exact_identifiers(patch_plan, spec_change),
+        exact_identifiers=exact_identifiers,
     )
     allowed_tests = add_paired_regression_outputs(allowed_tests, repo_dir)
 

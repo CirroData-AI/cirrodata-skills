@@ -30,6 +30,8 @@ ifeq ($(origin RUN_ID), undefined)
 RUN_ID := $(shell date -u +%Y%m%dT%H%M%SZ)-$(shell $(PYTHON) -c "import uuid; print(uuid.uuid4().hex[:8])")
 endif
 RUNS_ROOT ?= ./.skill-runs/runs
+CIRRODATA_WORKSPACE ?=
+REQUIRE_REPAIR_BOOTSTRAP ?= 0
 ifeq ($(origin RUN_DIR), undefined)
 RUN_DIR := $(RUNS_ROOT)/$(RUN_ID)
 else ifeq ($(origin RUN_DIR), environment)
@@ -226,7 +228,7 @@ TEAM_TRIAL_PLAN ?= release/team-trial-plan.yaml
 TEAM_TRIAL_REPORT ?= $(RELEASE_DIST_DIR)/team-trial-report.json
 RELEASE_BUILD_PYTHON ?= $(PYTHON)
 
-.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir check-repair-cycle-bootstrap init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -389,6 +391,19 @@ prepare-run-dir:
 
 prepare-index-dir:
 	@mkdir -p $(INDEX_DIR)
+
+check-repair-cycle-bootstrap:
+	@if [ "$(REQUIRE_REPAIR_BOOTSTRAP)" = "1" ]; then \
+		if [ -z "$(CIRRODATA_WORKSPACE)" ]; then \
+			echo "ERROR: CIRRODATA_WORKSPACE is required for the public repair cycle"; \
+			exit 2; \
+		fi; \
+		$(PYTHON) -m cirrodata_skills.cli bootstrap-check \
+			--workspace "$(CIRRODATA_WORKSPACE)" \
+			--run-id "$(RUN_ID)" \
+			--repo "$(CIRRODATA_REPO)" \
+			--base-ref "$(BASE_REF)"; \
+	fi
 
 validate-skills:
 	$(PYTHON) scripts/validate_skill_product.py --root $(CURDIR)
@@ -588,7 +603,7 @@ investigation-note: prepare-run-dir
 # This target is intentionally implemented as recursive make calls so cirrodata-patch-plan runs twice:
 # once before context generation and once after evidence.yaml is produced.
 cirrodata-investigation-flow: WORKFLOW_NAME = investigation
-cirrodata-investigation-flow: init-run
+cirrodata-investigation-flow: check-repair-cycle-bootstrap init-run
 	$(MAKE) cirrodata-patch-plan
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) collect-regression-evidence
@@ -946,7 +961,7 @@ candidate-patch-finalize: prepare-run-dir
 
 candidate-cycle: candidate-cycle-$(CANDIDATE_CYCLE_ACTION)
 
-candidate-cycle-prepare: candidate-patch-prepare
+candidate-cycle-prepare: check-repair-cycle-bootstrap candidate-patch-prepare
 	$(PYTHON) scripts/candidate_cycle.py \
 		--action prepare \
 		--repo-dir "$(CIRRODATA_REPO)" \
@@ -1065,7 +1080,7 @@ delivery-status: prepare-run-dir
 #   import issue evidence -> patch plan -> context pack -> spec change -> patch manifest.
 # It still does not edit source code. apply-patch-plan may remain blocked when gates are not satisfied.
 cirrodata-patch-ready-flow: WORKFLOW_NAME = patch_ready
-cirrodata-patch-ready-flow: init-run
+cirrodata-patch-ready-flow: check-repair-cycle-bootstrap init-run
 	$(MAKE) import-issue-evidence
 	$(MAKE) cirrodata-patch-plan
 	$(MAKE) cirrodata-context-pack

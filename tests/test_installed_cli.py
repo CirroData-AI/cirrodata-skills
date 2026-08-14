@@ -60,6 +60,27 @@ class InstalledCliTest(unittest.TestCase):
             self.assertIn(f"RUNS_ROOT={workspace.resolve() / 'runs'}", command)
             self.assertIn(f"INDEX_DIR={workspace.resolve() / 'repo-index'}", command)
 
+    def test_make_command_activates_bootstrap_gate_for_bound_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "bundle"
+            root.mkdir()
+            workspace = base / "workspace"
+            run_id = "issue-1-hermes-v1"
+            contract = workspace / "runs" / run_id / "repair-cycle-input.json"
+            contract.parent.mkdir(parents=True)
+            contract.write_text("{}\n", encoding="utf-8")
+            args = argparse.Namespace(
+                workspace=str(workspace),
+                make_args=["candidate-cycle", f"RUN_ID={run_id}"],
+            )
+            with mock.patch.object(cli, "control_plane_root", return_value=root):
+                with mock.patch.object(cli, "run_command", return_value=0) as run_command:
+                    self.assertEqual(0, cli.command_make(args))
+            command = run_command.call_args.args[0]
+            self.assertIn("REQUIRE_REPAIR_BOOTSTRAP=1", command)
+            self.assertIn(f"CIRRODATA_WORKSPACE={workspace.resolve()}", command)
+
     def test_hermes_profile_copies_detached_skills(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -81,6 +102,13 @@ class InstalledCliTest(unittest.TestCase):
             installed = target / "test-skill"
             self.assertTrue((installed / "SKILL.md").is_file())
             self.assertFalse(installed.is_symlink())
+            import yaml
+            text = (installed / "SKILL.md").read_text(encoding="utf-8")
+            metadata = yaml.safe_load(text.split("---", 2)[1])
+            self.assertEqual(
+                ["terminal", "file", "skills"],
+                metadata["metadata"]["hermes"]["requires_toolsets"],
+            )
 
     def test_codex_profile_keeps_symlink_installation(self):
         with tempfile.TemporaryDirectory() as tmp:

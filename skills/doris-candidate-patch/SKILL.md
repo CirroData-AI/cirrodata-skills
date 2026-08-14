@@ -15,18 +15,19 @@ Resolve `CIRRODATA_SKILLS_ROOT` in this strict order: (1) accept the existing en
 
 ## Preconditions
 
-1. Reuse one explicit `RUN_ID` for the whole attempt.
-2. Run `make -C "$CIRRODATA_SKILLS_ROOT" candidate-cycle CANDIDATE_CYCLE_ACTION=prepare RUN_ID=<id> CIRRODATA_REPO=<repo>`.
-3. Read `<RUN_DIR>/agent-patch-loop/loop-state.json` and require status `ready_for_human_or_agent_patch`.
-4. Require `cirrodata.loop-state/v2`; copy no attempt fields into the draft, but treat `candidate_generation.attempt` as the immutable identity and budget for this generation.
-5. Treat `candidate_generation.repository`, `scope`, and `validation` as authoritative.
-6. Stop if the target repository state differs from the recorded state, the manifest hash differs from `attempt.manifest_sha256`, or an editable target is already dirty.
+1. Reuse one explicit `RUN_ID`, `CIRRODATA_WORKSPACE`, repository, and base ref from the verified `repair-cycle-input.json`; read only its `allowed_read_roots`.
+2. Run `cirrodata-skills bootstrap-check --workspace <workspace> --run-id <id> --repo <repo> --base-ref <ref>`. Stop if it fails or if no bootstrap contract exists.
+3. Run `cirrodata-skills make --workspace <workspace> candidate-cycle CANDIDATE_CYCLE_ACTION=prepare RUN_ID=<id> CIRRODATA_REPO=<repo> BASE_REF=<ref>`.
+4. Read `<RUN_DIR>/agent-patch-loop/loop-state.json` and require status `ready_for_human_or_agent_patch`.
+5. Require `cirrodata.loop-state/v2`; copy no attempt fields into the draft, but treat `candidate_generation.attempt` as the immutable identity and budget for this generation.
+6. Treat `candidate_generation.repository`, `scope`, and `validation` as authoritative.
+7. Stop if the target repository state differs from the recorded state, the manifest hash differs from `attempt.manifest_sha256`, or any target path is dirty.
 
 ## Analyze
 
 1. Read only the current run's evidence, spec change, manifest, context pack, and candidate instructions.
 2. Follow the context pack reading order. Read full repository files only when they are editable or listed as review-only context.
-3. Do not inspect an old run's candidate artifacts or the target issue's eventual fixing commit/PR.
+3. Do not inspect an old run's artifacts, any path outside `allowed_read_roots`, or the target issue's eventual fixing commit/PR. Treat prior-run or dirty-worktree exposure as terminal source contamination for this attempt.
 4. Form a concise root-cause judgment from current evidence and source behavior. Record evidence references, not hidden chain-of-thought.
 5. Prefer the smallest semantic change. Do not add a path that is absent from the manifest allowlist.
 
@@ -94,7 +95,7 @@ If no safe patch can be produced, omit `candidate.patch` and write:
 Run the unified finalizer:
 
 ```bash
-make -C "$CIRRODATA_SKILLS_ROOT" candidate-cycle \
+cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" candidate-cycle \
   CANDIDATE_CYCLE_ACTION=finalize \
   RUN_ID=<id> \
   CIRRODATA_REPO=<repo>
@@ -107,7 +108,7 @@ The deterministic finalizer binds the proposal to the current attempt and checks
 If the next action is `repair_once`, run:
 
 ```bash
-make -C "$CIRRODATA_SKILLS_ROOT" candidate-cycle \
+cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" candidate-cycle \
   CANDIDATE_CYCLE_ACTION=repair \
   RUN_ID=<id> \
   CIRRODATA_REPO=<repo>
