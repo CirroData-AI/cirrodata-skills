@@ -216,10 +216,12 @@ FAILURE_ANALYZER_ARGS ?=
 ARTIFACT_PROFILE ?= core
 RELEASE_DIST_DIR ?= ./dist
 RELEASE_SMOKE_DIR ?= /tmp/cirrodata-skills-release-smoke
-RELEASE_WHEEL ?= $(firstword $(wildcard $(RELEASE_DIST_DIR)/cirrodata_skills-*.whl))
+RELEASE_VERSION ?= $(shell tr -d '[:space:]' < VERSION)
+RELEASE_WHEEL ?= $(RELEASE_DIST_DIR)/cirrodata_skills-$(RELEASE_VERSION)-py3-none-any.whl
+RELEASE_MANIFEST ?= $(RELEASE_DIST_DIR)/release-manifest.json
 RELEASE_BUILD_PYTHON ?= $(PYTHON)
 
-.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills build-release validate-release release-smoke-test collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills build-release release-manifest validate-release release-smoke-test release-check collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -253,8 +255,10 @@ help:
 	@echo "  make validate-no-repo"
 	@echo "  make validate-skills"
 	@echo "  make build-release"
+	@echo "  make release-manifest"
 	@echo "  make validate-release"
 	@echo "  make release-smoke-test"
+	@echo "  make release-check"
 	@echo ""
 	@echo "Routing:"
 	@echo "  make cirrodata-route QUERY=\"修复 Nereids 下 count distinct 查询结果错误\""
@@ -384,13 +388,20 @@ build-release:
 	@mkdir -p $(RELEASE_DIST_DIR)
 	$(RELEASE_BUILD_PYTHON) setup.py --quiet bdist_wheel --dist-dir $(RELEASE_DIST_DIR)
 
-validate-release:
-	@test -n "$(RELEASE_WHEEL)" || (echo "ERROR: no release wheel found under $(RELEASE_DIST_DIR)" && exit 2)
-	$(PYTHON) scripts/validate_release_bundle.py --wheel $(RELEASE_WHEEL)
+release-manifest: build-release
+	@test -f "$(RELEASE_WHEEL)" || (echo "ERROR: release wheel is missing: $(RELEASE_WHEEL)" && exit 2)
+	$(PYTHON) scripts/build_release_manifest.py --wheel $(RELEASE_WHEEL) --output $(RELEASE_MANIFEST)
 
-release-smoke-test:
-	@test -n "$(RELEASE_WHEEL)" || (echo "ERROR: no release wheel found under $(RELEASE_DIST_DIR)" && exit 2)
+validate-release: release-manifest
+	@test -f "$(RELEASE_WHEEL)" || (echo "ERROR: release wheel is missing: $(RELEASE_WHEEL)" && exit 2)
+	@test -f "$(RELEASE_MANIFEST)" || (echo "ERROR: release manifest is missing: $(RELEASE_MANIFEST)" && exit 2)
+	$(PYTHON) scripts/validate_release_bundle.py --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST)
+
+release-smoke-test: validate-release
+	@test -f "$(RELEASE_WHEEL)" || (echo "ERROR: release wheel is missing: $(RELEASE_WHEEL)" && exit 2)
 	$(PYTHON) scripts/smoke_installed_release.py --wheel $(RELEASE_WHEEL) --work-dir $(RELEASE_SMOKE_DIR) --python $(PYTHON) --force
+
+release-check: validate-skills test release-smoke-test
 
 init-run: prepare-run-dir
 	$(PYTHON) scripts/run_manifest.py init \

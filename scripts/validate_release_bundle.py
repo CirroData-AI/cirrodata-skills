@@ -4,19 +4,27 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import zipfile
+from email.parser import Parser
 from pathlib import Path, PurePosixPath
 
 
-VERSION = "2026-08-13-v1-release-bundle-contract"
+VERSION = "2026-08-14-v2-versioned-release-bundle-contract"
 REQUIRED_BUNDLE_PATHS = {
+    "VERSION",
+    "CHANGELOG.md",
     "Makefile",
     "README.md",
+    "docs/compatibility-matrix.md",
+    "docs/release-checklist.md",
+    "examples/case-catalog.yaml",
     "skills/skill-product.yaml",
     "skills/doris-repair-cycle/SKILL.md",
     "skills/doris-candidate-patch/SKILL.md",
+    "scripts/build_release_manifest.py",
     "scripts/candidate_cycle.py",
     "scripts/validate_skill_product.py",
     "schemas/patch-verification-v3.schema.json",
@@ -72,8 +80,57 @@ def validate_wheel(path: Path) -> tuple[list[str], dict]:
     )
     if len(prefixes) != 1:
         return [f"expected one control-plane bundle prefix, found {prefixes}"], {"entry_count": len(entries)}
+    with zipfile.ZipFile(path) as archive:
+        metadata_paths = sorted(name for name in entries if name.endswith(".dist-info/METADATA"))
+        if len(metadata_paths) != 1:
+            return [f"expected one wheel METADATA file, found {metadata_paths}"], {"entry_count": len(entries)}
+        metadata = Parser().parsestr(archive.read(metadata_paths[0]).decode("utf-8"))
+        wheel_version = metadata.get("Version", "")
+        bundled_version_path = prefixes[0] + "VERSION"
+        bundled_version = (
+            archive.read(bundled_version_path).decode("utf-8").strip()
+            if bundled_version_path in entries
+            else ""
+        )
     errors = validate_entries(entries, prefixes[0])
-    return errors, {"entry_count": len(entries), "bundle_prefix": prefixes[0]}
+    if not wheel_version or wheel_version != bundled_version:
+        errors.append(f"wheel version {wheel_version!r} does not match bundled VERSION {bundled_version!r}")
+    return errors, {
+        "entry_count": len(entries),
+        "bundle_prefix": prefixes[0],
+        "product_version": wheel_version,
+    }
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def validate_manifest(path: Path, wheel: Path, product_version: str) -> list[str]:
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"cannot read release manifest {path}: {exc}"]
+    errors: list[str] = []
+    if manifest.get("schema_version") != "cirrodata.product-release/v1":
+        errors.append("release manifest has an unsupported schema_version")
+    if manifest.get("product_version") != product_version:
+        errors.append("release manifest product_version does not match wheel metadata")
+    artifacts = manifest.get("artifacts")
+    if not isinstance(artifacts, list) or len(artifacts) != 1 or not isinstance(artifacts[0], dict):
+        return errors + ["release manifest must contain exactly one artifact"]
+    artifact = artifacts[0]
+    if artifact.get("filename") != wheel.name:
+        errors.append("release manifest artifact filename does not match wheel")
+    if artifact.get("size_bytes") != wheel.stat().st_size:
+        errors.append("release manifest artifact size does not match wheel")
+    if artifact.get("sha256") != file_sha256(wheel):
+        errors.append("release manifest artifact sha256 does not match wheel")
+    return errors
 
 
 def validate_root(path: Path) -> tuple[list[str], dict]:
@@ -96,6 +153,7 @@ def main() -> int:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--wheel", type=Path)
     group.add_argument("--root", type=Path)
+    parser.add_argument("--manifest", type=Path)
     parser.add_argument("--json-output", type=Path)
     parser.add_argument("--print-version", action="store_true")
     args = parser.parse_args()
@@ -103,6 +161,11 @@ def main() -> int:
         print(VERSION)
         return 0
     errors, details = validate_wheel(args.wheel) if args.wheel else validate_root(args.root)
+    if args.manifest:
+        if not args.wheel:
+            errors.append("--manifest requires --wheel")
+        else:
+            errors.extend(validate_manifest(args.manifest, args.wheel, details.get("product_version", "")))
     report = {
         "version": VERSION,
         "status": "passed" if not errors else "blocked",

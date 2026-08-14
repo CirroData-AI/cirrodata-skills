@@ -19,7 +19,7 @@ BUNDLE_DIRS = (
     "skills",
     "workflows",
 )
-TOP_LEVEL_FILES = ("Makefile", "README.md", "VERSIONS.md")
+TOP_LEVEL_FILES = ("Makefile", "README.md", "VERSIONS.md", "VERSION", "CHANGELOG.md")
 IGNORED_PARTS = {".DS_Store", "__pycache__"}
 IGNORED_SUFFIXES = {".pyc", ".pyo"}
 
@@ -50,4 +50,7 @@ def bundle_data_files() -> list[tuple[str, list[str]]]:
     return sorted((destination, files) for destination, files in grouped.items())
 
 
-setup(data_files=bundle_data_files())
+setup(
+    version=(ROOT / "VERSION").read_text(encoding="utf-8").strip(),
+    data_files=bundle_data_files(),
+)

@@ -73,8 +73,11 @@ python3 -m venv .venv
 
 ```bash
 make build-release RELEASE_BUILD_PYTHON=python3
+make release-manifest PYTHON=.venv/bin/python
 make validate-release PYTHON=.venv/bin/python
 make release-smoke-test PYTHON=.venv/bin/python
+# 或统一执行全部发布门禁
+make release-check PYTHON=.venv/bin/python RELEASE_BUILD_PYTHON=python3
 ```
 
 wheel 同时包含 Python CLI、Makefile、脚本、Schema、知识库、工作流和 5 个发布 Skill。安装后无需保留源码 checkout：
@@ -88,6 +91,12 @@ cirrodata-skills make --workspace /path/to/writable-state help
 ```
 
 安装目录只保存只读控制面资源；`.skill-runs` 和 repo index 写入 `--workspace` 指定的操作者目录。`install-skills` 默认将 5 个 Skill 链接到 `~/.codex/skills`，可用 `--target` 指定其他目录。
+
+`VERSION` 是产品版本的唯一来源。当前候选版本为 `0.4.0rc1`，建议 Git tag 为
+`v0.4.0-rc1`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
+[发布检查清单](docs/release-checklist.md)、[Changelog](CHANGELOG.md) 和
+[真实案例目录](examples/case-catalog.yaml)。`release-manifest.json` 绑定 wheel 文件名、
+大小和 SHA-256；它是产物完整性记录，不是自动发布授权。
 
 ## 快速检查
 

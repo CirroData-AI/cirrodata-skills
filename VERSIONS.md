@@ -1,28 +1,20 @@
 # CirroData Skills 版本清单 / Version Inventory
 
-> 基线版本：`CirroData Agent Workflow Control Plane v0.1`  
-> 冻结日期：2026-07-14  
+> 产品候选版本：`CirroData Skills v0.4.0-rc1`
+> 更新日期：2026-08-14
 > 适用范围：数据库内核研发 Agent 工作流控制面，不代表数据库内核 bug 已自动修复或已完成完整回归验证。
 
 ## 1. 当前基线结论
 
-本版本完成的是 **Agent 工作流控制面** 的 v0.1 基线固化，核心能力包括：证据导入、patch gate、context pack、patch manifest、manifest-based test selection、selected test execution、post-patch evidence 隔离、failure analysis、agent loop 状态判断、case card 归档、workflow release freeze。
+`VERSION` 是产品版本的唯一来源；wheel metadata、CLI 和 release manifest 必须与其一致。
+脚本中的日期版本是 artifact producer 契约版本，独立于产品 SemVer，不用于决定发布包版本。
 
-当前验证用例为 `验证 patch-ready flow`，属于流程验证场景。该场景没有真实 changed files，也没有 targeted regression candidates，因此最终状态应解释为：
-
-```text
-validation_incomplete_no_changed_files
-```
-
-而不是：
-
-```text
-fully_validated
-```
+v0.4.0-rc1 候选把 v0.3 已冻结的控制面包装为可发现、可安装和可验证的 Skill 产品。
+它不扩大 Candidate、executor、runtime、commit、push 或 upstream submission 权限。
 
 ## 2. 脚本版本清单
 
-| 脚本 | 当前版本 | 用途 | v0.1 状态 |
+| 脚本 | 当前版本 | 用途 | 状态 |
 |---|---|---|---|
 | `scripts/build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 构建历史 co-change 测试映射 | 稳定 |
 | `scripts/build_repo_index.py` | `2026-07-17-v2.10-cross-version-doris-test-commands` | 构建 repo 索引并生成跨 Doris 3.1/master 兼容的目录+suite 参数 | 开发中 |
@@ -54,6 +46,10 @@ fully_validated
 | `scripts/spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 生成带输入血缘且绑定真实任务类型的 OpenSpec 变更说明，隔离跨领域要求 | 开发中 |
 | `scripts/investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 生成调查记录 | 稳定 |
 | `scripts/validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | 验证 knowledge-map | 稳定 |
+| `scripts/validate_skill_product.py` | `2026-08-13-v1-skill-product-contract` | 校验公开与兼容 Skill 产品结构 | 候选发布门禁 |
+| `scripts/build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 生成绑定 wheel 的版本、大小和 SHA-256 清单 | 候选发布门禁 |
+| `scripts/validate_release_bundle.py` | `2026-08-14-v2-versioned-release-bundle-contract` | 校验 bundle 内容、版本一致性和 release manifest | 候选发布门禁 |
+| `scripts/smoke_installed_release.py` | `2026-08-14-v2-versioned-installed-release-smoke` | 隔离安装并验证 CLI、Skill 与外部 workspace | 候选发布门禁 |
 | `scripts/doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 早期 CLI 入口 | 保留 |
 
 ## 3. 关键 Makefile targets
@@ -67,42 +63,36 @@ fully_validated
 | `make failure-log-analyzer` | 生成 failure analysis |
 | `make cirrodata-case-card-full` | 生成完整 case card，记录最终状态 |
 | `make freeze-workflow-release` | 固化 release 目录、manifest、验收记录和压缩包 |
+| `make release-check` | 构建 wheel，生成 SHA-256 manifest，并执行结构、测试与安装态门禁 |
 
-## 4. v0.1 已验证状态
+## 4. 产品版本与证据状态
 
-| 能力 | 验收结果 | 说明 |
+| 产品版本 | 状态 | 结论 |
 |---|---|---|
-| imported evidence 保留 | 通过 | `.skill-runs/evidence.yaml` 不再被 post-patch evidence 覆盖 |
-| post-patch evidence 隔离 | 通过 | 写入 `.skill-runs/post-patch-evidence.yaml` |
-| manifest-based test selection | 通过 | `select_tests.py v2.4` 将 required tests 作为权威集合并生成跨 Doris 版本兼容的精确 runner 参数 |
-| selected test execution | 通过 | FE/Nereids selected tests 可执行并通过 |
-| PR check manifest-aware | 通过 | `pr_check.py v3.1` 支持 patch manifest |
-| failure analyzer pass-aware | 通过 | passed tests 不再被误判为 failure |
-| stale log filter | 通过 | 旧日志不再污染判断 |
-| no regression candidates | 通过 | 识别为 validation incomplete，不当作 source failure |
-| agent loop state | 通过 | 能识别 no candidates / no changed files |
-| case card final decision | 通过 | 能归档 post-patch validation 和 agent loop status |
-| workflow release freeze | 通过 | 生成 release manifest / acceptance / tar.gz |
+| v0.1 | completed | 控制面基线与 artifact lineage |
+| v0.2 | accepted with known limits | 真实 issue、真实 patch、exact tests 与 environment blocked |
+| v0.3 | accepted with known limits | Candidate Attempt、单次受限 repair、before/after reproduction contract |
+| v0.4.0-rc1 | release candidate | Skill 产品统一、可安装 bundle 与发布治理 |
 
-## 5. 已知限制
+真实 issue 能力矩阵与限制见 `docs/v0.2-cross-issue-acceptance.md`、
+`docs/v0.3-scope-freeze-and-implementation-plan.md` 和 `examples/case-catalog.yaml`。
 
-1. v0.1 验证的是控制面，不是某个真实数据库内核 bugfix。
-2. 当前验证场景没有真实 changed files，因此 post-patch validation 不能标记 fully validated。
-3. 当前验证场景没有 targeted regression candidates，因此 regression validation 不完整。
-4. 真实 patch 仍然需要人工审查和至少一个 targeted regression evidence。
-5. Agent 不应绕过 `allowed_files`、`allowed_test_files`、`forbidden_files` 和 human review gate。
+## 5. v0.4.0-rc1 已知限制
 
-## 6. 下一版本建议
+1. Candidate 仍需显式触发 Coding Agent，候选补丁不允许读取历史修复。
+2. 构建、部署、重启、commit、push 和 upstream submission 不自动执行。
+3. `contractually_verified` 不能替代绑定 before/after evidence 的 issue verification。
+4. Doris `branch-3.1` 是唯一已声明的真实 issue 验收基线；不外推到 `main`。
+5. Cloud 环境不可用时必须保留 `environment_blocked`，不能由本地 UT 替代。
 
-| 版本 | 目标 |
-|---|---|
-| v0.2 | 真实 issue + 真实 patch diff + targeted regression 验收 |
-| v0.3 | failure-driven patch refinement |
-| v0.4 | 团队使用规范、案例库和知识沉淀 |
-| v1.0 | Human-approved database kernel agent workflow |
+## 6. 后续方向
+
+Batch 4 只完善 CI 版本矩阵、release archive、团队试用门禁和人工发布准备。
+真实团队使用达到稳定门槛后，再评估 v1.0 Human-approved database kernel agent workflow。
 
 ## English Summary
 
-This baseline freezes `CirroData Agent Workflow Control Plane v0.1`. It validates the workflow control layer: evidence gates, patch planning, manifest-based test selection, post-patch evidence isolation, failure analysis, agent loop states, case-card archival, and release freezing.
-
-It does **not** claim that a real Doris/CirroData kernel bug has been automatically fixed or fully regression-validated. The latest validation run intentionally ends at `validation_incomplete_no_changed_files` because no real patch diff and no targeted regression candidates were present.
+`VERSION` is the single product-version source for the `CirroData Skills v0.4.0-rc1` candidate.
+Producer versions embedded in scripts remain independent artifact-contract identifiers. This release
+candidate packages the frozen human-approved repair control plane as a discoverable, installable,
+and verifiable Skill product; it does not authorize unattended kernel changes or external delivery.

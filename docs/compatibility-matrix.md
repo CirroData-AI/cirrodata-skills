@@ -1,0 +1,18 @@
+# CirroData v0.4.0-rc1 兼容矩阵
+
+本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。
+
+| 维度 | 支持状态 | 说明 |
+|---|---|---|
+| Python 3.10+ | supported | 包元数据下限；发布 CI 基线为 3.11 |
+| Linux | supported | GitHub Actions 构建、测试与安装态 smoke |
+| macOS | supported | 本地 Doris issue 回放和安装态 smoke |
+| Codex Skill 标准目录 | supported | 5 个 Skill 均包含 `SKILL.md` 与 `agents/openai.yaml` |
+| Apache Doris `branch-3.1` | validated | 跨 issue 验收的唯一 Doris 基线 |
+| Apache Doris `main` | unclaimed | 不把 branch-3.1 的证据外推到 main |
+| 无云环境的 Cloud issue | environment-limited | 允许 UT，但缺少真实云回归时必须保持 blocked |
+| 自动 commit/push/upstream PR | unsupported by design | 始终保留独立人工授权 |
+
+兼容入口 `doris-patch-plan`、`doris-context-pack`、`doris-regression-evidence` 保留原阶段语义，
+但不允许隐式触发。升级到 v0.4 不得绕过 manifest、approval token、exact tests、runtime
+provenance 或 before/after reproduction 契约。

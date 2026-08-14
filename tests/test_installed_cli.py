@@ -4,10 +4,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import cirrodata_skills
 from cirrodata_skills import cli
 
 
 class InstalledCliTest(unittest.TestCase):
+    def test_source_checkout_version_comes_from_version_file(self):
+        expected = (Path(__file__).resolve().parents[1] / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(expected, cirrodata_skills.__version__)
+
     def test_control_plane_root_accepts_installed_share_layout(self):
         with tempfile.TemporaryDirectory() as tmp:
             prefix = Path(tmp)

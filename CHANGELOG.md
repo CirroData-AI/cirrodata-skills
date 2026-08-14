@@ -1,0 +1,27 @@
+# Changelog
+
+All notable product-level changes are recorded here. Script-internal producer versions remain in
+`VERSIONS.md` and artifact metadata.
+
+## 0.4.0rc1 - unreleased
+
+### Added
+
+- A default public `doris-repair-cycle` Skill and a public Candidate Patch stage.
+- Standard metadata and deterministic discovery validation for five published Skills.
+- An installable wheel containing the complete control plane and `cirrodata-skills` CLI.
+- Caller-owned runtime workspaces for installed operation.
+- Release bundle validation, isolated installation smoke tests, compatibility declarations,
+  release checklist, case catalog, and SHA-256 release manifest.
+
+### Compatibility
+
+- Existing compatibility Skill names remain available for explicit invocation.
+- Patch, manifest, runtime, verification, commit, and human approval semantics are unchanged.
+- Apache Doris `branch-3.1` is the only real-issue validation baseline claimed by this release.
+
+### Known limits
+
+- Candidate code generation still runs through an explicitly triggered Coding Agent stage.
+- Build, deployment, restart, commit, push, and upstream submission remain human-controlled.
+- Contractual verification does not become issue verification without bound before/after evidence.

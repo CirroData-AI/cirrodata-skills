@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 
-VERSION = "2026-08-13-v1-installed-release-smoke"
+VERSION = "2026-08-14-v2-versioned-installed-release-smoke"
 
 
 def run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -72,6 +72,11 @@ def main() -> int:
     installed_root = Path(command_payload["root"])
     if not installed_root.is_relative_to(target):
         raise RuntimeError(f"CLI resolved outside isolated installation: {installed_root}")
+    installed_version = (installed_root / "VERSION").read_text(encoding="utf-8").strip()
+    if command_payload.get("version") != installed_version:
+        raise RuntimeError(
+            f"CLI version {command_payload.get('version')!r} does not match installed VERSION {installed_version!r}"
+        )
     run(cli + ["validate"], cwd=work_dir, env=env)
     run(cli + ["install-skills", "--target", str(skills)], cwd=work_dir, env=env)
     run(cli + ["make", "--workspace", str(workspace), "help"], cwd=work_dir, env=env)
