@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 
-VERSION = "2026-08-14-v2-versioned-installed-release-smoke"
+VERSION = "2026-08-14-v3-python-command-resolution"
 
 
 def run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -24,6 +24,20 @@ def run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> 
             print(result.stderr, file=sys.stderr)
         raise RuntimeError(f"command failed ({result.returncode}): {' '.join(command)}")
     return result
+
+
+def resolve_python(value: str, cwd: Path) -> str:
+    """Resolve a Python path without mistaking a PATH command for a relative file."""
+    expanded = Path(value).expanduser()
+    if expanded.is_absolute():
+        return str(expanded.absolute())
+    has_separator = os.sep in value or bool(os.altsep and os.altsep in value)
+    if not has_separator:
+        executable = shutil.which(value)
+        if executable is None:
+            raise SystemExit(f"ERROR: Python executable was not found on PATH: {value}")
+        return str(Path(executable).absolute())
+    return str((cwd / expanded).absolute())
 
 
 def main() -> int:
@@ -40,12 +54,9 @@ def main() -> int:
 
     wheel = args.wheel.resolve()
     work_dir = args.work_dir.resolve()
-    python_path = Path(args.python).expanduser()
-    if not python_path.is_absolute():
-        python_path = Path.cwd() / python_path
     # Keep a virtualenv interpreter symlink intact; resolving it would switch
     # sys.prefix and lose the environment's installed runtime dependencies.
-    python = str(python_path.absolute())
+    python = resolve_python(args.python, Path.cwd())
     if work_dir.exists():
         if not args.force:
             raise SystemExit(f"ERROR: smoke work directory exists: {work_dir}; use --force")

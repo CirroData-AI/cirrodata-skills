@@ -6,6 +6,7 @@ from unittest import mock
 
 import cirrodata_skills
 from cirrodata_skills import cli
+from scripts import smoke_installed_release
 
 
 class InstalledCliTest(unittest.TestCase):
@@ -23,6 +24,24 @@ class InstalledCliTest(unittest.TestCase):
                 path.write_text("x", encoding="utf-8")
             with mock.patch.object(cli, "candidate_roots", return_value=[prefix, root]):
                 self.assertEqual(root.resolve(), cli.control_plane_root())
+
+    def test_smoke_resolves_bare_python_command_from_path(self):
+        with mock.patch.object(smoke_installed_release.shutil, "which", return_value="/usr/bin/python3"):
+            self.assertEqual(
+                "/usr/bin/python3",
+                smoke_installed_release.resolve_python("python3", Path("/workspace")),
+            )
+
+    def test_smoke_resolves_relative_python_path_from_caller_directory(self):
+        self.assertEqual(
+            "/workspace/.venv/bin/python",
+            smoke_installed_release.resolve_python(".venv/bin/python", Path("/workspace")),
+        )
+
+    def test_smoke_rejects_missing_bare_python_command(self):
+        with mock.patch.object(smoke_installed_release.shutil, "which", return_value=None):
+            with self.assertRaises(SystemExit):
+                smoke_installed_release.resolve_python("missing-python", Path("/workspace"))
 
     def test_make_command_uses_bundle_and_caller_workspace(self):
         with tempfile.TemporaryDirectory() as tmp:

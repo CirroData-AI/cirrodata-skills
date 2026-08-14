@@ -23,6 +23,11 @@ All notable product-level changes are recorded here. Script-internal producer ve
 - Patch, manifest, runtime, verification, commit, and human approval semantics are unchanged.
 - Apache Doris `branch-3.1` is the only real-issue validation baseline claimed by this release.
 
+### Fixed
+
+- Resolve a bare release-smoke Python command such as `python3` through `PATH` instead of treating
+  it as a repository-relative file path.
+
 ### Known limits
 
 - Candidate code generation still runs through an explicitly triggered Coding Agent stage.

@@ -49,7 +49,7 @@ v0.4.0-rc1 候选把 v0.3 已冻结的控制面包装为可发现、可安装和
 | `scripts/validate_skill_product.py` | `2026-08-13-v1-skill-product-contract` | 校验公开与兼容 Skill 产品结构 | 候选发布门禁 |
 | `scripts/build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 生成绑定 wheel 的版本、大小和 SHA-256 清单 | 候选发布门禁 |
 | `scripts/validate_release_bundle.py` | `2026-08-14-v2-versioned-release-bundle-contract` | 校验 bundle 内容、版本一致性和 release manifest | 候选发布门禁 |
-| `scripts/smoke_installed_release.py` | `2026-08-14-v2-versioned-installed-release-smoke` | 隔离安装并验证 CLI、Skill 与外部 workspace | 候选发布门禁 |
+| `scripts/smoke_installed_release.py` | `2026-08-14-v3-python-command-resolution` | 隔离安装并验证 CLI、Skill 与外部 workspace；区分 PATH 命令和相对解释器路径 | 候选发布门禁 |
 | `scripts/release_archive.py` | `2026-08-14-v1-deterministic-release-archive` | 生成并校验确定性 release archive 与 checksums | 候选发布门禁 |
 | `scripts/validate_team_trial.py` | `2026-08-14-v1-team-trial-gate` | 校验四场景团队试用证据与双人批准 | 人工发布门禁 |
 | `scripts/release_readiness.py` | `2026-08-14-v1-human-release-readiness` | 绑定 archive、试用、干净提交并生成人工发布就绪报告 | 人工发布门禁 |
