@@ -4,7 +4,8 @@
 
 | 维度 | 支持状态 | 说明 |
 |---|---|---|
-| Python 3.10+ | supported | 包元数据下限；发布 CI 基线为 3.11 |
+| Python 3.10-3.13 | CI-required | 已配置发布矩阵；正式发布前四个版本必须全部通过 |
+| Python 3.14+ | unclaimed | 包元数据未设置上限，但尚不作为发布 CI 兼容承诺 |
 | Linux | supported | GitHub Actions 构建、测试与安装态 smoke |
 | macOS | supported | 本地 Doris issue 回放和安装态 smoke |
 | Codex Skill 标准目录 | supported | 5 个 Skill 均包含 `SKILL.md` 与 `agents/openai.yaml` |

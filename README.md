@@ -69,7 +69,7 @@ python3 -m venv .venv
 
 ## 安装发布包
 
-构建完整控制面 wheel（构建解释器需要 setuptools/wheel；`setup.py` 仅作为确定性的 setuptools 构建入口，不执行安装）：
+构建完整控制面 wheel（构建解释器需要 pip、setuptools 和 wheel；使用不下载依赖的 PEP 517 构建）：
 
 ```bash
 make build-release RELEASE_BUILD_PYTHON=python3
@@ -78,6 +78,8 @@ make validate-release PYTHON=.venv/bin/python
 make release-smoke-test PYTHON=.venv/bin/python
 # 或统一执行全部发布门禁
 make release-check PYTHON=.venv/bin/python RELEASE_BUILD_PYTHON=python3
+# 生成可上传的 archive、checksums 和团队试用结构报告
+make release-package PYTHON=.venv/bin/python RELEASE_BUILD_PYTHON=python3
 ```
 
 wheel 同时包含 Python CLI、Makefile、脚本、Schema、知识库、工作流和 5 个发布 Skill。安装后无需保留源码 checkout：
@@ -97,6 +99,11 @@ cirrodata-skills make --workspace /path/to/writable-state help
 [发布检查清单](docs/release-checklist.md)、[Changelog](CHANGELOG.md) 和
 [真实案例目录](examples/case-catalog.yaml)。`release-manifest.json` 绑定 wheel 文件名、
 大小和 SHA-256；它是产物完整性记录，不是自动发布授权。
+
+团队试用模板默认保持 `pending`。完成真实试用并由 release owner 与 pilot operator 分别批准后，
+使用 `make team-trial-gate TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml` 和
+`make release-readiness TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml` 生成发布就绪结论。
+完整人工流程见 [Release Operator Runbook](docs/release-operator-runbook.md)。
 
 ## 快速检查
 

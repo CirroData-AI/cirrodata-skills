@@ -8,6 +8,8 @@
 - [ ] wheel 不包含虚拟环境、运行产物、测试或缓存。
 - [ ] wheel 在隔离目录安装后可发现控制面、安装 Skill 并运行无仓库校验。
 - [ ] `release-manifest.json` 中的文件名、大小和 SHA-256 与 wheel 一致。
+- [ ] Python 3.10、3.11、3.12、3.13 CI 矩阵全部通过。
+- [ ] release archive 成员固定，`release-checksums.txt` 与 wheel、manifest、archive 一致。
 
 统一执行：
 
@@ -23,5 +25,7 @@ make release-check
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
 - [ ] 由发布负责人核对 tag `v0.4.0-rc1` 与 `VERSION=0.4.0rc1` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
+- [ ] 四项团队试用均有独立 operator 和 evidence，release owner 与 pilot operator 分别批准。
+- [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 
-Batch 3 只生成候选发布产物；打 tag、发布 Release 和团队试用批准属于后续人工动作。
+打 tag 和发布 Release 始终是后续人工动作；CirroData 只生成可审计的就绪报告。

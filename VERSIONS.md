@@ -50,6 +50,9 @@ v0.4.0-rc1 候选把 v0.3 已冻结的控制面包装为可发现、可安装和
 | `scripts/build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 生成绑定 wheel 的版本、大小和 SHA-256 清单 | 候选发布门禁 |
 | `scripts/validate_release_bundle.py` | `2026-08-14-v2-versioned-release-bundle-contract` | 校验 bundle 内容、版本一致性和 release manifest | 候选发布门禁 |
 | `scripts/smoke_installed_release.py` | `2026-08-14-v2-versioned-installed-release-smoke` | 隔离安装并验证 CLI、Skill 与外部 workspace | 候选发布门禁 |
+| `scripts/release_archive.py` | `2026-08-14-v1-deterministic-release-archive` | 生成并校验确定性 release archive 与 checksums | 候选发布门禁 |
+| `scripts/validate_team_trial.py` | `2026-08-14-v1-team-trial-gate` | 校验四场景团队试用证据与双人批准 | 人工发布门禁 |
+| `scripts/release_readiness.py` | `2026-08-14-v1-human-release-readiness` | 绑定 archive、试用、干净提交并生成人工发布就绪报告 | 人工发布门禁 |
 | `scripts/doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 早期 CLI 入口 | 保留 |
 
 ## 3. 关键 Makefile targets
@@ -87,8 +90,8 @@ v0.4.0-rc1 候选把 v0.3 已冻结的控制面包装为可发现、可安装和
 
 ## 6. 后续方向
 
-Batch 4 只完善 CI 版本矩阵、release archive、团队试用门禁和人工发布准备。
-真实团队使用达到稳定门槛后，再评估 v1.0 Human-approved database kernel agent workflow。
+Batch 4 的工具与契约已经实现；真实团队试用仍为 pending。试用通过并由人工发布
+`v0.4.0-rc1` 后，观察团队使用稳定性，再评估 v1.0 Human-approved database kernel agent workflow。
 
 ## English Summary
 

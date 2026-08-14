@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Evaluate whether a CirroData candidate is ready for human tag and release actions."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+from pathlib import Path
+
+try:
+    from .release_archive import validate_archive
+    from .validate_team_trial import validate as validate_team_trial
+except ImportError:
+    from release_archive import validate_archive
+    from validate_team_trial import validate as validate_team_trial
+
+
+VERSION = "2026-08-14-v1-human-release-readiness"
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def recommended_tag(product_version: str) -> str:
+    return "v" + re.sub(r"(a|b|rc)(\d+)$", r"-\1\2", product_version)
+
+
+def git_result(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "-C", str(root), *args],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+
+def evaluate(
+    *,
+    root: Path,
+    wheel: Path,
+    manifest_path: Path,
+    archive_path: Path,
+    checksums: Path,
+    team_trial_plan: Path,
+) -> dict:
+    errors = validate_archive(wheel, manifest_path, archive_path, checksums, root)
+    trial_errors, trial = validate_team_trial(team_trial_plan, root / "VERSION", require_passed=True)
+    errors.extend(trial_errors)
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        manifest = {}
+        errors.append(f"cannot read release manifest: {exc}")
+    product_version = (root / "VERSION").read_text(encoding="utf-8").strip()
+    if manifest.get("product_version") != product_version:
+        errors.append("release manifest product_version does not match VERSION")
+    if manifest.get("source_dirty") is not False:
+        errors.append("release manifest was not built from a clean source tree")
+    head = git_result(root, "rev-parse", "HEAD")
+    status = git_result(root, "status", "--porcelain")
+    head_sha = head.stdout.strip() if head.returncode == 0 else None
+    if not head_sha:
+        errors.append("cannot determine source HEAD")
+    elif manifest.get("source_commit") != head_sha:
+        errors.append("release manifest source_commit does not match current HEAD")
+    if status.returncode != 0:
+        errors.append("cannot inspect source tree status")
+    elif status.stdout.strip():
+        errors.append("source tree is not clean")
+    return {
+        "schema_version": "cirrodata.release-readiness/v1",
+        "status": "ready_for_human_release" if not errors else "blocked",
+        "product_version": product_version,
+        "recommended_tag": recommended_tag(product_version),
+        "source_commit": head_sha,
+        "archive": str(archive_path),
+        "checksums": str(checksums),
+        "team_trial": trial,
+        "errors": errors,
+        "automatic_release_authorized": False,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--wheel", required=True, type=Path)
+    parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--archive", required=True, type=Path)
+    parser.add_argument("--checksums", required=True, type=Path)
+    parser.add_argument("--team-trial-plan", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    report = evaluate(
+        root=args.root.resolve(),
+        wheel=args.wheel.resolve(),
+        manifest_path=args.manifest.resolve(),
+        archive_path=args.archive.resolve(),
+        checksums=args.checksums.resolve(),
+        team_trial_plan=args.team_trial_plan.resolve(),
+    )
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Release readiness: {report['status']}")
+    print(f"Report written: {args.output}")
+    for error in report["errors"]:
+        print(f"ERROR: {error}")
+    return 0 if report["status"] == "ready_for_human_release" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

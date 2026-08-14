@@ -14,6 +14,7 @@ BUNDLE_DIRS = (
     "docs",
     "examples",
     "knowledge-map",
+    "release",
     "schemas",
     "scripts",
     "skills",

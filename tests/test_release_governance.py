@@ -1,0 +1,181 @@
+import json
+import subprocess
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+import yaml
+
+from scripts import build_release_manifest, release_archive, release_readiness, validate_release_bundle
+from scripts import validate_team_trial
+
+
+class ReleaseGovernanceTest(unittest.TestCase):
+    def write_wheel(self, wheel: Path, version: str) -> None:
+        prefix = "pkg.data/data/share/cirrodata-skills/"
+        with zipfile.ZipFile(wheel, "w") as archive:
+            for path in validate_release_bundle.REQUIRED_BUNDLE_PATHS:
+                archive.writestr(prefix + path, version if path == "VERSION" else "x")
+            archive.writestr("cirrodata_skills/cli.py", "")
+            archive.writestr("pkg.dist-info/entry_points.txt", "")
+            archive.writestr(
+                "pkg.dist-info/METADATA",
+                f"Name: cirrodata-skills\nVersion: {version}\n",
+            )
+
+    def prepare_archive_inputs(self, root: Path) -> tuple[Path, Path]:
+        version = "1.2.3"
+        (root / "VERSION").write_text(version, encoding="utf-8")
+        for relative in release_archive.DOCUMENT_PATHS:
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(relative, encoding="utf-8")
+        wheel = root / "test.whl"
+        self.write_wheel(wheel, version)
+        manifest = root / "release-manifest.json"
+        manifest.write_text(
+            json.dumps(build_release_manifest.build_manifest(wheel, root / "VERSION", root)),
+            encoding="utf-8",
+        )
+        return wheel, manifest
+
+    def test_release_archive_is_deterministic_and_checksum_bound(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wheel, manifest = self.prepare_archive_inputs(root)
+            archive_one = root / "one.tar.gz"
+            archive_two = root / "two.tar.gz"
+            checksums_one = root / "one.txt"
+            checksums_two = root / "two.txt"
+            release_archive.build_archive(wheel, manifest, root, archive_one, checksums_one)
+            release_archive.build_archive(wheel, manifest, root, archive_two, checksums_two)
+            self.assertEqual(release_archive.sha256(archive_one), release_archive.sha256(archive_two))
+            self.assertEqual([], release_archive.validate_archive(wheel, manifest, archive_one, checksums_one, root))
+            checksums_one.write_text("0" * 64 + f"  {wheel.name}\n", encoding="utf-8")
+            errors = release_archive.validate_archive(wheel, manifest, archive_one, checksums_one, root)
+            self.assertIn(f"checksum mismatch for {wheel.name}", errors)
+
+    def trial_plan(self, *, passed: bool) -> dict:
+        scenario_status = "passed" if passed else "pending"
+        approval_status = "approved" if passed else "pending"
+        return {
+            "schema_version": "cirrodata.team-trial/v1",
+            "product_version": "1.2.3",
+            "scenarios": [
+                {
+                    "id": scenario_id,
+                    "status": scenario_status,
+                    "operator": "operator-a" if passed else None,
+                    "completed_at": "2026-08-14T00:00:00Z" if passed else None,
+                    "evidence": [f"evidence/{scenario_id}.json"] if passed else [],
+                }
+                for scenario_id in sorted(validate_team_trial.REQUIRED_SCENARIOS)
+            ],
+            "approvals": [
+                {
+                    "role": role,
+                    "status": approval_status,
+                    "reviewer": f"{role}-reviewer" if passed else None,
+                    "reviewed_at": "2026-08-14T01:00:00Z" if passed else None,
+                }
+                for role in sorted(validate_team_trial.REQUIRED_APPROVALS)
+            ],
+        }
+
+    def test_pending_team_trial_is_valid_contract_but_blocked_gate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            version = root / "VERSION"
+            plan = root / "team-trial.yaml"
+            version.write_text("1.2.3", encoding="utf-8")
+            plan.write_text(yaml.safe_dump(self.trial_plan(passed=False)), encoding="utf-8")
+            contract_errors, _ = validate_team_trial.validate(plan, version, require_passed=False)
+            gate_errors, _ = validate_team_trial.validate(plan, version, require_passed=True)
+            self.assertEqual([], contract_errors)
+            self.assertTrue(any("is not passed" in error for error in gate_errors))
+            self.assertTrue(any("is not approved" in error for error in gate_errors))
+
+    def test_completed_team_trial_passes_gate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            version = root / "VERSION"
+            plan = root / "team-trial.yaml"
+            version.write_text("1.2.3", encoding="utf-8")
+            evidence_dir = root / "evidence"
+            evidence_dir.mkdir()
+            for scenario_id in validate_team_trial.REQUIRED_SCENARIOS:
+                (evidence_dir / f"{scenario_id}.json").write_text("{}", encoding="utf-8")
+            plan.write_text(yaml.safe_dump(self.trial_plan(passed=True)), encoding="utf-8")
+            errors, details = validate_team_trial.validate(plan, version, require_passed=True)
+            self.assertEqual([], errors)
+            self.assertEqual(4, details["passed_scenarios"])
+            self.assertEqual(2, details["approved_roles"])
+
+    def test_team_trial_rejects_missing_evidence_and_same_reviewer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            version = root / "VERSION"
+            plan = root / "team-trial.yaml"
+            version.write_text("1.2.3", encoding="utf-8")
+            payload = self.trial_plan(passed=True)
+            for approval in payload["approvals"]:
+                approval["reviewer"] = "same-person"
+            plan.write_text(yaml.safe_dump(payload), encoding="utf-8")
+            errors, _ = validate_team_trial.validate(plan, version, require_passed=True)
+            self.assertTrue(any("requires existing local or HTTPS evidence" in error for error in errors))
+            self.assertIn(
+                "release_owner and pilot_operator approvals must use different reviewers",
+                errors,
+            )
+
+    def test_recommended_tag_uses_pep440_rc_mapping(self):
+        self.assertEqual("v0.4.0-rc1", release_readiness.recommended_tag("0.4.0rc1"))
+
+    def test_clean_bound_release_with_completed_trial_is_ready_for_human_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "source"
+            artifacts = base / "artifacts"
+            root.mkdir()
+            artifacts.mkdir()
+            (root / "VERSION").write_text("1.2.3", encoding="utf-8")
+            for relative in release_archive.DOCUMENT_PATHS:
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(relative, encoding="utf-8")
+            evidence_dir = root / "evidence"
+            evidence_dir.mkdir()
+            for scenario_id in validate_team_trial.REQUIRED_SCENARIOS:
+                (evidence_dir / f"{scenario_id}.json").write_text("{}", encoding="utf-8")
+            team_plan = root / "team-trial.yaml"
+            team_plan.write_text(yaml.safe_dump(self.trial_plan(passed=True)), encoding="utf-8")
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.com"], check=True)
+            subprocess.run(["git", "-C", str(root), "config", "user.name", "Test"], check=True)
+            subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-qm", "release source"], check=True)
+            wheel = artifacts / "test.whl"
+            self.write_wheel(wheel, "1.2.3")
+            manifest = artifacts / "release-manifest.json"
+            manifest.write_text(
+                json.dumps(build_release_manifest.build_manifest(wheel, root / "VERSION", root)),
+                encoding="utf-8",
+            )
+            archive = artifacts / "release.tar.gz"
+            checksums = artifacts / "checksums.txt"
+            release_archive.build_archive(wheel, manifest, root, archive, checksums)
+            report = release_readiness.evaluate(
+                root=root,
+                wheel=wheel,
+                manifest_path=manifest,
+                archive_path=archive,
+                checksums=checksums,
+                team_trial_plan=team_plan,
+            )
+            self.assertEqual("ready_for_human_release", report["status"])
+            self.assertFalse(report["automatic_release_authorized"])
+
+
+if __name__ == "__main__":
+    unittest.main()

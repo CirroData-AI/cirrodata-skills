@@ -13,6 +13,9 @@ All notable product-level changes are recorded here. Script-internal producer ve
 - Caller-owned runtime workspaces for installed operation.
 - Release bundle validation, isolated installation smoke tests, compatibility declarations,
   release checklist, case catalog, and SHA-256 release manifest.
+- Python 3.10-3.13 CI coverage, deterministic release archive and checksum validation.
+- A four-scenario team trial contract with independent release-owner and pilot-operator approvals.
+- A human release-readiness report that never authorizes automatic tag or external publication.
 
 ### Compatibility
 

@@ -219,9 +219,14 @@ RELEASE_SMOKE_DIR ?= /tmp/cirrodata-skills-release-smoke
 RELEASE_VERSION ?= $(shell tr -d '[:space:]' < VERSION)
 RELEASE_WHEEL ?= $(RELEASE_DIST_DIR)/cirrodata_skills-$(RELEASE_VERSION)-py3-none-any.whl
 RELEASE_MANIFEST ?= $(RELEASE_DIST_DIR)/release-manifest.json
+RELEASE_ARCHIVE ?= $(RELEASE_DIST_DIR)/cirrodata-skills-$(RELEASE_VERSION)-release.tar.gz
+RELEASE_CHECKSUMS ?= $(RELEASE_DIST_DIR)/release-checksums.txt
+RELEASE_READINESS ?= $(RELEASE_DIST_DIR)/release-readiness.json
+TEAM_TRIAL_PLAN ?= release/team-trial-plan.yaml
+TEAM_TRIAL_REPORT ?= $(RELEASE_DIST_DIR)/team-trial-report.json
 RELEASE_BUILD_PYTHON ?= $(PYTHON)
 
-.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills build-release release-manifest validate-release release-smoke-test release-check collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -259,6 +264,10 @@ help:
 	@echo "  make validate-release"
 	@echo "  make release-smoke-test"
 	@echo "  make release-check"
+	@echo "  make release-package"
+	@echo "  make validate-team-trial"
+	@echo "  make team-trial-gate TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml"
+	@echo "  make release-readiness TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml"
 	@echo ""
 	@echo "Routing:"
 	@echo "  make cirrodata-route QUERY=\"修复 Nereids 下 count distinct 查询结果错误\""
@@ -386,7 +395,7 @@ validate-skills:
 
 build-release:
 	@mkdir -p $(RELEASE_DIST_DIR)
-	$(RELEASE_BUILD_PYTHON) setup.py --quiet bdist_wheel --dist-dir $(RELEASE_DIST_DIR)
+	$(RELEASE_BUILD_PYTHON) -m pip wheel --no-deps --no-build-isolation --wheel-dir $(RELEASE_DIST_DIR) .
 
 release-manifest: build-release
 	@test -f "$(RELEASE_WHEEL)" || (echo "ERROR: release wheel is missing: $(RELEASE_WHEEL)" && exit 2)
@@ -402,6 +411,23 @@ release-smoke-test: validate-release
 	$(PYTHON) scripts/smoke_installed_release.py --wheel $(RELEASE_WHEEL) --work-dir $(RELEASE_SMOKE_DIR) --python $(PYTHON) --force
 
 release-check: validate-skills test release-smoke-test
+
+release-archive: validate-release
+	$(PYTHON) scripts/release_archive.py build --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --root $(CURDIR)
+
+validate-release-archive: release-archive
+	$(PYTHON) scripts/release_archive.py validate --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --root $(CURDIR)
+
+validate-team-trial:
+	$(PYTHON) scripts/validate_team_trial.py --plan $(TEAM_TRIAL_PLAN) --json-output $(TEAM_TRIAL_REPORT)
+
+team-trial-gate:
+	$(PYTHON) scripts/validate_team_trial.py --plan $(TEAM_TRIAL_PLAN) --require-passed --json-output $(TEAM_TRIAL_REPORT)
+
+release-package: release-check validate-release-archive validate-team-trial
+
+release-readiness: release-package
+	$(PYTHON) scripts/release_readiness.py --root $(CURDIR) --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --team-trial-plan $(TEAM_TRIAL_PLAN) --output $(RELEASE_READINESS)
 
 init-run: prepare-run-dir
 	$(PYTHON) scripts/run_manifest.py init \
