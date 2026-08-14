@@ -9,6 +9,7 @@
 | Linux | supported | GitHub Actions 构建、测试与安装态 smoke |
 | macOS | supported | 本地 Doris issue 回放和安装态 smoke |
 | Codex Skill 标准目录 | supported | 5 个 Skill 均包含 `SKILL.md` 与 `agents/openai.yaml` |
+| Hermes Agent Skill 目录 | packaging-supported | `--runtime hermes` 复制 5 个 Skill 到 `~/.hermes/skills`；隔离 wheel smoke 验证发现形态和 CLI 控制面回退，真实 issue 团队试用仍待完成 |
 | Apache Doris `branch-3.1` | validated | 跨 issue 验收的唯一 Doris 基线 |
 | Apache Doris `main` | unclaimed | 不把 branch-3.1 的证据外推到 main |
 | 无云环境的 Cloud issue | environment-limited | 允许 UT，但缺少真实云回归时必须保持 blocked |
@@ -17,3 +18,7 @@
 兼容入口 `doris-patch-plan`、`doris-context-pack`、`doris-regression-evidence` 保留原阶段语义，
 但不允许隐式触发。升级到 v0.4 不得绕过 manifest、approval token、exact tests、runtime
 provenance 或 before/after reproduction 契约。
+
+Codex 使用 `$doris-repair-cycle`，Hermes 使用 `/doris-repair-cycle`。两者必须执行相同的
+manifest、hash、runtime、verification 和人工 token 门禁；Agent 自身的命令权限提示不能替代
+CirroData 授权契约。

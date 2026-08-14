@@ -9,7 +9,7 @@ This compatibility name remains available for explicit stage operation. Use `$do
 
 ## Locate the control plane
 
-Resolve this installed `SKILL.md`, then walk upward until both `Makefile` and `scripts/patch_planner.py` exist; call that directory `CIRRODATA_SKILLS_ROOT`. Stop if it cannot be found. Run Make targets with `make -C "$CIRRODATA_SKILLS_ROOT"`; invoke the script by absolute path under that root. Do not depend on the caller's current directory.
+Resolve `CIRRODATA_SKILLS_ROOT` in this strict order: (1) accept the existing environment variable only if it contains `Makefile` and `scripts/patch_planner.py`; (2) otherwise run `cirrodata-skills root` and verify those markers; (3) otherwise walk upward from this resolved `SKILL.md` and verify them. The CLI fallback is required for detached Hermes Skill copies. If all methods fail, stop as `environment_blocked`, require an installed CirroData wheel with `cirrodata-skills` on `PATH`, and do not search unrelated directories. Run Make targets with `make -C "$CIRRODATA_SKILLS_ROOT"`; invoke the script by absolute path under that root. Do not depend on the caller's current directory.
 
 For a direct compatibility-stage invocation, set `RUN_DIR="$CIRRODATA_SKILLS_ROOT/.skill-runs/runs/<run-id>"`. Use only absolute paths derived from it below.
 

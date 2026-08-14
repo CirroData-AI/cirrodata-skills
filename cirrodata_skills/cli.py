@@ -15,6 +15,10 @@ from . import __version__
 
 
 ROOT_MARKERS = ("Makefile", "scripts/candidate_cycle.py", "skills/skill-product.yaml")
+INSTALL_PROFILES = {
+    "codex": (Path.home() / ".codex" / "skills", "symlink"),
+    "hermes": (Path.home() / ".hermes" / "skills", "copy"),
+}
 
 
 class CliError(RuntimeError):
@@ -103,7 +107,9 @@ def published_skill_names(root: Path) -> list[str]:
 
 def command_install_skills(args: argparse.Namespace) -> int:
     root = control_plane_root()
-    target = Path(args.target).expanduser().resolve()
+    default_target, default_mode = INSTALL_PROFILES[args.runtime]
+    target = Path(args.target or default_target).expanduser().resolve()
+    mode = default_mode if args.mode == "auto" else args.mode
     target.mkdir(parents=True, exist_ok=True)
     installed: list[str] = []
     for name in published_skill_names(root):
@@ -111,7 +117,7 @@ def command_install_skills(args: argparse.Namespace) -> int:
         destination = target / name
         if not source.is_dir():
             raise CliError(f"published skill directory is missing: {source}")
-        if destination.is_symlink() and destination.resolve() == source:
+        if mode == "symlink" and destination.is_symlink() and destination.resolve() == source:
             installed.append(name)
             continue
         if destination.exists() or destination.is_symlink():
@@ -121,9 +127,15 @@ def command_install_skills(args: argparse.Namespace) -> int:
                 shutil.rmtree(destination)
             else:
                 destination.unlink()
-        destination.symlink_to(source, target_is_directory=True)
+        if mode == "symlink":
+            destination.symlink_to(source, target_is_directory=True)
+        else:
+            shutil.copytree(source, destination)
         installed.append(name)
-    print(f"Installed {len(installed)} CirroData Skills into {target}")
+    print(
+        f"Installed {len(installed)} CirroData Skills into {target} "
+        f"(runtime={args.runtime}, mode={mode})"
+    )
     for name in installed:
         print(f"- {name}")
     return 0
@@ -150,8 +162,20 @@ def build_parser() -> argparse.ArgumentParser:
     make.add_argument("make_args", nargs=argparse.REMAINDER, help="Make target and variable assignments")
     make.set_defaults(handler=command_make)
 
-    install = subparsers.add_parser("install-skills", help="Link published Skills into a Codex skills directory")
-    install.add_argument("--target", default=str(Path.home() / ".codex" / "skills"))
+    install = subparsers.add_parser("install-skills", help="Install published Skills for a supported agent runtime")
+    install.add_argument(
+        "--runtime",
+        choices=sorted(INSTALL_PROFILES),
+        default="codex",
+        help="Agent runtime profile (default: codex)",
+    )
+    install.add_argument("--target", help="Override the runtime profile's Skill directory")
+    install.add_argument(
+        "--mode",
+        choices=("auto", "symlink", "copy"),
+        default="auto",
+        help="Installation mode (default: profile-specific)",
+    )
     install.add_argument("--force", action="store_true")
     install.set_defaults(handler=command_install_skills)
     return parser

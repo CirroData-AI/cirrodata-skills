@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add a Hermes Agent installation profile that copies published Skills into `~/.hermes/skills`.
+- Make control-plane discovery runtime-neutral through `CIRRODATA_SKILLS_ROOT`, `cirrodata-skills root`, and verified upward-search fallbacks.
+- Extend installed-release smoke coverage to detached Hermes Skill copies without changing repair semantics or approval gates.
+
 All notable product-level changes are recorded here. Script-internal producer versions remain in
 `VERSIONS.md` and artifact metadata.
 

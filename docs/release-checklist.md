@@ -6,7 +6,7 @@
 - [ ] 5 个发布 Skill 通过产品结构校验。
 - [ ] 全量单元测试通过。
 - [ ] wheel 不包含虚拟环境、运行产物、测试或缓存。
-- [ ] wheel 在隔离目录安装后可发现控制面、安装 Skill 并运行无仓库校验。
+- [ ] wheel 在隔离目录安装后可发现控制面，以 Codex 链接和 Hermes 复制两种 profile 安装 Skill，并运行无仓库校验。
 - [ ] `release-manifest.json` 中的文件名、大小和 SHA-256 与 wheel 一致。
 - [ ] Python 3.10、3.11、3.12、3.13 CI 矩阵全部通过。
 - [ ] release archive 成员固定，`release-checksums.txt` 与 wheel、manifest、archive 一致。
@@ -26,6 +26,7 @@ make release-check
 - [ ] 由发布负责人核对 tag `v0.4.0-rc1` 与 `VERSION=0.4.0rc1` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
 - [ ] 四项团队试用均有独立 operator 和 evidence，release owner 与 pilot operator 分别批准。
+- [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 
 打 tag 和发布 Release 始终是后续人工动作；CirroData 只生成可审计的就绪报告。

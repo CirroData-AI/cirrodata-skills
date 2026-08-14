@@ -9,7 +9,13 @@ Use this as the public entry point for a CirroData repair run. Preserve every ev
 
 ## Locate the control plane
 
-Resolve the installed skill directory first. Derive `CIRRODATA_SKILLS_ROOT` by walking upward from this `SKILL.md` until both `Makefile` and `scripts/candidate_cycle.py` exist. Stop if no such directory exists; do not assume the current working directory is the control-plane root.
+Resolve `CIRRODATA_SKILLS_ROOT` in this strict order:
+
+1. Use the existing `CIRRODATA_SKILLS_ROOT` environment variable only when it points to a directory containing both `Makefile` and `scripts/candidate_cycle.py`.
+2. Otherwise run `cirrodata-skills root`, use its single-line output, and verify the same markers. This is the required fallback when Hermes or another runtime copied this Skill away from the installed bundle.
+3. Otherwise resolve this `SKILL.md` and walk upward until both markers exist.
+
+If all three methods fail, stop as `environment_blocked`. Report that the CirroData wheel must be installed and the `cirrodata-skills` executable must be on `PATH`; do not search unrelated directories or assume the current working directory is the control-plane root.
 
 Run every Make target with the resolved root:
 
@@ -21,6 +27,8 @@ make -C "$CIRRODATA_SKILLS_ROOT" <target> \
 ```
 
 Treat the target Doris checkout and the control-plane root as different repositories. Write workflow artifacts only under the run directory selected by the control plane.
+
+In Codex this Skill may be invoked as `$doris-repair-cycle`; in Hermes invoke it as `/doris-repair-cycle`. Preserve the same workflow and approval gates in either runtime.
 
 ## Decide where to start
 

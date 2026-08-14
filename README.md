@@ -35,7 +35,7 @@ issue / CI / manual evidence
 - `$doris-context-pack`
 - `$doris-regression-evidence`
 
-所有 Skill 都从其已安装的 `SKILL.md` 向上定位同时包含 `Makefile` 和所需 `scripts/` 的控制面根目录，并使用 `make -C "$CIRRODATA_SKILLS_ROOT" ...`。操作者不需要先切换到本仓库目录。权威产品清单见 `skills/skill-product.yaml`。
+所有 Skill 都按统一优先级定位控制面：已验证的 `CIRRODATA_SKILLS_ROOT`、`cirrodata-skills root`、最后从 `SKILL.md` 向上搜索，并使用 `make -C "$CIRRODATA_SKILLS_ROOT" ...`。因此 Hermes 复制安装和 Codex 链接安装都不依赖操作者恰好位于源码目录。权威产品清单见 `skills/skill-product.yaml`。
 
 更完整的设计和操作说明见：
 
@@ -88,11 +88,22 @@ wheel 同时包含 Python CLI、Makefile、脚本、Schema、知识库、工作�
 python3 -m pip install /path/to/cirrodata_skills-*.whl
 cirrodata-skills root
 cirrodata-skills validate
-cirrodata-skills install-skills
+cirrodata-skills install-skills --runtime codex
 cirrodata-skills make --workspace /path/to/writable-state help
 ```
 
-安装目录只保存只读控制面资源；`.skill-runs` 和 repo index 写入 `--workspace` 指定的操作者目录。`install-skills` 默认将 5 个 Skill 链接到 `~/.codex/skills`，可用 `--target` 指定其他目录。
+安装目录只保存只读控制面资源；`.skill-runs` 和 repo index 写入 `--workspace` 指定的操作者目录。`install-skills` 默认使用 `codex` profile，将 5 个 Skill 链接到 `~/.codex/skills`；可用 `--target` 指定其他目录。
+
+Hermes 使用独立 profile，将 Skill 复制到官方发现目录 `~/.hermes/skills`。复制后的 Skill 通过已安装 CLI 重新定位只读控制面，因此启动 Hermes 的 shell 必须能执行 `cirrodata-skills`：
+
+```bash
+cirrodata-skills install-skills --runtime hermes
+hermes skills list
+# 新会话中显式启动主流程
+# /doris-repair-cycle
+```
+
+如目标位置已有旧版本，人工核对后增加 `--force`；安装器不会静默覆盖。可用 `--mode symlink` 或 `--mode copy` 显式覆盖 profile 默认模式。Hermes 的安装形态已纳入发布 smoke，但首次真实问题单团队试用仍需按 release gate 保存独立 evidence。
 
 `VERSION` 是产品版本的唯一来源。当前候选版本为 `0.4.0rc1`，建议 Git tag 为
 `v0.4.0-rc1`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、

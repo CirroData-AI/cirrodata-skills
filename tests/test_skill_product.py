@@ -20,7 +20,8 @@ class SkillProductTest(unittest.TestCase):
             (skill_dir / "agents").mkdir(parents=True)
             (skill_dir / "SKILL.md").write_text(
                 "---\nname: legacy-stage\ndescription: Explicit compatibility stage for a test workflow.\n---\n\n"
-                "Use CIRRODATA_SKILLS_ROOT and make -C \"$CIRRODATA_SKILLS_ROOT\".\n",
+                "Use CIRRODATA_SKILLS_ROOT, cirrodata-skills root, and "
+                "make -C \"$CIRRODATA_SKILLS_ROOT\".\n",
                 encoding="utf-8",
             )
             (skill_dir / "agents" / "openai.yaml").write_text(
@@ -51,7 +52,8 @@ class SkillProductTest(unittest.TestCase):
                 (skill_dir / "agents").mkdir(parents=True)
                 (skill_dir / "SKILL.md").write_text(
                     "---\nname: public-stage\ndescription: Public workflow stage used for testing.\n---\n\n"
-                    "Use CIRRODATA_SKILLS_ROOT and make -C \"$CIRRODATA_SKILLS_ROOT\".\n",
+                    "Use CIRRODATA_SKILLS_ROOT, cirrodata-skills root, and "
+                    "make -C \"$CIRRODATA_SKILLS_ROOT\".\n",
                     encoding="utf-8",
                 )
                 errors = validate_skill_product.validate_skill(root, "public-stage", compatibility=False)

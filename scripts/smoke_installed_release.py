@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 
-VERSION = "2026-08-14-v3-python-command-resolution"
+VERSION = "2026-08-14-v4-hermes-install-profile"
 
 
 def run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -62,7 +62,8 @@ def main() -> int:
             raise SystemExit(f"ERROR: smoke work directory exists: {work_dir}; use --force")
         shutil.rmtree(work_dir)
     target = work_dir / "target"
-    skills = work_dir / "codex-skills"
+    codex_skills = work_dir / "codex-skills"
+    hermes_skills = work_dir / "hermes-skills"
     workspace = work_dir / "workspace"
     target.mkdir(parents=True)
 
@@ -89,19 +90,36 @@ def main() -> int:
             f"CLI version {command_payload.get('version')!r} does not match installed VERSION {installed_version!r}"
         )
     run(cli + ["validate"], cwd=work_dir, env=env)
-    run(cli + ["install-skills", "--target", str(skills)], cwd=work_dir, env=env)
+    run(
+        cli + ["install-skills", "--runtime", "codex", "--target", str(codex_skills)],
+        cwd=work_dir,
+        env=env,
+    )
+    run(
+        cli + ["install-skills", "--runtime", "hermes", "--target", str(hermes_skills)],
+        cwd=work_dir,
+        env=env,
+    )
     run(cli + ["make", "--workspace", str(workspace), "help"], cwd=work_dir, env=env)
     run(cli + ["make", "--workspace", str(workspace), "validate-no-repo"], cwd=work_dir, env=env)
 
-    skill_links = sorted(path.name for path in skills.iterdir() if path.is_symlink())
+    skill_links = sorted(path.name for path in codex_skills.iterdir() if path.is_symlink())
     if len(skill_links) != 5:
         raise RuntimeError(f"expected five installed Skill links, found: {skill_links}")
+    hermes_copies = sorted(
+        path.name for path in hermes_skills.iterdir() if path.is_dir() and not path.is_symlink()
+    )
+    if len(hermes_copies) != 5:
+        raise RuntimeError(f"expected five detached Hermes Skill copies, found: {hermes_copies}")
     if not (workspace / "runs").is_dir() or not (workspace / "repo-index").is_dir():
         raise RuntimeError("CLI did not create caller-owned runtime workspace directories")
     reports = list((workspace / "runs").glob("*/validation-report.md"))
     if not reports:
         raise RuntimeError("installed bundle did not produce a knowledge-map validation report")
-    print(f"Installed release smoke passed: root={installed_root}, skills={len(skill_links)}")
+    print(
+        f"Installed release smoke passed: root={installed_root}, "
+        f"codex_skills={len(skill_links)}, hermes_skills={len(hermes_copies)}"
+    )
     return 0
 
 

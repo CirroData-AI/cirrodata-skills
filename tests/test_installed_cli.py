@@ -1,6 +1,8 @@
 import argparse
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -57,6 +59,54 @@ class InstalledCliTest(unittest.TestCase):
             self.assertEqual(["make", "-C", str(root)], command[:3])
             self.assertIn(f"RUNS_ROOT={workspace.resolve() / 'runs'}", command)
             self.assertIn(f"INDEX_DIR={workspace.resolve() / 'repo-index'}", command)
+
+    def test_hermes_profile_copies_detached_skills(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "bundle"
+            skill = root / "skills" / "test-skill"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("---\nname: test-skill\ndescription: test\n---\n", encoding="utf-8")
+            target = base / "hermes-skills"
+            args = argparse.Namespace(
+                runtime="hermes",
+                target=str(target),
+                mode="auto",
+                force=False,
+            )
+            with mock.patch.object(cli, "control_plane_root", return_value=root):
+                with mock.patch.object(cli, "published_skill_names", return_value=["test-skill"]):
+                    with redirect_stdout(io.StringIO()):
+                        self.assertEqual(0, cli.command_install_skills(args))
+            installed = target / "test-skill"
+            self.assertTrue((installed / "SKILL.md").is_file())
+            self.assertFalse(installed.is_symlink())
+
+    def test_codex_profile_keeps_symlink_installation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "bundle"
+            skill = root / "skills" / "test-skill"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("---\nname: test-skill\ndescription: test\n---\n", encoding="utf-8")
+            target = base / "codex-skills"
+            args = argparse.Namespace(
+                runtime="codex",
+                target=str(target),
+                mode="auto",
+                force=False,
+            )
+            with mock.patch.object(cli, "control_plane_root", return_value=root):
+                with mock.patch.object(cli, "published_skill_names", return_value=["test-skill"]):
+                    with redirect_stdout(io.StringIO()):
+                        self.assertEqual(0, cli.command_install_skills(args))
+            self.assertTrue((target / "test-skill").is_symlink())
+
+    def test_install_parser_exposes_hermes_profile(self):
+        args = cli.build_parser().parse_args(["install-skills", "--runtime", "hermes"])
+        self.assertEqual("hermes", args.runtime)
+        self.assertIsNone(args.target)
+        self.assertEqual("auto", args.mode)
 
 
 if __name__ == "__main__":

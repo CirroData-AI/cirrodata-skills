@@ -13,7 +13,7 @@ except ImportError as exc:  # pragma: no cover - exercised by operator environme
     raise SystemExit("PyYAML is required. Install the project dependencies first.") from exc
 
 
-VERSION = "2026-08-13-v1-skill-product-contract"
+VERSION = "2026-08-14-v2-runtime-neutral-locator"
 PRODUCT_SCHEMA = "cirrodata.skill-product/v1"
 NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -74,6 +74,8 @@ def validate_skill(root: Path, name: str, compatibility: bool) -> list[str]:
     text = skill_md.read_text(encoding="utf-8")
     if "CIRRODATA_SKILLS_ROOT" not in text or 'make -C "$CIRRODATA_SKILLS_ROOT"' not in text:
         errors.append(f"{name} does not define cwd-independent root execution")
+    if "cirrodata-skills root" not in text:
+        errors.append(f"{name} does not define the installed-bundle root fallback")
     if "python3 scripts/" in text:
         errors.append(f"{name} contains a cwd-dependent script invocation")
     if compatibility and ".skill-runs/" in text and "CIRRODATA_SKILLS_ROOT/.skill-runs/" not in text:

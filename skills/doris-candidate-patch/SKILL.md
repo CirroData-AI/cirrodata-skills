@@ -1,17 +1,17 @@
 ---
 name: doris-candidate-patch
-description: Generate a reviewable Apache Doris candidate patch and proposal draft from a ready CirroData run without modifying the target worktree. Use when a run has patch evidence, a context pack, a spec change, and an executable patch-edit manifest, and Codex needs to analyze the bounded source context, produce candidate.patch plus patch-proposal-input.json, or return an explicit no-safe-patch blocker before manifest-constrained execution.
+description: Generate a reviewable Apache Doris candidate patch and proposal draft from a ready CirroData run without modifying the target worktree. Use when a run has patch evidence, a context pack, a spec change, and an executable patch-edit manifest, and an agent needs to analyze the bounded source context, produce candidate.patch plus patch-proposal-input.json, or return an explicit no-safe-patch blocker before manifest-constrained execution.
 ---
 
 # Doris Candidate Patch
 
 Generate the Candidate Patch artifacts; do not apply them to the Doris worktree.
 
-Use `$doris-repair-cycle` as the default public workflow entry. Invoke this Skill directly only for the bounded candidate-generation stage of an already prepared run.
+Use `doris-repair-cycle` as the default public workflow entry. Invoke this Skill directly only for the bounded candidate-generation stage of an already prepared run (`$doris-candidate-patch` in Codex or `/doris-candidate-patch` in Hermes).
 
 ## Locate the control plane
 
-Resolve this installed `SKILL.md`, then walk upward until both `Makefile` and `scripts/candidate_cycle.py` exist; call that directory `CIRRODATA_SKILLS_ROOT`. Stop if it cannot be found. Run every Make command below with `make -C "$CIRRODATA_SKILLS_ROOT"`; never depend on the caller's current directory.
+Resolve `CIRRODATA_SKILLS_ROOT` in this strict order: (1) accept the existing environment variable only if it contains `Makefile` and `scripts/candidate_cycle.py`; (2) otherwise run `cirrodata-skills root` and verify those markers; (3) otherwise walk upward from this resolved `SKILL.md` and verify them. The CLI fallback is required for detached Hermes Skill copies. If all methods fail, stop as `environment_blocked`, require an installed CirroData wheel with `cirrodata-skills` on `PATH`, and do not search unrelated directories. Run every Make command below with `make -C "$CIRRODATA_SKILLS_ROOT"`; never depend on the caller's current directory.
 
 ## Preconditions
 
