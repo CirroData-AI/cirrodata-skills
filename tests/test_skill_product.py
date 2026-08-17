@@ -59,6 +59,14 @@ class SkillProductTest(unittest.TestCase):
                 errors = validate_skill_product.validate_skill(root, "public-stage", compatibility=False)
         self.assertIn("default_prompt for public-stage must mention $public-stage", errors)
 
+    def test_candidate_skill_documents_strict_evidence_and_scratch_contract(self):
+        text = (ROOT / "skills/doris-candidate-patch/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('"evidence_refs": ["evidence.yaml", "be/src/vec/functions/modulo.cpp"]', text)
+        self.assertIn("Do not cite bootstrap input files outside `<RUN_DIR>`", text)
+        self.assertIn("`path:line` / `path:start-end` forms", text)
+        self.assertIn("<RUN_DIR>/candidate/.scratch/", text)
+        self.assertIn("Finalize once for an attempt", text)
+
 
 if __name__ == "__main__":
     unittest.main()

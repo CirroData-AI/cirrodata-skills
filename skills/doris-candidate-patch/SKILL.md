@@ -40,6 +40,15 @@ Write only inside the current run's `candidate/` directory:
 
 Do not edit, stage, commit, stash, switch, reset, or clean the target Doris repository. Do not compile, deploy, restart services, push, or create a PR.
 
+If scratch copies are needed to assemble a unified diff, place them under `<RUN_DIR>/candidate/.scratch/` and remove that directory before finalizing. Do not create candidate scratch files elsewhere, including `/tmp`, another run, or the target repository.
+
+`evidence_refs` is a strict two-source binding, not free-form citation text. Include at least:
+
+- one existing current-run artifact, written relative to `<RUN_DIR>` (for example `evidence.yaml` or `context-pack/context-pack.json`); and
+- one existing manifest-authorized repository file, written as a plain repository-relative path (for example `be/src/vec/functions/modulo.cpp`).
+
+Do not cite bootstrap input files outside `<RUN_DIR>`, candidate/downstream artifacts, absolute paths, URLs, or `path:line` / `path:start-end` forms. Line numbers may be described in the root-cause text, but the corresponding `evidence_refs` entry must remain the plain file path. Before finalizing, verify every current-run ref resolves below `<RUN_DIR>` and every repository ref appears in `allowed_files`, `review_context_files`, or `required_tests`.
+
 For a safe candidate, use this draft shape:
 
 ```json
@@ -63,7 +72,7 @@ For a safe candidate, use this draft shape:
       "rationale": "how the assertions distinguish the fixed behavior from the old behavior"
     }
   ],
-  "evidence_refs": ["current-run artifact or repository path"],
+  "evidence_refs": ["evidence.yaml", "be/src/vec/functions/modulo.cpp"],
   "source_policy": {
     "historical_fix_used": false,
     "prior_run_candidate_used": false
@@ -91,6 +100,8 @@ If no safe patch can be produced, omit `candidate.patch` and write:
 ```
 
 ## Finalize
+
+Finalize only after both candidate files are complete, `candidate.patch` passes `git apply --check` against the unchanged target worktree, scratch files are removed, and the evidence references satisfy the exact rules above. Finalize once for an attempt: a rejected finalize is an authoritative attempt transition, so do not silently rewrite the draft and invoke finalize again unless the returned next action is `repair_once` and the repair command below opens attempt #2.
 
 Run the unified finalizer:
 
