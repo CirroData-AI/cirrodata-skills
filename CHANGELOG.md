@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.4.0rc3 - unreleased
+
+### Added
+
+- Add a shared semantic-identifier alias contract for unambiguous arithmetic operator wording.
+- Route natural-language modulo issues to the named implementation and directly related regression suite.
+
+### Changed
+
+- Treat ubiquitous numeric boundary constants such as `INT32_MIN` as low-specificity routing evidence.
+- Prefer long semantic names such as `modulo` over cross-layer short-name matches such as `Mod` when
+  constructing the editable manifest; lower-confidence matches remain review-only context.
+
 ## 0.4.0rc2 - unreleased
 
 - Add a Hermes Agent installation profile that copies published Skills into `~/.hermes/skills`.
