@@ -1,4 +1,4 @@
-# v0.4.0-rc1 人工发布操作手册
+# v0.4.0-rc2 人工发布操作手册
 
 本流程只准备发布，不授权自动打 tag、推送 Release 或提交社区 PR。
 
@@ -13,7 +13,7 @@ make release-package PYTHON=.venv/bin/python RELEASE_BUILD_PYTHON=python3
 确认 `dist/release-manifest.json` 中：
 
 ```text
-product_version = 0.4.0rc1
+product_version = 0.4.0rc2
 source_dirty = false
 source_commit = 当前 HEAD
 ```
@@ -42,7 +42,7 @@ make release-readiness TEAM_TRIAL_PLAN=/path/to/completed-team-trial.yaml
 发布负责人核对 wheel、archive、checksums、Changelog 和兼容矩阵后，人工创建建议 tag：
 
 ```text
-v0.4.0-rc1
+v0.4.0-rc2
 ```
 
 随后由具有仓库权限的人员按团队制度推送 tag、创建 Release 并上传 `dist/` 中的发布产物。

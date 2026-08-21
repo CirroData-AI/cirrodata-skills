@@ -1,7 +1,7 @@
 # CirroData Skills 版本清单 / Version Inventory
 
-> 产品候选版本：`CirroData Skills v0.4.0-rc1`
-> 更新日期：2026-08-14
+> 产品候选版本：`CirroData Skills v0.4.0-rc2`
+> 更新日期：2026-08-21
 > 适用范围：数据库内核研发 Agent 工作流控制面，不代表数据库内核 bug 已自动修复或已完成完整回归验证。
 
 ## 1. 当前基线结论
@@ -9,7 +9,7 @@
 `VERSION` 是产品版本的唯一来源；wheel metadata、CLI 和 release manifest 必须与其一致。
 脚本中的日期版本是 artifact producer 契约版本，独立于产品 SemVer，不用于决定发布包版本。
 
-v0.4.0-rc1 候选把 v0.3 已冻结的控制面包装为可发现、可安装和可验证的 Skill 产品。
+v0.4.0-rc2 候选在 rc1 的可安装 Skill 产品基础上收紧任务路由和单次 Candidate Repair 分类。
 它不扩大 Candidate、executor、runtime、commit、push 或 upstream submission 权限。
 
 ## 2. 脚本版本清单
@@ -23,11 +23,11 @@ v0.4.0-rc1 候选把 v0.3 已冻结的控制面包装为可发现、可安装和
 | `scripts/import_issue_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 导入 issue/CI/manual evidence 并记录输入血缘 | 开发中 |
 | `scripts/collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 运行 Doris Groovy regression，生成契约化 evidence/report | 开发中 |
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
-| `scripts/patch_planner.py` | `2026-07-22-v1.7-backup-restore-routing` | pre/post patch gate、向量化函数/聚合隔离，以及 Backup/Restore 状态和副本语义路由 | 开发中 |
+| `scripts/patch_planner.py` | `2026-08-20-v1.10-explicit-performance-routing` | pre/post patch gate，并仅在显式性能信号存在时进入 performance regression 路由 | 开发中 |
 | `scripts/apply_patch_plan.py` | `2026-08-05-v1.10-short-callable-test-focus` | 聚焦精确标识符测试；短 callable 只保留直接函数单测与最高相关命名 regression，并纳入配套 `.out` | 开发中 |
 | `scripts/patch_executor.py` | `2026-08-05-v1.5-final-attempt-aware-quality-contract` | 按 manifest 白名单、仓库指纹、最终 Candidate Attempt/Quality 和审批 token 受控应用 unified diff | 开发中 |
 | `scripts/patch_verifier.py` | `2026-08-05-v3-issue-reproduction-contract` | 绑定 execution、runtime、哈希、required tests 与 issue before/after；区分 issue_verified 和 contractually_verified | 开发中 |
-| `scripts/patch_proposal.py` | `2026-08-05-v3.1-single-repair-attempt-contract` | 将初始或唯一修订 Attempt、逐文件语义引用、显式测试覆盖与 manifest/candidate patch 对齐 | 开发中 |
+| `scripts/patch_proposal.py` | `2026-08-20-v3.2-repairable-apply-check` | 对齐 Candidate Attempt，并允许纯 patch apply/whitespace 失败使用唯一一次受限修订 | 开发中 |
 | `scripts/candidate_quality_gate.py` | `2026-08-05-v2.1-single-repair-aware-quality-gate` | 校验 Attempt、证据、修改到语义及语义到测试的显式对应，并按剩余预算分类 blocker | 开发中 |
 | `scripts/candidate_cycle.py` | `2026-08-05-v1-single-repair-candidate-cycle` | 统一 prepare/finalize/status/repair，保存不可变 attempt 快照并最多开放一次候选修订 | 开发中 |
 | `scripts/test_runtime_preflight.py` | `2026-07-17-v1-doris-test-runtime-preflight` | 检查 JDK 17、regression jar、BE health 与简单 SQL，缺失时输出 environment_blocked | 开发中 |
@@ -76,11 +76,12 @@ v0.4.0-rc1 候选把 v0.3 已冻结的控制面包装为可发现、可安装和
 | v0.2 | accepted with known limits | 真实 issue、真实 patch、exact tests 与 environment blocked |
 | v0.3 | accepted with known limits | Candidate Attempt、单次受限 repair、before/after reproduction contract |
 | v0.4.0-rc1 | release candidate | Skill 产品统一、可安装 bundle 与发布治理 |
+| v0.4.0-rc2 | release candidate | 显式性能路由与可修复 patch apply Quality Gate 分类 |
 
 真实 issue 能力矩阵与限制见 `docs/v0.2-cross-issue-acceptance.md`、
 `docs/v0.3-scope-freeze-and-implementation-plan.md` 和 `examples/case-catalog.yaml`。
 
-## 5. v0.4.0-rc1 已知限制
+## 5. v0.4.0-rc2 已知限制
 
 1. Candidate 仍需显式触发 Coding Agent，候选补丁不允许读取历史修复。
 2. 构建、部署、重启、commit、push 和 upstream submission 不自动执行。
@@ -90,12 +91,13 @@ v0.4.0-rc1 候选把 v0.3 已冻结的控制面包装为可发现、可安装和
 
 ## 6. 后续方向
 
-Batch 4 的工具与契约已经实现；真实团队试用仍为 pending。试用通过并由人工发布
-`v0.4.0-rc1` 后，观察团队使用稳定性，再评估 v1.0 Human-approved database kernel agent workflow。
+Batch 4 的工具与契约已经实现；真实团队试用仍为 pending。rc2 不包含 Context/Manifest
+源码定位增强，该能力将在后续候选版本独立验收。试用通过并由人工发布候选后，观察团队使用
+稳定性，再评估 v1.0 Human-approved database kernel agent workflow。
 
 ## English Summary
 
-`VERSION` is the single product-version source for the `CirroData Skills v0.4.0-rc1` candidate.
+`VERSION` is the single product-version source for the `CirroData Skills v0.4.0-rc2` candidate.
 Producer versions embedded in scripts remain independent artifact-contract identifiers. This release
 candidate packages the frozen human-approved repair control plane as a discoverable, installable,
 and verifiable Skill product; it does not authorize unattended kernel changes or external delivery.

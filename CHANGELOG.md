@@ -2,12 +2,17 @@
 
 ## Unreleased
 
+## 0.4.0rc2 - unreleased
+
 - Add a Hermes Agent installation profile that copies published Skills into `~/.hermes/skills`.
 - Make control-plane discovery runtime-neutral through `CIRRODATA_SKILLS_ROOT`, `cirrodata-skills root`, and verified upward-search fallbacks.
 - Extend installed-release smoke coverage to detached Hermes Skill copies without changing repair semantics or approval gates.
 - Add a deterministic repair-cycle bootstrap contract that requires explicit current-run evidence, a clean base-bound worktree, isolated runtime roots, and revalidation after interruptions.
 - Inject Hermes `terminal`, `file`, and `skills` requirements into runtime-specific Skill copies.
 - Prevent short callable names such as `mod` from authorizing incidental production-file matches.
+- Treat generic correctness-regression wording as bugfix input unless explicit performance signals are present.
+- Allow a strict patch-apply or whitespace failure to consume the single bounded Candidate repair attempt,
+  while repository and mixed terminal blockers remain terminal.
 
 All notable product-level changes are recorded here. Script-internal producer versions remain in
 `VERSIONS.md` and artifact metadata.

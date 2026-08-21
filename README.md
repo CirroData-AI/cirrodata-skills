@@ -119,8 +119,8 @@ cirrodata-skills bootstrap \
 
 bootstrap 拒绝 dirty worktree、`HEAD != BASE_REF`、旧 run、run 输入目录外的 evidence，以及控制面/目标仓库与 runtime workspace 混用。后续统一使用 `cirrodata-skills make --workspace ...`；从权限或环境阻塞恢复时必须先执行 `bootstrap-check`，不得通过搜索其他 `.skill-runs` 补全上下文。
 
-`VERSION` 是产品版本的唯一来源。当前候选版本为 `0.4.0rc1`，建议 Git tag 为
-`v0.4.0-rc1`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
+`VERSION` 是产品版本的唯一来源。当前候选版本为 `0.4.0rc2`，建议 Git tag 为
+`v0.4.0-rc2`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
 [发布检查清单](docs/release-checklist.md)、[Changelog](CHANGELOG.md) 和
 [真实案例目录](examples/case-catalog.yaml)。`release-manifest.json` 绑定 wheel 文件名、
 大小和 SHA-256；它是产物完整性记录，不是自动发布授权。
