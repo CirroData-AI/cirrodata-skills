@@ -34,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-07-28-v1.9-mysql-local-load-routing"
+VERSION = "2026-08-20-v1.10-explicit-performance-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -55,8 +55,8 @@ CRASH_WORDS = {
     "崩溃", "core", "宕机", "段错误",
 }
 PERF_WORDS = {
-    "slow", "performance", "regression", "profile", "benchmark", "latency", "qps", "throughput",
-    "性能", "慢", "回退", "耗时", "profile",
+    "slow", "performance", "profile", "benchmark", "latency", "qps", "throughput",
+    "性能", "慢", "耗时", "profile",
 }
 FEATURE_WORDS = {
     "add", "support", "implement", "feature", "新增", "支持", "实现", "功能",

@@ -126,6 +126,40 @@ class PatchProposalTest(unittest.TestCase):
 
         self.assertEqual("terminal", report["repairability"]["status"])
 
+    def test_patch_apply_check_failure_allows_single_candidate_repair(self) -> None:
+        report = {
+            "status": "ready_for_review",
+            "attempt": dict(self.attempt),
+            "repairability": {"status": "none", "repairs_used": 0, "max_repairs": 1},
+            "blocker_details": [patch_proposal.blocker(
+                "patch_apply_check_failed",
+                "git apply check failed: candidate.patch adds whitespace errors",
+            )],
+            "blockers": [],
+        }
+
+        patch_proposal.refresh_blocker_decision(report)
+
+        self.assertEqual("blocked", report["status"])
+        self.assertEqual("repair_once", report["repairability"]["status"])
+        self.assertEqual("repairable", report["blocker_details"][0]["classification"])
+
+    def test_terminal_repository_blocker_dominates_apply_repair(self) -> None:
+        report = {
+            "status": "ready_for_review",
+            "attempt": dict(self.attempt),
+            "repairability": {"status": "none", "repairs_used": 0, "max_repairs": 1},
+            "blocker_details": [
+                patch_proposal.blocker("patch_apply_check_failed", "whitespace error"),
+                patch_proposal.blocker("repository_target_dirty", "target is dirty"),
+            ],
+            "blockers": [],
+        }
+
+        patch_proposal.refresh_blocker_decision(report)
+
+        self.assertEqual("terminal", report["repairability"]["status"])
+
     @mock.patch.object(patch_proposal, "validate_artifact_lineage", return_value=[])
     def test_cross_run_attempt_is_terminal(self, _lineage: mock.Mock) -> None:
         loop_state = {

@@ -38,7 +38,7 @@ except ImportError:
     )
 
 
-VERSION = "2026-08-05-v3.1-single-repair-attempt-contract"
+VERSION = "2026-08-20-v3.2-repairable-apply-check"
 SCHEMA_VERSION = "cirrodata.patch-proposal/v3"
 DECISIONS = {"propose_patch", "blocked"}
 REPAIRABLE_CODES = {
@@ -56,6 +56,7 @@ REPAIRABLE_CODES = {
     "test_coverage_invalid",
     "semantic_item_uncovered",
     "required_test_uncovered",
+    "patch_apply_check_failed",
 }
 
 
@@ -85,6 +86,30 @@ def blocker(code: str, message: str) -> Dict[str, str]:
         "classification": "repairable" if code in REPAIRABLE_CODES else "terminal",
         "message": message,
     }
+
+
+def refresh_blocker_decision(report: Dict[str, Any]) -> None:
+    """Recompute proposal status after repository/apply checks add blockers."""
+    details = report.get("blocker_details") if isinstance(report.get("blocker_details"), list) else []
+    if not details:
+        return
+    report["status"] = "blocked"
+    report["blockers"] = list(dict.fromkeys(
+        str(item.get("message") or "") for item in details if isinstance(item, dict) and item.get("message")
+    ))
+    only_repairable = all(
+        isinstance(item, dict) and item.get("classification") == "repairable" for item in details
+    )
+    attempt = report.get("attempt") if isinstance(report.get("attempt"), dict) else {}
+    repairs_used = int(attempt.get("repairs_used") or 0)
+    max_repairs = int(attempt.get("max_repairs") or 1)
+    repairability = report.get("repairability") if isinstance(report.get("repairability"), dict) else {}
+    repairability["status"] = (
+        "repair_once" if only_repairable and repairs_used < max_repairs else "terminal"
+    )
+    repairability["repairs_used"] = repairs_used
+    repairability["max_repairs"] = max_repairs
+    report["repairability"] = repairability
 
 
 def validate_attempt_binding(
@@ -445,9 +470,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             except PatchExecutorError as exc:
                 report["blocker_details"].append(blocker("patch_apply_check_failed", f"git apply check failed: {exc}"))
             if report["blocker_details"]:
-                report["status"] = "blocked"
-                report["blockers"] = list(dict.fromkeys(item["message"] for item in report["blocker_details"]))
-                report["repairability"]["status"] = "terminal"
+                refresh_blocker_decision(report)
         report["inputs"] = {
             "proposal_input": str(draft_path),
             "manifest": str(manifest_path),

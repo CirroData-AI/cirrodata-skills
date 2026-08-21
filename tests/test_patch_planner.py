@@ -6,6 +6,28 @@ from scripts import patch_planner
 
 
 class PatchPlannerRootCauseTest(unittest.TestCase):
+    def test_regression_word_without_performance_signal_routes_to_bugfix(self) -> None:
+        query = (
+            "Issue 51062: mod(INT32_MIN, TINYINT -1) raises INVALID_ARGUMENT; "
+            "avoid Decimal256 ambiguous literal and strict-patch whitespace regressions"
+        )
+
+        task_type, reasons = patch_planner.infer_task_type(query, "", [], {})
+
+        self.assertEqual("bugfix", task_type)
+        self.assertIn("bugfix keywords detected", reasons)
+
+    def test_performance_regression_still_requires_profile_or_benchmark_route(self) -> None:
+        for query in (
+            "query latency regression after planner change",
+            "performance regression in hash aggregation",
+            "throughput regression requires a benchmark",
+        ):
+            with self.subTest(query=query):
+                task_type, reasons = patch_planner.infer_task_type(query, "", [], {})
+                self.assertEqual("performance_regression", task_type)
+                self.assertIn("performance/profile keywords detected", reasons)
+
     def test_vectorized_function_wrong_result_does_not_expand_to_aggregation(self) -> None:
         query = (
             "Wrong query result in split_by_string FunctionSplitByString "
