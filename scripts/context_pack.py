@@ -31,10 +31,12 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 try:
     from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+    from scripts.routing_identifiers import is_numeric_boundary_identifier, semantic_identifier_aliases
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+    from routing_identifiers import is_numeric_boundary_identifier, semantic_identifier_aliases  # type: ignore
 
-VERSION = "2026-08-05-v1.11-short-callable-routing"
+VERSION = "2026-08-21-v1.12-semantic-operator-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -96,6 +98,11 @@ SEMANTIC_PROFILES: Dict[str, Dict[str, Any]] = {
         "when_any": {"aggregate", "aggregation", "agg", "count", "distinct", "sum", "avg", "group"},
         "prefer_path_terms": {"aggregate", "aggregat", "agg", "eager_aggregate", "group", "distinct", "aggregate_functions"},
         "prefer_symbol_terms": {"aggregate", "distinct", "groupby", "group_by", "count", "nullable"},
+    },
+    "arithmetic_semantics": {
+        "when_any": {"mod", "modulo", "modulus", "remainder", "pmod"},
+        "prefer_path_terms": {"be/src/vec/functions", "math_functions", "mod", "modulo"},
+        "prefer_symbol_terms": {"mod", "modulo", "pmod", "remainder", "apply"},
     },
     "optimizer_planning": {
         "when_any": {"nereids", "optimizer", "plan", "planner", "rewrite", "rule", "logical", "physical"},
@@ -312,6 +319,7 @@ def query_exact_identifiers(plan: Dict[str, Any]) -> Set[str]:
             "_" in normalized
             and len(normalized) >= 8
             and normalized not in GENERIC_DIAGNOSTIC_IDENTIFIERS
+            and not is_numeric_boundary_identifier(normalized)
         ):
             identifiers.add(normalized)
             for prefix in ("function_", "test_"):
@@ -324,6 +332,7 @@ def query_exact_identifiers(plan: Dict[str, Any]) -> Set[str]:
         normalized = normalize_token(match.group(1))
         if len(normalized) >= 2 and normalized not in STOPWORDS:
             identifiers.add(normalized)
+    identifiers.update(semantic_identifier_aliases(query))
     return identifiers
 
 
@@ -429,7 +438,7 @@ def active_semantic_profile_weights(active_profiles: List[str], plan: Dict[str, 
             weight = "high" if has_perf_evidence else "low"
         elif profile == "crash_memory":
             weight = "high" if any(x in combined for x in ("crash", "segfault", "asan", "tsan", "core", "stack", "memory")) else "low"
-        elif profile in {"load_ingestion", "auth_privilege"}:
+        elif profile in {"arithmetic_semantics", "load_ingestion", "auth_privilege"}:
             weight = "high" if query_tokens.intersection(SEMANTIC_PROFILES.get(profile, {}).get("when_any", set())) else "medium"
         weights[profile] = weight
     return weights
@@ -486,6 +495,9 @@ PRODUCTION_EXPANSION_PATHS: Dict[str, Set[str]] = {
         "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/",
         "be/src/vec/aggregate_functions/",
         "be/src/vec/exprs/",
+    },
+    "arithmetic_semantics": {
+        "be/src/vec/functions/",
     },
     "sql_correctness": {
         "fe/fe-core/src/main/java/org/apache/doris/nereids/",

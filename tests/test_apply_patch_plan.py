@@ -9,6 +9,55 @@ from scripts import apply_patch_plan
 
 
 class ApplyPatchPlanRankingTest(unittest.TestCase):
+    def test_natural_language_modulo_focuses_manifest_on_named_operator(self) -> None:
+        patch_plan = {
+            "task": {
+                "query": "signed modulo INT32_MIN by -1 raises INVALID_ARGUMENT",
+            }
+        }
+        identifiers = apply_patch_plan.query_exact_identifiers(patch_plan, {})
+        ranked = {
+            "be/src/vec/functions/modulo.cpp": apply_patch_plan.PathHit(
+                path="be/src/vec/functions/modulo.cpp",
+                origin="context_pack",
+                key="context_files[0].path",
+                score=180,
+                upstream_exact=True,
+            ),
+            "be/src/util/pretty_printer.h": apply_patch_plan.PathHit(
+                path="be/src/util/pretty_printer.h",
+                origin="context_pack",
+                key="context_files[1].path",
+                score=190,
+                upstream_exact=True,
+            ),
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java": (
+                apply_patch_plan.PathHit(
+                    path="fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+                    origin="context_pack",
+                    key="context_files[2].path",
+                    score=200,
+                    upstream_exact=True,
+                )
+            ),
+        }
+
+        allowed, review, _ = apply_patch_plan.collect_prod_from_ranked(
+            ranked,
+            max_items=6,
+            min_score=35,
+            exact_identifiers=identifiers,
+            query_hint=patch_plan["task"]["query"],
+        )
+
+        self.assertIn("mod", identifiers)
+        self.assertEqual(["be/src/vec/functions/modulo.cpp"], allowed)
+        self.assertIn("be/src/util/pretty_printer.h", review)
+        self.assertIn(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+            review,
+        )
+
     def test_context_score_is_preserved_for_manifest_ranking(self) -> None:
         context = {
             "context_files": [

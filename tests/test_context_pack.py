@@ -8,6 +8,62 @@ from scripts import context_pack
 
 
 class ContextPackSemanticProfileTest(unittest.TestCase):
+    def test_natural_language_modulo_adds_repository_operator_aliases(self) -> None:
+        plan = {
+            "task": {
+                "query": "signed modulo INT32_MIN by -1 raises INVALID_ARGUMENT",
+                "task_type": "bugfix",
+            }
+        }
+
+        identifiers = context_pack.query_exact_identifiers(plan)
+        active = context_pack.active_semantic_profiles(
+            context_pack.collect_plan_tokens(plan), plan
+        )
+
+        self.assertIn("mod", identifiers)
+        self.assertIn("modulo", identifiers)
+        self.assertNotIn("int32_min", identifiers)
+        self.assertIn("arithmetic_semantics", active)
+
+    def test_modulo_source_outranks_unrelated_integer_boundary_test(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            modulo = repo / "be/src/vec/functions/modulo.cpp"
+            unrelated = repo / "be/test/util/byte_stream_split_test.cpp"
+            modulo.parent.mkdir(parents=True)
+            unrelated.parent.mkdir(parents=True)
+            modulo.write_text(
+                "struct ModuloImpl {};\nvoid register_function_modulo();\n",
+                encoding="utf-8",
+            )
+            unrelated.write_text("int value = INT32_MIN;\n", encoding="utf-8")
+            plan = {
+                "task": {
+                    "query": "signed modulo INT32_MIN by -1 raises INVALID_ARGUMENT",
+                    "task_type": "bugfix",
+                }
+            }
+            records = [
+                {"path": "be/src/vec/functions/modulo.cpp", "tokens": ["modulo"]},
+                {"path": "be/test/util/byte_stream_split_test.cpp", "tokens": ["int32_min"]},
+            ]
+
+            selected = context_pack.select_candidate_files(
+                repo,
+                records,
+                [],
+                context_pack.collect_plan_tokens(plan),
+                [],
+                {},
+                plan,
+                max_files=2,
+                max_file_bytes=4096,
+            )
+
+        self.assertEqual("be/src/vec/functions/modulo.cpp", selected[0][0])
+        self.assertIn("modulo", selected[0][2][4])
+
     def test_tokenize_preserves_compound_identifiers_from_prose(self) -> None:
         tokens = context_pack.tokenize("Inspect FunctionSplitByString and split_by_string")
 

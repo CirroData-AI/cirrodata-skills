@@ -25,15 +25,17 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 try:
     from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+    from scripts.routing_identifiers import is_numeric_boundary_identifier, semantic_identifier_aliases
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+    from routing_identifiers import is_numeric_boundary_identifier, semantic_identifier_aliases  # type: ignore
 
 try:
     import yaml  # type: ignore
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-08-05-v1.10-short-callable-test-focus"
+SCRIPT_VERSION = "2026-08-21-v1.11-semantic-operator-manifest"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
     "invalid_argument", "internal_error", "runtime_error", "not_found",
@@ -463,6 +465,7 @@ def query_exact_identifiers(patch_plan: Dict[str, Any], spec_change: Dict[str, A
             "_" in normalized
             and len(normalized) >= 8
             and normalized not in GENERIC_DIAGNOSTIC_IDENTIFIERS
+            and not is_numeric_boundary_identifier(normalized)
         ):
             identifiers.append(normalized)
             for prefix in ("function_", "test_"):
@@ -472,6 +475,7 @@ def query_exact_identifiers(patch_plan: Dict[str, Any], spec_change: Dict[str, A
         normalized = match.group(1).lower()
         if len(normalized) >= 2 and normalized not in CALLABLE_STOPWORDS:
             identifiers.append(normalized)
+    identifiers.extend(sorted(semantic_identifier_aliases(query)))
     return unique_preserve(item for item in identifiers if item)
 
 
@@ -685,6 +689,16 @@ def collect_prod_from_ranked(
     if root_cause_prod:
         review.extend(hit for hit in prod if hit not in root_cause_prod)
         prod = root_cause_prod
+    semantic_aliases = semantic_identifier_aliases(query_hint)
+    long_semantic_aliases = [identifier for identifier in semantic_aliases if len(identifier) > 3]
+    if long_semantic_aliases and not root_cause_prod:
+        long_named_prod = [
+            hit for hit in prod
+            if production_path_names_short_identifier(hit.path, long_semantic_aliases)
+        ]
+        if long_named_prod:
+            review.extend(hit for hit in prod if hit not in long_named_prod)
+            prod = long_named_prod
     short_identifiers = [identifier for identifier in exact_identifiers if len(identifier) <= 3]
     if short_identifiers and not root_cause_prod:
         named_prod = [
