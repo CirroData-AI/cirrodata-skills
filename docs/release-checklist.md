@@ -1,4 +1,4 @@
-# v0.4 发布检查清单
+# v0.4.1 发布检查清单
 
 ## 自动门禁
 
@@ -24,9 +24,9 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.4.0` 与 `VERSION=0.4.0` 的映射。
+- [ ] 由发布负责人核对 tag `v0.4.1` 与 `VERSION=0.4.1` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [x] 四项团队试用均有 operator 和仓库内 evidence，release owner `jijiawei` 与 pilot operator `kingstar158` 已分别批准。
+- [x] 四项维护验证均有 operator 和仓库内 evidence，release owner `jijiawei` 与 pilot operator `kingstar158` 已针对 0.4.1 分别批准。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
 - [ ] Hermes 真实试用的 evidence、worktree 和 run 未读取历史 `.skill-runs`、旧 candidate 或目标 issue 的历史修复。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。

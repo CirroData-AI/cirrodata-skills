@@ -17,7 +17,7 @@ except ImportError:
     from validate_release_bundle import validate_manifest, validate_wheel
 
 
-VERSION = "2026-08-14-v1-deterministic-release-archive"
+VERSION = "2026-08-24-v2-versioned-release-archive"
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENT_PATHS = (
     "CHANGELOG.md",
@@ -25,9 +25,17 @@ DOCUMENT_PATHS = (
     "docs/release-checklist.md",
     "docs/release-operator-runbook.md",
     "release/team-trial-plan.yaml",
-    "release/evidence/0.4.0/SHA256SUMS",
-    "release/evidence/0.4.0/team-trial-release-gate-report.json",
 )
+EVIDENCE_DOCUMENT_NAMES = (
+    "SHA256SUMS",
+    "team-trial-release-gate-report.json",
+)
+
+
+def document_paths(root: Path) -> tuple[str, ...]:
+    product_version = (root / "VERSION").read_text(encoding="utf-8").strip()
+    evidence_root = f"release/evidence/{product_version}"
+    return DOCUMENT_PATHS + tuple(f"{evidence_root}/{name}" for name in EVIDENCE_DOCUMENT_NAMES)
 
 
 def sha256(path: Path) -> str:
@@ -50,8 +58,8 @@ def add_bytes(archive: tarfile.TarFile, name: str, content: bytes) -> None:
     archive.addfile(info, io.BytesIO(content))
 
 
-def expected_members(wheel: Path) -> set[str]:
-    return {wheel.name, "release-manifest.json", *DOCUMENT_PATHS}
+def expected_members(wheel: Path, root: Path) -> set[str]:
+    return {wheel.name, "release-manifest.json", *document_paths(root)}
 
 
 def build_archive(wheel: Path, manifest: Path, root: Path, output: Path, checksums: Path) -> None:
@@ -63,7 +71,7 @@ def build_archive(wheel: Path, manifest: Path, root: Path, output: Path, checksu
         wheel.name: wheel.read_bytes(),
         "release-manifest.json": manifest.read_bytes(),
     }
-    for relative in DOCUMENT_PATHS:
+    for relative in document_paths(root):
         source = root / relative
         if not source.is_file():
             raise ValueError(f"release document is missing: {source}")
@@ -105,7 +113,8 @@ def validate_archive(
     try:
         with tarfile.open(archive_path, "r:gz") as archive:
             members = {member.name for member in archive.getmembers() if member.isfile()}
-            expected = expected_members(wheel)
+            archive_root = root if root is not None else ROOT
+            expected = expected_members(wheel, archive_root)
             if members != expected:
                 errors.append(f"release archive members differ: expected={sorted(expected)}, actual={sorted(members)}")
             wheel_member = archive.extractfile(wheel.name)
@@ -115,7 +124,7 @@ def validate_archive(
             if manifest_member is None or manifest_member.read() != manifest.read_bytes():
                 errors.append("archived release manifest does not match source manifest")
             if root is not None:
-                for relative in DOCUMENT_PATHS:
+                for relative in document_paths(root):
                     document_member = archive.extractfile(relative)
                     source = root / relative
                     if document_member is None or not source.is_file() or document_member.read() != source.read_bytes():

@@ -17,7 +17,7 @@ class ReleaseBundleTest(unittest.TestCase):
     ) -> None:
         prefix = "pkg.data/data/share/cirrodata-skills/"
         with zipfile.ZipFile(wheel, "w") as archive:
-            for path in validate_release_bundle.REQUIRED_BUNDLE_PATHS:
+            for path in validate_release_bundle.required_bundle_paths("1.2.3"):
                 content = "1.2.3\n" if path == "VERSION" else "x"
                 archive.writestr(prefix + path, content)
             archive.writestr("cirrodata_skills/cli.py", "")

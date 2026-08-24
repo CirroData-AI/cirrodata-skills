@@ -24,7 +24,7 @@ class ReleaseGovernanceTest(unittest.TestCase):
     def write_wheel(self, wheel: Path, version: str) -> None:
         prefix = "pkg.data/data/share/cirrodata-skills/"
         with zipfile.ZipFile(wheel, "w") as archive:
-            for path in validate_release_bundle.REQUIRED_BUNDLE_PATHS:
+            for path in validate_release_bundle.required_bundle_paths(version):
                 archive.writestr(prefix + path, version if path == "VERSION" else "x")
             archive.writestr("cirrodata_skills/cli.py", "")
             archive.writestr("pkg.dist-info/entry_points.txt", "")
@@ -36,7 +36,7 @@ class ReleaseGovernanceTest(unittest.TestCase):
     def prepare_archive_inputs(self, root: Path) -> tuple[Path, Path]:
         version = "1.2.3"
         (root / "VERSION").write_text(version, encoding="utf-8")
-        for relative in release_archive.DOCUMENT_PATHS:
+        for relative in release_archive.document_paths(root):
             path = root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(relative, encoding="utf-8")
@@ -192,7 +192,7 @@ class ReleaseGovernanceTest(unittest.TestCase):
             root.mkdir()
             artifacts.mkdir()
             (root / "VERSION").write_text("1.2.3", encoding="utf-8")
-            for relative in release_archive.DOCUMENT_PATHS:
+            for relative in release_archive.document_paths(root):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(relative, encoding="utf-8")

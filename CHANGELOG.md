@@ -2,11 +2,20 @@
 
 ## Unreleased
 
+## 0.4.1 - 2026-08-24
+
 ### Fixed
 
-- Align the structured case catalog and team-trial plan with the released `0.4.0` product version.
+- Align the structured case catalog and release metadata with the product version.
 - Record issue 51062 in the reviewed case catalog and update Hermes compatibility to its validated state.
 - Add a repository test that prevents `VERSION`, case catalog, and team-trial plan drift.
+- Resolve version-specific evidence paths dynamically when validating and archiving a release.
+
+### Release scope
+
+- Carry forward the approved 0.4.0 repair evidence without representing it as a new Candidate run.
+- Revalidate packaging, installed discovery, control-plane tests, and human release gates for 0.4.1.
+- Do not change Candidate, Manifest, Executor, Verification, or approval-token semantics.
 
 ## 0.4.0 - 2026-08-24
 

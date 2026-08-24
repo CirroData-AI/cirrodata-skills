@@ -12,7 +12,7 @@ from email.parser import Parser
 from pathlib import Path, PurePosixPath
 
 
-VERSION = "2026-08-14-v2-versioned-release-bundle-contract"
+VERSION = "2026-08-24-v3-dynamic-release-evidence-contract"
 REQUIRED_BUNDLE_PATHS = {
     "VERSION",
     "CHANGELOG.md",
@@ -23,9 +23,6 @@ REQUIRED_BUNDLE_PATHS = {
     "docs/release-operator-runbook.md",
     "examples/case-catalog.yaml",
     "release/team-trial-plan.yaml",
-    "release/evidence/0.4.0/README.md",
-    "release/evidence/0.4.0/SHA256SUMS",
-    "release/evidence/0.4.0/team-trial-release-gate-report.json",
     "skills/skill-product.yaml",
     "skills/doris-repair-cycle/SKILL.md",
     "skills/doris-candidate-patch/SKILL.md",
@@ -38,6 +35,11 @@ REQUIRED_BUNDLE_PATHS = {
     "schemas/patch-verification-v3.schema.json",
     "knowledge-map/release-policy.yaml",
     "workflows/patch-ready-flow.md",
+}
+VERSIONED_EVIDENCE_PATHS = {
+    "README.md",
+    "SHA256SUMS",
+    "team-trial-release-gate-report.json",
 }
 FORBIDDEN_PARTS = {
     ".git",
@@ -54,14 +56,21 @@ def forbidden(path: PurePosixPath) -> bool:
     return any(part in FORBIDDEN_PARTS or part == ".DS_Store" for part in path.parts) or path.suffix in {".pyc", ".pyo"}
 
 
-def validate_entries(entries: set[str], bundle_prefix: str) -> list[str]:
+def required_bundle_paths(product_version: str) -> set[str]:
+    evidence_root = f"release/evidence/{product_version}"
+    return REQUIRED_BUNDLE_PATHS | {
+        f"{evidence_root}/{relative}" for relative in VERSIONED_EVIDENCE_PATHS
+    }
+
+
+def validate_entries(entries: set[str], bundle_prefix: str, product_version: str) -> list[str]:
     errors: list[str] = []
     bundle_entries = {
         name[len(bundle_prefix) :]
         for name in entries
         if name.startswith(bundle_prefix) and not name.endswith("/")
     }
-    missing = sorted(REQUIRED_BUNDLE_PATHS - bundle_entries)
+    missing = sorted(required_bundle_paths(product_version) - bundle_entries)
     if missing:
         errors.append("missing required bundle files: " + ", ".join(missing))
     bad = sorted(name for name in entries if forbidden(PurePosixPath(name)))
@@ -100,7 +109,7 @@ def validate_wheel(path: Path) -> tuple[list[str], dict]:
             if bundled_version_path in entries
             else ""
         )
-    errors = validate_entries(entries, prefixes[0])
+    errors = validate_entries(entries, prefixes[0], bundled_version)
     if not wheel_version or wheel_version != bundled_version:
         errors.append(f"wheel version {wheel_version!r} does not match bundled VERSION {bundled_version!r}")
     return errors, {
@@ -148,12 +157,14 @@ def validate_root(path: Path) -> tuple[list[str], dict]:
         for file in root.rglob("*")
         if file.is_file()
     }
-    missing = sorted(REQUIRED_BUNDLE_PATHS - entries)
+    version_path = root / "VERSION"
+    product_version = version_path.read_text(encoding="utf-8").strip() if version_path.is_file() else ""
+    missing = sorted(required_bundle_paths(product_version) - entries)
     errors = ["missing required bundle files: " + ", ".join(missing)] if missing else []
     bad = sorted(name for name in entries if forbidden(PurePosixPath(name)))
     if bad:
         errors.append("forbidden paths in installed bundle: " + ", ".join(bad[:20]))
-    return errors, {"entry_count": len(entries), "root": str(root)}
+    return errors, {"entry_count": len(entries), "root": str(root), "product_version": product_version}
 
 
 def main() -> int:
