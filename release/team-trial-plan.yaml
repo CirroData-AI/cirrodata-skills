@@ -1,39 +1,52 @@
 schema_version: cirrodata.team-trial/v1
-product_version: 0.4.0rc3
+product_version: 0.4.0
 policy: >-
-  Record independent operator evidence. Historical candidate patches are not valid trial input,
-  and a passed trial does not authorize tag creation, push, or upstream submission.
+  Frozen from the approved 0.4.0rc3 local Hermes trial. Historical candidate patches were not
+  used as Candidate input, and this approval does not authorize tag creation, push, or upstream submission.
+evidence_archive:
+  root: evidence/0.4.0
+  checksums: evidence/0.4.0/SHA256SUMS
 scenarios:
   - id: fresh_install_and_skill_discovery
     description: Install the wheel in a clean environment and discover all five published Skills.
-    status: pending
-    operator: null
-    completed_at: null
-    evidence: []
+    status: passed
+    operator: kingstar158-local-hermes
+    completed_at: "2026-08-24T01:27:03Z"
+    evidence:
+      - evidence/0.4.0/scenario-01/evidence.json
   - id: candidate_prepare_without_worktree_mutation
     description: Prepare a new Candidate attempt and confirm the Doris worktree remains unchanged.
-    status: pending
-    operator: null
-    completed_at: null
-    evidence: []
+    status: passed
+    operator: kingstar158-local-hermes
+    completed_at: "2026-08-24T01:27:03Z"
+    evidence:
+      - evidence/0.4.0/scenario-02/evidence.json
+      - evidence/0.4.0/scenario-02/loop-state.json
+      - evidence/0.4.0/scenario-02/patch-edit-manifest.json
   - id: environment_blocked_stops_commit
     description: Exercise an unavailable runtime dependency and confirm commit planning stays blocked.
-    status: pending
-    operator: null
-    completed_at: null
-    evidence: []
+    status: passed
+    operator: kingstar158-local-hermes
+    completed_at: "2026-08-24T01:27:03Z"
+    evidence:
+      - evidence/0.4.0/scenario-03/evidence.json
+      - evidence/0.4.0/scenario-03/test-runtime-preflight.json
   - id: issue_verified_local_delivery
     description: Complete one branch-3.1 issue with bound before/after evidence and local-only delivery.
-    status: pending
-    operator: null
-    completed_at: null
-    evidence: []
+    status: passed
+    operator: kingstar158-local-hermes
+    completed_at: "2026-08-24T01:27:03Z"
+    evidence:
+      - evidence/0.4.0/scenario-04/evidence.json
+      - evidence/0.4.0/scenario-04/patch-verification-report.json
+      - evidence/0.4.0/scenario-04/test-runtime-preflight.json
+      - evidence/0.4.0/scenario-04/test-execution-report.json
 approvals:
   - role: release_owner
-    status: pending
-    reviewer: null
-    reviewed_at: null
+    status: approved
+    reviewer: jijiawei
+    reviewed_at: "2026-08-24T01:51:31Z"
   - role: pilot_operator
-    status: pending
-    reviewer: null
-    reviewed_at: null
+    status: approved
+    reviewer: kingstar158
+    reviewed_at: "2026-08-24T01:49:17Z"

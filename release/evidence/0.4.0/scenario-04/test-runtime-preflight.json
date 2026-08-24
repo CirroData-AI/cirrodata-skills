@@ -1,0 +1,157 @@
+{
+  "preflight_version": "2026-07-28-v1.2-minimal-deployable-hash-provenance",
+  "status": "ready",
+  "repository": "/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1",
+  "required_tests": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "patch_scope": {
+    "source": "patch_execution",
+    "paths": [
+      "be/src/vec/functions/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "modules": [
+      "be"
+    ],
+    "deployables": [
+      "be"
+    ],
+    "deployable_paths": {
+      "be": [
+        "be/src/vec/functions/modulo.cpp"
+      ]
+    }
+  },
+  "artifacts": {
+    "be": {
+      "required": true,
+      "source_paths": [
+        "be/src/vec/functions/modulo.cpp"
+      ],
+      "newest_source_mtime_ns": 1787307096518111669,
+      "build": {
+        "path": "/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1/output/be/lib/doris_be",
+        "resolved_path": "/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1/output/be/lib/doris_be",
+        "exists": true,
+        "symlink": false,
+        "sha256": "51d727cbea07b09af2f308842a31ac31e5fcb4364cf162bf7c66b9c6ef1ea48d",
+        "mtime_ns": 1787310257000000000
+      },
+      "deployed": {
+        "path": "/Users/kingstar158/workspace/doris/doris/output/be/lib/doris_be",
+        "resolved_path": "/Users/kingstar158/workspace/doris/doris/output/be/lib/doris_be",
+        "exists": true,
+        "symlink": false,
+        "sha256": "51d727cbea07b09af2f308842a31ac31e5fcb4364cf162bf7c66b9c6ef1ea48d",
+        "mtime_ns": 1787310257000000000
+      },
+      "hash_match": true,
+      "fresh": true
+    }
+  },
+  "checks": [
+    {
+      "name": "jdk17",
+      "status": "pass",
+      "required": true,
+      "detail": "java=/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin/java, major=17, output=openjdk version \"17.0.18\" 2026-01-20\nOpenJDK Runtime Environment Homebrew (build 17.0.18+0)\nOpenJDK 64-Bit Server VM Homebrew (build 17.0.18+0, mixed mode, sharing)"
+    },
+    {
+      "name": "regression_framework_jar",
+      "status": "pass",
+      "required": true,
+      "detail": "worktree_jars=[], external_candidate=/Users/kingstar158/workspace/doris/doris/regression-test/framework/target/regression-test-1.0-SNAPSHOT.jar, exists=True"
+    },
+    {
+      "name": "be_build_artifact",
+      "status": "pass",
+      "required": true,
+      "detail": "path=/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1/output/be/lib/doris_be, resolved=/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1/output/be/lib/doris_be",
+      "blocker_code": "missing_build_artifact"
+    },
+    {
+      "name": "be_deployed_artifact",
+      "status": "pass",
+      "required": true,
+      "detail": "path=/Users/kingstar158/workspace/doris/doris/output/be/lib/doris_be, resolved=/Users/kingstar158/workspace/doris/doris/output/be/lib/doris_be",
+      "blocker_code": "missing_deployed_artifact"
+    },
+    {
+      "name": "be_artifact_hash",
+      "status": "pass",
+      "required": true,
+      "detail": "build_sha256=51d727cbea07b09af2f308842a31ac31e5fcb4364cf162bf7c66b9c6ef1ea48d, deployed_sha256=51d727cbea07b09af2f308842a31ac31e5fcb4364cf162bf7c66b9c6ef1ea48d",
+      "blocker_code": "deployed_artifact_mismatch"
+    },
+    {
+      "name": "be_build_freshness",
+      "status": "pass",
+      "required": true,
+      "detail": "newest_source_mtime_ns=1787307096518111669, build_mtime_ns=1787310257000000000",
+      "blocker_code": "stale_build"
+    },
+    {
+      "name": "be_health",
+      "status": "pass",
+      "required": true,
+      "detail": "http_status=200, body={\"status\": \"OK\",\"msg\": \"OK\"}"
+    },
+    {
+      "name": "simple_sql",
+      "status": "pass",
+      "required": true,
+      "detail": "returncode=0, output=1"
+    }
+  ],
+  "environment": {
+    "java_home": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home",
+    "java_major": 17,
+    "be_health_url": "http://127.0.0.1:8040/api/health",
+    "fe_endpoint": "127.0.0.1:9030",
+    "regression_framework_jar": "/Users/kingstar158/workspace/doris/doris/regression-test/framework/target/regression-test-1.0-SNAPSHOT.jar"
+  },
+  "decision": {
+    "can_execute_required_tests": true,
+    "next_action": "Run manifest required tests."
+  },
+  "errors": [],
+  "blocker_codes": [],
+  "inputs": {
+    "manifest": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-apply/patch-edit-manifest.json",
+    "patch_execution_report": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-execution/patch-execution-report.json"
+  },
+  "schema_version": "cirrodata.test-runtime/v2",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51062-hermes-v6-7f5ba43",
+    "artifact_type": "test_runtime_preflight",
+    "generated_at": "2026-08-21T11:28:15Z",
+    "producer": {
+      "name": "test_runtime_preflight.py",
+      "version": "2026-07-28-v1.2-minimal-deployable-hash-provenance"
+    },
+    "run_manifest": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/run-manifest.json",
+    "repo_state_sha256": "51258cb3f6cb42d9dd113f3d61596cf12d1b57aed8d86b2838ae6d16db38410e",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "88ddc39335e08dd282846353abc28d305f3b18fb57f8ea0a0e687b63189aefb0",
+        "size": 6447,
+        "run_id": "issue-51062-hermes-v6-7f5ba43",
+        "schema_version": "cirrodata.patch-edit-manifest/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-execution/patch-execution-report.json",
+        "exists": true,
+        "sha256": "1aea00aca25121610175dd9e1845dd60899dd45fbf3b3207b65ef6041e9fbe0f",
+        "size": 7966,
+        "run_id": "issue-51062-hermes-v6-7f5ba43",
+        "schema_version": "cirrodata.patch-execution/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

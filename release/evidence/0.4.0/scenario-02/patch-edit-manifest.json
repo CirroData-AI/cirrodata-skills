@@ -1,0 +1,140 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v1",
+  "script_version": "2026-08-21-v1.11-semantic-operator-manifest",
+  "generated_at": "2026-08-24T01:25:01Z",
+  "mode": "patch_manifest",
+  "blocked_reasons": [],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue_or_ci",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "allowed_files": [
+    "be/src/vec/functions/modulo.cpp"
+  ],
+  "allowed_test_files": [
+    "be/test/vec/function/function_arithmetic_test.cpp",
+    "be/test/vec/function/function_test_util.h",
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+    "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/plsql/functions/FunctionMisc.java",
+    "be/src/runtime/decimalv2_value.h",
+    "be/src/vec/columns/column_vector.h",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+    "be/src/olap/olap_server.cpp",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/JavaAstBuilder.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+    "be/src/service/arrow_flight/flight_sql_info.cpp",
+    "be/src/util/pretty_printer.h",
+    "be/src/agent/utils.h",
+    "be/src/common/config.h",
+    "be/src/service/arrow_flight/flight_sql_info.h"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "be/test/vec/function/function_arithmetic_test.cpp",
+    "be/test/vec/function/function_test_util.h",
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/spec-change/spec-change.json",
+    "evidence": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/evidence.yaml",
+    "candidate_patch": null
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "team-trial-candidate-prepare-v1",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-08-24T01:25:01Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-08-21-v1.11-semantic-operator-manifest"
+    },
+    "run_manifest": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/run-manifest.json",
+    "repo_state_sha256": "932590f8fa15d7fc4fe3c55d17f5e75d9488e5b33516b2f8a91bdaacc80dc853",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/patch-plan.json",
+        "exists": true,
+        "sha256": "7d5c8e602bc591ebced21eb2b8d200a6b7723a7ffaa3adaa901f098ed197a919",
+        "size": 5458,
+        "run_id": "team-trial-candidate-prepare-v1",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "872edd8cf5ca65990fe817d03e707a65526caf5401bccdd42c07afceba3c9099",
+        "size": 160952,
+        "run_id": "team-trial-candidate-prepare-v1",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "44c776e5d26e48e43748a0cb7791222e4e5614beed559cff57fe488d4b2ecece",
+        "size": 4417,
+        "run_id": "team-trial-candidate-prepare-v1",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/evidence.yaml",
+        "exists": true,
+        "sha256": "cab07e1a77d99b9c9242cfa36b089187b628c18e2cf6066d592556627eafc310",
+        "size": 1690,
+        "run_id": "team-trial-candidate-prepare-v1",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

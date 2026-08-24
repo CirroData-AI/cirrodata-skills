@@ -2,7 +2,29 @@
 
 ## Unreleased
 
-## 0.4.0rc3 - unreleased
+## 0.4.0 - 2026-08-24
+
+### Release summary
+
+- Freeze the evidence-gated Doris repair workflow after four approved local Hermes team-trial scenarios.
+- Publish one default repair-cycle entry, one Candidate Patch stage, and three explicit compatibility stages.
+- Preserve human approval for patch execution, commit, tag, push, and upstream submission.
+- Validate Python 3.10-3.13 packaging, deterministic archives, installed Codex/Hermes discovery, runtime blocking,
+  and a branch-3.1 issue with bound before/after evidence.
+
+### Trial evidence
+
+- Archive the approved 0.4.0rc3 trial under `release/evidence/0.4.0/` with SHA-256 provenance.
+- Record `kingstar158` as pilot operator and `jijiawei` as release owner using separate approvals.
+- Bind issue 51062 v6 as the verified local-delivery scenario without committing or pushing the Doris patch.
+
+### Known limits
+
+- Candidate code generation remains an explicitly triggered agent stage.
+- Build, deployment, restart, commit, tag, push, and upstream submission remain human-controlled.
+- Apache Doris `branch-3.1` is the only real-issue baseline claimed by this release.
+
+## 0.4.0rc3 - 2026-08-24
 
 ### Added
 
@@ -15,7 +37,7 @@
 - Prefer long semantic names such as `modulo` over cross-layer short-name matches such as `Mod` when
   constructing the editable manifest; lower-confidence matches remain review-only context.
 
-## 0.4.0rc2 - unreleased
+## 0.4.0rc2 - 2026-08-24
 
 - Add a Hermes Agent installation profile that copies published Skills into `~/.hermes/skills`.
 - Make control-plane discovery runtime-neutral through `CIRRODATA_SKILLS_ROOT`, `cirrodata-skills root`, and verified upward-search fallbacks.
@@ -30,7 +52,7 @@
 All notable product-level changes are recorded here. Script-internal producer versions remain in
 `VERSIONS.md` and artifact metadata.
 
-## 0.4.0rc1 - unreleased
+## 0.4.0rc1 - 2026-08-24
 
 ### Added
 

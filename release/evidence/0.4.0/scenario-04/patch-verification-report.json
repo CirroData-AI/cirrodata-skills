@@ -1,0 +1,208 @@
+{
+  "verifier_version": "2026-08-05-v3-issue-reproduction-contract",
+  "status": "issue_verified",
+  "repository": {
+    "path": "/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1",
+    "base_ref": "origin/branch-3.1",
+    "expected_state_sha256": "51258cb3f6cb42d9dd113f3d61596cf12d1b57aed8d86b2838ae6d16db38410e",
+    "actual_state_sha256": "51258cb3f6cb42d9dd113f3d61596cf12d1b57aed8d86b2838ae6d16db38410e"
+  },
+  "inputs": {
+    "manifest": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-apply/patch-edit-manifest.json",
+    "execution_report": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-execution/patch-execution-report.json",
+    "test_runtime_report": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/test-runtime/test-runtime-preflight.json",
+    "test_execution_report": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/test-runs/test-execution-report.json"
+  },
+  "checks": [
+    {
+      "name": "artifact_run_binding",
+      "status": "pass",
+      "detail": "run_ids=['issue-51062-hermes-v6-7f5ba43']"
+    },
+    {
+      "name": "patch_execution_applied",
+      "status": "pass",
+      "detail": "status=applied"
+    },
+    {
+      "name": "repository_binding",
+      "status": "pass",
+      "detail": "expected=/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1, execution=/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1, runtime=/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1, tests=/Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1"
+    },
+    {
+      "name": "patch_scope",
+      "status": "pass",
+      "detail": "patch_paths=['be/src/vec/functions/modulo.cpp', 'regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy', 'regression-test/data/query_p0/sql_functions/math_functions/test_mod.out']"
+    },
+    {
+      "name": "required_tests_present",
+      "status": "pass",
+      "detail": "required_tests=['regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy']"
+    },
+    {
+      "name": "runtime_patch_scope",
+      "status": "pass",
+      "detail": "runtime=['be/src/vec/functions/modulo.cpp', 'regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy', 'regression-test/data/query_p0/sql_functions/math_functions/test_mod.out'], patch=['be/src/vec/functions/modulo.cpp', 'regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy', 'regression-test/data/query_p0/sql_functions/math_functions/test_mod.out']"
+    },
+    {
+      "name": "runtime_preflight_ready",
+      "status": "pass",
+      "detail": "status=ready, blockers=[]"
+    },
+    {
+      "name": "runtime_artifact_provenance",
+      "status": "pass",
+      "detail": "expected_modules=['be'], runtime_modules=['be'], failures=[]"
+    },
+    {
+      "name": "applied_file_hashes",
+      "status": "pass",
+      "detail": "mismatches=[]"
+    },
+    {
+      "name": "repository_state",
+      "status": "pass",
+      "detail": "expected=51258cb3f6cb42d9dd113f3d61596cf12d1b57aed8d86b2838ae6d16db38410e, actual=51258cb3f6cb42d9dd113f3d61596cf12d1b57aed8d86b2838ae6d16db38410e"
+    },
+    {
+      "name": "required_test_set",
+      "status": "pass",
+      "detail": "required=['regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy'], observed=['regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy'], unexpected=[], duplicates=[], invalid_roles=[]"
+    },
+    {
+      "name": "required_test_completion",
+      "status": "pass",
+      "detail": "missing=[]"
+    },
+    {
+      "name": "required_tests_passed",
+      "status": "pass",
+      "detail": "summary=passed, failures=[]"
+    },
+    {
+      "name": "issue_reproduction",
+      "status": "pass",
+      "detail": "case_id=issue-51062-int32-min-mod-minus-one, before=reproduced, after=resolved, evidence_complete=True"
+    },
+    {
+      "name": "reproduction_input_binding",
+      "status": "pass",
+      "detail": "sources=['/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/issue-reproduction/after.json', '/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/issue-reproduction/before.json'], bound_parents=['/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/issue-reproduction/after.json', '/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/issue-reproduction/before.json']"
+    }
+  ],
+  "required_tests": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "observed_tests": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "issue_reproduction": {
+    "status": "captured",
+    "case_id": "issue-51062-int32-min-mod-minus-one",
+    "before": {
+      "phase": "before",
+      "case_id": "issue-51062-int32-min-mod-minus-one",
+      "status": "reproduced",
+      "command": "SELECT mod(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT));",
+      "expected": "Modulo of the minimal signed INT by -1 returns 0 without an execution error.",
+      "actual": "INVALID_ARGUMENT E33: Division of minimal signed number by minus one is an undefined behavior, -2147483648 % -1.",
+      "evidence_refs": [
+        "/private/tmp/cirrodata-hermes-51062-v6/inputs/issue-51062-hermes-v6-7f5ba43/evidence.md"
+      ],
+      "source": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/issue-reproduction/before.json"
+    },
+    "after": {
+      "phase": "after",
+      "case_id": "issue-51062-int32-min-mod-minus-one",
+      "status": "resolved",
+      "command": "SELECT mod(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT));",
+      "expected": "Modulo of the minimal signed INT by -1 returns 0 without an execution error.",
+      "actual": "Query completed successfully and returned 0; the manifest test_mod suite also passed.",
+      "evidence_refs": [
+        "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/issue-reproduction/after.log",
+        "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/test-runs/logs/001_medium_regression-test_suites_query_p0_sql_functions_math_functions_test_mod.groovy.log"
+      ],
+      "source": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/issue-reproduction/after.json"
+    }
+  },
+  "file_snapshots": [
+    {
+      "path": "be/src/vec/functions/modulo.cpp",
+      "exists": true,
+      "sha256": "a834f8f84951322d48be4aba8dda9a5fa7c6f6f87abd7a60c08f48762ac3081e"
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "exists": true,
+      "sha256": "919579b0c7db948d5f3c38a087585c0ad6ce20ada15900e9a2e1a07953bb5295"
+    },
+    {
+      "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+      "exists": true,
+      "sha256": "e674bd33c35dd83da4ead4b6e87459bb30f4ec415aae8ff973623ffaa01e4c46"
+    }
+  ],
+  "decision": {
+    "contract_verified": true,
+    "issue_reproduction_verified": true,
+    "patch_verified": true,
+    "commit_allowed": true,
+    "human_review_required": false,
+    "next_action": "Required tests and issue before/after reproduction are verified; human commit review may proceed."
+  },
+  "rollback": {
+    "automatic": false,
+    "patch": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-execution/rollback.patch",
+    "patch_sha256": "aeafedf5cc651423ca481e6eafa810a9ad7432903a2e822ff30d98da35b2e3af",
+    "instruction": "Review current worktree, run: git -C /Users/kingstar158/workspace/doris/doris-issue-51062-hermes-v1 apply -R /private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-execution/rollback.patch; then refresh the same run with make init-run."
+  },
+  "errors": [],
+  "schema_version": "cirrodata.patch-verification/v3",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51062-hermes-v6-7f5ba43",
+    "artifact_type": "patch_verification",
+    "generated_at": "2026-08-24T01:13:53Z",
+    "producer": {
+      "name": "patch_verifier.py",
+      "version": "2026-08-05-v3-issue-reproduction-contract"
+    },
+    "run_manifest": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/run-manifest.json",
+    "repo_state_sha256": "51258cb3f6cb42d9dd113f3d61596cf12d1b57aed8d86b2838ae6d16db38410e",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "88ddc39335e08dd282846353abc28d305f3b18fb57f8ea0a0e687b63189aefb0",
+        "size": 6447,
+        "run_id": "issue-51062-hermes-v6-7f5ba43",
+        "schema_version": "cirrodata.patch-edit-manifest/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/patch-execution/patch-execution-report.json",
+        "exists": true,
+        "sha256": "1aea00aca25121610175dd9e1845dd60899dd45fbf3b3207b65ef6041e9fbe0f",
+        "size": 7966,
+        "run_id": "issue-51062-hermes-v6-7f5ba43",
+        "schema_version": "cirrodata.patch-execution/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/test-runtime/test-runtime-preflight.json",
+        "exists": true,
+        "sha256": "716db951cbe155786c5b7e13fdb3a69da5f6035cde359e4ba20e5107914f22c2",
+        "size": 6280,
+        "run_id": "issue-51062-hermes-v6-7f5ba43",
+        "schema_version": "cirrodata.test-runtime/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-hermes-51062-v6/runs/issue-51062-hermes-v6-7f5ba43/test-runs/test-execution-report.json",
+        "exists": true,
+        "sha256": "a737f8b7fec3d21f83f1425c4a45a1e5a5e568c783c9098e0ef8187868aa978f",
+        "size": 12938,
+        "run_id": "issue-51062-hermes-v6-7f5ba43",
+        "schema_version": "cirrodata.test-execution/v2"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

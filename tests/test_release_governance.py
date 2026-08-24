@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -111,6 +112,49 @@ class ReleaseGovernanceTest(unittest.TestCase):
             self.assertEqual([], errors)
             self.assertEqual(4, details["passed_scenarios"])
             self.assertEqual(2, details["approved_roles"])
+
+    def test_team_trial_verifies_optional_evidence_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            version = root / "VERSION"
+            plan = root / "team-trial.yaml"
+            version.write_text("1.2.3", encoding="utf-8")
+            evidence_dir = root / "evidence"
+            evidence_dir.mkdir()
+            payload = self.trial_plan(passed=True)
+            for scenario_id in validate_team_trial.REQUIRED_SCENARIOS:
+                evidence = evidence_dir / f"{scenario_id}.json"
+                evidence.write_text("{}", encoding="utf-8")
+            checksums = evidence_dir / "SHA256SUMS"
+            checksums.write_text(
+                "".join(
+                    f"{hashlib.sha256((evidence_dir / f'{scenario_id}.json').read_bytes()).hexdigest()}  {scenario_id}.json\n"
+                    for scenario_id in sorted(validate_team_trial.REQUIRED_SCENARIOS)
+                ),
+                encoding="utf-8",
+            )
+            payload["evidence_archive"] = {"root": "evidence", "checksums": "evidence/SHA256SUMS"}
+            plan.write_text(yaml.safe_dump(payload), encoding="utf-8")
+            errors, details = validate_team_trial.validate(plan, version, require_passed=True)
+            self.assertEqual([], errors)
+            self.assertTrue(details["evidence_archive_verified"])
+            (evidence_dir / "candidate_prepare_without_worktree_mutation.json").write_text(
+                '{"tampered": true}', encoding="utf-8"
+            )
+            errors, details = validate_team_trial.validate(plan, version, require_passed=True)
+            self.assertTrue(any("evidence checksum mismatch" in error for error in errors))
+            self.assertFalse(details["evidence_archive_verified"])
+            checksums.write_text(
+                "".join(
+                    f"{hashlib.sha256((evidence_dir / f'{scenario_id}.json').read_bytes()).hexdigest()}  {scenario_id}.json\n"
+                    for scenario_id in sorted(validate_team_trial.REQUIRED_SCENARIOS)
+                    if scenario_id != "candidate_prepare_without_worktree_mutation"
+                ),
+                encoding="utf-8",
+            )
+            errors, details = validate_team_trial.validate(plan, version, require_passed=True)
+            self.assertTrue(any("archived evidence is not checksum-bound" in error for error in errors))
+            self.assertFalse(details["evidence_archive_verified"])
 
     def test_team_trial_rejects_missing_evidence_and_same_reviewer(self):
         with tempfile.TemporaryDirectory() as tmp:

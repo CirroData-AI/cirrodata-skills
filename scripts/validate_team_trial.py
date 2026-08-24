@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +21,75 @@ REQUIRED_SCENARIOS = {
     "issue_verified_local_delivery",
 }
 REQUIRED_APPROVALS = {"release_owner", "pilot_operator"}
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def validate_evidence_archive(
+    plan_path: Path,
+    archive: object,
+    required_evidence: list[str],
+) -> tuple[list[str], bool]:
+    if archive is None:
+        return [], False
+    if not isinstance(archive, dict):
+        return ["evidence_archive must be a mapping"], False
+    root_value = archive.get("root")
+    checksums_value = archive.get("checksums")
+    if not isinstance(root_value, str) or not root_value or not isinstance(checksums_value, str) or not checksums_value:
+        return ["evidence_archive requires root and checksums paths"], False
+    root = (plan_path.parent / root_value).resolve()
+    checksums = (plan_path.parent / checksums_value).resolve()
+    try:
+        checksums.relative_to(root)
+    except ValueError:
+        return ["evidence_archive checksums must be inside its root"], False
+    if not root.is_dir() or not checksums.is_file():
+        return ["evidence_archive root or checksums file is missing"], False
+    errors: list[str] = []
+    seen: set[str] = set()
+    covered: set[Path] = set()
+    for line_number, line in enumerate(checksums.read_text(encoding="utf-8").splitlines(), start=1):
+        parts = line.split(maxsplit=1)
+        if len(parts) != 2 or len(parts[0]) != 64:
+            errors.append(f"invalid evidence checksum line {line_number}")
+            continue
+        expected, relative_value = parts[0].lower(), parts[1].strip()
+        relative = Path(relative_value)
+        if relative.is_absolute() or ".." in relative.parts or relative_value in seen:
+            errors.append(f"unsafe or duplicate evidence checksum path: {relative_value}")
+            continue
+        seen.add(relative_value)
+        target = (root / relative).resolve()
+        try:
+            target.relative_to(root)
+        except ValueError:
+            errors.append(f"evidence checksum path escapes archive: {relative_value}")
+            continue
+        covered.add(target)
+        if not target.is_file():
+            errors.append(f"evidence checksum target is missing: {relative_value}")
+        elif sha256(target) != expected:
+            errors.append(f"evidence checksum mismatch: {relative_value}")
+    if not seen:
+        errors.append("evidence_archive checksum file is empty")
+    for evidence_value in required_evidence:
+        if evidence_value.startswith("https://"):
+            continue
+        evidence_path = (plan_path.parent / evidence_value).resolve()
+        try:
+            evidence_path.relative_to(root)
+        except ValueError:
+            continue
+        if evidence_path not in covered:
+            errors.append(f"archived evidence is not checksum-bound: {evidence_value}")
+    return errors, not errors
 
 
 def valid_timestamp(value: object) -> bool:
@@ -65,6 +135,18 @@ def validate(plan_path: Path, version_file: Path, *, require_passed: bool) -> tu
     missing = REQUIRED_SCENARIOS - set(scenario_map)
     if missing:
         errors.append("missing team trial scenarios: " + ", ".join(sorted(missing)))
+    required_evidence = [
+        evidence
+        for scenario in scenario_map.values()
+        for evidence in scenario.get("evidence", [])
+        if isinstance(evidence, str)
+    ]
+    archive_errors, archive_verified = validate_evidence_archive(
+        plan_path,
+        plan.get("evidence_archive"),
+        required_evidence,
+    )
+    errors.extend(archive_errors)
     allowed_statuses = {"pending", "passed", "failed"}
     for scenario_id, scenario in scenario_map.items():
         status = scenario.get("status")
@@ -109,6 +191,7 @@ def validate(plan_path: Path, version_file: Path, *, require_passed: bool) -> tu
         "passed_scenarios": sum(item.get("status") == "passed" for item in scenario_map.values()),
         "approval_count": len(approval_map),
         "approved_roles": sum(item.get("status") == "approved" for item in approval_map.values()),
+        "evidence_archive_verified": archive_verified,
     }
     return errors, details
 

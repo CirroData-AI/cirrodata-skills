@@ -24,6 +24,9 @@ DOCUMENT_PATHS = (
     "docs/compatibility-matrix.md",
     "docs/release-checklist.md",
     "docs/release-operator-runbook.md",
+    "release/team-trial-plan.yaml",
+    "release/evidence/0.4.0/SHA256SUMS",
+    "release/evidence/0.4.0/team-trial-release-gate-report.json",
 )
 
 

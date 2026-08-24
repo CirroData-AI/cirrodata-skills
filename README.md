@@ -119,15 +119,15 @@ cirrodata-skills bootstrap \
 
 bootstrap 拒绝 dirty worktree、`HEAD != BASE_REF`、旧 run、run 输入目录外的 evidence，以及控制面/目标仓库与 runtime workspace 混用。后续统一使用 `cirrodata-skills make --workspace ...`；从权限或环境阻塞恢复时必须先执行 `bootstrap-check`，不得通过搜索其他 `.skill-runs` 补全上下文。
 
-`VERSION` 是产品版本的唯一来源。当前候选版本为 `0.4.0rc3`，建议 Git tag 为
-`v0.4.0-rc3`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
+`VERSION` 是产品版本的唯一来源。当前冻结版本为 `0.4.0`，建议 Git tag 为
+`v0.4.0`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
 [发布检查清单](docs/release-checklist.md)、[Changelog](CHANGELOG.md) 和
 [真实案例目录](examples/case-catalog.yaml)。`release-manifest.json` 绑定 wheel 文件名、
 大小和 SHA-256；它是产物完整性记录，不是自动发布授权。
 
-团队试用模板默认保持 `pending`。完成真实试用并由 release owner 与 pilot operator 分别批准后，
-使用 `make team-trial-gate TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml` 和
-`make release-readiness TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml` 生成发布就绪结论。
+`release/team-trial-plan.yaml` 已绑定 0.4.0rc3 的隔离 Hermes 试用证据，并由 release owner 与
+pilot operator 分别批准。使用 `make team-trial-gate` 和 `make release-readiness` 可重验冻结结论；
+新版本或新增修复语义必须重新建立独立试用计划，不能沿用本次审批。
 完整人工流程见 [Release Operator Runbook](docs/release-operator-runbook.md)。
 
 ## 快速检查

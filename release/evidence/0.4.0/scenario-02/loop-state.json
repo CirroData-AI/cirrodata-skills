@@ -1,0 +1,254 @@
+{
+  "schema_version": "cirrodata.loop-state/v2",
+  "artifact_type": "cirrodata_agent_patch_loop_state",
+  "generator": {
+    "name": "agent_patch_loop.py",
+    "version": "2026-08-05-v2-candidate-attempt-contract",
+    "generated_at": "2026-08-24T01:25:16+00:00"
+  },
+  "status": "ready_for_human_or_agent_patch",
+  "reasons": [
+    "patch permission, evidence, and file scope gates passed"
+  ],
+  "next_action": "Apply a constrained patch only within allowed_files, then run make cirrodata-post-patch-check and make cirrodata-case-card-full.",
+  "human_review_required": true,
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch"
+  },
+  "reproduction": {
+    "status": "imported_from_issue",
+    "source": "issue_or_ci",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "spec_change": {
+    "summary": "Issue 51062 INT32_MIN modulo -1 should return 0 instead of INVALID_ARGUMENT",
+    "non_goals": [],
+    "requirements": [
+      "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+      "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+      "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+      "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+    ],
+    "validation": []
+  },
+  "scope": {
+    "allowed_files": [
+      "be/src/vec/functions/modulo.cpp",
+      "be/test/vec/function/function_arithmetic_test.cpp",
+      "be/test/vec/function/function_test_util.h",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "allowed_production_files": [
+      "be/src/vec/functions/modulo.cpp"
+    ],
+    "allowed_test_files": [
+      "be/test/vec/function/function_arithmetic_test.cpp",
+      "be/test/vec/function/function_test_util.h",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "forbidden_files": [],
+    "review_context_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/plsql/functions/FunctionMisc.java",
+      "be/src/runtime/decimalv2_value.h",
+      "be/src/vec/columns/column_vector.h",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "be/src/olap/olap_server.cpp",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/JavaAstBuilder.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+      "be/src/service/arrow_flight/flight_sql_info.cpp",
+      "be/src/util/pretty_printer.h",
+      "be/src/agent/utils.h",
+      "be/src/common/config.h",
+      "be/src/service/arrow_flight/flight_sql_info.h"
+    ],
+    "file_scope_conflicts": []
+  },
+  "validation": {
+    "required_tests": [
+      "be/test/vec/function/function_arithmetic_test.cpp",
+      "be/test/vec/function/function_test_util.h",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "post_patch_command": "make cirrodata-post-patch-check",
+    "case_card_command": "make cirrodata-case-card-full"
+  },
+  "failure_analysis": {
+    "overall_status": "not_available",
+    "dominant_category": null,
+    "recommended_next_action": "No failure analysis was found. Run make failure-log-analyzer after validation failures.",
+    "findings": []
+  },
+  "source_artifacts": {
+    "patch_plan": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/context-pack/context-pack.json",
+    "evidence": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/evidence.yaml",
+    "spec_change": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/spec-change/spec-change.json",
+    "spec_proposal": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/spec-change/proposal.md",
+    "patch_edit_manifest": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/patch-apply/patch-edit-manifest.json",
+    "failure_analysis": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/failure-analysis.json"
+  },
+  "loop_policy": {
+    "does_modify_source": false,
+    "does_call_llm": false,
+    "does_create_commit": false,
+    "allowed_to_expand_file_scope": false,
+    "max_iterations": 3
+  },
+  "candidate_generation": {
+    "attempt": {
+      "attempt_id": "a0f46f8e633927bc4ee608d3cc722b2e35c7633d678cb7f8674a38ff8603824b",
+      "attempt_number": 1,
+      "status": "prepared",
+      "manifest_sha256": "cc721bfdcf33254d7cb9cb57e45dd5530b93867db4c01a4178c2678be345dcad",
+      "input_artifact_hashes": {
+        "patch_plan": "7d5c8e602bc591ebced21eb2b8d200a6b7723a7ffaa3adaa901f098ed197a919",
+        "context_pack": "872edd8cf5ca65990fe817d03e707a65526caf5401bccdd42c07afceba3c9099",
+        "evidence": "cab07e1a77d99b9c9242cfa36b089187b628c18e2cf6066d592556627eafc310",
+        "spec_change": "44c776e5d26e48e43748a0cb7791222e4e5614beed559cff57fe488d4b2ecece",
+        "spec_proposal": "7ce2fb2a2477d9bb7aa734c148b97d84b87b9250119986eaf647f737d175ac71",
+        "patch_edit_manifest": "cc721bfdcf33254d7cb9cb57e45dd5530b93867db4c01a4178c2678be345dcad",
+        "failure_analysis": ""
+      },
+      "previous_attempt_sha256": "",
+      "repairs_used": 0,
+      "max_repairs": 1,
+      "manifest_immutable": true,
+      "allowed_transitions": [
+        "generated",
+        "terminal_blocked"
+      ]
+    },
+    "repository": {
+      "run_id": "team-trial-candidate-prepare-v1",
+      "run_manifest": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/run-manifest.json",
+      "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/doris-clean",
+      "base_ref": "HEAD",
+      "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "state_sha256": "932590f8fa15d7fc4fe3c55d17f5e75d9488e5b33516b2f8a91bdaacc80dc853",
+      "check_status": "matched",
+      "current_head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "current_state_sha256": "932590f8fa15d7fc4fe3c55d17f5e75d9488e5b33516b2f8a91bdaacc80dc853"
+    },
+    "editable_files": [
+      "be/src/vec/functions/modulo.cpp",
+      "be/test/vec/function/function_arithmetic_test.cpp",
+      "be/test/vec/function/function_test_util.h",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "read_only_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/plsql/functions/FunctionMisc.java",
+      "be/src/runtime/decimalv2_value.h",
+      "be/src/vec/columns/column_vector.h",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "be/src/olap/olap_server.cpp",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/JavaAstBuilder.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+      "be/src/service/arrow_flight/flight_sql_info.cpp",
+      "be/src/util/pretty_printer.h",
+      "be/src/agent/utils.h",
+      "be/src/common/config.h",
+      "be/src/service/arrow_flight/flight_sql_info.h"
+    ],
+    "outputs": {
+      "candidate_patch": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/candidate/candidate.patch",
+      "proposal_input": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/candidate/patch-proposal-input.json"
+    },
+    "policy": {
+      "target_worktree_mutation_allowed": false,
+      "historical_issue_fix_allowed": false,
+      "prior_run_candidate_allowed": false,
+      "scope_expansion_allowed": false,
+      "max_repairs": 1
+    },
+    "finalize_command": "make candidate-cycle CANDIDATE_CYCLE_ACTION=finalize RUN_ID=team-trial-candidate-prepare-v1 CIRRODATA_REPO=/private/tmp/cirrodata-team-trial-0.4.0rc3/doris-clean"
+  },
+  "artifact_loaded": {
+    "patch_plan_loaded": true,
+    "context_pack_loaded": true,
+    "evidence_loaded": true,
+    "spec_change_loaded": true,
+    "patch_edit_manifest_loaded": true,
+    "failure_analysis_loaded": false
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "team-trial-candidate-prepare-v1",
+    "artifact_type": "loop_state",
+    "generated_at": "2026-08-24T01:25:16Z",
+    "producer": {
+      "name": "agent_patch_loop.py",
+      "version": "2026-08-05-v2-candidate-attempt-contract"
+    },
+    "run_manifest": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/run-manifest.json",
+    "repo_state_sha256": "932590f8fa15d7fc4fe3c55d17f5e75d9488e5b33516b2f8a91bdaacc80dc853",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/patch-plan.json",
+        "exists": true,
+        "sha256": "7d5c8e602bc591ebced21eb2b8d200a6b7723a7ffaa3adaa901f098ed197a919",
+        "size": 5458,
+        "run_id": "team-trial-candidate-prepare-v1",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "872edd8cf5ca65990fe817d03e707a65526caf5401bccdd42c07afceba3c9099",
+        "size": 160952,
+        "run_id": "team-trial-candidate-prepare-v1",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/evidence.yaml",
+        "exists": true,
+        "sha256": "cab07e1a77d99b9c9242cfa36b089187b628c18e2cf6066d592556627eafc310",
+        "size": 1690,
+        "run_id": "team-trial-candidate-prepare-v1",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "44c776e5d26e48e43748a0cb7791222e4e5614beed559cff57fe488d4b2ecece",
+        "size": 4417,
+        "run_id": "team-trial-candidate-prepare-v1",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/spec-change/proposal.md",
+        "exists": true,
+        "sha256": "7ce2fb2a2477d9bb7aa734c148b97d84b87b9250119986eaf647f737d175ac71",
+        "size": 1022
+      },
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "cc721bfdcf33254d7cb9cb57e45dd5530b93867db4c01a4178c2678be345dcad",
+        "size": 7174,
+        "run_id": "team-trial-candidate-prepare-v1",
+        "schema_version": "cirrodata.patch-edit-manifest/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-team-trial-0.4.0rc3/scenario-02-candidate-prepare/workspace/runs/team-trial-candidate-prepare-v1/failure-analysis.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

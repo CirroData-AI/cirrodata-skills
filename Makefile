@@ -439,7 +439,7 @@ validate-team-trial:
 team-trial-gate:
 	$(PYTHON) scripts/validate_team_trial.py --plan $(TEAM_TRIAL_PLAN) --require-passed --json-output $(TEAM_TRIAL_REPORT)
 
-release-package: release-check validate-release-archive validate-team-trial
+release-package: release-check validate-release-archive team-trial-gate
 
 release-readiness: release-package
 	$(PYTHON) scripts/release_readiness.py --root $(CURDIR) --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --team-trial-plan $(TEAM_TRIAL_PLAN) --output $(RELEASE_READINESS)
