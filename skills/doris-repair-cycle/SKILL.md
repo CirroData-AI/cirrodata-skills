@@ -30,6 +30,18 @@ Treat the target Doris checkout and the control-plane root as different reposito
 
 In Codex this Skill may be invoked as `$doris-repair-cycle`; in Hermes invoke it as `/doris-repair-cycle`. Preserve the same workflow and approval gates in either runtime.
 
+Before starting or resuming, use the same read-only product check in either runtime:
+
+```bash
+cirrodata-skills doctor \
+  --repo "$CIRRODATA_REPO" \
+  --base-ref "$BASE_REF"
+```
+
+Add `--runtime-root` or `--regression-jar` only when those optional runtime inputs are part of the
+current validation. Stop on `product_installation_blocked`, `input_blocked`, or `environment_blocked`
+according to the reported category; do not treat one category as another or repair it by editing source.
+
 ## Bind inputs before reading the repository
 
 Require the operator to provide `RUN_ID`, `CIRRODATA_REPO`, `BASE_REF`, `CIRRODATA_WORKSPACE`, a non-empty issue summary, and explicit evidence files. Require every evidence file to be staged under `$CIRRODATA_WORKSPACE/inputs/$RUN_ID/`. Do not search the filesystem, other `.skill-runs`, prior candidates, Git history, issue/PR fixes, or guessed worktrees to fill a missing input.
@@ -48,15 +60,25 @@ cirrodata-skills bootstrap \
 
 The bootstrap requires a clean worktree whose `HEAD` equals `BASE_REF` and writes `repair-cycle-input.json` under the current run only. If any input is missing, the repository is dirty, a path is outside the contract, or the run already exists, stop as `input_blocked`. Never clean, stash, reset, or choose another repository automatically.
 
-After `environment_blocked` or a tool-permission interruption, run `cirrodata-skills bootstrap-check` with the same four bindings before resuming. Do not reuse paths learned through exploratory searches. Read only the contract's `allowed_read_roots`.
+After `environment_blocked` or a tool-permission interruption, run `cirrodata-skills bootstrap-check` with the same four bindings before resuming. Then run the unified status command below. Do not reuse paths learned through exploratory searches. Read only the contract's `allowed_read_roots`.
 
 ## Decide where to start
 
 1. Reuse the caller's explicit `RUN_ID` only after `bootstrap-check` succeeds. Do not search other runs for missing artifacts.
-2. Start with `cirrodata-investigation-flow` when reproduction or expected/actual evidence is incomplete.
-3. Start with `cirrodata-patch-ready-flow` when reviewed issue or CI evidence already establishes the failure.
-4. Read the current run's `run-manifest.json`, `artifact-inventory.json`, and authoritative stage report before choosing the next action.
-5. Stop on repository, base-ref, run identity, lineage, or artifact hash drift.
+2. Run:
+
+   ```bash
+   cirrodata-skills status --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID"
+   ```
+
+3. Treat its `authoritative_stage`, blocker category, token requirement, worktree-mutation permission,
+   and `next_command` as the default operator view. Execute at most that one next command, then rerun
+   `status`. Do not manually combine lower-level reports when the status output is decisive.
+4. For a newly bound run whose status is `inputs_bound`, start with `cirrodata-investigation-flow` when
+   reproduction or expected/actual evidence is incomplete, or `cirrodata-patch-ready-flow` when reviewed
+   issue/CI evidence already establishes the failure. Status deliberately does not guess evidence completeness.
+5. Open the named authoritative artifact only to review a reported blocker or human token. Stop on repository,
+   base-ref, run identity, lineage, or artifact hash drift.
 
 ## Orchestrate the repair
 
@@ -87,7 +109,8 @@ Do not invoke those compatibility skills merely because their names resemble a s
 
 ## Generate the candidate
 
-Prepare or inspect the candidate state through the installed CLI so the caller-owned workspace and bootstrap gate remain active:
+Normally follow the command printed by `cirrodata-skills status`. Candidate preparation still resolves to
+the installed CLI below, keeping the caller-owned workspace and bootstrap gate active:
 
 ```bash
 cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" candidate-cycle \

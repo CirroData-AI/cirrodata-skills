@@ -132,6 +132,22 @@ def main() -> int:
         cwd=work_dir,
         env=env,
     )
+    run(
+        cli + [
+            "doctor", "--repo", str(repo), "--base-ref", "HEAD", "--agent-runtime", "all",
+            "--codex-skills-root", str(codex_skills), "--hermes-skills-root", str(hermes_skills), "--json",
+        ],
+        cwd=work_dir,
+        env=env,
+    )
+    status_result = run(
+        cli + ["status", "--workspace", str(workspace), "--run-id", run_id, "--json"],
+        cwd=work_dir,
+        env=env,
+    )
+    status_payload = json.loads(status_result.stdout)
+    if status_payload.get("authoritative_stage") != "inputs_bound" or not status_payload.get("read_only"):
+        raise RuntimeError(f"installed status command returned an unexpected input state: {status_payload}")
 
     skill_links = sorted(path.name for path in codex_skills.iterdir() if path.is_symlink())
     if len(skill_links) != 5:

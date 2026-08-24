@@ -1,5 +1,6 @@
 import argparse
 import io
+import json
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -101,6 +102,9 @@ class InstalledCliTest(unittest.TestCase):
                         self.assertEqual(0, cli.command_install_skills(args))
             installed = target / "test-skill"
             self.assertTrue((installed / "SKILL.md").is_file())
+            marker = json.loads((installed / ".cirrodata-install.json").read_text(encoding="utf-8"))
+            self.assertEqual(cirrodata_skills.__version__, marker["product_version"])
+            self.assertEqual("hermes", marker["runtime"])
             self.assertFalse(installed.is_symlink())
             import yaml
             text = (installed / "SKILL.md").read_text(encoding="utf-8")

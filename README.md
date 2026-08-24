@@ -119,6 +119,17 @@ cirrodata-skills bootstrap \
 
 bootstrap 拒绝 dirty worktree、`HEAD != BASE_REF`、旧 run、run 输入目录外的 evidence，以及控制面/目标仓库与 runtime workspace 混用。后续统一使用 `cirrodata-skills make --workspace ...`；从权限或环境阻塞恢复时必须先执行 `bootstrap-check`，不得通过搜索其他 `.skill-runs` 补全上下文。
 
+统一操作入口保持只读诊断与显式执行分离：
+
+```bash
+cirrodata-skills doctor --repo /path/to/doris --base-ref origin/branch-3.1
+cirrodata-skills status --workspace /path/to/cirrodata-workspace --run-id issue-123-v1
+```
+
+`doctor` 区分产品安装、输入绑定和可选运行环境问题；`status` 只读取当前 run 的既有 artifacts，
+输出权威阶段、已完成门禁、blocker、唯一下一命令、token 要求和当前 worktree 修改权限。
+它们不创建核心 artifact，不执行构建、部署、commit 或 push，也不改变 run。
+
 `VERSION` 是产品版本的唯一来源。当前维护版本为 `0.4.1`，建议 Git tag 为
 `v0.4.1`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
 [发布检查清单](docs/release-checklist.md)、[Changelog](CHANGELOG.md) 和

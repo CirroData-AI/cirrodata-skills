@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Added
+
+- Add read-only `cirrodata-skills doctor` diagnostics for the control plane, Agent Skill installation,
+  Doris repository binding, Python/JDK dependencies, and optional FE/BE/regression runtime inputs.
+- Add read-only `cirrodata-skills status` recovery guidance derived from current-run artifacts, including
+  the authoritative stage, completed gates, blocker category, token requirement, worktree permission,
+  and one deterministic next command.
+
+### Changed
+
+- Make `doris-repair-cycle` use `doctor` and `status` as the default Codex/Hermes operator view while
+  preserving every existing Candidate, Manifest, Executor, Verification, and approval boundary.
+- Record versioned metadata for copied Agent Skill installations so `doctor` can distinguish a stale
+  Hermes copy from a current installation.
+
 ## 0.4.1 - 2026-08-24
 
 ### Fixed

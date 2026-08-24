@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
+from .doctor import build_report as build_doctor_report
 from .repair_cycle_bootstrap import BootstrapError, create_contract, verify_contract
+from .run_status import StatusError, build_status
 
 
 ROOT_MARKERS = ("Makefile", "scripts/candidate_cycle.py", "skills/skill-product.yaml")
@@ -141,6 +143,10 @@ def command_install_skills(args: argparse.Namespace) -> int:
             shutil.copytree(source, destination)
             if args.runtime == "hermes":
                 add_hermes_requirements(destination / "SKILL.md")
+            (destination / ".cirrodata-install.json").write_text(
+                json.dumps({"product_version": __version__, "runtime": args.runtime, "mode": mode}, indent=2) + "\n",
+                encoding="utf-8",
+            )
         installed.append(name)
     print(
         f"Installed {len(installed)} CirroData Skills into {target} "
@@ -193,6 +199,65 @@ def command_bootstrap_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def print_summary(report: dict, *, json_output: bool) -> None:
+    if json_output:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return
+    print(f"Status: {report['status']}")
+    if report.get("authoritative_stage"):
+        print(f"Authoritative stage: {report['authoritative_stage']}")
+    if report.get("completed_gates") is not None:
+        gates = ", ".join(report.get("completed_gates") or []) or "none"
+        print(f"Completed gates: {gates}")
+    blockers = report.get("blockers")
+    if isinstance(blockers, dict):
+        flat = [f"{kind}: {item}" for kind, items in blockers.items() for item in items]
+    else:
+        flat = [str(item) for item in blockers or []]
+    for blocker in flat:
+        print(f"Blocker: {blocker}")
+    if report.get("next_action"):
+        print(f"Next action: {report['next_action']}")
+    if report.get("next_command"):
+        print(f"Next command: {report['next_command']}")
+    if report.get("human_token") is not None:
+        token = report["human_token"]
+        print(f"Human token required: {str(bool(token.get('required'))).lower()} ({token.get('kind', 'none')})")
+    if report.get("worktree_mutation_allowed") is not None:
+        print(f"Doris worktree mutation allowed: {str(bool(report['worktree_mutation_allowed'])).lower()}")
+
+
+def command_doctor(args: argparse.Namespace) -> int:
+    root = control_plane_root()
+    repo = Path(args.repo).expanduser().resolve() if args.repo else None
+    runtime_root = Path(args.runtime_root).expanduser().resolve() if args.runtime_root else None
+    regression_jar = Path(args.regression_jar).expanduser().resolve() if args.regression_jar else None
+    install_profiles = dict(INSTALL_PROFILES)
+    if args.codex_skills_root:
+        install_profiles["codex"] = (Path(args.codex_skills_root), "symlink")
+    if args.hermes_skills_root:
+        install_profiles["hermes"] = (Path(args.hermes_skills_root), "copy")
+    report = build_doctor_report(
+        root=root,
+        version=__version__,
+        skill_names=published_skill_names(root),
+        install_profiles=install_profiles,
+        agent_runtime=args.agent_runtime,
+        repo=repo,
+        base_ref=args.base_ref,
+        runtime_root=runtime_root,
+        regression_jar=regression_jar,
+    )
+    print_summary(report, json_output=args.json)
+    return 0 if report["status"] == "ready" else 2
+
+
+def command_status(args: argparse.Namespace) -> int:
+    report = build_status(Path(args.workspace), args.run_id)
+    print_summary(report, json_output=args.json)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="cirrodata-skills", description=__doc__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -220,6 +285,23 @@ def build_parser() -> argparse.ArgumentParser:
     bootstrap_check.add_argument("--repo", required=True)
     bootstrap_check.add_argument("--base-ref", required=True)
     bootstrap_check.set_defaults(handler=command_bootstrap_check)
+
+    doctor = subparsers.add_parser("doctor", help="Diagnose installation, Doris inputs, and optional runtime")
+    doctor.add_argument("--repo", help="Doris worktree to inspect")
+    doctor.add_argument("--base-ref", default="origin/branch-3.1")
+    doctor.add_argument("--agent-runtime", choices=("auto", "codex", "hermes", "all"), default="auto")
+    doctor.add_argument("--runtime-root", help="Optional deployed Doris runtime root")
+    doctor.add_argument("--regression-jar", help="Optional regression-test framework jar")
+    doctor.add_argument("--codex-skills-root", help="Override the Codex Skill installation directory")
+    doctor.add_argument("--hermes-skills-root", help="Override the Hermes Skill installation directory")
+    doctor.add_argument("--json", action="store_true")
+    doctor.set_defaults(handler=command_doctor)
+
+    status = subparsers.add_parser("status", help="Read a run and print its authoritative next action")
+    status.add_argument("--workspace", required=True)
+    status.add_argument("--run-id", required=True)
+    status.add_argument("--json", action="store_true")
+    status.set_defaults(handler=command_status)
 
     make = subparsers.add_parser("make", help="Run a bundled Make target with caller-owned runtime state")
     make.add_argument(
@@ -253,7 +335,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         args = build_parser().parse_args(argv)
         return int(args.handler(args))
-    except (CliError, BootstrapError) as exc:
+    except (CliError, BootstrapError, StatusError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
