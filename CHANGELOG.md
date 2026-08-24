@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- Align the structured case catalog and team-trial plan with the released `0.4.0` product version.
+- Record issue 51062 in the reviewed case catalog and update Hermes compatibility to its validated state.
+- Add a repository test that prevents `VERSION`, case catalog, and team-trial plan drift.
+
 ## 0.4.0 - 2026-08-24
 
 ### Release summary

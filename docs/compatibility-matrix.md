@@ -9,7 +9,7 @@
 | Linux | supported | GitHub Actions 构建、测试与安装态 smoke |
 | macOS | supported | 本地 Doris issue 回放和安装态 smoke |
 | Codex Skill 标准目录 | supported | 5 个 Skill 均包含 `SKILL.md` 与 `agents/openai.yaml` |
-| Hermes Agent Skill 目录 | packaging-supported | `--runtime hermes` 注入 terminal/file/skills 前置条件并复制 5 个 Skill；隔离 wheel smoke 验证发现形态、显式 bootstrap 和 CLI 控制面回退，干净真实 issue replay 仍待完成 |
+| Hermes Agent Skill 目录 | validated | `--runtime hermes` 注入 terminal/file/skills 前置条件并复制 5 个 Skill；隔离 wheel smoke、显式 bootstrap、CLI 控制面回退及 issue 51062 的完整 branch-3.1 replay 已通过 |
 | Apache Doris `branch-3.1` | validated | 跨 issue 验收的唯一 Doris 基线 |
 | Apache Doris `main` | unclaimed | 不把 branch-3.1 的证据外推到 main |
 | 无云环境的 Cloud issue | environment-limited | 允许 UT，但缺少真实云回归时必须保持 blocked |

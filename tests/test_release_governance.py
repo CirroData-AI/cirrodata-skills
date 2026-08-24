@@ -13,6 +13,14 @@ from scripts import validate_team_trial
 
 
 class ReleaseGovernanceTest(unittest.TestCase):
+    def test_repository_structured_product_versions_match(self):
+        root = Path(__file__).resolve().parents[1]
+        expected = (root / "VERSION").read_text(encoding="utf-8").strip()
+        case_catalog = yaml.safe_load((root / "examples" / "case-catalog.yaml").read_text(encoding="utf-8"))
+        team_trial = yaml.safe_load((root / "release" / "team-trial-plan.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(expected, case_catalog["product_version"])
+        self.assertEqual(expected, team_trial["product_version"])
+
     def write_wheel(self, wheel: Path, version: str) -> None:
         prefix = "pkg.data/data/share/cirrodata-skills/"
         with zipfile.ZipFile(wheel, "w") as archive:

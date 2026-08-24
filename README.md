@@ -103,7 +103,7 @@ hermes skills list
 # /doris-repair-cycle
 ```
 
-如目标位置已有旧版本，人工核对后增加 `--force`；安装器不会静默覆盖。可用 `--mode symlink` 或 `--mode copy` 显式覆盖 profile 默认模式。Hermes 的安装形态已纳入发布 smoke，但首次真实问题单团队试用仍需按 release gate 保存独立 evidence。
+如目标位置已有旧版本，人工核对后增加 `--force`；安装器不会静默覆盖。可用 `--mode symlink` 或 `--mode copy` 显式覆盖 profile 默认模式。Hermes 已通过隔离安装 smoke 和 issue 51062 的完整 branch-3.1 replay；后续版本或新兼容声明仍须按 release gate 保存独立 evidence，不能复用本次 Candidate 输入。
 
 公开修复流程必须先建立显式输入契约。将人工审核过的 issue 文件放入当前 run 专属输入目录，然后执行：
 
