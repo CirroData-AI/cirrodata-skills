@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -92,16 +93,36 @@ def inspect_runtime(repo: Path | None, runtime_root: Path | None, regression_jar
     java_code, java_output = command(java, "-version") if java else (127, "java not found")
     match = re.search(r'version "(\d+)', java_output)
     java_major = int(match.group(1)) if match else None
+    java_home = os.environ.get("JAVA_HOME", "").strip()
+    java_home_executable = Path(java_home) / "bin/java" if java_home else None
+    java_home_code, java_home_output = (
+        command(str(java_home_executable), "-version")
+        if java_home_executable is not None
+        else (127, "JAVA_HOME is not set")
+    )
+    java_home_match = re.search(r'version "(\d+)', java_home_output)
+    java_home_major = int(java_home_match.group(1)) if java_home_match else None
 
     checks: dict[str, Any] = {
         "jdk": {
-            "status": "ready" if java_code == 0 and java_major == 17 else ("missing" if java_code else "incompatible"),
+            "status": (
+                "ready"
+                if java_code == 0 and java_major == 17 and java_home_code == 0 and java_home_major == 17
+                else ("missing" if java_code else "incompatible")
+            ),
             "executable": java,
             "major": java_major,
+            "java_home": java_home,
+            "java_home_executable": str(java_home_executable) if java_home_executable is not None else "",
+            "java_home_major": java_home_major,
         },
     }
     if java_code != 0 or java_major != 17:
         blockers.append(f"JDK 17 is required for Doris validation; detected major={java_major}")
+    if not java_home:
+        blockers.append("JAVA_HOME must explicitly select JDK 17 so Doris builds do not choose another installed JDK")
+    elif java_home_code != 0 or java_home_major != 17:
+        blockers.append(f"JAVA_HOME must select JDK 17; detected major={java_home_major} at {java_home}")
     if runtime_root is not None:
         fe = runtime_root / "fe/lib/doris-fe.jar"
         be = runtime_root / "be/lib/doris_be"

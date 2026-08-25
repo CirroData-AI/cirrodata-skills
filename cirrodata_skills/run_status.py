@@ -41,6 +41,49 @@ def blockers_from(report: dict[str, Any], *keys: str) -> list[str]:
     return values
 
 
+def runtime_make_values(report: dict[str, Any]) -> list[str]:
+    """Recover the explicit runtime inputs needed when verification reruns preflight."""
+    values: list[str] = []
+    environment = report.get("environment") if isinstance(report.get("environment"), dict) else {}
+    java_home = str(environment.get("java_home") or "")
+    regression_jar = str(environment.get("regression_framework_jar") or "")
+    if java_home:
+        values.append(f"JAVA_HOME={java_home}")
+    if regression_jar:
+        values.append(f"REGRESSION_FRAMEWORK_JAR={regression_jar}")
+
+    artifacts = report.get("artifacts") if isinstance(report.get("artifacts"), dict) else {}
+    runtime_roots: set[Path] = set()
+    for artifact in artifacts.values():
+        if not isinstance(artifact, dict):
+            continue
+        deployed = artifact.get("deployed") if isinstance(artifact.get("deployed"), dict) else {}
+        deployed_path = str(deployed.get("resolved_path") or deployed.get("path") or "")
+        if not deployed_path:
+            continue
+        path = Path(deployed_path)
+        # Standard Doris deployables live below <runtime-root>/{fe,be}/lib/.
+        if len(path.parents) >= 3 and path.parents[1].name in {"fe", "be"}:
+            runtime_roots.add(path.parents[2])
+    if len(runtime_roots) == 1:
+        values.append(f"RUNTIME_ROOT={next(iter(runtime_roots))}")
+    return values
+
+
+def repo_index_matches(workspace: Path, repo: str) -> bool:
+    index_dir = workspace / "repo-index"
+    required = ("files.jsonl", "symbols.jsonl", "tests.jsonl", "summary.json")
+    if not all((index_dir / name).is_file() for name in required):
+        return False
+    summary = read_json(index_dir / "summary.json")
+    if summary is None:
+        return False
+    recorded_repo = str(summary.get("repo_dir") or "")
+    if not recorded_repo or not repo:
+        return False
+    return Path(recorded_repo).expanduser().resolve() == Path(repo).expanduser().resolve()
+
+
 def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
     workspace = workspace.expanduser().resolve()
     run_dir = workspace / "runs" / run_id
@@ -113,6 +156,17 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
                 "blockers": [f"{paths[name].relative_to(run_dir)} belongs to run {artifact_run_id}"],
             }
 
+    if (run_dir / "evidence.yaml").is_file():
+        completed.append("evidence_imported")
+    for report_name, gate_name in (
+        ("plan", "patch_plan_ready"),
+        ("context", "context_pack_ready"),
+        ("spec", "spec_change_ready"),
+        ("manifest", "manifest_ready"),
+    ):
+        if reports[report_name] is not None:
+            completed.append(gate_name)
+
     delivery = reports["delivery"]
     if delivery is not None:
         completed += ["candidate_reviewed", "patch_executed", "runtime_ready", "tests_verified", "commit_approved"]
@@ -144,6 +198,23 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
         verification_status = str(verification.get("status") or "")
         if verification_status == "issue_verified":
             return {**base, "completed_gates": completed + ["runtime_ready", "tests_verified"], "status": "ready", "authoritative_stage": "verified", "next_action": "Generate the manifest-constrained commit plan.", "next_command": make_command(workspace, run_id, repo, base_ref, "commit-plan-preflight"), "blockers": []}
+        if verification_status == "validation_failed":
+            rollback = verification.get("rollback") if isinstance(verification.get("rollback"), dict) else {}
+            rollback_path = str(rollback.get("patch") or "")
+            check_command = ""
+            if rollback_path:
+                check_command = " ".join(shlex.quote(part) for part in (
+                    "git", "-C", repo, "apply", "--check", "-R", rollback_path,
+                ))
+            return {
+                **base,
+                "completed_gates": completed + ["runtime_ready"],
+                "status": "blocked",
+                "authoritative_stage": "verification_failed",
+                "next_action": "Review the failed test evidence and check whether the executor rollback patch can be applied; actual rollback still requires explicit human approval.",
+                "next_command": check_command,
+                "blockers": blockers_from(verification, "errors"),
+            }
         classification = "environment_blocked" if verification_status == "environment_blocked" else "blocked"
         return {**base, "completed_gates": completed, "status": classification, "authoritative_stage": "verification", "next_action": "Resolve the reported verification blocker; do not refine source outside a new Candidate cycle.", "next_command": make_command(workspace, run_id, repo, base_ref, "test-runtime-preflight") if classification == "environment_blocked" else "", "blockers": blockers_from(verification, "errors")}
 
@@ -151,8 +222,31 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
     if runtime is not None:
         completed += ["candidate_reviewed", "patch_executed"]
         if runtime.get("status") == "ready":
-            return {**base, "completed_gates": completed + ["runtime_ready"], "status": "ready", "authoritative_stage": "runtime_ready", "next_action": "Execute exactly the manifest-required tests and verify the patch.", "next_command": make_command(workspace, run_id, repo, base_ref, "patch-executor-verify-flow"), "blockers": []}
-        return {**base, "completed_gates": completed, "status": "environment_blocked", "authoritative_stage": "runtime", "next_action": "Repair the runtime environment and rerun preflight.", "next_command": make_command(workspace, run_id, repo, base_ref, "test-runtime-preflight"), "blockers": blockers_from(runtime, "errors", "blocker_codes")}
+            return {**base, "completed_gates": completed + ["runtime_ready"], "status": "ready", "authoritative_stage": "runtime_ready", "next_action": "Execute exactly the manifest-required tests and verify the patch.", "next_command": make_command(workspace, run_id, repo, base_ref, "patch-executor-verify-flow", *runtime_make_values(runtime)), "blockers": []}
+        runtime_errors = blockers_from(runtime, "errors")
+        blocker_codes = blockers_from(runtime, "blocker_codes")
+        retry_values: list[str] = []
+        if any(error.startswith("regression_framework_jar:") for error in runtime_errors):
+            retry_values.append("REGRESSION_FRAMEWORK_JAR=<regression-framework-jar>")
+        if any(code in {"missing_deployed_artifact", "deployed_artifact_mismatch"} for code in blocker_codes):
+            retry_values.append("RUNTIME_ROOT=<deployed-runtime-root>")
+        manual_steps: list[str] = []
+        if any(code in {"missing_build_artifact", "stale_build"} for code in blocker_codes):
+            manual_steps.append("build the affected Doris module")
+        if any(code in {"missing_deployed_artifact", "deployed_artifact_mismatch"} for code in blocker_codes):
+            manual_steps.append("deploy the matching artifact")
+        next_action = "Repair the runtime environment and rerun preflight."
+        if manual_steps:
+            next_action = "Manually " + " and ".join(manual_steps) + "; then rerun runtime preflight."
+        return {
+            **base,
+            "completed_gates": completed,
+            "status": "environment_blocked",
+            "authoritative_stage": "runtime",
+            "next_action": next_action,
+            "next_command": make_command(workspace, run_id, repo, base_ref, "test-runtime-preflight", *retry_values),
+            "blockers": runtime_errors + blocker_codes,
+        }
 
     execution = reports["execution"]
     if execution is not None:
@@ -187,7 +281,7 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
         return {**base, "completed_gates": completed, "status": "ready", "authoritative_stage": "candidate_generation", "next_action": action, "next_command": command, "blockers": []}
 
     if reports["manifest"] is not None:
-        return {**base, "completed_gates": completed + ["manifest_ready"], "status": "ready", "authoritative_stage": "manifest_ready", "next_action": "Prepare the bounded Candidate cycle.", "next_command": make_command(workspace, run_id, repo, base_ref, "candidate-cycle", "CANDIDATE_CYCLE_ACTION=prepare"), "blockers": []}
+        return {**base, "completed_gates": completed, "status": "ready", "authoritative_stage": "manifest_ready", "next_action": "Prepare the bounded Candidate cycle.", "next_command": make_command(workspace, run_id, repo, base_ref, "candidate-cycle", "CANDIDATE_CYCLE_ACTION=prepare"), "blockers": []}
 
     if reports["run_manifest"] is not None:
         query = str(contract.get("query") or "")
@@ -204,8 +298,12 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
             command = make_command(workspace, run_id, repo, base_ref, "cirrodata-patch-plan", f"QUERY={query}")
             stage, action = "patch_planning", "Generate the conservative patch plan."
         elif reports["context"] is None:
-            command = make_command(workspace, run_id, repo, base_ref, "cirrodata-context-pack", f"QUERY={query}")
-            stage, action = "context_pack", "Generate the bounded context pack."
+            if repo_index_matches(workspace, repo):
+                command = make_command(workspace, run_id, repo, base_ref, "cirrodata-context-pack", f"QUERY={query}")
+                stage, action = "context_pack", "Generate the bounded context pack."
+            else:
+                command = make_command(workspace, run_id, repo, base_ref, "repo-index")
+                stage, action = "repo_index", "Build the workspace repository index required by Context Pack."
         elif reports["spec"] is None:
             command = make_command(workspace, run_id, repo, base_ref, "spec-change", f"QUERY={query}")
             stage, action = "spec_change", "Generate the spec-change contract."

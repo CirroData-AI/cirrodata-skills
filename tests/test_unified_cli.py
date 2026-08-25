@@ -3,6 +3,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from cirrodata_skills import doctor, run_status
 
@@ -59,6 +60,24 @@ class DoctorTest(unittest.TestCase):
             self.assertEqual("environment_blocked", environment["status"])
             self.assertTrue(environment["read_only"])
 
+    def test_requires_java_home_to_select_jdk_17(self):
+        def fake_command(*args: str) -> tuple[int, str]:
+            if args[-1] == "-version":
+                if args[0] == "/jdk-23/bin/java":
+                    return 0, 'openjdk version "23.0.2"'
+                return 0, 'openjdk version "17.0.18"'
+            return 0, ""
+
+        with patch.object(doctor.shutil, "which", return_value="/path/java"), \
+                patch.object(doctor, "command", side_effect=fake_command), \
+                patch.dict("os.environ", {"JAVA_HOME": "/jdk-23"}, clear=False):
+            runtime, blockers = doctor.inspect_runtime(None, None, None)
+
+        self.assertEqual("incompatible", runtime["jdk"]["status"])
+        self.assertEqual(17, runtime["jdk"]["major"])
+        self.assertEqual(23, runtime["jdk"]["java_home_major"])
+        self.assertIn("JAVA_HOME must select JDK 17", blockers[0])
+
 
 class RunStatusTest(unittest.TestCase):
     def prepare(self, base: Path) -> tuple[Path, str, Path]:
@@ -86,7 +105,24 @@ class RunStatusTest(unittest.TestCase):
             report = run_status.build_status(workspace, run_id)
             self.assertEqual("manifest_ready", report["authoritative_stage"])
             self.assertIn("CANDIDATE_CYCLE_ACTION=prepare", report["next_command"])
+            self.assertEqual(["inputs_bound", "manifest_ready"], report["completed_gates"])
             self.assertFalse(report["worktree_mutation_allowed"])
+
+    def test_manifest_status_preserves_all_completed_planning_gates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            (run_dir / "evidence.yaml").write_text("status: imported_from_issue\n", encoding="utf-8")
+            write_json(run_dir / "patch-plan.json", {"status": "patch_allowed"})
+            write_json(run_dir / "context-pack/context-pack.json", {"files": []})
+            write_json(run_dir / "spec-change/spec-change.json", {"status": "ready"})
+            write_json(run_dir / "patch-apply/patch-edit-manifest.json", {"status": "ready"})
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertEqual(
+                ["inputs_bound", "evidence_imported", "patch_plan_ready", "context_pack_ready", "spec_change_ready", "manifest_ready"],
+                report["completed_gates"],
+            )
 
     def test_interrupted_planning_resumes_at_first_missing_stage(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -95,9 +131,36 @@ class RunStatusTest(unittest.TestCase):
             (run_dir / "evidence.yaml").write_text("status: imported_from_issue\n", encoding="utf-8")
             write_json(run_dir / "patch-plan.json", {"status": "patch_allowed"})
             report = run_status.build_status(workspace, run_id)
+            self.assertEqual("repo_index", report["authoritative_stage"])
+            self.assertIn("repo-index", report["next_command"])
+            self.assertEqual(["inputs_bound", "evidence_imported", "patch_plan_ready"], report["completed_gates"])
+
+            index_dir = workspace / "repo-index"
+            for name in ("files.jsonl", "symbols.jsonl", "tests.jsonl"):
+                (index_dir / name).parent.mkdir(parents=True, exist_ok=True)
+                (index_dir / name).write_text("", encoding="utf-8")
+            write_json(index_dir / "summary.json", {"repo_dir": "/tmp/doris"})
+            report = run_status.build_status(workspace, run_id)
             self.assertEqual("context_pack", report["authoritative_stage"])
             self.assertIn("cirrodata-context-pack", report["next_command"])
             self.assertNotIn("apply-patch-plan", report["next_command"])
+
+    def test_repo_index_for_another_repository_is_rebuilt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "run-manifest.json", {"workflow": "patch_ready"})
+            (run_dir / "evidence.yaml").write_text("status: imported_from_issue\n", encoding="utf-8")
+            write_json(run_dir / "patch-plan.json", {"status": "patch_allowed"})
+            index_dir = workspace / "repo-index"
+            for name in ("files.jsonl", "symbols.jsonl", "tests.jsonl"):
+                (index_dir / name).parent.mkdir(parents=True, exist_ok=True)
+                (index_dir / name).write_text("", encoding="utf-8")
+            write_json(index_dir / "summary.json", {"repo_dir": "/tmp/another-doris"})
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertEqual("repo_index", report["authoritative_stage"])
+            self.assertIn("repo-index", report["next_command"])
 
     def test_executor_ready_requires_token_before_worktree_mutation(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -113,12 +176,50 @@ class RunStatusTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             workspace, run_id, run_dir = self.prepare(Path(tmp))
             write_json(run_dir / "test-runtime/test-runtime-preflight.json", {
-                "status": "environment_blocked", "errors": ["missing jar"], "blocker_codes": ["missing_build_artifact"],
+                "status": "environment_blocked", "errors": ["regression_framework_jar: missing jar"],
+                "blocker_codes": ["missing_build_artifact"],
             })
             report = run_status.build_status(workspace, run_id)
             self.assertEqual("environment_blocked", report["status"])
             self.assertIn("test-runtime-preflight", report["next_command"])
+            self.assertIn("REGRESSION_FRAMEWORK_JAR=<regression-framework-jar>", report["next_command"])
+            self.assertIn("build the affected Doris module", report["next_action"])
             self.assertFalse(report["worktree_mutation_allowed"])
+
+    def test_runtime_deploy_blocker_requests_explicit_runtime_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "test-runtime/test-runtime-preflight.json", {
+                "status": "environment_blocked",
+                "errors": ["fe_deployed_artifact: path=, resolved="],
+                "blocker_codes": ["missing_deployed_artifact", "deployed_artifact_mismatch"],
+            })
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertIn("RUNTIME_ROOT=<deployed-runtime-root>", report["next_command"])
+            self.assertIn("deploy the matching artifact", report["next_action"])
+
+    def test_runtime_ready_preserves_inputs_for_verification_preflight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "test-runtime/test-runtime-preflight.json", {
+                "status": "ready",
+                "environment": {
+                    "java_home": "/jdk-17",
+                    "regression_framework_jar": "/runtime/regression-test/lib/regression.jar",
+                },
+                "artifacts": {
+                    "fe": {"deployed": {"resolved_path": "/runtime/fe/lib/doris-fe.jar"}},
+                },
+            })
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertEqual("runtime_ready", report["authoritative_stage"])
+            self.assertIn("JAVA_HOME=/jdk-17", report["next_command"])
+            self.assertIn("REGRESSION_FRAMEWORK_JAR=/runtime/regression-test/lib/regression.jar", report["next_command"])
+            self.assertIn("RUNTIME_ROOT=/runtime", report["next_command"])
 
     def test_verified_run_resumes_at_commit_preflight(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -127,6 +228,25 @@ class RunStatusTest(unittest.TestCase):
             report = run_status.build_status(workspace, run_id)
             self.assertEqual("verified", report["authoritative_stage"])
             self.assertIn("commit-plan-preflight", report["next_command"])
+
+    def test_failed_verification_only_offers_read_only_rollback_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            rollback = run_dir / "patch-execution/rollback.patch"
+            rollback.parent.mkdir(parents=True, exist_ok=True)
+            rollback.write_text("patch", encoding="utf-8")
+            write_json(run_dir / "patch-verification/patch-verification-report.json", {
+                "status": "validation_failed",
+                "errors": ["required tests failed"],
+                "rollback": {"patch": str(rollback)},
+            })
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertEqual("verification_failed", report["authoritative_stage"])
+            self.assertIn("apply --check -R", report["next_command"])
+            self.assertFalse(report["worktree_mutation_allowed"])
+            self.assertFalse(report["human_token"]["required"])
 
     def test_commit_review_requires_distinct_commit_token(self):
         with tempfile.TemporaryDirectory() as tmp:

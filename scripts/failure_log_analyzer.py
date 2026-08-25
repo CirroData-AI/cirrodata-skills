@@ -17,7 +17,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-08-11-v1.4-compiler-first-classification"
+VERSION = "2026-08-25-v1.5-assertion-first-classification"
 SCHEMA_VERSION = "cirrodata.failure-analysis/v1"
 DEFAULT_MAX_BYTES = 512 * 1024
 TEXT_EXTENSIONS = {".log", ".txt", ".md", ".out", ".err", ".json", ".yaml", ".yml", ".xml", ".csv"}
@@ -357,6 +357,8 @@ def collect_findings_from_test_execution_report(path: Path, data: Dict[str, Any]
             add_finding(findings, "compile failure", "blocked", source, ftype or rstatus, "A selected test could not be trusted because its build or compilation failed.", evidence, None, candidate, source_meta)
         elif rstatus == "timeout" or ftype in ENV_FAILURE_TYPES or "env" in ftype or "dependency" in ftype:
             add_finding(findings, "environment issue", "warning", source, ftype or rstatus, "Selected test failure appears related to local toolchain/environment rather than the source patch.", evidence, None, candidate, source_meta)
+        elif "assertion" in ftype or ftype in {"result_mismatch", "wrong_result"}:
+            add_finding(findings, "real regression failure", "failure", source, ftype, "A selected test assertion failed and represents source-validation evidence.", evidence, None, candidate, source_meta)
         else:
             add_finding(findings, "selected tests failed", "failure", source, ftype or rstatus or "selected test failed", "A selected test failed and must be inspected before continuing the patch loop.", evidence, None, candidate, source_meta)
     return findings
@@ -446,10 +448,10 @@ def classify_text(source: str, text: str, candidate: Optional[str] = None, sourc
         add_finding(findings, "environment issue", "warning", source, "environment or external dependency", "Failure appears related to environment, setup, connectivity, missing dependency, or timeout.", snippet_lines(text, [r"environment_missing", r"environment_or_external_dependency", r"connection refused", r"failed to connect", r"no alive backends", r"doesn't exist", r"permission denied", r"timed out", r"port .* already in use", r"no such file"]), None, candidate, source_meta)
     if re.search(r"\b(planner exception|analysisexception|analysis exception|nereids.*exception|cascades.*exception|memo.*exception|rule .* exception|java\.lang\.illegalstateexception|java\.lang\.nullpointerexception|nullpointerexception)\b", text, re.I):
         add_finding(findings, "planner exception", "failure", source, "planner/analysis exception", "Planner, analyzer, or Nereids rule threw an exception.", snippet_lines(text, [r"planner exception", r"AnalysisException", r"Nereids.*Exception", r"Cascades.*Exception", r"NullPointerException", r"IllegalStateException"]), None, candidate, source_meta)
-    if re.search(r"\b(segmentation fault|sigsegv|sigabrt|core dumped|be crash|backend crash|fatal signal|stacktrace|stack trace|crash)\b|ERROR:\s*AddressSanitizer|SUMMARY:\s*AddressSanitizer|AddressSanitizer:DEADLYSIGNAL", text, re.I):
-        add_finding(findings, "runtime crash", "failure", source, "runtime crash", "Runtime appears to have crashed or emitted a fatal signal/ASAN report.", snippet_lines(text, [r"segmentation fault", r"SIGSEGV", r"SIGABRT", r"core dumped", r"BE crash", r"fatal signal", r"AddressSanitizer", r"stack trace", r"Stacktrace"]), None, candidate, source_meta)
-    if re.search(r"\b(assertion failed|result mismatch|qt .* failed|query result.*different|expected.*actual|wrong result|failed\s+[1-9]\d*\s+suites)\b", text, re.I):
-        add_finding(findings, "real regression failure", "failure", source, "regression/test assertion failure", "A regression or query assertion failure was detected.", snippet_lines(text, [r"assertion failed", r"result mismatch", r"qt .* failed", r"expected.*actual", r"wrong result", r"failed\s+[1-9]\d*\s+suites"]), None, candidate, source_meta)
+    if re.search(r"\b(segmentation fault|sigsegv|sigabrt|core dumped|be crash|backend crash|fatal signal|crash)\b|ERROR:\s*AddressSanitizer|SUMMARY:\s*AddressSanitizer|AddressSanitizer:DEADLYSIGNAL", text, re.I):
+        add_finding(findings, "runtime crash", "failure", source, "runtime crash", "Runtime appears to have crashed or emitted a fatal signal/ASAN report.", snippet_lines(text, [r"segmentation fault", r"SIGSEGV", r"SIGABRT", r"core dumped", r"BE crash", r"fatal signal", r"AddressSanitizer", r"crash"]), None, candidate, source_meta)
+    if re.search(r"\b(assertion failed|assertionfailederror|result mismatch|qt .* failed|query result.*different|expected.*actual|expected:.*but was:|wrong result|failed\s+[1-9]\d*\s+suites)\b", text, re.I):
+        add_finding(findings, "real regression failure", "failure", source, "regression/test assertion failure", "A regression or query assertion failure was detected.", snippet_lines(text, [r"assertion failed", r"AssertionFailedError", r"result mismatch", r"qt .* failed", r"expected.*actual", r"expected:.*but was:", r"wrong result", r"failed\s+[1-9]\d*\s+suites"]), None, candidate, source_meta)
     if re.search(r"\b(selected tests failed|test execution failed|\bfailed\b|\berror\b)", text, re.I) and not findings and "all suites success" not in lower:
         add_finding(findings, "selected tests failed", "failure", source, "generic test failure", "A selected test failure was detected, but no more specific category matched.", snippet_lines(text, [r"selected tests failed", r"test execution failed", r"failed", r"error"]), None, candidate, source_meta)
     return findings
