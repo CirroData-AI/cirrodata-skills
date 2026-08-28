@@ -1,0 +1,157 @@
+{
+  "preflight_version": "2026-07-28-v1.2-minimal-deployable-hash-provenance",
+  "status": "ready",
+  "repository": "/private/tmp/doris-issue-50939-blind-v1",
+  "required_tests": [
+    "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+  ],
+  "patch_scope": {
+    "source": "patch_execution",
+    "paths": [
+      "be/src/vec/functions/function_cast.h",
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "regression-test/data/correctness_p0/test_cast_date_decimal.out"
+    ],
+    "modules": [
+      "be"
+    ],
+    "deployables": [
+      "be"
+    ],
+    "deployable_paths": {
+      "be": [
+        "be/src/vec/functions/function_cast.h"
+      ]
+    }
+  },
+  "artifacts": {
+    "be": {
+      "required": true,
+      "source_paths": [
+        "be/src/vec/functions/function_cast.h"
+      ],
+      "newest_source_mtime_ns": 1787816654435405086,
+      "build": {
+        "path": "/private/tmp/doris-issue-50939-blind-v1/output/be/lib/doris_be",
+        "resolved_path": "/private/tmp/doris-issue-50939-blind-v1/output/be/lib/doris_be",
+        "exists": true,
+        "symlink": false,
+        "sha256": "214c0865b42ac8962a7538a2c2409b65d617f33c9afd961dc6312762885ab0f8",
+        "mtime_ns": 1787831891000000000
+      },
+      "deployed": {
+        "path": "/Users/kingstar158/workspace/doris/doris/output/be/lib/doris_be",
+        "resolved_path": "/Users/kingstar158/workspace/doris/doris/output/be/lib/doris_be",
+        "exists": true,
+        "symlink": false,
+        "sha256": "214c0865b42ac8962a7538a2c2409b65d617f33c9afd961dc6312762885ab0f8",
+        "mtime_ns": 1787879939061185723
+      },
+      "hash_match": true,
+      "fresh": true
+    }
+  },
+  "checks": [
+    {
+      "name": "jdk17",
+      "status": "pass",
+      "required": true,
+      "detail": "java=/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin/java, major=17, output=openjdk version \"17.0.18\" 2026-01-20\nOpenJDK Runtime Environment Homebrew (build 17.0.18+0)\nOpenJDK 64-Bit Server VM Homebrew (build 17.0.18+0, mixed mode, sharing)"
+    },
+    {
+      "name": "regression_framework_jar",
+      "status": "pass",
+      "required": true,
+      "detail": "worktree_jars=['/private/tmp/doris-issue-50939-blind-v1/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar'], external_candidate=/Users/kingstar158/workspace/doris/doris/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar, exists=True"
+    },
+    {
+      "name": "be_build_artifact",
+      "status": "pass",
+      "required": true,
+      "detail": "path=/private/tmp/doris-issue-50939-blind-v1/output/be/lib/doris_be, resolved=/private/tmp/doris-issue-50939-blind-v1/output/be/lib/doris_be",
+      "blocker_code": "missing_build_artifact"
+    },
+    {
+      "name": "be_deployed_artifact",
+      "status": "pass",
+      "required": true,
+      "detail": "path=/Users/kingstar158/workspace/doris/doris/output/be/lib/doris_be, resolved=/Users/kingstar158/workspace/doris/doris/output/be/lib/doris_be",
+      "blocker_code": "missing_deployed_artifact"
+    },
+    {
+      "name": "be_artifact_hash",
+      "status": "pass",
+      "required": true,
+      "detail": "build_sha256=214c0865b42ac8962a7538a2c2409b65d617f33c9afd961dc6312762885ab0f8, deployed_sha256=214c0865b42ac8962a7538a2c2409b65d617f33c9afd961dc6312762885ab0f8",
+      "blocker_code": "deployed_artifact_mismatch"
+    },
+    {
+      "name": "be_build_freshness",
+      "status": "pass",
+      "required": true,
+      "detail": "newest_source_mtime_ns=1787816654435405086, build_mtime_ns=1787831891000000000",
+      "blocker_code": "stale_build"
+    },
+    {
+      "name": "be_health",
+      "status": "pass",
+      "required": true,
+      "detail": "http_status=200, body={\"status\": \"OK\",\"msg\": \"OK\"}"
+    },
+    {
+      "name": "simple_sql",
+      "status": "pass",
+      "required": true,
+      "detail": "returncode=0, output=1"
+    }
+  ],
+  "environment": {
+    "java_home": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home",
+    "java_major": 17,
+    "be_health_url": "http://127.0.0.1:8040/api/health",
+    "fe_endpoint": "127.0.0.1:9030",
+    "regression_framework_jar": "/private/tmp/doris-issue-50939-blind-v1/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar"
+  },
+  "decision": {
+    "can_execute_required_tests": true,
+    "next_action": "Run manifest required tests."
+  },
+  "errors": [],
+  "blocker_codes": [],
+  "inputs": {
+    "manifest": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-apply/patch-edit-manifest.json",
+    "patch_execution_report": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-execution/patch-execution-report.json"
+  },
+  "schema_version": "cirrodata.test-runtime/v2",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-50939-050-blind-v2-7f5ba43",
+    "artifact_type": "test_runtime_preflight",
+    "generated_at": "2026-08-28T06:12:41Z",
+    "producer": {
+      "name": "test_runtime_preflight.py",
+      "version": "2026-07-28-v1.2-minimal-deployable-hash-provenance"
+    },
+    "run_manifest": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/run-manifest.json",
+    "repo_state_sha256": "d4efd03b33b2742edf5d0c86a07940056bd18e80e3365abc5290eac9e6cdc927",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "c4503a904e5091e6629703dbd21c3cee95242a1168e8bab57e06e8e435810508",
+        "size": 127278,
+        "run_id": "issue-50939-050-blind-v2-7f5ba43",
+        "schema_version": "cirrodata.patch-edit-manifest/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-execution/patch-execution-report.json",
+        "exists": true,
+        "sha256": "4e7a47f30e225c9e891b967fcaf4d1a181e4ee06dacf1d1225b1e3ddd84dcd42",
+        "size": 8275,
+        "run_id": "issue-50939-050-blind-v2-7f5ba43",
+        "schema_version": "cirrodata.patch-execution/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

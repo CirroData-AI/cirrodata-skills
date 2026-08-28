@@ -1,0 +1,11 @@
+{
+  "phase": "after",
+  "case_id": "issue-50939-decimal-to-date",
+  "status": "resolved",
+  "command": "SELECT CAST(1.01 AS DATE), CAST(20240101.00 AS DATE); SELECT /*+ SET_VAR(debug_skip_fold_constant=true) */ CAST(1.01 AS DATE), CAST(20240101.00 AS DATE);",
+  "expected": "Both folded and non-folded 1.01 casts return NULL; 20240101.00 remains 2024-01-01.",
+  "actual": "NULL, 2024-01-01 for both folded and non-folded queries.",
+  "evidence_refs": [
+    "test-runs/logs/001_medium_regression-test_suites_correctness_p0_test_cast_date_decimal.groovy.log"
+  ]
+}

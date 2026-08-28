@@ -1,0 +1,53 @@
+diff --git a/be/src/vec/functions/function_cast.h b/be/src/vec/functions/function_cast.h
+index 628ba07f66..8a7686267a 100644
+--- a/be/src/vec/functions/function_cast.h
++++ b/be/src/vec/functions/function_cast.h
+@@ -602,7 +602,17 @@ struct ConvertImplToTimeType {
+             } else {
+                 for (size_t i = 0; i < size; ++i) {
+                     auto& date_value = reinterpret_cast<DateValueType&>(vec_to[i]);
+-                    vec_null_map_to[i] = !date_value.from_date_int64(int64_t(vec_from[i]));
++                    int64_t date_number = 0;
++                    bool is_valid_date_number = true;
++                    if constexpr (IsDecimalNumber<FromFieldType>) {
++                        is_valid_date_number =
++                                col_from->get_fractional_part(i) == FromFieldType(0);
++                        date_number = int64_t(col_from->get_whole_part(i));
++                    } else {
++                        date_number = int64_t(vec_from[i]);
++                    }
++                    vec_null_map_to[i] =
++                            !is_valid_date_number || !date_value.from_date_int64(date_number);
+                     // DateType of VecDateTimeValue should cast to date
+                     if constexpr (IsDateType<ToDataType>) {
+                         date_value.cast_to_date();
+diff --git a/regression-test/suites/correctness_p0/test_cast_date_decimal.groovy b/regression-test/suites/correctness_p0/test_cast_date_decimal.groovy
+index 8205ffb740..58738fde88 100644
+--- a/regression-test/suites/correctness_p0/test_cast_date_decimal.groovy
++++ b/regression-test/suites/correctness_p0/test_cast_date_decimal.groovy
+@@ -48,4 +48,12 @@ suite("test_cast_date_decimal") {
+     qt_sql8 """
+         select cast('123.123' as datetimev2), cast('123-01-01' as datetimev2), cast('123.1212.235959' as datetimev2);
+     """
++
++    qt_sql9 """
++        select cast(1.01 as date);
++    """
++
++    qt_sql10 """
++        select /*+SET_VAR(debug_skip_fold_constant=true)*/ cast(1.01 as date), cast(20240101.00 as date);
++    """
+ }
+diff --git a/regression-test/data/correctness_p0/test_cast_date_decimal.out b/regression-test/data/correctness_p0/test_cast_date_decimal.out
+index b1d084007a..2798f30670 100644
+--- a/regression-test/data/correctness_p0/test_cast_date_decimal.out
++++ b/regression-test/data/correctness_p0/test_cast_date_decimal.out
+@@ -24,3 +24,8 @@ true
+ -- !sql8 --
+ 2012-03-12T03:00	0123-01-01T00:00	2012-03-12T12:23:59
+ 
++-- !sql9 --
++\N
++
++-- !sql10 --
++\N	2024-01-01

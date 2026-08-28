@@ -1,4 +1,4 @@
-# v0.4.1 人工发布操作手册
+# v0.5.0 人工发布操作手册
 
 本流程只准备发布，不授权自动打 tag、推送 Release 或提交社区 PR。
 
@@ -13,16 +13,16 @@ make release-package PYTHON=.venv/bin/python RELEASE_BUILD_PYTHON=python3
 确认 `dist/release-manifest.json` 中：
 
 ```text
-product_version = 0.4.1
+product_version = 0.5.0
 source_dirty = false
 source_commit = 当前 HEAD
 ```
 
 ## 2. 执行团队试用
 
-本次维护计划 `release/team-trial-plan.yaml` 绑定 0.4.1 技术验证，并显式引用 0.4.0 已批准的
-Hermes/issue 51062 证据。历史证据只能证明修复语义未变化，不能替代 0.4.1 的独立双人审批，
-也不能被描述为新的 Candidate 输入或新 run。
+本次计划 `release/team-trial-plan.yaml` 绑定 0.5.0 技术验证和 issue 50939 的全新 branch-3.1
+盲测。该 run 证明统一 `doctor`/`status` 入口、断点恢复和类型转换定位，不读取历史修复，
+也不替代 0.5.0 的独立双人审批。
 
 ```bash
 make team-trial-gate
@@ -42,7 +42,7 @@ make release-readiness
 发布负责人核对 wheel、archive、checksums、Changelog 和兼容矩阵后，人工创建建议 tag：
 
 ```text
-v0.4.1
+v0.5.0
 ```
 
 随后由具有仓库权限的人员按团队制度推送 tag、创建 Release 并上传 `dist/` 中的发布产物。

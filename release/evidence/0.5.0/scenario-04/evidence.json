@@ -1,0 +1,54 @@
+{
+  "schema_version": "cirrodata.team-trial-evidence/v1",
+  "scenario": "issue_verified_local_delivery",
+  "product_version": "0.5.0",
+  "status": "passed",
+  "operator": "kingstar158-local-pilot",
+  "completed_at": "2026-08-28T06:12:51Z",
+  "issue": "apache/doris#50939",
+  "run_id": "issue-50939-050-blind-v2-7f5ba43",
+  "base_ref": "origin/branch-3.1",
+  "base_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "source_policy": {
+    "filesystem_discovery_allowed": false,
+    "prior_run_used": false,
+    "prior_candidate_used": false,
+    "historical_fix_used": false
+  },
+  "verification": {
+    "status": "issue_verified",
+    "contract_verified": true,
+    "issue_reproduction_verified": true,
+    "patch_verified": true,
+    "report": "../issue-50939/patch-verification-report.json",
+    "sha256": "695f424246b4cfd878cff19ed9303855e420e1d4fb977859123d15d6b910e982"
+  },
+  "candidate": {
+    "quality_status": "passed",
+    "patch": "../issue-50939/candidate.patch",
+    "patch_sha256": "fb5572b2dede8be8130868909bfafca2898faecac67917cc8bd5d5fb50de5a99",
+    "paths": [
+      "be/src/vec/functions/function_cast.h",
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "regression-test/data/correctness_p0/test_cast_date_decimal.out"
+    ]
+  },
+  "runtime_preflight_status": "ready",
+  "required_regression": {
+    "path": "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+    "status": "passed",
+    "executed": 1,
+    "failed": 0
+  },
+  "issue_reproduction": {
+    "before": "reproduced",
+    "before_actual": "2000-01-01",
+    "after": "resolved",
+    "after_actual": "NULL",
+    "valid_numeric_date_preserved": "2024-01-01"
+  },
+  "delivery": "local_uncommitted",
+  "doris_commit_created": false,
+  "doris_push_performed": false,
+  "release_authorized": false
+}

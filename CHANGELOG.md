@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.0 - 2026-08-28
+
 ### Added
 
 - Add read-only `cirrodata-skills doctor` diagnostics for the control plane, Agent Skill installation,
@@ -16,6 +18,17 @@
   preserving every existing Candidate, Manifest, Executor, Verification, and approval boundary.
 - Record versioned metadata for copied Agent Skill installations so `doctor` can distinguish a stale
   Hermes copy from a current installation.
+
+### Validation
+
+- Validate the unified entry on Apache Doris `branch-3.1` issue 50939 without reading a historical fix.
+- Resume the interrupted run through one read-only `status` command and bind the generated patch to
+  targeted numeric-to-date regression evidence.
+
+### Release scope
+
+- Do not add a new repair workflow, core artifact, approval token, or automatic external action.
+- Keep Candidate, Manifest, Executor, Verification, commit, push, and upstream authorization semantics unchanged.
 
 ## 0.4.1 - 2026-08-24
 

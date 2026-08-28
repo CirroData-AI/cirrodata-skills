@@ -1,0 +1,200 @@
+{
+  "gate_version": "2026-08-05-v2.1-single-repair-aware-quality-gate",
+  "status": "passed",
+  "run_id": "issue-50939-050-blind-v2-7f5ba43",
+  "repository": {
+    "path": "/private/tmp/doris-issue-50939-blind-v1",
+    "base_ref": "origin/branch-3.1",
+    "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537"
+  },
+  "proposal": {
+    "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-proposal/patch-proposal.json",
+    "sha256": "5077889334aee685644622915b1a3ade1386a1c34ca04af3f28115f0f4ea5faa",
+    "status": "ready_for_review"
+  },
+  "manifest": {
+    "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-apply/patch-edit-manifest.json",
+    "sha256": "c4503a904e5091e6629703dbd21c3cee95242a1168e8bab57e06e8e435810508"
+  },
+  "candidate_patch": {
+    "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/candidate/candidate.patch",
+    "sha256": "fb5572b2dede8be8130868909bfafca2898faecac67917cc8bd5d5fb50de5a99",
+    "paths": [
+      "be/src/vec/functions/function_cast.h",
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "regression-test/data/correctness_p0/test_cast_date_decimal.out"
+    ]
+  },
+  "checks": [
+    {
+      "name": "proposal_ready",
+      "status": "pass",
+      "detail": "ready_for_review"
+    },
+    {
+      "name": "proposal_lineage",
+      "status": "pass",
+      "detail": "bound"
+    },
+    {
+      "name": "manifest_scope",
+      "status": "pass",
+      "detail": "exact patch paths are manifest-authorized"
+    },
+    {
+      "name": "proposal_patch_correspondence",
+      "status": "pass",
+      "detail": "proposal=['be/src/vec/functions/function_cast.h', 'regression-test/suites/correctness_p0/test_cast_date_decimal.groovy', 'regression-test/data/correctness_p0/test_cast_date_decimal.out'], patch=['be/src/vec/functions/function_cast.h', 'regression-test/suites/correctness_p0/test_cast_date_decimal.groovy', 'regression-test/data/correctness_p0/test_cast_date_decimal.out']"
+    },
+    {
+      "name": "root_cause_specificity",
+      "status": "pass",
+      "detail": "characters=405"
+    },
+    {
+      "name": "root_cause_evidence",
+      "status": "pass",
+      "detail": "current_run=1, repository=2"
+    },
+    {
+      "name": "per_file_intent",
+      "status": "pass",
+      "detail": "all patch paths have concrete intent"
+    },
+    {
+      "name": "semantic_contract",
+      "status": "pass",
+      "detail": "before=133, after=170, invariants=3"
+    },
+    {
+      "name": "semantic_test_coverage",
+      "status": "pass",
+      "detail": "required=1, coverage=2, modified_tests=2"
+    },
+    {
+      "name": "modification_semantic_correspondence",
+      "status": "pass",
+      "detail": "all modifications map to declared semantic items"
+    },
+    {
+      "name": "candidate_source_policy",
+      "status": "pass",
+      "detail": "{\"historical_fix_used\": false, \"prior_run_candidate_used\": false}"
+    },
+    {
+      "name": "artifact_hash_binding",
+      "status": "pass",
+      "detail": "proposal binds current manifest and patch"
+    },
+    {
+      "name": "candidate_attempt",
+      "status": "pass",
+      "detail": "attempt identity and budget are valid"
+    }
+  ],
+  "evidence": [
+    {
+      "ref": "evidence.yaml",
+      "kind": "current_run",
+      "exists": true,
+      "error": ""
+    },
+    {
+      "ref": "be/src/vec/functions/function_cast.h",
+      "kind": "repository",
+      "exists": true,
+      "error": ""
+    },
+    {
+      "ref": "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "kind": "repository",
+      "exists": true,
+      "error": ""
+    }
+  ],
+  "semantic_test_coverage": [
+    {
+      "tests": [
+        "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+      ],
+      "rationale": "qt_sql9 asserts the reported expression returns NULL, and qt_sql10 disables constant folding so the vectorized runtime conversion must also reject the fractional Decimal.",
+      "source": "declared",
+      "semantic_ref": "reject-fractional-decimal-date"
+    },
+    {
+      "tests": [
+        "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+      ],
+      "rationale": "qt_sql10 includes 20240101.00 and expects 2024-01-01, distinguishing scale-aware unscaling from rejecting every scaled Decimal.",
+      "source": "declared",
+      "semantic_ref": "preserve-integral-decimal-date"
+    }
+  ],
+  "attempt": {
+    "attempt_id": "f0970127d98f0f5863e78d86915ed8369082a211e57a786e1c08ffb3dfb7ceb2",
+    "attempt_number": 2,
+    "manifest_sha256": "c4503a904e5091e6629703dbd21c3cee95242a1168e8bab57e06e8e435810508",
+    "input_artifact_hashes": {
+      "patch_plan": "86a30e3580f27a1f1c6de3c931dac994aff80cc138603d301a21f0400bab87bb",
+      "context_pack": "6f5e3ceeb9a6dfc40be2cc4cc09a463bfee119be64f4e3e39391c8bab033436c",
+      "evidence": "08b2b62e0f7d601e5c2b538cc4080e373519a0d5156cf464bf023324435f8748",
+      "spec_change": "8c8430c5079d2ce36ab9fdb3f4e9acee3f569210776873fa8f524271b371cf54",
+      "spec_proposal": "cb550c01c2241f6026bab333097d433c0a054e583ba8e9879ceb3b478c64761c",
+      "patch_edit_manifest": "c4503a904e5091e6629703dbd21c3cee95242a1168e8bab57e06e8e435810508",
+      "failure_analysis": ""
+    },
+    "previous_attempt_sha256": "8577b23ddbc93d2b9906ce3d1d31bdb48954294b083205adff159195060c3dee",
+    "repairs_used": 1,
+    "max_repairs": 1
+  },
+  "decision": {
+    "executor_allowed": true,
+    "human_review_required": true,
+    "repairability": "none"
+  },
+  "blocker_details": [],
+  "blockers": [],
+  "inputs": {
+    "proposal": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-proposal/patch-proposal.json",
+    "manifest": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-apply/patch-edit-manifest.json",
+    "candidate_patch": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/candidate/candidate.patch"
+  },
+  "schema_version": "cirrodata.candidate-quality/v2",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-50939-050-blind-v2-7f5ba43",
+    "artifact_type": "candidate_quality_report",
+    "generated_at": "2026-08-27T07:23:55Z",
+    "producer": {
+      "name": "candidate_quality_gate.py",
+      "version": "2026-08-05-v2.1-single-repair-aware-quality-gate"
+    },
+    "run_manifest": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/run-manifest.json",
+    "repo_state_sha256": "63d1bf61812284c945838f9ed6c9d074fd38589a71652f157b2e0857a2cbee59",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-proposal/patch-proposal.json",
+        "exists": true,
+        "sha256": "5077889334aee685644622915b1a3ade1386a1c34ca04af3f28115f0f4ea5faa",
+        "size": 9199,
+        "run_id": "issue-50939-050-blind-v2-7f5ba43",
+        "schema_version": "cirrodata.patch-proposal/v3"
+      },
+      {
+        "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "c4503a904e5091e6629703dbd21c3cee95242a1168e8bab57e06e8e435810508",
+        "size": 127278,
+        "run_id": "issue-50939-050-blind-v2-7f5ba43",
+        "schema_version": "cirrodata.patch-edit-manifest/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "fb5572b2dede8be8130868909bfafca2898faecac67917cc8bd5d5fb50de5a99",
+        "size": 2528
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

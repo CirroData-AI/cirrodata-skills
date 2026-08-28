@@ -130,15 +130,15 @@ cirrodata-skills status --workspace /path/to/cirrodata-workspace --run-id issue-
 输出权威阶段、已完成门禁、blocker、唯一下一命令、token 要求和当前 worktree 修改权限。
 它们不创建核心 artifact，不执行构建、部署、commit 或 push，也不改变 run。
 
-`VERSION` 是产品版本的唯一来源。当前维护版本为 `0.4.1`，建议 Git tag 为
-`v0.4.1`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
+`VERSION` 是产品版本的唯一来源。当前冻结版本为 `0.5.0`，建议 Git tag 为
+`v0.5.0`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
 [发布检查清单](docs/release-checklist.md)、[Changelog](CHANGELOG.md) 和
 [真实案例目录](examples/case-catalog.yaml)。`release-manifest.json` 绑定 wheel 文件名、
 大小和 SHA-256；它是产物完整性记录，不是自动发布授权。
 
-`release/team-trial-plan.yaml` 为 0.4.1 建立独立维护发布门禁；0.4.0 的 Hermes 与 issue 51062
-证据仅作为已校验能力的来源记录，不冒充新的 Candidate run，也不继承旧版本审批。使用
-`make team-trial-gate` 和 `make release-readiness` 可重验冻结结论；新增修复语义必须重新执行真实 issue。
+`release/team-trial-plan.yaml` 为 0.5.0 建立独立发布门禁，并将 issue 50939 的全新 branch-3.1
+盲测绑定为统一入口验收证据。历史案例不作为该 run 的 Candidate 输入，旧版本审批也不会继承。使用
+`make team-trial-gate` 和 `make release-readiness` 可重验冻结结论；两项人工审批完成前不得创建 tag。
 完整人工流程见 [Release Operator Runbook](docs/release-operator-runbook.md)。
 
 ## 快速检查

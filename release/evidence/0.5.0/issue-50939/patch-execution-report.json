@@ -1,0 +1,178 @@
+{
+  "executor_version": "2026-08-05-v1.5-final-attempt-aware-quality-contract",
+  "status": "applied",
+  "execute_requested": true,
+  "repository": {
+    "path": "/private/tmp/doris-issue-50939-blind-v1",
+    "run_manifest": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/run-manifest.json",
+    "run_id": "issue-50939-050-blind-v2-7f5ba43",
+    "base_ref": "origin/branch-3.1",
+    "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "state_sha256": "63d1bf61812284c945838f9ed6c9d074fd38589a71652f157b2e0857a2cbee59",
+    "workflow": "patch_ready",
+    "query": "Issue 50939 branch-3.1: SELECT CAST(1.01 AS DATE) incorrectly returns 2000-01-01; invalid fractional numeric DATE input must return NULL consistently with CAST('1.01' AS DATE), while valid numeric YYYYMMDD casts remain supported.",
+    "post_state_sha256": "d4efd03b33b2742edf5d0c86a07940056bd18e80e3365abc5290eac9e6cdc927"
+  },
+  "manifest": {
+    "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-apply/patch-edit-manifest.json",
+    "approved_sha256": "c4503a904e5091e6629703dbd21c3cee95242a1168e8bab57e06e8e435810508",
+    "run_id": "issue-50939-050-blind-v2-7f5ba43",
+    "current_sha256": "cb80ee443ead2abc72c5f9f4011863fd15f86d5826a3527dd6f5d65b568bf3ce"
+  },
+  "proposal": {
+    "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-proposal/patch-proposal.json",
+    "sha256": "5077889334aee685644622915b1a3ade1386a1c34ca04af3f28115f0f4ea5faa",
+    "schema_version": "cirrodata.patch-proposal/v3",
+    "status": "ready_for_review",
+    "run_id": "issue-50939-050-blind-v2-7f5ba43",
+    "attempt_id": "f0970127d98f0f5863e78d86915ed8369082a211e57a786e1c08ffb3dfb7ceb2",
+    "approved_sha256": "5077889334aee685644622915b1a3ade1386a1c34ca04af3f28115f0f4ea5faa"
+  },
+  "quality_gate": {
+    "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/candidate-quality/candidate-quality-report.json",
+    "sha256": "766012d3424058e47aa7dd9f79e499073754eccacfc0172812616e7d773c6128",
+    "schema_version": "cirrodata.candidate-quality/v2",
+    "status": "passed",
+    "run_id": "issue-50939-050-blind-v2-7f5ba43",
+    "approved_sha256": "766012d3424058e47aa7dd9f79e499073754eccacfc0172812616e7d773c6128"
+  },
+  "patch": {
+    "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/candidate/candidate.patch",
+    "sha256": "fb5572b2dede8be8130868909bfafca2898faecac67917cc8bd5d5fb50de5a99",
+    "paths": [
+      "be/src/vec/functions/function_cast.h",
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "regression-test/data/correctness_p0/test_cast_date_decimal.out"
+    ]
+  },
+  "approval": {
+    "provided": true,
+    "matched": true,
+    "expected_token": "f2cd69631fb7c1bb78dc697196cb7daefd6e23e18f46ced278309af13be87fcd"
+  },
+  "policy": {
+    "target_files_must_be_clean": true,
+    "repo_state_must_match_run_manifest": true,
+    "renames_deletes_binary_and_mode_changes_allowed": false,
+    "symlink_components_allowed": false
+  },
+  "before": [
+    {
+      "path": "be/src/vec/functions/function_cast.h",
+      "exists": true,
+      "sha256": "113e5534fef5594efd03bd502d898a91ecb19cd3ff8f363693404c906a5ba0b8",
+      "size": 125889,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "exists": true,
+      "sha256": "d313eac4c955f750e0e5ce196983c41a9ea3a330cc591f4dac749e3918de8570",
+      "size": 1776,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/correctness_p0/test_cast_date_decimal.out",
+      "exists": true,
+      "sha256": "3fe7f03009f4983594bafd15a1a3f7d9b25628e3063fdc518b9fc93066c47354",
+      "size": 326,
+      "mode": 420
+    }
+  ],
+  "after": [
+    {
+      "path": "be/src/vec/functions/function_cast.h",
+      "exists": true,
+      "sha256": "26738042d98d1606467efc4a16e40250f07186337392be53c850eeb31b114d38",
+      "size": 126420,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "exists": true,
+      "sha256": "78d6df106bae088a618f98e1bd3c7fae4893d839dcd03912dcdce219b0337bd7",
+      "size": 1968,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/correctness_p0/test_cast_date_decimal.out",
+      "exists": true,
+      "sha256": "b6ffcff714d5983d379aef91780aae1083e59ce8937dd911b705112187005bd4",
+      "size": 369,
+      "mode": 420
+    }
+  ],
+  "rollback": {
+    "automatic": false,
+    "patch": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-execution/rollback.patch",
+    "patch_sha256": "fb5572b2dede8be8130868909bfafca2898faecac67917cc8bd5d5fb50de5a99",
+    "instruction": "Review current worktree, run: git -C /private/tmp/doris-issue-50939-blind-v1 apply -R /private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-execution/rollback.patch; then refresh the same run with make init-run."
+  },
+  "errors": [],
+  "scope": {
+    "allowed_files": [
+      "be/src/vec/functions/function_cast.cpp",
+      "be/src/vec/functions/function_cast.h",
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "regression-test/data/correctness_p0/test_cast_date_decimal.out"
+    ],
+    "allowed_production_files": [
+      "be/src/vec/functions/function_cast.cpp",
+      "be/src/vec/functions/function_cast.h"
+    ],
+    "allowed_test_files": [
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "regression-test/data/correctness_p0/test_cast_date_decimal.out"
+    ],
+    "forbidden_files": [],
+    "run_id": "issue-50939-050-blind-v2-7f5ba43",
+    "run_manifest": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/run-manifest.json",
+    "repo_state_sha256": "63d1bf61812284c945838f9ed6c9d074fd38589a71652f157b2e0857a2cbee59"
+  },
+  "schema_version": "cirrodata.patch-execution/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-50939-050-blind-v2-7f5ba43",
+    "artifact_type": "patch_execution",
+    "generated_at": "2026-08-27T07:44:16Z",
+    "producer": {
+      "name": "patch_executor.py",
+      "version": "2026-08-05-v1.5-final-attempt-aware-quality-contract"
+    },
+    "run_manifest": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/run-manifest.json",
+    "repo_state_sha256": "d4efd03b33b2742edf5d0c86a07940056bd18e80e3365abc5290eac9e6cdc927",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "c4503a904e5091e6629703dbd21c3cee95242a1168e8bab57e06e8e435810508",
+        "size": 127278,
+        "run_id": "issue-50939-050-blind-v2-7f5ba43",
+        "schema_version": "cirrodata.patch-edit-manifest/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/patch-proposal/patch-proposal.json",
+        "exists": true,
+        "sha256": "5077889334aee685644622915b1a3ade1386a1c34ca04af3f28115f0f4ea5faa",
+        "size": 9199,
+        "run_id": "issue-50939-050-blind-v2-7f5ba43",
+        "schema_version": "cirrodata.patch-proposal/v3"
+      },
+      {
+        "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/candidate-quality/candidate-quality-report.json",
+        "exists": true,
+        "sha256": "766012d3424058e47aa7dd9f79e499073754eccacfc0172812616e7d773c6128",
+        "size": 7909,
+        "run_id": "issue-50939-050-blind-v2-7f5ba43",
+        "schema_version": "cirrodata.candidate-quality/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-050-blind-50939-v2/workspace/runs/issue-50939-050-blind-v2-7f5ba43/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "fb5572b2dede8be8130868909bfafca2898faecac67917cc8bd5d5fb50de5a99",
+        "size": 2528
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}
