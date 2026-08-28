@@ -8,6 +8,41 @@ from scripts import context_pack
 
 
 class ContextPackSemanticProfileTest(unittest.TestCase):
+    def test_decimal_to_date_cast_activates_typed_conversion_profile(self) -> None:
+        plan = {
+            "task": {
+                "query": "SELECT CAST(1.01 AS DATE); fractional numeric input returns a date",
+                "task_type": "bugfix",
+            }
+        }
+        tokens = context_pack.collect_plan_tokens(plan)
+
+        active = context_pack.active_semantic_profiles(tokens, plan)
+        bonus, reasons = context_pack.semantic_path_bonus(
+            "be/src/vec/functions/function_cast.h", tokens, plan, "primary"
+        )
+
+        self.assertIn("typed_date_conversion", active)
+        self.assertNotIn("cast", context_pack.query_exact_identifiers(plan))
+        self.assertGreaterEqual(bonus, 75.0)
+        self.assertTrue(any("cast,function" in reason for reason in reasons))
+        category, _ = context_pack.classify_production_candidate(
+            "be/src/vec/functions/function_cast.h",
+            [],
+            {"sql_hints": [], "terms": []},
+            plan,
+        )
+        self.assertEqual("direct_hint_match", category)
+
+    def test_plain_date_cast_does_not_activate_decimal_conversion_profile(self) -> None:
+        plan = {"task": {"query": "CAST(date_col AS DATETIME)", "task_type": "bugfix"}}
+
+        active = context_pack.active_semantic_profiles(
+            context_pack.collect_plan_tokens(plan), plan
+        )
+
+        self.assertNotIn("typed_date_conversion", active)
+
     def test_natural_language_modulo_adds_repository_operator_aliases(self) -> None:
         plan = {
             "task": {

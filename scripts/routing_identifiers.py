@@ -30,6 +30,22 @@ def semantic_identifier_aliases(text: str) -> Set[str]:
     return aliases
 
 
+def is_typed_date_conversion_query(text: str) -> bool:
+    """Return true for numeric/decimal CAST-to-date issue descriptions.
+
+    The conjunction is intentional: any one of CAST, DATE, or DECIMAL is far
+    too common to safely narrow an editable manifest.
+    """
+    words = set(re.findall(r"[a-z][a-z0-9_]*", str(text or "").lower()))
+    return (
+        "cast" in words
+        and bool(words.intersection({"date", "datev2", "datetime", "datetimev2"}))
+        and bool(words.intersection({
+            "decimal", "numeric", "number", "fractional", "float", "double",
+        }))
+    )
+
+
 def is_numeric_boundary_identifier(value: str) -> bool:
     """Return true for ubiquitous type-limit constants that do not localize a bug."""
     return bool(NUMERIC_BOUNDARY_IDENTIFIER_RE.fullmatch(str(value or "")))

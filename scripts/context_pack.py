@@ -31,12 +31,20 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 try:
     from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
-    from scripts.routing_identifiers import is_numeric_boundary_identifier, semantic_identifier_aliases
+    from scripts.routing_identifiers import (
+        is_numeric_boundary_identifier,
+        is_typed_date_conversion_query,
+        semantic_identifier_aliases,
+    )
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
-    from routing_identifiers import is_numeric_boundary_identifier, semantic_identifier_aliases  # type: ignore
+    from routing_identifiers import (  # type: ignore
+        is_numeric_boundary_identifier,
+        is_typed_date_conversion_query,
+        semantic_identifier_aliases,
+    )
 
-VERSION = "2026-08-21-v1.12-semantic-operator-routing"
+VERSION = "2026-08-27-v1.13-typed-conversion-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -70,6 +78,7 @@ GENERIC_DIAGNOSTIC_IDENTIFIERS = {
     "not_supported", "unknown_error",
 }
 CALLABLE_IDENTIFIER_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+CALLABLE_STOPWORDS = {"cast", "if", "for", "while", "select", "where", "from", "values"}
 
 # Generic database-kernel semantic profiles. These are not issue-specific rules;
 # they express common investigation surfaces by task/domain signal.
@@ -103,6 +112,22 @@ SEMANTIC_PROFILES: Dict[str, Dict[str, Any]] = {
         "when_any": {"mod", "modulo", "modulus", "remainder", "pmod"},
         "prefer_path_terms": {"be/src/vec/functions", "math_functions", "mod", "modulo"},
         "prefer_symbol_terms": {"mod", "modulo", "pmod", "remainder", "apply"},
+    },
+    "typed_date_conversion": {
+        # Activated below only for a typed conversion signal: CAST plus both a
+        # date target and a numeric/decimal source. A lone "date" or "cast"
+        # is deliberately too broad to enable this profile.
+        "when_any": set(),
+        "prefer_path_terms": {
+            "be/src/vec/functions/function_cast", "cast", "date", "decimal",
+        },
+        "prefer_symbol_terms": {
+            "convertimpltotimetype", "from_date_int64", "columndecimal", "scale",
+        },
+        "prefer_path_token_groups": (
+            {"function", "cast"},
+            {"cast", "date", "decimal"},
+        ),
     },
     "optimizer_planning": {
         "when_any": {"nereids", "optimizer", "plan", "planner", "rewrite", "rule", "logical", "physical"},
@@ -330,7 +355,7 @@ def query_exact_identifiers(plan: Dict[str, Any]) -> Set[str]:
     # so retain it even when normal token heuristics would consider it broad.
     for match in CALLABLE_IDENTIFIER_RE.finditer(query):
         normalized = normalize_token(match.group(1))
-        if len(normalized) >= 2 and normalized not in STOPWORDS:
+        if len(normalized) >= 2 and normalized not in STOPWORDS and normalized not in CALLABLE_STOPWORDS:
             identifiers.add(normalized)
     identifiers.update(semantic_identifier_aliases(query))
     return identifiers
@@ -351,6 +376,11 @@ def active_semantic_profiles(tokens: Set[str], plan: Dict[str, Any]) -> List[str
     for name, profile in SEMANTIC_PROFILES.items():
         if query_tokens.intersection(profile.get("when_any", set())):
             active.append(name)
+    typed_date_conversion = is_typed_date_conversion_query(
+        str((plan.get("task") or {}).get("query") or "")
+    )
+    if typed_date_conversion:
+        active.append("typed_date_conversion")
     query = str((plan.get("task") or {}).get("query") or "").lower()
     mysql_local_load_signal = any(signal in query for signal in (
         "load data local",
@@ -438,6 +468,8 @@ def active_semantic_profile_weights(active_profiles: List[str], plan: Dict[str, 
             weight = "high" if has_perf_evidence else "low"
         elif profile == "crash_memory":
             weight = "high" if any(x in combined for x in ("crash", "segfault", "asan", "tsan", "core", "stack", "memory")) else "low"
+        elif profile == "typed_date_conversion":
+            weight = "high"
         elif profile in {"arithmetic_semantics", "load_ingestion", "auth_privilege"}:
             weight = "high" if query_tokens.intersection(SEMANTIC_PROFILES.get(profile, {}).get("when_any", set())) else "medium"
         weights[profile] = weight
@@ -498,6 +530,9 @@ PRODUCTION_EXPANSION_PATHS: Dict[str, Set[str]] = {
     },
     "arithmetic_semantics": {
         "be/src/vec/functions/",
+    },
+    "typed_date_conversion": {
+        "be/src/vec/functions/function_cast.h",
     },
     "sql_correctness": {
         "fe/fe-core/src/main/java/org/apache/doris/nereids/",
@@ -714,6 +749,17 @@ def classify_production_candidate(
     hints = [str(h) for h in expansion.get("sql_hints") or []]
     terms = set(expansion.get("terms") or [])
     reasons: List[str] = []
+
+    query = str((plan.get("task") or {}).get("query") or "")
+    if (
+        is_typed_date_conversion_query(query)
+        and path_l in {
+            "be/src/vec/functions/function_cast.h",
+            "be/src/vec/functions/function_cast.cpp",
+        }
+    ):
+        reasons.append("typed numeric/decimal-to-date conversion maps to the vectorized CAST implementation")
+        return "direct_hint_match", reasons
 
     for hint in hints:
         hint_norm = normalize_token(hint)
@@ -1052,6 +1098,15 @@ def semantic_path_bonus(path: str, tokens: Set[str], plan: Dict[str, Any], bucke
         if term_l and term_l in path_l:
             bonus += 6.0
             reasons.append(f"semantic path term:{term}")
+    path_tokens = tokenize(path)
+    for profile_name in active:
+        profile = SEMANTIC_PROFILES.get(profile_name, {})
+        for group in profile.get("prefer_path_token_groups", ()):
+            if set(group).issubset(path_tokens):
+                bonus += 75.0
+                reasons.append(
+                    "semantic path token group:" + ",".join(sorted(group))
+                )
     # Generic task-sensitive preference: during investigation for correctness bugs,
     # nearby SQL/regression tests are more actionable than broad framework files.
     task_type = str((plan.get("task") or {}).get("task_type") or "").lower()
@@ -1632,6 +1687,27 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         for item in items:
             if item.get("path"):
                 selected_test_paths.append(str(item.get("path")))
+    # A fresh issue often has no planner-selected test yet. Use a bounded
+    # first-pass ranking to seed the existing test-to-production expansion,
+    # instead of leaving production expansion empty. This remains read-only
+    # and does not alter the artifact or approval model.
+    if not selected_test_paths:
+        preliminary = select_candidate_files(
+            repo_dir,
+            files,
+            entries,
+            tokens,
+            changed_files,
+            symbol_map,
+            plan,
+            min(args.max_files, 24),
+            args.max_file_bytes,
+        )
+        selected_test_paths = [
+            path
+            for path, rec, _score in preliminary
+            if bool(rec.get("is_test")) or path.startswith("regression-test/")
+        ][:8]
     production_entries, production_expansion = production_expansion_entries(
         repo_dir=repo_dir,
         files=files,

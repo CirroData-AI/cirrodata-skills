@@ -101,12 +101,28 @@ class RunStatusTest(unittest.TestCase):
     def test_manifest_resumes_with_candidate_prepare(self):
         with tempfile.TemporaryDirectory() as tmp:
             workspace, run_id, run_dir = self.prepare(Path(tmp))
-            write_json(run_dir / "patch-apply/patch-edit-manifest.json", {"status": "ready"})
+            write_json(run_dir / "patch-apply/patch-edit-manifest.json", {"mode": "patch_manifest"})
             report = run_status.build_status(workspace, run_id)
             self.assertEqual("manifest_ready", report["authoritative_stage"])
             self.assertIn("CANDIDATE_CYCLE_ACTION=prepare", report["next_command"])
             self.assertEqual(["inputs_bound", "manifest_ready"], report["completed_gates"])
             self.assertFalse(report["worktree_mutation_allowed"])
+
+    def test_investigation_only_manifest_cannot_enter_candidate_cycle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "patch-apply/patch-edit-manifest.json", {
+                "mode": "investigation_only",
+                "blocked_reasons": ["no high-confidence allowed production files were found"],
+            })
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertEqual("blocked", report["status"])
+            self.assertEqual("manifest_blocked", report["authoritative_stage"])
+            self.assertEqual(["no high-confidence allowed production files were found"], report["blockers"])
+            self.assertEqual("", report["next_command"])
+            self.assertNotIn("candidate", report["next_action"].lower())
 
     def test_manifest_status_preserves_all_completed_planning_gates(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -115,7 +131,7 @@ class RunStatusTest(unittest.TestCase):
             write_json(run_dir / "patch-plan.json", {"status": "patch_allowed"})
             write_json(run_dir / "context-pack/context-pack.json", {"files": []})
             write_json(run_dir / "spec-change/spec-change.json", {"status": "ready"})
-            write_json(run_dir / "patch-apply/patch-edit-manifest.json", {"status": "ready"})
+            write_json(run_dir / "patch-apply/patch-edit-manifest.json", {"mode": "patch_manifest"})
 
             report = run_status.build_status(workspace, run_id)
 
@@ -161,6 +177,48 @@ class RunStatusTest(unittest.TestCase):
 
             self.assertEqual("repo_index", report["authoritative_stage"])
             self.assertIn("repo-index", report["next_command"])
+
+    def test_investigation_only_cannot_advance_to_spec_change(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "run-manifest.json", {"workflow": "investigation"})
+            (run_dir / "evidence.yaml").write_text("status: imported_from_issue\n", encoding="utf-8")
+            write_json(run_dir / "patch-plan.json", {
+                "patch_permission": {
+                    "status": "investigation_only",
+                    "required_before_patch": ["expected_result", "actual_result"],
+                },
+            })
+            write_json(run_dir / "context-pack/context-pack.json", {"files": []})
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertEqual("investigation_planning", report["authoritative_stage"])
+            self.assertIn("investigation-note", report["next_command"])
+            self.assertNotIn("spec-change", report["next_command"])
+            self.assertFalse(report["worktree_mutation_allowed"])
+
+    def test_completed_investigation_plan_stops_for_missing_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "run-manifest.json", {"workflow": "investigation"})
+            (run_dir / "evidence.yaml").write_text("status: imported_from_issue\n", encoding="utf-8")
+            write_json(run_dir / "patch-plan.json", {
+                "patch_permission": {
+                    "status": "investigation_only",
+                    "required_before_patch": ["expected_result", "actual_result"],
+                },
+            })
+            write_json(run_dir / "context-pack/context-pack.json", {"files": []})
+            write_json(run_dir / "investigation-plan.json", {"status": "evidence_required"})
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertEqual("blocked", report["status"])
+            self.assertEqual("investigation_required", report["authoritative_stage"])
+            self.assertEqual(["expected_result", "actual_result"], report["blockers"])
+            self.assertEqual("", report["next_command"])
+            self.assertIn("investigation_planned", report["completed_gates"])
 
     def test_executor_ready_requires_token_before_worktree_mutation(self):
         with tempfile.TemporaryDirectory() as tmp:

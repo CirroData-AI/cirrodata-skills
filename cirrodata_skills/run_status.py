@@ -84,6 +84,26 @@ def repo_index_matches(workspace: Path, repo: str) -> bool:
     return Path(recorded_repo).expanduser().resolve() == Path(repo).expanduser().resolve()
 
 
+def patch_permission_status(report: dict[str, Any] | None) -> str:
+    if report is None:
+        return ""
+    permission = report.get("patch_permission")
+    if isinstance(permission, dict):
+        return str(permission.get("status") or "")
+    status = str(report.get("status") or "")
+    return status if status in {"patch_allowed", "investigation_only", "blocked", "human_required"} else ""
+
+
+def patch_permission_blockers(report: dict[str, Any] | None) -> list[str]:
+    if report is None:
+        return []
+    permission = report.get("patch_permission")
+    if not isinstance(permission, dict):
+        return []
+    required = permission.get("required_before_patch")
+    return [str(item) for item in required] if isinstance(required, list) else []
+
+
 def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
     workspace = workspace.expanduser().resolve()
     run_dir = workspace / "runs" / run_id
@@ -281,6 +301,17 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
         return {**base, "completed_gates": completed, "status": "ready", "authoritative_stage": "candidate_generation", "next_action": action, "next_command": command, "blockers": []}
 
     if reports["manifest"] is not None:
+        manifest_mode = str(reports["manifest"].get("mode") or "")
+        if manifest_mode not in {"patch_manifest", "patch_manifest_for_human_review"}:
+            return {
+                **base,
+                "completed_gates": completed,
+                "status": "blocked",
+                "authoritative_stage": "manifest_blocked",
+                "next_action": "Improve the bounded production-file evidence; do not guess or expand manifest scope.",
+                "next_command": "",
+                "blockers": blockers_from(reports["manifest"], "blocked_reasons"),
+            }
         return {**base, "completed_gates": completed, "status": "ready", "authoritative_stage": "manifest_ready", "next_action": "Prepare the bounded Candidate cycle.", "next_command": make_command(workspace, run_id, repo, base_ref, "candidate-cycle", "CANDIDATE_CYCLE_ACTION=prepare"), "blockers": []}
 
     if reports["run_manifest"] is not None:
@@ -304,6 +335,21 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
             else:
                 command = make_command(workspace, run_id, repo, base_ref, "repo-index")
                 stage, action = "repo_index", "Build the workspace repository index required by Context Pack."
+        elif patch_permission_status(reports["plan"]) in {"investigation_only", "blocked", "human_required"}:
+            investigation_plan = run_dir / "investigation-plan.json"
+            permission_blockers = patch_permission_blockers(reports["plan"])
+            if investigation_plan.is_file():
+                return {
+                    **base,
+                    "completed_gates": completed + ["investigation_planned"],
+                    "status": "blocked",
+                    "authoritative_stage": "investigation_required",
+                    "next_action": "Collect the missing reproduction evidence listed in investigation-plan.json; source patching remains forbidden.",
+                    "next_command": "",
+                    "blockers": permission_blockers,
+                }
+            command = make_command(workspace, run_id, repo, base_ref, "investigation-note")
+            stage, action = "investigation_planning", "Generate the investigation plan for the missing pre-patch evidence."
         elif reports["spec"] is None:
             command = make_command(workspace, run_id, repo, base_ref, "spec-change", f"QUERY={query}")
             stage, action = "spec_change", "Generate the spec-change contract."

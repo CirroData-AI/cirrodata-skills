@@ -9,6 +9,43 @@ from scripts import apply_patch_plan
 
 
 class ApplyPatchPlanRankingTest(unittest.TestCase):
+    def test_cast_syntax_is_not_treated_as_exact_callable_identifier(self) -> None:
+        patch_plan = {
+            "task": {"query": "SELECT CAST(1.01 AS DATE); fractional decimal is invalid"}
+        }
+
+        self.assertNotIn(
+            "cast", apply_patch_plan.query_exact_identifiers(patch_plan, {})
+        )
+
+    def test_typed_date_conversion_focuses_manifest_on_function_cast(self) -> None:
+        ranked = {
+            path: apply_patch_plan.PathHit(
+                path=path,
+                origin="context_pack",
+                key=f"context_files[{index}].path",
+                score=200 - index,
+                upstream_exact=True,
+            )
+            for index, path in enumerate([
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/DateFunctionRewrite.java",
+                "be/src/vec/functions/function_cast.h",
+            ])
+        }
+
+        allowed, review, _ = apply_patch_plan.collect_prod_from_ranked(
+            ranked,
+            max_items=6,
+            min_score=35,
+            query_hint="CAST fractional decimal numeric AS DATE returns a value",
+        )
+
+        self.assertEqual(["be/src/vec/functions/function_cast.h"], allowed)
+        self.assertIn(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/DateFunctionRewrite.java",
+            review,
+        )
+
     def test_natural_language_modulo_focuses_manifest_on_named_operator(self) -> None:
         patch_plan = {
             "task": {

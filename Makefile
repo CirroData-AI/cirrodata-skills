@@ -605,6 +605,7 @@ investigation-note: prepare-run-dir
 cirrodata-investigation-flow: WORKFLOW_NAME = investigation
 cirrodata-investigation-flow: check-repair-cycle-bootstrap init-run
 	$(MAKE) cirrodata-patch-plan
+	$(MAKE) repo-index
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) collect-regression-evidence
 	$(MAKE) cirrodata-patch-plan
@@ -1083,6 +1084,7 @@ cirrodata-patch-ready-flow: WORKFLOW_NAME = patch_ready
 cirrodata-patch-ready-flow: check-repair-cycle-bootstrap init-run
 	$(MAKE) import-issue-evidence
 	$(MAKE) cirrodata-patch-plan
+	$(MAKE) repo-index
 	$(MAKE) cirrodata-context-pack
 	$(MAKE) spec-change
 	$(MAKE) apply-patch-plan

@@ -25,24 +25,32 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 try:
     from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
-    from scripts.routing_identifiers import is_numeric_boundary_identifier, semantic_identifier_aliases
+    from scripts.routing_identifiers import (
+        is_numeric_boundary_identifier,
+        is_typed_date_conversion_query,
+        semantic_identifier_aliases,
+    )
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
-    from routing_identifiers import is_numeric_boundary_identifier, semantic_identifier_aliases  # type: ignore
+    from routing_identifiers import (  # type: ignore
+        is_numeric_boundary_identifier,
+        is_typed_date_conversion_query,
+        semantic_identifier_aliases,
+    )
 
 try:
     import yaml  # type: ignore
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-08-21-v1.11-semantic-operator-manifest"
+SCRIPT_VERSION = "2026-08-27-v1.12-typed-conversion-routing"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
     "invalid_argument", "internal_error", "runtime_error", "not_found",
     "not_supported", "unknown_error",
 }
 CALLABLE_IDENTIFIER_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
-CALLABLE_STOPWORDS = {"if", "for", "while", "select", "where", "from", "values"}
+CALLABLE_STOPWORDS = {"cast", "if", "for", "while", "select", "where", "from", "values"}
 
 FORBIDDEN_PATH_PREFIXES = (
     ".git/",
@@ -689,6 +697,17 @@ def collect_prod_from_ranked(
     if root_cause_prod:
         review.extend(hit for hit in prod if hit not in root_cause_prod)
         prod = root_cause_prod
+    elif is_typed_date_conversion_query(query_hint):
+        focused_prod = [
+            hit for hit in prod
+            if hit.path in {
+                "be/src/vec/functions/function_cast.h",
+                "be/src/vec/functions/function_cast.cpp",
+            }
+        ]
+        if focused_prod:
+            review.extend(hit for hit in prod if hit not in focused_prod)
+            prod = focused_prod
     semantic_aliases = semantic_identifier_aliases(query_hint)
     long_semantic_aliases = [identifier for identifier in semantic_aliases if len(identifier) > 3]
     if long_semantic_aliases and not root_cause_prod:
@@ -768,6 +787,15 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         repo_dir=repo_dir,
         exact_identifiers=exact_identifiers,
     )
+    if is_typed_date_conversion_query(query_hint_original):
+        focused_tests = [
+            path for path in allowed_tests
+            if {"cast", "date", "decimal"}.issubset(
+                set(re.sub(r"[^a-z0-9]+", "_", path.lower()).split("_"))
+            )
+        ]
+        if focused_tests:
+            allowed_tests = focused_tests
     allowed_tests = add_paired_regression_outputs(allowed_tests, repo_dir)
 
     candidate_paths = parse_candidate_patch_paths(args.candidate_patch)
