@@ -44,6 +44,21 @@ cirrodata-skills install-skills --runtime hermes
 hermes skills list
 ```
 
+其他支持目录式 `SKILL.md` 的 Agent，可使用显式目标目录安装标准 Skill：
+
+```bash
+cirrodata-skills install-skills \
+  --runtime generic \
+  --target /path/to/agent/skills
+
+cirrodata-skills doctor \
+  --agent-runtime generic \
+  --generic-skills-root /path/to/agent/skills
+```
+
+`generic` 档位仅复制发布 Skill，不注入 Agent 专属元数据，也不代表 CirroData 已验证该
+Agent 的 Skill 发现机制、终端能力或人工门禁交互；这些能力仍需团队在目标 Agent 上确认。
+
 目标目录已有旧版本时，人工确认后增加 `--force`。安装器不会静默覆盖已有 Skill。
 
 ### 3. 准备隔离环境并运行诊断

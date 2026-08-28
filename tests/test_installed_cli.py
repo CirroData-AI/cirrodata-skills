@@ -28,6 +28,24 @@ class InstalledCliTest(unittest.TestCase):
             with mock.patch.object(cli, "candidate_roots", return_value=[prefix, root]):
                 self.assertEqual(root.resolve(), cli.control_plane_root())
 
+    def test_control_plane_root_finds_pip_user_data_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            user_base = Path(tmp) / ".local"
+            package_cli = user_base / "lib/python3.12/site-packages/cirrodata_skills/cli.py"
+            package_cli.parent.mkdir(parents=True)
+            root = user_base / "share/cirrodata-skills"
+            for marker in cli.ROOT_MARKERS:
+                path = root / marker
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("x", encoding="utf-8")
+
+            with mock.patch.object(cli, "__file__", str(package_cli)), \
+                    mock.patch.object(cli.site, "getuserbase", return_value=str(user_base)), \
+                    mock.patch.object(cli.sys, "prefix", "/usr"), \
+                    mock.patch.object(cli.sys, "base_prefix", "/usr"), \
+                    mock.patch.dict(cli.os.environ, {}, clear=True):
+                self.assertEqual(root.resolve(), cli.control_plane_root())
+
     def test_smoke_resolves_bare_python_command_from_path(self):
         with mock.patch.object(smoke_installed_release.shutil, "which", return_value="/usr/bin/python3"):
             self.assertEqual(
@@ -134,11 +152,55 @@ class InstalledCliTest(unittest.TestCase):
                         self.assertEqual(0, cli.command_install_skills(args))
             self.assertTrue((target / "test-skill").is_symlink())
 
+    def test_generic_profile_requires_target_and_copies_standard_skills(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "bundle"
+            skill = root / "skills" / "test-skill"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("---\nname: test-skill\ndescription: test\n---\n", encoding="utf-8")
+            target = base / "other-agent-skills"
+            args = argparse.Namespace(
+                runtime="generic",
+                target=str(target),
+                mode="auto",
+                force=False,
+            )
+            with mock.patch.object(cli, "control_plane_root", return_value=root), \
+                    mock.patch.object(cli, "published_skill_names", return_value=["test-skill"]), \
+                    redirect_stdout(io.StringIO()):
+                self.assertEqual(0, cli.command_install_skills(args))
+
+            installed = target / "test-skill"
+            self.assertTrue((installed / "SKILL.md").is_file())
+            self.assertFalse(installed.is_symlink())
+            marker = json.loads((installed / ".cirrodata-install.json").read_text(encoding="utf-8"))
+            self.assertEqual("generic", marker["runtime"])
+            self.assertEqual("copy", marker["mode"])
+
+            args.target = None
+            with mock.patch.object(cli, "control_plane_root", return_value=root):
+                with self.assertRaisesRegex(cli.CliError, "--target is required"):
+                    cli.command_install_skills(args)
+
     def test_install_parser_exposes_hermes_profile(self):
         args = cli.build_parser().parse_args(["install-skills", "--runtime", "hermes"])
         self.assertEqual("hermes", args.runtime)
         self.assertIsNone(args.target)
         self.assertEqual("auto", args.mode)
+
+    def test_install_and_doctor_parsers_expose_explicit_generic_profile(self):
+        install = cli.build_parser().parse_args([
+            "install-skills", "--runtime", "generic", "--target", "/agent/skills",
+        ])
+        self.assertEqual("generic", install.runtime)
+        self.assertEqual("/agent/skills", install.target)
+
+        doctor = cli.build_parser().parse_args([
+            "doctor", "--agent-runtime", "generic", "--generic-skills-root", "/agent/skills",
+        ])
+        self.assertEqual("generic", doctor.agent_runtime)
+        self.assertEqual("/agent/skills", doctor.generic_skills_root)
 
 
 if __name__ == "__main__":

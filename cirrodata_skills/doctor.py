@@ -181,7 +181,7 @@ def build_report(
         if incomplete:
             product_blockers.append("Agent Skills are incomplete for: " + ", ".join(incomplete))
     elif not any(item["status"] == "installed" for item in skills.values()):
-        product_blockers.append("CirroData Skills are not installed for Codex or Hermes")
+        product_blockers.append("CirroData Skills are not installed for any configured Agent runtime")
 
     repository: dict[str, Any] = {"status": "not_requested"}
     if repo is None:

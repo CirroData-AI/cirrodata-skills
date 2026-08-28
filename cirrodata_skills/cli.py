@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import site
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,7 @@ INSTALL_PROFILES = {
     "codex": (Path.home() / ".codex" / "skills", "symlink"),
     "hermes": (Path.home() / ".hermes" / "skills", "copy"),
 }
+INSTALL_RUNTIMES = (*INSTALL_PROFILES, "generic")
 
 
 class CliError(RuntimeError):
@@ -40,6 +42,9 @@ def candidate_roots() -> list[Path]:
     source_root = Path(__file__).resolve().parent.parent
     candidates.append(source_root)
     candidates.append(source_root / "share" / "cirrodata-skills")
+    user_base = site.getuserbase()
+    if user_base:
+        candidates.append(Path(user_base) / "share" / "cirrodata-skills")
     candidates.append(Path(sys.prefix) / "share" / "cirrodata-skills")
     candidates.append(Path(sys.base_prefix) / "share" / "cirrodata-skills")
     return candidates
@@ -117,7 +122,12 @@ def published_skill_names(root: Path) -> list[str]:
 
 def command_install_skills(args: argparse.Namespace) -> int:
     root = control_plane_root()
-    default_target, default_mode = INSTALL_PROFILES[args.runtime]
+    if args.runtime == "generic":
+        if not args.target:
+            raise CliError("--target is required when --runtime generic is selected")
+        default_target, default_mode = Path(args.target), "copy"
+    else:
+        default_target, default_mode = INSTALL_PROFILES[args.runtime]
     target = Path(args.target or default_target).expanduser().resolve()
     mode = default_mode if args.mode == "auto" else args.mode
     target.mkdir(parents=True, exist_ok=True)
@@ -237,6 +247,10 @@ def command_doctor(args: argparse.Namespace) -> int:
         install_profiles["codex"] = (Path(args.codex_skills_root), "symlink")
     if args.hermes_skills_root:
         install_profiles["hermes"] = (Path(args.hermes_skills_root), "copy")
+    if args.generic_skills_root:
+        install_profiles["generic"] = (Path(args.generic_skills_root), "copy")
+    if args.agent_runtime == "generic" and "generic" not in install_profiles:
+        raise CliError("--generic-skills-root is required when --agent-runtime generic is selected")
     report = build_doctor_report(
         root=root,
         version=__version__,
@@ -289,11 +303,12 @@ def build_parser() -> argparse.ArgumentParser:
     doctor = subparsers.add_parser("doctor", help="Diagnose installation, Doris inputs, and optional runtime")
     doctor.add_argument("--repo", help="Doris worktree to inspect")
     doctor.add_argument("--base-ref", default="origin/branch-3.1")
-    doctor.add_argument("--agent-runtime", choices=("auto", "codex", "hermes", "all"), default="auto")
+    doctor.add_argument("--agent-runtime", choices=("auto", "codex", "hermes", "generic", "all"), default="auto")
     doctor.add_argument("--runtime-root", help="Optional deployed Doris runtime root")
     doctor.add_argument("--regression-jar", help="Optional regression-test framework jar")
     doctor.add_argument("--codex-skills-root", help="Override the Codex Skill installation directory")
     doctor.add_argument("--hermes-skills-root", help="Override the Hermes Skill installation directory")
+    doctor.add_argument("--generic-skills-root", help="Inspect an explicit generic Agent Skill directory")
     doctor.add_argument("--json", action="store_true")
     doctor.set_defaults(handler=command_doctor)
 
@@ -315,9 +330,9 @@ def build_parser() -> argparse.ArgumentParser:
     install = subparsers.add_parser("install-skills", help="Install published Skills for a supported agent runtime")
     install.add_argument(
         "--runtime",
-        choices=sorted(INSTALL_PROFILES),
+        choices=INSTALL_RUNTIMES,
         default="codex",
-        help="Agent runtime profile (default: codex)",
+        help="Agent runtime profile; generic requires --target (default: codex)",
     )
     install.add_argument("--target", help="Override the runtime profile's Skill directory")
     install.add_argument(

@@ -64,6 +64,7 @@ def main() -> int:
     target = work_dir / "target"
     codex_skills = work_dir / "codex-skills"
     hermes_skills = work_dir / "hermes-skills"
+    generic_skills = work_dir / "generic-skills"
     workspace = work_dir / "workspace"
     target.mkdir(parents=True)
 
@@ -97,6 +98,11 @@ def main() -> int:
     )
     run(
         cli + ["install-skills", "--runtime", "hermes", "--target", str(hermes_skills)],
+        cwd=work_dir,
+        env=env,
+    )
+    run(
+        cli + ["install-skills", "--runtime", "generic", "--target", str(generic_skills)],
         cwd=work_dir,
         env=env,
     )
@@ -135,7 +141,8 @@ def main() -> int:
     run(
         cli + [
             "doctor", "--repo", str(repo), "--base-ref", "HEAD", "--agent-runtime", "all",
-            "--codex-skills-root", str(codex_skills), "--hermes-skills-root", str(hermes_skills), "--json",
+            "--codex-skills-root", str(codex_skills), "--hermes-skills-root", str(hermes_skills),
+            "--generic-skills-root", str(generic_skills), "--json",
         ],
         cwd=work_dir,
         env=env,
@@ -157,6 +164,11 @@ def main() -> int:
     )
     if len(hermes_copies) != 5:
         raise RuntimeError(f"expected five detached Hermes Skill copies, found: {hermes_copies}")
+    generic_copies = sorted(
+        path.name for path in generic_skills.iterdir() if path.is_dir() and not path.is_symlink()
+    )
+    if len(generic_copies) != 5:
+        raise RuntimeError(f"expected five detached generic Skill copies, found: {generic_copies}")
     import yaml
 
     for name in hermes_copies:
@@ -165,6 +177,10 @@ def main() -> int:
         required = ((metadata.get("metadata") or {}).get("hermes") or {}).get("requires_toolsets")
         if required != ["terminal", "file", "skills"]:
             raise RuntimeError(f"Hermes toolset contract missing for {name}: {required}")
+    for name in generic_copies:
+        marker = json.loads((generic_skills / name / ".cirrodata-install.json").read_text(encoding="utf-8"))
+        if marker.get("runtime") != "generic" or marker.get("mode") != "copy":
+            raise RuntimeError(f"generic installation marker is invalid for {name}: {marker}")
     if not (workspace / "runs").is_dir() or not (workspace / "repo-index").is_dir():
         raise RuntimeError("CLI did not create caller-owned runtime workspace directories")
     reports = list((workspace / "runs").glob("*/validation-report.md"))
@@ -172,7 +188,8 @@ def main() -> int:
         raise RuntimeError("installed bundle did not produce a knowledge-map validation report")
     print(
         f"Installed release smoke passed: root={installed_root}, "
-        f"codex_skills={len(skill_links)}, hermes_skills={len(hermes_copies)}"
+        f"codex_skills={len(skill_links)}, hermes_skills={len(hermes_copies)}, "
+        f"generic_skills={len(generic_copies)}"
     )
     return 0
 

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- Add an explicit `generic` Agent Skill installation profile for runtimes that consume directory-based
+  `SKILL.md` packages. It requires an operator-supplied target and makes no runtime compatibility claim.
+
+### Fixed
+
+- Discover the installed control-plane bundle under `site.getuserbase()/share/cirrodata-skills`, matching
+  the data-file layout produced by user-level wheel installations.
+
 ## 0.5.0 - 2026-08-28
 
 ### Added

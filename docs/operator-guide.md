@@ -8,6 +8,12 @@
 > run 和 repo index 写入操作者指定的 workspace。执行前可运行 `cirrodata-skills validate`；
 > 支持边界与发布核对项分别见 `docs/compatibility-matrix.md` 和 `docs/release-checklist.md`。
 
+> **其他 Agent 的显式安装：** 对支持目录式 `SKILL.md` 的 Agent，可运行
+> `cirrodata-skills install-skills --runtime generic --target /path/to/agent/skills`。
+> `generic` 只复制标准 Skill，不注入运行时专属元数据；使用
+> `cirrodata-skills doctor --agent-runtime generic --generic-skills-root /path/to/agent/skills`
+> 检查安装结果。该档位不等同于目标 Agent 已通过兼容性验证。
+
 > **源码 checkout 路径约定：** 当前 Makefile 默认把每次运行写入 `.skill-runs/runs/<RUN_ID>/`。本文后续出现的 `.skill-runs/<artifact>` 是 v0.1 逻辑路径；执行命令时应使用 `$RUN_DIR/<artifact>`。建议在一次问题处理开始时固定：
 >
 > ```bash
