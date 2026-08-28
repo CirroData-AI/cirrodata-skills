@@ -1,305 +1,257 @@
-# CirroData Agent Workflow Control Plane
+# CirroData Skills
 
-`cirrodata-skills` 是面向 CirroData / Apache Doris 数据库内核研发的 Agent 工作流控制面。它不直接承诺自动修复内核问题，而是通过 evidence gate、受控上下文、patch manifest、测试执行、失败分析和审计产物约束 Human/Agent 的修复过程。
+[![Release](https://img.shields.io/github/v/release/kingstar158/cirrodata-skills)](https://github.com/kingstar158/cirrodata-skills/releases/latest)
+[![CI](https://github.com/kingstar158/cirrodata-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/kingstar158/cirrodata-skills/actions/workflows/ci.yml)
 
-## 当前能力
+面向 CirroData / Apache Doris 数据库内核研发的 Agent 修复工作流控制面。
 
-主流程如下：
+CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-```text
-issue / CI / manual evidence
-  -> patch plan
-  -> context pack
-  -> spec change
-  -> patch edit manifest
-  -> Candidate Patch Skill (proposal + unified diff)
-  -> human-authorized patch executor
-  -> selected tests
-  -> targeted regression
-  -> PR check / failure analysis
-  -> agent loop decision
-  -> case card / release freeze
-```
+当前稳定版本为 **0.5.0**。该版本新增统一的只读操作入口 `doctor` 和 `status`，Codex 与 Hermes 使用同一套命令启动、诊断和恢复流程。
 
-当前版本是控制面原型，不应被解释为已具备无人值守的数据库内核自动修复能力。任何真实 patch 仍需遵守 manifest 文件范围、测试门禁和人工审核要求。
+> CirroData Skills 不是无人值守的内核自动修复器。它提供的是 human-approved、evidence-gated 的修复流程。
 
-## Skill 产品入口
+## 快速开始
 
-默认从 `$doris-repair-cycle` 启动、继续或检查完整修复流程。它负责读取当前 run 状态并编排各阶段，但不绕过人工审批，也不自动编译、部署、提交或推送。
+### 1. 安装控制面
 
-`$doris-candidate-patch` 是第二个公开能力，只负责已经 prepare 的 Candidate 生成阶段，不修改 Doris worktree。
+要求 Python 3.10–3.13、Git 和 GNU Make。执行 Doris 构建与回归时还需要 JDK 17 及对应的 FE/BE 构建环境。
 
-以下旧名称继续保留，作为显式内部阶段或兼容入口，不参与默认隐式触发：
-
-- `$doris-patch-plan`
-- `$doris-context-pack`
-- `$doris-regression-evidence`
-
-所有 Skill 都按统一优先级定位控制面：已验证的 `CIRRODATA_SKILLS_ROOT`、`cirrodata-skills root`、最后从 `SKILL.md` 向上搜索，并使用 `make -C "$CIRRODATA_SKILLS_ROOT" ...`。因此 Hermes 复制安装和 Codex 链接安装都不依赖操作者恰好位于源码目录。权威产品清单见 `skills/skill-product.yaml`。
-
-更完整的设计和操作说明见：
-
-- `docs/workflow-control-plane-v0.1.md`
-- `docs/v0.2-scope-freeze.md`
-- `docs/v0.3-scope-freeze-and-implementation-plan.md`
-- `docs/v0.4-team-operating-model-and-release-plan.md`
-- `docs/operator-guide.md`
-- `workflows/`
-
-## 环境要求
-
-- Python 3.10+
-- GNU Make
-- 本地 CirroData 或 Apache Doris Git checkout
-- 执行真实回归测试时所需的 Java、Maven、CMake 等 Doris 构建依赖
-
-创建开发环境：
+从 GitHub Release 安装稳定 wheel：
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -e '.[dev]'
-```
+python3 -m pip install \
+  https://github.com/kingstar158/cirrodata-skills/releases/download/v0.5.0/cirrodata_skills-0.5.0-py3-none-any.whl
 
-需要 AST 增强索引时安装可选依赖：
-
-```bash
-.venv/bin/python -m pip install -e '.[ast]'
-```
-
-## 安装发布包
-
-构建完整控制面 wheel（构建解释器需要 pip、setuptools 和 wheel；使用不下载依赖的 PEP 517 构建）：
-
-```bash
-make build-release RELEASE_BUILD_PYTHON=python3
-make release-manifest PYTHON=.venv/bin/python
-make validate-release PYTHON=.venv/bin/python
-make release-smoke-test PYTHON=.venv/bin/python
-# 或统一执行全部发布门禁
-make release-check PYTHON=.venv/bin/python RELEASE_BUILD_PYTHON=python3
-# 生成可上传的 archive、checksums 和团队试用结构报告
-make release-package PYTHON=.venv/bin/python RELEASE_BUILD_PYTHON=python3
-```
-
-wheel 同时包含 Python CLI、Makefile、脚本、Schema、知识库、工作流和 5 个发布 Skill。安装后无需保留源码 checkout：
-
-```bash
-python3 -m pip install /path/to/cirrodata_skills-*.whl
-cirrodata-skills root
+cirrodata-skills --version
 cirrodata-skills validate
-cirrodata-skills install-skills --runtime codex
-cirrodata-skills make --workspace /path/to/writable-state help
 ```
 
-安装目录只保存只读控制面资源；`.skill-runs` 和 repo index 写入 `--workspace` 指定的操作者目录。`install-skills` 默认使用 `codex` profile，将 5 个 Skill 链接到 `~/.codex/skills`；可用 `--target` 指定其他目录。
+wheel 已包含 CLI、Makefile、脚本、Schema、知识库、工作流和 5 个发布 Skill；安装后不需要保留本仓库源码。
 
-Hermes 使用独立 profile，将 Skill 复制到官方发现目录 `~/.hermes/skills`。复制后的 Skill 通过已安装 CLI 重新定位只读控制面，因此启动 Hermes 的 shell 必须能执行 `cirrodata-skills`：
+### 2. 安装 Agent Skill
+
+Codex 默认使用符号链接安装：
+
+```bash
+cirrodata-skills install-skills --runtime codex
+```
+
+Hermes 使用独立副本安装：
 
 ```bash
 cirrodata-skills install-skills --runtime hermes
 hermes skills list
-# 新会话中显式启动主流程
-# /doris-repair-cycle
 ```
 
-如目标位置已有旧版本，人工核对后增加 `--force`；安装器不会静默覆盖。可用 `--mode symlink` 或 `--mode copy` 显式覆盖 profile 默认模式。Hermes 已通过隔离安装 smoke 和 issue 51062 的完整 branch-3.1 replay；后续版本或新兼容声明仍须按 release gate 保存独立 evidence，不能复用本次 Candidate 输入。
+目标目录已有旧版本时，人工确认后增加 `--force`。安装器不会静默覆盖已有 Skill。
 
-公开修复流程必须先建立显式输入契约。将人工审核过的 issue 文件放入当前 run 专属输入目录，然后执行：
+### 3. 准备隔离环境并运行诊断
+
+每个 issue 使用独立的干净 Doris worktree、workspace 和 `RUN_ID`：
 
 ```bash
+export CIRRODATA_REPO=/path/to/clean/doris-worktree
+export CIRRODATA_WORKSPACE=/path/to/cirrodata-workspace
+export RUN_ID=issue-12345-candidate-v1-abcdef0
+export JAVA_HOME=/path/to/jdk-17
+
+cirrodata-skills doctor \
+  --repo "$CIRRODATA_REPO" \
+  --base-ref origin/branch-3.1
+```
+
+`doctor` 统一检查：
+
+- 控制面和 Agent Skill 安装状态；
+- Python、PyYAML 和 JDK；
+- Doris 仓库、base ref、HEAD 和 dirty 状态；
+- 可选的 FE/BE 部署产物和 regression framework jar。
+
+结果会明确区分 `product_installation_blocked`、`input_blocked` 和 `environment_blocked`。
+
+### 4. 绑定当前 issue 输入
+
+将人工审核过的 issue 证据放入当前 run 专属输入目录：
+
+```bash
+mkdir -p "$CIRRODATA_WORKSPACE/inputs/$RUN_ID"
+# 保存为：$CIRRODATA_WORKSPACE/inputs/$RUN_ID/issue.md
+
 cirrodata-skills bootstrap \
-  --workspace /path/to/cirrodata-workspace \
-  --run-id issue-123-hermes-v1-abcdef0 \
-  --repo /path/to/clean/doris-worktree \
+  --workspace "$CIRRODATA_WORKSPACE" \
+  --run-id "$RUN_ID" \
+  --repo "$CIRRODATA_REPO" \
   --base-ref origin/branch-3.1 \
-  --query 'reviewed issue summary' \
-  --evidence /path/to/cirrodata-workspace/inputs/issue-123-hermes-v1-abcdef0/issue.md
+  --query '人工审核过的问题摘要、实际结果和预期结果' \
+  --evidence "$CIRRODATA_WORKSPACE/inputs/$RUN_ID/issue.md"
 ```
 
-bootstrap 拒绝 dirty worktree、`HEAD != BASE_REF`、旧 run、run 输入目录外的 evidence，以及控制面/目标仓库与 runtime workspace 混用。后续统一使用 `cirrodata-skills make --workspace ...`；从权限或环境阻塞恢复时必须先执行 `bootstrap-check`，不得通过搜索其他 `.skill-runs` 补全上下文。
+`bootstrap` 会拒绝 dirty worktree、`HEAD != BASE_REF`、跨 run evidence、旧 run 隐式复用，以及控制面、目标仓库和 runtime workspace 混用。
 
-统一操作入口保持只读诊断与显式执行分离：
+### 5. 在 Agent 中启动流程
 
-```bash
-cirrodata-skills doctor --repo /path/to/doris --base-ref origin/branch-3.1
-cirrodata-skills status --workspace /path/to/cirrodata-workspace --run-id issue-123-v1
+Codex：
+
+```text
+Use $doris-repair-cycle to continue RUN_ID=<run-id> in <workspace> for <Doris worktree>.
 ```
 
-`doctor` 区分产品安装、输入绑定和可选运行环境问题；`status` 只读取当前 run 的既有 artifacts，
-输出权威阶段、已完成门禁、blocker、唯一下一命令、token 要求和当前 worktree 修改权限。
-它们不创建核心 artifact，不执行构建、部署、commit 或 push，也不改变 run。
+Hermes：
 
-`VERSION` 是产品版本的唯一来源。当前冻结版本为 `0.5.0`，建议 Git tag 为
-`v0.5.0`。发布边界见 [兼容矩阵](docs/compatibility-matrix.md)、
-[发布检查清单](docs/release-checklist.md)、[Changelog](CHANGELOG.md) 和
-[真实案例目录](examples/case-catalog.yaml)。`release-manifest.json` 绑定 wheel 文件名、
-大小和 SHA-256；它是产物完整性记录，不是自动发布授权。
+```text
+/doris-repair-cycle
+```
 
-`release/team-trial-plan.yaml` 为 0.5.0 建立独立发布门禁，并将 issue 50939 的全新 branch-3.1
-盲测绑定为统一入口验收证据。历史案例不作为该 run 的 Candidate 输入，旧版本审批也不会继承。使用
-`make team-trial-gate` 和 `make release-readiness` 可重验冻结结论；两项人工审批完成前不得创建 tag。
-完整人工流程见 [Release Operator Runbook](docs/release-operator-runbook.md)。
+默认公开入口 `$doris-repair-cycle` 负责读取当前 run 并编排既有阶段。它不会自动编译、部署、提交、推送或向社区创建 PR。
 
-## 快速检查
+### 6. 中断后恢复
 
-不依赖 Doris checkout 的基础检查：
+无论流程由 Codex、Hermes 还是人工命令启动，都使用同一条只读命令恢复：
 
 ```bash
+cirrodata-skills status \
+  --workspace "$CIRRODATA_WORKSPACE" \
+  --run-id "$RUN_ID"
+```
+
+`status` 只读取当前 run 的既有 artifacts，并输出：
+
+- 当前权威阶段和已完成门禁；
+- blocker 及其类别；
+- 唯一的下一条确定性命令；
+- 是否需要 executor 或 commit token；
+- 当前是否允许修改 Doris worktree。
+
+操作者执行输出的一条命令后，再次运行 `status`，不需要记忆内部 Make target。
+
+## 修复链路
+
+```text
+reviewed issue evidence
+  -> patch plan + repository index
+  -> bounded context pack
+  -> spec change + patch edit manifest
+  -> Candidate Patch Skill (proposal + unified diff)
+  -> Candidate Quality Gate
+  -> human-reviewed executor token
+  -> manifest-constrained patch apply
+  -> runtime preflight + exact tests
+  -> before/after issue verification
+  -> human-reviewed commit token
+  -> local delivery closure
+```
+
+Candidate 失败时最多允许一次受限 repair。manifest、required tests 和文件权限保持不变；第二次失败进入 terminal 状态，而不是继续扩张修改范围。
+
+## Skill 入口
+
+| Skill | 可见性 | 职责 | 是否修改 Doris worktree |
+|---|---|---|---|
+| `$doris-repair-cycle` | 公开默认入口 | 启动、恢复和编排完整流程 | 仅在独立 executor 授权后 |
+| `$doris-candidate-patch` | 公开阶段入口 | 在当前 run 中生成 proposal 和 unified diff | 否 |
+| `$doris-patch-plan` | 兼容入口 | Patch Plan 阶段 | 否 |
+| `$doris-context-pack` | 兼容入口 | Context Pack 阶段 | 否 |
+| `$doris-regression-evidence` | 兼容入口 | Regression Evidence 阶段 | 否 |
+
+后三个名称只支持显式调用，不参与默认隐式触发。权威产品清单见 [`skills/skill-product.yaml`](skills/skill-product.yaml)。
+
+## 人工门禁与安全边界
+
+| 阶段 | 自动能力 | 人工授权 |
+|---|---|---|
+| `doctor` / `status` | 只读诊断和恢复 | 不需要 |
+| Candidate | 只写当前 run 的候选产物 | 不需要 |
+| Patch Executor | 仅应用 manifest 允许的路径 | 必须审核 executor token |
+| Verification | 运行 exact tests 并绑定 before/after | 构建、部署和重启仍由操作者控制 |
+| Commit Planner | 只接受 verified paths 和匹配哈希 | 必须审核 commit token |
+| Push / tag / upstream PR | 不自动执行 | 始终需要独立人工授权 |
+
+核心约束：
+
+- evidence 不完整时保持 investigation 或 blocked；
+- context pack 不能提升 patch permission；
+- Candidate 不能修改 Doris worktree；
+- patch 只能触及 manifest allowlist；
+- runtime 产物必须与源码和部署哈希匹配；
+- required tests 通过但缺少 before/after 时只能得到 `contractually_verified`；
+- 只有 `issue_verified` 才能进入 commit planning；
+- 本地 commit 是默认交付终点，push 和 upstream submission 不是隐含权限。
+
+## 运行目录与审计
+
+安装目录是只读控制面。所有可写状态由操作者通过 `--workspace` 指定：
+
+```text
+<workspace>/
+  inputs/<run-id>/        reviewed issue inputs
+  runs/<run-id>/          current-run artifacts and reports
+  repo-index/             repository index
+```
+
+结构化产物记录 `run_id`、producer、`schema_version`、仓库状态以及父产物 SHA-256。跨 run artifact、manifest 漂移、目标文件污染或哈希变化都会阻断后续阶段。
+
+## 已验证范围
+
+- Python 3.10、3.11、3.12、3.13；
+- macOS 本地 Doris 回放与 Linux GitHub Actions；
+- Codex Skill 链接安装和 Hermes Skill 复制安装；
+- Apache Doris `branch-3.1` 真实 issue；
+- issue 50939 对统一 `doctor/status`、断点恢复和类型转换定位的盲测验收。
+
+Apache Doris `main`、无人值守 commit/push、云环境完整回归不在 0.5.0 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
+
+## 本仓库开发
+
+```bash
+git clone https://github.com/kingstar158/cirrodata-skills.git
+cd cirrodata-skills
+
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -e '.[dev]'
+
+make validate-skills PYTHON=.venv/bin/python
 make test PYTHON=.venv/bin/python
 make validate-no-repo PYTHON=.venv/bin/python
-make validate-skills PYTHON=.venv/bin/python
 ```
 
-带真实仓库的知识图谱验证：
+需要 AST 增强索引时安装 `.[ast]`。发布构建和人工门禁见 [`docs/release-operator-runbook.md`](docs/release-operator-runbook.md)，不在日常 issue 操作中执行。
 
-```bash
-make validate \
-  PYTHON=.venv/bin/python \
-  CIRRODATA_REPO=/path/to/doris
-```
-
-查看所有命令：
-
-```bash
-make help
-```
-
-## 常用工作流
-
-调查尚不具备 patch 条件的问题：
-
-```bash
-make cirrodata-investigation-flow \
-  PYTHON=.venv/bin/python \
-  CIRRODATA_REPO=/path/to/doris \
-  BASE_REF=origin/branch-3.1 \
-  QUERY='问题描述'
-```
-
-导入外部证据并生成受控 patch manifest：
-
-```bash
-make cirrodata-patch-ready-flow \
-  PYTHON=.venv/bin/python \
-  CIRRODATA_REPO=/path/to/doris \
-  BASE_REF=origin/branch-3.1 \
-  QUERY='问题描述' \
-  ISSUE_EVIDENCE=/path/to/issue.md
-```
-
-真实代码修改后的验证：
-
-```bash
-make cirrodata-post-patch-check \
-  PYTHON=.venv/bin/python \
-  CIRRODATA_REPO=/path/to/doris \
-  BASE_REF=origin/branch-3.1 \
-  QUERY='问题描述' \
-  REGRESSION_CANDIDATES_FILE=/path/to/regression-candidates.txt
-```
-
-## 目录说明
+## 仓库结构
 
 ```text
-knowledge-map/   versioned database engineering knowledge
-skills/          Agent-facing skill instructions
-workflows/       workflow contracts
-schemas/         artifact contract documentation
-scripts/         control-plane tools
-tests/           automated tests
-examples/        reviewed golden cases
-.generated/      generated repository indexes, ignored by Git
-.skill-runs/     local workflow artifacts, ignored by Git
+cirrodata_skills/  installable CLI
+skills/            Agent-facing Skill instructions
+workflows/         workflow contracts
+schemas/           artifact schemas and profiles
+knowledge-map/     database engineering knowledge
+scripts/           deterministic control-plane tools
+tests/             automated contract tests
+examples/          reviewed case catalog
+release/           team-trial plans and release evidence
+docs/              design, operator, compatibility and release guides
 ```
 
-## 安全边界
+## 文档导航
 
-- evidence 不完整时保持 investigation/blocked 状态。
-- context pack 不能覆盖 patch permission。
-- patch 只能修改 manifest 明确允许的文件。
-- selected tests 通过不等于完整验证通过。
-- 没有真实 diff 或 targeted regression 时不得标记 fully validated。
-- 不自动 push、force push、创建 PR 或绕过人工 review。
+| 文档 | 用途 |
+|---|---|
+| [`docs/operator-guide.md`](docs/operator-guide.md) | 日常 issue 操作和阶段说明 |
+| [`docs/candidate-quality-and-delivery-contract.md`](docs/candidate-quality-and-delivery-contract.md) | Candidate Quality Gate 与本地交付契约 |
+| [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md) | 已验证环境和明确不支持范围 |
+| [`examples/case-catalog.yaml`](examples/case-catalog.yaml) | 已审查真实 issue 能力矩阵 |
+| [`docs/release-checklist.md`](docs/release-checklist.md) | 发布自动与人工门禁 |
+| [`docs/release-operator-runbook.md`](docs/release-operator-runbook.md) | wheel、archive、tag 和 Release 流程 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 版本变化 |
 
-## 当前演进重点
+历史 v0.1–v0.4 设计记录保留在 `docs/`，用于追溯决策，不作为 0.5.0 的日常操作入口。
 
-每次 Make 调用会生成独立 `RUN_ID`，高层工作流的递归步骤共享同一个运行目录：
+## Release
 
-```bash
-make cirrodata-investigation-flow \
-  CIRRODATA_REPO=/path/to/doris \
-  QUERY='问题描述'
-```
+- 最新版本：[CirroData Skills 0.5.0](https://github.com/kingstar158/cirrodata-skills/releases/tag/v0.5.0)
+- 冻结提交：`d35337b`
+- 发布证据：[`release/evidence/0.5.0/`](release/evidence/0.5.0/)
+- Python 3.10–3.13 CI 与 release-package：通过
 
-产物默认写入：
-
-```text
-.skill-runs/runs/<run-id>/
-```
-
-其中 `run-manifest.json` 记录 query、repo、HEAD、base SHA 以及 committed/staged/unstaged/untracked 文件；`artifact-inventory.json` 保存运行产物的 SHA-256。继续或检查已有运行时必须显式复用 ID：
-
-```bash
-make verify-run \
-  RUN_ID=<existing-run-id> \
-  CIRRODATA_REPO=/path/to/doris \
-  BASE_REF=origin/branch-3.1
-```
-
-工作流结构化产物（evidence、patch plan、context pack、spec change、patch edit manifest、test execution、PR check、failure analysis、agent loop state、case card）都会记录 producer、run ID、父产物 SHA-256 和版本化 `schema_version`。可在快照前单独校验当前已有产物：
-
-```bash
-make validate-artifacts RUN_ID=<existing-run-id>
-```
-
-也可以按阶段严格检查必需产物：
-
-```bash
-make validate-artifacts-strict \
-  RUN_ID=<existing-run-id> \
-  ARTIFACT_PROFILE=patch-ready
-```
-
-可用 profile：`core`、`patch-ready`、`patch-proposed`、`test-runtime-ready`、`patch-executed`、`patch-verified`、`commit-ready`、`post-patch`、`full-chain`。
-
-### 受 manifest 约束的 patch executor
-
-执行器只接受标准 unified diff，并分成不可变审批的两步：
-
-```bash
-make patch-executor-preflight \
-  RUN_ID=<existing-run-id> \
-  CIRRODATA_REPO=/path/to/doris \
-  PATCH_INPUT=/path/to/reviewed.patch
-
-make patch-executor-apply \
-  RUN_ID=<existing-run-id> \
-  CIRRODATA_REPO=/path/to/doris \
-  PATCH_INPUT=/path/to/reviewed.patch \
-  PATCH_EXECUTOR_APPROVAL_TOKEN=<preflight-token>
-```
-
-approval token 同时绑定 patch、`patch-proposal.json`、`candidate-quality-report.json` 和 `patch-edit-manifest.json` 的 SHA-256。执行器还会核对 run manifest 的仓库状态指纹、拒绝脏目标文件、越权路径、未通过质量门禁的候选、符号链接、路径穿越、删除/重命名、二进制 patch 和文件模式修改。成功后写入 `patch-execution/patch-execution-report.json`、`applied.patch` 和用于 `git apply -R` 的 `rollback.patch`。
-
-状态为 `applied` 的 canonical execution report 是不可覆盖的审计记录；即使传入 `--force`，重复预检或执行也会被拒绝。开始新一轮前必须先归档或显式清理旧的 `patch-execution` 产物。
-
-补丁应用后运行 `make patch-executor-verify-flow RUN_ID=<run-id> CIRRODATA_REPO=/path/to/worktree INDEX_DIR=/path/to/index RUNTIME_ROOT=/path/to/deployed/output ISSUE_REPRODUCTION_BEFORE=/path/to/before.json ISSUE_REPRODUCTION_AFTER=/path/to/after.json`。该流程只执行 manifest 的 `required_tests`，并把两个 reproduction observation 作为现有 test-execution artifact 的父输入绑定。test-runtime report 会按真实 patch paths 检查相关 FE/BE 构建产物与部署产物的 SHA-256 和最小 freshness；随后 `patch_verifier.py` 复核 runtime report、execution report、应用后文件哈希、仓库状态、精确测试集合和 before/after 行为。required tests 通过但未提供 reproduction 时只能得到 `contractually_verified`；只有 `issue_verified` 才能通过 `patch-verified` 严格 profile。
-
-Candidate Patch 阶段由 `doris-candidate-patch` Skill 执行：manifest 会从源码和测试正文识别 issue 明确命名的复合标识符（包括函数、配置键和 camelCase 字段），据此聚焦 required tests，并自动把已选 Groovy suite 的现存 `.out` 加入可编辑测试产物。Planner 对 Backup/Restore 类问题同时约束状态持久化、metadata replay 和副本恢复上下文。操作者通过单一入口 `make candidate-cycle CANDIDATE_CYCLE_ACTION=prepare|finalize|repair|status` 推进流程。prepare 固化绑定不可变 manifest 和输入哈希的 Attempt；Coding Agent 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff。finalize 校验显式 modification-to-semantic-to-test 对应并输出 `review_executor`、`repair_once` 或 `terminal_blocked`。只有 `repair_once` 可归档 attempt #1 并打开唯一的 attempt #2；manifest、required tests 和文件权限保持不变，第二次失败成为 `exhausted` 或 terminal。历史 v0.2 artifact 仍可读取，但新候选不得依赖推导式 coverage，任何 blocked 状态都不得进入 executor。
-
-Executor 必须同时读取状态为 `ready_for_review` 的 proposal 和状态为 `passed` 的 Candidate Quality Gate。approval token 同时绑定 `patch-edit-manifest.json`、`patch-proposal.json`、`candidate-quality-report.json` 和 `candidate.patch` 的 SHA-256，任一文件变化都会使旧 token 失效。测试前运行 `make test-runtime-preflight`；JDK 17、worktree regression jar、BE health 或简单 SQL 任一必需项失败时输出 `environment_blocked`。此时 verifier 可保留已执行且属于 manifest 的合法测试子集，并明确列出未执行项；额外或重复测试仍属于契约违规并输出 `blocked`。补丁达到 `issue_verified` 后，`commit-plan-preflight` 才可能在工作区恰好包含 verified paths 且哈希一致、plan 状态为 `ready` 时生成 commit token；`contractually_verified` 和 blocked plan 均不签发 token，`commit-plan-execute` 仍要求人工提供有效 token。提交后用 `make delivery-status DELIVERY_STATE=committed_local` 收口；本地提交是默认终点，`pushed_fork` 和 `submitted_upstream` 必须显式记录，社区提交还要求独立人工授权。
-
-v0.2 已按 `accepted_with_known_limits` 冻结；Candidate Quality Gate 和 delivery closure 作为 v0.2.1 安全加固基线。v0.3 只建设 Candidate Attempt、单次受限 repair、issue reproduction 结论绑定和一次最新链路真实验收，不自动编译/部署/提交/推送，也不增加单案例路由。详见 [v0.3 scope freeze and implementation plan](docs/v0.3-scope-freeze-and-implementation-plan.md)。
-
-高层工作流会自动执行该校验；发现字段缺失、未知 schema、父产物哈希变化或跨 run 父产物时会失败，避免把混杂运行的产物固化进快照。即使某个可选输入不存在，Make 也会把本次 run 下的预期路径显式传给脚本，禁止脚本回退读取旧版 `.skill-runs/` 产物。
-
-手工分步执行时，先固定一个 ID，并在所有命令中复用：
-
-```bash
-export RUN_ID=issue-1234-attempt-1
-make init-run WORKFLOW_NAME=investigation CIRRODATA_REPO=/path/to/doris QUERY='问题描述'
-make cirrodata-patch-plan CIRRODATA_REPO=/path/to/doris QUERY='问题描述'
-make snapshot-run
-make verify-run CIRRODATA_REPO=/path/to/doris
-```
+Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。
