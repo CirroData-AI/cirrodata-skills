@@ -3,10 +3,13 @@
 > 角色定位：这是给研发人员、架构师、Reviewer 和 Agent operator 使用的操作手册。  
 > 目标：从 issue evidence 开始，安全地跑 patch-ready flow、post-patch-check、agent patch loop、case card 和 release freeze。
 
-> **v0.4 安装态约定：** 从 wheel 安装后优先使用
+> **v0.5 安装态约定：** 从 wheel 安装后优先使用
 > `cirrodata-skills make --workspace /path/to/writable-state <target>`。控制面安装目录保持只读，
 > run 和 repo index 写入操作者指定的 workspace。执行前可运行 `cirrodata-skills validate`；
 > 支持边界与发布核对项分别见 `docs/compatibility-matrix.md` 和 `docs/release-checklist.md`。
+
+> 用户级 wheel 安装会把控制面数据放入 `site.getuserbase()/share/cirrodata-skills`；CLI 会自动
+> 定位该目录，不需要手工设置 `CIRRODATA_SKILLS_ROOT`。发布 smoke 必须覆盖这一布局。
 
 > **其他 Agent 的显式安装：** 对支持目录式 `SKILL.md` 的 Agent，可运行
 > `cirrodata-skills install-skills --runtime generic --target /path/to/agent/skills`。

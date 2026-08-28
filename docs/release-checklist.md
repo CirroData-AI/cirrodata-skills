@@ -1,4 +1,4 @@
-# v0.5.0 发布检查清单
+# v0.5.1 发布检查清单
 
 ## 自动门禁
 
@@ -6,8 +6,9 @@
 - [ ] 5 个发布 Skill 通过产品结构校验。
 - [ ] 全量单元测试通过。
 - [ ] wheel 不包含虚拟环境、运行产物、测试或缓存。
-- [ ] wheel 在隔离目录安装后可发现控制面，以 Codex 链接和 Hermes 复制两种 profile 安装 Skill，并运行无仓库校验。
-- [ ] 正式 wheel 的 Codex/Hermes profile 均通过 `doctor`，并能用只读 `status` 恢复同一 run。
+- [ ] wheel 在隔离目录安装后可发现控制面，以 Codex 链接、Hermes 复制和 generic 显式目录三种 profile 安装 Skill，并运行无仓库校验。
+- [ ] 用户级 wheel 的 `site.getuserbase()/share/cirrodata-skills` 布局可由 CLI 自动发现，无需 `CIRRODATA_SKILLS_ROOT`。
+- [ ] 正式 wheel 的 Codex/Hermes/generic profile 均通过 `doctor`，并能用只读 `status` 恢复同一 run。
 - [ ] Hermes Skill 副本声明 `terminal/file/skills` toolset 前置条件；隔离 bootstrap 拒绝 dirty repo、跨 run evidence 和隐式 run 复用。
 - [ ] `release-manifest.json` 中的文件名、大小和 SHA-256 与 wheel 一致。
 - [ ] Python 3.10、3.11、3.12、3.13 CI 矩阵全部通过。
@@ -25,11 +26,11 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.5.0` 与 `VERSION=0.5.0` 的映射。
+- [ ] 由发布负责人核对 tag `v0.5.1` 与 `VERSION=0.5.1` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [x] 四项 0.5.0 验证均有 operator 和仓库内 evidence，release owner `jijiawei` 与 pilot operator `kingstar158` 已分别批准。
+- [ ] 四项 0.5.1 维护验证均有 operator 和仓库内 evidence，并取得新的 release owner 与 pilot operator 审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
-- [ ] issue 50939 真实试用的 evidence、worktree 和 run 未读取历史 `.skill-runs`、旧 candidate 或目标 issue 的历史修复。
+- [ ] issue 50939 的 0.5.0 验证仅作为 checksum-bound provenance 延续，不声明由 0.5.1 重新执行。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 
 打 tag 和发布 Release 始终是后续人工动作；CirroData 只生成可审计的就绪报告。

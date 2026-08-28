@@ -1,4 +1,4 @@
-# CirroData v0.5.0 兼容矩阵
+# CirroData v0.5.1 兼容矩阵
 
 本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。
 
@@ -10,6 +10,8 @@
 | macOS | supported | 本地 Doris issue 回放和安装态 smoke |
 | Codex Skill 标准目录 | supported | 5 个 Skill 均包含 `SKILL.md` 与 `agents/openai.yaml` |
 | Hermes Agent Skill 目录 | validated | `--runtime hermes` 注入 terminal/file/skills 前置条件并复制 5 个 Skill；隔离 wheel smoke、显式 bootstrap、CLI 控制面回退及 issue 51062 的完整 branch-3.1 replay 已通过 |
+| 用户级 wheel 安装 | validated | `pip --user` 数据布局由 `site.getuserbase()/share/cirrodata-skills` 自动发现；定向单测与真实临时用户目录安装均已通过 |
+| Generic Skill 目录 | packaging-supported | `--runtime generic` 要求显式 `--target` 并复制 5 个标准 Skill；不注入运行时元数据，也不声明目标 Agent 的发现、工具或审批交互兼容性 |
 | 统一 `doctor`/`status` 入口 | validated | Codex 与 Hermes 使用同一只读诊断和恢复入口；issue 50939 盲测验证了 blocker 分类、断点恢复和唯一下一命令 |
 | Apache Doris `branch-3.1` | validated | 跨 issue 验收的唯一 Doris 基线 |
 | Apache Doris `main` | unclaimed | 不把 branch-3.1 的证据外推到 main |
@@ -24,7 +26,8 @@ Codex 使用 `$doris-repair-cycle`，Hermes 使用 `/doris-repair-cycle`。两�
 manifest、hash、runtime、verification 和人工 token 门禁；Agent 自身的命令权限提示不能替代
 CirroData 授权契约。
 
-0.5.0 的 issue 50939 盲测只证明统一入口和现有修复契约可以协同工作，不扩大 Doris 分支、
+0.5.0 的 issue 50939 盲测只证明统一入口和现有修复契约可以协同工作；0.5.1 仅携带其
+provenance，不创建新的 Candidate run，也不扩大 Doris 分支、
 Agent runtime 或自动外部操作的兼容声明。
 
 Hermes 或其他 Agent 的公开 repair cycle 必须从 `repair-cycle-input.json` 开始。该契约只允许显式

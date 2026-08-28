@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.1 - 2026-08-28
+
 ### Added
 
 - Add an explicit `generic` Agent Skill installation profile for runtimes that consume directory-based

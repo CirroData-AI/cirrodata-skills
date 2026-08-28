@@ -7,7 +7,8 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前稳定版本为 **0.5.0**。该版本新增统一的只读操作入口 `doctor` 和 `status`，Codex 与 Hermes 使用同一套命令启动、诊断和恢复流程。
+当前稳定版本为 **0.5.1**。该维护版本修复用户级 wheel 的控制面定位，并为支持目录式
+`SKILL.md` 的其他 Agent 提供显式 `generic` 安装档位；0.5.0 的修复流程与人工门禁语义保持不变。
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是 human-approved、evidence-gated 的修复流程。
 
@@ -21,7 +22,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 ```bash
 python3 -m pip install \
-  https://github.com/kingstar158/cirrodata-skills/releases/download/v0.5.0/cirrodata_skills-0.5.0-py3-none-any.whl
+  https://github.com/kingstar158/cirrodata-skills/releases/download/v0.5.1/cirrodata_skills-0.5.1-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate
@@ -211,10 +212,11 @@ Candidate 失败时最多允许一次受限 repair。manifest、required tests �
 - Python 3.10、3.11、3.12、3.13；
 - macOS 本地 Doris 回放与 Linux GitHub Actions；
 - Codex Skill 链接安装和 Hermes Skill 复制安装；
+- 用户级 `pip --user` 控制面发现和显式 `generic` 目录复制安装；
 - Apache Doris `branch-3.1` 真实 issue；
 - issue 50939 对统一 `doctor/status`、断点恢复和类型转换定位的盲测验收。
 
-Apache Doris `main`、无人值守 commit/push、云环境完整回归不在 0.5.0 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
+Apache Doris `main`、无人值守 commit/push、云环境完整回归不在 0.5.1 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
 
 ## 本仓库开发
 
@@ -260,13 +262,13 @@ docs/              design, operator, compatibility and release guides
 | [`docs/release-operator-runbook.md`](docs/release-operator-runbook.md) | wheel、archive、tag 和 Release 流程 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本变化 |
 
-历史 v0.1–v0.4 设计记录保留在 `docs/`，用于追溯决策，不作为 0.5.0 的日常操作入口。
+历史 v0.1–v0.4 设计记录保留在 `docs/`，用于追溯决策，不作为 0.5.1 的日常操作入口。
 
 ## Release
 
-- 最新版本：[CirroData Skills 0.5.0](https://github.com/kingstar158/cirrodata-skills/releases/tag/v0.5.0)
-- 冻结提交：`d35337b`
-- 发布证据：[`release/evidence/0.5.0/`](release/evidence/0.5.0/)
+- 最新版本：[CirroData Skills 0.5.1](https://github.com/kingstar158/cirrodata-skills/releases/tag/v0.5.1)
+- 冻结提交：以 `v0.5.1` tag 指向的提交为准
+- 发布证据：[`release/evidence/0.5.1/`](release/evidence/0.5.1/)
 - Python 3.10–3.13 CI 与 release-package：通过
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。

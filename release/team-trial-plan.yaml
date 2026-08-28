@@ -1,48 +1,49 @@
 schema_version: cirrodata.team-trial/v1
-product_version: 0.5.0
+product_version: 0.5.1
 policy: >-
-  Product-entry validation only. The 0.5.0 release adds doctor and status as a shared Codex/Hermes
-  operator view without changing Candidate, Manifest, Executor, Verification, or approval-token semantics.
-  Issue 50939 is a new blind branch-3.1 run and did not consume historical fixes. This plan does not
-  authorize tag, push, release creation, or upstream submission.
+  Maintenance validation only. The 0.5.1 release fixes pip user-layout discovery and adds an explicit
+  generic Skill directory profile without changing Candidate, Manifest, Executor, Verification, or
+  approval-token semantics. The approved 0.5.0 issue 50939 evidence is carried forward as provenance,
+  not replayed or represented as a new Candidate run. This plan does not authorize tag, push, release
+  creation, or upstream submission.
 evidence_archive:
-  root: evidence/0.5.0
-  checksums: evidence/0.5.0/SHA256SUMS
+  root: evidence/0.5.1
+  checksums: evidence/0.5.1/SHA256SUMS
 scenarios:
   - id: fresh_install_and_skill_discovery
-    description: Install the 0.5.0 wheel in isolation for Codex and Hermes, then exercise doctor and status.
+    description: Install the 0.5.1 wheel in isolation, verify pip user-layout discovery, and discover Codex, Hermes, and generic Skills.
     status: passed
-    operator: kingstar158-local-pilot
-    completed_at: "2026-08-28T06:45:37Z"
+    operator: kingstar158-local-maintenance
+    completed_at: "2026-08-28T07:59:11Z"
     evidence:
-      - evidence/0.5.0/scenario-01/evidence.json
+      - evidence/0.5.1/scenario-01/evidence.json
   - id: candidate_prepare_without_worktree_mutation
-    description: Confirm doctor and status remain read-only and preserve every existing patch-mutation gate.
+    description: Audit the maintenance delta and carry forward approved 0.5.0 Candidate provenance without creating a new run.
     status: passed
-    operator: kingstar158-local-pilot
-    completed_at: "2026-08-28T06:36:41Z"
+    operator: kingstar158-local-maintenance
+    completed_at: "2026-08-28T07:59:11Z"
     evidence:
-      - evidence/0.5.0/scenario-02/evidence.json
+      - evidence/0.5.1/scenario-02/evidence.json
   - id: environment_blocked_stops_commit
-    description: Confirm doctor and status distinguish installation, input, and environment blockers without authorizing commit.
+    description: Confirm the full suite preserves environment-blocked and commit-gate semantics.
     status: passed
-    operator: kingstar158-local-pilot
-    completed_at: "2026-08-28T06:36:41Z"
+    operator: kingstar158-local-maintenance
+    completed_at: "2026-08-28T07:59:11Z"
     evidence:
-      - evidence/0.5.0/scenario-03/evidence.json
+      - evidence/0.5.1/scenario-03/evidence.json
   - id: issue_verified_local_delivery
-    description: Bind issue 50939 blind-run before/after evidence to the verified branch-3.1 Candidate without committing Doris.
+    description: Verify the 0.5.0 issue 50939 archive remains checksum-bound and is only carried forward as provenance.
     status: passed
-    operator: kingstar158-local-pilot
-    completed_at: "2026-08-28T06:12:51Z"
+    operator: kingstar158-local-maintenance
+    completed_at: "2026-08-28T07:59:11Z"
     evidence:
-      - evidence/0.5.0/scenario-04/evidence.json
+      - evidence/0.5.1/scenario-04/evidence.json
 approvals:
   - role: release_owner
     status: approved
     reviewer: jijiawei
-    reviewed_at: "2026-08-28T06:58:22Z"
+    reviewed_at: "2026-08-28T08:06:05Z"
   - role: pilot_operator
     status: approved
     reviewer: kingstar158
-    reviewed_at: "2026-08-28T06:56:49Z"
+    reviewed_at: "2026-08-28T08:04:27Z"
