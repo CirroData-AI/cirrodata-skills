@@ -44,7 +44,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-08-27-v1.13-typed-conversion-routing"
+VERSION = "2026-08-31-v1.14-context-budget-telemetry"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -191,6 +191,7 @@ class ContextFile:
     symbols: List[Dict[str, Any]] = field(default_factory=list)
     snippets: List[Snippet] = field(default_factory=list)
     suggested_command: str = ""
+    payload_bytes: int = 0
 
 
 @dataclass
@@ -204,6 +205,7 @@ class ContextPack:
     evidence_gaps: List[Dict[str, Any]]
     agent_instructions: List[str]
     production_expansion: Dict[str, Any] = field(default_factory=dict)
+    context_budget: Dict[str, Any] = field(default_factory=dict)
 
 
 def read_json(path: Path) -> Dict[str, Any]:
@@ -1480,6 +1482,36 @@ def prepare_snippets_dir(path: Path) -> None:
         stale_snippet.unlink()
 
 
+def context_file_payload_bytes(context_file: ContextFile) -> int:
+    """Measure the emitted JSON entry, excluding artifact-level metadata overhead."""
+    previous = -1
+    for _ in range(4):
+        measured = len(
+            json.dumps(asdict(context_file), ensure_ascii=False, sort_keys=True).encode("utf-8")
+        )
+        if measured == previous and context_file.payload_bytes == measured:
+            break
+        previous = measured
+        context_file.payload_bytes = measured
+    return context_file.payload_bytes
+
+
+def fit_context_file_to_budget(
+    context_file: ContextFile,
+    remaining_bytes: int,
+) -> Tuple[Optional[ContextFile], bool]:
+    """Drop lower-priority snippets before dropping the entire ranked file."""
+    if remaining_bytes <= 0:
+        return None, bool(context_file.snippets)
+    trimmed = False
+    while context_file.snippets and context_file_payload_bytes(context_file) > remaining_bytes:
+        context_file.snippets.pop()
+        trimmed = True
+    if context_file_payload_bytes(context_file) > remaining_bytes:
+        return None, trimmed
+    return context_file, trimmed
+
+
 def symbol_line(symbol: Dict[str, Any]) -> Optional[int]:
     for k in ("line_start", "line", "start_line"):
         v = symbol.get(k)
@@ -1663,6 +1695,8 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
     repo_dir = Path(args.repo_dir).expanduser().resolve()
     if not repo_dir.exists():
         raise FileNotFoundError(f"Repo dir not found: {repo_dir}")
+    if args.max_total_context_bytes <= 0:
+        raise ValueError("--max-total-context-bytes must be greater than zero")
     patch_plan_path = Path(args.patch_plan).expanduser().resolve()
     index_dir = Path(args.index_dir).expanduser().resolve()
     plan = read_json(patch_plan_path)
@@ -1753,8 +1787,11 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
     prepare_snippets_dir(snippets_dir)
 
     context_files: List[ContextFile] = []
+    context_bytes_used = 0
+    budget_dropped: List[Dict[str, Any]] = []
+    budget_trimmed: List[str] = []
 
-    for idx, (rel_path, rec, score_tuple) in enumerate(selected, start=1):
+    for rel_path, rec, score_tuple in selected:
         score, bucket, priority, source, reason, matched_terms, command = score_tuple
         syms = symbol_map.get(rel_path, [])
         # Keep only compact symbol info.
@@ -1782,15 +1819,7 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
             snippet_lines=args.snippet_lines,
             max_file_bytes=args.max_file_bytes,
         )
-        # Save snippet file.
-        snip_name = f"{idx:03d}_" + re.sub(r"[^A-Za-z0-9_.-]+", "_", rel_path.replace("/", "_"))[:140] + ".txt"
-        snip_path = snippets_dir / snip_name
-        snip_text = [f"# {rel_path}", f"score={round(score,2)} bucket={bucket} priority={priority}", f"reason={reason}", ""]
-        for sn in snippets:
-            snip_text += [f"## lines {sn.start_line}-{sn.end_line}: {sn.reason}", sn.text, ""]
-        snip_path.write_text("\n".join(snip_text), encoding="utf-8")
-
-        context_files.append(ContextFile(
+        context_file = ContextFile(
             path=rel_path,
             score=round(score, 2),
             bucket=bucket,
@@ -1801,7 +1830,29 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
             symbols=compact_symbols,
             snippets=snippets,
             suggested_command=command,
-        ))
+        )
+        remaining = args.max_total_context_bytes - context_bytes_used
+        context_file, trimmed = fit_context_file_to_budget(context_file, remaining)
+        if context_file is None:
+            budget_dropped.append({
+                "path": rel_path,
+                "score": round(score, 2),
+                "reason": "global_context_payload_budget_exhausted",
+            })
+            continue
+        if trimmed:
+            budget_trimmed.append(rel_path)
+        context_bytes_used += context_file.payload_bytes
+        context_files.append(context_file)
+
+        # Only accepted context entries receive snippet files.
+        idx = len(context_files)
+        snip_name = f"{idx:03d}_" + re.sub(r"[^A-Za-z0-9_.-]+", "_", rel_path.replace("/", "_"))[:140] + ".txt"
+        snip_path = snippets_dir / snip_name
+        snip_text = [f"# {rel_path}", f"score={round(score,2)} bucket={bucket} priority={priority}", f"reason={reason}", ""]
+        for sn in context_file.snippets:
+            snip_text += [f"## lines {sn.start_line}-{sn.end_line}: {sn.reason}", sn.text, ""]
+        snip_path.write_text("\n".join(snip_text), encoding="utf-8")
 
     selected_tests = selected_tests_from_plan(plan)
     task = plan.get("task") or {}
@@ -1814,6 +1865,18 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         "tokens_used": sorted(tokens)[:80],
         "snippets_dir": str(snippets_dir),
         "production_expansion_files_count": len(production_expansion.get("selected_production_paths") or []),
+        "context_total_bytes": context_bytes_used,
+    }
+    context_budget = {
+        "measurement": "serialized_context_files_json_entries",
+        "max_total_bytes": args.max_total_context_bytes,
+        "used_total_bytes": context_bytes_used,
+        "remaining_bytes": args.max_total_context_bytes - context_bytes_used,
+        "max_file_read_bytes": args.max_file_bytes,
+        "ranked_files_considered": len(selected),
+        "files_included": len(context_files),
+        "snippet_trimmed_files": budget_trimmed,
+        "dropped_files": budget_dropped,
     }
     return ContextPack(
         version=VERSION,
@@ -1825,6 +1888,7 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         evidence_gaps=evidence_gaps(plan),
         agent_instructions=agent_instructions(plan),
         production_expansion=production_expansion,
+        context_budget=context_budget,
     )
 
 
@@ -1849,6 +1913,7 @@ def render_markdown(pack: ContextPack) -> str:
         f"- Risk level: `{pack.task.get('risk_level', 'unknown')}`",
         f"- Patch permission: **{pack.patch_permission.get('status', 'unknown')}**",
         f"- Context files: {len(pack.context_files)}",
+        f"- Context payload budget: {pack.context_budget.get('used_total_bytes', 0)}/{pack.context_budget.get('max_total_bytes', 0)} bytes",
         f"- Snippets dir: `{pack.summary.get('snippets_dir')}`",
         "",
         "## Task",
@@ -1861,6 +1926,14 @@ def render_markdown(pack: ContextPack) -> str:
     for i, item in enumerate(pack.agent_instructions, start=1):
         lines.append(f"{i}. {item}")
     lines.append("")
+
+    if pack.context_budget:
+        lines += ["## Context budget", ""]
+        lines.append(f"- Measurement: `{pack.context_budget.get('measurement')}`")
+        lines.append(f"- Included files: `{pack.context_budget.get('files_included')}`")
+        lines.append(f"- Dropped files: `{len(pack.context_budget.get('dropped_files') or [])}`")
+        lines.append(f"- Snippet-trimmed files: `{len(pack.context_budget.get('snippet_trimmed_files') or [])}`")
+        lines.append("")
 
     if pack.evidence_gaps:
         lines += ["## Evidence gaps", ""]
@@ -2003,6 +2076,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--max-snippets-per-file", type=int, default=3, help="Maximum snippets per file")
     parser.add_argument("--snippet-lines", type=int, default=36, help="Lines per snippet window")
     parser.add_argument("--max-file-bytes", type=int, default=300000, help="Maximum bytes to read from any single file")
+    parser.add_argument("--max-total-context-bytes", type=int, default=262144, help="Maximum serialized bytes across emitted context file entries")
     parser.add_argument("--max-production-expansion-files", type=int, default=12, help="Maximum production files inferred from selected tests and SQL hints")
     parser.add_argument("--print-version", action="store_true", help="Print version and exit")
     return parser.parse_args(argv)

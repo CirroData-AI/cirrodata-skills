@@ -25,14 +25,14 @@ python3 scripts/context_pack.py
 Current stable version:
 
 ```text
-2026-07-02-v1.3.2-be-evidence-gated-reading-order
+2026-08-31-v1.14-context-budget-telemetry
 ```
 
 ## Top-level shape
 
 ```json
 {
-  "version": "2026-07-02-v1.3.2-be-evidence-gated-reading-order",
+  "version": "2026-08-31-v1.14-context-budget-telemetry",
   "task": {},
   "patch_permission": {},
   "summary": {},
@@ -40,7 +40,28 @@ Current stable version:
   "selected_tests": {},
   "evidence_gaps": [],
   "agent_instructions": [],
+  "context_budget": {},
   "production_expansion": {}
+}
+```
+
+## `context_budget`
+
+The global budget measures serialized `context_files[]` JSON entries, including snippet text. Ranked files
+that cannot fit are omitted from `context_files` and recorded in `dropped_files`; Candidate generation must
+not open them as a workaround.
+
+```json
+{
+  "measurement": "serialized_context_files_json_entries",
+  "max_total_bytes": 262144,
+  "used_total_bytes": 93520,
+  "remaining_bytes": 168624,
+  "max_file_read_bytes": 300000,
+  "ranked_files_considered": 24,
+  "files_included": 12,
+  "snippet_trimmed_files": [],
+  "dropped_files": []
 }
 ```
 

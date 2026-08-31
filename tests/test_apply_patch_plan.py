@@ -9,6 +9,72 @@ from scripts import apply_patch_plan
 
 
 class ApplyPatchPlanRankingTest(unittest.TestCase):
+    def test_minimum_required_tests_excludes_helpers_and_prefers_regression(self) -> None:
+        allowed = [
+            "be/test/vec/function/function_arithmetic_test.cpp",
+            "be/test/vec/function/function_test_util.h",
+            "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+            "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+        ]
+
+        required = apply_patch_plan.minimum_required_tests(allowed)
+
+        self.assertEqual(
+            ["regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"],
+            required,
+        )
+
+    def test_localization_trace_binds_semantics_symbols_files_and_tests(self) -> None:
+        production = "be/src/vec/functions/modulo.cpp"
+        test = "regression-test/suites/query_p0/test_mod.groovy"
+        ranked = {
+            production: apply_patch_plan.PathHit(
+                path=production,
+                origin="context_pack",
+                key="context_files[0]",
+                score=180,
+                reasons=["exact identifier context match"],
+            ),
+            test: apply_patch_plan.PathHit(
+                path=test,
+                origin="context_pack",
+                key="context_files[1]",
+                score=170,
+                reasons=["test path"],
+            ),
+        }
+        groups = apply_patch_plan.build_localization_groups([production], ranked)
+        localization = {
+            "decision": "resolved",
+            "selected_group_id": groups[0]["group_id"],
+            "candidate_groups": groups,
+        }
+        context = {
+            "context_files": [{
+                "path": production,
+                "matched_terms": ["mod", "modulo"],
+                "symbols": [{"name": "ModuloImpl"}],
+            }],
+            "production_expansion": {"active_profiles": ["arithmetic_semantics"]},
+            "context_budget": {"used_total_bytes": 4096},
+        }
+
+        trace = apply_patch_plan.build_localization_trace(
+            query_hint="mod(INT32_MIN, -1)",
+            exact_identifiers=["mod", "modulo"],
+            context_pack=context,
+            ranked=ranked,
+            localization=localization,
+            allowed_prod=[production],
+            required_tests=[test],
+            repo_dir=None,
+        )
+
+        self.assertEqual(["ModuloImpl"], trace["source_symbols"][0]["symbols"])
+        self.assertEqual(groups[0]["group_id"], trace["required_test_mappings"][0]["group_ids"][0])
+        self.assertEqual([production], trace["required_test_mappings"][0]["source_files"])
+        self.assertEqual([], trace["unmapped_required_tests"])
+        self.assertEqual(4096, trace["context_budget"]["used_total_bytes"])
     def test_cast_syntax_is_not_treated_as_exact_callable_identifier(self) -> None:
         patch_plan = {
             "task": {"query": "SELECT CAST(1.01 AS DATE); fractional decimal is invalid"}

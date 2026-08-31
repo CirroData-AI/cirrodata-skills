@@ -140,5 +140,5 @@ Recommended next additions:
 | Script | Purpose |
 |---|---|
 | `import_issue_evidence.py` | Convert issue/CI evidence into standard `evidence.yaml`. |
-| `apply_patch_plan.py` | Generate a conservative edit manifest, group implementation candidates, and block close-scoring localization ambiguity; no automatic source modification in v1. |
+| `apply_patch_plan.py` | Generate a conservative edit manifest, group implementation candidates, block close-scoring ambiguity, and bind source symbols/files to minimum required tests; no automatic source modification in v1. |
 | `agent_patch_loop.py` | Later-stage controlled loop: apply edits, run evidence/tests, update plan. |

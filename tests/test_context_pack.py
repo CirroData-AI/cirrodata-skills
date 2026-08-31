@@ -1,13 +1,114 @@
 from __future__ import annotations
 
+import json
 import unittest
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 from scripts import context_pack
 
 
 class ContextPackSemanticProfileTest(unittest.TestCase):
+    def test_build_context_pack_records_enforced_global_budget(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            index = root / "index"
+            output = root / "context"
+            source = repo / "be/src/vec/functions/modulo.cpp"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "\n".join(["struct ModuloImpl {};", "void register_function_modulo();"] * 80),
+                encoding="utf-8",
+            )
+            index.mkdir()
+            (index / "files.jsonl").write_text(
+                json.dumps({"path": "be/src/vec/functions/modulo.cpp", "tokens": ["modulo"]}) + "\n",
+                encoding="utf-8",
+            )
+            (index / "symbols.jsonl").write_text(
+                json.dumps({
+                    "path": "be/src/vec/functions/modulo.cpp",
+                    "name": "ModuloImpl",
+                    "kind": "struct",
+                    "line_start": 1,
+                }) + "\n",
+                encoding="utf-8",
+            )
+            (index / "tests.jsonl").write_text("", encoding="utf-8")
+            plan = root / "patch-plan.json"
+            plan.write_text(json.dumps({
+                "task": {"query": "mod(INT32_MIN, -1) wrong result", "task_type": "bugfix"},
+                "patch_permission": {"status": "patch_allowed"},
+                "validation_plan": {"fast": [], "medium": [], "heavy": []},
+            }), encoding="utf-8")
+            args = SimpleNamespace(
+                repo_dir=str(repo),
+                patch_plan=str(plan),
+                index_dir=str(index),
+                changed_files=[],
+                changed_files_file=None,
+                base_ref=None,
+                output_dir=str(output),
+                max_files=4,
+                max_symbols_per_file=4,
+                max_snippets_per_file=3,
+                snippet_lines=36,
+                max_file_bytes=4096,
+                max_total_context_bytes=2048,
+                max_production_expansion_files=4,
+            )
+
+            pack = context_pack.build_context_pack(args)
+
+        self.assertLessEqual(pack.context_budget["used_total_bytes"], 2048)
+        self.assertEqual(
+            pack.context_budget["used_total_bytes"],
+            sum(item.payload_bytes for item in pack.context_files),
+        )
+        self.assertEqual(len(pack.context_files), pack.context_budget["files_included"])
+        self.assertEqual(1, pack.context_budget["ranked_files_considered"])
+        self.assertEqual(pack.context_budget["used_total_bytes"], pack.summary["context_total_bytes"])
+
+    def test_context_file_budget_trims_snippets_before_dropping_file(self) -> None:
+        context_file = context_pack.ContextFile(
+            path="be/src/vec/functions/modulo.cpp",
+            score=100,
+            bucket="primary",
+            priority="high",
+            source="heuristic",
+            reason="named operator",
+            snippets=[
+                context_pack.Snippet(1, 2, "first", "a" * 400),
+                context_pack.Snippet(3, 4, "second", "b" * 400),
+            ],
+        )
+        full_size = context_pack.context_file_payload_bytes(context_file)
+
+        fitted, trimmed = context_pack.fit_context_file_to_budget(
+            context_file, full_size - 1
+        )
+
+        self.assertIsNotNone(fitted)
+        self.assertTrue(trimmed)
+        self.assertEqual(1, len(fitted.snippets))
+        self.assertLessEqual(fitted.payload_bytes, full_size - 1)
+
+    def test_context_file_budget_drops_metadata_that_cannot_fit(self) -> None:
+        context_file = context_pack.ContextFile(
+            path="be/src/a.cpp",
+            score=1,
+            bucket="supporting",
+            priority="low",
+            source="heuristic",
+            reason="broad match",
+        )
+
+        fitted, _ = context_pack.fit_context_file_to_budget(context_file, 1)
+
+        self.assertIsNone(fitted)
+
     def test_decimal_to_date_cast_activates_typed_conversion_profile(self) -> None:
         plan = {
             "task": {

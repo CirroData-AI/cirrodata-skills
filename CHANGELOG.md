@@ -8,6 +8,8 @@
   evaluator labels, checksum-bound 0.5.1 baselines, and held-out acceptance cohort rules.
 - Add stable implementation candidate groups and a Manifest ambiguity gate. Close-scoring groups now clear
   editable production scope until an operator selects one reviewed group ID.
+- Add bounded Context Pack payload telemetry and a structured Localization Trace binding issue semantics,
+  source symbols/files, candidate groups, and the minimum executable required-test contract.
 
 ### Changed
 

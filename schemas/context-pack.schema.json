@@ -10,7 +10,28 @@
     "task": {"type": "object"},
     "patch_permission": {"type": "object"},
     "summary": {"type": "object"},
-    "context_files": {"type": "array"},
+    "context_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {"payload_bytes": {"type": "integer", "minimum": 0}}
+      }
+    },
+    "context_budget": {
+      "type": "object",
+      "required": ["measurement", "max_total_bytes", "used_total_bytes", "remaining_bytes", "max_file_read_bytes", "ranked_files_considered", "files_included", "snippet_trimmed_files", "dropped_files"],
+      "properties": {
+        "measurement": {"const": "serialized_context_files_json_entries"},
+        "max_total_bytes": {"type": "integer", "minimum": 1},
+        "used_total_bytes": {"type": "integer", "minimum": 0},
+        "remaining_bytes": {"type": "integer", "minimum": 0},
+        "max_file_read_bytes": {"type": "integer", "minimum": 1},
+        "ranked_files_considered": {"type": "integer", "minimum": 0},
+        "files_included": {"type": "integer", "minimum": 0},
+        "snippet_trimmed_files": {"type": "array", "items": {"type": "string"}},
+        "dropped_files": {"type": "array", "items": {"type": "object"}}
+      }
+    },
     "selected_tests": {"type": "object"},
     "evidence_gaps": {"type": "array"},
     "agent_instructions": {"type": "array"}

@@ -104,6 +104,7 @@ CONTEXT_PACK_DIR ?= $(RUN_DIR)/context-pack
 CONTEXT_PACK_JSON ?= $(CONTEXT_PACK_DIR)/context-pack.json
 CONTEXT_PACK_MD ?= $(CONTEXT_PACK_DIR)/context-pack.md
 CONTEXT_MAX_FILES ?= 24
+CONTEXT_MAX_TOTAL_BYTES ?= 262144
 CONTEXT_SNIPPET_LINES ?= 36
 CONTEXT_MAX_PRODUCTION_FILES ?= 12
 INVESTIGATION_NOTE_MD ?= $(RUN_DIR)/investigation-note.md
@@ -598,6 +599,7 @@ cirrodata-context-pack: prepare-run-dir
 		$(if $(wildcard $(CHANGED_FILES_OUTPUT)),--changed-files-file $(CHANGED_FILES_OUTPUT),) \
 		--output-dir $(CONTEXT_PACK_DIR) \
 		--max-files $(CONTEXT_MAX_FILES) \
+		--max-total-context-bytes $(CONTEXT_MAX_TOTAL_BYTES) \
 		--snippet-lines $(CONTEXT_SNIPPET_LINES) \
 		--max-production-expansion-files $(CONTEXT_MAX_PRODUCTION_FILES)
 

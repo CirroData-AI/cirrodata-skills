@@ -38,6 +38,32 @@
         "ambiguous_group_ids": {"type": "array", "minItems": 2, "items": {"type": "string"}}
       }
     },
+    "localization_trace": {
+      "type": "object",
+      "required": ["problem_semantics", "source_symbols", "candidate_group_ids", "selected_group_id", "required_test_mappings", "unmapped_required_tests", "context_budget"],
+      "properties": {
+        "problem_semantics": {"type": "object"},
+        "source_symbols": {"type": "array", "items": {"type": "object"}},
+        "candidate_group_ids": {"type": "array", "items": {"type": "string"}},
+        "selected_group_id": {"type": "string"},
+        "required_test_mappings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["test_path", "group_ids", "source_files", "semantic_identifiers", "reasons"],
+            "properties": {
+              "test_path": {"type": "string"},
+              "group_ids": {"type": "array", "items": {"type": "string"}},
+              "source_files": {"type": "array", "items": {"type": "string"}},
+              "semantic_identifiers": {"type": "array", "items": {"type": "string"}},
+              "reasons": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+            }
+          }
+        },
+        "unmapped_required_tests": {"type": "array", "items": {"type": "string"}},
+        "context_budget": {"type": "object"}
+      }
+    },
     "allowed_files": {"type": "array", "items": {"type": "string"}},
     "allowed_test_files": {"type": "array", "items": {"type": "string"}},
     "forbidden_files": {"type": "array", "items": {"type": "string"}},

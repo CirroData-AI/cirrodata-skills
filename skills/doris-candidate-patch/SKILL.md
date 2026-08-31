@@ -49,6 +49,12 @@ If scratch copies are needed to assemble a unified diff, place them under `<RUN_
 
 Do not cite bootstrap input files outside `<RUN_DIR>`, candidate/downstream artifacts, absolute paths, URLs, or `path:line` / `path:start-end` forms. Line numbers may be described in the root-cause text, but the corresponding `evidence_refs` entry must remain the plain file path. Before finalizing, verify every current-run ref resolves below `<RUN_DIR>` and every repository ref appears in `allowed_files`, `review_context_files`, or `required_tests`.
 
+Use `localization_trace` in the current manifest as the authoritative explanation chain from issue semantics
+to source symbols/files and required tests. Do not invent a new source file or test mapping when the trace is
+missing or lists an unmapped required test; stop and request manifest regeneration. The Context Pack
+`context_budget` is a hard read budget: files listed under `dropped_files` are not Candidate context and must
+not be opened to compensate for a weak localization result.
+
 For a safe candidate, use this draft shape:
 
 ```json

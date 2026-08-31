@@ -148,6 +148,32 @@ def validate_manifest(manifest: Dict[str, Any]) -> Dict[str, Any]:
     blocked = manifest.get("blocked_reasons")
     if blocked:
         errors.append("manifest contains blocked_reasons")
+    localization = manifest.get("localization") if isinstance(manifest.get("localization"), dict) else {}
+    if localization and localization.get("decision") not in {
+        "resolved", "human_selected", "legacy_candidate_patch_scope"
+    }:
+        errors.append(
+            "manifest localization is not executable: "
+            + str(localization.get("decision") or "missing")
+        )
+    trace = manifest.get("localization_trace") if isinstance(manifest.get("localization_trace"), dict) else {}
+    required_tests = normalized_manifest_paths(manifest.get("required_tests"), "required_tests")
+    if trace:
+        unmapped = normalized_manifest_paths(
+            trace.get("unmapped_required_tests"), "localization_trace.unmapped_required_tests"
+        )
+        if unmapped:
+            errors.append("manifest has unmapped required tests: " + ", ".join(unmapped))
+        mappings = trace.get("required_test_mappings") if isinstance(trace.get("required_test_mappings"), list) else []
+        mapped_tests = [
+            str(item.get("test_path") or "")
+            for item in mappings
+            if isinstance(item, dict) and str(item.get("test_path") or "")
+        ]
+        if mapped_tests != required_tests:
+            errors.append(
+                "localization trace test mapping must exactly match required_tests"
+            )
     metadata = manifest.get("artifact_metadata")
     errors.extend(validate_artifact_lineage(metadata))
     if not isinstance(metadata, dict) or metadata.get("lineage_status") != "bound":

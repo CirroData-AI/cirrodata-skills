@@ -285,6 +285,46 @@ class PatchExecutorTest(unittest.TestCase):
         )
         self.assertEqual(verification["status"], "pass", verification)
 
+    def test_manifest_rejects_unmapped_required_test_trace(self) -> None:
+        self.write_bound_manifest(["allowed.txt"])
+        manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        required = "regression-test/suites/query_p0/test_issue.groovy"
+        manifest["required_tests"] = [required]
+        manifest["localization"] = {
+            "decision": "resolved",
+            "selected_group_id": "localization-aaaaaaaaaaaa",
+        }
+        manifest["localization_trace"] = {
+            "required_test_mappings": [{"test_path": required}],
+            "unmapped_required_tests": [required],
+        }
+
+        with self.assertRaisesRegex(
+            patch_executor.PatchExecutorError, "unmapped required tests"
+        ):
+            patch_executor.validate_manifest(manifest)
+
+    def test_manifest_rejects_trace_test_set_drift(self) -> None:
+        self.write_bound_manifest(["allowed.txt"])
+        manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        manifest["required_tests"] = [
+            "regression-test/suites/query_p0/test_issue.groovy"
+        ]
+        manifest["localization"] = {
+            "decision": "resolved",
+            "selected_group_id": "localization-aaaaaaaaaaaa",
+        }
+        manifest["localization_trace"] = {
+            "required_test_mappings": [],
+            "unmapped_required_tests": [],
+        }
+
+        with self.assertRaisesRegex(
+            patch_executor.PatchExecutorError,
+            "localization trace test mapping must exactly match required_tests",
+        ):
+            patch_executor.validate_manifest(manifest)
+
     def test_preflight_accepts_attempt_bound_v3_contract(self) -> None:
         patch = self.make_patch("allowed.txt", "two\n")
         self.write_bound_manifest(["allowed.txt"])

@@ -145,5 +145,5 @@ REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {su
 | 脚本 | 目的 |
 |---|---|
 | `import_issue_evidence.py` | 将 issue / CI evidence 转换成标准 `evidence.yaml`。 |
-| `apply_patch_plan.py` | 生成保守 edit manifest、归组实现候选，并阻止分数接近的定位歧义；v1 不自动修改源码。 |
+| `apply_patch_plan.py` | 生成保守 edit manifest、归组实现候选、阻止定位歧义，并绑定源码符号/文件到最小 required tests；v1 不自动修改源码。 |
 | `agent_patch_loop.py` | 后续受控 patch loop：应用修改、运行 evidence/tests、更新 plan。 |

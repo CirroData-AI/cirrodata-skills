@@ -283,6 +283,28 @@ def is_test_artifact_path(path: str) -> bool:
     return is_test_path(path) or lower.startswith("regression-test/data/")
 
 
+def is_executable_test_path(path: str) -> bool:
+    lower = path.lower()
+    if lower.startswith("regression-test/suites/") and lower.endswith(".groovy"):
+        return True
+    if lower.endswith(".java") and ("/src/test/" in lower or lower.endswith("test.java")):
+        return True
+    if lower.endswith(("_test.cpp", "_test.cc", "_test.cxx")):
+        return True
+    if lower.endswith(".py") and ("/test/" in lower or "/tests/" in lower or Path(lower).name.startswith("test_")):
+        return True
+    return False
+
+
+def minimum_required_tests(allowed_test_files: Sequence[str]) -> List[str]:
+    executable = [path for path in allowed_test_files if is_executable_test_path(path)]
+    regressions = [
+        path for path in executable
+        if path.startswith("regression-test/suites/") and path.endswith(".groovy")
+    ]
+    return unique_preserve(regressions or executable)
+
+
 def parse_candidate_patch_paths(path: Optional[str]) -> List[str]:
     """Read canonical paths from git-style diff headers in first-seen order."""
     if not path:
@@ -877,6 +899,106 @@ def resolve_localization(
     }
 
 
+def build_localization_trace(
+    *,
+    query_hint: str,
+    exact_identifiers: Sequence[str],
+    context_pack: Dict[str, Any],
+    ranked: Dict[str, PathHit],
+    localization: Dict[str, Any],
+    allowed_prod: Sequence[str],
+    required_tests: Sequence[str],
+    repo_dir: Optional[Path],
+) -> Dict[str, Any]:
+    context_records = {
+        str(item.get("path")): item
+        for item in context_pack.get("context_files") or []
+        if isinstance(item, dict) and item.get("path")
+    }
+    groups = localization.get("candidate_groups") or []
+    selected_group_id = str(localization.get("selected_group_id") or "")
+    source_symbols: List[Dict[str, Any]] = []
+    for path in unique_preserve(
+        path for group in groups for path in group.get("files") or []
+    ):
+        record = context_records.get(path) or {}
+        names = unique_preserve(
+            str(symbol.get("name"))
+            for symbol in record.get("symbols") or []
+            if isinstance(symbol, dict) and symbol.get("name")
+        )
+        source_symbols.append({
+            "path": path,
+            "symbols": names,
+            "matched_terms": unique_preserve(str(item) for item in record.get("matched_terms") or []),
+        })
+
+    mappings: List[Dict[str, Any]] = []
+    for test_path in required_tests:
+        reasons: List[str] = []
+        if test_path.startswith("regression-test/suites/"):
+            reasons.append("issue-level regression contract")
+        if directly_related_unit_test(test_path, allowed_prod):
+            reasons.append("direct unit-test relationship to selected production surface")
+        named = [identifier for identifier in exact_identifiers if test_path_names_identifier(test_path, [identifier])]
+        if named:
+            reasons.append("test path names issue identifier: " + ", ".join(named))
+        if repo_dir is not None and exact_identifiers:
+            occurrences = active_identifier_occurrence_count(repo_dir / test_path, exact_identifiers)
+            if occurrences:
+                reasons.append(f"active issue identifier occurrences={occurrences}")
+        hit = ranked.get(test_path)
+        if hit is not None:
+            reasons.extend(hit.reasons)
+
+        if selected_group_id and selected_group_id != "legacy-candidate-patch":
+            group_ids = [selected_group_id]
+        else:
+            if test_path.startswith("be/test/"):
+                group_ids = [
+                    str(group.get("group_id")) for group in groups
+                    if any(str(path).startswith("be/") for path in group.get("files") or [])
+                ]
+            elif "/src/test/" in test_path and test_path.startswith("fe/"):
+                group_ids = [
+                    str(group.get("group_id")) for group in groups
+                    if any(str(path).startswith("fe/") for path in group.get("files") or [])
+                ]
+            else:
+                group_ids = [str(group.get("group_id")) for group in groups]
+        group_ids = unique_preserve(group_id for group_id in group_ids if group_id)
+        source_files = unique_preserve(
+            str(path)
+            for group in groups
+            if str(group.get("group_id")) in group_ids
+            for path in group.get("files") or []
+        )
+        mappings.append({
+            "test_path": test_path,
+            "group_ids": group_ids,
+            "source_files": source_files,
+            "semantic_identifiers": unique_preserve(named),
+            "reasons": unique_preserve(reasons) or ["ranked executable test selected by patch plan"],
+        })
+
+    expansion = context_pack.get("production_expansion") if isinstance(context_pack.get("production_expansion"), dict) else {}
+    return {
+        "problem_semantics": {
+            "query": query_hint,
+            "exact_identifiers": unique_preserve(exact_identifiers),
+            "active_profiles": unique_preserve(str(item) for item in expansion.get("active_profiles") or []),
+        },
+        "source_symbols": source_symbols,
+        "candidate_group_ids": [str(group.get("group_id")) for group in groups],
+        "selected_group_id": selected_group_id,
+        "required_test_mappings": mappings,
+        "unmapped_required_tests": [
+            item["test_path"] for item in mappings if not item["group_ids"]
+        ],
+        "context_budget": context_pack.get("context_budget") or {},
+    }
+
+
 def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     patch_plan = read_json(args.patch_plan)
     context_pack = read_json(args.context_pack)
@@ -981,8 +1103,21 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         if len(required_tests) != len(unique_preserve(args.required_test)):
             raise ValueError("--required-test must be a valid repository test path")
     else:
-        # Expected-output artifacts are editable but not executable test suites.
-        required_tests = [path for path in allowed_tests if not path.lower().endswith(".out")]
+        # Keep the execution contract minimal. Expected-output/helper artifacts
+        # remain editable, and unit tests remain optional when issue-level SQL
+        # regression coverage is available.
+        required_tests = minimum_required_tests(allowed_tests)
+
+    localization_trace = build_localization_trace(
+        query_hint=query_hint_original,
+        exact_identifiers=exact_identifiers,
+        context_pack=context_pack,
+        ranked=ranked,
+        localization=localization,
+        allowed_prod=allowed_prod,
+        required_tests=required_tests,
+        repo_dir=repo_dir,
+    )
 
     manifest = {
         "schema_version": "1.1",
@@ -994,6 +1129,7 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         "evidence_state": ev,
         "human_review_required": True,
         "localization": localization,
+        "localization_trace": localization_trace,
         "allowed_files": allowed_prod,
         "allowed_test_files": allowed_tests,
         "forbidden_files": [],
@@ -1082,6 +1218,30 @@ def render_plan(manifest: Dict[str, Any]) -> str:
             + ", ".join(f"`{path}`" for path in group.get("files") or [])
         )
     if not localization.get("candidate_groups"):
+        lines.append("- none")
+    lines.append("")
+    trace = manifest.get("localization_trace") or {}
+    semantics = trace.get("problem_semantics") or {}
+    lines += ["## Localization Trace", ""]
+    lines.append(
+        "- Exact identifiers: "
+        + (", ".join(f"`{item}`" for item in semantics.get("exact_identifiers") or []) or "none")
+    )
+    lines.append(
+        "- Context payload: "
+        f"`{(trace.get('context_budget') or {}).get('used_total_bytes', 'unknown')}` bytes"
+    )
+    lines.append("")
+    lines.append("### Required Test Mappings")
+    lines.append("")
+    for mapping in trace.get("required_test_mappings") or []:
+        lines.append(
+            f"- `{mapping.get('test_path')}` -> "
+            + (", ".join(f"`{item}`" for item in mapping.get("group_ids") or []) or "unmapped")
+        )
+        for reason in mapping.get("reasons") or []:
+            lines.append(f"  - {reason}")
+    if not trace.get("required_test_mappings"):
         lines.append("- none")
     lines.append("")
     lines += ["## Allowed Production Files", ""]

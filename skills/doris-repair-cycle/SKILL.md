@@ -92,6 +92,10 @@ cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" apply-patch-plan \
 
 Do not merge candidate groups or enlarge `allowed_files` to avoid this gate.
 
+For an executable manifest, confirm `localization_trace.unmapped_required_tests` is empty and every
+`required_tests` entry has one corresponding mapping. Treat Context Pack `context_budget.max_total_bytes` as
+a hard bound; do not read budget-dropped repository files during Candidate generation.
+
 ## Orchestrate the repair
 
 Follow this sequence without merging gates:
