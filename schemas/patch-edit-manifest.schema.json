@@ -9,10 +9,64 @@
     "script_version": {"type": "string"},
     "mode": {"type": "string"},
     "patch_permission": {"type": "object"},
+    "localization": {
+      "type": "object",
+      "required": ["decision", "candidate_groups", "selected_group_id", "human_selection_required", "ambiguity_score_gap"],
+      "properties": {
+        "decision": {
+          "enum": ["resolved", "ambiguous", "insufficient", "human_selected", "legacy_candidate_patch_scope"]
+        },
+        "candidate_groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["group_id", "group_key", "score", "score_gap_from_top", "files", "reasons", "authoritative_root_cause"],
+            "properties": {
+              "group_id": {"type": "string", "pattern": "^localization-[0-9a-f]{12}$"},
+              "group_key": {"type": "string"},
+              "score": {"type": "integer"},
+              "score_gap_from_top": {"type": "integer", "minimum": 0},
+              "files": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+              "reasons": {"type": "array", "items": {"type": "string"}},
+              "authoritative_root_cause": {"type": "boolean"}
+            }
+          }
+        },
+        "selected_group_id": {"type": "string"},
+        "human_selection_required": {"type": "boolean"},
+        "ambiguity_score_gap": {"type": "integer", "minimum": 0},
+        "ambiguous_group_ids": {"type": "array", "minItems": 2, "items": {"type": "string"}}
+      }
+    },
     "allowed_files": {"type": "array", "items": {"type": "string"}},
     "allowed_test_files": {"type": "array", "items": {"type": "string"}},
     "forbidden_files": {"type": "array", "items": {"type": "string"}},
     "required_tests": {"type": "array", "items": {"type": "string"}},
     "inputs": {"type": "object"}
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["localization"],
+        "properties": {
+          "localization": {
+            "properties": {"decision": {"const": "ambiguous"}},
+            "required": ["decision"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "mode": {"const": "investigation_only"},
+          "allowed_files": {"maxItems": 0},
+          "localization": {
+            "properties": {
+              "selected_group_id": {"const": ""},
+              "human_selection_required": {"const": true}
+            }
+          }
+        }
+      }
+    }
+  ]
 }

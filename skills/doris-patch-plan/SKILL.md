@@ -117,6 +117,8 @@ The Agent must:
 - Use the plan to drive context selection and evidence collection.
 - Re-run the planner after evidence changes.
 - Re-run the planner after test execution.
+- Stop when the edit manifest reports `localization.decision = ambiguous`; review its candidate groups and
+  regenerate with one human-selected `LOCALIZATION_GROUP` instead of combining the groups.
 
 The Agent must not:
 
@@ -124,6 +126,7 @@ The Agent must not:
 - Invent evidence to satisfy a gate.
 - Treat heuristic root-cause candidates as confirmed causes.
 - Expand the patch beyond context-pack candidates without human approval.
+- Treat multiple close-scoring implementation groups as one editable scope.
 
 ## Typical flows
 

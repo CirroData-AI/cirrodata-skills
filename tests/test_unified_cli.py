@@ -124,6 +124,35 @@ class RunStatusTest(unittest.TestCase):
             self.assertEqual("", report["next_command"])
             self.assertNotIn("candidate", report["next_action"].lower())
 
+    def test_ambiguous_manifest_status_requests_one_reviewed_group(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "patch-apply/patch-edit-manifest.json", {
+                "mode": "investigation_only",
+                "blocked_reasons": [
+                    "localization_ambiguous: human selection required between candidate groups"
+                ],
+                "localization": {
+                    "decision": "ambiguous",
+                    "candidate_groups": [
+                        {"group_id": "localization-aaaaaaaaaaaa", "files": ["be/src/a.cpp"]},
+                        {"group_id": "localization-bbbbbbbbbbbb", "files": ["be/src/b.cpp"]},
+                    ],
+                    "selected_group_id": "",
+                    "human_selection_required": True,
+                },
+                "allowed_files": [],
+            })
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertEqual("blocked", report["status"])
+            self.assertEqual("localization_review", report["authoritative_stage"])
+            self.assertIn("LOCALIZATION_GROUP=<reviewed-group-id>", report["next_command"])
+            self.assertNotIn("candidate-cycle", report["next_command"])
+            self.assertFalse(report["human_token"]["required"])
+            self.assertFalse(report["worktree_mutation_allowed"])
+
     def test_manifest_status_preserves_all_completed_planning_gates(self):
         with tempfile.TemporaryDirectory() as tmp:
             workspace, run_id, run_dir = self.prepare(Path(tmp))

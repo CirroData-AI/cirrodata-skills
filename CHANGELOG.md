@@ -6,6 +6,8 @@
 
 - Add a source-only offline localization evaluator with physically separated inputs, frozen predictions,
   evaluator labels, checksum-bound 0.5.1 baselines, and held-out acceptance cohort rules.
+- Add stable implementation candidate groups and a Manifest ambiguity gate. Close-scoring groups now clear
+  editable production scope until an operator selects one reviewed group ID.
 
 ### Changed
 

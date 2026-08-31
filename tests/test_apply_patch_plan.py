@@ -456,6 +456,185 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "rename is not supported"):
                 apply_patch_plan.parse_candidate_patch_paths(str(patch))
 
+    def test_source_and_header_form_one_localization_group(self) -> None:
+        ranked = {
+            "be/src/vec/functions/int_div.cpp": apply_patch_plan.PathHit(
+                path="be/src/vec/functions/int_div.cpp",
+                origin="context_pack",
+                key="context_files[0].path",
+                score=180,
+            ),
+            "be/src/vec/functions/int_div.h": apply_patch_plan.PathHit(
+                path="be/src/vec/functions/int_div.h",
+                origin="context_pack",
+                key="context_files[1].path",
+                score=178,
+            ),
+            "be/src/vec/functions/other.cpp": apply_patch_plan.PathHit(
+                path="be/src/vec/functions/other.cpp",
+                origin="context_pack",
+                key="context_files[2].path",
+                score=150,
+            ),
+        }
+
+        allowed, review, decision = apply_patch_plan.resolve_localization(
+            list(ranked), ranked, ambiguity_score_gap=10
+        )
+
+        self.assertEqual(
+            ["be/src/vec/functions/int_div.cpp", "be/src/vec/functions/int_div.h"],
+            allowed,
+        )
+        self.assertEqual(["be/src/vec/functions/other.cpp"], review)
+        self.assertEqual("resolved", decision["decision"])
+        self.assertEqual(2, len(decision["candidate_groups"]))
+
+    def test_close_implementation_groups_block_editable_scope(self) -> None:
+        ranked = {
+            path: apply_patch_plan.PathHit(
+                path=path,
+                origin="context_pack",
+                key=f"context_files[{index}].path",
+                score=score,
+            )
+            for index, (path, score) in enumerate([
+                ("be/src/vec/functions/modulo.cpp", 180),
+                ("fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java", 174),
+            ])
+        }
+
+        allowed, review, decision = apply_patch_plan.resolve_localization(
+            list(ranked), ranked, ambiguity_score_gap=10
+        )
+
+        self.assertEqual([], allowed)
+        self.assertEqual(set(ranked), set(review))
+        self.assertEqual("ambiguous", decision["decision"])
+        self.assertTrue(decision["human_selection_required"])
+        self.assertEqual(2, len(decision["ambiguous_group_ids"]))
+
+    def test_human_group_selection_resolves_only_reviewed_group(self) -> None:
+        ranked = {
+            "be/src/a.cpp": apply_patch_plan.PathHit(
+                path="be/src/a.cpp", origin="context_pack", key="a", score=100
+            ),
+            "be/src/b.cpp": apply_patch_plan.PathHit(
+                path="be/src/b.cpp", origin="context_pack", key="b", score=99
+            ),
+        }
+        groups = apply_patch_plan.build_localization_groups(list(ranked), ranked)
+        selected = groups[1]["group_id"]
+
+        allowed, review, decision = apply_patch_plan.resolve_localization(
+            list(ranked),
+            ranked,
+            ambiguity_score_gap=10,
+            selected_group_id=selected,
+        )
+
+        self.assertEqual(groups[1]["files"], allowed)
+        self.assertEqual(groups[0]["files"], review)
+        self.assertEqual("human_selected", decision["decision"])
+        self.assertFalse(decision["human_selection_required"])
+
+    def test_declared_root_cause_files_form_one_authoritative_group(self) -> None:
+        ranked = {
+            path: apply_patch_plan.PathHit(
+                path=path,
+                origin="context_pack",
+                key=f"context_files[{index}].path",
+                score=180 - index,
+                upstream_source="root-cause",
+            )
+            for index, path in enumerate([
+                "fe/fe-core/src/main/java/org/apache/doris/A.java",
+                "fe/fe-core/src/main/java/org/apache/doris/B.java",
+            ])
+        }
+
+        allowed, review, decision = apply_patch_plan.resolve_localization(
+            list(ranked), ranked, ambiguity_score_gap=10
+        )
+
+        self.assertEqual(list(ranked), allowed)
+        self.assertEqual([], review)
+        self.assertEqual("resolved", decision["decision"])
+        self.assertEqual(1, len(decision["candidate_groups"]))
+
+    def test_unknown_human_group_selection_is_rejected(self) -> None:
+        ranked = {
+            "be/src/a.cpp": apply_patch_plan.PathHit(
+                path="be/src/a.cpp", origin="context_pack", key="a", score=100
+            )
+        }
+        with self.assertRaisesRegex(ValueError, "unknown --select-localization-group"):
+            apply_patch_plan.resolve_localization(
+                list(ranked),
+                ranked,
+                ambiguity_score_gap=10,
+                selected_group_id="localization-does-not-exist",
+            )
+
+    def test_manifest_blocks_ambiguous_groups_and_clears_allowed_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            patch_plan = root / "patch-plan.json"
+            context_pack = root / "context-pack.json"
+            spec_change = root / "spec-change.json"
+            evidence = root / "evidence.yaml"
+            patch_plan.write_text(
+                '{"task":{"query":"wrong result in expression evaluation"},'
+                '"patch_permission":{"status":"patch_allowed"}}',
+                encoding="utf-8",
+            )
+            context_pack.write_text(
+                '{"context_files":['
+                '{"path":"be/src/vec/functions/a.cpp","score":100,'
+                '"reason":"Exact identifier overlap: expression"},'
+                '{"path":"be/src/vec/functions/b.cpp","score":92,'
+                '"reason":"Exact identifier overlap: expression"}]}',
+                encoding="utf-8",
+            )
+            spec_change.write_text("{}", encoding="utf-8")
+            evidence.write_text(
+                "evidence:\n  reproduction:\n    status: imported_from_issue\n",
+                encoding="utf-8",
+            )
+            args = SimpleNamespace(
+                patch_plan=str(patch_plan),
+                context_pack=str(context_pack),
+                spec_change=str(spec_change),
+                evidence=str(evidence),
+                candidate_patch=None,
+                max_allowed_files=6,
+                min_allowed_file_score=35,
+                max_allowed_test_files=12,
+                allow_test_only=False,
+                force_allow_manifest=False,
+                required_test=[],
+                ambiguity_score_gap=10,
+                select_localization_group="",
+            )
+
+            manifest = apply_patch_plan.build_manifest(args)
+            args.force_allow_manifest = True
+            args.allow_test_only = True
+            forced_manifest = apply_patch_plan.build_manifest(args)
+
+        self.assertEqual("investigation_only", manifest["mode"])
+        self.assertEqual([], manifest["allowed_files"])
+        self.assertEqual("ambiguous", manifest["localization"]["decision"])
+        self.assertTrue(
+            any(reason.startswith("localization_ambiguous:") for reason in manifest["blocked_reasons"])
+        )
+        self.assertEqual(
+            {"be/src/vec/functions/a.cpp", "be/src/vec/functions/b.cpp"},
+            set(manifest["review_context_files"]),
+        )
+        self.assertEqual("investigation_only", forced_manifest["mode"])
+        self.assertEqual([], forced_manifest["allowed_files"])
+
 
 if __name__ == "__main__":
     unittest.main()

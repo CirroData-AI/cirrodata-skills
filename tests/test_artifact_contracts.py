@@ -118,6 +118,41 @@ class ArtifactContractTest(unittest.TestCase):
 
         self.assertEqual(result["status"], "pass", result)
 
+    def test_ambiguous_manifest_schema_forbids_editable_production_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "patch-edit-manifest.json"
+            payload = artifact_metadata.attach_artifact_metadata(
+                {
+                    "script_version": "test",
+                    "mode": "investigation_only",
+                    "patch_permission": {"status": "patch_allowed"},
+                    "localization": {
+                        "decision": "ambiguous",
+                        "candidate_groups": [],
+                        "selected_group_id": "",
+                        "human_selection_required": True,
+                        "ambiguity_score_gap": 10,
+                        "ambiguous_group_ids": ["localization-a", "localization-b"],
+                    },
+                    "allowed_files": ["be/src/should-not-be-editable.cpp"],
+                    "allowed_test_files": [],
+                    "forbidden_files": [],
+                    "required_tests": [],
+                    "inputs": {},
+                },
+                schema_version="cirrodata.patch-edit-manifest/v1",
+                artifact_type="patch_edit_manifest",
+                producer_name="test",
+                producer_version="1",
+                output_path=path,
+            )
+            path.write_text(json.dumps(payload), encoding="utf-8")
+
+            result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+
+        self.assertEqual("failure", result["status"], result)
+        self.assertTrue(any("expected to be empty" in error for error in result["errors"]), result)
+
     def test_strict_profile_reports_missing_artifacts(self) -> None:
         with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):
             status = validate_artifact_contract.main([

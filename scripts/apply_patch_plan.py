@@ -15,6 +15,7 @@ Outputs:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -43,8 +44,9 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-08-27-v1.12-typed-conversion-routing"
+SCRIPT_VERSION = "2026-08-31-v1.13-localization-ambiguity-gate"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
+DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
     "invalid_argument", "internal_error", "runtime_error", "not_found",
     "not_supported", "unknown_error",
@@ -749,6 +751,132 @@ def collect_prod_from_ranked(
     return allowed, unique_preserve(review_context), rejected
 
 
+def localization_group_key(path: str) -> str:
+    """Group source/header companions without merging distinct implementation units."""
+    suffix = Path(path).suffix.lower()
+    if suffix in {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp"}:
+        return str(Path(path).with_suffix(""))
+    return path
+
+
+def localization_group_id(group_key: str) -> str:
+    digest = hashlib.sha256(group_key.encode("utf-8")).hexdigest()[:12]
+    return f"localization-{digest}"
+
+
+def build_localization_groups(
+    production_paths: Sequence[str],
+    ranked: Dict[str, PathHit],
+) -> List[Dict[str, Any]]:
+    grouped: Dict[str, List[PathHit]] = {}
+    authoritative: List[PathHit] = []
+    for path in unique_preserve(production_paths):
+        hit = ranked.get(path)
+        if hit is None:
+            hit = PathHit(path=path, origin="candidate_patch", key="candidate_patch", score=0)
+        if "root-cause" in hit.upstream_source.split("+"):
+            authoritative.append(hit)
+        else:
+            grouped.setdefault(localization_group_key(path), []).append(hit)
+    if authoritative:
+        authoritative_key = "authoritative-root-cause:" + "|".join(
+            sorted(item.path for item in authoritative)
+        )
+        grouped[authoritative_key] = authoritative
+
+    groups: List[Dict[str, Any]] = []
+    for key, hits in grouped.items():
+        hits.sort(key=lambda item: (-item.score, item.path))
+        score = max((item.score for item in hits), default=0)
+        groups.append({
+            "group_id": localization_group_id(key),
+            "group_key": key,
+            "score": score,
+            "files": [item.path for item in hits],
+            "reasons": unique_preserve(reason for item in hits for reason in item.reasons),
+            "authoritative_root_cause": any(
+                "root-cause" in item.upstream_source.split("+") for item in hits
+            ),
+        })
+    groups.sort(key=lambda item: (-int(item["score"]), str(item["group_key"])))
+    top_score = int(groups[0]["score"]) if groups else 0
+    for group in groups:
+        group["score_gap_from_top"] = top_score - int(group["score"])
+    return groups
+
+
+def resolve_localization(
+    production_paths: Sequence[str],
+    ranked: Dict[str, PathHit],
+    *,
+    ambiguity_score_gap: int,
+    selected_group_id: str = "",
+    candidate_patch_scoped: bool = False,
+) -> Tuple[List[str], List[str], Dict[str, Any]]:
+    if ambiguity_score_gap < 0:
+        raise ValueError("--ambiguity-score-gap must be zero or greater")
+    groups = build_localization_groups(production_paths, ranked)
+    base = {
+        "ambiguity_score_gap": ambiguity_score_gap,
+        "candidate_groups": groups,
+        "selected_group_id": "",
+        "human_selection_required": False,
+    }
+    if not groups:
+        return [], [], {**base, "decision": "insufficient"}
+    if candidate_patch_scoped:
+        return list(production_paths), [], {
+            **base,
+            "decision": "legacy_candidate_patch_scope",
+            "selected_group_id": "legacy-candidate-patch",
+        }
+    if selected_group_id:
+        selected = next(
+            (group for group in groups if group["group_id"] == selected_group_id),
+            None,
+        )
+        if selected is None:
+            valid = ", ".join(str(group["group_id"]) for group in groups)
+            raise ValueError(
+                f"unknown --select-localization-group {selected_group_id!r}; valid groups: {valid}"
+            )
+        other_files = [
+            path
+            for group in groups
+            if group is not selected
+            for path in group["files"]
+        ]
+        return list(selected["files"]), other_files, {
+            **base,
+            "decision": "human_selected",
+            "selected_group_id": selected_group_id,
+        }
+
+    top = groups[0]
+    close = [
+        group for group in groups[1:]
+        if int(group["score_gap_from_top"]) <= ambiguity_score_gap
+    ]
+    if close and not bool(top["authoritative_root_cause"]):
+        return [], list(production_paths), {
+            **base,
+            "decision": "ambiguous",
+            "human_selection_required": True,
+            "ambiguous_group_ids": [top["group_id"], *[group["group_id"] for group in close]],
+        }
+    selected_files = list(top["files"])
+    other_files = [
+        path
+        for group in groups[1:]
+        for path in group["files"]
+    ]
+    return selected_files, other_files, {
+        **base,
+        "decision": "resolved",
+        "selected_group_id": str(top["group_id"]),
+    }
+
+
 def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     patch_plan = read_json(args.patch_plan)
     context_pack = read_json(args.context_pack)
@@ -809,6 +937,16 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
             + [path for path in ranked_paths if path not in candidate_set and path not in review_context_files]
         )
 
+    localized_prod, localization_review, localization = resolve_localization(
+        allowed_prod,
+        ranked,
+        ambiguity_score_gap=args.ambiguity_score_gap,
+        selected_group_id=args.select_localization_group,
+        candidate_patch_scoped=bool(candidate_paths),
+    )
+    allowed_prod = localized_prod
+    review_context_files = unique_preserve(localization_review + review_context_files)
+
     status = pp.get("status", "unknown")
     evidence_ok = ev.get("status") in {"reproduced", "imported_from_issue"}
     permission_ok = status in {"patch_allowed", "allowed", "ready_for_patch"}
@@ -820,11 +958,18 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     if not evidence_ok:
         mode = "investigation_only"
         blocked_reasons.append(f"evidence.reproduction.status={ev.get('status')}")
-    if not allowed_prod and not args.allow_test_only:
+    if localization.get("decision") == "ambiguous":
+        mode = "investigation_only"
+        group_ids = ", ".join(localization.get("ambiguous_group_ids") or [])
+        blocked_reasons.append(
+            "localization_ambiguous: human selection required between candidate groups "
+            + group_ids
+        )
+    elif not allowed_prod and not args.allow_test_only:
         mode = "investigation_only"
         blocked_reasons.append("no high-confidence allowed production files were found")
 
-    if args.force_allow_manifest:
+    if args.force_allow_manifest and localization.get("decision") != "ambiguous":
         mode = "patch_manifest_for_human_review"
         blocked_reasons.append("force_allow_manifest=true; human review required")
 
@@ -848,6 +993,7 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         "patch_permission": pp,
         "evidence_state": ev,
         "human_review_required": True,
+        "localization": localization,
         "allowed_files": allowed_prod,
         "allowed_test_files": allowed_tests,
         "forbidden_files": [],
@@ -861,6 +1007,7 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
             "notes": [
                 "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
                 "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+                "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
                 "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
                 "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
                 "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
@@ -917,6 +1064,26 @@ def render_plan(manifest: Dict[str, Any]) -> str:
         lines += ["## Blocked Reasons", ""]
         lines += [f"- {r}" for r in manifest["blocked_reasons"]]
         lines.append("")
+    localization = manifest.get("localization") or {}
+    lines += [
+        "## Localization Decision",
+        "",
+        f"- Decision: `{localization.get('decision', 'unknown')}`",
+        f"- Selected group: `{localization.get('selected_group_id') or 'none'}`",
+        f"- Human selection required: `{str(bool(localization.get('human_selection_required'))).lower()}`",
+        "",
+        "### Candidate Groups",
+        "",
+    ]
+    for group in localization.get("candidate_groups") or []:
+        lines.append(
+            f"- `{group.get('group_id')}` score={group.get('score')} "
+            f"gap={group.get('score_gap_from_top')}: "
+            + ", ".join(f"`{path}`" for path in group.get("files") or [])
+        )
+    if not localization.get("candidate_groups"):
+        lines.append("- none")
+    lines.append("")
     lines += ["## Allowed Production Files", ""]
     lines += [f"- `{p}`" for p in manifest.get("allowed_files", [])] or ["- none"]
     lines += ["", "## Allowed Test Files", ""]
@@ -951,6 +1118,17 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--max-allowed-files", type=int, default=6, help="Maximum editable production files in allowed_files.")
     parser.add_argument("--max-allowed-test-files", type=int, default=12, help="Maximum editable test files in allowed_test_files.")
     parser.add_argument("--min-allowed-file-score", type=int, default=35, help="Minimum confidence score for editable production files.")
+    parser.add_argument(
+        "--ambiguity-score-gap",
+        type=int,
+        default=DEFAULT_AMBIGUITY_SCORE_GAP,
+        help="Block when the second implementation group is within this score gap of the top group.",
+    )
+    parser.add_argument(
+        "--select-localization-group",
+        default="",
+        help="Human-reviewed stable group_id used to resolve an ambiguous localization manifest.",
+    )
     parser.add_argument("--force", action="store_true", help="Overwrite output files.")
     return parser.parse_args(argv)
 

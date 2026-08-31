@@ -139,6 +139,7 @@ PATCH_APPLY_DIR ?= $(RUN_DIR)/patch-apply
 PATCH_APPLY_PLAN_MD ?= $(PATCH_APPLY_DIR)/patch-apply-plan.md
 PATCH_EDIT_MANIFEST ?= $(PATCH_APPLY_DIR)/patch-edit-manifest.json
 APPLY_PATCH_ARGS ?=
+LOCALIZATION_GROUP ?=
 PATCH_INPUT ?=
 PATCH_EXECUTION_DIR ?= $(RUN_DIR)/patch-execution
 PATCH_EXECUTION_REPORT ?= $(PATCH_EXECUTION_DIR)/patch-execution-report.json
@@ -873,6 +874,7 @@ apply-patch-plan: prepare-run-dir check-apply-patch-inputs
 		--evidence $(EVIDENCE_FILE) \
 		--output-dir $(PATCH_APPLY_DIR) \
 		--force \
+		$(if $(LOCALIZATION_GROUP),--select-localization-group $(LOCALIZATION_GROUP),) \
 		$(APPLY_PATCH_ARGS)
 	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
 	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"

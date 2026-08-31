@@ -260,6 +260,17 @@ python3 scripts/agent_patch_loop.py \
 | `blocked_no_allowed_files` | 没有允许修改文件 | 停止，重新生成 manifest |
 | `blocked_file_scope_conflict` | 文件范围冲突 | 停止，人工审查 manifest |
 
+当 `patch-edit-manifest.json` 中 `localization.decision` 为 `ambiguous` 时，`allowed_files`
+会保持为空。先查看 `patch-apply-plan.md` 中的候选组，再选择一个组重新生成：
+
+```bash
+make apply-patch-plan \
+  RUN_ID=<run-id> \
+  LOCALIZATION_GROUP=<reviewed-group-id>
+```
+
+该选择只解除定位歧义，不产生新的 approval token，也不允许合并多个候选组。
+
 可以继续生成/审查 patch 的状态只有：
 
 ```text

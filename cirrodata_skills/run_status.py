@@ -301,7 +301,27 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
         return {**base, "completed_gates": completed, "status": "ready", "authoritative_stage": "candidate_generation", "next_action": action, "next_command": command, "blockers": []}
 
     if reports["manifest"] is not None:
-        manifest_mode = str(reports["manifest"].get("mode") or "")
+        manifest = reports["manifest"]
+        localization = manifest.get("localization") if isinstance(manifest.get("localization"), dict) else {}
+        if localization.get("decision") == "ambiguous":
+            command = make_command(
+                workspace,
+                run_id,
+                repo,
+                base_ref,
+                "apply-patch-plan",
+                "LOCALIZATION_GROUP=<reviewed-group-id>",
+            )
+            return {
+                **base,
+                "completed_gates": completed,
+                "status": "blocked",
+                "authoritative_stage": "localization_review",
+                "next_action": "Review the Manifest candidate groups and select exactly one group ID; do not combine scopes.",
+                "next_command": command,
+                "blockers": blockers_from(manifest, "blocked_reasons"),
+            }
+        manifest_mode = str(manifest.get("mode") or "")
         if manifest_mode not in {"patch_manifest", "patch_manifest_for_human_review"}:
             return {
                 **base,
@@ -310,7 +330,7 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
                 "authoritative_stage": "manifest_blocked",
                 "next_action": "Improve the bounded production-file evidence; do not guess or expand manifest scope.",
                 "next_command": "",
-                "blockers": blockers_from(reports["manifest"], "blocked_reasons"),
+                "blockers": blockers_from(manifest, "blocked_reasons"),
             }
         return {**base, "completed_gates": completed, "status": "ready", "authoritative_stage": "manifest_ready", "next_action": "Prepare the bounded Candidate cycle.", "next_command": make_command(workspace, run_id, repo, base_ref, "candidate-cycle", "CANDIDATE_CYCLE_ACTION=prepare"), "blockers": []}
 

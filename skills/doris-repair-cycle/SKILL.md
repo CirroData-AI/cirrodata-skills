@@ -80,6 +80,18 @@ After `environment_blocked` or a tool-permission interruption, run `cirrodata-sk
 5. Open the named authoritative artifact only to review a reported blocker or human token. Stop on repository,
    base-ref, run identity, lineage, or artifact hash drift.
 
+If the edit manifest reports `localization.decision = ambiguous`, stop before Candidate preparation.
+`allowed_files` must be empty in this state. Review the ranked candidate groups in
+`patch-apply/patch-apply-plan.md`, choose exactly one stable `group_id`, and regenerate the manifest with:
+
+```bash
+cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" apply-patch-plan \
+  RUN_ID="$RUN_ID" \
+  LOCALIZATION_GROUP=<reviewed-group-id>
+```
+
+Do not merge candidate groups or enlarge `allowed_files` to avoid this gate.
+
 ## Orchestrate the repair
 
 Follow this sequence without merging gates:
