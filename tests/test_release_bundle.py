@@ -36,6 +36,13 @@ class ReleaseBundleTest(unittest.TestCase):
             errors, _ = validate_release_bundle.validate_wheel(wheel)
             self.assertTrue(any("forbidden paths" in error for error in errors))
 
+    def test_rejects_evaluator_labels_in_control_plane_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            wheel = Path(tmp) / "test.whl"
+            self.write_wheel(wheel, forbidden_path="evaluation/datasets/held-out/labels/case.yaml")
+            errors, _ = validate_release_bundle.validate_wheel(wheel)
+            self.assertTrue(any("forbidden paths" in error for error in errors))
+
     def test_accepts_minimal_complete_wheel_layout(self):
         with tempfile.TemporaryDirectory() as tmp:
             wheel = Path(tmp) / "test.whl"

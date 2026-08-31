@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- Add a source-only offline localization evaluator with physically separated inputs, frozen predictions,
+  evaluator labels, checksum-bound 0.5.1 baselines, and held-out acceptance cohort rules.
+
+### Changed
+
+- Upgrade official GitHub Actions to their Node.js 24-compatible v7 majors.
+- Reject evaluator datasets and labels from release wheels so Candidate control-plane read access cannot
+  expose ground truth.
+
 ## 0.5.1 - 2026-08-28
 
 ### Added

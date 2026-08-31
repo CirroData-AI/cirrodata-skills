@@ -230,6 +230,7 @@ python3 -m venv .venv
 
 make validate-skills PYTHON=.venv/bin/python
 make test PYTHON=.venv/bin/python
+make evaluate-localization-baseline PYTHON=.venv/bin/python
 make validate-no-repo PYTHON=.venv/bin/python
 ```
 
@@ -246,6 +247,7 @@ knowledge-map/     database engineering knowledge
 scripts/           deterministic control-plane tools
 tests/             automated contract tests
 examples/          reviewed case catalog
+evaluation/        source-only offline localization inputs, labels and frozen baselines
 release/           team-trial plans and release evidence
 docs/              design, operator, compatibility and release guides
 ```

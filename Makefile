@@ -227,8 +227,12 @@ RELEASE_READINESS ?= $(RELEASE_DIST_DIR)/release-readiness.json
 TEAM_TRIAL_PLAN ?= release/team-trial-plan.yaml
 TEAM_TRIAL_REPORT ?= $(RELEASE_DIST_DIR)/team-trial-report.json
 RELEASE_BUILD_PYTHON ?= $(PYTHON)
+LOCALIZATION_EVAL_DATASET ?= evaluation/datasets/regression-v1/dataset.yaml
+LOCALIZATION_EVAL_PREDICTIONS ?= evaluation/baselines/0.5.1/predictions
+LOCALIZATION_EVAL_LABELS ?= evaluation/datasets/regression-v1/labels
+LOCALIZATION_EVAL_REPORT ?= .generated/evaluation/localization-baseline-0.5.1.json
 
-.PHONY: help prepare-run-dir prepare-index-dir check-repair-cycle-bootstrap init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir check-repair-cycle-bootstrap init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness evaluate-localization-baseline collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -270,6 +274,7 @@ help:
 	@echo "  make validate-team-trial"
 	@echo "  make team-trial-gate TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml"
 	@echo "  make release-readiness TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml"
+	@echo "  make evaluate-localization-baseline  # source checkout only; labels are never bundled"
 	@echo ""
 	@echo "Routing:"
 	@echo "  make cirrodata-route QUERY=\"修复 Nereids 下 count distinct 查询结果错误\""
@@ -488,6 +493,14 @@ collect-changed-files: prepare-run-dir
 
 test:
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
+
+evaluate-localization-baseline:
+	$(PYTHON) scripts/evaluate_localization.py \
+		--dataset $(LOCALIZATION_EVAL_DATASET) \
+		--predictions-dir $(LOCALIZATION_EVAL_PREDICTIONS) \
+		--labels-root $(LOCALIZATION_EVAL_LABELS) \
+		--source-root $(CURDIR) \
+		--output $(LOCALIZATION_EVAL_REPORT)
 
 validate: prepare-run-dir
 	$(PYTHON) scripts/validate_knowledge_map.py \

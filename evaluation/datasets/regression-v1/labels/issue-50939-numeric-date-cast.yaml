@@ -1,0 +1,21 @@
+schema_version: cirrodata.localization-ground-truth/v1
+case_id: issue-50939-numeric-date-cast
+split: regression
+expected_domain:
+  layer: be
+  phase: execute
+  feature: numeric_to_date_conversion
+root_cause_groups:
+  - group_id: be-vectorized-date-cast
+    required_files:
+      - be/src/vec/functions/function_cast.h
+    allowed_companions:
+      - be/src/vec/functions/function_cast.cpp
+required_tests:
+  - regression-test/suites/correctness_p0/test_cast_date_decimal.groovy
+expected_blocker_category: none
+environment_ready: true
+final_verification_status: issue_verified
+provenance:
+  manifest: release/evidence/0.5.0/issue-50939/patch-edit-manifest.json
+  verification: release/evidence/0.5.0/issue-50939/patch-verification-report.json

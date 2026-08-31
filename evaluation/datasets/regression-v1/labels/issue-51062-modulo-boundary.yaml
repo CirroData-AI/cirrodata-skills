@@ -1,0 +1,20 @@
+schema_version: cirrodata.localization-ground-truth/v1
+case_id: issue-51062-modulo-boundary
+split: regression
+expected_domain:
+  layer: be
+  phase: execute
+  feature: signed_integer_modulo_boundary
+root_cause_groups:
+  - group_id: be-vectorized-modulo
+    required_files:
+      - be/src/vec/functions/modulo.cpp
+    allowed_companions: []
+required_tests:
+  - regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy
+expected_blocker_category: none
+environment_ready: true
+final_verification_status: issue_verified
+provenance:
+  manifest: release/evidence/0.4.0/scenario-02/patch-edit-manifest.json
+  verification: release/evidence/0.4.0/scenario-04/patch-verification-report.json

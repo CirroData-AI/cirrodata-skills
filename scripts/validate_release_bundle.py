@@ -12,7 +12,7 @@ from email.parser import Parser
 from pathlib import Path, PurePosixPath
 
 
-VERSION = "2026-08-24-v3-dynamic-release-evidence-contract"
+VERSION = "2026-08-31-v4-evaluator-label-exclusion"
 REQUIRED_BUNDLE_PATHS = {
     "VERSION",
     "CHANGELOG.md",
@@ -47,6 +47,7 @@ FORBIDDEN_PARTS = {
     ".skill-runs",
     ".venv",
     "__pycache__",
+    "evaluation",
     "site-packages",
     "tests",
 }

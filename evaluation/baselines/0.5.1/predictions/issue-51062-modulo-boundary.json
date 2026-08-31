@@ -1,0 +1,45 @@
+{
+  "schema_version": "cirrodata.localization-prediction/v1",
+  "case_id": "issue-51062-modulo-boundary",
+  "control_plane_version": "0.5.1",
+  "prediction_kind": "retrospective_checksum_bound_baseline",
+  "source_policy": {
+    "labels_read_before_prediction": false,
+    "historical_patch_used": false
+  },
+  "manifest": {
+    "decision": "legacy_resolved",
+    "allowed_files": [
+      "be/src/vec/functions/modulo.cpp"
+    ],
+    "required_tests": [
+      "be/test/vec/function/function_arithmetic_test.cpp",
+      "be/test/vec/function/function_test_util.h",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "worktree_unchanged_before_executor": true
+  },
+  "context": {
+    "production_files": [
+      "be/src/vec/functions/modulo.cpp"
+    ],
+    "total_bytes": null,
+    "telemetry_status": "not_recorded_by_0.5.1_archive"
+  },
+  "outcome": {
+    "blocker_category": "none",
+    "final_verification_status": "issue_verified",
+    "compile_status": "passed",
+    "targeted_regression_status": "passed"
+  },
+  "source_artifacts": [
+    {
+      "path": "release/evidence/0.4.0/scenario-02/patch-edit-manifest.json",
+      "sha256": "cc721bfdcf33254d7cb9cb57e45dd5530b93867db4c01a4178c2678be345dcad"
+    },
+    {
+      "path": "release/evidence/0.4.0/scenario-04/patch-verification-report.json",
+      "sha256": "1afb77785263f686402e91d4d174f975b01da3fc4ea0efafeb94e0e9f2a88992"
+    }
+  ]
+}

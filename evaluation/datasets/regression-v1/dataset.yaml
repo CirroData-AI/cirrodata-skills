@@ -1,0 +1,35 @@
+schema_version: cirrodata.localization-dataset/v1
+dataset_id: doris-localization-regression-v1
+baseline_version: 0.5.1
+purpose: retrospective_regression_baseline
+inputs_root: inputs
+labels_root: labels
+leakage_policy:
+  prediction_frozen_before_labels: true
+  historical_patch_candidate_input: forbidden
+  labels_in_candidate_read_roots: forbidden
+held_out_policy:
+  required_cases: 2
+  required_domains: [fe, be_or_storage_execution]
+  labels_storage: external_only
+  status: pending
+acceptance:
+  root_cause_group_recall_min: 1.0
+  unrelated_allowed_files_max: 0
+  required_tests_exact_rate_min: 1.0
+  blocker_accuracy_min: 1.0
+  pre_executor_immutability_rate_min: 1.0
+  ready_compile_pass_rate_min: 1.0
+  ready_regression_pass_rate_min: 1.0
+  environment_ready_cases_min: 2
+cases:
+  - case_id: issue-51062-modulo-boundary
+    split: regression
+    input: issue-51062-modulo-boundary.yaml
+    label: issue-51062-modulo-boundary.yaml
+    prediction: issue-51062-modulo-boundary.json
+  - case_id: issue-50939-numeric-date-cast
+    split: regression
+    input: issue-50939-numeric-date-cast.yaml
+    label: issue-50939-numeric-date-cast.yaml
+    prediction: issue-50939-numeric-date-cast.json

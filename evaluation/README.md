@@ -1,0 +1,34 @@
+# Offline localization evaluation
+
+This directory measures localization and test-selection quality without making historical patches
+available to Candidate generation.
+
+## Isolation model
+
+- `inputs/` contains only reviewed issue descriptions and reproductions. A Candidate run may receive
+  one copied input file, never the dataset directory.
+- `labels/` contains evaluator-only domains, root-cause groups, required tests, and final status.
+- `predictions/` must be frozen and hashed before the evaluator opens any label.
+- Regression labels may be checked into this repository for deterministic development tests, but they
+  must not appear in Candidate `allowed_read_roots`.
+- Sealed held-out labels are not checked into the control-plane repository. Only their SHA-256
+  commitments may be recorded; the release evaluator receives the separate label directory after the
+  two predictions are frozen.
+- Historical patches and diffs are forbidden as Candidate inputs in every split.
+- `evaluation/` is intentionally source-checkout-only and excluded from release wheels. Prediction
+  generation must use an installed control plane whose allowed read roots do not contain this directory.
+- Baseline predictions may cite checksum-bound manifests and verification reports as evaluator
+  provenance; the scorer verifies those hashes, but never exposes the cited artifacts to Candidate input.
+
+The 0.5.1 baseline is retrospective and uses only checksum-bound manifests and verification reports.
+It is not a held-out generalization claim. In particular, it records missing context-byte telemetry and
+any over-broad required-test selection honestly rather than rewriting the baseline.
+
+Run the baseline with:
+
+```bash
+make evaluate-localization-baseline
+```
+
+The 0.6.0 release acceptance set will contain two externally labelled, sealed cases: one FE issue and
+one BE or storage-execution issue. Both must be locally reproducible and environment-ready.
