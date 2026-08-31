@@ -35,6 +35,7 @@
             "allowed_transitions": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
             "generated_outputs": {"type": "object"},
             "quality_blockers": {"type": "array"},
+            "failure_summary": {"type": "object"},
             "repairability": {"enum": ["none", "repair_once", "terminal"]}
           },
           "allOf": [
@@ -65,7 +66,19 @@
         "next_action": {"enum": ["regenerate_candidate_artifacts", "review_executor", "repair_once", "terminal_blocked"]},
         "executor_allowed": {"type": "boolean"},
         "repair_allowed": {"type": "boolean"},
-        "repair_constraints": {"type": "object"}
+        "failure_summary": {"type": "object"},
+        "repair_constraints": {
+          "type": "object",
+          "properties": {
+            "candidate_artifacts_only": {"const": true},
+            "manifest_immutable": {"const": true},
+            "scope_expansion_allowed": {"const": false},
+            "required_tests_change_allowed": {"const": false},
+            "allowed_failure_categories": {"type": "array", "items": {"enum": ["semantic_incomplete", "test_coverage_missing", "patch_apply_or_compile_issue"]}, "uniqueItems": true},
+            "allowed_blocker_codes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+            "forbidden_after_execution_failures": {"const": true}
+          }
+        }
       }
     }
   }

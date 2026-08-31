@@ -27,6 +27,7 @@ REQUIRED_BUNDLE_PATHS = {
     "skills/doris-repair-cycle/SKILL.md",
     "skills/doris-candidate-patch/SKILL.md",
     "scripts/build_release_manifest.py",
+    "scripts/candidate_failure_contract.py",
     "scripts/candidate_cycle.py",
     "scripts/release_archive.py",
     "scripts/release_readiness.py",

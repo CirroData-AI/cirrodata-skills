@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 try:
     from scripts import candidate_quality_gate, patch_proposal
+    from scripts.candidate_failure_contract import failure_summary, normalize_details, repair_eligible
     from scripts.artifact_metadata import (
         attach_artifact_metadata,
         atomic_write_json,
@@ -23,6 +24,7 @@ try:
 except ImportError:
     import candidate_quality_gate  # type: ignore
     import patch_proposal  # type: ignore
+    from candidate_failure_contract import failure_summary, normalize_details, repair_eligible  # type: ignore
     from artifact_metadata import (  # type: ignore
         attach_artifact_metadata,
         atomic_write_json,
@@ -32,7 +34,7 @@ except ImportError:
     )
 
 
-VERSION = "2026-08-05-v1-single-repair-candidate-cycle"
+VERSION = "2026-08-31-v1.1-classified-single-pre-execution-repair"
 SCHEMA_VERSION = "cirrodata.loop-state/v3"
 ATTEMPT_STATUSES = {
     "prepared",
@@ -172,7 +174,8 @@ def decision_from_reports(proposal: Dict[str, Any], quality: Optional[Dict[str, 
     else:
         repairability = str(((quality or {}).get("decision") or {}).get("repairability") or "terminal")
         details = (quality or {}).get("blocker_details") if isinstance((quality or {}).get("blocker_details"), list) else []
-    if repairability == "repair_once":
+    details = normalize_details(details)
+    if repairability == "repair_once" and repair_eligible(details):
         return "quality_blocked_repairable", "repair_once", details
     return "quality_blocked_terminal", "terminal_blocked", details
 
@@ -206,6 +209,7 @@ def write_decision_state(
         "candidate_quality_sha256": output_hash(quality_path),
     }
     attempt["quality_blockers"] = details
+    attempt["failure_summary"] = failure_summary(details)
     attempt["repairability"] = "none" if attempt_status == "ready" else (
         "repair_once" if attempt_status == "quality_blocked_repairable" else "terminal"
     )
@@ -217,6 +221,7 @@ def write_decision_state(
         "next_action": next_action,
         "executor_allowed": attempt_status == "ready",
         "repair_allowed": attempt_status == "quality_blocked_repairable",
+        "failure_summary": failure_summary(details),
     }
     # Candidate outputs use stable operator-facing paths and may be replaced by
     # the one permitted repair. Keep the immutable prepared state as the direct
@@ -265,6 +270,11 @@ def build_repair_state(
     previous = attempt_from(decision_state)
     if previous.get("status") != "quality_blocked_repairable":
         raise CandidateCycleError("repair requires quality_blocked_repairable")
+    previous_blockers = normalize_details(previous.get("quality_blockers") or [])
+    if not repair_eligible(previous_blockers):
+        raise CandidateCycleError(
+            "repair blockers are not eligible pre-execution Candidate-artifact failures"
+        )
     repairs_used = int(previous.get("repairs_used") or 0)
     max_repairs = int(previous.get("max_repairs") or 0)
     if repairs_used >= max_repairs or int(previous.get("attempt_number") or 0) != 1:
@@ -288,7 +298,8 @@ def build_repair_state(
         "previous_attempt_sha256": previous_sha,
         "repairs_used": 1,
         "generated_outputs": {},
-        "quality_blockers": previous.get("quality_blockers") or [],
+        "quality_blockers": previous_blockers,
+        "failure_summary": failure_summary(previous_blockers),
         "repairability": "none",
         "allowed_transitions": ["ready", "quality_blocked_terminal", "exhausted"],
     })
@@ -305,6 +316,14 @@ def build_repair_state(
             "manifest_immutable": True,
             "scope_expansion_allowed": False,
             "required_tests_change_allowed": False,
+            "allowed_failure_categories": sorted({
+                item["failure_category"]
+                for item in previous_blockers
+            }),
+            "allowed_blocker_codes": sorted({
+                item["code"] for item in previous_blockers
+            }),
+            "forbidden_after_execution_failures": True,
         },
     }
     parents = [str(decision_state_path), *[str(path) for path in archived.values()]]
@@ -338,7 +357,7 @@ def render_state(state: Dict[str, Any]) -> str:
     blockers = attempt.get("quality_blockers") if isinstance(attempt.get("quality_blockers"), list) else []
     if blockers:
         lines += ["## Quality blockers", ""]
-        lines.extend(f"- `{item.get('classification', '')}` {item.get('code', '')}: {item.get('message', '')}" for item in blockers if isinstance(item, dict))
+        lines.extend(f"- `{item.get('failure_category', '')}` / `{item.get('classification', '')}` {item.get('code', '')}: {item.get('message', '')}" for item in blockers if isinstance(item, dict))
         lines.append("")
     return "\n".join(lines)
 

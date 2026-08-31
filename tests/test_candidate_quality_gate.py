@@ -167,6 +167,8 @@ class CandidateQualityGateTest(unittest.TestCase):
         self.assertEqual("blocked", report["status"])
         self.assertEqual("repair_once", report["decision"]["repairability"])
         self.assertTrue(all(item["classification"] == "repairable" for item in report["blocker_details"]))
+        self.assertEqual("test_coverage_missing", report["failure_summary"]["dominant_category"])
+        self.assertTrue(report["failure_summary"]["repair_eligible"])
 
     @mock.patch.object(candidate_quality_gate, "validate_artifact_lineage", return_value=[])
     def test_v3_manifest_drift_is_terminal(self, _lineage: mock.Mock) -> None:
@@ -190,6 +192,8 @@ class CandidateQualityGateTest(unittest.TestCase):
 
         self.assertEqual("terminal", report["decision"]["repairability"])
         self.assertTrue(any(item["code"] == "candidate_attempt" for item in report["blocker_details"]))
+        self.assertEqual("contract_or_policy_violation", report["failure_summary"]["dominant_category"])
+        self.assertFalse(report["failure_summary"]["repair_eligible"])
 
 
 if __name__ == "__main__":

@@ -118,7 +118,7 @@ cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" candidate-cycle \
   CIRRODATA_REPO=<repo>
 ```
 
-The deterministic finalizer binds the proposal to the current attempt and checks repository binding, immutable manifest scope, proposal correspondence, exact tests, source policy, and `git apply --check`. It then runs the Candidate Quality Gate and returns exactly one next action: `review_executor`, `repair_once`, or `terminal_blocked`. Only `review_executor` may proceed to human-reviewed executor preflight.
+The deterministic finalizer binds the proposal to the current attempt and checks repository binding, immutable manifest scope, proposal correspondence, exact tests, source policy, and `git apply --check`. It classifies each blocker as `localization_error`, `semantic_incomplete`, `test_coverage_missing`, `patch_apply_or_compile_issue`, `environment_issue`, or `contract_or_policy_violation`, then returns exactly one next action: `review_executor`, `repair_once`, or `terminal_blocked`. Only `review_executor` may proceed to human-reviewed executor preflight.
 
 ## Repair a rejected candidate
 
@@ -131,4 +131,4 @@ cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" candidate-cycle \
   CIRRODATA_REPO=<repo>
 ```
 
-The operator archives attempt #1 and opens attempt #2 with the same manifest and input hashes. Read the new `attempt-02-prepared.json`, then revise only `candidate.patch` and `patch-proposal-input.json` to address its recorded repairable blockers. Finalize once more through the unified command. Never edit attempt identity, relax the manifest, change required tests, or edit source to make validation pass. Attempt #2 cannot open another repair; another rejection becomes `exhausted` or terminal. If the required edit falls outside the manifest, stop and regenerate upstream routing/context/manifest artifacts with human review.
+The operator archives attempt #1 and opens attempt #2 with the same manifest and input hashes. Read the new `attempt-02-prepared.json`, including its exact `allowed_failure_categories` and `allowed_blocker_codes`, then revise only `candidate.patch` and `patch-proposal-input.json` to address those blockers. This repair is available only for Candidate-artifact semantic, test-coverage, or patch-apply defects detected before executor approval. Localization ambiguity, scope/lineage drift, environment failures, compilation or test failures after execution, and policy violations are terminal for this cycle. Finalize once more through the unified command. Never edit attempt identity, relax the manifest, change required tests, or edit source to make validation pass. Attempt #2 cannot open another repair; another rejection becomes `exhausted` or terminal. If the required edit falls outside the manifest, stop and regenerate upstream routing/context/manifest artifacts with human review.

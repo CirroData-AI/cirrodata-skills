@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 try:
+    from scripts.candidate_failure_contract import (
+        blocker_detail as classified_blocker,
+        failure_summary,
+        repair_eligible,
+    )
     from scripts.artifact_metadata import (
         attach_artifact_metadata,
         atomic_write_json,
@@ -26,6 +31,11 @@ try:
         validate_repo_binding,
     )
 except ImportError:
+    from candidate_failure_contract import (  # type: ignore
+        blocker_detail as classified_blocker,
+        failure_summary,
+        repair_eligible,
+    )
     from artifact_metadata import attach_artifact_metadata, atomic_write_json, atomic_write_text, sha256_file, validate_artifact_lineage  # type: ignore
     from patch_executor import (  # type: ignore
         PatchExecutorError,
@@ -38,28 +48,9 @@ except ImportError:
     )
 
 
-VERSION = "2026-08-20-v3.2-repairable-apply-check"
+VERSION = "2026-08-31-v3.3-classified-pre-execution-repair"
 SCHEMA_VERSION = "cirrodata.patch-proposal/v3"
 DECISIONS = {"propose_patch", "blocked"}
-REPAIRABLE_CODES = {
-    "candidate_patch_missing",
-    "missing_file_intent",
-    "extra_file_intent",
-    "test_set_mismatch",
-    "semantic_contract_incomplete",
-    "semantic_items_missing",
-    "semantic_item_duplicate",
-    "modification_semantic_refs_missing",
-    "modification_semantic_ref_invalid",
-    "semantic_item_unreferenced",
-    "test_coverage_missing",
-    "test_coverage_invalid",
-    "semantic_item_uncovered",
-    "required_test_uncovered",
-    "patch_apply_check_failed",
-}
-
-
 class ProposalError(RuntimeError):
     pass
 
@@ -81,11 +72,7 @@ def strings(values: Any) -> List[str]:
 
 
 def blocker(code: str, message: str) -> Dict[str, str]:
-    return {
-        "code": code,
-        "classification": "repairable" if code in REPAIRABLE_CODES else "terminal",
-        "message": message,
-    }
+    return classified_blocker(code, message)
 
 
 def refresh_blocker_decision(report: Dict[str, Any]) -> None:
@@ -97,9 +84,7 @@ def refresh_blocker_decision(report: Dict[str, Any]) -> None:
     report["blockers"] = list(dict.fromkeys(
         str(item.get("message") or "") for item in details if isinstance(item, dict) and item.get("message")
     ))
-    only_repairable = all(
-        isinstance(item, dict) and item.get("classification") == "repairable" for item in details
-    )
+    only_repairable = repair_eligible(details)
     attempt = report.get("attempt") if isinstance(report.get("attempt"), dict) else {}
     repairs_used = int(attempt.get("repairs_used") or 0)
     max_repairs = int(attempt.get("max_repairs") or 1)
@@ -110,6 +95,7 @@ def refresh_blocker_decision(report: Dict[str, Any]) -> None:
     repairability["repairs_used"] = repairs_used
     repairability["max_repairs"] = max_repairs
     report["repairability"] = repairability
+    report["failure_summary"] = failure_summary(details)
 
 
 def validate_attempt_binding(
@@ -310,7 +296,7 @@ def build_proposal(
             seen_details.add(key)
             unique_details.append(item)
     blockers = [item["message"] for item in unique_details]
-    only_repairable = bool(unique_details) and all(item["classification"] == "repairable" for item in unique_details)
+    only_repairable = repair_eligible(unique_details)
     repairs_used = int((attempt_binding or {}).get("repairs_used") or 0)
     max_repairs = int((attempt_binding or {}).get("max_repairs") or 1)
     repairability = "repair_once" if only_repairable and repairs_used < max_repairs else ("terminal" if unique_details else "none")
@@ -365,6 +351,7 @@ def build_proposal(
             "repairs_used": repairs_used,
             "max_repairs": max_repairs,
         },
+        "failure_summary": failure_summary(unique_details),
         "blocker_details": unique_details,
         "blockers": blockers,
         "inputs": {},

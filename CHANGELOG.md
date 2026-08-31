@@ -10,6 +10,8 @@
   editable production scope until an operator selects one reviewed group ID.
 - Add bounded Context Pack payload telemetry and a structured Localization Trace binding issue semantics,
   source symbols/files, candidate groups, and the minimum executable required-test contract.
+- Add structured Candidate Quality failure categories and bind the sole pre-execution repair to exact
+  Candidate-artifact blocker codes; localization, environment, policy, and post-execution failures stop.
 
 ### Changed
 

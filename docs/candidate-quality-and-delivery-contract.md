@@ -17,6 +17,17 @@ Candidate Patch 不再因为“patch 可应用且路径合法”就自动进入�
 7. 未使用历史修复或其他 run 的候选补丁；
 8. proposal、manifest 与 patch 哈希保持绑定。
 
+每个 blocker 还必须归入一个结构化类别：
+
+- `localization_error`：定位、Manifest 范围或根因证据不成立；
+- `semantic_incomplete`：修改意图、语义项或对应关系不完整；
+- `test_coverage_missing`：required tests 或语义—测试覆盖缺失；
+- `patch_apply_or_compile_issue`：patch 不能应用，或后续编译阶段失败；
+- `environment_issue`：工具链、依赖或运行环境阻塞；
+- `contract_or_policy_violation`：lineage、哈希、attempt、来源策略或其他契约违规。
+
+质量报告中的 `failure_summary.phase` 固定为 `pre_execution`。只有 executor 前发现、且仅需重写 `candidate.patch` 或 `patch-proposal-input.json` 的语义、测试覆盖或 patch apply 问题，才允许消耗唯一一次 `repair_once`。定位/范围问题、环境问题、契约/策略问题，以及 executor 后出现的编译或测试失败都不能进入该 repair；后者必须进入 verification 和 failure analysis。attempt #2 仍失败时直接 `exhausted` 或 terminal。
+
 只有 `status=passed` 且 `decision.executor_allowed=true` 才能生成 executor token。token 绑定质量报告本身，因此质量结论或任一父产物变化后必须重新审核。
 
 ## 交付状态

@@ -41,6 +41,21 @@ def blockers_from(report: dict[str, Any], *keys: str) -> list[str]:
     return values
 
 
+def candidate_blockers(report: dict[str, Any]) -> list[str]:
+    generation = report.get("candidate_generation")
+    attempt = generation.get("attempt") if isinstance(generation, dict) else {}
+    details = attempt.get("quality_blockers") if isinstance(attempt, dict) else []
+    values: list[str] = []
+    for item in details if isinstance(details, list) else []:
+        if not isinstance(item, dict):
+            continue
+        category = str(item.get("failure_category") or "unclassified")
+        code = str(item.get("code") or "unknown")
+        message = str(item.get("message") or "candidate quality blocker")
+        values.append(f"{category}/{code}: {message}")
+    return values or blockers_from(report, "blockers")
+
+
 def runtime_make_values(report: dict[str, Any]) -> list[str]:
     """Recover the explicit runtime inputs needed when verification reruns preflight."""
     values: list[str] = []
@@ -288,9 +303,9 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
             command = make_command(workspace, run_id, repo, base_ref, "patch-executor-preflight", "PATCH_INPUT=" + str(run_dir / "candidate/candidate.patch"))
             return {**base, "completed_gates": completed + ["candidate_generated"], "status": "ready", "authoritative_stage": "candidate_ready", "next_action": "Generate the executor preflight and review its token.", "next_command": command, "blockers": []}
         if next_action == "repair_once":
-            return {**base, "completed_gates": completed, "status": "ready", "authoritative_stage": "candidate_repair", "next_action": "Run the single bounded Candidate repair.", "next_command": make_command(workspace, run_id, repo, base_ref, "candidate-cycle", "CANDIDATE_CYCLE_ACTION=repair"), "blockers": blockers_from(candidate, "blockers")}
+            return {**base, "completed_gates": completed, "status": "ready", "authoritative_stage": "candidate_repair", "next_action": "Run the single bounded Candidate repair.", "next_command": make_command(workspace, run_id, repo, base_ref, "candidate-cycle", "CANDIDATE_CYCLE_ACTION=repair"), "blockers": candidate_blockers(candidate)}
         if next_action == "terminal_blocked" or attempt_status in {"quality_blocked_terminal", "exhausted"}:
-            return {**base, "completed_gates": completed, "status": "blocked", "authoritative_stage": "candidate_blocked", "next_action": "Stop this Candidate cycle and review its failure evidence.", "next_command": "", "blockers": blockers_from(candidate, "blockers")}
+            return {**base, "completed_gates": completed, "status": "blocked", "authoritative_stage": "candidate_blocked", "next_action": "Stop this Candidate cycle and review its failure evidence.", "next_command": "", "blockers": candidate_blockers(candidate)}
         candidate_patch = run_dir / "candidate/candidate.patch"
         if candidate_patch.is_file():
             command = make_command(workspace, run_id, repo, base_ref, "candidate-cycle", "CANDIDATE_CYCLE_ACTION=finalize")

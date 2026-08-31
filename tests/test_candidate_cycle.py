@@ -92,9 +92,10 @@ class CandidateCycleTest(unittest.TestCase):
         repair = candidate_cycle.decision_from_reports({
             "status": "blocked",
             "repairability": {"status": "repair_once"},
-            "blocker_details": [{"code": "coverage", "classification": "repairable", "message": "missing"}],
+            "blocker_details": [{"code": "test_coverage_missing", "classification": "repairable", "message": "missing"}],
         }, None)
         self.assertEqual(("quality_blocked_repairable", "repair_once"), repair[:2])
+        self.assertEqual("test_coverage_missing", repair[2][0]["failure_category"])
         terminal = candidate_cycle.decision_from_reports({
             "status": "blocked",
             "repairability": {"status": "terminal"},
@@ -146,6 +147,8 @@ class CandidateCycleTest(unittest.TestCase):
             self.assertEqual("prepared", attempt["status"])
             self.assertEqual(artifact_metadata.sha256_file(paths["manifest"]), attempt["manifest_sha256"])
             self.assertEqual(64, len(attempt["previous_attempt_sha256"]))
+            self.assertEqual(["test_coverage_missing"], repair["cycle"]["repair_constraints"]["allowed_failure_categories"])
+            self.assertTrue(repair["cycle"]["repair_constraints"]["forbidden_after_execution_failures"])
             self.assertTrue((paths["candidate_dir"] / "attempts/attempt-01/candidate.patch").is_file())
             bound, errors = patch_proposal.validate_attempt_binding(
                 repair, artifact_metadata.sha256_file(paths["manifest"]), "run-1",
@@ -165,6 +168,39 @@ class CandidateCycleTest(unittest.TestCase):
             paths["manifest"].write_text("{}", encoding="utf-8")
             with self.assertRaisesRegex(candidate_cycle.CandidateCycleError, "manifest drift"):
                 candidate_cycle.verify_manifest(attempt, paths["manifest"])
+
+    def test_repair_state_rejects_post_execution_compile_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            paths = self.fixture(Path(temp))
+            state = json.loads(paths["loop_state"].read_text(encoding="utf-8"))
+            attempt = candidate_cycle.attempt_from(state)
+            attempt["status"] = "quality_blocked_repairable"
+            attempt["quality_blockers"] = [{
+                "code": "compile_error",
+                "classification": "repairable",
+                "message": "compiler rejected applied source",
+            }]
+            with self.assertRaisesRegex(candidate_cycle.CandidateCycleError, "not eligible pre-execution"):
+                candidate_cycle.build_repair_state(
+                    state,
+                    paths["loop_state"],
+                    paths["manifest"],
+                    candidate_cycle.prepared_path(paths["loop_state"], 2),
+                    {},
+                )
+
+    def test_cycle_rejects_false_repair_claim_for_localization_failure(self) -> None:
+        decision = candidate_cycle.decision_from_reports({
+            "status": "blocked",
+            "repairability": {"status": "repair_once"},
+            "blocker_details": [{
+                "code": "manifest_scope_violation",
+                "classification": "repairable",
+                "message": "wrong production file",
+            }],
+        }, None)
+        self.assertEqual(("quality_blocked_terminal", "terminal_blocked"), decision[:2])
+        self.assertEqual("localization_error", decision[2][0]["failure_category"])
 
     def test_finalize_operator_emits_review_executor_decision(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

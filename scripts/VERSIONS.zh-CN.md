@@ -138,6 +138,15 @@ REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {su
 | `patch_proposal.py` | `2026-08-01-v2.1-quality-coverage-contract` | 保留候选草稿显式声明的语义—测试覆盖关系。 |
 | `validate_artifact_contract.py` | `2026-08-01-v1.7-quality-and-delivery-contracts` | 校验 Candidate Quality Gate、交付收口产物和对应 profile。 |
 
+## 2026-08-31 Candidate 执行前失败分类与单次修复
+
+| 脚本 | 版本 | 契约 |
+|---|---|---|
+| `candidate_failure_contract.py` | `2026-08-31-v1-candidate-failure-contract` | 统一 Candidate blocker 类别，仅允许精确的执行前 Candidate 产物缺陷进入修复。 |
+| `patch_proposal.py` | `2026-08-31-v3.3-classified-pre-execution-repair` | 输出分类 blocker 和执行前 failure summary。 |
+| `candidate_quality_gate.py` | `2026-08-31-v2.2-classified-pre-execution-repair` | 在 executor 授权前区分定位、语义、测试覆盖、patch/编译、环境与契约失败。 |
+| `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 在 Manifest/tests 不变且类别/code 精确受限时最多开放一次修复；执行后失败不能进入。 |
+
 ## 下一步计划脚本
 
 建议后续新增：

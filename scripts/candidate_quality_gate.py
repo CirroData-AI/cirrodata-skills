@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 try:
+    from scripts.candidate_failure_contract import (
+        blocker_detail as classified_blocker,
+        failure_summary,
+        repair_eligible,
+    )
     from scripts.artifact_metadata import (
         attach_artifact_metadata,
         atomic_write_json,
@@ -18,6 +23,11 @@ try:
     )
     from scripts.patch_executor import parse_patch_paths, validate_manifest
 except ImportError:
+    from candidate_failure_contract import (  # type: ignore
+        blocker_detail as classified_blocker,
+        failure_summary,
+        repair_eligible,
+    )
     from artifact_metadata import (  # type: ignore
         attach_artifact_metadata,
         atomic_write_json,
@@ -28,7 +38,7 @@ except ImportError:
     from patch_executor import parse_patch_paths, validate_manifest  # type: ignore
 
 
-VERSION = "2026-08-05-v2.1-single-repair-aware-quality-gate"
+VERSION = "2026-08-31-v2.2-classified-pre-execution-repair"
 SCHEMA_VERSION = "cirrodata.candidate-quality/v2"
 LEGACY_SCHEMA_VERSION = "cirrodata.candidate-quality/v1"
 TEST_MARKERS = ("/test/", "/tests/", "regression-test/", "_test.", "test_")
@@ -47,23 +57,8 @@ class CandidateQualityError(RuntimeError):
     pass
 
 
-REPAIRABLE_CHECKS = {
-    "proposal_ready",
-    "proposal_patch_correspondence",
-    "root_cause_specificity",
-    "per_file_intent",
-    "semantic_contract",
-    "modification_semantic_correspondence",
-    "semantic_test_coverage",
-}
-
-
 def blocker_detail(check_name: str, message: str) -> Dict[str, str]:
-    return {
-        "code": check_name,
-        "classification": "repairable" if check_name in REPAIRABLE_CHECKS else "terminal",
-        "message": message,
-    }
+    return classified_blocker(check_name, message)
 
 
 def read_object(path: Path) -> Dict[str, Any]:
@@ -345,7 +340,7 @@ def build_report(
     repairable = (
         attempt_aware
         and bool(blocker_details)
-        and all(item["classification"] == "repairable" for item in blocker_details)
+        and repair_eligible(blocker_details)
         and repairs_used < max_repairs
     )
     repairability = "none" if not blocker_details else ("repair_once" if repairable else "terminal")
@@ -367,6 +362,7 @@ def build_report(
             "human_review_required": True,
             "repairability": repairability,
         },
+        "failure_summary": failure_summary(blocker_details),
         "blocker_details": blocker_details,
         "blockers": unique_blockers,
         "inputs": {},
@@ -374,7 +370,8 @@ def build_report(
 
 
 def render_markdown(report: Dict[str, Any]) -> str:
-    lines = ["# Candidate Quality Gate", "", f"- Status: `{report['status']}`", f"- Executor allowed: `{report['decision']['executor_allowed']}`", "", "## Checks", ""]
+    summary = report.get("failure_summary") or {}
+    lines = ["# Candidate Quality Gate", "", f"- Status: `{report['status']}`", f"- Executor allowed: `{report['decision']['executor_allowed']}`", f"- Failure category: `{summary.get('dominant_category', 'none')}`", f"- Pre-execution repair eligible: `{summary.get('repair_eligible', False)}`", "", "## Checks", ""]
     lines.extend(f"- `{item['status']}` {item['name']}: {item['detail']}" for item in report["checks"])
     if report["blockers"]:
         lines += ["", "## Blockers", ""] + [f"- {item}" for item in report["blockers"]]

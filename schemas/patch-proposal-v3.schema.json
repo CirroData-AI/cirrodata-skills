@@ -35,11 +35,32 @@
     "candidate_patch": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["path", "sha256"]}]},
     "human_review_required": {"const": true},
     "repairability": {"type": "object", "required": ["status", "repairs_used", "max_repairs"], "properties": {"status": {"enum": ["none", "repair_once", "terminal"]}}},
-    "blocker_details": {"type": "array", "items": {"type": "object", "required": ["code", "classification", "message"], "properties": {"classification": {"enum": ["repairable", "terminal"]}}}},
+    "failure_summary": {
+      "type": "object",
+      "required": ["phase", "dominant_category", "category_counts", "repair_eligible"],
+      "properties": {
+        "phase": {"const": "pre_execution"},
+        "dominant_category": {"enum": ["none", "localization_error", "semantic_incomplete", "test_coverage_missing", "patch_apply_or_compile_issue", "environment_issue", "contract_or_policy_violation"]},
+        "category_counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+        "repair_eligible": {"type": "boolean"}
+      }
+    },
+    "blocker_details": {"type": "array", "items": {"type": "object", "required": ["code", "classification", "message"], "properties": {"failure_category": {"enum": ["localization_error", "semantic_incomplete", "test_coverage_missing", "patch_apply_or_compile_issue", "environment_issue", "contract_or_policy_violation"]}, "classification": {"enum": ["repairable", "terminal"]}}}},
     "blockers": {"type": "array", "items": {"type": "string"}},
     "inputs": {"type": "object"}
   },
   "allOf": [
+    {
+      "if": {"properties": {"proposal_version": {"const": "2026-08-31-v3.3-classified-pre-execution-repair"}}},
+      "then": {
+        "required": ["failure_summary"],
+        "properties": {
+          "blocker_details": {
+            "items": {"required": ["failure_category"]}
+          }
+        }
+      }
+    },
     {"if": {"properties": {"attempt": {"properties": {"attempt_number": {"const": 1}}}}}, "then": {"properties": {"attempt": {"properties": {"repairs_used": {"const": 0}, "previous_attempt_sha256": {"const": ""}}}}}},
     {"if": {"properties": {"attempt": {"properties": {"attempt_number": {"const": 2}}}}}, "then": {"properties": {"attempt": {"properties": {"repairs_used": {"const": 1}, "previous_attempt_sha256": {"pattern": "^[0-9a-f]{64}$"}}}}}},
     {

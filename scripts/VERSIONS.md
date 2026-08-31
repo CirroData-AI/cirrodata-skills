@@ -133,6 +133,15 @@ REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {su
 | `patch_proposal.py` | `2026-08-01-v2.1-quality-coverage-contract` | Preserves explicit semantic-to-test coverage from the candidate draft. |
 | `validate_artifact_contract.py` | `2026-08-01-v1.7-quality-and-delivery-contracts` | Validates Candidate Quality Gate and delivery closure artifacts and profiles. |
 
+## 2026-08-31 Classified pre-execution Candidate repair
+
+| Script | Version | Contract |
+|---|---|---|
+| `candidate_failure_contract.py` | `2026-08-31-v1-candidate-failure-contract` | Normalizes Candidate blocker categories and permits repair only for exact pre-execution Candidate-artifact defects. |
+| `patch_proposal.py` | `2026-08-31-v3.3-classified-pre-execution-repair` | Emits classified blocker details and a pre-execution failure summary. |
+| `candidate_quality_gate.py` | `2026-08-31-v2.2-classified-pre-execution-repair` | Distinguishes localization, semantics, test coverage, patch/compile, environment, and contract failures before executor approval. |
+| `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Opens at most one repair with immutable Manifest/tests and exact allowed categories/codes; post-execution failures cannot enter it. |
+
 ## Next planned scripts
 
 Recommended next additions:

@@ -158,7 +158,7 @@ python3 scripts/agent_patch_loop.py \
 `cirrodata-skills status --workspace ... --run-id ...`，每次只执行它输出的一条下一命令，再重新查询状态。
 只有需要审核 blocker 或 token 时才打开它标识的权威报告。
 
-如果状态进入 Candidate 生成，统一入口会给出 prepare/finalize/repair 动作。Candidate Attempt 必须绑定当前 manifest 与输入哈希，`doris-candidate-patch` Skill 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff。目标 Doris 工作区在 executor token 被人工审核并实际提供前必须保持不变；旧 run 候选和目标 issue 的历史修复不得作为输入。新 draft 必须显式声明 modification-to-semantic 与 semantic-to-test 对应。输出 `review_executor` 才能继续；输出 `repair_once` 时只允许打开唯一的 attempt #2，禁止直接覆盖候选。
+如果状态进入 Candidate 生成，统一入口会给出 prepare/finalize/repair 动作。Candidate Attempt 必须绑定当前 manifest 与输入哈希，`doris-candidate-patch` Skill 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff。目标 Doris 工作区在 executor token 被人工审核并实际提供前必须保持不变；旧 run 候选和目标 issue 的历史修复不得作为输入。新 draft 必须显式声明 modification-to-semantic 与 semantic-to-test 对应。输出 `review_executor` 才能继续；输出 `repair_once` 时只允许打开唯一的 attempt #2，禁止直接覆盖候选。repair 准备文件会列出允许处理的失败类别和 blocker code；只能修改 Candidate 两项产物。定位/Manifest、环境、lineage/策略问题以及 executor 后的编译/测试失败均不得触发该 repair。
 
 受控执行统一 diff 时，先运行 `make patch-executor-preflight PATCH_INPUT=/path/to/reviewed.patch RUN_ID=<run-id>`。Executor 必须读取同一 run 中状态为 `ready_for_review` 的 proposal 和 `passed` 的质量报告。人工核对报告中的文件列表、四项绑定哈希和 approval token 后，再运行 `make patch-executor-apply` 并显式传入该 token。token 不匹配、质量报告变化、仓库状态漂移或目标文件已有本地修改时，执行器必须停止；不要通过手工参数绕过这些门禁。
 

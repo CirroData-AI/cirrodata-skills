@@ -138,7 +138,7 @@ cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" candidate-cycle \
 
 When the state is `ready_for_human_or_agent_patch`, use `$doris-candidate-patch`. That skill may write only the current run's `candidate/candidate.patch` and `candidate/patch-proposal-input.json`; it must not edit the Doris worktree.
 
-Finalize with `CANDIDATE_CYCLE_ACTION=finalize`. Continue only when the deterministic next action is `review_executor`. `repair_once` applies only to pre-execution candidate-quality blockers and cannot expand the manifest or required tests.
+Finalize with `CANDIDATE_CYCLE_ACTION=finalize`. Continue only when the deterministic next action is `review_executor`. `repair_once` applies only to explicitly classified pre-execution Candidate-artifact defects and cannot expand the manifest or required tests. Treat localization/scope errors, environment problems, contract/policy drift, and every compile or test failure after executor apply as non-repairable in this cycle; route them upstream or into verification/failure analysis instead of rewriting source.
 
 ## Execute and verify
 

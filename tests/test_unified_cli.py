@@ -259,6 +259,32 @@ class RunStatusTest(unittest.TestCase):
             self.assertFalse(report["worktree_mutation_allowed"])
             self.assertIn("PATCH_EXECUTOR_APPROVAL_TOKEN=<reviewed-token>", report["next_command"])
 
+    def test_candidate_repair_status_exposes_classified_blocker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "agent-patch-loop/attempts/attempt-01-decision.json", {
+                "status": "quality_blocked_repairable",
+                "next_action": "repair_once",
+                "candidate_generation": {"attempt": {
+                    "status": "quality_blocked_repairable",
+                    "quality_blockers": [{
+                        "code": "required_test_uncovered",
+                        "failure_category": "test_coverage_missing",
+                        "classification": "repairable",
+                        "message": "required regression is not covered",
+                    }],
+                }},
+            })
+
+            report = run_status.build_status(workspace, run_id)
+
+            self.assertEqual("candidate_repair", report["authoritative_stage"])
+            self.assertEqual(
+                ["test_coverage_missing/required_test_uncovered: required regression is not covered"],
+                report["blockers"],
+            )
+            self.assertIn("CANDIDATE_CYCLE_ACTION=repair", report["next_command"])
+
     def test_runtime_blocker_has_deterministic_preflight_command(self):
         with tempfile.TemporaryDirectory() as tmp:
             workspace, run_id, run_dir = self.prepare(Path(tmp))
