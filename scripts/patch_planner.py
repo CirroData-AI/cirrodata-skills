@@ -34,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-08-20-v1.10-explicit-performance-routing"
+VERSION = "2026-09-01-v1.11-function-value-semantics-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -48,6 +48,7 @@ BUGFIX_WORDS = {
 }
 WRONG_RESULT_WORDS = {
     "wrong result", "incorrect result", "result mismatch", "query result", "count distinct",
+    "returns sql null", "return sql null", "instead of sql null", "instead of json",
     "结果错误", "查询结果", "结果不正确", "结果不一致", "错结果",
 }
 CRASH_WORDS = {
@@ -91,7 +92,10 @@ QUERY_MODULE_HINTS: Dict[str, List[str]] = {
     ],
     "SQLCorrectness": ["wrong", "result", "query", "count", "distinct", "aggregate", "join", "null"],
     "BEExecution": ["be", "execution", "pipeline", "runtime", "exchange"],
-    "BEVectorizedFunctions": ["vectorized", "split_by_string", "functionsplitbystring"],
+    "BEVectorizedFunctions": [
+        "vectorized", "split_by_string", "functionsplitbystring", "json_extract",
+        "json function", "scalar function",
+    ],
     "StorageEngine": ["storage", "tablet", "rowset", "segment", "compaction"],
     "Load": [
         "load", "stream", "routine", "broker", "insert", "infile",
@@ -520,6 +524,18 @@ def infer_modules(query: str, changed_files: List[str]) -> List[str]:
         # "sql" token must not route LOCAL INFILE transport failures into the
         # SQL analyzer merely because the protocol name contains "SQL".
         mods = [module for module in mods if module not in {"SQLAnalysis", "SQLCorrectness"}]
+    function_value_semantics = (
+        "BEVectorizedFunctions" in mods
+        and bool(qtokens.intersection({"return", "returns", "result", "null", "nullable", "value"}))
+        and not qtokens.intersection({
+            "analyze", "analyzer", "analysis", "bind", "binder", "qualifier",
+            "cte", "view", "star", "rewrite", "plan",
+        })
+    )
+    if function_value_semantics:
+        # SQL names the observable contract here; it is not evidence that the
+        # defect belongs to FE parsing or name resolution.
+        mods = [module for module in mods if module != "SQLAnalysis"]
     return mods
 
 
@@ -709,7 +725,7 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
             ],
         ))
     elif task_type == "wrong_result_bugfix":
-        if "SQLCorrectness" in modules or "Nereids" in modules:
+        if "Nereids" in modules:
             out.append(RootCauseHypothesis(
                 id="nereids_plan_generation",
                 layer="FE/Nereids",
@@ -721,20 +737,24 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
                     "fe/fe-core/src/test/java/org/apache/doris/nereids/",
                 ],
             ))
-        out.append(RootCauseHypothesis(
-            id="expression_type_or_null_semantics",
-            layer="FE Expression/Semantics",
-            confidence="medium" if any(w in missing_ids for w in ["expected_result", "actual_result"]) else "low",
-            reason="Wrong-result bugs often involve type coercion, nullable propagation, or alias semantics.",
-            required_next_evidence=["expected_result", "actual_result", "minimal_reproduction_sql"],
-            suggested_context=[
-                "fe/fe-core/src/main/java/org/apache/doris/analysis/",
-                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/",
-            ],
-        ))
+        if "SQLAnalysis" in modules or "Nereids" in modules:
+            out.append(RootCauseHypothesis(
+                id="expression_type_or_null_semantics",
+                layer="FE Expression/Semantics",
+                confidence="medium" if any(w in missing_ids for w in ["expected_result", "actual_result"]) else "low",
+                reason="Wrong-result bugs with FE analysis signals may involve type coercion, nullable propagation, or alias semantics.",
+                required_next_evidence=["expected_result", "actual_result", "minimal_reproduction_sql"],
+                suggested_context=[
+                    "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+                    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/",
+                ],
+            ))
         aggregate_signal = any(x in query_lower for x in ["count distinct", "distinct", "aggregate", "聚合", "去重"])
         vectorized_function_signal = "BEVectorizedFunctions" in modules or any(
-            x in query_lower for x in ["vectorized function", "split_by_", "functionsplit"]
+            x in query_lower for x in [
+                "vectorized function", "scalar function", "split_by_", "functionsplit",
+                "json_extract", "json function",
+            ]
         )
         be_signal = "BEExecution" in modules or "BEVectorizedFunctions" in modules or "StorageEngine" in modules
         if vectorized_function_signal:

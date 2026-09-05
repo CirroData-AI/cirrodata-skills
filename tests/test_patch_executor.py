@@ -304,6 +304,18 @@ class PatchExecutorTest(unittest.TestCase):
         ):
             patch_executor.validate_manifest(manifest)
 
+    def test_manifest_accepts_required_compound_scope(self) -> None:
+        self.write_bound_manifest(["allowed.txt"])
+        manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        manifest["localization"] = {
+            "decision": "required_compound_scope",
+            "selected_group_id": "localization-aaaaaaaaaaaa",
+        }
+
+        scope = patch_executor.validate_manifest(manifest)
+
+        self.assertEqual(["allowed.txt"], scope["allowed_files"])
+
     def test_manifest_rejects_trace_test_set_drift(self) -> None:
         self.write_bound_manifest(["allowed.txt"])
         manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))

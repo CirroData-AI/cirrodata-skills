@@ -257,6 +257,34 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
 
         self.assertGreater(exact[0], broad[0])
 
+    def test_explicit_class_basename_outranks_diagnostic_failure_site(self) -> None:
+        plan = {
+            "task": {
+                "query": (
+                    "ClassCastException in PhysicalPlanTranslator; investigate "
+                    "NormalizeSort and ExtractAndNormalizeWindowExpression"
+                )
+            }
+        }
+        normalize = context_pack.score_file(
+            "fe/fe-core/src/main/java/x/NormalizeSort.java",
+            {"tokens": [], "is_test": False}, [], set(), [], {}, plan,
+        )
+        normalize_test = context_pack.score_file(
+            "fe/fe-core/src/test/java/x/NormalizeSortTest.java",
+            {"tokens": [], "is_test": True}, [], set(), [], {}, plan,
+        )
+        failure_site = context_pack.score_file(
+            "fe/fe-core/src/main/java/x/LegacyTranslator.java",
+            {"tokens": [], "is_test": False}, [], set(), [], {}, plan,
+            exact_diagnostic_phrases=["class cast exception"],
+        )
+
+        self.assertGreater(normalize[0], failure_site[0])
+        self.assertEqual("primary", normalize[1])
+        self.assertEqual("tests", normalize_test[1])
+        self.assertIn("explicit class basename", normalize[4])
+
     def test_exact_identifier_content_matches_property_and_camel_case_field(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             snake = Path(tmp) / "restore.groovy"
@@ -451,6 +479,91 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
             "ByteBufferNetworkInputStream.java",
             active,
         ))
+
+    def test_compound_diagnostic_prefers_most_specific_type_basename(self) -> None:
+        plan = {
+            "task": {
+                "query": "LOGICAL_SORT can not contains WindowExpression expression",
+                "task_type": "bugfix",
+            }
+        }
+        tokens = context_pack.collect_plan_tokens(plan)
+
+        named = context_pack.score_file(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/"
+            "ExtractAndNormalizeWindowExpression.java",
+            {"module": "Nereids", "language": "java", "tokens": []},
+            [], tokens, [], {}, plan, ["window_expression"],
+        )
+        incidental = context_pack.score_file(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/"
+            "AdjustAggregateNullableForEmptySet.java",
+            {"module": "Nereids", "language": "java", "tokens": []},
+            [], tokens, [], {}, plan, ["logical_sort", "window_expression"],
+        )
+
+        self.assertEqual("window_expression", context_pack.compound_diagnostic_basename_match(
+            "ExtractAndNormalizeWindowExpression.java", plan
+        ))
+        self.assertGreater(named[0], incidental[0])
+        self.assertIn("compound diagnostic basename", named[4])
+
+    def test_exact_diagnostic_producer_outranks_type_basename(self) -> None:
+        plan = {
+            "task": {
+                "query": "ERROR: LOGICAL_SORT can not contains WindowExpression expression",
+                "task_type": "bugfix",
+            }
+        }
+        tokens = context_pack.collect_plan_tokens(plan)
+        with tempfile.TemporaryDirectory() as tmp:
+            producer = Path(tmp) / "CheckAnalysis.java"
+            producer.write_text(
+                'throw new AnalysisException(plan.getType() + " can not contains " + type);\n',
+                encoding="utf-8",
+            )
+            phrases = context_pack.active_diagnostic_phrase_matches(producer, plan, 4096)
+            producer_score = context_pack.score_file(
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/CheckAnalysis.java",
+                {"module": "Nereids", "language": "java", "tokens": []},
+                [], tokens, [], {}, plan, ["logical_sort", "window_expression"], phrases,
+            )
+            named_score = context_pack.score_file(
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/"
+                "ExtractAndNormalizeWindowExpression.java",
+                {"module": "Nereids", "language": "java", "tokens": []},
+                [], tokens, [], {}, plan, ["window_expression"], [],
+            )
+
+        self.assertEqual(["can not contains"], phrases)
+        self.assertGreater(producer_score[0], named_score[0])
+        self.assertIn("Exact diagnostic phrase overlap", producer_score[4])
+
+    def test_diagnostic_java_source_keeps_same_basename_unit_test(self) -> None:
+        source = "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/CheckAnalysis.java"
+        test = "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/CheckAnalysisTest.java"
+        selected = [(
+            source,
+            {"path": source},
+            (
+                500.0,
+                "primary",
+                "high",
+                "repo-index",
+                "Exact diagnostic phrase overlap: can not contains (active file content)",
+                ["contains"],
+                "",
+            ),
+        )]
+        records = {source: selected[0][1], test: {"path": test, "is_test": True}}
+
+        expanded, companions = context_pack.expand_diagnostic_java_test_companions(
+            selected, records, max_files=4
+        )
+
+        self.assertEqual([source, test], [item[0] for item in expanded])
+        self.assertEqual([{"source": source, "path": test}], companions)
+        self.assertEqual("diagnostic-test-companion", expanded[1][2][3])
 
 
 if __name__ == "__main__":

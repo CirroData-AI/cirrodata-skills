@@ -32,3 +32,7 @@ make evaluate-localization-baseline
 
 The 0.6.0 release acceptance set will contain two externally labelled, sealed cases: one FE issue and
 one BE or storage-execution issue. Both must be locally reproducible and environment-ready.
+
+Held-out input, prediction, label, and evaluator artifacts remain outside this repository. Their immutable
+hashes and the current cohort status are recorded under `commitments/`; a partial commitment must never be
+reported as release acceptance.

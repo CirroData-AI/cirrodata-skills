@@ -9,6 +9,241 @@ from scripts import apply_patch_plan
 
 
 class ApplyPatchPlanRankingTest(unittest.TestCase):
+    def test_required_compound_scope_excludes_review_context(self) -> None:
+        query = (
+            "the complete fix must cover CheckAnalysis and "
+            "ExtractAndNormalizeWindowExpression; NormalizeSort is review context"
+        )
+        ranked = {
+            path: apply_patch_plan.PathHit(
+                path=path,
+                origin="context_pack",
+                key=path,
+                score=100,
+                upstream_exact=True,
+            )
+            for path in [
+                "fe/fe-core/src/main/java/x/CheckAnalysis.java",
+                "fe/fe-core/src/main/java/x/ExtractAndNormalizeWindowExpression.java",
+                "fe/fe-core/src/main/java/x/NormalizeSort.java",
+            ]
+        }
+
+        self.assertEqual(
+            [
+                "fe/fe-core/src/main/java/x/CheckAnalysis.java",
+                "fe/fe-core/src/main/java/x/ExtractAndNormalizeWindowExpression.java",
+            ],
+            apply_patch_plan.required_compound_paths(query, ranked),
+        )
+
+    def test_camel_case_diagnostic_identifier_is_preserved(self) -> None:
+        patch_plan = {
+            "task": {
+                "query": (
+                    "LOGICAL_SORT can not contains WindowExpression expression"
+                )
+            }
+        }
+
+        identifiers = apply_patch_plan.query_exact_identifiers(patch_plan, {})
+
+        self.assertIn("logical_sort", identifiers)
+        self.assertIn("window_expression", identifiers)
+
+    def test_compound_plan_expression_diagnostic_focuses_named_rule_and_test(self) -> None:
+        query = "LOGICAL_SORT can not contains WindowExpression expression"
+        identifiers = apply_patch_plan.query_exact_identifiers(
+            {"task": {"query": query}}, {}
+        )
+        ranked = {
+            path: apply_patch_plan.PathHit(
+                path=path,
+                origin="context_pack",
+                key=f"context_files[{index}].path",
+                score=score,
+                upstream_exact=upstream_exact,
+            )
+            for index, (path, score, upstream_exact) in enumerate([
+                (
+                    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+                    250,
+                    True,
+                ),
+                (
+                    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalSort.java",
+                    105,
+                    False,
+                ),
+                (
+                    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/ExtractAndNormalizeWindowExpression.java",
+                    102,
+                    False,
+                ),
+                (
+                    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SimplifyWindowExpression.java",
+                    91,
+                    False,
+                ),
+                (
+                    "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/ExtractAndNormalizeWindowExpressionTest.java",
+                    80,
+                    False,
+                ),
+                (
+                    "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/EliminateOrderByKeyTest.java",
+                    245,
+                    True,
+                ),
+            ])
+        }
+
+        allowed, review, _ = apply_patch_plan.collect_prod_from_ranked(
+            ranked,
+            max_items=6,
+            min_score=35,
+            exact_identifiers=identifiers,
+            query_hint=query,
+        )
+        tests = apply_patch_plan.collect_tests_from_ranked(
+            ranked,
+            max_items=4,
+            exact_identifiers=identifiers,
+        )
+
+        self.assertEqual(
+            [
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/ExtractAndNormalizeWindowExpression.java",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SimplifyWindowExpression.java",
+            ],
+            allowed,
+        )
+        self.assertIn(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+            review,
+        )
+        self.assertEqual(
+            [
+                "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/ExtractAndNormalizeWindowExpressionTest.java"
+            ],
+            tests,
+        )
+
+    def test_diagnostic_producer_precedes_compound_type_basename(self) -> None:
+        producer = (
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/"
+            "CheckAnalysis.java"
+        )
+        producer_test = (
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/"
+            "CheckAnalysisTest.java"
+        )
+        named_rule = (
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/"
+            "ExtractAndNormalizeWindowExpression.java"
+        )
+        regression = (
+            "regression-test/suites/nereids_rules_p0/simplify_window_expression/"
+            "simplify_window_expression.groovy"
+        )
+        context = {
+            "context_files": [
+                {
+                    "path": producer,
+                    "score": 500,
+                    "priority": "high",
+                    "reason": "Exact diagnostic phrase overlap: can not contains (active file content)",
+                },
+                {
+                    "path": producer_test,
+                    "score": 499.5,
+                    "priority": "high",
+                    "source": "diagnostic-test-companion",
+                    "reason": "Same-basename unit test for exact diagnostic producer",
+                },
+                {
+                    "path": named_rule,
+                    "score": 456,
+                    "priority": "high",
+                    "reason": "Exact identifier overlap: window_expression (compound diagnostic basename)",
+                },
+                {
+                    "path": regression,
+                    "score": 368,
+                    "priority": "high",
+                    "reason": "Exact identifier overlap: window_expression",
+                },
+            ]
+        }
+        ranked = apply_patch_plan.collect_ranked_paths({}, context, {})
+
+        allowed, review, _ = apply_patch_plan.collect_prod_from_ranked(
+            ranked,
+            max_items=6,
+            min_score=35,
+            exact_identifiers=["logical_sort", "window_expression"],
+            query_hint="LOGICAL_SORT can not contains WindowExpression expression",
+        )
+        tests = apply_patch_plan.collect_tests_from_ranked(
+            ranked,
+            3,
+            exact_identifiers=["logical_sort", "window_expression"],
+        )
+
+        self.assertEqual([producer], allowed)
+        self.assertIn(named_rule, review)
+        self.assertEqual([producer_test, regression], tests)
+
+    def test_root_cause_unit_test_does_not_hide_exact_sql_regression(self) -> None:
+        unit = apply_patch_plan.PathHit(
+            path="be/test/vec/function/function_json_test.cpp",
+            origin="context_pack",
+            key="context_files[0]",
+            score=250,
+            upstream_source="root-cause",
+        )
+        regression = apply_patch_plan.PathHit(
+            path="regression-test/suites/query_p0/sql_functions/json_functions/test_json_function.groovy",
+            origin="context_pack",
+            key="context_files[1]",
+            score=240,
+            upstream_exact=True,
+            upstream_source="heuristic",
+        )
+
+        selected = apply_patch_plan.collect_tests_from_ranked(
+            {unit.path: unit, regression.path: regression},
+            4,
+            exact_identifiers=["json_extract"],
+        )
+
+        self.assertEqual([unit.path, regression.path], selected)
+
+    def test_exact_function_test_keeps_feature_directory_peer(self) -> None:
+        exact = apply_patch_plan.PathHit(
+            path="regression-test/suites/query_p0/sql_functions/json_functions/test_json_extract.groovy",
+            origin="context_pack", key="context_files[0]", score=260,
+            upstream_exact=True,
+        )
+        peer = apply_patch_plan.PathHit(
+            path="regression-test/suites/query_p0/sql_functions/json_functions/test_json_function.groovy",
+            origin="context_pack", key="context_files[1]", score=250,
+            upstream_exact=True,
+        )
+        unrelated = apply_patch_plan.PathHit(
+            path="regression-test/suites/mv_p0/test_tcu/test_tcu.groovy",
+            origin="context_pack", key="context_files[2]", score=300,
+            upstream_exact=True,
+        )
+
+        selected = apply_patch_plan.collect_tests_from_ranked(
+            {hit.path: hit for hit in (exact, peer, unrelated)},
+            4,
+            exact_identifiers=["json_extract"],
+        )
+
+        self.assertEqual([exact.path, peer.path], selected)
+
     def test_minimum_required_tests_excludes_helpers_and_prefers_regression(self) -> None:
         allowed = [
             "be/test/vec/function/function_arithmetic_test.cpp",

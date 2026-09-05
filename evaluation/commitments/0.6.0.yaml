@@ -1,0 +1,77 @@
+schema_version: cirrodata.localization-commitments/v1
+release: 0.6.0
+status: frozen_two_case_cohort
+acceptance_status: blocked
+isolation:
+  labels_storage: external_only
+  historical_patch_candidate_input: forbidden
+  candidate_label_access: false
+cases:
+  - case_id: issue-50973-json-extract-null
+    domain: be
+    baseline_head: 7f5ba43de6c7f148e1dacdb7cb838394d2ec1537
+    corrected_run_id: issue-50973-heldout-be-v2-7f5ba43
+    hashes:
+      input_sha256: 9a9853d6c89f237e194396782219b1e09b30c3188cd5d220895ccde0d70ab79e
+      frozen_prediction_sha256: d940b03bea90f8b868c1442bf85cf1c623c9afdec643447bde9eb72438044379
+      sealed_label_sha256: 58668e590d4fcfd6558c2820320e1849b12417a65ba1268b2d2760a97a340383
+      evaluation_report_sha256: 5833a924c99b0bea5c37f82fb745fc9eca40ca265ca40dd13292601fcf5396ea
+      acceptance_report_sha256: 69b5362f969630f59dbfdacace696bb876b3591f5c11dce5290733284bb5253b
+      failed_v1_manifest_sha256: be368f7f81b5139cf827fe3499eca47b26708d470fcd2ebe2ad1e24918332c65
+      corrected_v2_manifest_sha256: ed172093a64bb4e610e3194a16b11b7e7d9d0548b8b97434b678d2b45dc98696
+    observed:
+      root_cause_group_recalled: true
+      unrelated_allowed_files: 0
+      required_test_recall: 1.0
+      required_test_precision: 0.5
+      compile_passed: true
+      targeted_regression_passed: true
+      final_verification_status: repository_drifted
+    declared_repository_drift:
+      path: be/src/io/cache/block_file_cache_factory.cpp
+      disposition: ignored_compatibility_compile_adjustment
+      admitted_to_candidate: false
+  - case_id: issue-51000-window-expression-sort
+    domain: fe
+    baseline_head: 7f5ba43de6c7f148e1dacdb7cb838394d2ec1537
+    corrected_run_id: issue-51000-heldout-fe-v8-7f5ba43
+    hashes:
+      input_sha256: 48d7d4d3ba38c631beb59a73f0f8866480fd3a547722d086baf934bc9fdc553e
+      frozen_prediction_sha256: 95e7786ec7ff075635d4004c5b053c1694b7c7f3393be13b1bacf65e42e0f971
+      sealed_label_sha256: ad197142e680e8918d2e0f144b188b17345168682f205bc7bc593aa71e618a20
+      manifest_sha256: 2a6ca915935693d31d94c4e3a6bb7db6adfe3ba9d7d55faeca5f61d75b9702ce
+      candidate_quality_sha256: 645b1eb654374a230ed81bb4bc09ba380dbdee2e1ac05d6a6cb56ebfe9d27d50
+      case_card_sha256: fcbb09e447237ff90ba472c3ad40190ac00c013f890b20742e4e0b7e6ce512c2
+      final_patch_sha256: 2f1b82e965638a827b26e9f6171c5a6c3e1555275cc415bd4da1175bcb2aa7a8
+    observed:
+      root_cause_group_recalled: true
+      unrelated_allowed_files: 0
+      required_test_recall: 1.0
+      required_test_precision: 1.0
+      compile_passed: true
+      targeted_regression_passed: true
+      final_verification_status: issue_verified
+cohort:
+  hashes:
+    dataset_sha256: 3d561cc1dfd71804fb175affd26aa023a17b5d675797a3536696521e384b8ef6
+    evaluation_report_sha256: 39178e4fdeae73d0bdad6bc5f2144d13c812cfdf8f6d7cd45d0a6e91111d9876
+    acceptance_report_sha256: b0dde0c89bffbe379c5141ba0f8a454e5601e64e0bfadc251bc245ee37c1a470
+  observed:
+    cases: 2
+    root_cause_group_recall: 1.0
+    unrelated_allowed_files: 0
+    required_tests_exact_rate: 0.5
+    blocker_accuracy: 0.5
+    pre_executor_immutability_rate: 1.0
+    ready_compile_pass_rate: 1.0
+    ready_regression_pass_rate: 1.0
+    environment_ready_cases: 2
+    context_bytes_recorded_rate: 1.0
+  failed_thresholds:
+    - required_tests_exact_rate
+    - blocker_accuracy
+pending:
+  - Reach exact required-test agreement without changing the sealed BE label retroactively.
+  - Correctly classify the BE compatibility-only worktree drift without changing the frozen prediction.
+  - Run a new independent BE or storage-execution held-out case to replace the contaminated failed case.
+  - Complete a fresh two-case acceptance cohort with every predeclared threshold satisfied.

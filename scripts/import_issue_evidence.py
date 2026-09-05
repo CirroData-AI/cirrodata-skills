@@ -31,7 +31,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-07-15-v1.1-artifact-lineage"
+SCRIPT_VERSION = "2026-09-02-v1.2-localization-input"
 SCHEMA_VERSION = "cirrodata.evidence/v1"
 
 SECTION_PATTERNS = {
@@ -86,6 +86,32 @@ def extract_first(text: str, key: str) -> Optional[str]:
             if body:
                 return body
     return None
+
+
+def extract_localization_input(text: Optional[str]) -> Dict[str, str]:
+    """Map a structured localization input to the standard evidence fields."""
+    if not text or yaml is None:
+        return {}
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return {}
+    if not isinstance(data, dict) or data.get("schema_version") != "cirrodata.localization-input/v1":
+        return {}
+    reproduction = data.get("reproduction")
+    if not isinstance(reproduction, dict):
+        return {}
+    field_map = {
+        "sql": "minimal_reproduction_sql",
+        "expected": "expected_result",
+        "actual": "actual_result",
+    }
+    imported: Dict[str, str] = {}
+    for source_key, target_key in field_map.items():
+        value = reproduction.get(source_key)
+        if isinstance(value, str) and value.strip():
+            imported[target_key] = strip_fence(value)
+    return imported
 
 
 def confidence_from_inputs(args: argparse.Namespace, imported: Dict[str, Any]) -> str:
@@ -154,9 +180,14 @@ def build_import(args: argparse.Namespace) -> Tuple[Dict[str, Any], List[Dict[st
 
     combined = "\n\n".join(t for t in [issue_text, ci_text] if t)
 
-    minimal_sql = strip_fence(sql_text) if sql_text else (extract_first(combined, "minimal_reproduction_sql") if combined else None)
-    expected = strip_fence(expected_text) if expected_text else (extract_first(combined, "expected_result") if combined else None)
-    actual = strip_fence(actual_text) if actual_text else (extract_first(combined, "actual_result") if combined else None)
+    structured_issue = extract_localization_input(issue_text)
+
+    minimal_sql = (strip_fence(sql_text) if sql_text else structured_issue.get("minimal_reproduction_sql")
+                   or (extract_first(combined, "minimal_reproduction_sql") if combined else None))
+    expected = (strip_fence(expected_text) if expected_text else structured_issue.get("expected_result")
+                or (extract_first(combined, "expected_result") if combined else None))
+    actual = (strip_fence(actual_text) if actual_text else structured_issue.get("actual_result")
+              or (extract_first(combined, "actual_result") if combined else None))
     explain_on = strip_fence(explain_on_text) if explain_on_text else (extract_first(combined, "explain_nereids_on") if combined else None)
     explain_off = strip_fence(explain_off_text) if explain_off_text else (extract_first(combined, "explain_nereids_off") if combined else None)
 

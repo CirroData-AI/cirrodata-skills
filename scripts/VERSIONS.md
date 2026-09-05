@@ -13,10 +13,13 @@ Generated from the current uploaded `scripts/*.py` snapshots.
 | `case_card.py` | `2026-06-30-v1-case-card-generator` | Generate reusable case cards from route, PR, evidence, and test artifacts. | Stable |
 | `collect_regression_evidence.py` | `2026-07-03-v1.0.6-suite-dir-selector-placeholders` | Run top-N Doris Groovy regression candidates directly through `run-regression-test.sh`; write reproduction matrix and `evidence.yaml`. | Stable / primary evidence path |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Extract SQL from regression cases or issue SQL and optionally execute with mysql client. | Fallback / debug path |
-| `context_pack.py` | `2026-07-02-v1.3.2-be-evidence-gated-reading-order` | Build focused context pack from patch plan and repo index. | Stable |
+| `context_pack.py` | `2026-09-02-v1.17-explicit-class-localization` | Build focused context packs and prioritize explicitly named implementation classes and their exact tests. | Stable |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Local command-style entry points for route and PR check. | Stable |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | Convert investigation-only plans into evidence collection notes and todo templates. | Stable |
-| `patch_planner.py` | `2026-07-02-v1.3.1-reproduction-status-call-fix` | Produce patch plan and enforce reproduction/evidence gate. | Stable |
+| `import_issue_evidence.py` | `2026-09-02-v1.2-localization-input` | Import flat evidence files or nested `cirrodata.localization-input/v1` reproduction fields. | Stable |
+| `apply_patch_plan.py` | `2026-09-03-v1.16-required-compound-scope` | Generate conservative manifests and preserve explicit must-cover class sets as one atomic scope. | Stable |
+| `patch_executor.py` | `2026-09-04-v1.6-required-compound-scope` | Apply quality-gated patches and accept reviewed `required_compound_scope` manifests. | Stable |
+| `patch_planner.py` | `2026-09-01-v1.11-function-value-semantics-routing` | Produce patch plans, enforce the evidence gate, and route scalar-function value semantics without false FE-analysis scope. | Stable |
 | `pr_check.py` | `2026-07-02-v3-test-execution-report` | PR readiness checker with selected test execution report integration. | Stable |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | Route task/query/diff to knowledge-map modules, risks, tests, and docs. | Stable |
 | `run_selected_tests.py` | `2026-07-01-v1.2-env-expansion-bash-path-fix` | Execute selected test plan and capture structured test run reports. | Stable |
@@ -142,6 +145,14 @@ REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {su
 | `candidate_quality_gate.py` | `2026-08-31-v2.2-classified-pre-execution-repair` | Distinguishes localization, semantics, test coverage, patch/compile, environment, and contract failures before executor approval. |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Opens at most one repair with immutable Manifest/tests and exact allowed categories/codes; post-execution failures cannot enter it. |
 
+## 2026-09-01 Function value-semantics localization
+
+| Script | Version | Contract |
+|---|---|---|
+| `patch_planner.py` | `2026-09-01-v1.11-function-value-semantics-routing` | Routes scalar/JSON function result and NULL-semantics bugs to BE vectorized execution unless explicit FE analysis, binding, rewrite, or planning evidence exists. |
+| `apply_patch_plan.py` | `2026-09-01-v1.15-compound-diagnostic-localization` | Keeps exact function-named regression peers, preserves camel-case diagnostic types, and focuses compound plan/expression diagnostics on files and tests naming the most specific type. |
+| `context_pack.py` | `2026-09-01-v1.15-compound-diagnostic-basename` | Prioritizes source and test basenames naming the most specific type in a compound planner diagnostic over incidental import matches. |
+
 ## Next planned scripts
 
 Recommended next additions:
@@ -149,5 +160,4 @@ Recommended next additions:
 | Script | Purpose |
 |---|---|
 | `import_issue_evidence.py` | Convert issue/CI evidence into standard `evidence.yaml`. |
-| `apply_patch_plan.py` | Generate a conservative edit manifest, group implementation candidates, block close-scoring ambiguity, and bind source symbols/files to minimum required tests; no automatic source modification in v1. |
 | `agent_patch_loop.py` | Later-stage controlled loop: apply edits, run evidence/tests, update plan. |

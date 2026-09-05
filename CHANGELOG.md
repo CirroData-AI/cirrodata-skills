@@ -18,6 +18,32 @@
 - Upgrade official GitHub Actions to their Node.js 24-compatible v7 majors.
 - Reject evaluator datasets and labels from release wheels so Candidate control-plane read access cannot
   expose ground truth.
+- Route scalar-function return-value and NULL-semantics failures to BE vectorized execution when no
+  analyzer, binder, rewrite, or planning signal is present.
+- Preserve exact function-named regressions and their feature-directory peers when root-cause unit tests
+  are available, keeping the executable issue contract visible in the Manifest.
+- Preserve camel-case type names copied from planner diagnostics and prefer source/test basenames naming
+  the most specific expression type when a diagnostic names both a plan node and an expression.
+- Raise those most-specific basenames into the bounded Context Pack before Manifest generation, avoiding
+  high scores caused only by incidental imports of both diagnostic types.
+- Import nested `cirrodata.localization-input/v1` reproduction SQL, expected output, and actual output
+  while retaining explicit standalone-file precedence.
+- Preserve explicit “must cover A and B” requirements as one atomic Manifest scope; keep classes named
+  only as review context read-only, and allow that reviewed scope through Candidate proposal/execution.
+- Prioritize exact CamelCase implementation basenames and same-basename unit tests in Context Packs.
+
+### Validation
+
+- Re-run the held-out Apache Doris issue 50973 after the generic localization correction. The Manifest
+  selects only `be/src/vec/functions/function_json.cpp`; Candidate quality passes; both selected JSON
+  regression suites pass against the updated BE.
+- Keep the final verifier result as `repository_drifted` because an operator-declared compatibility build
+  change exists outside Candidate scope. The compatibility file is neither reverted nor admitted into the
+  issue patch.
+- Re-run held-out Apache Doris issue 51000 through the corrected evidence/localization pipeline. The final
+  Manifest selects `CheckAnalysis` and `FillUpMissingSlots` atomically, retains window rewrite rules as
+  review context, and passes Candidate quality. The deployed FE accepts the original SQL; analyzed plans
+  retain `sum(id)` as the window function, including when window simplification is disabled.
 
 ## 0.5.1 - 2026-08-28
 

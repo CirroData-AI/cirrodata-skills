@@ -14,11 +14,13 @@
 | `collect_regression_evidence.py` | `2026-07-03-v1.0.6-suite-dir-selector-placeholders` | 直接通过 `run-regression-test.sh` 执行 top-N Doris Groovy regression 候选，生成复现矩阵和 `evidence.yaml`。 | 稳定 / 主 evidence 路径 |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 从 regression case 或 issue SQL 中抽取 SQL，并可通过 mysql client 轻量执行。 | fallback / debug 路径 |
 | `commit_planner.py` | `2026-07-20-v1.1-ready-only-approval-token` | 依据 verified 文件集合和哈希生成提交计划；仅 ready 状态签发人工提交 token。 | 稳定 |
-| `context_pack.py` | `2026-07-17-v1.7-identifier-alias-routing` | 根据 patch plan 和 repo index 构建聚焦上下文；支持函数/测试包装标识符别名和精确 query 标识符排序。 | 稳定 |
+| `context_pack.py` | `2026-09-02-v1.17-explicit-class-localization` | 构建聚焦上下文，并优先选择 query 显式命名的实现类及同名精确测试。 | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 提供本地命令式入口，如 route 和 PR check。 | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 将 investigation_only 计划转换成 evidence 收集说明和 todo 模板。 | 稳定 |
-| `patch_planner.py` | `2026-07-02-v1.3.1-reproduction-status-call-fix` | 生成 patch plan，并执行复现/evidence gate。 | 稳定 |
-| `patch_executor.py` | `2026-07-19-v1.1-preserve-applied-audit` | 在 manifest、仓库状态和人工 token 约束下应用 patch；保护已成功的 canonical execution report。 | 稳定 |
+| `import_issue_evidence.py` | `2026-09-02-v1.2-localization-input` | 导入扁平证据文件或 `cirrodata.localization-input/v1` 的嵌套 reproduction 字段。 | 稳定 |
+| `apply_patch_plan.py` | `2026-09-03-v1.16-required-compound-scope` | 生成保守 Manifest，并把显式 must-cover 类集合保持为不可拆分的原子范围。 | 稳定 |
+| `patch_planner.py` | `2026-09-01-v1.11-function-value-semantics-routing` | 生成 patch plan、执行 evidence gate，并避免把标量函数值语义错误定位到 FE analysis。 | 稳定 |
+| `patch_executor.py` | `2026-09-04-v1.6-required-compound-scope` | 在 Manifest、仓库状态和人工 token 约束下应用 patch，并接受已审核的 `required_compound_scope`。 | 稳定 |
 | `patch_verifier.py` | `2026-07-20-v1.1-runtime-provenance-bound-verifier` | 复核 patch、runtime 哈希来源和精确测试集合，输出最终 verified/blocked 结论。 | 稳定 |
 | `pr_check.py` | `2026-07-02-v3-test-execution-report` | PR readiness checker，已接入 selected test execution report。 | 稳定 |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 将任务、query、diff 路由到 knowledge-map 的模块、风险、测试和文档。 | 稳定 |
@@ -147,6 +149,14 @@ REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {su
 | `candidate_quality_gate.py` | `2026-08-31-v2.2-classified-pre-execution-repair` | 在 executor 授权前区分定位、语义、测试覆盖、patch/编译、环境与契约失败。 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 在 Manifest/tests 不变且类别/code 精确受限时最多开放一次修复；执行后失败不能进入。 |
 
+## 2026-09-01 函数值语义定位
+
+| 脚本 | 版本 | 契约 |
+|---|---|---|
+| `patch_planner.py` | `2026-09-01-v1.11-function-value-semantics-routing` | 标量/JSON 函数结果和 NULL 语义错误默认路由到 BE 向量化执行；只有明确的分析、绑定、改写或计划证据才进入 FE。 |
+| `apply_patch_plan.py` | `2026-09-01-v1.15-compound-diagnostic-localization` | 保留函数名精确回归 peer，识别诊断中的驼峰类型名，并让“计划节点 + 表达式”复合诊断优先匹配最具体类型对应的源码和测试。 |
+| `context_pack.py` | `2026-09-01-v1.15-compound-diagnostic-basename` | 对复合 planner 诊断，优先纳入文件名直接命中最具体类型的源码和测试，降低仅因 import 同时出现诊断类型而产生的误选。 |
+
 ## 下一步计划脚本
 
 建议后续新增：
@@ -154,5 +164,4 @@ REGRESSION_RUNNER_CMD ?= bash run-regression-test.sh --run -d {suite_dir} -s {su
 | 脚本 | 目的 |
 |---|---|
 | `import_issue_evidence.py` | 将 issue / CI evidence 转换成标准 `evidence.yaml`。 |
-| `apply_patch_plan.py` | 生成保守 edit manifest、归组实现候选、阻止定位歧义，并绑定源码符号/文件到最小 required tests；v1 不自动修改源码。 |
 | `agent_patch_loop.py` | 后续受控 patch loop：应用修改、运行 evidence/tests、更新 plan。 |

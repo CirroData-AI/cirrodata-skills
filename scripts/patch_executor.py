@@ -32,7 +32,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-08-05-v1.5-final-attempt-aware-quality-contract"
+VERSION = "2026-09-04-v1.6-required-compound-scope"
 SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -150,7 +150,8 @@ def validate_manifest(manifest: Dict[str, Any]) -> Dict[str, Any]:
         errors.append("manifest contains blocked_reasons")
     localization = manifest.get("localization") if isinstance(manifest.get("localization"), dict) else {}
     if localization and localization.get("decision") not in {
-        "resolved", "human_selected", "legacy_candidate_patch_scope"
+        "resolved", "human_selected", "legacy_candidate_patch_scope",
+        "required_compound_scope",
     }:
         errors.append(
             "manifest localization is not executable: "

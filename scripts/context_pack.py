@@ -44,7 +44,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-08-31-v1.14-context-budget-telemetry"
+VERSION = "2026-09-02-v1.17-explicit-class-localization"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -361,6 +361,22 @@ def query_exact_identifiers(plan: Dict[str, Any]) -> Set[str]:
             identifiers.add(normalized)
     identifiers.update(semantic_identifier_aliases(query))
     return identifiers
+
+
+def query_explicit_class_identifiers(plan: Dict[str, Any]) -> Set[str]:
+    """Return Java/C++-style class names explicitly written in the query."""
+    query = str(((plan.get("task") or {}).get("query") or ""))
+    identifiers: Set[str] = set()
+    for chunk in re.findall(r"\b[A-Z][A-Za-z0-9]*(?:[A-Z][A-Za-z0-9]*)+\b", query):
+        normalized = normalize_token(chunk)
+        if "_" in normalized and len(normalized) >= 8:
+            identifiers.add(normalized)
+    return identifiers
+
+
+def explicit_class_basename_match(path: str, plan: Dict[str, Any]) -> str:
+    stem = normalize_token(Path(path).stem.removesuffix("Test"))
+    return stem if stem in query_explicit_class_identifiers(plan) else ""
 
 
 def active_semantic_profiles(tokens: Set[str], plan: Dict[str, Any]) -> List[str]:
@@ -1184,6 +1200,80 @@ def active_exact_identifier_matches(
     return [identifier for identifier, pattern in patterns.items() if pattern.search(active_text)]
 
 
+def diagnostic_query_phrases(plan: Dict[str, Any]) -> List[str]:
+    """Return bounded, source-like phrases copied from a diagnostic query."""
+    query = str((plan.get("task") or {}).get("query") or plan.get("query") or "")
+    words = re.findall(r"[a-z][a-z0-9_]*", query.lower())
+    phrases: List[str] = []
+    diagnostic_terms = {
+        "error", "exception", "fail", "failed", "invalid", "unsupported",
+        "cannot", "contains", "expected", "actual", "missing", "requires",
+    }
+    for size in range(min(7, len(words)), 2, -1):
+        for index in range(len(words) - size + 1):
+            phrase_words = words[index:index + size]
+            if not diagnostic_terms.intersection(phrase_words):
+                continue
+            phrase = " ".join(phrase_words)
+            if phrase not in phrases:
+                phrases.append(phrase)
+            if len(phrases) >= 32:
+                return phrases
+    return phrases
+
+
+def active_diagnostic_phrase_matches(path: Path, plan: Dict[str, Any], max_bytes: int) -> List[str]:
+    """Find exact diagnostic prose in active code, excluding comment-only lines."""
+    phrases = diagnostic_query_phrases(plan)
+    if not phrases:
+        return []
+    try:
+        text = path.read_bytes()[:max_bytes].decode("utf-8", errors="replace")
+    except OSError:
+        return []
+    active_lines: List[str] = []
+    in_block_comment = False
+    for raw_line in text.splitlines():
+        stripped = raw_line.lstrip()
+        if in_block_comment:
+            if "*/" in stripped:
+                in_block_comment = False
+            continue
+        if stripped.startswith("/*"):
+            in_block_comment = "*/" not in stripped[2:]
+            continue
+        if not stripped or stripped.startswith(("//", "#")):
+            continue
+        active_lines.append(raw_line.split("//", 1)[0])
+    active_text = re.sub(r"\s+", " ", " ".join(active_lines).lower())
+    matches = [phrase for phrase in phrases if phrase in active_text]
+    if not matches:
+        return []
+    longest = max(len(phrase.split()) for phrase in matches)
+    return sorted(phrase for phrase in matches if len(phrase.split()) == longest)[:4]
+
+
+def compound_diagnostic_basename_match(path: str, plan: Dict[str, Any]) -> str:
+    """Return the most specific basename identifier from a compound diagnostic."""
+    identifiers = [
+        identifier for identifier in query_exact_identifiers(plan)
+        if "_" in identifier and len(re.sub(r"[^a-z0-9]+", "", identifier.lower())) > 3
+    ]
+    if len(identifiers) < 2:
+        return ""
+    collapsed_stem = re.sub(r"[^a-z0-9]+", "", Path(path).stem.lower())
+    normalized = {
+        identifier: re.sub(r"[^a-z0-9]+", "", identifier.lower())
+        for identifier in identifiers
+    }
+    longest = max((len(value) for value in normalized.values()), default=0)
+    matches = [
+        identifier for identifier, value in normalized.items()
+        if len(value) == longest and value in collapsed_stem
+    ]
+    return sorted(matches)[0] if matches else ""
+
+
 def score_file(
     path: str,
     file_rec: Dict[str, Any],
@@ -1193,6 +1283,7 @@ def score_file(
     symbol_map: Dict[str, List[Dict[str, Any]]],
     plan: Dict[str, Any],
     exact_content_identifiers: Sequence[str] = (),
+    exact_diagnostic_phrases: Sequence[str] = (),
 ) -> Tuple[float, str, str, str, str, List[str], str]:
     score = 0.0
     bucket = "supporting"
@@ -1278,6 +1369,38 @@ def score_file(
             + " (file content)"
         )
 
+    if exact_diagnostic_phrases:
+        score += 420.0
+        priority = "high"
+        reason_parts.append(
+            "Exact diagnostic phrase overlap: "
+            + ", ".join(exact_diagnostic_phrases[:2])
+            + " (active file content)"
+        )
+
+    basename_identifier = compound_diagnostic_basename_match(path, plan)
+    if basename_identifier:
+        # Prefer a rule/class/test whose basename names the most specific type
+        # over unrelated files that merely import both diagnostic types.
+        score += 260.0
+        priority = "high"
+        reason_parts.append(
+            f"Exact identifier overlap: {basename_identifier} "
+            "(compound diagnostic basename)"
+        )
+
+    explicit_class = explicit_class_basename_match(path, plan)
+    if explicit_class:
+        # An explicitly named class is a direct scope instruction. Prefer its
+        # implementation and same-basename unit test over diagnostic failure
+        # sites and broad semantic matches.
+        score += 650.0
+        bucket = "tests" if file_rec.get("is_test") or "/src/test/" in path else "primary"
+        priority = "high"
+        reason_parts.append(
+            f"Exact identifier overlap: {explicit_class} (explicit class basename)"
+        )
+
     sem_bonus, sem_reasons = semantic_path_bonus(path, tokens, plan, bucket)
     score += sem_bonus
     reason_parts.extend(sem_reasons)
@@ -1319,6 +1442,7 @@ def select_candidate_files(
         if not abs_path.exists() or not abs_path.is_file():
             continue
         content_matches = active_exact_identifier_matches(abs_path, exact_identifiers, max_file_bytes)
+        diagnostic_matches = active_diagnostic_phrase_matches(abs_path, plan, max_file_bytes)
         score_tuple = score_file(
             p,
             rec,
@@ -1328,6 +1452,7 @@ def select_candidate_files(
             symbol_map,
             plan,
             content_matches,
+            diagnostic_matches,
         )
         if score_tuple[0] <= 0:
             continue
@@ -1458,6 +1583,67 @@ def expand_direct_cpp_include_companions(
             companion_metadata.append({"source": source_path, "path": companion})
 
     return expanded[:max_files], companion_metadata
+
+
+def expand_diagnostic_java_test_companions(
+    selected: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]],
+    file_records: Dict[str, Dict[str, Any]],
+    max_files: int,
+) -> Tuple[
+    List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]],
+    List[Dict[str, str]],
+]:
+    """Keep a same-basename Java unit test beside a high-confidence Java source."""
+    selected_paths = {path for path, _rec, _score in selected}
+    companions: Dict[str, str] = {}
+    for source_path, _rec, score_tuple in selected:
+        score, bucket, _priority, _source, reason, _terms, _command = score_tuple
+        if (
+            bucket == "tests"
+            or not source_path.endswith(".java")
+            or not any(marker in reason.lower() for marker in (
+                "exact diagnostic phrase overlap:",
+                "explicit class basename",
+            ))
+        ):
+            continue
+        test_name = Path(source_path).stem + "Test.java"
+        matches = sorted(
+            path for path in file_records
+            if path.endswith("/" + test_name) and path not in selected_paths
+        )
+        if matches:
+            companions[source_path] = matches[0]
+
+    expanded: List[
+        Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]
+    ] = []
+    metadata: List[Dict[str, str]] = []
+    emitted: Set[str] = set()
+    for source_path, rec, score_tuple in selected:
+        if source_path not in emitted:
+            expanded.append((source_path, rec, score_tuple))
+            emitted.add(source_path)
+        companion = companions.get(source_path)
+        if companion and companion not in emitted:
+            score, _bucket, _priority, _source, _reason, terms, command = score_tuple
+            diagnostic_source = "exact diagnostic phrase overlap:" in _reason.lower()
+            expanded.append((
+                companion,
+                file_records[companion],
+                (
+                    max(100.0, score - 0.5),
+                    "tests",
+                    "high",
+                    "diagnostic-test-companion" if diagnostic_source else "explicit-class-test-companion",
+                    f"Same-basename unit test for high-confidence source {source_path}.",
+                    terms,
+                    command,
+                ),
+            ))
+            emitted.add(companion)
+            metadata.append({"source": source_path, "path": companion})
+    return expanded[:max_files], metadata
 
 
 def bucket_rank(bucket: str) -> int:
@@ -1782,6 +1968,12 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         max_file_bytes=args.max_file_bytes,
     )
     production_expansion["direct_include_companions"] = direct_include_companions
+    selected, diagnostic_test_companions = expand_diagnostic_java_test_companions(
+        selected=selected,
+        file_records=file_records,
+        max_files=args.max_files,
+    )
+    production_expansion["diagnostic_test_companions"] = diagnostic_test_companions
 
     snippets_dir = Path(args.output_dir).expanduser().resolve() / "snippets"
     prepare_snippets_dir(snippets_dir)

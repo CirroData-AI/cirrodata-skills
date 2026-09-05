@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-08-31-v1.13-localization-ambiguity-gate"
+SCRIPT_VERSION = "2026-09-03-v1.16-required-compound-scope"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -208,6 +208,7 @@ class PathHit:
     upstream_score: float = 0.0
     upstream_priority: str = ""
     upstream_exact: bool = False
+    upstream_diagnostic: bool = False
     upstream_companion: bool = False
     upstream_source: str = ""
 
@@ -365,6 +366,10 @@ def iter_paths_from_obj(obj: Any, origin: str, location: str = "") -> Iterable[P
                         upstream_score=upstream_score,
                         upstream_priority=str(obj.get("priority") or ""),
                         upstream_exact="exact identifier overlap:" in str(obj.get("reason") or "").lower(),
+                        upstream_diagnostic=(
+                            "exact diagnostic phrase overlap:"
+                            in str(obj.get("reason") or "").lower()
+                        ),
                         upstream_companion=(
                             "direct-include-companion"
                             in str(obj.get("source") or "").lower().split("+")
@@ -408,6 +413,9 @@ def score_hit(hit: PathHit, query_hint: str = "") -> PathHit:
         if hit.upstream_exact:
             score += 100
             reasons.append("exact identifier context match")
+        if hit.upstream_diagnostic:
+            score += 140
+            reasons.append("exact diagnostic producer match")
         if hit.upstream_companion:
             score += 90
             reasons.append("direct include companion of high-confidence context candidate")
@@ -492,7 +500,13 @@ def query_exact_identifiers(patch_plan: Dict[str, Any], spec_change: Dict[str, A
     query = read_query_hint(patch_plan, spec_change)
     identifiers: List[str] = []
     for chunk in re.split(r"[^A-Za-z0-9_]+", query):
-        normalized = re.sub(r"_+", "_", chunk.strip("_").lower())
+        # Preserve class/type identifiers copied from diagnostics. For example,
+        # WindowExpression must become window_expression just as LOGICAL_SORT
+        # becomes logical_sort; otherwise the manifest trusts only the plan
+        # node and loses the more specific expression surface.
+        normalized = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", chunk)
+        normalized = re.sub(r"[^A-Za-z0-9_]+", "_", normalized)
+        normalized = re.sub(r"_+", "_", normalized.strip("_")).lower()
         if (
             "_" in normalized
             and len(normalized) >= 8
@@ -598,7 +612,46 @@ def directly_related_unit_test(test_path: str, production_paths: Sequence[str]) 
 def test_path_names_identifier(path: str, identifiers: Sequence[str]) -> bool:
     stem = re.sub(r"[^a-z0-9]+", "_", Path(path).stem.lower()).strip("_")
     parts = {part for part in stem.split("_") if part}
-    return any(identifier in parts for identifier in identifiers)
+    collapsed = re.sub(r"[^a-z0-9]+", "", stem)
+    return any(
+        identifier in parts
+        or re.sub(r"[^a-z0-9]+", "", identifier.lower()) in collapsed
+        for identifier in identifiers
+    )
+
+
+def longest_named_identifier_hits(
+    hits: Sequence[PathHit], identifiers: Sequence[str]
+) -> List[PathHit]:
+    """Return paths naming the most specific identifier in a compound diagnostic.
+
+    A diagnostic such as ``LOGICAL_SORT ... WindowExpression`` contains both a
+    plan-node type and an expression type. Files/tests whose basenames name the
+    longer compound identifier are a stronger localization signal than files
+    that merely import both types. Requiring at least two compound identifiers
+    keeps single SQL-function routing on its existing feature-peer contract.
+    """
+    compound = [
+        identifier for identifier in identifiers
+        if "_" in identifier and len(re.sub(r"[^a-z0-9]+", "", identifier.lower())) > 3
+    ]
+    if len(compound) < 2:
+        return []
+    matches: List[Tuple[PathHit, int]] = []
+    for hit in hits:
+        collapsed = re.sub(r"[^a-z0-9]+", "", Path(hit.path).stem.lower())
+        lengths = [
+            len(normalized)
+            for identifier in compound
+            if (normalized := re.sub(r"[^a-z0-9]+", "", identifier.lower()))
+            and normalized in collapsed
+        ]
+        if lengths:
+            matches.append((hit, max(lengths)))
+    if not matches:
+        return []
+    longest = max(length for _hit, length in matches)
+    return [hit for hit, length in matches if length == longest]
 
 
 def production_path_names_short_identifier(path: str, identifiers: Sequence[str]) -> bool:
@@ -637,21 +690,44 @@ def collect_tests_from_ranked(
     exact_identifiers: Sequence[str] = (),
 ) -> List[str]:
     tests = [hit for hit in ranked.values() if is_test_path(hit.path) and not is_forbidden_path(hit.path)]
+    diagnostic_production_paths = [
+        hit.path for hit in ranked.values()
+        if hit.upstream_diagnostic and is_production_path(hit.path)
+    ]
+    diagnostic_related = [
+        hit for hit in tests if directly_related_unit_test(hit.path, diagnostic_production_paths)
+    ]
+    compound_named_tests = longest_named_identifier_hits(tests, exact_identifiers)
     root_cause_tests = [
         hit for hit in tests
         if "root-cause" in hit.upstream_source.split("+")
     ]
     if root_cause_tests:
-        tests = root_cause_tests
+        # Root-cause context is authoritative for production localization, but
+        # it must not discard issue-level regressions that name the exact SQL
+        # function/operator. Keep both contracts available for prioritization.
+        exact_issue_tests = [hit for hit in tests if hit.upstream_exact]
+        tests = unique_hits([*root_cause_tests, *exact_issue_tests])
     exact_production_paths = [
         hit.path for hit in ranked.values()
-        if hit.upstream_exact and is_production_path(hit.path) and not is_test_path(hit.path)
+        if (hit.upstream_exact or hit.upstream_diagnostic)
+        and is_production_path(hit.path) and not is_test_path(hit.path)
     ]
     related = [hit for hit in tests if directly_related_unit_test(hit.path, exact_production_paths)]
     related_paths = {hit.path for hit in related}
+    if diagnostic_related:
+        diagnostic_related.sort(key=lambda hit: (-hit.score, hit.path))
+        issue_regressions = [hit for hit in compound_named_tests if hit not in diagnostic_related]
+        issue_regressions.sort(key=lambda hit: (-hit.score, hit.path))
+        return [
+            hit.path for hit in unique_hits([*diagnostic_related, *issue_regressions])[:max_items]
+        ]
+    if compound_named_tests:
+        compound_named_tests.sort(key=lambda hit: (-hit.score, hit.path))
+        return [hit.path for hit in compound_named_tests[:max_items]]
     exact = [hit for hit in tests if hit.upstream_exact]
     if exact:
-        tests = unique_hits([*related, *exact])
+        tests = unique_hits([*related, *root_cause_tests, *exact])
     short_identifiers = [identifier for identifier in exact_identifiers if len(identifier) <= 3]
     if short_identifiers:
         named = sorted(
@@ -666,6 +742,25 @@ def collect_tests_from_ranked(
         if focused:
             focused.sort(key=lambda hit: (hit.path not in related_paths, -hit.score, hit.path))
             return [hit.path for hit in focused[:max_items]]
+    named_exact = [
+        hit for hit in tests
+        if hit.upstream_exact and test_path_names_identifier(hit.path, exact_identifiers)
+    ]
+    if named_exact:
+        feature_dirs = {str(Path(hit.path).parent) for hit in named_exact}
+        feature_peers = [
+            hit for hit in tests
+            if hit.upstream_exact and str(Path(hit.path).parent) in feature_dirs
+        ]
+        focused = unique_hits([*related, *root_cause_tests, *named_exact, *feature_peers])
+        focused.sort(key=lambda hit: (
+            hit.path not in related_paths,
+            hit not in root_cause_tests,
+            hit not in named_exact,
+            -hit.score,
+            hit.path,
+        ))
+        return [hit.path for hit in focused[:max_items]]
     if repo_dir is not None and exact_identifiers:
         counts = {
             hit.path: active_identifier_occurrence_count(repo_dir / hit.path, exact_identifiers)
@@ -718,23 +813,32 @@ def collect_prod_from_ranked(
         hit for hit in prod
         if "root-cause" in hit.upstream_source.split("+")
     ]
+    diagnostic_prod = [hit for hit in prod if hit.upstream_diagnostic]
     if root_cause_prod:
         review.extend(hit for hit in prod if hit not in root_cause_prod)
         prod = root_cause_prod
-    elif is_typed_date_conversion_query(query_hint):
-        focused_prod = [
-            hit for hit in prod
-            if hit.path in {
-                "be/src/vec/functions/function_cast.h",
-                "be/src/vec/functions/function_cast.cpp",
-            }
-        ]
-        if focused_prod:
-            review.extend(hit for hit in prod if hit not in focused_prod)
-            prod = focused_prod
+    elif diagnostic_prod:
+        review.extend(hit for hit in prod if hit not in diagnostic_prod)
+        prod = diagnostic_prod
+    if not root_cause_prod and not diagnostic_prod:
+        compound_named_prod = longest_named_identifier_hits(prod, exact_identifiers)
+        if compound_named_prod:
+            review.extend(hit for hit in prod if hit not in compound_named_prod)
+            prod = compound_named_prod
+        elif is_typed_date_conversion_query(query_hint):
+            focused_prod = [
+                hit for hit in prod
+                if hit.path in {
+                    "be/src/vec/functions/function_cast.h",
+                    "be/src/vec/functions/function_cast.cpp",
+                }
+            ]
+            if focused_prod:
+                review.extend(hit for hit in prod if hit not in focused_prod)
+                prod = focused_prod
     semantic_aliases = semantic_identifier_aliases(query_hint)
     long_semantic_aliases = [identifier for identifier in semantic_aliases if len(identifier) > 3]
-    if long_semantic_aliases and not root_cause_prod:
+    if long_semantic_aliases and not root_cause_prod and not diagnostic_prod:
         long_named_prod = [
             hit for hit in prod
             if production_path_names_short_identifier(hit.path, long_semantic_aliases)
@@ -743,7 +847,7 @@ def collect_prod_from_ranked(
             review.extend(hit for hit in prod if hit not in long_named_prod)
             prod = long_named_prod
     short_identifiers = [identifier for identifier in exact_identifiers if len(identifier) <= 3]
-    if short_identifiers and not root_cause_prod:
+    if short_identifiers and not root_cause_prod and not diagnostic_prod:
         named_prod = [
             hit for hit in prod
             if production_path_names_short_identifier(hit.path, short_identifiers)
@@ -758,11 +862,11 @@ def collect_prod_from_ranked(
                 named_prod = [hit for hit in named_prod if hit.path.startswith("fe/")]
             review.extend(hit for hit in prod if hit not in named_prod)
             prod = named_prod
-    exact_prod = [hit for hit in prod if hit.upstream_exact]
+    exact_prod = [hit for hit in prod if hit.upstream_exact or hit.upstream_diagnostic]
     if exact_prod:
         exact_or_companion = [
             hit for hit in prod
-            if hit.upstream_exact or hit.upstream_companion
+            if hit.upstream_exact or hit.upstream_diagnostic or hit.upstream_companion
         ]
         review.extend(hit for hit in prod if hit not in exact_or_companion)
         prod = exact_or_companion
@@ -784,6 +888,35 @@ def localization_group_key(path: str) -> str:
 def localization_group_id(group_key: str) -> str:
     digest = hashlib.sha256(group_key.encode("utf-8")).hexdigest()[:12]
     return f"localization-{digest}"
+
+
+def required_compound_class_identifiers(query: str) -> List[str]:
+    """Extract class names from an explicit 'must cover A and B' scope statement."""
+    match = re.search(r"(?i)\bmust\s+cover\s+(.+?)(?:[.;]|$)", query)
+    if not match:
+        return []
+    identifiers = []
+    for name in re.findall(r"\b[A-Z][A-Za-z0-9]*(?:[A-Z][A-Za-z0-9]*)+\b", match.group(1)):
+        normalized = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).lower()
+        if "_" in normalized and normalized not in identifiers:
+            identifiers.append(normalized)
+    return identifiers if len(identifiers) >= 2 else []
+
+
+def required_compound_paths(query: str, ranked: Dict[str, PathHit]) -> List[str]:
+    identifiers = required_compound_class_identifiers(query)
+    if not identifiers:
+        return []
+    matched: Dict[str, str] = {}
+    for path, hit in ranked.items():
+        if is_test_path(path) or not is_production_path(path):
+            continue
+        stem = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", Path(path).stem).lower()
+        if stem in identifiers and (hit.upstream_exact or hit.score >= 35):
+            matched.setdefault(stem, path)
+    if any(identifier not in matched for identifier in identifiers):
+        return []
+    return [matched[identifier] for identifier in identifiers]
 
 
 def build_localization_groups(
@@ -1059,13 +1192,43 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
             + [path for path in ranked_paths if path not in candidate_set and path not in review_context_files]
         )
 
-    localized_prod, localization_review, localization = resolve_localization(
-        allowed_prod,
-        ranked,
-        ambiguity_score_gap=args.ambiguity_score_gap,
-        selected_group_id=args.select_localization_group,
-        candidate_patch_scoped=bool(candidate_paths),
-    )
+    compound_paths = [] if candidate_paths else required_compound_paths(query_hint_original, ranked)
+    if compound_paths:
+        group_key = "required-compound-scope:" + "|".join(compound_paths)
+        group = {
+            "group_id": localization_group_id(group_key),
+            "group_key": group_key,
+            "score": max(ranked[path].score for path in compound_paths),
+            "files": compound_paths,
+            "reasons": ["explicit must-cover compound scope from reviewed query"],
+            "authoritative_root_cause": False,
+            "score_gap_from_top": 0,
+        }
+        localized_prod = compound_paths
+        localization_review = [path for path in allowed_prod if path not in compound_paths]
+        localization = {
+            "ambiguity_score_gap": args.ambiguity_score_gap,
+            "candidate_groups": [group],
+            "selected_group_id": group["group_id"],
+            "human_selection_required": False,
+            "decision": "required_compound_scope",
+        }
+        paired_tests = []
+        for source_path in compound_paths:
+            test_name = Path(source_path).stem + "Test.java"
+            paired_tests.extend(
+                path for path in ranked
+                if is_test_path(path) and Path(path).name == test_name
+            )
+        allowed_tests = unique_preserve([*paired_tests, *allowed_tests])[:args.max_allowed_test_files]
+    else:
+        localized_prod, localization_review, localization = resolve_localization(
+            allowed_prod,
+            ranked,
+            ambiguity_score_gap=args.ambiguity_score_gap,
+            selected_group_id=args.select_localization_group,
+            candidate_patch_scoped=bool(candidate_paths),
+        )
     allowed_prod = localized_prod
     review_context_files = unique_preserve(localization_review + review_context_files)
 

@@ -60,6 +60,28 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
 
         self.assertIn("be_execution_or_aggregation", {cause.id for cause in causes})
 
+    def test_scalar_function_return_semantics_route_to_be_execution(self) -> None:
+        query = (
+            "json_extract valid JSON with an empty path returns JSON text null "
+            "instead of SQL NULL"
+        )
+
+        task_type, _ = patch_planner.infer_task_type(query, "", [], {})
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
+        context = patch_planner.build_context(modules, [], causes, "")
+
+        self.assertEqual("wrong_result_bugfix", task_type)
+        self.assertIn("BEVectorizedFunctions", modules)
+        self.assertNotIn("SQLAnalysis", modules)
+        self.assertIn("be_vectorized_function_execution", {cause.id for cause in causes})
+        self.assertNotIn("nereids_plan_generation", {cause.id for cause in causes})
+        self.assertNotIn("expression_type_or_null_semantics", {cause.id for cause in causes})
+        self.assertIn(
+            "regression-test/suites/",
+            {item["path"] for item in context["tests"]},
+        )
+
     def test_backup_restore_bug_routes_state_replica_and_targeted_tests(self) -> None:
         query = (
             "Fix cloud restore reserve_replica allocation and persist it through FE restart"
