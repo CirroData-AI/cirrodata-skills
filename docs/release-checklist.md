@@ -1,4 +1,4 @@
-# v0.5.1 发布检查清单
+# v0.6.0-rc1 发布检查清单
 
 ## 自动门禁
 
@@ -26,11 +26,12 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.5.1` 与 `VERSION=0.5.1` 的映射。
+- [ ] 由发布负责人核对 tag `v0.6.0-rc1` 与 `VERSION=0.6.0rc1` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 四项 0.5.1 维护验证均有 operator 和仓库内 evidence，并取得新的 release owner 与 pilot operator 审批。
+- [ ] 四项 0.6.0rc1 验证均有 operator 和仓库内 evidence，并取得新的 release owner 与 pilot operator 审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
-- [ ] issue 50939 的 0.5.0 验证仅作为 checksum-bound provenance 延续，不声明由 0.5.1 重新执行。
+- [ ] 明确标注本版本是 RC：FE 51000 通过，BE 50973 的 required-test exact 与 blocker accuracy 偏差未被隐藏。
+- [ ] 复核 `evaluation/commitments/0.6.0.yaml` 仍为 `acceptance_status: blocked`，不得把 RC 宣称为最终 0.6.0 验收。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 
 打 tag 和发布 Release 始终是后续人工动作；CirroData 只生成可审计的就绪报告。

@@ -1,4 +1,4 @@
-# v0.5.1 人工发布操作手册
+# v0.6.0-rc1 人工发布操作手册
 
 本流程只准备发布，不授权自动打 tag、推送 Release 或提交社区 PR。
 
@@ -13,16 +13,16 @@ make release-package PYTHON=.venv/bin/python RELEASE_BUILD_PYTHON=python3
 确认 `dist/release-manifest.json` 中：
 
 ```text
-product_version = 0.5.1
+product_version = 0.6.0rc1
 source_dirty = false
 source_commit = 当前 HEAD
 ```
 
 ## 2. 执行团队试用
 
-本次计划 `release/team-trial-plan.yaml` 绑定 0.5.1 用户级安装和 generic 目录安装验证，并将
-0.5.0 的 issue 50939 证据作为 checksum-bound provenance 延续。该维护版本不创建新的
-Candidate run，也不继承 0.5.0 的双人审批。
+本次计划 `release/team-trial-plan.yaml` 绑定 0.6.0rc1 安装验证、单次受限 Candidate 契约、
+控制面测试以及 FE 51000/BE 50973 的冻结证据。RC 保留双案例验收中的已知偏差，不继承
+任何旧版本的双人审批，也不代表最终 0.6.0 已通过。
 
 ```bash
 make team-trial-gate
@@ -42,7 +42,7 @@ make release-readiness
 发布负责人核对 wheel、archive、checksums、Changelog 和兼容矩阵后，人工创建建议 tag：
 
 ```text
-v0.5.1
+v0.6.0-rc1
 ```
 
 随后由具有仓库权限的人员按团队制度推送 tag、创建 Release 并上传 `dist/` 中的发布产物。

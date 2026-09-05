@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.0rc1 - 2026-09-05
+
 ### Added
 
 - Add a source-only offline localization evaluator with physically separated inputs, frozen predictions,
@@ -44,6 +46,15 @@
   Manifest selects `CheckAnalysis` and `FillUpMissingSlots` atomically, retains window rewrite rules as
   review context, and passes Candidate quality. The deployed FE accepts the original SQL; analyzed plans
   retain `sum(id)` as the window function, including when window simplification is disabled.
+
+### Release candidate status
+
+- Publish this build as a release candidate, not final 0.6.0 acceptance. The frozen two-case cohort reaches
+  100% root-cause-group recall, zero unrelated editable production files, 100% compile/regression pass rates,
+  and 100% pre-executor worktree immutability.
+- Preserve the two known BE evaluation misses: required-test exact rate is 0.5 because one extra regression
+  was selected, and blocker accuracy is 0.5 because compatibility-only repository drift was classified as
+  a repository blocker. Do not alter the sealed label or frozen prediction retroactively.
 
 ## 0.5.1 - 2026-08-28
 

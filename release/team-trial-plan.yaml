@@ -1,49 +1,43 @@
 schema_version: cirrodata.team-trial/v1
-product_version: 0.5.1
+product_version: 0.6.0rc1
 policy: >-
-  Maintenance validation only. The 0.5.1 release fixes pip user-layout discovery and adds an explicit
-  generic Skill directory profile without changing Candidate, Manifest, Executor, Verification, or
-  approval-token semantics. The approved 0.5.0 issue 50939 evidence is carried forward as provenance,
-  not replayed or represented as a new Candidate run. This plan does not authorize tag, push, release
-  creation, or upstream submission.
+  Release-candidate validation for bounded Candidate localization and cross-issue generalization. The
+  frozen cohort retains known BE required-test and blocker-classification misses, so this plan does not
+  represent final 0.6.0 acceptance. It does not authorize tag, push, release creation, or upstream submission.
 evidence_archive:
-  root: evidence/0.5.1
-  checksums: evidence/0.5.1/SHA256SUMS
+  root: evidence/0.6.0rc1
+  checksums: evidence/0.6.0rc1/SHA256SUMS
 scenarios:
   - id: fresh_install_and_skill_discovery
-    description: Install the 0.5.1 wheel in isolation, verify pip user-layout discovery, and discover Codex, Hermes, and generic Skills.
+    description: Install the 0.6.0rc1 wheel in isolation and verify Codex, Hermes, and generic Skill discovery.
     status: passed
-    operator: kingstar158-local-maintenance
-    completed_at: "2026-08-28T07:59:11Z"
+    operator: codex-local-release-preparation
+    completed_at: "2026-09-05T03:52:11Z"
     evidence:
-      - evidence/0.5.1/scenario-01/evidence.json
+      - evidence/0.6.0rc1/scenario-01/evidence.json
   - id: candidate_prepare_without_worktree_mutation
-    description: Audit the maintenance delta and carry forward approved 0.5.0 Candidate provenance without creating a new run.
+    description: Verify ambiguity stopping, atomic must-cover scope, required-test binding, and pre-executor immutability.
     status: passed
-    operator: kingstar158-local-maintenance
-    completed_at: "2026-08-28T07:59:11Z"
+    operator: codex-local-release-preparation
+    completed_at: "2026-09-05T03:52:11Z"
     evidence:
-      - evidence/0.5.1/scenario-02/evidence.json
+      - evidence/0.6.0rc1/scenario-02/evidence.json
   - id: environment_blocked_stops_commit
-    description: Confirm the full suite preserves environment-blocked and commit-gate semantics.
+    description: Confirm the full suite preserves classified failures, the single pre-execution repair, and commit gates.
     status: passed
-    operator: kingstar158-local-maintenance
-    completed_at: "2026-08-28T07:59:11Z"
+    operator: codex-local-release-preparation
+    completed_at: "2026-09-05T03:52:11Z"
     evidence:
-      - evidence/0.5.1/scenario-03/evidence.json
+      - evidence/0.6.0rc1/scenario-03/evidence.json
   - id: issue_verified_local_delivery
-    description: Verify the 0.5.0 issue 50939 archive remains checksum-bound and is only carried forward as provenance.
+    description: Review the frozen FE 51000 and BE 50973 cohort, including the explicit RC acceptance limitations.
     status: passed
-    operator: kingstar158-local-maintenance
-    completed_at: "2026-08-28T07:59:11Z"
+    operator: codex-local-release-preparation
+    completed_at: "2026-09-05T03:52:11Z"
     evidence:
-      - evidence/0.5.1/scenario-04/evidence.json
+      - evidence/0.6.0rc1/scenario-04/evidence.json
 approvals:
   - role: release_owner
-    status: approved
-    reviewer: jijiawei
-    reviewed_at: "2026-08-28T08:06:05Z"
+    status: pending
   - role: pilot_operator
-    status: approved
-    reviewer: kingstar158
-    reviewed_at: "2026-08-28T08:04:27Z"
+    status: pending
