@@ -9,7 +9,13 @@
     "executor_version": {"type": "string"},
     "status": {"enum": ["ready", "applied", "blocked", "failed", "rolled_back"]},
     "execute_requested": {"type": "boolean"},
-    "repository": {"type": "object", "required": ["path"]},
+    "repository": {
+      "type": "object",
+      "required": ["path"],
+      "properties": {
+        "post_worktree": {"type": "array", "items": {"type": "object"}}
+      }
+    },
     "manifest": {"type": "object", "required": ["path"]},
     "proposal": {"type": "object", "required": ["path"]},
     "quality_gate": {"type": "object", "required": ["path"]},

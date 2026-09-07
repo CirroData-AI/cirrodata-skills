@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "patch-verification-v3.schema.json",
   "type": "object",
-  "required": ["schema_version", "artifact_metadata", "verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "issue_reproduction", "file_snapshots", "decision", "rollback", "errors"],
+  "required": ["schema_version", "artifact_metadata", "verifier_version", "status", "repository", "inputs", "checks", "required_tests", "observed_tests", "issue_reproduction", "file_snapshots", "compatibility_drift", "decision", "rollback", "errors"],
   "properties": {
     "schema_version": {"const": "cirrodata.patch-verification/v3"},
     "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
@@ -15,6 +15,7 @@
     "observed_tests": {"type": "array", "items": {"type": "string"}},
     "issue_reproduction": {"type": "object"},
     "file_snapshots": {"type": "array"},
+    "compatibility_drift": {"type": "object", "required": ["status", "reviewer", "entries", "errors"]},
     "decision": {"type": "object", "required": ["contract_verified", "issue_reproduction_verified", "patch_verified", "commit_allowed", "human_review_required", "next_action"]},
     "rollback": {"type": "object"},
     "errors": {"type": "array", "items": {"type": "string"}}

@@ -259,6 +259,16 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
             required,
         )
 
+    def test_minimum_required_tests_keeps_feature_peer_review_only(self) -> None:
+        focused = "regression-test/suites/query_p0/sql_functions/json_functions/test_json_extract.groovy"
+        peer = "regression-test/suites/query_p0/sql_functions/json_functions/test_json_function.groovy"
+
+        required = apply_patch_plan.minimum_required_tests(
+            [focused, peer], exact_identifiers=["json_extract"]
+        )
+
+        self.assertEqual([focused], required)
+
     def test_localization_trace_binds_semantics_symbols_files_and_tests(self) -> None:
         production = "be/src/vec/functions/modulo.cpp"
         test = "regression-test/suites/query_p0/test_mod.groovy"

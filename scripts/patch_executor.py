@@ -32,7 +32,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-09-04-v1.6-required-compound-scope"
+VERSION = "2026-09-07-v1.7-post-worktree-snapshots"
 SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -681,6 +681,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             report["status"] = "applied"
             report["after"] = after
             report["repository"]["post_state_sha256"] = refreshed_manifest["repo"]["state_sha256"]
+            report["repository"]["post_worktree"] = [
+                file_snapshot(repo, path) for path in sorted(status_after)
+            ]
             report["manifest"]["current_sha256"] = sha256_file(Path(binding["run_manifest"]))
             report["rollback"] = {
                 "automatic": False,

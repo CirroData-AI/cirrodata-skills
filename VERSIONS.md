@@ -24,9 +24,9 @@ v0.4.0-rc3 候选在 rc2 的稳定路由基础上增加 Context/Manifest 共享�
 | `scripts/collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 运行 Doris Groovy regression，生成契约化 evidence/report | 开发中 |
 | `scripts/collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | SQL evidence fallback/debug | 保留，不作为主路径 |
 | `scripts/patch_planner.py` | `2026-08-20-v1.10-explicit-performance-routing` | pre/post patch gate，并仅在显式性能信号存在时进入 performance regression 路由 | 开发中 |
-| `scripts/apply_patch_plan.py` | `2026-08-21-v1.11-semantic-operator-manifest` | 与 Context 共享操作符别名，长语义命名优先并将跨层短名降为 review context | 开发中 |
-| `scripts/patch_executor.py` | `2026-08-05-v1.5-final-attempt-aware-quality-contract` | 按 manifest 白名单、仓库指纹、最终 Candidate Attempt/Quality 和审批 token 受控应用 unified diff | 开发中 |
-| `scripts/patch_verifier.py` | `2026-08-05-v3-issue-reproduction-contract` | 绑定 execution、runtime、哈希、required tests 与 issue before/after；区分 issue_verified 和 contractually_verified | 开发中 |
+| `scripts/apply_patch_plan.py` | `2026-09-07-v1.17-minimum-required-tests` | 保留相关测试为 review context，但只将精确命名问题语义的 regression 自动提升为 required | 开发中 |
+| `scripts/patch_executor.py` | `2026-09-07-v1.7-post-worktree-snapshots` | 按 manifest 白名单受控应用 diff，并记录 Executor 后完整 dirty-path 快照供漂移审计 | 开发中 |
+| `scripts/patch_verifier.py` | `2026-09-07-v3.1-declared-compatibility-drift` | 绑定 execution、runtime、哈希、required tests 与 issue before/after；仅接受人工声明且前后哈希精确绑定的兼容性漂移 | 开发中 |
 | `scripts/patch_proposal.py` | `2026-08-20-v3.2-repairable-apply-check` | 对齐 Candidate Attempt，并允许纯 patch apply/whitespace 失败使用唯一一次受限修订 | 开发中 |
 | `scripts/candidate_quality_gate.py` | `2026-08-05-v2.1-single-repair-aware-quality-gate` | 校验 Attempt、证据、修改到语义及语义到测试的显式对应，并按剩余预算分类 blocker | 开发中 |
 | `scripts/candidate_cycle.py` | `2026-08-05-v1-single-repair-candidate-cycle` | 统一 prepare/finalize/status/repair，保存不可变 attempt 快照并最多开放一次候选修订 | 开发中 |

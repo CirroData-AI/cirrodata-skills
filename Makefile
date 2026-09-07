@@ -149,6 +149,7 @@ PATCH_EXECUTOR_ARGS ?=
 PATCH_VERIFICATION_DIR ?= $(RUN_DIR)/patch-verification
 PATCH_VERIFICATION_REPORT ?= $(PATCH_VERIFICATION_DIR)/patch-verification-report.json
 PATCH_VERIFIER_ARGS ?=
+REPOSITORY_DRIFT_DECLARATION ?=
 PATCH_PROPOSAL_INPUT ?=
 PATCH_PROPOSAL_DIR ?= $(RUN_DIR)/patch-proposal
 PATCH_PROPOSAL_JSON ?= $(PATCH_PROPOSAL_DIR)/patch-proposal.json
@@ -939,6 +940,7 @@ patch-verifier: prepare-run-dir
 		--test-runtime-report "$(TEST_RUNTIME_REPORT)" \
 		--test-execution-report "$(TEST_EXECUTION_REPORT)" \
 		--output-dir "$(PATCH_VERIFICATION_DIR)" \
+		$(if $(REPOSITORY_DRIFT_DECLARATION),--repository-drift-declaration "$(REPOSITORY_DRIFT_DECLARATION)",) \
 		--force \
 		$(PATCH_VERIFIER_ARGS)
 

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 from typing import Any, Dict, Iterable, List, Optional, Sequence
@@ -28,7 +30,7 @@ except ImportError:
     from run_manifest import collect_repo_state  # type: ignore
 
 
-VERSION = "2026-08-05-v3-issue-reproduction-contract"
+VERSION = "2026-09-07-v3.1-declared-compatibility-drift"
 SCHEMA_VERSION = "cirrodata.patch-verification/v3"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 EXECUTION_SCHEMA_VERSION = "cirrodata.patch-execution/v1"
@@ -112,6 +114,118 @@ def current_file_hashes(repo: Path, paths: Iterable[str]) -> List[Dict[str, Any]
     return snapshots
 
 
+def worktree_status_paths(repo: Path) -> List[str]:
+    proc = subprocess.run(
+        ["git", "-C", str(repo), "status", "--porcelain=v1", "-z", "--untracked-files=all"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+    )
+    if proc.returncode != 0:
+        raise PatchVerifierError(proc.stderr.strip() or "cannot inspect repository status")
+    paths: List[str] = []
+    for record in proc.stdout.split("\0"):
+        if not record:
+            continue
+        value = record[3:] if len(record) > 3 else record
+        path = normalize_repo_path(value)
+        if path not in paths:
+            paths.append(path)
+    return paths
+
+
+def accepted_compatibility_drift(
+    repo: Path,
+    execution: Dict[str, Any],
+    patch_paths: Sequence[str],
+    declaration: Optional[Dict[str, Any]],
+) -> tuple[bool, Dict[str, Any]]:
+    """Validate an exact, human-declared compatibility-only worktree delta."""
+    result: Dict[str, Any] = {"status": "not_declared", "reviewer": "", "entries": [], "errors": []}
+    if declaration is None:
+        return False, result
+    if declaration.get("schema_version") != "cirrodata.repository-drift-declaration/v1":
+        result["errors"].append("unsupported declaration schema_version")
+        return False, result
+    reviewer = str(declaration.get("reviewer") or "").strip()
+    entries = declaration.get("entries")
+    if not reviewer or not isinstance(entries, list) or not entries:
+        result["errors"].append("declaration requires reviewer and non-empty entries")
+        return False, result
+    result["reviewer"] = reviewer
+
+    expected_items = (execution.get("repository") or {}).get("post_worktree")
+    if not isinstance(expected_items, list):
+        result["errors"].append("execution report lacks post_worktree snapshots")
+        return False, result
+    expected = {
+        normalize_repo_path(item.get("path")): str(item.get("sha256") or "")
+        for item in expected_items if isinstance(item, dict) and item.get("path")
+    }
+    declared: Dict[str, Dict[str, str]] = {}
+    base_ref = str((execution.get("repository") or {}).get("base_ref") or "")
+    for item in entries:
+        if not isinstance(item, dict):
+            result["errors"].append("declaration entries must be objects")
+            continue
+        try:
+            path = normalize_repo_path(item.get("path"))
+        except PatchVerifierError as exc:
+            result["errors"].append(str(exc))
+            continue
+        entry = {
+            "path": path,
+            "disposition": str(item.get("disposition") or ""),
+            "expected_sha256": str(item.get("expected_sha256") or ""),
+            "current_sha256": str(item.get("current_sha256") or ""),
+            "reason": str(item.get("reason") or "").strip(),
+        }
+        if path in patch_paths:
+            result["errors"].append(f"declared path overlaps Candidate patch: {path}")
+        if entry["disposition"] != "declared_compatibility_change":
+            result["errors"].append(f"invalid disposition for {path}")
+        if not entry["reason"]:
+            result["errors"].append(f"missing reason for {path}")
+        for key in ("expected_sha256", "current_sha256"):
+            digest = entry[key]
+            if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+                result["errors"].append(f"invalid {key} for {path}")
+        if path in expected and expected[path] != entry["expected_sha256"]:
+            result["errors"].append(f"expected hash is not bound to executor snapshot: {path}")
+        elif path not in expected:
+            baseline = subprocess.run(
+                ["git", "-C", str(repo), "show", f"{base_ref}:{path}"],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+            )
+            baseline_sha = hashlib.sha256(baseline.stdout).hexdigest() if baseline.returncode == 0 else ""
+            if baseline_sha != entry["expected_sha256"]:
+                result["errors"].append(f"expected hash is not bound to executor base: {path}")
+        declared[path] = entry
+        result["entries"].append(entry)
+
+    current_paths = worktree_status_paths(repo)
+    current = {item["path"]: item["sha256"] for item in current_file_hashes(repo, current_paths)}
+    allowed_paths = set(expected) | set(declared)
+    unexpected = sorted(set(current) - allowed_paths)
+    missing = sorted(set(expected) - set(current))
+    changed_existing = sorted(
+        path for path, digest in expected.items()
+        if path in current and path not in declared and current[path] != digest
+    )
+    declared_mismatches = sorted(
+        path for path, item in declared.items()
+        if current.get(path) != item["current_sha256"]
+    )
+    if unexpected:
+        result["errors"].append("undeclared worktree paths: " + ", ".join(unexpected))
+    if missing:
+        result["errors"].append("executor worktree paths disappeared: " + ", ".join(missing))
+    if changed_existing:
+        result["errors"].append("undeclared hash changes: " + ", ".join(changed_existing))
+    if declared_mismatches:
+        result["errors"].append("declared current hash mismatch: " + ", ".join(declared_mismatches))
+    result["status"] = "accepted" if not result["errors"] else "rejected"
+    return not result["errors"], result
+
+
 def build_report(
     *,
     repo: Path,
@@ -119,6 +233,7 @@ def build_report(
     execution: Dict[str, Any],
     runtime_report: Dict[str, Any],
     test_report: Dict[str, Any],
+    drift_declaration: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     errors: List[str] = []
     checks: List[Dict[str, Any]] = []
@@ -223,9 +338,27 @@ def build_report(
         if not base_ref:
             raise PatchVerifierError("execution.repository.base_ref is missing")
         actual_state = str(collect_repo_state(str(repo), base_ref).get("state_sha256") or "")
-        record("repository_state", bool(expected_state) and actual_state == expected_state, f"expected={expected_state}, actual={actual_state}")
     except Exception as exc:
         record("repository_state", False, str(exc))
+
+    compatibility_drift: Dict[str, Any] = {"status": "not_declared", "reviewer": "", "entries": [], "errors": []}
+    if actual_state:
+        state_matches = bool(expected_state) and actual_state == expected_state
+        drift_accepted = False
+        if not state_matches:
+            try:
+                drift_accepted, compatibility_drift = accepted_compatibility_drift(
+                    repo, execution, patch_paths, drift_declaration
+                )
+            except Exception as exc:
+                compatibility_drift = {
+                    "status": "rejected", "reviewer": "", "entries": [], "errors": [str(exc)]
+                }
+        record(
+            "repository_state",
+            state_matches or drift_accepted,
+            f"expected={expected_state}, actual={actual_state}, compatibility_drift={compatibility_drift['status']}",
+        )
 
     results = test_report.get("results") if isinstance(test_report.get("results"), list) else []
     observed = [normalize_repo_path(item.get("path")) for item in results if isinstance(item, dict) and item.get("path")]
@@ -354,6 +487,7 @@ def build_report(
         "observed_tests": observed,
         "issue_reproduction": reproduction,
         "file_snapshots": current_after,
+        "compatibility_drift": compatibility_drift,
         "decision": {
             "contract_verified": contract_verified,
             "issue_reproduction_verified": issue_reproduction_verified,
@@ -407,6 +541,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--execution-report", required=False, default=".skill-runs/patch-execution/patch-execution-report.json")
     parser.add_argument("--test-runtime-report", required=False, default=".skill-runs/test-runtime/test-runtime-preflight.json")
     parser.add_argument("--test-execution-report", required=False, default=".skill-runs/test-runs/test-execution-report.json")
+    parser.add_argument("--repository-drift-declaration", default="")
     parser.add_argument("--output-dir", default=".skill-runs/patch-verification")
     parser.add_argument("--force", action="store_true")
     return parser.parse_args(argv)
@@ -431,18 +566,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         execution_path = Path(args.execution_report).expanduser().resolve()
         runtime_path = Path(args.test_runtime_report).expanduser().resolve()
         test_path = Path(args.test_execution_report).expanduser().resolve()
+        drift_path = Path(args.repository_drift_declaration).expanduser().resolve() if args.repository_drift_declaration else None
         report = build_report(
             repo=repo,
             manifest=read_json_object(manifest_path),
             execution=read_json_object(execution_path),
             runtime_report=read_json_object(runtime_path),
             test_report=read_json_object(test_path),
+            drift_declaration=read_json_object(drift_path) if drift_path else None,
         )
         report["inputs"] = {
             "manifest": str(manifest_path),
             "execution_report": str(execution_path),
             "test_runtime_report": str(runtime_path),
             "test_execution_report": str(test_path),
+            "repository_drift_declaration": str(drift_path) if drift_path else "",
         }
         report = attach_artifact_metadata(
             report,
@@ -451,7 +589,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             producer_name="patch_verifier.py",
             producer_version=VERSION,
             output_path=report_path,
-            parent_paths=[str(manifest_path), str(execution_path), str(runtime_path), str(test_path)],
+            parent_paths=[
+                str(manifest_path), str(execution_path), str(runtime_path), str(test_path),
+                *([str(drift_path)] if drift_path else []),
+            ],
         )
         atomic_write_json(report_path, report)
         atomic_write_text(markdown_path, render_markdown(report))

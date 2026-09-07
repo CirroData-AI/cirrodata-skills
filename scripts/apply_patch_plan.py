@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-09-03-v1.16-required-compound-scope"
+SCRIPT_VERSION = "2026-09-07-v1.17-minimum-required-tests"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -297,12 +297,26 @@ def is_executable_test_path(path: str) -> bool:
     return False
 
 
-def minimum_required_tests(allowed_test_files: Sequence[str]) -> List[str]:
+def minimum_required_tests(
+    allowed_test_files: Sequence[str],
+    *,
+    exact_identifiers: Sequence[str] = (),
+) -> List[str]:
     executable = [path for path in allowed_test_files if is_executable_test_path(path)]
     regressions = [
         path for path in executable
         if path.startswith("regression-test/suites/") and path.endswith(".groovy")
     ]
+    # Same-directory suites are useful review context, but only suites whose
+    # path names the issue's exact semantic identifier are automatically part
+    # of the executable contract. This prevents a feature peer from becoming
+    # required merely because it lives beside the focused regression.
+    named_regressions = [
+        path for path in regressions
+        if exact_identifiers and test_path_names_identifier(path, exact_identifiers)
+    ]
+    if named_regressions:
+        return unique_preserve(named_regressions)
     return unique_preserve(regressions or executable)
 
 
@@ -1269,7 +1283,10 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         # Keep the execution contract minimal. Expected-output/helper artifacts
         # remain editable, and unit tests remain optional when issue-level SQL
         # regression coverage is available.
-        required_tests = minimum_required_tests(allowed_tests)
+        required_tests = minimum_required_tests(
+            allowed_tests,
+            exact_identifiers=exact_identifiers,
+        )
 
     localization_trace = build_localization_trace(
         query_hint=query_hint_original,

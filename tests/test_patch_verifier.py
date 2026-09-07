@@ -20,7 +20,9 @@ class PatchVerifierTest(unittest.TestCase):
         self.git("config", "user.email", "test@example.com")
         self.git("config", "user.name", "Test User")
         (self.repo / "allowed.txt").write_text("before\n", encoding="utf-8")
+        (self.repo / "compat.cpp").write_text("portable baseline\n", encoding="utf-8")
         self.git("add", "allowed.txt")
+        self.git("add", "compat.cpp")
         self.git("commit", "-m", "initial")
         (self.repo / "allowed.txt").write_text("after\n", encoding="utf-8")
 
@@ -57,7 +59,10 @@ class PatchVerifierTest(unittest.TestCase):
             "execute_requested": True,
             "approval": {"matched": True},
             "errors": [],
-            "repository": {"path": str(self.repo), "base_ref": "HEAD", "post_state_sha256": state["state_sha256"]},
+            "repository": {
+                "path": str(self.repo), "base_ref": "HEAD", "post_state_sha256": state["state_sha256"],
+                "post_worktree": [{"path": "allowed.txt", "exists": True, "sha256": after_sha}],
+            },
             "patch": {"paths": ["allowed.txt"]},
             "after": [{"path": "allowed.txt", "sha256": after_sha}],
             "rollback": {"patch": "rollback.patch"},
@@ -103,13 +108,14 @@ class PatchVerifierTest(unittest.TestCase):
             "lineage_status": "bound",
         }
 
-    def verify(self) -> dict:
+    def verify(self, drift_declaration: dict | None = None) -> dict:
         return patch_verifier.build_report(
             repo=self.repo.resolve(),
             manifest=self.manifest,
             execution=self.execution,
             runtime_report=self.runtime_report,
             test_report=self.test_report,
+            drift_declaration=drift_declaration,
         )
 
     def bind_reproduction_sources(self) -> tuple[str, str]:
@@ -179,6 +185,65 @@ class PatchVerifierTest(unittest.TestCase):
         (self.repo / "allowed.txt").write_text("drifted\n", encoding="utf-8")
         report = self.verify()
         self.assertEqual("repository_drifted", report["status"])
+
+    def test_exact_human_declared_compatibility_drift_is_accepted(self) -> None:
+        compat = self.repo / "compat.cpp"
+        expected_sha = hashlib.sha256(compat.read_bytes()).hexdigest()
+        compat.write_text("portable local adjustment\n", encoding="utf-8")
+        current_sha = hashlib.sha256(compat.read_bytes()).hexdigest()
+        report = self.verify({
+            "schema_version": "cirrodata.repository-drift-declaration/v1",
+            "reviewer": "operator-1",
+            "entries": [{
+                "path": "compat.cpp",
+                "disposition": "declared_compatibility_change",
+                "expected_sha256": expected_sha,
+                "current_sha256": current_sha,
+                "reason": "local toolchain compatibility only",
+            }],
+        })
+
+        self.assertEqual("contractually_verified", report["status"], report)
+        self.assertEqual("accepted", report["compatibility_drift"]["status"])
+
+    def test_compatibility_declaration_does_not_hide_undeclared_drift(self) -> None:
+        compat = self.repo / "compat.cpp"
+        expected_sha = hashlib.sha256(compat.read_bytes()).hexdigest()
+        compat.write_text("portable local adjustment\n", encoding="utf-8")
+        current_sha = hashlib.sha256(compat.read_bytes()).hexdigest()
+        (self.repo / "unknown.txt").write_text("unknown\n", encoding="utf-8")
+        report = self.verify({
+            "schema_version": "cirrodata.repository-drift-declaration/v1",
+            "reviewer": "operator-1",
+            "entries": [{
+                "path": "compat.cpp",
+                "disposition": "declared_compatibility_change",
+                "expected_sha256": expected_sha,
+                "current_sha256": current_sha,
+                "reason": "local toolchain compatibility only",
+            }],
+        })
+
+        self.assertEqual("repository_drifted", report["status"])
+        self.assertEqual("rejected", report["compatibility_drift"]["status"])
+
+    def test_candidate_path_cannot_be_declared_as_compatibility_drift(self) -> None:
+        (self.repo / "allowed.txt").write_text("candidate drift\n", encoding="utf-8")
+        current_sha = hashlib.sha256((self.repo / "allowed.txt").read_bytes()).hexdigest()
+        report = self.verify({
+            "schema_version": "cirrodata.repository-drift-declaration/v1",
+            "reviewer": "operator-1",
+            "entries": [{
+                "path": "allowed.txt",
+                "disposition": "declared_compatibility_change",
+                "expected_sha256": current_sha,
+                "current_sha256": current_sha,
+                "reason": "must not bypass Candidate scope",
+            }],
+        })
+
+        self.assertEqual("repository_drifted", report["status"])
+        self.assertIn("overlaps Candidate patch", " ".join(report["compatibility_drift"]["errors"]))
 
     def test_environment_failure_is_distinct(self) -> None:
         self.test_report["summary"].update({"status": "failed", "failure_types": {"environment_or_external_dependency": 1}})

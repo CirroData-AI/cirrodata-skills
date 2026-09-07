@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- Keep same-directory regression peers as review context while automatically requiring only suites whose
+  path names the exact issue semantic identifier.
+- Accept compatibility-only repository drift only through a human-reviewed declaration bound to the
+  Executor snapshot/base hash and current file hash; Candidate paths and undeclared worktree changes remain
+  blocking.
+
 ## 0.6.0rc1 - 2026-09-05
 
 ### Added

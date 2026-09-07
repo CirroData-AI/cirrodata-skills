@@ -294,6 +294,14 @@ blocked_no_allowed_files
 blocked_file_scope_conflict
 ```
 
+### 声明兼容性编译调整
+
+如果定向验证必须保留一个不属于 Candidate 的本地兼容性编译调整，可由人工创建
+`cirrodata.repository-drift-declaration/v1` JSON，并通过
+`REPOSITORY_DRIFT_DECLARATION=/absolute/path/declaration.json make patch-verifier` 导入。每个条目必须绑定
+文件路径、Executor 时的 SHA-256、当前 SHA-256、原因和 reviewer。声明不能覆盖 Candidate patch 文件，
+也不能掩盖任何未声明的 worktree 变化；不满足任一条件时仍输出 `repository_drifted`。
+
 ## 5. 如何生成 case card
 
 ```bash
