@@ -74,12 +74,32 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
         self.assertEqual("wrong_result_bugfix", task_type)
         self.assertIn("BEVectorizedFunctions", modules)
         self.assertNotIn("SQLAnalysis", modules)
+        self.assertNotIn("Catalog", modules)
+        self.assertNotIn("Load", modules)
         self.assertIn("be_vectorized_function_execution", {cause.id for cause in causes})
         self.assertNotIn("nereids_plan_generation", {cause.id for cause in causes})
         self.assertNotIn("expression_type_or_null_semantics", {cause.id for cause in causes})
         self.assertIn(
             "regression-test/suites/",
             {item["path"] for item in context["tests"]},
+        )
+
+    def test_named_scalar_nullable_expression_routes_to_be_execution(self) -> None:
+        query = (
+            "add_months returns a real date instead of NULL when its second "
+            "argument is an arithmetic expression over a nullable integer column"
+        )
+
+        task_type, _ = patch_planner.infer_task_type(query, "", [], {})
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
+
+        self.assertEqual("wrong_result_bugfix", task_type)
+        self.assertIn("BEVectorizedFunctions", modules)
+        self.assertNotIn("SQLAnalysis", modules)
+        self.assertEqual(
+            ["be_vectorized_function_execution"],
+            [cause.id for cause in causes],
         )
 
     def test_backup_restore_bug_routes_state_replica_and_targeted_tests(self) -> None:

@@ -15,6 +15,11 @@ SEMANTIC_IDENTIFIER_ALIASES = {
     "remainder": {"remainder", "modulo", "mod"},
 }
 
+DATE_INTERVAL_UNITS = {
+    "microseconds", "milliseconds", "seconds", "minutes", "hours",
+    "days", "weeks", "months", "quarters", "years",
+}
+
 NUMERIC_BOUNDARY_IDENTIFIER_RE = re.compile(
     r"^(?:u?int(?:8|16|32|64|128|256)|float(?:32|64))_(?:min|max)$",
     re.IGNORECASE,
@@ -27,6 +32,17 @@ def semantic_identifier_aliases(text: str) -> Set[str]:
     for word, mapped in SEMANTIC_IDENTIFIER_ALIASES.items():
         if word in words:
             aliases.update(mapped)
+    # SQL dialects commonly expose the same date interval operation as either
+    # add_months/months_add (and likewise for subtraction). Treat these as
+    # semantic aliases so repository-native implementation and regression
+    # names remain discoverable without naming a particular issue or function.
+    for word in words:
+        match = re.fullmatch(r"(add|sub)_([a-z]+)", word)
+        if match and match.group(2) in DATE_INTERVAL_UNITS:
+            aliases.update({word, f"{match.group(2)}_{match.group(1)}"})
+        match = re.fullmatch(r"([a-z]+)_(add|sub)", word)
+        if match and match.group(1) in DATE_INTERVAL_UNITS:
+            aliases.update({word, f"{match.group(2)}_{match.group(1)}"})
     return aliases
 
 

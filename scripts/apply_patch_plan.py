@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-09-07-v1.17-minimum-required-tests"
+SCRIPT_VERSION = "2026-09-08-v1.18-scalar-function-required-tests"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -307,6 +307,27 @@ def minimum_required_tests(
         path for path in executable
         if path.startswith("regression-test/suites/") and path.endswith(".groovy")
     ]
+    if exact_identifiers:
+        # For a named SQL scalar function, prefer the focused SQL-function
+        # regression over generated scalar matrices or legacy Python suites.
+        # When query_p0 and nereids_p0 mirror the same test, the Nereids suite
+        # is the current end-to-end contract and one execution is sufficient.
+        sql_function_regressions = [
+            path for path in regressions if "/sql_functions/" in path
+        ]
+        if sql_function_regressions:
+            regressions = sql_function_regressions
+            by_suffix: Dict[str, List[str]] = {}
+            for path in regressions:
+                suffix = path.split("/sql_functions/", 1)[1]
+                by_suffix.setdefault(suffix, []).append(path)
+            regressions = [
+                next(
+                    (path for path in paths if "/nereids_p0/" in path),
+                    paths[0],
+                )
+                for paths in by_suffix.values()
+            ]
     # Same-directory suites are useful review context, but only suites whose
     # path names the issue's exact semantic identifier are automatically part
     # of the executable contract. This prevents a feature peer from becoming

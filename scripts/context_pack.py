@@ -44,7 +44,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-09-07-v1.18-schema-change-ddl-routing"
+VERSION = "2026-09-08-v1.19-date-interval-alias-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"

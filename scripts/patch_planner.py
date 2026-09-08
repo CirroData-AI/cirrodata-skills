@@ -34,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"
+VERSION = "2026-09-08-v1.13-scalar-null-semantics-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -48,7 +48,7 @@ BUGFIX_WORDS = {
 }
 WRONG_RESULT_WORDS = {
     "wrong result", "incorrect result", "result mismatch", "query result", "count distinct",
-    "returns sql null", "return sql null", "instead of sql null", "instead of json",
+    "returns sql null", "return sql null", "instead of null", "instead of sql null", "instead of json",
     "结果错误", "查询结果", "结果不正确", "结果不一致", "错结果",
 }
 CRASH_WORDS = {
@@ -492,6 +492,14 @@ def infer_modules(query: str, changed_files: List[str]) -> List[str]:
     mods: List[str] = []
     qtokens = tokenize(query)
     query_lower = normalize_text(query)
+    named_function_value_signal = (
+        bool(re.search(r"\b[a-z][a-z0-9]*_[a-z][a-z0-9_]*\b", query_lower))
+        and bool(qtokens.intersection({"return", "returns", "result", "null", "nullable", "value"}))
+        and not qtokens.intersection({
+            "analyze", "analyzer", "analysis", "bind", "binder", "qualifier",
+            "cte", "view", "star", "rewrite", "plan",
+        })
+    )
     mysql_local_load_signal = any(signal in query_lower for signal in (
         "load data local",
         "local infile",
@@ -502,6 +510,8 @@ def infer_modules(query: str, changed_files: List[str]) -> List[str]:
     for module, hints in QUERY_MODULE_HINTS.items():
         if qtokens.intersection(set(hints)):
             mods.append(module)
+    if named_function_value_signal:
+        mods.extend(["BEExecution", "BEVectorizedFunctions"])
     if mysql_local_load_signal:
         mods.extend(["Load", "FE"])
     for path in changed_files:
@@ -544,8 +554,9 @@ def infer_modules(query: str, changed_files: List[str]) -> List[str]:
     )
     if function_value_semantics:
         # SQL names the observable contract here; it is not evidence that the
-        # defect belongs to FE parsing or name resolution.
-        mods = [module for module in mods if module != "SQLAnalysis"]
+        # defect belongs to FE parsing/name resolution, catalog metadata, or
+        # ingestion merely because the reproduction mentions a column/table.
+        mods = [module for module in mods if module not in {"SQLAnalysis", "Catalog", "Load"}]
     return mods
 
 

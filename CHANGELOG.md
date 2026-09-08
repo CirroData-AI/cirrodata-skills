@@ -4,6 +4,10 @@
 
 ### Changed
 
+- Route named scalar-function return-value and NULL-semantics failures to BE vectorized execution,
+  suppressing incidental FE analysis, catalog, and load signals from reproduction prose.
+- Recognize equivalent date-interval function spellings and minimize their executable contract to the
+  focused repository-native SQL-function regression, preferring the Nereids suite over its legacy mirror.
 - Route explicit `ALTER TABLE` / `MODIFY COLUMN` tasks to FE schema-change and catalog validation,
   suppressing unrelated Nereids, BE execution, and performance profiles activated by generic words.
 - Select the exact schema-change regression for distribution-column modification instead of unrelated

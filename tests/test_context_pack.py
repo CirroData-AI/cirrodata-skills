@@ -231,6 +231,14 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
 
         self.assertIn("mod", context_pack.query_exact_identifiers(plan))
 
+    def test_date_interval_dialect_alias_adds_repository_identifier(self) -> None:
+        plan = {"task": {"query": "add_months(date_col, nullable_months) returns NULL"}}
+
+        identifiers = context_pack.query_exact_identifiers(plan)
+
+        self.assertIn("add_months", identifiers)
+        self.assertIn("months_add", identifiers)
+
     def test_generic_diagnostic_is_not_an_exact_identifier(self) -> None:
         plan = {"task": {"query": "mod(a,b) fails with INVALID_ARGUMENT"}}
 

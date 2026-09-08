@@ -475,6 +475,36 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
             selected,
         )
 
+    def test_date_interval_alias_is_available_to_manifest_test_selection(self) -> None:
+        patch_plan = {
+            "task": {
+                "query": "add_months(date_col, nullable_months) returns NULL"
+            }
+        }
+
+        identifiers = apply_patch_plan.query_exact_identifiers(patch_plan, {})
+
+        self.assertIn("add_months", identifiers)
+        self.assertIn("months_add", identifiers)
+
+    def test_named_scalar_prefers_nereids_sql_function_regression(self) -> None:
+        tests = [
+            "regression-test/suites/nereids_function_p0/scalar_function/M.groovy",
+            "regression-test/suites/query_p0/sql_functions/datetime_functions/test_date_function.groovy",
+            "regression-test/suites/nereids_p0/sql_functions/datetime_functions/test_date_function.groovy",
+            "pytest/qe/palo2/src/test_query_datetime_function.py",
+        ]
+
+        required = apply_patch_plan.minimum_required_tests(
+            tests,
+            exact_identifiers=["add_months", "months_add"],
+        )
+
+        self.assertEqual(
+            ["regression-test/suites/nereids_p0/sql_functions/datetime_functions/test_date_function.groovy"],
+            required,
+        )
+
     def test_short_callable_keeps_function_unit_and_best_named_regression(self) -> None:
         ranked = {
             "be/src/vec/functions/modulo.cpp": apply_patch_plan.PathHit(
