@@ -1,0 +1,230 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repository is
+
+`cirrodata-skills` is an **evidence-gated workflow control plane** for agent-assisted Apache Doris /
+CirroData database-kernel repair. It is not an unattended auto-fixer. Its purpose is to make every
+step of a kernel bug repair produce a hash-bound artifact, and to refuse to advance when the
+evidence for the next step is missing.
+
+Two things follow from that, and they shape almost every change made here:
+
+- **The product is the contract, not the code.** Most `scripts/*.py` files are artifact *producers*.
+  Their observable output — a JSON/YAML artifact matching a schema in `schemas/` — is the API. Tests
+  assert on artifact shape and routing decisions, not on internal helpers.
+- **Gates must not be weakened as a side effect.** Several stages exist specifically to block
+  progress (reproduction evidence, Candidate Quality, executor token, commit token). A change that
+  makes a pipeline "work" by letting an unbound artifact through is a regression even if all tests
+  pass.
+
+## Development commands
+
+Bootstrap (from the README):
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -e '.[dev]'
+```
+
+Every `make` target takes `PYTHON=` — pass the venv interpreter, since `PYTHON ?= python3`:
+
+```bash
+make test PYTHON=.venv/bin/python                            # unittest discover -s tests -p 'test_*.py' -v
+make validate-skills PYTHON=.venv/bin/python                 # Skill product/shape gate
+make validate-no-repo PYTHON=.venv/bin/python                # knowledge-map validation, no Doris checkout needed
+make evaluate-localization-baseline PYTHON=.venv/bin/python   # source checkout only; labels are never bundled
+make help                                                     # the real target surface, grouped by stage
+make verify-tools PYTHON=.venv/bin/python                     # --print-version of each producer script
+```
+
+Single test — **must run from the repository root** (`from scripts import X` resolves via the repo
+root on `sys.path`; running from any other cwd fails with `ModuleNotFoundError: No module named
+'scripts'`, and bare `pytest` without `-m` does too):
+
+```bash
+.venv/bin/python -m unittest tests.test_patch_planner -v
+.venv/bin/python -m unittest tests.test_patch_planner.PatchPlannerRootCauseTest.test_scalar_function_return_semantics_route_to_be_execution -v
+.venv/bin/python -m pytest tests/test_patch_planner.py -q
+.venv/bin/python -m pytest "tests/test_patch_planner.py::PatchPlannerRootCauseTest::test_scalar_function_return_semantics_route_to_be_execution" -q
+```
+
+`unittest` is canonical (that is what `make test` and CI run); `pytest` works and is more convenient
+for single tests.
+
+There is **no linter or formatter configured**. CI's static check is a compile pass, so run it before
+declaring work done:
+
+```bash
+.venv/bin/python -m compileall -q cirrodata_skills scripts tests
+```
+
+Release gates (`make release-check` = `validate-skills test release-smoke-test`; `release-package`
+adds `validate-release-archive team-trial-gate`) build a real wheel and install it into a temporary
+prefix. They are slow — run them when touching packaging, `setup.py`, `skills/`, or `VERSION`.
+
+## Architecture
+
+### The Makefile is the control plane
+
+`Makefile` (~120 targets) is the execution surface, not a convenience wrapper. Each stage is a target
+that invokes one `scripts/*.py` producer with explicit paths; multi-stage flows are targets that
+`$(MAKE)` the stage targets in a fixed order and validate an artifact profile at the end. To
+understand what a stage actually does, read its target body first — the script's `--help` alone will
+not tell you where its inputs come from.
+
+Key variables: `CIRRODATA_REPO` (defaults to `../cirrodata`), `BASE_REF` (`origin/branch-3.1`),
+`RUNS_ROOT` (`./.skill-runs/runs`), `RUN_DIR` = `$(RUNS_ROOT)/$(RUN_ID)`, `INDEX_DIR`
+(`./.generated/repo-index`), `ARTIFACT_PROFILE` (`core`).
+
+**`RUN_ID` is regenerated on every `make` invocation** (`date -u +...` + 8 hex chars). Any sequence of
+separate `make` calls that must share state has to pass the same `RUN_ID=<id>` explicitly, or each
+call writes into a fresh, empty run directory and lineage validation fails.
+
+### Artifact lineage is a hash chain
+
+`scripts/artifact_metadata.py` is the mechanism the whole design rests on. Every artifact embeds
+`artifact_metadata` carrying `run_id`, producer identity, parent artifact SHA-256 + size, and
+`lineage_status: bound|unbound`. `build_artifact_metadata()` raises `ArtifactMetadataError` when
+`$RUN_ID` conflicts with the run manifest or when a parent's `run_id` differs;
+`validate_artifact_lineage()` re-verifies parents on read. Writes go through
+`atomic_write_json` / `atomic_write_text` (temp file + fsync + replace).
+
+Practical consequence: **you cannot hand-edit an artifact and expect the next stage to accept it.**
+Cross-run mixing, hash drift, and `RUN_ID` conflicts all hard-fail by design.
+
+### Schemas and validation profiles
+
+`schemas/` holds JSON Schema files keyed by `schema_version` strings (`cirrodata.patch-plan/v1`,
+`cirrodata.patch-verification/v3`, …). `scripts/validate_artifact_contract.py` is the registry: it
+maps each `schema_version` to its file, lists the run-relative artifact paths, and defines the ten
+strict profiles (`core`, `patch-ready`, `post-patch`, `full-chain`, `patch-proposed`,
+`patch-executed`, `test-runtime-ready`, `patch-verified`, `commit-ready`, `run-closed`) — a profile is
+just "these artifacts must exist and validate."
+
+When adding a producer or artifact you must touch three places together: the schema file, the
+registry in `validate_artifact_contract.py` (including `FALLBACK_REQUIRED`, used when `jsonschema`
+is absent — PyYAML is the only runtime dependency), and the relevant profile lists.
+`tests/test_artifact_contracts.py` enforces that every registered schema requires `artifact_metadata`.
+
+### The repair pipeline and its gates
+
+```
+reviewed issue evidence -> patch plan + repo index -> bounded context pack
+  -> spec change + patch edit manifest -> Candidate Patch -> Candidate Quality Gate
+  -> human executor token -> manifest-constrained apply -> runtime preflight + exact tests
+  -> before/after issue verification -> human commit token -> local delivery closure
+```
+
+Invariants worth knowing before changing anything in the middle of it:
+
+- A context pack can never raise patch permission; the evidence gate in `patch_planner.py` decides
+  `patch_allowed` vs `investigation_only`.
+- Patches may only touch files on the manifest allowlist. The Candidate stage must not mutate the
+  Doris worktree at all.
+- Required tests passing *without* before/after evidence yields only `contractually_verified`. Only
+  `issue_verified` may reach commit planning.
+- The Candidate cycle allows exactly **one** bounded repair (`repair_once`), restricted to
+  pre-execution Candidate-artifact defects; `failure_summary.phase` is fixed at `pre_execution`.
+  Post-execution, localization, environment, and policy failures are terminal.
+- Post-patch regression evidence must never overwrite imported `evidence.yaml` — it writes
+  `post-patch-evidence.yaml` (see the comment near the top of the Makefile).
+- Delivery states are mutually exclusive: `committed_local` (the default terminus), `pushed_fork`,
+  `submitted_upstream`. Push, tag, and upstream PR are never automated.
+
+`docs/candidate-quality-and-delivery-contract.md` has the eight Quality Gate checks and the six
+blocker categories; `docs/operator-guide.md` is the day-to-day flow, including ambiguous-localization
+resolution (`make apply-patch-plan RUN_ID=<id> LOCALIZATION_GROUP=<reviewed-group-id>`).
+
+### Read-only install, caller-owned workspace
+
+`cirrodata_skills/` is the small installed product wrapping the bundled control plane. `setup.py`
+ships `docs examples knowledge-map release schemas scripts skills workflows` plus `Makefile`,
+`VERSION`, `VERSIONS.md`, `CHANGELOG.md`, `README.md` as `data_files` under
+`share/cirrodata-skills`; `evaluation/` is deliberately excluded from wheels.
+
+- `cli.py` — `root`, `validate`, `bootstrap`, `bootstrap-check`, `doctor`, `status`, `make`,
+  `install-skills`. `candidate_roots()` searches `$CIRRODATA_SKILLS_ROOT`, then the source root, then
+  `share/cirrodata-skills` under the source root, `site.getuserbase()`, `sys.prefix`, and
+  `sys.base_prefix`. `command_make` shells out with `-C <root>` and redirects all writable state into
+  the caller's `--workspace`.
+- `run_status.py` — read-only stage resolver. It reads artifacts in **reverse** pipeline order
+  (delivery → commit → verification → runtime → execution → candidate → manifest → run manifest) so
+  the furthest-advanced artifact wins, then emits one `authoritative_stage`, one `next_command`, and
+  the `human_token` / `worktree_mutation_allowed` flags. Any artifact whose `run_id` differs from the
+  requested run is rejected as `artifact_identity_drift`.
+- `doctor.py` — read-only environment diagnostics.
+- `repair_cycle_bootstrap.py` — binds explicit clean inputs; the Makefile's
+  `check-repair-cycle-bootstrap` enforces it when `REQUIRE_REPAIR_BOOTSTRAP=1`.
+
+### Skills are a validated product shape
+
+`skills/` contains five published Agent Skills, declared in `skills/skill-product.yaml`
+(`default_entry: doris-repair-cycle`; public: `doris-repair-cycle`, `doris-candidate-patch`;
+compatibility: `doris-patch-plan`, `doris-context-pack`, `doris-regression-evidence`).
+
+`scripts/validate_skill_product.py` (via `make validate-skills`) is strict about shape, and these
+rules are easy to break accidentally when editing a `SKILL.md`:
+
+- frontmatter must be exactly `{name, description}`;
+- every `SKILL.md` must contain `CIRRODATA_SKILLS_ROOT`, `make -C "$CIRRODATA_SKILLS_ROOT"`, and
+  `cirrodata-skills root` — invocations must be cwd-independent;
+- no `python3 scripts/...` invocations anywhere;
+- compatibility skills must not use cwd-relative `.skill-runs/`, must set
+  `allow_implicit_invocation: false`; public skills must allow implicit invocation;
+- `agents/openai.yaml` `interface.short_description` is 25–64 chars and `default_prompt` must mention
+  `$<name>`;
+- the declared inventory must exactly equal the on-disk `skills/*/SKILL.md` set.
+
+### Two independent version namespaces
+
+- `VERSION` (currently `0.6.0rc1`) is the **only** source of product SemVer. `setup.py` reads it;
+  `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
+- Each `scripts/*.py` carries its own date-based producer contract version
+  (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
+  are artifact-producer contract versions and move independently of product SemVer.
+
+Maintenance rule from `scripts/VERSIONS.md`: a producer version change and its `scripts/VERSIONS.md`
+row must land in the same commit. Product-level changes go in root `CHANGELOG.md` under
+`## Unreleased`.
+
+### Offline localization evaluation
+
+`evaluation/` holds a source-only evaluator with hard isolation between inputs, sealed labels, and
+frozen predictions. Labels must never appear in a Candidate's `allowed_read_roots`, and historical
+upstream fix patches are forbidden as Candidate inputs — the point is to measure localization without
+leaking the answer. Do not retroactively edit a sealed label or a frozen prediction to make a number
+look better; the known misses are recorded in `CHANGELOG.md` instead.
+
+## Tests
+
+`tests/` holds 32 modules with no `__init__.py` and no `conftest.py`. The prevailing style:
+
+```python
+from scripts import patch_planner            # producer imported as a module
+
+args = types.SimpleNamespace(...)            # CLI args built as SimpleNamespace
+with tempfile.TemporaryDirectory() as tmp:   # filesystem fixtures, no mocking layer
+    ...
+```
+
+Routing tests (`test_patch_planner.py`, `test_context_pack.py`) assert both directions: the surface
+that *should* be selected and the plausible-but-wrong surface that must **not** be (`assertNotIn`).
+Keep that shape — a routing fix that only adds a positive assertion tends to re-broaden the very
+over-matching it was meant to remove.
+
+## CI
+
+`.github/workflows/ci.yml`: `control-plane-ci` across Python 3.10/3.11/3.12/3.13 runs
+`pip install -e '.[dev]'`, `compileall`, `make validate-skills`, `make test`,
+`make evaluate-localization-baseline`, and `make validate-no-repo` with an out-of-tree `RUN_DIR`.
+A second job runs `make release-package`.
+
+## Conventions
+
+- Commits follow Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`).
+- Generated state under `.skill-runs/` and `.generated/` is git-ignored and must stay that way.
+- Docs, README, and Skill prose are written in Chinese; code, identifiers, and artifact keys in
+  English.

@@ -125,6 +125,31 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             test_paths,
         )
 
+    def test_modify_distribution_column_routes_to_schema_change_validation(self) -> None:
+        query = (
+            "ALTER TABLE MODIFY COLUMN changes VARCHAR length for a "
+            "DISTRIBUTED BY HASH distribution column"
+        )
+
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes("bugfix", modules, [], [], query)
+        context = patch_planner.build_context(modules, [], causes, "")
+
+        self.assertIn("SchemaChange", modules)
+        self.assertNotIn("SQLAnalysis", modules)
+        self.assertEqual(
+            ["fe_schema_change_column_validation"],
+            [cause.id for cause in causes],
+        )
+        self.assertIn(
+            "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+            {item["path"] for item in context["supporting"]},
+        )
+        self.assertIn(
+            "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+            {item["path"] for item in context["tests"]},
+        )
+
     def test_mysql_local_load_disconnect_routes_to_packet_lifecycle(self) -> None:
         query = (
             "Fix LOAD DATA LOCAL into a missing partition: MySQL connection "

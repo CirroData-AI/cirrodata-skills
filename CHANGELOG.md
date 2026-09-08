@@ -4,11 +4,24 @@
 
 ### Changed
 
+- Route explicit `ALTER TABLE` / `MODIFY COLUMN` tasks to FE schema-change and catalog validation,
+  suppressing unrelated Nereids, BE execution, and performance profiles activated by generic words.
+- Select the exact schema-change regression for distribution-column modification instead of unrelated
+  CREATE VIEW tests, without adding issue-number-specific routing.
 - Keep same-directory regression peers as review context while automatically requiring only suites whose
   path names the exact issue semantic identifier.
 - Accept compatibility-only repository drift only through a human-reviewed declaration bound to the
   Executor snapshot/base hash and current file hash; Candidate paths and undeclared worktree changes remain
   blocking.
+
+### Validation
+
+- Preserve the failed issue 51008 v1 prediction, then freeze a new v3 prediction after the generic routing
+  correction. The corrected Manifest authorizes only `SchemaChangeHandler.java` and requires only
+  `schema_change_p0/test_alter_table_modify_column.groovy`.
+- Verify issue 51008 against the operator-updated FE: changing a hash distribution column from
+  `VARCHAR(100)` to `VARCHAR(200)` is rejected, the same change on a non-distribution column succeeds,
+  and the targeted regression suite passes with JDK 17.
 
 ## 0.6.0rc1 - 2026-09-05
 

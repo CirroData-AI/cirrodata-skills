@@ -13,13 +13,13 @@ Generated from the current uploaded `scripts/*.py` snapshots.
 | `case_card.py` | `2026-06-30-v1-case-card-generator` | Generate reusable case cards from route, PR, evidence, and test artifacts. | Stable |
 | `collect_regression_evidence.py` | `2026-07-03-v1.0.6-suite-dir-selector-placeholders` | Run top-N Doris Groovy regression candidates directly through `run-regression-test.sh`; write reproduction matrix and `evidence.yaml`. | Stable / primary evidence path |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Extract SQL from regression cases or issue SQL and optionally execute with mysql client. | Fallback / debug path |
-| `context_pack.py` | `2026-09-02-v1.17-explicit-class-localization` | Build focused context packs and prioritize explicitly named implementation classes and their exact tests. | Stable |
+| `context_pack.py` | `2026-09-07-v1.18-schema-change-ddl-routing` | Build focused context packs, including bounded FE schema-change routing for ALTER/MODIFY operations and their exact tests. | Stable |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Local command-style entry points for route and PR check. | Stable |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | Convert investigation-only plans into evidence collection notes and todo templates. | Stable |
 | `import_issue_evidence.py` | `2026-09-02-v1.2-localization-input` | Import flat evidence files or nested `cirrodata.localization-input/v1` reproduction fields. | Stable |
 | `apply_patch_plan.py` | `2026-09-03-v1.16-required-compound-scope` | Generate conservative manifests and preserve explicit must-cover class sets as one atomic scope. | Stable |
 | `patch_executor.py` | `2026-09-04-v1.6-required-compound-scope` | Apply quality-gated patches and accept reviewed `required_compound_scope` manifests. | Stable |
-| `patch_planner.py` | `2026-09-01-v1.11-function-value-semantics-routing` | Produce patch plans, enforce the evidence gate, and route scalar-function value semantics without false FE-analysis scope. | Stable |
+| `patch_planner.py` | `2026-09-07-v1.12-schema-change-ddl-routing` | Produce patch plans, enforce the evidence gate, and route ALTER/MODIFY column validation to FE schema-change/catalog surfaces. | Stable |
 | `pr_check.py` | `2026-07-02-v3-test-execution-report` | PR readiness checker with selected test execution report integration. | Stable |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | Route task/query/diff to knowledge-map modules, risks, tests, and docs. | Stable |
 | `run_selected_tests.py` | `2026-07-01-v1.2-env-expansion-bash-path-fix` | Execute selected test plan and capture structured test run reports. | Stable |

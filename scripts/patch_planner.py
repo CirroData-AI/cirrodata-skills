@@ -34,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-09-01-v1.11-function-value-semantics-routing"
+VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -69,6 +69,7 @@ MODULE_PATH_RULES: List[Tuple[str, str]] = [
     ("fe/fe-core/src/main/java/org/apache/doris/backup/", "BackupRestore"),
     ("fe/fe-core/src/main/java/org/apache/doris/nereids/", "Nereids"),
     ("fe/fe-core/src/main/java/org/apache/doris/analysis/", "SQLAnalysis"),
+    ("fe/fe-core/src/main/java/org/apache/doris/alter/", "SchemaChange"),
     ("fe/fe-core/src/main/java/org/apache/doris/catalog/", "Catalog"),
     ("fe/fe-core/src/main/java/org/apache/doris/load/", "Load"),
     ("fe/", "FE"),
@@ -85,6 +86,7 @@ MODULE_PATH_RULES: List[Tuple[str, str]] = [
 ]
 
 QUERY_MODULE_HINTS: Dict[str, List[str]] = {
+    "SchemaChange": ["alter table", "modify column", "schema change"],
     "Nereids": ["nereids", "optimizer", "rewrite", "plan", "cascades", "memo"],
     "SQLAnalysis": [
         "analyze", "analyzer", "analysis", "bind", "binder", "column", "qualifier",
@@ -507,6 +509,14 @@ def infer_modules(query: str, changed_files: List[str]) -> List[str]:
             if path.startswith(prefix):
                 mods.append(module)
     mods = unique(mods)
+    schema_change_signal = any(signal in query_lower for signal in (
+        "alter table", "modify column", "schema change",
+    ))
+    if schema_change_signal:
+        mods.append("SchemaChange")
+        mods = [module for module in unique(mods) if module not in {
+            "SQLAnalysis", "SQLCorrectness", "Nereids", "BEExecution",
+        }]
     view_analysis_signal = (
         "SQLAnalysis" in mods
         and "view" in qtokens
@@ -702,7 +712,30 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
         "mysql local",
     ))
 
-    if mysql_local_load_signal:
+    schema_change_signal = "SchemaChange" in modules and any(signal in query_lower for signal in (
+        "alter table", "modify column", "schema change",
+    ))
+
+    if schema_change_signal:
+        out.append(RootCauseHypothesis(
+            id="fe_schema_change_column_validation",
+            layer="FE Schema Change",
+            confidence="medium",
+            reason=(
+                "The task changes a column through ALTER TABLE; inspect FE schema-change "
+                "validation and catalog column comparison before planner or execution code."
+            ),
+            required_next_evidence=[
+                "minimal ALTER TABLE reproduction",
+                "targeted schema-change regression",
+            ],
+            suggested_context=[
+                "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+                "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+                "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+            ],
+        ))
+    elif mysql_local_load_signal:
         out.append(RootCauseHypothesis(
             id="mysql_local_infile_packet_lifecycle",
             layer="FE MySQL Load Protocol",

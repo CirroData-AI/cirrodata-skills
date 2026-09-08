@@ -450,6 +450,46 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
             active,
         ))
 
+    def test_modify_distribution_column_activates_schema_change_profile(self) -> None:
+        plan = {
+            "task": {
+                "query": (
+                    "ALTER TABLE MODIFY COLUMN must reject changing VARCHAR length "
+                    "of a DISTRIBUTED BY HASH distribution column"
+                ),
+                "task_type": "bugfix",
+                "inferred_modules": ["FE", "SQLAnalysis", "Catalog"],
+            },
+            "evidence": {"missing": [{"id": "selected_tests", "detail": "regression required"}]},
+        }
+
+        tokens = context_pack.collect_plan_tokens(plan)
+        active = context_pack.active_semantic_profiles(tokens, plan)
+
+        self.assertEqual(["schema_change_ddl"], active)
+        self.assertTrue(context_pack.production_path_allowed(
+            "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+            active,
+        ))
+        self.assertFalse(context_pack.production_path_allowed(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+            active,
+        ))
+
+        handler = context_pack.semantic_path_bonus(
+            "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+            tokens,
+            plan,
+            "primary",
+        )[0]
+        nereids = context_pack.semantic_path_bonus(
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+            tokens,
+            plan,
+            "primary",
+        )[0]
+        self.assertGreater(handler, nereids)
+
     def test_mysql_local_load_does_not_activate_sql_profiles(self) -> None:
         plan = {
             "task": {

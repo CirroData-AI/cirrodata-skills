@@ -14,12 +14,12 @@
 | `collect_regression_evidence.py` | `2026-07-03-v1.0.6-suite-dir-selector-placeholders` | 直接通过 `run-regression-test.sh` 执行 top-N Doris Groovy regression 候选，生成复现矩阵和 `evidence.yaml`。 | 稳定 / 主 evidence 路径 |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 从 regression case 或 issue SQL 中抽取 SQL，并可通过 mysql client 轻量执行。 | fallback / debug 路径 |
 | `commit_planner.py` | `2026-07-20-v1.1-ready-only-approval-token` | 依据 verified 文件集合和哈希生成提交计划；仅 ready 状态签发人工提交 token。 | 稳定 |
-| `context_pack.py` | `2026-09-02-v1.17-explicit-class-localization` | 构建聚焦上下文，并优先选择 query 显式命名的实现类及同名精确测试。 | 稳定 |
+| `context_pack.py` | `2026-09-07-v1.18-schema-change-ddl-routing` | 构建聚焦上下文，并将明确的 ALTER/MODIFY 操作限定路由到 FE schema-change 及精确测试。 | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 提供本地命令式入口，如 route 和 PR check。 | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 将 investigation_only 计划转换成 evidence 收集说明和 todo 模板。 | 稳定 |
 | `import_issue_evidence.py` | `2026-09-02-v1.2-localization-input` | 导入扁平证据文件或 `cirrodata.localization-input/v1` 的嵌套 reproduction 字段。 | 稳定 |
 | `apply_patch_plan.py` | `2026-09-03-v1.16-required-compound-scope` | 生成保守 Manifest，并把显式 must-cover 类集合保持为不可拆分的原子范围。 | 稳定 |
-| `patch_planner.py` | `2026-09-01-v1.11-function-value-semantics-routing` | 生成 patch plan、执行 evidence gate，并避免把标量函数值语义错误定位到 FE analysis。 | 稳定 |
+| `patch_planner.py` | `2026-09-07-v1.12-schema-change-ddl-routing` | 生成 patch plan、执行 evidence gate，并将 ALTER/MODIFY 列校验路由到 FE schema-change/catalog。 | 稳定 |
 | `patch_executor.py` | `2026-09-04-v1.6-required-compound-scope` | 在 Manifest、仓库状态和人工 token 约束下应用 patch，并接受已审核的 `required_compound_scope`。 | 稳定 |
 | `patch_verifier.py` | `2026-07-20-v1.1-runtime-provenance-bound-verifier` | 复核 patch、runtime 哈希来源和精确测试集合，输出最终 verified/blocked 结论。 | 稳定 |
 | `pr_check.py` | `2026-07-02-v3-test-execution-report` | PR readiness checker，已接入 selected test execution report。 | 稳定 |

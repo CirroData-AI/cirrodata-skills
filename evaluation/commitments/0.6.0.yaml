@@ -6,6 +6,36 @@ isolation:
   labels_storage: external_only
   historical_patch_candidate_input: forbidden
   candidate_label_access: false
+qualification_runs:
+  - case_id: issue-51008-distribution-column-length
+    domain: fe
+    baseline_head: 7f5ba43de6c7f148e1dacdb7cb838394d2ec1537
+    corrected_run_id: issue-51008-heldout-fe-v3
+    cohort_membership: qualification_only
+    hashes:
+      input_sha256: ac2d4d05b2d03b9218293cfb4b0c1faaee7613af665b20466ae637a6055d0c71
+      sealed_label_sha256: dbc2301e720d109be56f8356c3ad0f3e216af30fe5bb8f09751f4fa397911c36
+      failed_v1_prediction_sha256: ebb5b5870ae2332b1df928bfb9ccfaffb99a76ffaf785818a655d69ac1ce703a
+      corrected_v3_prediction_sha256: 1e933888ab2d7ae398a5120b37d43675d16b3eaa835cf43899da5b0dc5ac30e2
+      corrected_v3_context_pack_sha256: 7f77812452435fe4c1e9d081f93e2b2fcd2a6216888b8af993063a3c284ea427
+      corrected_v3_manifest_sha256: 66156af0edf7d32da7dcb6db75e721c6137eb078c1b081cc3a260f9ebd2b41eb
+      corrected_v3_evaluation_sha256: 7001d7701c11226bb33ac71bbca30353e39020ea000fd144defd0f902536af8a
+      candidate_patch_sha256: 85a8203b10d1e06914688c214d9396a2d69d7505e427c3ab54fd93538ce2a6be
+      targeted_regression_log_sha256: d09526289031dc28d4c16245f0b58ab6d96fa4502630d32336e181127dca1c33
+    observed:
+      root_cause_group_recalled: true
+      unrelated_allowed_files: 0
+      required_test_recall: 1.0
+      required_test_precision: 1.0
+      pre_executor_worktree_unchanged: true
+      operator_reported_fe_build_and_deploy: passed
+      before_behavior: alter_succeeded
+      after_behavior: distribution_column_alter_rejected
+      non_distribution_control: alter_finished
+      targeted_regression_passed: true
+    note: >-
+      This FE qualification run is not retroactively substituted into the existing frozen two-case
+      cohort and does not by itself satisfy final 0.6.0 dual-case acceptance.
 cases:
   - case_id: issue-50973-json-extract-null
     domain: be

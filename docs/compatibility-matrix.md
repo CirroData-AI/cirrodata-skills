@@ -13,7 +13,7 @@
 | 用户级 wheel 安装 | validated | `pip --user` 数据布局由 `site.getuserbase()/share/cirrodata-skills` 自动发现；定向单测与真实临时用户目录安装均已通过 |
 | Generic Skill 目录 | packaging-supported | `--runtime generic` 要求显式 `--target` 并复制 5 个标准 Skill；不注入运行时元数据，也不声明目标 Agent 的发现、工具或审批交互兼容性 |
 | 统一 `doctor`/`status` 入口 | validated | Codex 与 Hermes 使用同一只读诊断和恢复入口；issue 50939 盲测验证了 blocker 分类、断点恢复和唯一下一命令 |
-| Apache Doris `branch-3.1` | release-candidate validated | FE 51000 与 BE 50973 均完成真实编译/定向验证；最终 0.6.0 双案例精度门槛尚未全部通过 |
+| Apache Doris `branch-3.1` | release-candidate validated | FE 51000 与 BE 50973 已完成真实验证；新增 FE 51008 qualification 精确定位 `SchemaChangeHandler` 并通过在线正反例与定向回归。最终 0.6.0 仍需新的双案例 cohort |
 | Apache Doris `main` | unclaimed | 不把 branch-3.1 的证据外推到 main |
 | 无云环境的 Cloud issue | environment-limited | 允许 UT，但缺少真实云回归时必须保持 blocked |
 | 自动 commit/push/upstream PR | unsupported by design | 始终保留独立人工授权 |

@@ -44,7 +44,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-09-02-v1.17-explicit-class-localization"
+VERSION = "2026-09-07-v1.18-schema-change-ddl-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -102,6 +102,25 @@ SEMANTIC_PROFILES: Dict[str, Dict[str, Any]] = {
             "analyze", "bind", "rewrite", "rewriteSql", "slot", "star",
             "qualifier", "visit",
         },
+    },
+    "schema_change_ddl": {
+        # Activated below only for an ALTER/MODIFY schema operation. Generic
+        # words such as "column" or "distribution" alone are intentionally
+        # insufficient because they occur throughout planning and execution.
+        "when_any": set(),
+        "prefer_path_terms": {
+            "fe/fe-core/src/main/java/org/apache/doris/alter",
+            "schema_change", "alter_table", "modify_column", "catalog",
+        },
+        "prefer_symbol_terms": {
+            "schemaChange", "alterColumn", "modifyColumn", "distributionColumn",
+            "checkSchemaChangeAllowed",
+        },
+        "prefer_path_token_groups": (
+            {"schema", "change"},
+            {"alter", "column"},
+            {"modify", "column"},
+        ),
     },
     "aggregate_semantics": {
         "when_any": {"aggregate", "aggregation", "agg", "count", "distinct", "sum", "avg", "group"},
@@ -400,6 +419,22 @@ def active_semantic_profiles(tokens: Set[str], plan: Dict[str, Any]) -> List[str
     if typed_date_conversion:
         active.append("typed_date_conversion")
     query = str((plan.get("task") or {}).get("query") or "").lower()
+    schema_change_ddl_signal = (
+        any(term in query for term in ("alter table", "modify column", "schema change"))
+        and bool(query_tokens.intersection({"column", "schema", "alter", "modify"}))
+    )
+    if schema_change_ddl_signal:
+        # DDL schema changes are handled by FE alter/catalog validation, not by
+        # Nereids expression analysis. Remove profiles commonly activated by
+        # generic evidence words such as analysis, regression, or execution.
+        active = [
+            name for name in active
+            if name not in {
+                "sql_correctness", "sql_analysis", "aggregate_semantics",
+                "optimizer_planning", "execution_engine", "performance",
+            }
+        ]
+        active.append("schema_change_ddl")
     mysql_local_load_signal = any(signal in query for signal in (
         "load data local",
         "local infile",
@@ -488,6 +523,8 @@ def active_semantic_profile_weights(active_profiles: List[str], plan: Dict[str, 
             weight = "high" if any(x in combined for x in ("crash", "segfault", "asan", "tsan", "core", "stack", "memory")) else "low"
         elif profile == "typed_date_conversion":
             weight = "high"
+        elif profile == "schema_change_ddl":
+            weight = "high"
         elif profile in {"arithmetic_semantics", "load_ingestion", "auth_privilege"}:
             weight = "high" if query_tokens.intersection(SEMANTIC_PROFILES.get(profile, {}).get("when_any", set())) else "medium"
         weights[profile] = weight
@@ -524,6 +561,11 @@ SUITE_RE = re.compile(r"\bsuite\s*\(\s*[\"']([^\"']+)[\"']")
 # Generic path preferences used only after evidence/test files suggest a domain.
 # They are broad database-kernel surfaces, not issue-specific file names.
 PRODUCTION_EXPANSION_PATHS: Dict[str, Set[str]] = {
+    "schema_change_ddl": {
+        "fe/fe-core/src/main/java/org/apache/doris/alter/",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+    },
     "sql_analysis": {
         "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/",
         "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/",
@@ -1119,6 +1161,14 @@ def semantic_path_bonus(path: str, tokens: Set[str], plan: Dict[str, Any], bucke
     path_tokens = tokenize(path)
     for profile_name in active:
         profile = SEMANTIC_PROFILES.get(profile_name, {})
+        if profile_name == "schema_change_ddl" and not (
+            path_l.startswith("fe/fe-core/src/main/java/org/apache/doris/alter/")
+            or path_l.startswith("fe/fe-core/src/main/java/org/apache/doris/catalog/")
+            or path_l.startswith("fe/fe-core/src/main/java/org/apache/doris/analysis/")
+            or path_l.startswith("regression-test/suites/schema_change")
+            or path_l.startswith("fe/fe-core/src/test/")
+        ):
+            continue
         for group in profile.get("prefer_path_token_groups", ()):
             if set(group).issubset(path_tokens):
                 bonus += 75.0
