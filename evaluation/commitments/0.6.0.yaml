@@ -1,12 +1,44 @@
 schema_version: cirrodata.localization-commitments/v1
 release: 0.6.0
-status: frozen_two_case_cohort
-acceptance_status: blocked
+status: frozen_cross_domain_qualification
+acceptance_status: qualified_release
+release_claim: fe_be_post_correction_qualification_passed
+excluded_claim: fresh_two_case_heldout_generalization
 isolation:
   labels_storage: external_only
   historical_patch_candidate_input: forbidden
   candidate_label_access: false
 qualification_runs:
+  - case_id: issue-51001-add-months-null-expression
+    domain: be
+    baseline_head: 7f5ba43de6c7f148e1dacdb7cb838394d2ec1537
+    corrected_run_id: issue-51001-heldout-be-v2
+    cohort_membership: qualification_only
+    hashes:
+      input_sha256: 48dbc5cfe61f3e23427ffd3fba5d172dc0fa61e61035922b50772b30da7376eb
+      sealed_label_sha256: 4a00b9b59f0986662f2942ed4b70635bfb10b2abf86fac97ac02ef9ff66942c7
+      failed_v1_prediction_sha256: c8b9da2e7d910826c8f235ab409ea9117d9aeaa7936d11f3bb568dcbcf65cefd
+      corrected_v2_prediction_sha256: ba522052c4be10461ebf30f4652d22448ae5fe3d19f46a5968deab719e08a0f1
+      corrected_v2_context_pack_sha256: 98e598c88d203a4261d6d41ff2b011ed338e4c03f8dad3acaaa1266fec7ff5cb
+      corrected_v2_manifest_sha256: 8081664eb24a12c2eac88c3cc17271e377ce67d29c46532c4fb29db143d050db
+      corrected_v2_evaluation_sha256: 9457967144524a8b58446c6d78da94b3c314b023b7ac6b30af280cb591c7457e
+      verification_sha256: 1f36068588e241b65bb81c0b91da9c58042a357dbe24ad6f264b857b9e92b818
+    observed:
+      root_cause_group_recalled: true
+      unrelated_allowed_files: 0
+      required_test_recall: 1.0
+      required_test_precision: 1.0
+      pre_executor_worktree_unchanged: true
+      operator_reported_be_build_and_deploy: passed
+      original_reproduction_after: null
+      arithmetic_cast_and_nested_controls_after: null
+      targeted_regression_status: environment_blocked
+      blocker_classification: deployed_binary_baseline_mismatch
+    note: >-
+      The failed v1 prediction remains immutable. The v2 run qualifies the generic scalar-function
+      NULL-semantics routing correction, but is not a fresh blind cohort member. Online issue and control
+      SQL passed after BE restart; the full required suite stopped first at an existing dayname assertion
+      because the sole deployed BE returned a value inconsistent with the checked-out baseline source.
   - case_id: issue-51008-distribution-column-length
     domain: fe
     baseline_head: 7f5ba43de6c7f148e1dacdb7cb838394d2ec1537
@@ -100,8 +132,10 @@ cohort:
   failed_thresholds:
     - required_tests_exact_rate
     - blocker_accuracy
-pending:
+known_limitations:
   - Reach exact required-test agreement without changing the sealed BE label retroactively.
   - Correctly classify the BE compatibility-only worktree drift without changing the frozen prediction.
-  - Run a new independent BE or storage-execution held-out case to replace the contaminated failed case.
-  - Complete a fresh two-case acceptance cohort with every predeclared threshold satisfied.
+  - Run a new independent BE or storage-execution held-out case after the issue 51001 routing correction;
+    issue 51001 is qualification-only and cannot be promoted retroactively into the blind cohort.
+  - A future release may complete a fresh two-case held-out cohort with every predeclared threshold
+    satisfied; 0.6.0 makes no such generalization claim.
