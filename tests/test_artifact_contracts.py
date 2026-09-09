@@ -164,6 +164,21 @@ class ArtifactContractTest(unittest.TestCase):
 
         self.assertEqual(status, 1)
 
+    def test_strict_profile_rejects_unbound_legacy_artifact(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            run_dir = Path(temp)
+            path = run_dir / "patch-plan.json"
+            path.write_text(json.dumps({
+                "artifact_metadata": {
+                    "run_id": "legacy-unscoped",
+                    "lineage_status": "unbound",
+                }
+            }), encoding="utf-8")
+
+            results = validate_artifact_contract.profile_semantic_results("core", run_dir)
+
+        self.assertTrue(any("requires bound run lineage" in error for result in results for error in result["errors"]))
+
     def test_profile_scoped_discovery_excludes_later_stage_artifacts(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             run_dir = Path(temp)

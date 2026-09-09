@@ -64,6 +64,7 @@ def main() -> int:
     target = work_dir / "target"
     codex_skills = work_dir / "codex-skills"
     hermes_skills = work_dir / "hermes-skills"
+    claude_code_skills = work_dir / "claude-code-skills"
     generic_skills = work_dir / "generic-skills"
     workspace = work_dir / "workspace"
     target.mkdir(parents=True)
@@ -98,6 +99,11 @@ def main() -> int:
     )
     run(
         cli + ["install-skills", "--runtime", "hermes", "--target", str(hermes_skills)],
+        cwd=work_dir,
+        env=env,
+    )
+    run(
+        cli + ["install-skills", "--runtime", "claude-code", "--target", str(claude_code_skills)],
         cwd=work_dir,
         env=env,
     )
@@ -142,6 +148,7 @@ def main() -> int:
         cli + [
             "doctor", "--repo", str(repo), "--base-ref", "HEAD", "--agent-runtime", "all",
             "--codex-skills-root", str(codex_skills), "--hermes-skills-root", str(hermes_skills),
+            "--claude-code-skills-root", str(claude_code_skills),
             "--generic-skills-root", str(generic_skills), "--json",
         ],
         cwd=work_dir,
@@ -164,6 +171,11 @@ def main() -> int:
     )
     if len(hermes_copies) != 5:
         raise RuntimeError(f"expected five detached Hermes Skill copies, found: {hermes_copies}")
+    claude_code_copies = sorted(
+        path.name for path in claude_code_skills.iterdir() if path.is_dir() and not path.is_symlink()
+    )
+    if len(claude_code_copies) != 5:
+        raise RuntimeError(f"expected five detached Claude Code Skill copies, found: {claude_code_copies}")
     generic_copies = sorted(
         path.name for path in generic_skills.iterdir() if path.is_dir() and not path.is_symlink()
     )
@@ -189,6 +201,7 @@ def main() -> int:
     print(
         f"Installed release smoke passed: root={installed_root}, "
         f"codex_skills={len(skill_links)}, hermes_skills={len(hermes_copies)}, "
+        f"claude_code_skills={len(claude_code_copies)}, "
         f"generic_skills={len(generic_copies)}"
     )
     return 0

@@ -67,6 +67,19 @@ class SkillProductTest(unittest.TestCase):
         self.assertIn("<RUN_DIR>/candidate/.scratch/", text)
         self.assertIn("Finalize once for an attempt", text)
 
+    def test_compatibility_skills_cannot_bypass_cli_or_write_under_bundle(self):
+        for name in ("doris-patch-plan", "doris-context-pack", "doris-regression-evidence"):
+            with self.subTest(skill=name):
+                text = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+                self.assertNotRegex(text, validate_skill_product.DIRECT_SCRIPT_PATTERN)
+                self.assertNotIn(".skill-runs/", text)
+                self.assertNotIn("CIRRODATA_SKILLS_ROOT/.generated", text)
+                self.assertIn("cirrodata-skills bootstrap-check", text)
+                self.assertIn("cirrodata-skills make --workspace", text)
+
+    def test_declared_skill_script_versions_match_implementations(self):
+        self.assertEqual([], validate_skill_product.validate(ROOT))
+
 
 if __name__ == "__main__":
     unittest.main()

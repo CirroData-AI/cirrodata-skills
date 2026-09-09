@@ -47,6 +47,13 @@ cirrodata-skills install-skills --runtime hermes
 hermes skills list
 ```
 
+Claude Code 使用其原生 Skill 目录安装独立副本：
+
+```bash
+cirrodata-skills install-skills --runtime claude-code
+cirrodata-skills doctor --agent-runtime claude-code
+```
+
 其他支持目录式 `SKILL.md` 的 Agent，可使用显式目标目录安装标准 Skill：
 
 ```bash
@@ -168,7 +175,7 @@ Candidate 失败时最多允许一次受限 repair。manifest、required tests �
 |---|---|---|---|
 | `$doris-repair-cycle` | 公开默认入口 | 启动、恢复和编排完整流程 | 仅在独立 executor 授权后 |
 | `$doris-candidate-patch` | 公开阶段入口 | 在当前 run 中生成 proposal 和 unified diff | 否 |
-| `$doris-patch-plan` | 兼容入口 | Patch Plan 阶段 | 否 |
+| `$doris-patch-plan` | 兼容入口 | 已绑定 run 的 Patch Plan 阶段 | 否 |
 | `$doris-context-pack` | 兼容入口 | Context Pack 阶段 | 否 |
 | `$doris-regression-evidence` | 兼容入口 | Regression Evidence 阶段 | 否 |
 
@@ -213,7 +220,7 @@ Candidate 失败时最多允许一次受限 repair。manifest、required tests �
 
 - Python 3.10、3.11、3.12、3.13；
 - macOS 本地 Doris 回放与 Linux GitHub Actions；
-- Codex Skill 链接安装和 Hermes Skill 复制安装；
+- Codex Skill 链接安装、Hermes 与 Claude Code 原生 Skill 目录复制安装；
 - 用户级 `pip --user` 控制面发现和显式 `generic` 目录复制安装；
 - Apache Doris `branch-3.1` 真实 issue；
 - issue 50939 对统一 `doctor/status`、断点恢复和类型转换定位的盲测验收。

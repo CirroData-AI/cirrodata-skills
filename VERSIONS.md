@@ -42,11 +42,11 @@ v0.4.0-rc3 候选在 rc2 的稳定路由基础上增加 Context/Manifest 共享�
 | `scripts/workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 校验控制面产物、Git 输入和 run artifact 血缘 | 开发中 |
 | `scripts/run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 隔离 workflow run，锁定 repo/query 身份并校验产物哈希 | 开发中 |
 | `scripts/artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 为 JSON/YAML 产物附加 run、producer 与父产物哈希 | 开发中 |
-| `scripts/validate_artifact_contract.py` | `2026-08-05-v1.8-issue-reproduction-contract` | 校验 test-execution/v2、patch-verification/v3，并要求 patch-verified profile 达到 issue_verified | 开发中 |
+| `scripts/validate_artifact_contract.py` | `2026-09-09-v1.9-bound-profile-lineage` | 校验 artifact 契约，并拒绝受控 profile 使用 unbound/legacy-unscoped lineage | 开发中 |
 | `scripts/spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 生成带输入血缘且绑定真实任务类型的 OpenSpec 变更说明，隔离跨领域要求 | 开发中 |
 | `scripts/investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 生成调查记录 | 稳定 |
 | `scripts/validate_knowledge_map.py` | `2026-06-29-v3-false-positive-fix` | 验证 knowledge-map | 稳定 |
-| `scripts/validate_skill_product.py` | `2026-08-14-v2-runtime-neutral-locator` | 校验公开与兼容 Skill 产品结构及跨 runtime 控制面定位契约 | 候选发布门禁 |
+| `scripts/validate_skill_product.py` | `2026-09-09-v3-bound-stage-and-version-contract` | 校验 Skill 产品结构、受控阶段入口与脚本版本同步契约 | 候选发布门禁 |
 | `scripts/build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 生成绑定 wheel 的版本、大小和 SHA-256 清单 | 候选发布门禁 |
 | `scripts/validate_release_bundle.py` | `2026-08-14-v2-versioned-release-bundle-contract` | 校验 bundle 内容、版本一致性和 release manifest | 候选发布门禁 |
 | `scripts/smoke_installed_release.py` | `2026-08-14-v5-hermes-isolated-bootstrap` | 隔离安装并验证 CLI、Hermes toolset 元数据、显式 bootstrap、Codex/Hermes Skill 与外部 workspace | 候选发布门禁 |

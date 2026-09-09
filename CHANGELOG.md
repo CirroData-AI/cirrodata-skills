@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Require every strict workflow profile to reject explicitly unbound or `legacy-unscoped` artifacts.
+- Prevent compatibility Skills from invoking control-plane scripts directly or writing runtime state under
+  the installed bundle; all three now require bootstrap verification and caller-owned workspace execution.
+- Validate Skill-declared script versions against implementation constants and move conditional stage detail
+  into on-demand references.
+- Add a native `claude-code` installation and doctor profile rooted at `~/.claude/skills`, including installed
+  release smoke coverage.
+
 ## 0.6.0 - 2026-09-09
 
 ### Changed

@@ -189,6 +189,34 @@ class InstalledCliTest(unittest.TestCase):
         self.assertIsNone(args.target)
         self.assertEqual("auto", args.mode)
 
+    def test_claude_code_profile_copies_to_native_skill_directory(self):
+        args = cli.build_parser().parse_args(["install-skills", "--runtime", "claude-code"])
+        self.assertEqual("claude-code", args.runtime)
+        self.assertEqual("copy", cli.INSTALL_PROFILES["claude-code"][1])
+        self.assertEqual(Path.home() / ".claude" / "skills", cli.INSTALL_PROFILES["claude-code"][0])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "bundle"
+            skill = root / "skills" / "test-skill"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("---\nname: test-skill\ndescription: test\n---\n", encoding="utf-8")
+            target = base / "claude-skills"
+            install_args = argparse.Namespace(runtime="claude-code", target=str(target), mode="auto", force=False)
+            with mock.patch.object(cli, "control_plane_root", return_value=root), \
+                    mock.patch.object(cli, "published_skill_names", return_value=["test-skill"]), \
+                    redirect_stdout(io.StringIO()):
+                self.assertEqual(0, cli.command_install_skills(install_args))
+            installed = target / "test-skill"
+            self.assertTrue((installed / "SKILL.md").is_file())
+            self.assertFalse(installed.is_symlink())
+            marker = json.loads((installed / ".cirrodata-install.json").read_text(encoding="utf-8"))
+            self.assertEqual("claude-code", marker["runtime"])
+
+        doctor = cli.build_parser().parse_args(["doctor", "--agent-runtime", "claude-code"])
+        self.assertEqual("claude-code", doctor.agent_runtime)
+        self.assertIsNone(doctor.claude_code_skills_root)
+
     def test_install_and_doctor_parsers_expose_explicit_generic_profile(self):
         install = cli.build_parser().parse_args([
             "install-skills", "--runtime", "generic", "--target", "/agent/skills",

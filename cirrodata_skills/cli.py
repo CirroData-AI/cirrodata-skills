@@ -22,6 +22,7 @@ ROOT_MARKERS = ("Makefile", "scripts/candidate_cycle.py", "skills/skill-product.
 INSTALL_PROFILES = {
     "codex": (Path.home() / ".codex" / "skills", "symlink"),
     "hermes": (Path.home() / ".hermes" / "skills", "copy"),
+    "claude-code": (Path.home() / ".claude" / "skills", "copy"),
 }
 INSTALL_RUNTIMES = (*INSTALL_PROFILES, "generic")
 
@@ -247,6 +248,8 @@ def command_doctor(args: argparse.Namespace) -> int:
         install_profiles["codex"] = (Path(args.codex_skills_root), "symlink")
     if args.hermes_skills_root:
         install_profiles["hermes"] = (Path(args.hermes_skills_root), "copy")
+    if getattr(args, "claude_code_skills_root", None):
+        install_profiles["claude-code"] = (Path(args.claude_code_skills_root), "copy")
     if args.generic_skills_root:
         install_profiles["generic"] = (Path(args.generic_skills_root), "copy")
     if args.agent_runtime == "generic" and "generic" not in install_profiles:
@@ -303,11 +306,12 @@ def build_parser() -> argparse.ArgumentParser:
     doctor = subparsers.add_parser("doctor", help="Diagnose installation, Doris inputs, and optional runtime")
     doctor.add_argument("--repo", help="Doris worktree to inspect")
     doctor.add_argument("--base-ref", default="origin/branch-3.1")
-    doctor.add_argument("--agent-runtime", choices=("auto", "codex", "hermes", "generic", "all"), default="auto")
+    doctor.add_argument("--agent-runtime", choices=("auto", "codex", "hermes", "claude-code", "generic", "all"), default="auto")
     doctor.add_argument("--runtime-root", help="Optional deployed Doris runtime root")
     doctor.add_argument("--regression-jar", help="Optional regression-test framework jar")
     doctor.add_argument("--codex-skills-root", help="Override the Codex Skill installation directory")
     doctor.add_argument("--hermes-skills-root", help="Override the Hermes Skill installation directory")
+    doctor.add_argument("--claude-code-skills-root", help="Override the Claude Code Skill installation directory")
     doctor.add_argument("--generic-skills-root", help="Inspect an explicit generic Agent Skill directory")
     doctor.add_argument("--json", action="store_true")
     doctor.set_defaults(handler=command_doctor)

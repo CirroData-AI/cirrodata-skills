@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-08-05-v1.8-issue-reproduction-contract"
+VERSION = "2026-09-09-v1.9-bound-profile-lineage"
 SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
@@ -108,6 +108,7 @@ PROFILE_ARTIFACTS = {
     "commit-ready": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json"],
     "run-closed": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json", "delivery-status/delivery-status.json"],
 }
+BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS)
 
 
 def discover_run_artifacts(run_dir: Path, profile: Optional[str] = None) -> List[str]:
@@ -126,6 +127,23 @@ def profile_semantic_results(profile: str, run_dir: Path) -> List[Dict[str, Any]
         "run-closed": ("delivery-status/delivery-status.json", {"closed"}),
     }
     results: List[Dict[str, Any]] = []
+    if profile in BOUND_LINEAGE_PROFILES:
+        for rel_path in PROFILE_ARTIFACTS[profile]:
+            path = run_dir / rel_path
+            if not path.is_file():
+                continue
+            try:
+                metadata = read_object(path).get("artifact_metadata")
+            except Exception as exc:
+                results.append({"path": str(path), "status": "failure", "engine": "profile-lineage", "errors": [str(exc)]})
+                continue
+            if isinstance(metadata, dict) and (metadata.get("lineage_status") != "bound" or metadata.get("run_id") == "legacy-unscoped"):
+                results.append({
+                    "path": str(path),
+                    "status": "failure",
+                    "engine": "profile-lineage",
+                    "errors": [f"profile {profile} requires bound run lineage"],
+                })
     if profile in requirements:
         rel_path, accepted = requirements[profile]
         path = run_dir / rel_path

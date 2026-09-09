@@ -13,9 +13,11 @@ except ImportError as exc:  # pragma: no cover - exercised by operator environme
     raise SystemExit("PyYAML is required. Install the project dependencies first.") from exc
 
 
-VERSION = "2026-08-14-v2-runtime-neutral-locator"
+VERSION = "2026-09-09-v3-bound-stage-and-version-contract"
 PRODUCT_SCHEMA = "cirrodata.skill-product/v1"
 NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+DIRECT_SCRIPT_PATTERN = re.compile(r"(?:python(?:3)?|/python\S*)\s+[^\n`]*scripts/[a-zA-Z0-9_]+\.py")
+SCRIPT_VERSION_PATTERN = re.compile(r'^VERSION\s*=\s*["\']([^"\']+)["\']', re.MULTILINE)
 
 
 def read_yaml(path: Path) -> dict:
@@ -68,18 +70,38 @@ def validate_skill(root: Path, name: str, compatibility: bool) -> list[str]:
     description = frontmatter.get("description")
     if not isinstance(description, str) or not description.strip():
         errors.append(f"missing description for {name}")
-    if set(frontmatter) != {"name", "description"}:
-        errors.append(f"frontmatter for {name} must contain only name and description")
+    if not set(frontmatter).issubset({"name", "description", "metadata"}):
+        errors.append(f"frontmatter for {name} contains unsupported keys")
 
     text = skill_md.read_text(encoding="utf-8")
     if "CIRRODATA_SKILLS_ROOT" not in text or 'make -C "$CIRRODATA_SKILLS_ROOT"' not in text:
         errors.append(f"{name} does not define cwd-independent root execution")
     if "cirrodata-skills root" not in text:
         errors.append(f"{name} does not define the installed-bundle root fallback")
-    if "python3 scripts/" in text:
-        errors.append(f"{name} contains a cwd-dependent script invocation")
-    if compatibility and ".skill-runs/" in text and "CIRRODATA_SKILLS_ROOT/.skill-runs/" not in text:
-        errors.append(f"compatibility skill {name} contains a cwd-dependent run path")
+    if DIRECT_SCRIPT_PATTERN.search(text):
+        errors.append(f"{name} directly invokes a control-plane script instead of the CLI")
+    if compatibility and any(value in text for value in (".skill-runs/", "CIRRODATA_SKILLS_ROOT/.generated")):
+        errors.append(f"compatibility skill {name} writes runtime state under the control-plane root")
+    if compatibility:
+        for required in ("cirrodata-skills bootstrap-check", "cirrodata-skills make --workspace"):
+            if required not in text:
+                errors.append(f"compatibility skill {name} must use {required}")
+
+    metadata = frontmatter.get("metadata") if isinstance(frontmatter.get("metadata"), dict) else {}
+    versions = metadata.get("script_versions", {})
+    if versions:
+        if not isinstance(versions, dict):
+            errors.append(f"script_versions for {name} must be a mapping")
+        else:
+            for script_name, declared_version in versions.items():
+                script_path = root / "scripts" / str(script_name)
+                if not script_path.is_file():
+                    errors.append(f"script_versions for {name} names missing script: {script_name}")
+                    continue
+                match = SCRIPT_VERSION_PATTERN.search(script_path.read_text(encoding="utf-8"))
+                actual_version = match.group(1) if match else ""
+                if declared_version != actual_version:
+                    errors.append(f"script version mismatch for {name}: {script_name} declares {declared_version}, actual={actual_version or '(missing)'}")
 
     try:
         agent = read_yaml(agent_yaml)
