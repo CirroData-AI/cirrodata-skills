@@ -1,4 +1,4 @@
-# CirroData v0.6.0 兼容矩阵
+# CirroData v0.7.0 兼容矩阵
 
 本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。
 
@@ -20,14 +20,14 @@
 | 自动 commit/push/upstream PR | unsupported by design | 始终保留独立人工授权 |
 
 兼容入口 `doris-patch-plan`、`doris-context-pack`、`doris-regression-evidence` 保留原阶段语义，
-但不允许隐式触发。升级到 v0.5 不得绕过 manifest、approval token、exact tests、runtime
+但不允许隐式触发。升级到 v0.7 不得绕过 manifest、approval token、exact tests、runtime
 provenance 或 before/after reproduction 契约。
 
 Codex 使用 `$doris-repair-cycle`，Hermes 使用 `/doris-repair-cycle`。两者必须执行相同的
 manifest、hash、runtime、verification 和人工 token 门禁；Agent 自身的命令权限提示不能替代
 CirroData 授权契约。
 
-0.6.0 证明通用修正后 FE 51008 与 BE 51001 的根因组定位、生产文件纯度和 required-tests
+0.7.0 不新增 Doris 定位精度声明；0.6.0 已证明通用修正后 FE 51008 与 BE 51001 的根因组定位、生产文件纯度和 required-tests
 选择达到资格门槛。51008 定向回归通过；51001 在线问题及控制 SQL 通过，完整回归因部署
 二进制与基线源码 drift 保持 `environment_blocked`。这是一项双领域资格验证声明，不是新的
 双案例 held-out 泛化声明。

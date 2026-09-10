@@ -39,11 +39,11 @@
 | `smoke_installed_release.py` | `2026-08-14-v5-hermes-isolated-bootstrap` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-07-28-v1.2-minimal-deployable-hash-provenance` | 稳定 |
-| `validate_artifact_contract.py` | `2026-09-09-v2-control-contract-registration` | 稳定 |
+| `validate_artifact_contract.py` | `2026-09-10-v2.1-core-bootstrap-contract` | 稳定 |
 | `validate_knowledge_map.py` | `2026-09-10-v3.1-localization-rule-validation` | 稳定 |
 | `validate_release_bundle.py` | `2026-08-31-v4-evaluator-label-exclusion` | 稳定 |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | 稳定 |
-| `validate_skill_product.py` | `2026-09-09-v3-bound-stage-and-version-contract` | 稳定 |
+| `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | 稳定 |
 | `validate_team_trial.py` | `2026-08-14-v1-team-trial-gate` | 稳定 |
 | `workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 稳定 |
 

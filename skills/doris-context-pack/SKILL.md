@@ -1,6 +1,6 @@
 ---
 name: doris-context-pack
-description: Generate or inspect bounded source and test context for one already bootstrapped CirroData Doris run without editing source. This explicit compatibility entry is for isolated context-selection review; use doris-repair-cycle normally.
+description: Generate or inspect bounded source and test context for an existing CirroData Doris run; use only for this isolated stage.
 metadata:
   script_versions:
     context_pack.py: 2026-09-08-v1.19-date-interval-alias-routing
@@ -10,8 +10,6 @@ metadata:
 
 Operate only on an existing caller-owned workspace and bound run. Never invoke scripts directly or write
 under `CIRRODATA_SKILLS_ROOT`.
-
-## Required inputs
 
 Obtain explicit `CIRRODATA_WORKSPACE`, `RUN_ID`, Doris repository, and base ref. Resolve
 `CIRRODATA_SKILLS_ROOT` with `cirrodata-skills root`; verify the expected bundle markers. Then run:
@@ -24,8 +22,6 @@ cirrodata-skills bootstrap-check \
 
 Require a bound current-run patch plan and repository index. Stop if the contract, repository state, run ID,
 or parent lineage differs.
-
-## Execute the stage
 
 ```bash
 cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" cirrodata-context-pack \

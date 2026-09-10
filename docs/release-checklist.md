@@ -1,4 +1,4 @@
-# v0.6.0 发布检查清单
+# v0.7.0 发布检查清单
 
 ## 自动门禁
 
@@ -26,12 +26,12 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.6.0` 与 `VERSION=0.6.0` 的映射。
+- [ ] 由发布负责人核对 tag `v0.7.0` 与 `VERSION=0.7.0` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 四项 0.6.0 验证均有 operator 和仓库内 evidence，并取得 release owner 与 pilot operator 审批。
+- [ ] 四项 0.7.0 契约收敛验证均有 operator 和仓库内 evidence，并取得 release owner 与 pilot operator 审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
-- [ ] 明确标注 FE 51008 与 BE 51001 是修正后资格验证，不得宣传为新的双案例 held-out 泛化验收。
-- [ ] 复核 `evaluation/commitments/0.6.0.yaml` 的发布声明与排除声明均未被扩大。
+- [ ] 确认 0.7.0 不新增 Doris 定位精度声明，也不扩大 0.6.0 的资格验证声明。
+- [ ] 复核 `evaluation/commitments/0.6.0.yaml` 的历史发布声明与排除声明均未被扩大。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 
 打 tag 和发布 Release 始终是后续人工动作；CirroData 只生成可审计的就绪报告。

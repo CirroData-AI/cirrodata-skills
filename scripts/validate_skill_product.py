@@ -13,7 +13,7 @@ except ImportError as exc:  # pragma: no cover - exercised by operator environme
     raise SystemExit("PyYAML is required. Install the project dependencies first.") from exc
 
 
-VERSION = "2026-09-09-v3-bound-stage-and-version-contract"
+VERSION = "2026-09-10-v3.1-progressive-disclosure-contract"
 PRODUCT_SCHEMA = "cirrodata.skill-product/v1"
 NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DIRECT_SCRIPT_PATTERN = re.compile(r"(?:python(?:3)?|/python\S*)\s+[^\n`]*scripts/[a-zA-Z0-9_]+\.py")
@@ -70,10 +70,18 @@ def validate_skill(root: Path, name: str, compatibility: bool) -> list[str]:
     description = frontmatter.get("description")
     if not isinstance(description, str) or not description.strip():
         errors.append(f"missing description for {name}")
+    elif len(description) > 200:
+        errors.append(f"description for {name} exceeds 200 characters")
     if not set(frontmatter).issubset({"name", "description", "metadata"}):
         errors.append(f"frontmatter for {name} contains unsupported keys")
 
     text = skill_md.read_text(encoding="utf-8")
+    if len(text.splitlines()) > 40:
+        errors.append(f"{name} SKILL.md exceeds 40 lines")
+    references = skill_dir / "references"
+    reference_files = list(references.glob("*.md")) if references.is_dir() else []
+    if not reference_files or "references/" not in text:
+        errors.append(f"{name} must route conditional detail to references")
     if "CIRRODATA_SKILLS_ROOT" not in text or 'make -C "$CIRRODATA_SKILLS_ROOT"' not in text:
         errors.append(f"{name} does not define cwd-independent root execution")
     if "cirrodata-skills root" not in text:

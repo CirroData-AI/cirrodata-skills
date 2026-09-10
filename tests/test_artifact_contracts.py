@@ -32,6 +32,7 @@ class ArtifactContractTest(unittest.TestCase):
             self.assertIn(version, validate_artifact_contract.SCHEMA_FILES)
             if profile:
                 self.assertIn(artifact, validate_artifact_contract.PROFILE_ARTIFACTS[profile])
+        self.assertIn("repair-cycle-input.json", validate_artifact_contract.PROFILE_ARTIFACTS["core"])
 
     def test_repository_drift_declaration_rejects_uncontracted_fields(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

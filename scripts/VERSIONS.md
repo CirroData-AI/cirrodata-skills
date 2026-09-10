@@ -39,11 +39,11 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `smoke_installed_release.py` | `2026-08-14-v5-hermes-isolated-bootstrap` | Stable |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | Stable |
 | `test_runtime_preflight.py` | `2026-07-28-v1.2-minimal-deployable-hash-provenance` | Stable |
-| `validate_artifact_contract.py` | `2026-09-09-v2-control-contract-registration` | Stable |
+| `validate_artifact_contract.py` | `2026-09-10-v2.1-core-bootstrap-contract` | Stable |
 | `validate_knowledge_map.py` | `2026-09-10-v3.1-localization-rule-validation` | Stable |
 | `validate_release_bundle.py` | `2026-08-31-v4-evaluator-label-exclusion` | Stable |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | Stable |
-| `validate_skill_product.py` | `2026-09-09-v3-bound-stage-and-version-contract` | Stable |
+| `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | Stable |
 | `validate_team_trial.py` | `2026-08-14-v1-team-trial-gate` | Stable |
 | `workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | Stable |
 

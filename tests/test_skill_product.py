@@ -60,12 +60,15 @@ class SkillProductTest(unittest.TestCase):
         self.assertIn("default_prompt for public-stage must mention $public-stage", errors)
 
     def test_candidate_skill_documents_strict_evidence_and_scratch_contract(self):
-        text = (ROOT / "skills/doris-candidate-patch/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn('"evidence_refs": ["evidence.yaml", "be/src/vec/functions/modulo.cpp"]', text)
-        self.assertIn("Do not cite bootstrap input files outside `<RUN_DIR>`", text)
-        self.assertIn("`path:line` / `path:start-end` forms", text)
-        self.assertIn("<RUN_DIR>/candidate/.scratch/", text)
-        self.assertIn("Finalize once for an attempt", text)
+        skill = ROOT / "skills/doris-candidate-patch"
+        text = (skill / "SKILL.md").read_text(encoding="utf-8")
+        contract = (skill / "references/candidate-contract.md").read_text(encoding="utf-8")
+        combined = text + contract
+        self.assertIn("current run", combined)
+        self.assertIn("Manifest-authorized source path", combined)
+        self.assertIn("Reject absolute paths", combined)
+        self.assertIn("candidate/.scratch/", combined)
+        self.assertIn("Finalize once per attempt", combined)
 
     def test_compatibility_skills_cannot_bypass_cli_or_write_under_bundle(self):
         for name in ("doris-patch-plan", "doris-context-pack", "doris-regression-evidence"):
@@ -79,6 +82,16 @@ class SkillProductTest(unittest.TestCase):
 
     def test_declared_skill_script_versions_match_implementations(self):
         self.assertEqual([], validate_skill_product.validate(ROOT))
+
+    def test_all_skills_use_bounded_progressive_disclosure(self):
+        for skill_md in (ROOT / "skills").glob("*/SKILL.md"):
+            with self.subTest(skill=skill_md.parent.name):
+                text = skill_md.read_text(encoding="utf-8")
+                frontmatter = validate_skill_product.read_frontmatter(skill_md)
+                self.assertLessEqual(len(text.splitlines()), 40)
+                self.assertLessEqual(len(frontmatter["description"]), 200)
+                self.assertTrue(list((skill_md.parent / "references").glob("*.md")))
+                self.assertIn("references/", text)
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-09-09-v2-control-contract-registration"
+VERSION = "2026-09-10-v2.1-core-bootstrap-contract"
 SCHEMA_FILES = {
     "cirrodata.repair-cycle-input/v1": "repair-cycle-input.schema.json",
     "cirrodata.repository-drift-declaration/v1": "repository-drift-declaration.schema.json",
@@ -114,7 +114,7 @@ PROFILE_ARTIFACTS = {
     "bootstrap": ["repair-cycle-input.json"],
     "run-lineage": ["run-manifest.json", "artifact-inventory.json"],
     "repository-drift": ["repository-drift-declaration.json"],
-    "core": ["patch-plan.json", "context-pack/context-pack.json", "patch-apply/patch-edit-manifest.json"],
+    "core": ["repair-cycle-input.json", "patch-plan.json", "context-pack/context-pack.json", "patch-apply/patch-edit-manifest.json"],
     "patch-ready": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json"],
     "post-patch": ["patch-plan.json", "context-pack/context-pack.json", "test-runs/test-execution-report.json", "post-patch-evidence-candidates/regression-batch-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json"],
     "full-chain": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json", "test-runs/test-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json", "case-card.yaml"],

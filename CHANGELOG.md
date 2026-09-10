@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.7.0 - 2026-09-10
+
 ### Fixed
 
 - Register and validate repair-cycle input, repository-drift declaration, run-manifest, artifact-inventory,

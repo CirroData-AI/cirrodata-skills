@@ -1,17 +1,14 @@
 ---
 name: doris-regression-evidence
-description: Collect or inspect targeted Doris regression evidence for one already bootstrapped CirroData run without changing source. This explicit compatibility entry is for isolated evidence-stage operation; use doris-repair-cycle normally.
+description: Collect or inspect targeted regression evidence for an existing CirroData Doris run without changing source.
 metadata:
   script_versions:
     collect_regression_evidence.py: 2026-07-15-v1.1-artifact-lineage
 ---
 
 # Doris Regression Evidence
-
 Operate only on an existing caller-owned workspace and bound run. Never invoke scripts directly or write
 under `CIRRODATA_SKILLS_ROOT`.
-
-## Required inputs
 
 Obtain explicit `CIRRODATA_WORKSPACE`, `RUN_ID`, Doris repository, and base ref. Resolve
 `CIRRODATA_SKILLS_ROOT` with `cirrodata-skills root`, verify the bundle markers, then run:
@@ -21,10 +18,7 @@ cirrodata-skills bootstrap-check \
   --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID" \
   --repo /path/to/doris --base-ref origin/branch-3.1
 ```
-
 Require the current run's bound Context Pack. Stop if run ID, repository state, or parent lineage differs.
-
-## Execute the stage
 
 Prefer dry-run discovery until the operator has authorized the targeted regression environment:
 
