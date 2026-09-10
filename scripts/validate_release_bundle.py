@@ -12,7 +12,7 @@ from email.parser import Parser
 from pathlib import Path, PurePosixPath
 
 
-VERSION = "2026-08-31-v4-evaluator-label-exclusion"
+VERSION = "2026-09-10-v5-documented-command-drift"
 REQUIRED_BUNDLE_PATHS = {
     "VERSION",
     "CHANGELOG.md",
@@ -52,6 +52,44 @@ FORBIDDEN_PARTS = {
     "site-packages",
     "tests",
 }
+FENCED_BLOCK_PATTERN = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
+DOCUMENTED_TARGET_PATTERN = re.compile(r"\bmake\s+([a-z][a-z0-9-]*)")
+MAKEFILE_TARGET_PATTERN = re.compile(r"^([A-Za-z0-9_.-]+)\s*:(?!=)", re.MULTILINE)
+RETIRED_VARIABLES = ("DORIS_REPO",)
+
+
+def documented_commands(text: str) -> tuple[set[str], set[str]]:
+    """Return make targets and retired variables used inside fenced command blocks."""
+    targets: set[str] = set()
+    variables: set[str] = set()
+    for block in FENCED_BLOCK_PATTERN.findall(text):
+        targets.update(DOCUMENTED_TARGET_PATTERN.findall(block))
+        variables.update(name for name in RETIRED_VARIABLES if f"{name}=" in block)
+    return targets, variables
+
+
+def validate_documented_commands(root: Path) -> list[str]:
+    """Reject shipped docs whose example commands name a nonexistent target or retired variable."""
+    makefile = root / "Makefile"
+    if not makefile.is_file():
+        return ["cannot verify documented commands: Makefile is missing"]
+    known = set(MAKEFILE_TARGET_PATTERN.findall(makefile.read_text(encoding="utf-8")))
+    sources = {
+        path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
+        for path in sorted((root / "workflows").glob("*.md"))
+    }
+    return documented_command_errors(known, sources)
+
+
+def documented_command_errors(known_targets: set[str], sources: dict[str, str]) -> list[str]:
+    errors: list[str] = []
+    for name, text in sorted(sources.items()):
+        targets, variables = documented_commands(text)
+        for target in sorted(targets - known_targets):
+            errors.append(f"{name} documents unknown make target: {target}")
+        for variable in sorted(variables):
+            errors.append(f"{name} documents retired variable: {variable}")
+    return errors
 
 
 def forbidden(path: PurePosixPath) -> bool:
@@ -166,6 +204,7 @@ def validate_root(path: Path) -> tuple[list[str], dict]:
     bad = sorted(name for name in entries if forbidden(PurePosixPath(name)))
     if bad:
         errors.append("forbidden paths in installed bundle: " + ", ".join(bad[:20]))
+    errors.extend(validate_documented_commands(root))
     return errors, {"entry_count": len(entries), "root": str(root), "product_version": product_version}
 
 

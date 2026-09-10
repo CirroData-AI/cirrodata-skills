@@ -6,6 +6,12 @@
 
 ### Fixed
 
+- Correct the shipped `workflows/*.md` example commands: the retired `DORIS_REPO` variable becomes
+  `CIRRODATA_REPO`, and the six `doris-*` target names that no longer exist become their `cirrodata-*`
+  equivalents.
+- Release-gate documented workflow commands so a shipped example cannot name a nonexistent Makefile
+  target or a retired variable.
+
 - Register and validate repair-cycle input, repository-drift declaration, run-manifest, artifact-inventory,
   and standalone artifact-metadata contracts; bootstrap and drift consumers now invoke schema validation.
 - Release-gate a complete synchronized inventory for all versioned scripts and correct the documented

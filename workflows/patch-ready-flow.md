@@ -27,7 +27,7 @@ Required:
 - `.skill-runs/patch-plan.json`
 - `.skill-runs/context-pack/context-pack.json`
 - `.skill-runs/evidence.yaml`
-- `DORIS_REPO`
+- `CIRRODATA_REPO`
 - `QUERY`
 
 Recommended future inputs:
@@ -35,25 +35,25 @@ Recommended future inputs:
 - `.skill-runs/spec-change/spec-change.json`
 - issue/CI evidence imported through `import_issue_evidence.py`
 
-## Planned commands
+## Commands
 
-Current manual sequence:
+Staged sequence:
 
 ```bash
-make doris-patch-plan \
-  DORIS_REPO=/path/to/doris \
+make cirrodata-patch-plan \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="..."
 
-make doris-context-pack \
-  DORIS_REPO=/path/to/doris
+make cirrodata-context-pack \
+  CIRRODATA_REPO=/path/to/doris
 ```
 
-Future entry:
+Combined entry:
 
 ```bash
-make doris-patch-ready-flow \
-  DORIS_REPO=/path/to/doris \
+make cirrodata-patch-ready-flow \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="..." \
   ISSUE_EVIDENCE=.skill-runs/issue-evidence.md

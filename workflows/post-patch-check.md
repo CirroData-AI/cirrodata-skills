@@ -24,7 +24,7 @@ Examples:
 
 Required:
 
-- `DORIS_REPO`
+- `CIRRODATA_REPO`
 - `BASE_REF`
 - `QUERY`
 - changed files in the Doris repo
@@ -35,11 +35,11 @@ Recommended:
 - `.skill-runs/context-pack/context-pack.json`
 - `.skill-runs/selected-tests.json`
 
-## Planned Makefile entry
+## Makefile entry
 
 ```bash
-make doris-post-patch-check \
-  DORIS_REPO=/path/to/doris \
+make cirrodata-post-patch-check \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="..."
 ```
@@ -48,26 +48,26 @@ make doris-post-patch-check \
 
 ```bash
 make select-tests-from-diff \
-  DORIS_REPO=/path/to/doris \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="..."
 
 make run-selected-tests \
-  DORIS_REPO=/path/to/doris \
+  CIRRODATA_REPO=/path/to/doris \
   TEST_TIERS=fast \
   TEST_MAX_TESTS=3
 
 make collect-regression-evidence \
-  DORIS_REPO=/path/to/doris \
+  CIRRODATA_REPO=/path/to/doris \
   REGRESSION_MAX_CANDIDATES=5
 
-make doris-pr-check \
-  DORIS_REPO=/path/to/doris \
+make cirrodata-pr-check \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="..."
 
-make doris-patch-plan \
-  DORIS_REPO=/path/to/doris \
+make cirrodata-patch-plan \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="..."
 ```

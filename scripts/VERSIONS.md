@@ -41,7 +41,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `test_runtime_preflight.py` | `2026-07-28-v1.2-minimal-deployable-hash-provenance` | Stable |
 | `validate_artifact_contract.py` | `2026-09-10-v2.1-core-bootstrap-contract` | Stable |
 | `validate_knowledge_map.py` | `2026-09-10-v3.1-localization-rule-validation` | Stable |
-| `validate_release_bundle.py` | `2026-08-31-v4-evaluator-label-exclusion` | Stable |
+| `validate_release_bundle.py` | `2026-09-10-v5-documented-command-drift` | Stable |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | Stable |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | Stable |
 | `validate_team_trial.py` | `2026-08-14-v1-team-trial-gate` | Stable |

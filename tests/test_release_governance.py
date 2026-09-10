@@ -22,6 +22,28 @@ class ReleaseGovernanceTest(unittest.TestCase):
         empty = [str(path.relative_to(root)) for path in (root / "knowledge-map").rglob("*.yaml") if path.stat().st_size == 0]
         self.assertEqual([], empty)
 
+    def test_published_workflow_commands_name_real_makefile_targets(self):
+        root = Path(__file__).resolve().parents[1]
+        self.assertEqual([], validate_release_bundle.validate_documented_commands(root))
+
+    def test_documented_command_drift_is_rejected(self):
+        known = {"cirrodata-patch-plan"}
+        stale_target = {"workflows/example.md": "```bash\nmake doris-patch-plan CIRRODATA_REPO=/repo\n```\n"}
+        self.assertEqual(
+            ["workflows/example.md documents unknown make target: doris-patch-plan"],
+            validate_release_bundle.documented_command_errors(known, stale_target),
+        )
+        retired_variable = {"workflows/example.md": "```bash\nmake cirrodata-patch-plan DORIS_REPO=/repo\n```\n"}
+        self.assertEqual(
+            ["workflows/example.md documents retired variable: DORIS_REPO"],
+            validate_release_bundle.documented_command_errors(known, retired_variable),
+        )
+
+    def test_documented_command_check_ignores_prose_outside_command_blocks(self):
+        known = {"cirrodata-patch-plan"}
+        prose = {"workflows/example.md": "Be sure to make sure DORIS_REPO= is never used.\n"}
+        self.assertEqual([], validate_release_bundle.documented_command_errors(known, prose))
+
     def test_localization_knowledge_rules_are_valid(self):
         root = Path(__file__).resolve().parents[1]
         state = validate_knowledge_map.run_validation(root / "knowledge-map", None)

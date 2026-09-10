@@ -30,7 +30,7 @@ Use this workflow when any of the following is true:
 
 Required:
 
-- `DORIS_REPO`: local Doris repository path
+- `CIRRODATA_REPO`: local Doris/CirroData repository path
 - `QUERY`: natural-language issue or task description
 - `BASE_REF`: comparison branch, usually `origin/branch-3.1`
 
@@ -47,8 +47,8 @@ Optional:
 Recommended Makefile entry:
 
 ```bash
-make doris-investigation-flow \
-  DORIS_REPO=/path/to/doris \
+make cirrodata-investigation-flow \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="修复 Nereids 下 count distinct 查询结果错误"
 ```
@@ -56,25 +56,25 @@ make doris-investigation-flow \
 Equivalent staged commands:
 
 ```bash
-make doris-patch-plan \
-  DORIS_REPO=/path/to/doris \
+make cirrodata-patch-plan \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="..."
 
-make doris-context-pack \
-  DORIS_REPO=/path/to/doris
+make cirrodata-context-pack \
+  CIRRODATA_REPO=/path/to/doris
 
 make collect-regression-evidence \
-  DORIS_REPO=/path/to/doris \
+  CIRRODATA_REPO=/path/to/doris \
   REGRESSION_MAX_CANDIDATES=5
 
-make doris-patch-plan \
-  DORIS_REPO=/path/to/doris \
+make cirrodata-patch-plan \
+  CIRRODATA_REPO=/path/to/doris \
   BASE_REF=origin/branch-3.1 \
   QUERY="..."
 
 make investigation-note \
-  DORIS_REPO=/path/to/doris
+  CIRRODATA_REPO=/path/to/doris
 ```
 
 ## Expected artifacts
