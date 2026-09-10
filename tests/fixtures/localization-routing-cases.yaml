@@ -1,0 +1,8 @@
+schema_version: cirrodata.localization-routing-regression/v1
+cases:
+  - {id: schema-change, task_type: bugfix, query: "ALTER TABLE MODIFY COLUMN changes a DISTRIBUTED BY HASH column", expected_hypotheses: [fe_schema_change_column_validation]}
+  - {id: mysql-local-load, task_type: bugfix, query: "LOAD DATA LOCAL INFILE fails and the MySQL connection disconnects", expected_hypotheses: [mysql_local_infile_packet_lifecycle]}
+  - {id: create-view, task_type: bugfix, query: "CREATE VIEW with CTE select star later fails with unknown column qualifier", expected_hypotheses: [create_view_sql_rewrite]}
+  - {id: backup-restore, task_type: bugfix, query: "cloud restore replica allocation must persist through FE restart", expected_hypotheses: [backup_restore_state_and_replica_semantics]}
+  - {id: scalar-null-control, task_type: wrong_result_bugfix, query: "add_months returns a real date instead of NULL for a nullable scalar function argument", expected_hypotheses: [be_vectorized_function_execution]}
+  - {id: aggregate-control, task_type: wrong_result_bugfix, query: "wrong query result for count distinct aggregate execution", expected_hypotheses: [be_execution_or_aggregation]}

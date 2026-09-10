@@ -14,8 +14,13 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-09-09-v1.9-bound-profile-lineage"
+VERSION = "2026-09-09-v2-control-contract-registration"
 SCHEMA_FILES = {
+    "cirrodata.repair-cycle-input/v1": "repair-cycle-input.schema.json",
+    "cirrodata.repository-drift-declaration/v1": "repository-drift-declaration.schema.json",
+    "cirrodata.run-manifest/v1": "run-manifest.schema.json",
+    "cirrodata.artifact-inventory/v1": "artifact-inventory.schema.json",
+    "cirrodata.artifact-metadata/v1": "artifact-metadata.schema.json",
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
     "cirrodata.patch-edit-manifest/v1": "patch-edit-manifest.schema.json",
@@ -45,6 +50,11 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.repair-cycle-input/v1": ["status", "created_at", "run_id", "workspace", "run_dir", "input_root", "query", "repository", "evidence", "allowed_read_roots", "source_policy", "binding_sha256"],
+    "cirrodata.repository-drift-declaration/v1": ["reviewer", "entries"],
+    "cirrodata.run-manifest/v1": ["run_id", "workflow", "query_sha256", "created_at", "updated_at", "repo", "generator"],
+    "cirrodata.artifact-inventory/v1": ["run_id", "generated_at", "repo_state", "artifact_count", "artifacts", "generator"],
+    "cirrodata.artifact-metadata/v1": ["run_id", "artifact_type", "generated_at", "producer", "parent_artifacts", "lineage_status"],
     "cirrodata.patch-plan/v1": ["version", "task", "evidence", "patch_permission", "inputs"],
     "cirrodata.context-pack/v1": ["version", "task", "summary", "context_files", "selected_tests"],
     "cirrodata.patch-edit-manifest/v1": ["script_version", "mode", "allowed_files", "required_tests", "inputs"],
@@ -74,6 +84,10 @@ FALLBACK_REQUIRED = {
     "cirrodata.delivery-status/v1": ["delivery_version", "status", "run_id", "repository", "verification", "commit", "delivery", "policy", "checks", "blockers", "inputs"],
 }
 RUN_ARTIFACTS = [
+    "repair-cycle-input.json",
+    "run-manifest.json",
+    "artifact-inventory.json",
+    "repository-drift-declaration.json",
     "evidence.yaml",
     "post-patch-evidence.yaml",
     "evidence-candidates/regression-batch-execution-report.json",
@@ -97,6 +111,9 @@ RUN_ARTIFACTS = [
     "case-card.json",
 ]
 PROFILE_ARTIFACTS = {
+    "bootstrap": ["repair-cycle-input.json"],
+    "run-lineage": ["run-manifest.json", "artifact-inventory.json"],
+    "repository-drift": ["repository-drift-declaration.json"],
     "core": ["patch-plan.json", "context-pack/context-pack.json", "patch-apply/patch-edit-manifest.json"],
     "patch-ready": ["evidence.yaml", "patch-plan.json", "context-pack/context-pack.json", "spec-change/spec-change.json", "patch-apply/patch-edit-manifest.json"],
     "post-patch": ["patch-plan.json", "context-pack/context-pack.json", "test-runs/test-execution-report.json", "post-patch-evidence-candidates/regression-batch-execution-report.json", "pr-check-report.json", "failure-analysis.json", "agent-patch-loop/loop-state.json"],
@@ -108,7 +125,13 @@ PROFILE_ARTIFACTS = {
     "commit-ready": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json"],
     "run-closed": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json", "delivery-status/delivery-status.json"],
 }
-BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS)
+BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift"}
+STANDALONE_CONTRACTS = {
+    "cirrodata.repair-cycle-input/v1",
+    "cirrodata.repository-drift-declaration/v1",
+    "cirrodata.run-manifest/v1",
+    "cirrodata.artifact-inventory/v1",
+}
 
 
 def discover_run_artifacts(run_dir: Path, profile: Optional[str] = None) -> List[str]:
@@ -278,7 +301,10 @@ def fallback_validate(payload: Dict[str, Any]) -> List[str]:
     if version not in FALLBACK_REQUIRED:
         return [f"unsupported schema_version: {version or '(missing)'}"]
     errors = [f"missing required field: {key}" for key in FALLBACK_REQUIRED[version] if key not in payload]
-    errors.extend(validate_artifact_lineage(payload.get("artifact_metadata")))
+    if version == "cirrodata.artifact-metadata/v1":
+        errors.extend(validate_artifact_lineage(payload))
+    elif version not in STANDALONE_CONTRACTS:
+        errors.extend(validate_artifact_lineage(payload.get("artifact_metadata")))
     return errors
 
 
@@ -299,7 +325,10 @@ def validate_path(path: Path, schema_dir: Path) -> Dict[str, Any]:
         resolver = jsonschema.RefResolver(base_uri=schema_path.as_uri(), referrer=schema)
         validator = jsonschema.Draft202012Validator(schema, resolver=resolver, format_checker=jsonschema.FormatChecker())
         errors = [error.message for error in sorted(validator.iter_errors(payload), key=lambda item: list(item.path))]
-        errors.extend(validate_artifact_lineage(payload.get("artifact_metadata")))
+        if version == "cirrodata.artifact-metadata/v1":
+            errors.extend(validate_artifact_lineage(payload))
+        elif version not in STANDALONE_CONTRACTS:
+            errors.extend(validate_artifact_lineage(payload.get("artifact_metadata")))
         engine = "jsonschema"
     except ImportError:
         errors = fallback_validate(payload)

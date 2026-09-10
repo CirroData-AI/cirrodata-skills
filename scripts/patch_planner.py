@@ -34,12 +34,13 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-09-08-v1.13-scalar-null-semantics-routing"
+VERSION = "2026-09-09-v1.14-knowledge-map-localization-rules"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_OUTPUT_JSON = ".skill-runs/patch-plan.json"
 DEFAULT_OUTPUT_MD = ".skill-runs/patch-plan.md"
+LOCALIZATION_RULES = Path(__file__).resolve().parents[1] / "knowledge-map" / "localization-rules.yaml"
 
 BUGFIX_WORDS = {
     "fix", "bug", "wrong", "incorrect", "error", "failure", "failed", "fails",
@@ -694,6 +695,41 @@ def selected_tests_counts(plan: Dict[str, Any]) -> Dict[str, int]:
     return {tier: len(selected.get(tier) or []) for tier in ("fast", "medium", "heavy")}
 
 
+def knowledge_map_root_cause(task_type: str, modules: List[str], query_text: str) -> Optional[RootCauseHypothesis]:
+    """Return the highest-priority declarative localization rule, if one matches."""
+    if yaml is None:
+        raise RuntimeError("PyYAML is required to load localization rules")
+    payload = yaml.safe_load(LOCALIZATION_RULES.read_text(encoding="utf-8"))
+    rules = payload.get("rules") if isinstance(payload, dict) else None
+    if not isinstance(rules, list):
+        raise ValueError(f"invalid localization rule map: {LOCALIZATION_RULES}")
+    query_lower = query_text.lower()
+    module_set = set(modules)
+    for rule in sorted(rules, key=lambda item: int(item.get("priority", 0)), reverse=True):
+        match = rule.get("match") if isinstance(rule, dict) else {}
+        hypothesis = rule.get("hypothesis") if isinstance(rule, dict) else {}
+        if not isinstance(match, dict) or not isinstance(hypothesis, dict):
+            continue
+        if match.get("task_types") and task_type not in match["task_types"]:
+            continue
+        if not set(match.get("modules_all") or []).issubset(module_set):
+            continue
+        if any(str(word).lower() not in query_lower for word in match.get("keywords_all") or []):
+            continue
+        keywords_any = [str(word).lower() for word in match.get("keywords_any") or []]
+        if keywords_any and not any(word in query_lower for word in keywords_any):
+            continue
+        return RootCauseHypothesis(
+            id=str(rule["id"]),
+            layer=str(hypothesis["layer"]),
+            confidence=str(hypothesis["confidence"]),
+            reason=str(hypothesis["reason"]),
+            required_next_evidence=list(hypothesis.get("required_next_evidence") or []),
+            suggested_context=list(hypothesis.get("suggested_context") or []),
+        )
+    return None
+
+
 def validation_plan_from_inputs(route_data: Dict[str, Any], selected_plan: Dict[str, Any], test_exec: Dict[str, Any]) -> Dict[str, Any]:
     selected = (selected_plan or {}).get("selected_tests") or {}
     plan: Dict[str, Any] = {
@@ -715,60 +751,11 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
     out: List[RootCauseHypothesis] = []
 
     query_lower = query_text.lower()
-    mysql_local_load_signal = "Load" in modules and any(signal in query_lower for signal in (
-        "load data local",
-        "local infile",
-        "local_infile",
-        "mysql load",
-        "mysql local",
-    ))
+    mapped = knowledge_map_root_cause(task_type, modules, query_text)
+    if mapped:
+        return [mapped]
 
-    schema_change_signal = "SchemaChange" in modules and any(signal in query_lower for signal in (
-        "alter table", "modify column", "schema change",
-    ))
-
-    if schema_change_signal:
-        out.append(RootCauseHypothesis(
-            id="fe_schema_change_column_validation",
-            layer="FE Schema Change",
-            confidence="medium",
-            reason=(
-                "The task changes a column through ALTER TABLE; inspect FE schema-change "
-                "validation and catalog column comparison before planner or execution code."
-            ),
-            required_next_evidence=[
-                "minimal ALTER TABLE reproduction",
-                "targeted schema-change regression",
-            ],
-            suggested_context=[
-                "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
-                "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
-                "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
-            ],
-        ))
-    elif mysql_local_load_signal:
-        out.append(RootCauseHypothesis(
-            id="mysql_local_infile_packet_lifecycle",
-            layer="FE MySQL Load Protocol",
-            confidence="medium",
-            reason=(
-                "LOCAL INFILE failures can leave file-data packets unread or allow competing "
-                "readers to consume the same MySQL channel; inspect packet ownership, async "
-                "producer completion, and error-path draining before returning to command dispatch."
-            ),
-            required_next_evidence=[
-                "FE log around LOCAL INFILE failure and the next command",
-                "deterministic FE unit test for one-reader packet ownership",
-                "large-file retry showing the connection remains usable",
-            ],
-            suggested_context=[
-                "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
-                "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
-                "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/MysqlLoadManagerTest.java",
-                "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java",
-            ],
-        ))
-    elif task_type == "wrong_result_bugfix":
+    if task_type == "wrong_result_bugfix":
         if "Nereids" in modules:
             out.append(RootCauseHypothesis(
                 id="nereids_plan_generation",
@@ -852,57 +839,15 @@ def build_root_causes(task_type: str, modules: List[str], evidence_available: Li
             suggested_context=["fe/fe-core/src/main/java/org/apache/doris/nereids/", "be/src/"],
         ))
     elif "SQLAnalysis" in modules:
-        query_lower = query_text.lower()
-        create_view_signal = (
-            "view" in query_lower
-            and any(signal in query_lower for signal in (
-                "create view", "cte", "qualifier", "unknown column", "select star",
-            ))
-        )
         out.append(RootCauseHypothesis(
-            id="create_view_sql_rewrite" if create_view_signal else "fe_sql_name_resolution",
+            id="fe_sql_name_resolution",
             layer="FE SQL Analysis",
             confidence="medium",
-            reason=(
-                "The failure is produced while persisting or re-analyzing a view definition; "
-                "inspect create-view SQL rewriting, star expansion, and scoped slot binding."
-                if create_view_signal else
-                "The task contains FE analyzer/name-resolution signals; inspect scoped binding "
-                "and SQL rewriting before considering execution code."
-            ),
-            required_next_evidence=[
-                "minimal SQL reproduction",
-                "SHOW CREATE VIEW or analyzer error comparison",
-                "explicit-projection control case",
-            ],
+            reason="The task contains FE analyzer/name-resolution signals; inspect scoped binding and SQL rewriting before execution code.",
+            required_next_evidence=["minimal SQL reproduction", "analyzer error comparison"],
             suggested_context=[
-                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
-                "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
-                "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
-                "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
-                "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
-            ],
-        ))
-    elif "BackupRestore" in modules:
-        out.append(RootCauseHypothesis(
-            id="backup_restore_state_and_replica_semantics",
-            layer="FE Backup/Restore",
-            confidence="medium",
-            reason=(
-                "Backup/restore bug signals require checking restore-job state persistence, "
-                "metadata replay, and replica-allocation reconstruction together."
-            ),
-            required_next_evidence=[
-                "targeted backup/restore regression or FE unit test",
-                "metadata serialization/replay coverage when restart behavior is involved",
-            ],
-            suggested_context=[
-                "fe/fe-core/src/main/java/org/apache/doris/backup/",
-                "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/",
-                "fe/fe-core/src/test/java/org/apache/doris/backup/",
-                "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/",
-                "regression-test/suites/backup_restore/",
-                "regression-test/suites/restore_p0/",
+                "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/",
             ],
         ))
     else:

@@ -37,7 +37,7 @@ except ImportError as exc:  # pragma: no cover
     raise SystemExit(2) from exc
 
 
-SCRIPT_VERSION = "2026-06-29-v3-false-positive-fix"
+SCRIPT_VERSION = "2026-09-10-v3.1-localization-rule-validation"
 
 REQUIRED_FILES = {
     "modules.yaml": ["modules"],
@@ -54,6 +54,7 @@ REQUIRED_FILES = {
     "validation-rules.yaml": ["validation_phases"],
     "case-card-template.yaml": ["metadata", "classification"],
     "release-policy.yaml": ["versioning", "release_channels"],
+    "localization-rules.yaml": ["schema_version", "rules"],
 }
 
 SEVERITY_ORDER = {"info": 0, "warning": 1, "error": 2, "blocked": 3}
@@ -299,6 +300,26 @@ def validate_id_collections(state: ValidationState) -> None:
     validate_unique_ids(state, "router.yaml", "module_routes", ("id", "name"))
     validate_unique_ids(state, "router.yaml", "pattern_routes", ("id", "name"))
     validate_unique_ids(state, "commands.yaml", "commands", ("name", "id"))
+    validate_unique_ids(state, "localization-rules.yaml", "rules", ("id",))
+
+
+def validate_localization_rules(state: ValidationState) -> None:
+    content = state.data.get("localization-rules.yaml", {})
+    if content.get("schema_version") != "cirrodata.localization-rules/v1":
+        state.add("error", "LOCALIZATION_SCHEMA", "Unsupported localization-rules schema", "localization-rules.yaml")
+    for index, rule in enumerate(collect_records(content, "rules")):
+        location = f"rules[{index}]"
+        match = rule.get("match") if isinstance(rule, dict) else None
+        hypothesis = rule.get("hypothesis") if isinstance(rule, dict) else None
+        if not isinstance(rule, dict) or not rule.get("id") or not isinstance(rule.get("priority"), int):
+            state.add("error", "LOCALIZATION_RULE_SHAPE", "Rule requires id and integer priority", "localization-rules.yaml", location)
+            continue
+        if re.search(r"(?:issue[-_ ]?|#)\d{4,}", yaml.safe_dump(rule), re.IGNORECASE):
+            state.add("error", "ISSUE_SPECIFIC_ROUTE", "Localization rules must not route by issue number", "localization-rules.yaml", location)
+        if not isinstance(match, dict) or not any(match.get(key) for key in ("modules_all", "keywords_all", "keywords_any")):
+            state.add("error", "LOCALIZATION_MATCH", "Rule requires module or semantic keyword signals", "localization-rules.yaml", location)
+        if not isinstance(hypothesis, dict) or any(not hypothesis.get(key) for key in ("layer", "confidence", "reason", "required_next_evidence", "suggested_context")):
+            state.add("error", "LOCALIZATION_HYPOTHESIS", "Rule hypothesis is incomplete", "localization-rules.yaml", location)
 
 
 def iter_nested(value: Any, path: str = "") -> Iterable[Tuple[str, Any]]:
@@ -521,6 +542,7 @@ def run_validation(knowledge_dir: Path, repo_dir: Optional[Path]) -> ValidationS
     state = ValidationState(knowledge_dir=knowledge_dir, repo_dir=repo_dir)
     load_yaml_files(state)
     validate_id_collections(state)
+    validate_localization_rules(state)
     refs = build_reference_sets(state)
     validate_router_refs(state, refs)
     validate_knowledge_map_file_refs(state)

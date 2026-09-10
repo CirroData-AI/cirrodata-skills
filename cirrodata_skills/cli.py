@@ -195,11 +195,18 @@ def command_bootstrap(args: argparse.Namespace) -> int:
         evidence_values=args.evidence,
         control_root_value=str(control_plane_root()),
     )
+    root = control_plane_root()
+    if run_command([sys.executable, str(root / "scripts" / "validate_artifact_contract.py"), "--schema-dir", str(root / "schemas"), str(path)]):
+        raise CliError(f"generated repair-cycle input failed schema validation: {path}")
     print(f"Repair-cycle input ready: {path}")
     return 0
 
 
 def command_bootstrap_check(args: argparse.Namespace) -> int:
+    root = control_plane_root()
+    path = Path(args.workspace).expanduser().resolve() / "runs" / args.run_id / "repair-cycle-input.json"
+    if run_command([sys.executable, str(root / "scripts" / "validate_artifact_contract.py"), "--schema-dir", str(root / "schemas"), str(path)]):
+        raise CliError(f"repair-cycle input failed schema validation: {path}")
     path = verify_contract(
         workspace_value=args.workspace,
         run_id=args.run_id,

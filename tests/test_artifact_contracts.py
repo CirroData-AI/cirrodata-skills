@@ -19,7 +19,38 @@ class ArtifactContractTest(unittest.TestCase):
             with self.subTest(schema=schema_name):
                 schema = json.loads((ROOT / "schemas" / schema_name).read_text(encoding="utf-8"))
                 self.assertEqual(schema["type"], "object")
-                self.assertIn("artifact_metadata", schema["required"])
+
+    def test_control_contract_schemas_are_registered_and_profiled(self) -> None:
+        expected = {
+            "cirrodata.repair-cycle-input/v1": ("bootstrap", "repair-cycle-input.json"),
+            "cirrodata.repository-drift-declaration/v1": ("repository-drift", "repository-drift-declaration.json"),
+            "cirrodata.run-manifest/v1": ("run-lineage", "run-manifest.json"),
+            "cirrodata.artifact-inventory/v1": ("run-lineage", "artifact-inventory.json"),
+            "cirrodata.artifact-metadata/v1": (None, None),
+        }
+        for version, (profile, artifact) in expected.items():
+            self.assertIn(version, validate_artifact_contract.SCHEMA_FILES)
+            if profile:
+                self.assertIn(artifact, validate_artifact_contract.PROFILE_ARTIFACTS[profile])
+
+    def test_repository_drift_declaration_rejects_uncontracted_fields(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "repository-drift-declaration.json"
+            path.write_text(json.dumps({
+                "schema_version": "cirrodata.repository-drift-declaration/v1",
+                "reviewer": "operator",
+                "entries": [{
+                    "path": "be/src/example.cpp",
+                    "disposition": "declared_compatibility_change",
+                    "expected_sha256": "a" * 64,
+                    "current_sha256": "b" * 64,
+                    "reason": "compiler compatibility",
+                    "unreviewed_escape": True,
+                }],
+            }), encoding="utf-8")
+            result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+        self.assertEqual("failure", result["status"])
+        self.assertTrue(any("Additional properties" in error for error in result["errors"]), result)
 
     def test_fallback_validator_accepts_patch_plan_contract(self) -> None:
         payload = artifact_metadata.attach_artifact_metadata(

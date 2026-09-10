@@ -13,6 +13,13 @@ from scripts import smoke_installed_release
 
 
 class InstalledCliTest(unittest.TestCase):
+    def test_bootstrap_check_rejects_schema_failure_before_binding_check(self):
+        args = argparse.Namespace(workspace="/tmp/workspace", run_id="run-123", repo="/tmp/repo", base_ref="HEAD")
+        with mock.patch.object(cli, "control_plane_root", return_value=Path("/bundle")), \
+                mock.patch.object(cli, "run_command", return_value=1):
+            with self.assertRaisesRegex(cli.CliError, "failed schema validation"):
+                cli.command_bootstrap_check(args)
+
     def test_source_checkout_version_comes_from_version_file(self):
         expected = (Path(__file__).resolve().parents[1] / "VERSION").read_text(encoding="utf-8").strip()
         self.assertEqual(expected, cirrodata_skills.__version__)

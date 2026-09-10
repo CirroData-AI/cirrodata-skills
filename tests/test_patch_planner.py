@@ -1,11 +1,31 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
+
+import yaml
 
 from scripts import patch_planner
 
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
 class PatchPlannerRootCauseTest(unittest.TestCase):
+    def test_declarative_rules_have_cross_route_regression_cases(self) -> None:
+        fixture = yaml.safe_load((ROOT / "tests/fixtures/localization-routing-cases.yaml").read_text(encoding="utf-8"))
+        rules = yaml.safe_load(patch_planner.LOCALIZATION_RULES.read_text(encoding="utf-8"))["rules"]
+        covered: set[str] = set()
+        rule_ids = {rule["id"] for rule in rules}
+        for case in fixture["cases"]:
+            modules = patch_planner.infer_modules(case["query"], [])
+            actual = [cause.id for cause in patch_planner.build_root_causes(
+                case["task_type"], modules, [], [], case["query"]
+            )]
+            self.assertEqual(case["expected_hypotheses"], actual, case["id"])
+            covered.update(actual)
+        self.assertEqual(rule_ids, covered & rule_ids)
+
     def test_regression_word_without_performance_signal_routes_to_bugfix(self) -> None:
         query = (
             "Issue 51062: mod(INT32_MIN, TINYINT -1) raises INVALID_ARGUMENT; "

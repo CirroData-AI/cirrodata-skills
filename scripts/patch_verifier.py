@@ -19,6 +19,7 @@ try:
         validate_artifact_lineage,
     )
     from scripts.run_manifest import collect_repo_state
+    from scripts.validate_artifact_contract import validate_path
 except ImportError:
     from artifact_metadata import (  # type: ignore
         attach_artifact_metadata,
@@ -28,9 +29,10 @@ except ImportError:
         validate_artifact_lineage,
     )
     from run_manifest import collect_repo_state  # type: ignore
+    from validate_artifact_contract import validate_path  # type: ignore
 
 
-VERSION = "2026-09-07-v3.1-declared-compatibility-drift"
+VERSION = "2026-09-09-v3.2-schema-validated-drift"
 SCHEMA_VERSION = "cirrodata.patch-verification/v3"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 EXECUTION_SCHEMA_VERSION = "cirrodata.patch-execution/v1"
@@ -567,6 +569,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         runtime_path = Path(args.test_runtime_report).expanduser().resolve()
         test_path = Path(args.test_execution_report).expanduser().resolve()
         drift_path = Path(args.repository_drift_declaration).expanduser().resolve() if args.repository_drift_declaration else None
+        if drift_path:
+            validation = validate_path(drift_path, Path(__file__).resolve().parents[1] / "schemas")
+            if validation["status"] != "pass":
+                raise PatchVerifierError(
+                    "repository drift declaration failed schema validation: " + "; ".join(validation["errors"])
+                )
         report = build_report(
             repo=repo,
             manifest=read_json_object(manifest_path),

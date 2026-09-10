@@ -9,10 +9,24 @@ from pathlib import Path
 import yaml
 
 from scripts import build_release_manifest, release_archive, release_readiness, validate_release_bundle
-from scripts import validate_team_trial
+from scripts import validate_knowledge_map, validate_script_versions, validate_team_trial
 
 
 class ReleaseGovernanceTest(unittest.TestCase):
+    def test_script_version_inventories_are_complete_and_synchronized(self):
+        root = Path(__file__).resolve().parents[1]
+        self.assertEqual([], validate_script_versions.validate(root))
+
+    def test_published_knowledge_map_has_no_empty_yaml_placeholders(self):
+        root = Path(__file__).resolve().parents[1]
+        empty = [str(path.relative_to(root)) for path in (root / "knowledge-map").rglob("*.yaml") if path.stat().st_size == 0]
+        self.assertEqual([], empty)
+
+    def test_localization_knowledge_rules_are_valid(self):
+        root = Path(__file__).resolve().parents[1]
+        state = validate_knowledge_map.run_validation(root / "knowledge-map", None)
+        self.assertFalse([finding for finding in state.findings if finding.severity in {"error", "blocked"}])
+
     def test_repository_structured_product_versions_match(self):
         root = Path(__file__).resolve().parents[1]
         expected = (root / "VERSION").read_text(encoding="utf-8").strip()

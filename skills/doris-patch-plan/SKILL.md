@@ -3,7 +3,7 @@ name: doris-patch-plan
 description: Generate or inspect the evidence-gated patch plan for one already bootstrapped CirroData Doris run without editing source. This explicit compatibility entry is only for operators isolating the planning stage; use doris-repair-cycle for normal work.
 metadata:
   script_versions:
-    patch_planner.py: 2026-09-08-v1.13-scalar-null-semantics-routing
+    patch_planner.py: 2026-09-09-v1.14-knowledge-map-localization-rules
 ---
 
 # Doris Patch Plan

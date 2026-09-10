@@ -30,9 +30,12 @@ Run the baseline with:
 make evaluate-localization-baseline
 ```
 
-The 0.6.0 release acceptance set will contain two externally labelled, sealed cases: one FE issue and
-one BE or storage-execution issue. Both must be locally reproducible and environment-ready.
+The frozen 0.6.0 cohort contains two externally labelled cases, but it missed required-test exactness and
+blocker-accuracy thresholds. The release commitment therefore records only post-correction FE/BE
+qualification and explicitly excludes a fresh held-out generalization claim. Corrected qualification cases
+must never be promoted retroactively into the blind cohort.
 
 Held-out input, prediction, label, and evaluator artifacts remain outside this repository. Their immutable
-hashes and the current cohort status are recorded under `commitments/`; a partial commitment must never be
-reported as release acceptance.
+hashes and cohort status are recorded under `commitments/`. The checked-in routing matrix under
+`tests/fixtures/` protects interactions among declarative rules, but is ordinary deterministic regression
+coverage—not a substitute for a larger sealed evaluation cohort.

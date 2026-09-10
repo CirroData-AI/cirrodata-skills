@@ -1,0 +1,65 @@
+schema_version: cirrodata.localization-rules/v1
+rules:
+  - id: fe_schema_change_column_validation
+    priority: 100
+    match:
+      modules_all: [SchemaChange]
+      keywords_any: [alter table, modify column, schema change]
+    hypothesis:
+      layer: FE Schema Change
+      confidence: medium
+      reason: ALTER TABLE column changes require FE schema-change and catalog-column validation before planner or execution code.
+      required_next_evidence: [minimal ALTER TABLE reproduction, targeted schema-change regression]
+      suggested_context:
+        - fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java
+        - fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java
+        - regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy
+  - id: mysql_local_infile_packet_lifecycle
+    priority: 90
+    match:
+      modules_all: [Load]
+      keywords_any: [load data local, local infile, local_infile, mysql load, mysql local]
+    hypothesis:
+      layer: FE MySQL Load Protocol
+      confidence: medium
+      reason: LOCAL INFILE failures require inspection of packet ownership, producer completion, and error-path draining.
+      required_next_evidence: [FE log around failure and next command, deterministic one-reader unit test, large-file connection reuse]
+      suggested_context:
+        - fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java
+        - fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java
+        - fe/fe-core/src/test/java/org/apache/doris/load/loadv2/MysqlLoadManagerTest.java
+        - fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java
+  - id: create_view_sql_rewrite
+    priority: 80
+    match:
+      task_types: [bugfix]
+      modules_all: [SQLAnalysis]
+      keywords_all: [view]
+      keywords_any: [create view, cte, qualifier, unknown column, select star]
+    hypothesis:
+      layer: FE SQL Analysis
+      confidence: medium
+      reason: Persisting or re-analyzing a view requires create-view rewriting, star expansion, and scoped slot binding.
+      required_next_evidence: [minimal SQL reproduction, SHOW CREATE VIEW or analyzer comparison, explicit-projection control]
+      suggested_context:
+        - fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java
+        - fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java
+        - fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java
+        - regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy
+        - regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy
+  - id: backup_restore_state_and_replica_semantics
+    priority: 70
+    match:
+      modules_all: [BackupRestore]
+    hypothesis:
+      layer: FE Backup/Restore
+      confidence: medium
+      reason: Backup/restore changes require state persistence, metadata replay, and replica-allocation reconstruction checks.
+      required_next_evidence: [targeted backup/restore regression or FE unit test, serialization/replay coverage for restart behavior]
+      suggested_context:
+        - fe/fe-core/src/main/java/org/apache/doris/backup/
+        - fe/fe-core/src/main/java/org/apache/doris/cloud/backup/
+        - fe/fe-core/src/test/java/org/apache/doris/backup/
+        - fe/fe-core/src/test/java/org/apache/doris/cloud/backup/
+        - regression-test/suites/backup_restore/
+        - regression-test/suites/restore_p0/

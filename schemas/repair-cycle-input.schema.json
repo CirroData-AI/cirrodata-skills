@@ -4,12 +4,13 @@
   "title": "CirroData Repair Cycle Input Contract",
   "type": "object",
   "required": [
-    "schema_version", "status", "run_id", "workspace", "run_dir", "input_root", "query",
+    "schema_version", "status", "created_at", "run_id", "workspace", "run_dir", "input_root", "query",
     "repository", "evidence", "allowed_read_roots", "source_policy", "binding_sha256"
   ],
   "properties": {
     "schema_version": {"const": "cirrodata.repair-cycle-input/v1"},
     "status": {"const": "ready"},
+    "created_at": {"type": "string", "format": "date-time"},
     "run_id": {"type": "string", "minLength": 3},
     "workspace": {"type": "string", "minLength": 1},
     "run_dir": {"type": "string", "minLength": 1},
@@ -40,7 +41,7 @@
         "additionalProperties": false
       }
     },
-    "allowed_read_roots": {"type": "array", "minItems": 4, "items": {"type": "string"}},
+    "allowed_read_roots": {"type": "array", "minItems": 4, "items": {"type": "string", "minLength": 1}},
     "source_policy": {
       "type": "object",
       "required": [
@@ -56,5 +57,5 @@
     },
     "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
   },
-  "additionalProperties": true
+  "additionalProperties": false
 }

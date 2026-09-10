@@ -4,6 +4,13 @@
 
 ### Fixed
 
+- Register and validate repair-cycle input, repository-drift declaration, run-manifest, artifact-inventory,
+  and standalone artifact-metadata contracts; bootstrap and drift consumers now invoke schema validation.
+- Release-gate a complete synchronized inventory for all versioned scripts and correct the documented
+  Makefile variable from `DORIS_REPO` to `CIRRODATA_REPO`.
+- Move specialized schema-change, MySQL LOCAL, create-view, and backup/restore localization rules from
+  Python branches into a consumed, validated knowledge map with cross-route regression scenarios.
+- Remove 25 zero-byte, unconsumed `knowledge-map/domain-skills` placeholders from the release payload.
 - Require every strict workflow profile to reject explicitly unbound or `legacy-unscoped` artifacts.
 - Prevent compatibility Skills from invoking control-plane scripts directly or writing runtime state under
   the installed bundle; all three now require bootstrap verification and caller-owned workspace execution.

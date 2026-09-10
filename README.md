@@ -238,6 +238,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[dev]'
 
 make validate-skills PYTHON=.venv/bin/python
+make validate-script-versions PYTHON=.venv/bin/python
 make test PYTHON=.venv/bin/python
 make evaluate-localization-baseline PYTHON=.venv/bin/python
 make validate-no-repo PYTHON=.venv/bin/python
@@ -268,6 +269,7 @@ docs/              design, operator, compatibility and release guides
 | [`docs/operator-guide.md`](docs/operator-guide.md) | 日常 issue 操作和阶段说明 |
 | [`docs/candidate-quality-and-delivery-contract.md`](docs/candidate-quality-and-delivery-contract.md) | Candidate Quality Gate 与本地交付契约 |
 | [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md) | 已验证环境和明确不支持范围 |
+| [`docs/localization-governance.md`](docs/localization-governance.md) | 声明式定位规则、跨路由回归与 held-out 声明边界 |
 | [`examples/case-catalog.yaml`](examples/case-catalog.yaml) | 已审查真实 issue 能力矩阵 |
 | [`docs/release-checklist.md`](docs/release-checklist.md) | 发布自动与人工门禁 |
 | [`docs/release-operator-runbook.md`](docs/release-operator-runbook.md) | wheel、archive、tag 和 Release 流程 |
