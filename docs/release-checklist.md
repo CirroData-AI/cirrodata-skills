@@ -1,9 +1,10 @@
-# v0.7.0 发布检查清单
+# v0.8.0 发布检查清单
 
 ## 自动门禁
 
 - [ ] `VERSION`、wheel metadata、CLI `--version` 和 release manifest 版本一致。
 - [ ] 5 个发布 Skill 通过产品结构校验。
+- [ ] `localization-rules/v2` schema、真实 Doris checkout 路径校验和定位债务门禁通过。
 - [ ] 全量单元测试通过。
 - [ ] wheel 不包含虚拟环境、运行产物、测试或缓存。
 - [ ] wheel 在隔离目录安装后可发现控制面，以 Codex 链接、Hermes 复制和 generic 显式目录三种 profile 安装 Skill，并运行无仓库校验。
@@ -26,11 +27,11 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.7.0` 与 `VERSION=0.7.0` 的映射。
+- [ ] 由发布负责人核对 tag `v0.8.0` 与 `VERSION=0.8.0` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 四项 0.7.0 契约收敛验证均有 operator 和仓库内 evidence，并取得 release owner 与 pilot operator 审批。
+- [ ] 四项 0.8.0 定位架构验证均有 operator 和仓库内 evidence，并取得 release owner 与 pilot operator 审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
-- [ ] 确认 0.7.0 不新增 Doris 定位精度声明，也不扩大 0.6.0 的资格验证声明。
+- [ ] 确认 0.8.0 只声明七个 regression/development 案例资格验证，不声明新的 held-out 泛化通过。
 - [ ] 复核 `evaluation/commitments/0.6.0.yaml` 的历史发布声明与排除声明均未被扩大。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 

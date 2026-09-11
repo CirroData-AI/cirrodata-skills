@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.8.0 - 2026-09-11
+
 ### Changed
 
 - Introduce `cirrodata.localization-rules/v2` as the single declarative source for branch-scoped root-cause

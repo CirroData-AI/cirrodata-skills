@@ -1,4 +1,4 @@
-# CirroData v0.7.0 兼容矩阵
+# CirroData v0.8.0 兼容矩阵
 
 本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。
 
@@ -14,23 +14,23 @@
 | 用户级 wheel 安装 | validated | `pip --user` 数据布局由 `site.getuserbase()/share/cirrodata-skills` 自动发现；定向单测与真实临时用户目录安装均已通过 |
 | Generic Skill 目录 | packaging-supported | `--runtime generic` 要求显式 `--target` 并复制 5 个标准 Skill；不注入运行时元数据，也不声明目标 Agent 的发现、工具或审批交互兼容性 |
 | 统一 `doctor`/`status` 入口 | validated | Codex 与 Hermes 使用同一只读诊断和恢复入口；issue 50939 盲测验证了 blocker 分类、断点恢复和唯一下一命令 |
-| Apache Doris `branch-3.1` | qualified | FE 51008 与 BE 51001 完成修正后双领域资格验证；不声明新的双案例 held-out 泛化通过 |
+| Apache Doris `branch-3.1` | qualified | 声明式定位架构通过七个 regression/development 案例资格验证；不声明新的 held-out 泛化通过 |
 | Apache Doris `main` | unclaimed | 不把 branch-3.1 的证据外推到 main |
 | 无云环境的 Cloud issue | environment-limited | 允许 UT，但缺少真实云回归时必须保持 blocked |
 | 自动 commit/push/upstream PR | unsupported by design | 始终保留独立人工授权 |
 
 兼容入口 `doris-patch-plan`、`doris-context-pack`、`doris-regression-evidence` 保留原阶段语义，
-但不允许隐式触发。升级到 v0.7 不得绕过 manifest、approval token、exact tests、runtime
+但不允许隐式触发。升级到 v0.8 不得绕过 manifest、approval token、exact tests、runtime
 provenance 或 before/after reproduction 契约。
 
 Codex 使用 `$doris-repair-cycle`，Hermes 使用 `/doris-repair-cycle`。两者必须执行相同的
 manifest、hash、runtime、verification 和人工 token 门禁；Agent 自身的命令权限提示不能替代
 CirroData 授权契约。
 
-0.7.0 不新增 Doris 定位精度声明；0.6.0 已证明通用修正后 FE 51008 与 BE 51001 的根因组定位、生产文件纯度和 required-tests
-选择达到资格门槛。51008 定向回归通过；51001 在线问题及控制 SQL 通过，完整回归因部署
-二进制与基线源码 drift 保持 `environment_blocked`。这是一项双领域资格验证声明，不是新的
-双案例 held-out 泛化声明。
+0.8.0 声明 `branch-3.1` 上的声明式定位架构和七案例 regression/development
+资格验证通过。所有可比 Context Pack 均不大于 0.7 冻结基线，Manifest 可编辑生产范围
+未扩大，required-tests 按声明式契约收敛。这不是新的 held-out 泛化声明；详见
+`docs/v0.8-localization-acceptance.md`。
 
 Hermes 或其他 Agent 的公开 repair cycle 必须从 `repair-cycle-input.json` 开始。该契约只允许显式
 worktree、当前 run 输入目录、当前 run 输出目录和控制面根目录；缺少输入、dirty worktree、跨 run
