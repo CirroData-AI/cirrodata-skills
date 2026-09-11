@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- Synchronize post-release documentation with the published `v0.8.0` status, including the root version
+  inventory, README release wording, contributor guidance, and localization acceptance records.
+
 ## 0.8.0 - 2026-09-11
 
 ### Changed

@@ -180,7 +180,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.7.0`) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.8.0`) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -200,7 +200,7 @@ look better; the known misses are recorded in `CHANGELOG.md` instead.
 
 ## Tests
 
-`tests/` holds 32 modules with no `__init__.py` and no `conftest.py`. The prevailing style:
+`tests/` holds 33 modules with no `__init__.py` and no `conftest.py`. The prevailing style:
 
 ```python
 from scripts import patch_planner            # producer imported as a module
