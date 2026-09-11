@@ -13,7 +13,7 @@ from typing import Any
 import yaml
 
 
-VERSION = "2026-08-31-v1.1-localization-evaluation"
+VERSION = "2026-09-10-v1.2-dataset-tier-lifecycle"
 ROOT = Path(__file__).resolve().parents[1]
 DATASET_SCHEMA = "cirrodata.localization-dataset/v1"
 INPUT_SCHEMA = "cirrodata.localization-input/v1"
@@ -304,6 +304,18 @@ def evaluate(
     cases = dataset.get("cases") if isinstance(dataset.get("cases"), list) else []
     if not cases:
         errors.append("dataset has no cases")
+    valid_tiers = {"regression", "development", "held_out", "qualification"}
+    contaminated = dataset.get("contaminated_source_cases")
+    if contaminated is not None and not isinstance(contaminated, list):
+        errors.append("contaminated_source_cases must be an array")
+    for item in list(cases) + (contaminated if isinstance(contaminated, list) else []):
+        if not isinstance(item, dict) or item.get("tier") not in valid_tiers:
+            errors.append("every dataset and contaminated source case requires a valid tier")
+            continue
+        if item in cases and item.get("split") != item.get("tier"):
+            errors.append(f"{item.get('case_id') or '(unknown)'}: split and tier must match")
+        if item in (contaminated or []) and item.get("tier") == "held_out":
+            errors.append(f"{item.get('case_id') or '(unknown)'}: contaminated source case cannot be held_out")
 
     # Freeze every prediction before loading any label. This ordering is part of
     # the leakage contract and is reported for audit.

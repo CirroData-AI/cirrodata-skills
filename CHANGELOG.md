@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Changed
+
+- Introduce `cirrodata.localization-rules/v2` as the single declarative source for branch-scoped root-cause
+  routing, Context Pack production domains, editable candidates, review-only context, and executable tests.
+- Separate production, review, and test scopes in new Patch Plan artifacts so review directories cannot become
+  authoritative Manifest edit groups through the legacy mixed `suggested_context` field.
+- Bound Context Packs to 11 ranked files by default, preserve every declarative production/test candidate, and
+  cap diagnostic candidate serialization so all six comparable historical packs are smaller than v0.7.
+- Constrain required tests to a selected rule's executable candidates; heuristics may no longer add unrelated
+  tests or silently drop declared tests.
+- Enforce localization branch applicability before fallback and add cross-route coverage for FE analysis,
+  schema change, BE scalar functions, arithmetic execution, load protocol, and backup/restore.
+
+### Validation
+
+- Add a release-gated localization debt budget: direct `RootCauseHypothesis` routing constructors remain zero,
+  retired inline path tables are forbidden, and Python path-literal counts may only decrease.
+- Validate v2 rule shape, domain registration, build-cost classes, executable test paths, branch syntax, and all
+  declared paths against a real Doris checkout.
+- Replay seven frozen regression/development cases without modifying the Doris worktree; every Manifest resolves,
+  editable scope stays at or below its v0.7 ceiling, and no new held-out generalization claim is made.
+
 ## 0.7.0 - 2026-09-10
 
 ### Fixed

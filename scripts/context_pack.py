@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import functools
 import json
 import os
 import re
@@ -28,6 +29,8 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+import yaml
 
 try:
     from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
@@ -44,11 +47,12 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-09-08-v1.19-date-interval-alias-routing"
+VERSION = "2026-09-10-v1.21-bounded-declarative-context"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
 DEFAULT_OUTPUT_DIR = ".skill-runs/context-pack"
+LOCALIZATION_RULES = Path(__file__).resolve().parents[1] / "knowledge-map" / "localization-rules.yaml"
 
 CODE_EXTENSIONS = {
     ".java", ".cpp", ".cc", ".c", ".h", ".hpp", ".hh", ".py", ".groovy",
@@ -80,116 +84,6 @@ GENERIC_DIAGNOSTIC_IDENTIFIERS = {
 CALLABLE_IDENTIFIER_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 CALLABLE_STOPWORDS = {"cast", "if", "for", "while", "select", "where", "from", "values"}
 
-# Generic database-kernel semantic profiles. These are not issue-specific rules;
-# they express common investigation surfaces by task/domain signal.
-SEMANTIC_PROFILES: Dict[str, Dict[str, Any]] = {
-    "sql_correctness": {
-        "when_any": {"wrong", "incorrect", "correctness", "result", "sql", "query"},
-        "prefer_path_terms": {"regression-test/suites", "sql", "query", "planner", "analyzer", "nereids", "executor"},
-        "prefer_symbol_terms": {"analyze", "rewrite", "translate", "plan", "execute", "validate"},
-        "tests_first_when_investigation": True,
-    },
-    "sql_analysis": {
-        "when_any": {
-            "analysis", "analyze", "analyzer", "bind", "binder", "column",
-            "cte", "qualifier", "star", "view",
-        },
-        "prefer_path_terms": {
-            "analysis", "analyzer", "bind", "create_view", "parser", "view",
-            "commands", "ddl_p0", "view_p0",
-        },
-        "prefer_symbol_terms": {
-            "analyze", "bind", "rewrite", "rewriteSql", "slot", "star",
-            "qualifier", "visit",
-        },
-    },
-    "schema_change_ddl": {
-        # Activated below only for an ALTER/MODIFY schema operation. Generic
-        # words such as "column" or "distribution" alone are intentionally
-        # insufficient because they occur throughout planning and execution.
-        "when_any": set(),
-        "prefer_path_terms": {
-            "fe/fe-core/src/main/java/org/apache/doris/alter",
-            "schema_change", "alter_table", "modify_column", "catalog",
-        },
-        "prefer_symbol_terms": {
-            "schemaChange", "alterColumn", "modifyColumn", "distributionColumn",
-            "checkSchemaChangeAllowed",
-        },
-        "prefer_path_token_groups": (
-            {"schema", "change"},
-            {"alter", "column"},
-            {"modify", "column"},
-        ),
-    },
-    "aggregate_semantics": {
-        "when_any": {"aggregate", "aggregation", "agg", "count", "distinct", "sum", "avg", "group"},
-        "prefer_path_terms": {"aggregate", "aggregat", "agg", "eager_aggregate", "group", "distinct", "aggregate_functions"},
-        "prefer_symbol_terms": {"aggregate", "distinct", "groupby", "group_by", "count", "nullable"},
-    },
-    "arithmetic_semantics": {
-        "when_any": {"mod", "modulo", "modulus", "remainder", "pmod"},
-        "prefer_path_terms": {"be/src/vec/functions", "math_functions", "mod", "modulo"},
-        "prefer_symbol_terms": {"mod", "modulo", "pmod", "remainder", "apply"},
-    },
-    "typed_date_conversion": {
-        # Activated below only for a typed conversion signal: CAST plus both a
-        # date target and a numeric/decimal source. A lone "date" or "cast"
-        # is deliberately too broad to enable this profile.
-        "when_any": set(),
-        "prefer_path_terms": {
-            "be/src/vec/functions/function_cast", "cast", "date", "decimal",
-        },
-        "prefer_symbol_terms": {
-            "convertimpltotimetype", "from_date_int64", "columndecimal", "scale",
-        },
-        "prefer_path_token_groups": (
-            {"function", "cast"},
-            {"cast", "date", "decimal"},
-        ),
-    },
-    "optimizer_planning": {
-        "when_any": {"nereids", "optimizer", "plan", "planner", "rewrite", "rule", "logical", "physical"},
-        "prefer_path_terms": {"nereids", "rules", "rewrite", "planner", "plans", "processor", "translator"},
-        "prefer_symbol_terms": {"rewrite", "rule", "plan", "logical", "physical", "translate", "visit"},
-    },
-    "execution_engine": {
-        "when_any": {"be", "execution", "executor", "runtime", "pipeline", "vectorized"},
-        "prefer_path_terms": {"be/src", "vec", "pipeline", "exec", "runtime", "aggregate_functions"},
-        "prefer_symbol_terms": {"execute", "sink", "source", "open", "get_next", "close", "aggregate"},
-    },
-    "crash_memory": {
-        "when_any": {"crash", "segfault", "asan", "tsan", "core", "memory", "leak", "race"},
-        "prefer_path_terms": {"be/src", "runtime", "pipeline", "vec", "memory", "thread", "util"},
-        "prefer_symbol_terms": {"open", "close", "prepare", "get_next", "destroy", "reset"},
-    },
-    "performance": {
-        "when_any": {"performance", "perf", "slow", "latency", "profile", "benchmark", "regression"},
-        "prefer_path_terms": {"profile", "benchmark", "pipeline", "runtime", "planner", "cost", "stats"},
-        "prefer_symbol_terms": {"cost", "estimate", "profile", "timer", "counter", "statistics"},
-    },
-    "load_ingestion": {
-        "when_any": {
-            "load", "stream", "routine", "broker", "insert", "infile",
-            "local_infile", "导入", "加载",
-        },
-        "prefer_path_terms": {
-            "load", "loadv2", "mysql", "stream_load", "routine_load", "broker",
-            "insert", "tablet_sink", "common/io",
-        },
-        "prefer_symbol_terms": {
-            "load", "commit", "txn", "tablet", "sink", "fetchonepacket",
-            "inputstream", "channel", "packet", "drain",
-        },
-    },
-    "auth_privilege": {
-        "when_any": {"auth", "privilege", "permission", "grant", "role", "权限"},
-        "prefer_path_terms": {"auth", "privilege", "access", "grant", "role", "mysql"},
-        "prefer_symbol_terms": {"check", "privilege", "authorize", "grant", "role"},
-    },
-}
-
-
 @dataclass
 class Snippet:
     start_line: int
@@ -206,6 +100,8 @@ class ContextFile:
     priority: str
     source: str
     reason: str
+    selection_reason: str = ""
+    rule_ids: List[str] = field(default_factory=list)
     matched_terms: List[str] = field(default_factory=list)
     symbols: List[Dict[str, Any]] = field(default_factory=list)
     snippets: List[Snippet] = field(default_factory=list)
@@ -223,6 +119,7 @@ class ContextPack:
     selected_tests: Dict[str, List[Dict[str, Any]]]
     evidence_gaps: List[Dict[str, Any]]
     agent_instructions: List[str]
+    localization_rules: Dict[str, Any] = field(default_factory=dict)
     production_expansion: Dict[str, Any] = field(default_factory=dict)
     context_budget: Dict[str, Any] = field(default_factory=dict)
 
@@ -410,8 +307,9 @@ def active_semantic_profiles(tokens: Set[str], plan: Dict[str, Any]) -> List[str
         query_tokens.update({"performance", "profile"})
 
     active: List[str] = []
-    for name, profile in SEMANTIC_PROFILES.items():
-        if query_tokens.intersection(profile.get("when_any", set())):
+    for name, profile in localization_domains().items():
+        activation_terms = {str(term).lower() for term in profile.get("activation_terms") or []}
+        if query_tokens.intersection(activation_terms):
             active.append(name)
     typed_date_conversion = is_typed_date_conversion_query(
         str((plan.get("task") or {}).get("query") or "")
@@ -526,7 +424,11 @@ def active_semantic_profile_weights(active_profiles: List[str], plan: Dict[str, 
         elif profile == "schema_change_ddl":
             weight = "high"
         elif profile in {"arithmetic_semantics", "load_ingestion", "auth_privilege"}:
-            weight = "high" if query_tokens.intersection(SEMANTIC_PROFILES.get(profile, {}).get("when_any", set())) else "medium"
+            activation_terms = {
+                str(term).lower()
+                for term in (localization_domains().get(profile) or {}).get("activation_terms") or []
+            }
+            weight = "high" if query_tokens.intersection(activation_terms) else "medium"
         weights[profile] = weight
     return weights
 
@@ -558,81 +460,61 @@ SQL_HINT_RE = re.compile(r"/\*\+\s*([A-Za-z0-9_(),\s]+?)\s*\*/")
 CBO_RULE_RE = re.compile(r"use_cbo_rule\s*\(\s*([A-Za-z0-9_]+)\s*\)", re.IGNORECASE)
 SUITE_RE = re.compile(r"\bsuite\s*\(\s*[\"']([^\"']+)[\"']")
 
-# Generic path preferences used only after evidence/test files suggest a domain.
-# They are broad database-kernel surfaces, not issue-specific file names.
-PRODUCTION_EXPANSION_PATHS: Dict[str, Set[str]] = {
-    "schema_change_ddl": {
-        "fe/fe-core/src/main/java/org/apache/doris/alter/",
-        "fe/fe-core/src/main/java/org/apache/doris/catalog/",
-        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
-    },
-    "sql_analysis": {
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/",
-        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
-    },
-    "optimizer_planning": {
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/planner/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/",
-    },
-    "aggregate_semantics": {
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/",
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/",
-        "be/src/vec/aggregate_functions/",
-        "be/src/vec/exprs/",
-    },
-    "arithmetic_semantics": {
-        "be/src/vec/functions/",
-    },
-    "typed_date_conversion": {
-        "be/src/vec/functions/function_cast.h",
-    },
-    "sql_correctness": {
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/",
-        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
-        "fe/fe-core/src/main/java/org/apache/doris/planner/",
-        "be/src/exec/",
-        "be/src/vec/",
-    },
-    "execution_engine": {
-        "be/src/exec/",
-        "be/src/pipeline/",
-        "be/src/vec/",
-        "be/src/runtime/",
-    },
-    "crash_memory": {
-        "be/src/",
-        "be/src/runtime/",
-        "be/src/pipeline/",
-        "be/src/vec/",
-    },
-    "performance": {
-        "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/",
-        "fe/fe-core/src/main/java/org/apache/doris/statistics/",
-        "be/src/pipeline/",
-        "be/src/runtime/",
-    },
-    "load_ingestion": {
-        "fe/fe-core/src/main/java/org/apache/doris/load/",
-        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/",
-        "fe/fe-core/src/main/java/org/apache/doris/mysql/",
-        "fe/fe-common/src/main/java/org/apache/doris/common/io/",
-        "be/src/exec/tablet_info.cpp",
-        "be/src/vec/sink/",
-    },
-    "auth_privilege": {
-        "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/",
-        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
-        "fe/fe-core/src/main/java/org/apache/doris/catalog/",
-    },
-}
+@functools.lru_cache(maxsize=4)
+def load_localization_rules(path: Path = LOCALIZATION_RULES) -> Dict[str, Any]:
+    """Load and cache rules; scoring calls this for every indexed candidate."""
+    payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or payload.get("schema_version") != "cirrodata.localization-rules/v2":
+        raise ValueError(f"unsupported localization rules: {path}")
+    return payload
+
+
+def localization_domains(path: Path = LOCALIZATION_RULES) -> Dict[str, Dict[str, Any]]:
+    """Return declarative localization domains used by context selection."""
+    payload = load_localization_rules(path)
+    domains = payload.get("domains")
+    if not isinstance(domains, dict):
+        raise ValueError(f"localization rules have no domains: {path}")
+    return {str(name): value for name, value in domains.items() if isinstance(value, dict)}
+
+
+def localization_production_roots(path: Path = LOCALIZATION_RULES) -> Dict[str, Set[str]]:
+    return {
+        name: {str(item) for item in (value.get("production_roots") or [])}
+        for name, value in localization_domains(path).items()
+    }
+
+
+def localization_rule_ids_for_path(path: str, active_domains: Iterable[str]) -> List[str]:
+    payload = load_localization_rules()
+    active = set(active_domains)
+    matched: List[str] = []
+    for rule in payload.get("rules") or []:
+        if not isinstance(rule, dict) or rule.get("domain") not in active:
+            continue
+        candidates = [item.get("path") for field in ("production_candidates", "test_candidates") for item in (rule.get(field) or []) if isinstance(item, dict)]
+        review = [str(item) for item in rule.get("review_context") or []]
+        if path in candidates or any(is_path_under(path, prefix) for prefix in review):
+            matched.append(str(rule.get("id")))
+    return matched
+
+
+def localization_contract(plan: Dict[str, Any]) -> Dict[str, Any]:
+    payload = load_localization_rules()
+    selected_ids = {
+        str(item.get("id")) for item in plan.get("candidate_root_causes") or []
+        if isinstance(item, dict) and item.get("id")
+    }
+    rules = [item for item in payload.get("rules") or [] if isinstance(item, dict) and item.get("id") in selected_ids]
+    return {
+        "schema_version": str(payload.get("schema_version") or ""),
+        "rule_ids": [str(item["id"]) for item in rules],
+        "domains": list(dict.fromkeys(str(item["domain"]) for item in rules)),
+        "production_candidates": [candidate for item in rules for candidate in item.get("production_candidates") or []],
+        "test_candidates": [candidate for item in rules for candidate in item.get("test_candidates") or []],
+    }
+
+
 
 
 def snake_to_phrase(value: str) -> str:
@@ -696,8 +578,9 @@ def production_path_allowed(path: str, active_profiles: List[str]) -> bool:
     if "regression-test/" in path or "/src/test/" in path or path.startswith("fe/fe-core/src/test/"):
         return False
     prefs: Set[str] = set()
+    production_roots = localization_production_roots()
     for profile in active_profiles:
-        prefs.update(PRODUCTION_EXPANSION_PATHS.get(profile, set()))
+        prefs.update(production_roots.get(profile, set()))
     if not prefs:
         prefs.update({"fe/fe-core/src/main/", "be/src/"})
     return any(is_path_under(path, pref) for pref in prefs)
@@ -882,6 +765,7 @@ def production_expansion_entries(
         "excluded": [],
     }
     expansion["deferred_be_candidates"] = []
+    diagnostic_limit = max(8, max_entries)
     if not terms:
         expansion["selected_production_paths"] = []
         expansion["recommended_reading_order"] = []
@@ -912,10 +796,12 @@ def production_expansion_entries(
         elif category == "low_confidence_be_runtime":
             score -= 85.0
         if score < 12.0:
-            expansion["candidate_layers"].setdefault("excluded", []).append({
-                "path": path, "score": round(score, 2), "category": category,
-                "reason": " | ".join(unique(reasons))
-            })
+            excluded = expansion["candidate_layers"].setdefault("excluded", [])
+            if len(excluded) < diagnostic_limit:
+                excluded.append({
+                    "path": path, "score": round(score, 2), "category": category,
+                    "reason": " | ".join(unique(reasons))
+                })
             continue
         candidates.append((score, path, reasons, category))
 
@@ -926,26 +812,32 @@ def production_expansion_entries(
     selected_paths: List[str] = []
     low_conf_selected = 0
     for score, path, reasons, category in candidates:
-        expansion["candidate_layers"].setdefault(category, []).append({
-            "path": path,
-            "score": round(score, 2),
-            "reason": " | ".join(unique(reasons)),
-        })
-        # BE runtime without direct evidence should be visible in candidate_layers/deferred only.
-        # Do not select it into production selected paths or reading order until runtime/profile/crash evidence exists.
-        if category == "low_confidence_be_runtime":
-            expansion.setdefault("deferred_be_candidates", []).append({
+        layer_items = expansion["candidate_layers"].setdefault(category, [])
+        if len(layer_items) < diagnostic_limit:
+            layer_items.append({
                 "path": path,
                 "score": round(score, 2),
                 "reason": " | ".join(unique(reasons)),
             })
+        # BE runtime without direct evidence should be visible in candidate_layers/deferred only.
+        # Do not select it into production selected paths or reading order until runtime/profile/crash evidence exists.
+        if category == "low_confidence_be_runtime":
+            deferred = expansion.setdefault("deferred_be_candidates", [])
+            if len(deferred) < diagnostic_limit:
+                deferred.append({
+                    "path": path,
+                    "score": round(score, 2),
+                    "reason": " | ".join(unique(reasons)),
+                })
             continue
         if path_is_be_deferred_surface(path) and not evidence_supports_be_runtime(plan):
-            expansion.setdefault("deferred_be_candidates", []).append({
-                "path": path,
-                "score": round(score, 2),
-                "reason": "Deferred BE runtime/reader/block/runtime_state/vexpr candidate until BE evidence exists. " + " | ".join(unique(reasons)),
-            })
+            deferred = expansion.setdefault("deferred_be_candidates", [])
+            if len(deferred) < diagnostic_limit:
+                deferred.append({
+                    "path": path,
+                    "score": round(score, 2),
+                    "reason": "Deferred BE runtime/reader/block/runtime_state/vexpr candidate until BE evidence exists. " + " | ".join(unique(reasons)),
+                })
             continue
         else:
             bucket = "primary" if category in {"direct_hint_match", "test_path_inferred"} else "supporting"
@@ -1141,10 +1033,11 @@ def active_profile_terms(tokens: Set[str], plan: Optional[Dict[str, Any]] = None
     active = active_semantic_profiles(tokens, plan)
     path_terms: Set[str] = set()
     symbol_terms: Set[str] = set()
+    domains = localization_domains()
     for name in active:
-        profile = SEMANTIC_PROFILES[name]
-        path_terms.update(profile.get("prefer_path_terms", set()))
-        symbol_terms.update(profile.get("prefer_symbol_terms", set()))
+        profile = domains.get(name, {})
+        path_terms.update(str(item) for item in profile.get("path_terms", []))
+        symbol_terms.update(str(item) for item in profile.get("symbol_terms", []))
     return path_terms, symbol_terms, active
 
 
@@ -1159,17 +1052,10 @@ def semantic_path_bonus(path: str, tokens: Set[str], plan: Dict[str, Any], bucke
             bonus += 6.0
             reasons.append(f"semantic path term:{term}")
     path_tokens = tokenize(path)
+    domains = localization_domains()
     for profile_name in active:
-        profile = SEMANTIC_PROFILES.get(profile_name, {})
-        if profile_name == "schema_change_ddl" and not (
-            path_l.startswith("fe/fe-core/src/main/java/org/apache/doris/alter/")
-            or path_l.startswith("fe/fe-core/src/main/java/org/apache/doris/catalog/")
-            or path_l.startswith("fe/fe-core/src/main/java/org/apache/doris/analysis/")
-            or path_l.startswith("regression-test/suites/schema_change")
-            or path_l.startswith("fe/fe-core/src/test/")
-        ):
-            continue
-        for group in profile.get("prefer_path_token_groups", ()):
+        profile = domains.get(profile_name, {})
+        for group in profile.get("path_token_groups", ()):
             if set(group).issubset(path_tokens):
                 bonus += 75.0
                 reasons.append(
@@ -1508,11 +1394,31 @@ def select_candidate_files(
             continue
         out.append((p, rec, score_tuple))
     out.sort(key=lambda x: (-x[2][0], bucket_rank(x[2][1]), x[0]))
+    mandatory_paths = {
+        str(entry.get("path"))
+        for entry in entries
+        if entry.get("source") in {"root-cause", "rule-test-candidate"}
+        and str(entry.get("path") or "")
+        and not str(entry.get("path")).endswith("/")
+    }
+    mandatory = [item for item in out if item[0] in mandatory_paths]
+    if len(mandatory) > max_files:
+        raise ValueError(
+            "declarative production/test candidates exceed Context Pack max-files: "
+            f"{len(mandatory)} > {max_files}"
+        )
     # Avoid too many files from one huge directory.
-    selected: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]] = []
+    selected: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]] = list(mandatory)
+    selected_paths = {item[0] for item in selected}
     dir_counts: Dict[str, int] = {}
+    for item in selected:
+        parts = item[0].split("/")
+        directory = "/".join(parts[:7]) if len(parts) > 7 else "/".join(parts[:-1])
+        dir_counts[directory] = dir_counts.get(directory, 0) + 1
     for item in out:
         p = item[0]
+        if p in selected_paths:
+            continue
         parts = p.split("/")
         d = "/".join(parts[:7]) if len(parts) > 7 else "/".join(parts[:-1])
         # Avoid one framework directory crowding out tests/rules for all task types.
@@ -1520,6 +1426,7 @@ def select_candidate_files(
         if dir_counts.get(d, 0) >= limit and p not in changed_files:
             continue
         selected.append(item)
+        selected_paths.add(p)
         dir_counts[d] = dir_counts.get(d, 0) + 1
         if len(selected) >= max_files:
             break
@@ -2068,6 +1975,10 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
             priority=priority,
             source=source,
             reason=reason,
+            selection_reason=reason,
+            rule_ids=localization_rule_ids_for_path(
+                rel_path, active_semantic_profiles(tokens, plan)
+            ),
             matched_terms=matched_terms[:20],
             symbols=compact_symbols,
             snippets=snippets,
@@ -2129,6 +2040,7 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         selected_tests=selected_tests,
         evidence_gaps=evidence_gaps(plan),
         agent_instructions=agent_instructions(plan),
+        localization_rules=localization_contract(plan),
         production_expansion=production_expansion,
         context_budget=context_budget,
     )
@@ -2313,7 +2225,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--changed-files", nargs="*", default=[], help="Changed files, repo-relative")
     parser.add_argument("--changed-files-file", default=None, help="File containing changed files")
     parser.add_argument("--output-dir", default=DEFAULT_OUTPUT_DIR, help="Output context-pack directory")
-    parser.add_argument("--max-files", type=int, default=24, help="Maximum context files")
+    parser.add_argument("--max-files", type=int, default=11, help="Maximum context files")
     parser.add_argument("--max-symbols-per-file", type=int, default=12, help="Maximum relevant symbols per file")
     parser.add_argument("--max-snippets-per-file", type=int, default=3, help="Maximum snippets per file")
     parser.add_argument("--snippet-lines", type=int, default=36, help="Lines per snippet window")

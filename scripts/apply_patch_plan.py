@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-09-08-v1.18-scalar-function-required-tests"
+SCRIPT_VERSION = "2026-09-10-v1.20-declarative-test-contract"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -339,6 +339,41 @@ def minimum_required_tests(
     if named_regressions:
         return unique_preserve(named_regressions)
     return unique_preserve(regressions or executable)
+
+
+def declarative_test_candidates(context_pack: Dict[str, Any]) -> List[str]:
+    return unique_preserve(
+        normalize_path(str(item.get("path") or ""))
+        for item in ((context_pack.get("localization_rules") or {}).get("test_candidates") or [])
+        if isinstance(item, dict) and item.get("executable") is True
+    )
+
+
+def required_tests_from_contract(
+    allowed_tests: List[str],
+    context_pack: Dict[str, Any],
+    *,
+    exact_identifiers: Sequence[str] = (),
+) -> List[str]:
+    """Constrain executable required tests to the selected declarative rule."""
+    rule_candidates = declarative_test_candidates(context_pack)
+    if rule_candidates:
+        context_paths = {
+            normalize_path(str(item.get("path") or ""))
+            for item in context_pack.get("context_files") or []
+            if isinstance(item, dict)
+        }
+        missing_rule_tests = sorted(set(rule_candidates) - context_paths)
+        if missing_rule_tests:
+            raise ValueError(
+                "declarative required tests are missing from Context Pack: "
+                + ", ".join(missing_rule_tests)
+            )
+        return rule_candidates
+    return minimum_required_tests(
+        allowed_tests,
+        exact_identifiers=exact_identifiers,
+    )
 
 
 def parse_candidate_patch_paths(path: Optional[str]) -> List[str]:
@@ -1205,6 +1240,10 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         repo_dir=repo_dir,
         exact_identifiers=exact_identifiers,
     )
+    declared_tests = declarative_test_candidates(context_pack)
+    allowed_tests = unique_preserve([*declared_tests, *allowed_tests])[
+        :max(args.max_allowed_test_files, len(declared_tests))
+    ]
     if is_typed_date_conversion_query(query_hint_original):
         focused_tests = [
             path for path in allowed_tests
@@ -1304,8 +1343,9 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         # Keep the execution contract minimal. Expected-output/helper artifacts
         # remain editable, and unit tests remain optional when issue-level SQL
         # regression coverage is available.
-        required_tests = minimum_required_tests(
+        required_tests = required_tests_from_contract(
             allowed_tests,
+            context_pack,
             exact_identifiers=exact_identifiers,
         )
 

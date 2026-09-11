@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "localization-rules-v2.schema.json",
+  "type": "object",
+  "required": ["schema_version", "domains", "rules"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.localization-rules/v2"},
+    "domains": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "object", "required": ["activation_terms", "production_roots", "path_terms", "symbol_terms"], "properties": {"activation_terms": {"type": "array", "items": {"type": "string", "minLength": 1}}, "production_roots": {"type": "array", "items": {"type": "string", "minLength": 1}}, "path_terms": {"type": "array", "items": {"type": "string", "minLength": 1}}, "symbol_terms": {"type": "array", "items": {"type": "string", "minLength": 1}}, "path_token_groups": {"type": "array", "items": {"type": "array", "minItems": 2, "items": {"type": "string", "minLength": 1}}}}, "additionalProperties": false}},
+    "rules": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "priority", "applies_to_branches", "domain", "match", "production_candidates", "review_context", "test_candidates", "hypothesis"], "properties": {
+      "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "priority": {"type": "integer"}, "applies_to_branches": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}, "domain": {"type": "string", "minLength": 1},
+      "match": {"type": "object", "properties": {"fallback": {"type": "boolean"}, "task_types": {"type": "array", "items": {"type": "string"}}, "modules_all": {"type": "array", "items": {"type": "string"}}, "modules_any": {"type": "array", "items": {"type": "string"}}, "keywords_all": {"type": "array", "items": {"type": "string"}}, "keywords_any": {"type": "array", "items": {"type": "string"}}, "planner_path": {"enum": ["nereids", "legacy", "either"]}, "exclusions": {"type": "object", "properties": {"keywords_any": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}}, "additionalProperties": false},
+      "production_candidates": {"$ref": "#/$defs/candidates"}, "review_context": {"type": "array", "items": {"type": "string", "minLength": 1}}, "test_candidates": {"$ref": "#/$defs/candidates"},
+      "hypothesis": {"type": "object", "required": ["layer", "confidence", "reason", "required_next_evidence"], "properties": {"layer": {"type": "string", "minLength": 1}, "confidence": {"enum": ["low", "medium", "high"]}, "reason": {"type": "string", "minLength": 1}, "required_next_evidence": {"type": "array", "items": {"type": "string", "minLength": 1}}}, "additionalProperties": false}
+    }, "additionalProperties": false}}
+  },
+  "$defs": {"candidates": {"type": "array", "items": {"type": "object", "required": ["path", "build_cost_class"], "properties": {"path": {"type": "string", "minLength": 1, "pattern": "[^/]$"}, "build_cost_class": {"enum": ["fe_incremental", "fe_full", "be_incremental", "be_full"]}, "executable": {"type": "boolean"}}, "additionalProperties": false}}},
+  "additionalProperties": false
+}

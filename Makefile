@@ -103,7 +103,7 @@ REGRESSION_CANDIDATES_ARG = $(if $(REGRESSION_CANDIDATES_FILE),--candidates-file
 CONTEXT_PACK_DIR ?= $(RUN_DIR)/context-pack
 CONTEXT_PACK_JSON ?= $(CONTEXT_PACK_DIR)/context-pack.json
 CONTEXT_PACK_MD ?= $(CONTEXT_PACK_DIR)/context-pack.md
-CONTEXT_MAX_FILES ?= 24
+CONTEXT_MAX_FILES ?= 11
 CONTEXT_MAX_TOTAL_BYTES ?= 262144
 CONTEXT_SNIPPET_LINES ?= 36
 CONTEXT_MAX_PRODUCTION_FILES ?= 12
@@ -235,7 +235,7 @@ LOCALIZATION_EVAL_PREDICTIONS ?= evaluation/baselines/0.5.1/predictions
 LOCALIZATION_EVAL_LABELS ?= evaluation/datasets/regression-v1/labels
 LOCALIZATION_EVAL_REPORT ?= .generated/evaluation/localization-baseline-0.5.1.json
 
-.PHONY: help prepare-run-dir prepare-index-dir check-repair-cycle-bootstrap init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills validate-script-versions build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness evaluate-localization-baseline collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir check-repair-cycle-bootstrap init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills validate-script-versions validate-localization-debt build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness evaluate-localization-baseline collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -419,6 +419,9 @@ validate-skills:
 validate-script-versions:
 	$(PYTHON) scripts/validate_script_versions.py --root $(CURDIR)
 
+validate-localization-debt:
+	$(PYTHON) scripts/validate_localization_debt.py --root $(CURDIR)
+
 build-release:
 	@mkdir -p $(RELEASE_DIST_DIR)
 	$(RELEASE_BUILD_PYTHON) -m pip wheel --no-deps --no-build-isolation --wheel-dir $(RELEASE_DIST_DIR) .
@@ -436,7 +439,7 @@ release-smoke-test: validate-release
 	@test -f "$(RELEASE_WHEEL)" || (echo "ERROR: release wheel is missing: $(RELEASE_WHEEL)" && exit 2)
 	$(PYTHON) scripts/smoke_installed_release.py --wheel $(RELEASE_WHEEL) --work-dir $(RELEASE_SMOKE_DIR) --python $(PYTHON) --force
 
-release-check: validate-skills validate-script-versions test release-smoke-test
+release-check: validate-skills validate-script-versions validate-localization-debt test release-smoke-test
 
 release-archive: validate-release
 	$(PYTHON) scripts/release_archive.py build --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --root $(CURDIR)

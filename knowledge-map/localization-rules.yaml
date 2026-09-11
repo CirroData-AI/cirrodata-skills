@@ -1,65 +1,364 @@
-schema_version: cirrodata.localization-rules/v1
+schema_version: cirrodata.localization-rules/v2
+domains:
+  sql_correctness:
+    activation_terms: [wrong, incorrect, correctness, result, sql, query]
+    production_roots: [fe/fe-core/src/main/java/org/apache/doris/nereids/, fe/fe-core/src/main/java/org/apache/doris/analysis/, fe/fe-core/src/main/java/org/apache/doris/planner/, be/src/exec/, be/src/vec/]
+    path_terms: [sql, query, planner, analyzer, nereids, executor]
+    symbol_terms: [analyze, rewrite, translate, plan, execute, validate]
+  optimizer_planning:
+    activation_terms: [nereids, optimizer, plan, planner, rewrite, rule, logical, physical]
+    production_roots: [fe/fe-core/src/main/java/org/apache/doris/nereids/rules/, fe/fe-core/src/main/java/org/apache/doris/nereids/processor/, fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/, fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/]
+    path_terms: [optimizer, planner, rewrite, exploration, translator]
+    symbol_terms: [rewrite, transform, optimize, plan, translate]
+  aggregate_semantics:
+    activation_terms: [aggregate, aggregation, agg, count, distinct, sum, avg, group]
+    production_roots: [fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/, fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/, fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/, be/src/vec/aggregate_functions/, be/src/vec/exprs/]
+    path_terms: [aggregate, agg, group, distinct, aggregate_functions]
+    symbol_terms: [aggregate, distinct, groupby, count, nullable]
+  arithmetic_semantics:
+    activation_terms: [mod, modulo, modulus, remainder, pmod]
+    production_roots: [be/src/vec/functions/]
+    path_terms: [math_functions, mod, modulo]
+    symbol_terms: [mod, modulo, pmod, remainder, apply]
+  typed_date_conversion:
+    activation_terms: []
+    production_roots: [be/src/vec/functions/function_cast.h]
+    path_terms: [function_cast, cast, date, decimal]
+    symbol_terms: [convertImplToTimeType, from_date_int64, ColumnDecimal, scale]
+    path_token_groups: [[function, cast], [cast, date, decimal]]
+  execution_engine:
+    activation_terms: [be, execution, executor, runtime, pipeline, vectorized]
+    production_roots: [be/src/exec/, be/src/pipeline/, be/src/vec/, be/src/runtime/]
+    path_terms: [exec, pipeline, vectorized, runtime]
+    symbol_terms: [execute, open, close, sink, source]
+  crash_memory:
+    activation_terms: [crash, segfault, asan, tsan, core, memory, leak, race]
+    production_roots: [be/src/, be/src/runtime/, be/src/pipeline/, be/src/vec/]
+    path_terms: [memory, lifetime, bounds, sanitizer]
+    symbol_terms: [allocate, release, resize, execute]
+  performance:
+    activation_terms: [performance, perf, slow, latency, profile, benchmark, regression]
+    production_roots: [fe/fe-core/src/main/java/org/apache/doris/nereids/stats/, fe/fe-core/src/main/java/org/apache/doris/statistics/, be/src/pipeline/, be/src/runtime/]
+    path_terms: [stats, statistics, pipeline, runtime]
+    symbol_terms: [estimate, cost, profile, execute]
+  auth_privilege:
+    activation_terms: [auth, privilege, permission, grant, role, 权限]
+    production_roots: [fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/, fe/fe-core/src/main/java/org/apache/doris/analysis/, fe/fe-core/src/main/java/org/apache/doris/catalog/]
+    path_terms: [auth, privilege, grant, catalog]
+    symbol_terms: [check, authorize, privilege, grant]
+  schema_change_ddl:
+    activation_terms: []
+    production_roots: [fe/fe-core/src/main/java/org/apache/doris/alter/, fe/fe-core/src/main/java/org/apache/doris/catalog/]
+    path_terms: [schema_change, alter_table, modify_column, catalog]
+    symbol_terms: [schemaChange, alterColumn, modifyColumn, distributionColumn]
+    path_token_groups: [[schema, change], [alter, column], [modify, column]]
+  load_ingestion:
+    activation_terms: [load, stream, routine, broker, insert, infile, local_infile, 导入, 加载]
+    production_roots: [fe/fe-core/src/main/java/org/apache/doris/load/, fe/fe-common/src/main/java/org/apache/doris/common/io/]
+    path_terms: [mysql, load, local_infile, network]
+    symbol_terms: [load, read, packet, finish, cancel]
+  sql_analysis:
+    activation_terms: [analysis, analyze, analyzer, bind, binder, column, cte, qualifier, star, view]
+    production_roots: [fe/fe-core/src/main/java/org/apache/doris/nereids/, fe/fe-core/src/main/java/org/apache/doris/analysis/]
+    path_terms: [analysis, analyzer, bind, create_view, parser, view]
+    symbol_terms: [analyze, bind, rewrite, slot, star, qualifier]
+  backup_restore:
+    activation_terms: [backup, restore, replica, replay]
+    production_roots: [fe/fe-core/src/main/java/org/apache/doris/backup/, fe/fe-core/src/main/java/org/apache/doris/cloud/backup/]
+    path_terms: [backup, restore, replica, replay]
+    symbol_terms: [backup, restore, replay, replicaAllocation]
+  scalar_function_semantics:
+    activation_terms: [function, scalar, nullable]
+    production_roots: [be/src/vec/functions/]
+    path_terms: [function, scalar, nullable, datetime]
+    symbol_terms: [execute, nullable, nullMap, getReturnType]
 rules:
+  - id: be_string_split_return_semantics
+    priority: 99
+    applies_to_branches: [branch-3.1]
+    domain: scalar_function_semantics
+    match:
+      task_types: [wrong_result_bugfix]
+      keywords_any: [split_by_string, split_by_]
+    production_candidates:
+      - {path: be/src/vec/functions/function_string.h, build_cost_class: be_incremental}
+      - {path: fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java, build_cost_class: fe_incremental}
+    review_context: [be/src/vec/functions/]
+    test_candidates:
+      - {path: regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy, executable: true, build_cost_class: be_incremental}
+      - {path: regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy, executable: true, build_cost_class: fe_incremental}
+    hypothesis:
+      layer: FE/BE String Scalar Function
+      confidence: medium
+      reason: String split return semantics must agree between BE vectorized execution and FE constant folding.
+      required_next_evidence: [direct SQL regression, FE constant-folding parity]
+  - id: be_integer_division_boundary
+    priority: 98
+    applies_to_branches: [branch-3.1]
+    domain: arithmetic_semantics
+    match:
+      keywords_any: [int_divide, integral divide, integer division, divide by minus one, sigfpe]
+    production_candidates:
+      - {path: be/src/vec/functions/int_div.h, build_cost_class: be_incremental}
+    review_context: [be/src/vec/functions/function_binary_arithmetic.h, fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java]
+    test_candidates:
+      - {path: regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy, executable: true, build_cost_class: be_incremental}
+    hypothesis:
+      layer: BE Integer Division
+      confidence: medium
+      reason: Minimal signed integer division by minus one must be guarded in the BE arithmetic implementation without crashing the process.
+      required_next_evidence: [boundary SQL regression, ordinary-row control, BE health check]
+  - id: be_integer_modulo_boundary
+    priority: 97
+    applies_to_branches: [branch-3.1]
+    domain: arithmetic_semantics
+    match:
+      keywords_any: [modulo, modulus, remainder, pmod, 'mod(']
+    production_candidates:
+      - {path: be/src/vec/functions/modulo.cpp, build_cost_class: be_incremental}
+    review_context: [fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java]
+    test_candidates:
+      - {path: be/test/vec/function/function_arithmetic_test.cpp, executable: true, build_cost_class: be_incremental}
+      - {path: regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy, executable: true, build_cost_class: be_incremental}
+    hypothesis:
+      layer: BE Integer Modulo
+      confidence: medium
+      reason: Minimal signed integer modulo by minus one must be defined before the host-language remainder operation executes.
+      required_next_evidence: [typed integer boundary unit test, SQL modulo regression]
+  - id: be_numeric_date_cast_semantics
+    priority: 96
+    applies_to_branches: [branch-3.1]
+    domain: typed_date_conversion
+    match:
+      task_types: [wrong_result_bugfix]
+      keywords_all: [cast, date]
+      keywords_any: [decimal, fractional, numeric]
+    production_candidates:
+      - {path: be/src/vec/functions/function_cast.h, build_cost_class: be_incremental}
+      - {path: be/src/vec/functions/function_cast.cpp, build_cost_class: be_incremental}
+    review_context: [be/src/vec/functions/]
+    test_candidates:
+      - {path: regression-test/suites/correctness_p0/test_cast_date_decimal.groovy, executable: true, build_cost_class: be_incremental}
+    hypothesis:
+      layer: BE Numeric-to-Date Cast
+      confidence: medium
+      reason: Fractional numeric-to-date conversion validity belongs to the BE vectorized cast implementation.
+      required_next_evidence: [invalid fractional input regression, valid YYYYMMDD controls]
   - id: fe_schema_change_column_validation
     priority: 100
+    applies_to_branches: [branch-3.1]
+    domain: schema_change_ddl
     match:
       modules_all: [SchemaChange]
       keywords_any: [alter table, modify column, schema change]
+      exclusions: {keywords_any: [performance, benchmark]}
+    production_candidates:
+      - {path: fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java, build_cost_class: fe_incremental}
+    review_context: [fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java]
+    test_candidates:
+      - {path: regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy, executable: true, build_cost_class: fe_incremental}
     hypothesis:
       layer: FE Schema Change
       confidence: medium
-      reason: ALTER TABLE column changes require FE schema-change and catalog-column validation before planner or execution code.
+      reason: ALTER TABLE column changes require FE schema-change and catalog validation before planner or execution code.
       required_next_evidence: [minimal ALTER TABLE reproduction, targeted schema-change regression]
-      suggested_context:
-        - fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java
-        - fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java
-        - regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy
+  - id: be_datetime_scalar_null_semantics
+    priority: 96
+    applies_to_branches: [branch-3.1]
+    domain: scalar_function_semantics
+    match:
+      task_types: [wrong_result_bugfix]
+      modules_all: [BEVectorizedFunctions]
+      keywords_any: [add_months, months_add, date_add, date function, datetime function]
+      keywords_all: ['null']
+      exclusions: {keywords_any: [aggregate, count distinct, performance, benchmark]}
+    production_candidates:
+      - {path: be/src/vec/functions/function_date_or_datetime_computation.cpp, build_cost_class: be_incremental}
+      - {path: be/src/vec/functions/function_date_or_datetime_computation.h, build_cost_class: be_incremental}
+    review_context: [be/src/vec/functions/, be/test/vec/function/, fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/]
+    test_candidates:
+      - {path: regression-test/suites/nereids_p0/sql_functions/datetime_functions/test_date_function.groovy, executable: true, build_cost_class: be_incremental}
+    hypothesis:
+      layer: BE Date/Datetime Function
+      confidence: medium
+      reason: Date and datetime scalar NULL-semantics failures should localize to the BE date computation family with FE folding as review context.
+      required_next_evidence: [targeted SQL function regression, nullable expression control, FE constant-folding parity]
+  - id: be_vectorized_function_execution
+    priority: 95
+    applies_to_branches: [branch-3.1]
+    domain: scalar_function_semantics
+    match:
+      task_types: [wrong_result_bugfix]
+      modules_all: [BEVectorizedFunctions]
+      keywords_any: [returns, return value, null semantics, nullable, returns null, vectorized function, scalar function, split_by_, json_extract]
+      exclusions: {keywords_any: [aggregate, count distinct, performance, benchmark]}
+    production_candidates: []
+    review_context: [be/src/vec/functions/, be/test/vec/function/, fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/]
+    test_candidates: []
+    hypothesis:
+      layer: BE Vectorized Function
+      confidence: medium
+      reason: Named scalar return-value and NULL-semantics failures require bounded review of the matching BE function family without guessing an unrelated implementation file.
+      required_next_evidence: [targeted SQL function regression, nullable expression control, FE constant-folding parity]
+  - id: be_execution_or_aggregation
+    priority: 94
+    applies_to_branches: [branch-3.1]
+    domain: aggregate_semantics
+    match:
+      task_types: [wrong_result_bugfix]
+      keywords_any: [count distinct, distinct, aggregate, aggregation, 聚合, 去重]
+    production_candidates: []
+    review_context: [be/src/vec/aggregate_functions/, be/src/pipeline/, be/src/exec/]
+    test_candidates: []
+    hypothesis:
+      layer: BE Execution
+      confidence: medium
+      reason: Aggregate and distinct wrong results require vectorized aggregation, merge, and pipeline review.
+      required_next_evidence: [targeted aggregate regression, plan confirms execution path]
+  - id: nereids_plan_generation
+    priority: 60
+    applies_to_branches: [branch-3.1]
+    domain: optimizer_planning
+    match: {task_types: [wrong_result_bugfix], modules_all: [Nereids], planner_path: nereids}
+    production_candidates: []
+    review_context: [fe/fe-core/src/main/java/org/apache/doris/nereids/, fe/fe-core/src/test/java/org/apache/doris/nereids/]
+    test_candidates: []
+    hypothesis:
+      layer: FE/Nereids
+      confidence: medium
+      reason: Wrong-result tasks with a Nereids signal require plan-generation and rewrite review.
+      required_next_evidence: [minimal reproduction SQL, Nereids-on explain, Nereids-off explain]
+  - id: expression_type_or_null_semantics
+    priority: 55
+    applies_to_branches: [branch-3.1]
+    domain: sql_analysis
+    match: {task_types: [wrong_result_bugfix], modules_any: [SQLAnalysis, Nereids]}
+    production_candidates: []
+    review_context: [fe/fe-core/src/main/java/org/apache/doris/analysis/, fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/]
+    test_candidates: []
+    hypothesis:
+      layer: FE Expression/Semantics
+      confidence: low
+      reason: FE analysis signals may involve type coercion, nullable propagation, or alias semantics.
+      required_next_evidence: [expected result, actual result, minimal reproduction SQL]
+  - id: be_execution_semantics
+    priority: 50
+    applies_to_branches: [branch-3.1]
+    domain: execution_engine
+    match: {task_types: [wrong_result_bugfix], modules_any: [BEExecution, StorageEngine]}
+    production_candidates: []
+    review_context: [be/src/exprs/, be/test/exprs/]
+    test_candidates: []
+    hypothesis:
+      layer: BE Execution
+      confidence: low
+      reason: A BE execution signal without a narrower semantic match requires bounded execution review.
+      required_next_evidence: [targeted BE or SQL regression, plan confirms affected execution path]
+  - id: memory_lifetime_or_bounds
+    priority: 45
+    applies_to_branches: [branch-3.1]
+    domain: crash_memory
+    match: {task_types: [crash_or_memory_bugfix]}
+    production_candidates: []
+    review_context: [be/src/, be/test/]
+    test_candidates: []
+    hypothesis:
+      layer: C++ Runtime/Storage/Execution
+      confidence: low
+      reason: Crash and sanitizer signals require top-frame lifetime and bounds analysis.
+      required_next_evidence: [sanitizer or debugger top user frame, reproduction command]
+  - id: plan_or_execution_regression
+    priority: 40
+    applies_to_branches: [branch-3.1]
+    domain: performance
+    match: {task_types: [performance_regression]}
+    production_candidates: []
+    review_context: [fe/fe-core/src/main/java/org/apache/doris/nereids/, be/src/]
+    test_candidates: []
+    hypothesis:
+      layer: Optimizer/Execution
+      confidence: low
+      reason: Performance changes require profile and baseline/current comparison before patching.
+      required_next_evidence: [query profile, baseline and current latency, EXPLAIN comparison]
+  - id: fe_sql_name_resolution
+    priority: 35
+    applies_to_branches: [branch-3.1]
+    domain: sql_analysis
+    match: {modules_all: [SQLAnalysis]}
+    production_candidates: []
+    review_context: [fe/fe-core/src/main/java/org/apache/doris/analysis/, fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/]
+    test_candidates: []
+    hypothesis:
+      layer: FE SQL Analysis
+      confidence: medium
+      reason: Analyzer and name-resolution signals require scoped binding and SQL rewriting review.
+      required_next_evidence: [minimal SQL reproduction, analyzer error comparison]
+  - id: localized_code_change
+    priority: 0
+    applies_to_branches: [branch-3.1]
+    domain: sql_correctness
+    match: {fallback: true}
+    production_candidates: []
+    review_context: []
+    test_candidates: []
+    hypothesis:
+      layer: Changed modules
+      confidence: low
+      reason: No narrower kernel semantic rule matched; use changed files and selected tests without expanding scope.
+      required_next_evidence: [selected tests, review affected files]
   - id: mysql_local_infile_packet_lifecycle
     priority: 90
+    applies_to_branches: [branch-3.1]
+    domain: load_ingestion
     match:
       modules_all: [Load]
       keywords_any: [load data local, local infile, local_infile, mysql load, mysql local]
+    production_candidates:
+      - {path: fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java, build_cost_class: fe_full}
+      - {path: fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java, build_cost_class: fe_full}
+    review_context: [fe/fe-core/src/main/java/org/apache/doris/mysql/]
+    test_candidates:
+      - {path: fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java, executable: true, build_cost_class: fe_full}
     hypothesis:
       layer: FE MySQL Load Protocol
       confidence: medium
-      reason: LOCAL INFILE failures require inspection of packet ownership, producer completion, and error-path draining.
+      reason: LOCAL INFILE failures require packet ownership, producer completion, and error-path draining checks.
       required_next_evidence: [FE log around failure and next command, deterministic one-reader unit test, large-file connection reuse]
-      suggested_context:
-        - fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java
-        - fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java
-        - fe/fe-core/src/test/java/org/apache/doris/load/loadv2/MysqlLoadManagerTest.java
-        - fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java
   - id: create_view_sql_rewrite
     priority: 80
+    applies_to_branches: [branch-3.1]
+    domain: sql_analysis
     match:
       task_types: [bugfix]
       modules_all: [SQLAnalysis]
       keywords_all: [view]
       keywords_any: [create view, cte, qualifier, unknown column, select star]
+      planner_path: nereids
+    production_candidates:
+      - {path: fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java, build_cost_class: fe_incremental}
+      - {path: fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java, build_cost_class: fe_incremental}
+      - {path: fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java, build_cost_class: fe_incremental}
+    review_context: [fe/fe-core/src/main/java/org/apache/doris/analysis/]
+    test_candidates:
+      - {path: regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy, executable: true, build_cost_class: fe_incremental}
+      - {path: regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy, executable: true, build_cost_class: fe_incremental}
     hypothesis:
       layer: FE SQL Analysis
       confidence: medium
-      reason: Persisting or re-analyzing a view requires create-view rewriting, star expansion, and scoped slot binding.
+      reason: Persisting or re-analyzing a Nereids view requires create-view rewriting, star expansion, and scoped slot binding.
       required_next_evidence: [minimal SQL reproduction, SHOW CREATE VIEW or analyzer comparison, explicit-projection control]
-      suggested_context:
-        - fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java
-        - fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java
-        - fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java
-        - regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy
-        - regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy
   - id: backup_restore_state_and_replica_semantics
     priority: 70
-    match:
-      modules_all: [BackupRestore]
+    applies_to_branches: [branch-3.1]
+    domain: backup_restore
+    match: {modules_all: [BackupRestore]}
+    production_candidates:
+      - {path: fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java, build_cost_class: fe_incremental}
+    review_context: [fe/fe-core/src/main/java/org/apache/doris/backup/, fe/fe-core/src/main/java/org/apache/doris/cloud/backup/, fe/fe-core/src/test/java/org/apache/doris/backup/, fe/fe-core/src/test/java/org/apache/doris/cloud/backup/, regression-test/suites/backup_restore/, regression-test/suites/restore_p0/]
+    test_candidates:
+      - {path: fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java, executable: true, build_cost_class: fe_incremental}
     hypothesis:
       layer: FE Backup/Restore
       confidence: medium
-      reason: Backup/restore changes require state persistence, metadata replay, and replica-allocation reconstruction checks.
-      required_next_evidence: [targeted backup/restore regression or FE unit test, serialization/replay coverage for restart behavior]
-      suggested_context:
-        - fe/fe-core/src/main/java/org/apache/doris/backup/
-        - fe/fe-core/src/main/java/org/apache/doris/cloud/backup/
-        - fe/fe-core/src/test/java/org/apache/doris/backup/
-        - fe/fe-core/src/test/java/org/apache/doris/cloud/backup/
-        - regression-test/suites/backup_restore/
-        - regression-test/suites/restore_p0/
+      reason: Backup and restore changes require state persistence, metadata replay, and replica-allocation reconstruction checks.
+      required_next_evidence: [targeted backup or restore regression, serialization and replay coverage]

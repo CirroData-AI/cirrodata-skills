@@ -34,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-09-09-v1.14-knowledge-map-localization-rules"
+VERSION = "2026-09-10-v1.16-typed-localization-scopes"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -127,6 +127,26 @@ class RootCauseHypothesis:
     reason: str
     required_next_evidence: List[str] = field(default_factory=list)
     suggested_context: List[str] = field(default_factory=list)
+    production_candidates: List[str] = field(default_factory=list)
+    review_context: List[str] = field(default_factory=list)
+    test_candidates: List[str] = field(default_factory=list)
+
+    @classmethod
+    def from_rule(cls, rule: Dict[str, Any]) -> "RootCauseHypothesis":
+        hypothesis = rule["hypothesis"]
+        production = [str(item["path"]) for item in rule.get("production_candidates") or []]
+        tests = [str(item["path"]) for item in rule.get("test_candidates") or []]
+        return cls(
+            id=str(rule["id"]),
+            layer=str(hypothesis["layer"]),
+            confidence=str(hypothesis["confidence"]),
+            reason=str(hypothesis["reason"]),
+            required_next_evidence=list(hypothesis.get("required_next_evidence") or []),
+            suggested_context=production + list(rule.get("review_context") or []) + tests,
+            production_candidates=production,
+            review_context=list(rule.get("review_context") or []),
+            test_candidates=tests,
+        )
 
 
 @dataclass
@@ -467,7 +487,8 @@ def infer_task_type(query: str, diff_text: str, changed_files: List[str], test_e
     blob = "\n".join([query or "", diff_text or "", "\n".join(changed_files)])
     reasons: List[str] = []
     failure_types = ((test_exec.get("summary") or {}).get("failure_types") or {}) if test_exec else {}
-    if has_any(blob, WRONG_RESULT_WORDS):
+    return_mismatch = bool(re.search(r"\breturns?\b[^\n]{0,160}\binstead of\b", blob, re.IGNORECASE))
+    if has_any(blob, WRONG_RESULT_WORDS) or return_mismatch:
         reasons.append("query mentions wrong-result / result mismatch")
         return "wrong_result_bugfix", reasons
     if has_any(blob, CRASH_WORDS) or any(k in failure_types for k in ("segmentation_fault", "asan_error", "tsan_error")):
@@ -695,7 +716,20 @@ def selected_tests_counts(plan: Dict[str, Any]) -> Dict[str, int]:
     return {tier: len(selected.get(tier) or []) for tier in ("fast", "medium", "heavy")}
 
 
-def knowledge_map_root_cause(task_type: str, modules: List[str], query_text: str) -> Optional[RootCauseHypothesis]:
+def normalize_target_branch(base_ref: Optional[str]) -> str:
+    """Normalize refs such as origin/branch-3.1 to the declarative branch id."""
+    if not base_ref:
+        return "branch-3.1"
+    normalized = str(base_ref).strip().removesuffix("...").removesuffix("..")
+    return normalized.rsplit("/", 1)[-1]
+
+
+def knowledge_map_root_cause(
+    task_type: str,
+    modules: List[str],
+    query_text: str,
+    target_branch: str = "branch-3.1",
+) -> Optional[RootCauseHypothesis]:
     """Return the highest-priority declarative localization rule, if one matches."""
     if yaml is None:
         raise RuntimeError("PyYAML is required to load localization rules")
@@ -710,23 +744,27 @@ def knowledge_map_root_cause(task_type: str, modules: List[str], query_text: str
         hypothesis = rule.get("hypothesis") if isinstance(rule, dict) else {}
         if not isinstance(match, dict) or not isinstance(hypothesis, dict):
             continue
+        if target_branch not in set(rule.get("applies_to_branches") or []):
+            continue
         if match.get("task_types") and task_type not in match["task_types"]:
             continue
         if not set(match.get("modules_all") or []).issubset(module_set):
+            continue
+        modules_any = set(match.get("modules_any") or [])
+        if modules_any and not modules_any.intersection(module_set):
             continue
         if any(str(word).lower() not in query_lower for word in match.get("keywords_all") or []):
             continue
         keywords_any = [str(word).lower() for word in match.get("keywords_any") or []]
         if keywords_any and not any(word in query_lower for word in keywords_any):
             continue
-        return RootCauseHypothesis(
-            id=str(rule["id"]),
-            layer=str(hypothesis["layer"]),
-            confidence=str(hypothesis["confidence"]),
-            reason=str(hypothesis["reason"]),
-            required_next_evidence=list(hypothesis.get("required_next_evidence") or []),
-            suggested_context=list(hypothesis.get("suggested_context") or []),
-        )
+        excluded = [str(word).lower() for word in ((match.get("exclusions") or {}).get("keywords_any") or [])]
+        if any(word in query_lower for word in excluded):
+            continue
+        planner_path = str(match.get("planner_path") or "either")
+        if planner_path == "nereids" and any(word in query_lower for word in ("legacy planner", "nereids off", "disable nereids")):
+            continue
+        return RootCauseHypothesis.from_rule(rule)
     return None
 
 
@@ -745,121 +783,22 @@ def validation_plan_from_inputs(route_data: Dict[str, Any], selected_plan: Dict[
     return plan
 
 
-def build_root_causes(task_type: str, modules: List[str], evidence_available: List[EvidenceItem], evidence_missing: List[EvidenceItem], query_text: str = "") -> List[RootCauseHypothesis]:
-    missing_ids = {e.id for e in evidence_missing}
-    has_failed_tests = any(e.id == "test_execution" and e.status == "failed" for e in evidence_available)
-    out: List[RootCauseHypothesis] = []
-
-    query_lower = query_text.lower()
-    mapped = knowledge_map_root_cause(task_type, modules, query_text)
-    if mapped:
-        return [mapped]
-
-    if task_type == "wrong_result_bugfix":
-        if "Nereids" in modules:
-            out.append(RootCauseHypothesis(
-                id="nereids_plan_generation",
-                layer="FE/Nereids",
-                confidence="medium" if "Nereids" in modules else "low",
-                reason="Wrong-result task with Nereids/planning signal.",
-                required_next_evidence=["minimal_reproduction_sql", "explain_nereids_on", "explain_nereids_off"],
-                suggested_context=[
-                    "fe/fe-core/src/main/java/org/apache/doris/nereids/",
-                    "fe/fe-core/src/test/java/org/apache/doris/nereids/",
-                ],
-            ))
-        if "SQLAnalysis" in modules or "Nereids" in modules:
-            out.append(RootCauseHypothesis(
-                id="expression_type_or_null_semantics",
-                layer="FE Expression/Semantics",
-                confidence="medium" if any(w in missing_ids for w in ["expected_result", "actual_result"]) else "low",
-                reason="Wrong-result bugs with FE analysis signals may involve type coercion, nullable propagation, or alias semantics.",
-                required_next_evidence=["expected_result", "actual_result", "minimal_reproduction_sql"],
-                suggested_context=[
-                    "fe/fe-core/src/main/java/org/apache/doris/analysis/",
-                    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/",
-                ],
-            ))
-        aggregate_signal = any(x in query_lower for x in ["count distinct", "distinct", "aggregate", "聚合", "去重"])
-        vectorized_function_signal = "BEVectorizedFunctions" in modules or any(
-            x in query_lower for x in [
-                "vectorized function", "scalar function", "split_by_", "functionsplit",
-                "json_extract", "json function",
-            ]
+def build_root_causes(
+    task_type: str,
+    modules: List[str],
+    evidence_available: List[EvidenceItem],
+    evidence_missing: List[EvidenceItem],
+    query_text: str = "",
+    target_branch: str = "branch-3.1",
+) -> List[RootCauseHypothesis]:
+    """Build exactly one bounded hypothesis from the declarative rule map."""
+    mapped = knowledge_map_root_cause(task_type, modules, query_text, target_branch)
+    if mapped is None:
+        raise ValueError(
+            "localization rule map has no matching rule or fallback for branch "
+            f"{target_branch}"
         )
-        be_signal = "BEExecution" in modules or "BEVectorizedFunctions" in modules or "StorageEngine" in modules
-        if vectorized_function_signal:
-            out.append(RootCauseHypothesis(
-                id="be_vectorized_function_execution",
-                layer="BE Vectorized Function",
-                confidence="medium",
-                reason="Wrong-result task names a BE vectorized scalar function; inspect that implementation without broadening into unrelated operator families.",
-                required_next_evidence=["targeted BE function test or SQL regression", "FE constant-folding parity"],
-                suggested_context=[
-                    "be/src/exprs/function/",
-                    "be/src/vec/functions/",
-                    "be/test/exprs/function/",
-                    "be/test/vec/function/",
-                ],
-            ))
-        elif aggregate_signal:
-            out.append(RootCauseHypothesis(
-                id="be_execution_or_aggregation",
-                layer="BE Execution",
-                confidence="medium" if be_signal else "low",
-                reason="Aggregate/distinct query may fail in vectorized aggregation, merge, or pipeline execution; included as supporting path for count/distinct wrong-result tasks.",
-                required_next_evidence=["BE profile or targeted BE/regression failure", "plan shows execution path is semantically correct"],
-                suggested_context=["be/src/vec/aggregate_functions/", "be/src/pipeline/", "be/src/exec/"],
-            ))
-        elif be_signal:
-            out.append(RootCauseHypothesis(
-                id="be_execution_semantics",
-                layer="BE Execution",
-                confidence="low",
-                reason="Wrong-result task has a BE execution signal but no aggregate-specific evidence.",
-                required_next_evidence=["targeted BE or SQL regression", "plan shows the affected execution path"],
-                suggested_context=["be/src/exprs/", "be/test/exprs/"],
-            ))
-    elif task_type == "crash_or_memory_bugfix":
-        out.append(RootCauseHypothesis(
-            id="memory_lifetime_or_bounds",
-            layer="C++ Runtime/Storage/Execution",
-            confidence="medium" if has_failed_tests else "low",
-            reason="Crash/sanitizer signal requires top user frame and lifetime/bounds analysis.",
-            required_next_evidence=["asan/tsan/gdb top user frame", "reproduction command"],
-            suggested_context=["be/src/", "be/test/"],
-        ))
-    elif task_type == "performance_regression":
-        out.append(RootCauseHypothesis(
-            id="plan_or_execution_regression",
-            layer="Optimizer/Execution",
-            confidence="low",
-            reason="Performance tasks require profile and baseline/current comparison before patching.",
-            required_next_evidence=["query profile", "baseline/current latency", "EXPLAIN comparison"],
-            suggested_context=["fe/fe-core/src/main/java/org/apache/doris/nereids/", "be/src/"],
-        ))
-    elif "SQLAnalysis" in modules:
-        out.append(RootCauseHypothesis(
-            id="fe_sql_name_resolution",
-            layer="FE SQL Analysis",
-            confidence="medium",
-            reason="The task contains FE analyzer/name-resolution signals; inspect scoped binding and SQL rewriting before execution code.",
-            required_next_evidence=["minimal SQL reproduction", "analyzer error comparison"],
-            suggested_context=[
-                "fe/fe-core/src/main/java/org/apache/doris/analysis/",
-                "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/",
-            ],
-        ))
-    else:
-        out.append(RootCauseHypothesis(
-            id="localized_code_change",
-            layer="Changed modules",
-            confidence="medium" if modules else "low",
-            reason="No high-risk database-kernel task pattern was detected; use changed files and tests to guide patching.",
-            required_next_evidence=["selected tests", "review affected files"],
-            suggested_context=[],
-        ))
-    return out
+    return [mapped]
 
 
 def dedupe_context_items(items: List[ContextItem]) -> List[Dict[str, Any]]:
@@ -907,20 +846,27 @@ def build_context(modules: List[str], changed_files: List[str], root_causes: Lis
             primary.append(ContextItem(p, "Changed source file.", "high", "changed-files"))
 
     for rc in root_causes:
-        for p in rc.suggested_context:
-            item = ContextItem(p, f"Suggested by root-cause hypothesis {rc.id}.", "high" if rc.confidence == "medium" else "medium", "root-cause")
-            if p.startswith("regression-test") or "/test/" in p or p.endswith("test/"):
-                tests.append(item)
-            elif rc.id in {
-                "nereids_plan_generation",
-                "localized_code_change",
-                "create_view_sql_rewrite",
-                "fe_sql_name_resolution",
-                "mysql_local_infile_packet_lifecycle",
-            }:
-                primary.append(item)
-            else:
-                supporting.append(item)
+        for p in rc.production_candidates:
+            primary.append(ContextItem(
+                p,
+                f"Declarative production candidate from {rc.id}.",
+                "high" if rc.confidence == "medium" else "medium",
+                "root-cause",
+            ))
+        for p in rc.review_context:
+            supporting.append(ContextItem(
+                p,
+                f"Read-only declarative review context from {rc.id}.",
+                "medium",
+                "rule-review-context",
+            ))
+        for p in rc.test_candidates:
+            tests.append(ContextItem(
+                p,
+                f"Executable declarative test candidate from {rc.id}.",
+                "high",
+                "rule-test-candidate",
+            ))
 
     if "Nereids" in modules:
         primary.append(ContextItem("fe/fe-core/src/main/java/org/apache/doris/nereids/", "Nereids module inferred.", "high"))
@@ -1131,7 +1077,15 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
         issue_text=issue_text,
         evidence_data=evidence_data,
     )
-    root_causes = build_root_causes(task_type, modules, available, missing, query + "\n" + issue_text + "\n" + pr_desc_text)
+    target_branch = normalize_target_branch(args.base_ref)
+    root_causes = build_root_causes(
+        task_type,
+        modules,
+        available,
+        missing,
+        query + "\n" + issue_text + "\n" + pr_desc_text,
+        target_branch,
+    )
     context = build_context(modules, changed_files, root_causes, args.index_dir)
     actions = build_recommended_actions(task_type, modules, missing, test_exec)
     validation = validation_plan_from_inputs(route_data or pr_data, selected_tests, test_exec)
@@ -1154,6 +1108,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
             "risk_level": risk_level,
             "inferred_modules": modules,
             "changed_files_count": len(changed_files),
+            "target_branch": target_branch,
         },
         evidence={
             "available": [asdict(x) for x in available],

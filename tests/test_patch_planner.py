@@ -12,6 +12,45 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PatchPlannerRootCauseTest(unittest.TestCase):
+    def test_return_instead_of_phrase_is_wrong_result(self) -> None:
+        task_type, _ = patch_planner.infer_task_type(
+            "split_by_string empty input returns an empty array instead of one empty string",
+            "",
+            [],
+            {},
+        )
+        self.assertEqual("wrong_result_bugfix", task_type)
+
+    def test_branch_scope_is_enforced_before_fallback(self) -> None:
+        with self.assertRaisesRegex(ValueError, "branch-2.1"):
+            patch_planner.build_root_causes(
+                "bugfix", [], [], [], "localized code change", "branch-2.1"
+            )
+
+    def test_target_branch_normalizes_remote_ref(self) -> None:
+        self.assertEqual(
+            "branch-3.1",
+            patch_planner.normalize_target_branch("origin/branch-3.1"),
+        )
+
+    def test_legacy_planner_signal_excludes_nereids_create_view_rule(self) -> None:
+        query = (
+            "legacy planner CREATE VIEW with CTE select star has unknown column; "
+            "Nereids off"
+        )
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes("bugfix", modules, [], [], query)
+        self.assertNotEqual("create_view_sql_rewrite", causes[0].id)
+
+    def test_integer_divide_signal_does_not_route_to_modulo(self) -> None:
+        query = "int_divide minimal BIGINT by minus one causes BE SIGFPE"
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes(
+            "crash_or_memory_bugfix", modules, [], [], query
+        )
+        self.assertEqual("be_integer_division_boundary", causes[0].id)
+        self.assertNotEqual("be_integer_modulo_boundary", causes[0].id)
+
     def test_declarative_rules_have_cross_route_regression_cases(self) -> None:
         fixture = yaml.safe_load((ROOT / "tests/fixtures/localization-routing-cases.yaml").read_text(encoding="utf-8"))
         rules = yaml.safe_load(patch_planner.LOCALIZATION_RULES.read_text(encoding="utf-8"))["rules"]
@@ -65,10 +104,10 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             for path in cause.suggested_context
         }
         self.assertIn("BEVectorizedFunctions", modules)
-        self.assertIn("be_vectorized_function_execution", ids)
+        self.assertIn("be_string_split_return_semantics", ids)
         self.assertNotIn("be_execution_or_aggregation", ids)
         self.assertFalse(any("aggregat" in cause.reason.lower() for cause in causes))
-        self.assertIn("be/src/exprs/function/", contexts)
+        self.assertIn("be/src/vec/functions/", contexts)
         self.assertNotIn("be/src/vec/aggregate_functions/", contexts)
 
     def test_aggregate_wrong_result_keeps_aggregate_hypothesis(self) -> None:
@@ -118,8 +157,12 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
         self.assertIn("BEVectorizedFunctions", modules)
         self.assertNotIn("SQLAnalysis", modules)
         self.assertEqual(
-            ["be_vectorized_function_execution"],
+            ["be_datetime_scalar_null_semantics"],
             [cause.id for cause in causes],
+        )
+        self.assertIn(
+            "be/src/vec/functions/function_date_or_datetime_computation.cpp",
+            causes[0].suggested_context,
         )
 
     def test_backup_restore_bug_routes_state_replica_and_targeted_tests(self) -> None:
@@ -135,9 +178,9 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             [cause.id for cause in causes],
         )
         context = patch_planner.build_context(modules, [], causes, "")
-        test_paths = {item["path"] for item in context["tests"]}
-        self.assertIn("fe/fe-core/src/test/java/org/apache/doris/backup/", test_paths)
-        self.assertIn("regression-test/suites/restore_p0/", test_paths)
+        review_paths = {item["path"] for item in context["supporting"]}
+        self.assertIn("fe/fe-core/src/test/java/org/apache/doris/backup/", review_paths)
+        self.assertIn("regression-test/suites/restore_p0/", review_paths)
 
     def test_create_view_unknown_column_routes_to_fe_sql_analysis(self) -> None:
         query = (
@@ -183,7 +226,7 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
         )
         self.assertIn(
             "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
-            {item["path"] for item in context["supporting"]},
+            {item["path"] for item in context["primary"]},
         )
         self.assertIn(
             "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
@@ -220,7 +263,7 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
             primary_paths,
         )
-        self.assertIn(
+        self.assertNotIn(
             "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/MysqlLoadManagerTest.java",
             test_paths,
         )

@@ -9,6 +9,34 @@ from scripts import apply_patch_plan
 
 
 class ApplyPatchPlanRankingTest(unittest.TestCase):
+    def test_declarative_test_candidates_narrow_required_tests(self) -> None:
+        declared = "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy"
+        unrelated = "regression-test/suites/query_p0/test_unrelated.groovy"
+        context_pack = {
+            "localization_rules": {
+                "test_candidates": [{"path": declared, "executable": True}]
+            },
+            "context_files": [{"path": declared}],
+        }
+
+        self.assertEqual(
+            [declared],
+            apply_patch_plan.required_tests_from_contract(
+                [unrelated, declared], context_pack
+            ),
+        )
+
+    def test_missing_declarative_test_candidate_is_rejected(self) -> None:
+        declared = "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy"
+        context_pack = {
+            "localization_rules": {
+                "test_candidates": [{"path": declared, "executable": True}]
+            }
+        }
+
+        with self.assertRaisesRegex(ValueError, "missing from Context Pack"):
+            apply_patch_plan.required_tests_from_contract([], context_pack)
+
     def test_required_compound_scope_excludes_review_context(self) -> None:
         query = (
             "the complete fix must cover CheckAnalysis and "

@@ -2,10 +2,25 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 from scripts import evaluate_localization
 
 
 class LocalizationEvaluationTest(unittest.TestCase):
+    def test_checked_in_dataset_records_irreversible_contamination_tiers(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        dataset = yaml.safe_load(
+            (root / "evaluation/datasets/regression-v1/dataset.yaml").read_text(encoding="utf-8")
+        )
+        tiers = {item["case_id"]: item["tier"] for item in dataset["cases"]}
+        self.assertEqual("regression", tiers["issue-51062-modulo-boundary"])
+        self.assertEqual("regression", tiers["issue-50939-numeric-date-cast"])
+        contaminated = {item["case_id"]: item["tier"] for item in dataset["contaminated_source_cases"]}
+        self.assertEqual("development", contaminated["issue-51168-create-view-analysis"])
+        self.assertEqual("development", contaminated["issue-51188-mysql-local-infile"])
+        self.assertNotIn("held_out", contaminated.values())
+
     @property
     def root(self) -> Path:
         return Path(__file__).resolve().parents[1]

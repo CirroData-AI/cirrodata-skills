@@ -14,8 +14,9 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-09-10-v2.1-core-bootstrap-contract"
+VERSION = "2026-09-10-v2.2-localization-rules-v2"
 SCHEMA_FILES = {
+    "cirrodata.localization-rules/v2": "localization-rules-v2.schema.json",
     "cirrodata.repair-cycle-input/v1": "repair-cycle-input.schema.json",
     "cirrodata.repository-drift-declaration/v1": "repository-drift-declaration.schema.json",
     "cirrodata.run-manifest/v1": "run-manifest.schema.json",
@@ -50,6 +51,7 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.localization-rules/v2": ["domains", "rules"],
     "cirrodata.repair-cycle-input/v1": ["status", "created_at", "run_id", "workspace", "run_dir", "input_root", "query", "repository", "evidence", "allowed_read_roots", "source_policy", "binding_sha256"],
     "cirrodata.repository-drift-declaration/v1": ["reviewer", "entries"],
     "cirrodata.run-manifest/v1": ["run_id", "workflow", "query_sha256", "created_at", "updated_at", "repo", "generator"],
@@ -127,6 +129,7 @@ PROFILE_ARTIFACTS = {
 }
 BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift"}
 STANDALONE_CONTRACTS = {
+    "cirrodata.localization-rules/v2",
     "cirrodata.repair-cycle-input/v1",
     "cirrodata.repository-drift-declaration/v1",
     "cirrodata.run-manifest/v1",

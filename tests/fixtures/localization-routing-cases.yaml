@@ -1,8 +1,20 @@
 schema_version: cirrodata.localization-routing-regression/v1
 cases:
+  - {id: string-split-return, task_type: wrong_result_bugfix, query: "split_by_string empty input returns an empty array instead of one empty string", expected_hypotheses: [be_string_split_return_semantics]}
+  - {id: integer-divide-boundary, task_type: crash_or_memory_bugfix, query: "int_divide minimal BIGINT by minus one causes BE SIGFPE", expected_hypotheses: [be_integer_division_boundary]}
+  - {id: integer-modulo-boundary, task_type: wrong_result_bugfix, query: "mod(-2147483648, -1) raises an invalid modulo remainder error", expected_hypotheses: [be_integer_modulo_boundary]}
+  - {id: numeric-date-cast, task_type: wrong_result_bugfix, query: "CAST fractional decimal numeric value AS DATE returns 2000-01-01 instead of NULL", expected_hypotheses: [be_numeric_date_cast_semantics]}
   - {id: schema-change, task_type: bugfix, query: "ALTER TABLE MODIFY COLUMN changes a DISTRIBUTED BY HASH column", expected_hypotheses: [fe_schema_change_column_validation]}
   - {id: mysql-local-load, task_type: bugfix, query: "LOAD DATA LOCAL INFILE fails and the MySQL connection disconnects", expected_hypotheses: [mysql_local_infile_packet_lifecycle]}
   - {id: create-view, task_type: bugfix, query: "CREATE VIEW with CTE select star later fails with unknown column qualifier", expected_hypotheses: [create_view_sql_rewrite]}
   - {id: backup-restore, task_type: bugfix, query: "cloud restore replica allocation must persist through FE restart", expected_hypotheses: [backup_restore_state_and_replica_semantics]}
-  - {id: scalar-null-control, task_type: wrong_result_bugfix, query: "add_months returns a real date instead of NULL for a nullable scalar function argument", expected_hypotheses: [be_vectorized_function_execution]}
+  - {id: datetime-scalar-null-control, task_type: wrong_result_bugfix, query: "add_months returns a real date instead of NULL for a nullable scalar function argument", expected_hypotheses: [be_datetime_scalar_null_semantics]}
+  - {id: generic-scalar-null-control, task_type: wrong_result_bugfix, query: "json_extract returns JSON text null instead of SQL NULL for a nullable scalar function argument", expected_hypotheses: [be_vectorized_function_execution]}
   - {id: aggregate-control, task_type: wrong_result_bugfix, query: "wrong query result for count distinct aggregate execution", expected_hypotheses: [be_execution_or_aggregation]}
+  - {id: nereids-plan, task_type: wrong_result_bugfix, query: "wrong query result in a Nereids rewrite plan", expected_hypotheses: [nereids_plan_generation]}
+  - {id: fe-expression, task_type: wrong_result_bugfix, query: "SQL analyzer type coercion returns the wrong result", expected_hypotheses: [expression_type_or_null_semantics]}
+  - {id: be-execution, task_type: wrong_result_bugfix, query: "storage engine execution returns wrong rows", expected_hypotheses: [be_execution_semantics]}
+  - {id: memory-crash, task_type: crash_or_memory_bugfix, query: "ASAN crash reports a use after free", expected_hypotheses: [memory_lifetime_or_bounds]}
+  - {id: performance, task_type: performance_regression, query: "query performance regression requires a profile", expected_hypotheses: [plan_or_execution_regression]}
+  - {id: fe-name-resolution, task_type: bugfix, query: "SQL analyzer reports unknown column name resolution", expected_hypotheses: [fe_sql_name_resolution]}
+  - {id: generic-fallback, task_type: bugfix, query: "fix a localized metadata defect", expected_hypotheses: [localized_code_change]}

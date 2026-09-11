@@ -5,7 +5,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | Script | Version | Status |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | Stable |
-| `apply_patch_plan.py` | `2026-09-08-v1.18-scalar-function-required-tests` | Stable |
+| `apply_patch_plan.py` | `2026-09-10-v1.20-declarative-test-contract` | Stable |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | Stable |
@@ -17,16 +17,16 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | Stable |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Stable |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | Stable |
-| `context_pack.py` | `2026-09-08-v1.19-date-interval-alias-routing` | Stable |
+| `context_pack.py` | `2026-09-10-v1.21-bounded-declarative-context` | Stable |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | Stable |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Stable |
-| `evaluate_localization.py` | `2026-08-31-v1.1-localization-evaluation` | Stable |
+| `evaluate_localization.py` | `2026-09-10-v1.2-dataset-tier-lifecycle` | Stable |
 | `failure_log_analyzer.py` | `2026-08-25-v1.5-assertion-first-classification` | Stable |
 | `freeze_workflow_release.py` | `2026-07-15-v1.1-run-dir-relative-artifacts` | Stable |
 | `import_issue_evidence.py` | `2026-09-02-v1.2-localization-input` | Stable |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | Stable |
 | `patch_executor.py` | `2026-09-07-v1.7-post-worktree-snapshots` | Stable |
-| `patch_planner.py` | `2026-09-09-v1.14-knowledge-map-localization-rules` | Stable |
+| `patch_planner.py` | `2026-09-10-v1.16-typed-localization-scopes` | Stable |
 | `patch_proposal.py` | `2026-08-31-v3.3-classified-pre-execution-repair` | Stable |
 | `patch_verifier.py` | `2026-09-09-v3.2-schema-validated-drift` | Stable |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | Stable |
@@ -39,8 +39,9 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `smoke_installed_release.py` | `2026-08-14-v5-hermes-isolated-bootstrap` | Stable |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | Stable |
 | `test_runtime_preflight.py` | `2026-07-28-v1.2-minimal-deployable-hash-provenance` | Stable |
-| `validate_artifact_contract.py` | `2026-09-10-v2.1-core-bootstrap-contract` | Stable |
-| `validate_knowledge_map.py` | `2026-09-10-v3.1-localization-rule-validation` | Stable |
+| `validate_artifact_contract.py` | `2026-09-10-v2.2-localization-rules-v2` | Stable |
+| `validate_knowledge_map.py` | `2026-09-10-v3.3-localization-rule-paths` | Stable |
+| `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | Stable |
 | `validate_release_bundle.py` | `2026-09-10-v5-documented-command-drift` | Stable |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | Stable |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | Stable |

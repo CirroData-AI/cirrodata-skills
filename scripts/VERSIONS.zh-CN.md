@@ -5,7 +5,7 @@
 | 脚本 | 版本 | 状态 |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | 稳定 |
-| `apply_patch_plan.py` | `2026-09-08-v1.18-scalar-function-required-tests` | 稳定 |
+| `apply_patch_plan.py` | `2026-09-10-v1.20-declarative-test-contract` | 稳定 |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 稳定 |
@@ -17,16 +17,16 @@
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 稳定 |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
-| `context_pack.py` | `2026-09-08-v1.19-date-interval-alias-routing` | 稳定 |
+| `context_pack.py` | `2026-09-10-v1.21-bounded-declarative-context` | 稳定 |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
-| `evaluate_localization.py` | `2026-08-31-v1.1-localization-evaluation` | 稳定 |
+| `evaluate_localization.py` | `2026-09-10-v1.2-dataset-tier-lifecycle` | 稳定 |
 | `failure_log_analyzer.py` | `2026-08-25-v1.5-assertion-first-classification` | 稳定 |
 | `freeze_workflow_release.py` | `2026-07-15-v1.1-run-dir-relative-artifacts` | 稳定 |
 | `import_issue_evidence.py` | `2026-09-02-v1.2-localization-input` | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 稳定 |
 | `patch_executor.py` | `2026-09-07-v1.7-post-worktree-snapshots` | 稳定 |
-| `patch_planner.py` | `2026-09-09-v1.14-knowledge-map-localization-rules` | 稳定 |
+| `patch_planner.py` | `2026-09-10-v1.16-typed-localization-scopes` | 稳定 |
 | `patch_proposal.py` | `2026-08-31-v3.3-classified-pre-execution-repair` | 稳定 |
 | `patch_verifier.py` | `2026-09-09-v3.2-schema-validated-drift` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
@@ -39,8 +39,9 @@
 | `smoke_installed_release.py` | `2026-08-14-v5-hermes-isolated-bootstrap` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-07-28-v1.2-minimal-deployable-hash-provenance` | 稳定 |
-| `validate_artifact_contract.py` | `2026-09-10-v2.1-core-bootstrap-contract` | 稳定 |
-| `validate_knowledge_map.py` | `2026-09-10-v3.1-localization-rule-validation` | 稳定 |
+| `validate_artifact_contract.py` | `2026-09-10-v2.2-localization-rules-v2` | 稳定 |
+| `validate_knowledge_map.py` | `2026-09-10-v3.3-localization-rule-paths` | 稳定 |
+| `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
 | `validate_release_bundle.py` | `2026-09-10-v5-documented-command-drift` | 稳定 |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | 稳定 |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | 稳定 |

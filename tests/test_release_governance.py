@@ -49,6 +49,42 @@ class ReleaseGovernanceTest(unittest.TestCase):
         state = validate_knowledge_map.run_validation(root / "knowledge-map", None)
         self.assertFalse([finding for finding in state.findings if finding.severity in {"error", "blocked"}])
 
+    def test_localization_rules_reject_issue_routes_and_editable_directories(self):
+        state = validate_knowledge_map.ValidationState()
+        state.data["localization-rules.yaml"] = {
+            "schema_version": "cirrodata.localization-rules/v2",
+            "domains": {
+                "sql": {
+                    "activation_terms": [],
+                    "production_roots": ["fe/"],
+                    "path_terms": [],
+                    "symbol_terms": [],
+                }
+            },
+            "rules": [{
+                "id": "issue_51001_route",
+                "priority": 1,
+                "applies_to_branches": ["main"],
+                "domain": "sql",
+                "match": {"keywords_any": ["issue #51001"]},
+                "production_candidates": [{"path": "be/src/vec/functions/", "build_cost_class": "be_incremental"}],
+                "review_context": [],
+                "test_candidates": [],
+                "hypothesis": {
+                    "layer": "BE",
+                    "confidence": "low",
+                    "reason": "bad route",
+                    "required_next_evidence": ["test"],
+                },
+            }],
+        }
+
+        validate_knowledge_map.validate_localization_rules(state)
+        codes = {finding.code for finding in state.findings}
+        self.assertIn("ISSUE_SPECIFIC_ROUTE", codes)
+        self.assertIn("LOCALIZATION_EDITABLE_DIRECTORY", codes)
+        self.assertIn("LOCALIZATION_BRANCH", codes)
+
     def test_repository_structured_product_versions_match(self):
         root = Path(__file__).resolve().parents[1]
         expected = (root / "VERSION").read_text(encoding="utf-8").strip()

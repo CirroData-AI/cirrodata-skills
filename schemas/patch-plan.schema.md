@@ -120,11 +120,17 @@ Each item:
   "confidence": "medium",
   "reason": "Task mentions Nereids and count distinct wrong result.",
   "required_next_evidence": ["minimal_reproduction_sql", "expected_result", "actual_result"],
-  "suggested_context": ["fe/fe-core/src/main/java/..."]
+  "production_candidates": ["fe/fe-core/src/main/java/.../Implementation.java"],
+  "review_context": ["fe/fe-core/src/main/java/.../related/"],
+  "test_candidates": ["regression-test/suites/.../focused_case.groovy"],
+  "suggested_context": ["fe/fe-core/src/main/java/...", "regression-test/suites/..."]
 }
 ```
 
-Root causes are hypotheses, not facts.
+For new v0.8 artifacts, `production_candidates`, `review_context`, and `test_candidates` are the
+authoritative typed scopes. `suggested_context` is their flattened compatibility view for older readers;
+it must not be used to promote review-only paths into editable Manifest scope. Root causes remain
+hypotheses, not facts.
 
 ## `context_to_read`
 

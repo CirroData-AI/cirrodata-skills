@@ -39,3 +39,11 @@ Held-out input, prediction, label, and evaluator artifacts remain outside this r
 hashes and cohort status are recorded under `commitments/`. The checked-in routing matrix under
 `tests/fixtures/` protects interactions among declarative rules, but is ordinary deterministic regression
 coverage—not a substitute for a larger sealed evaluation cohort.
+
+## Split lifecycle
+
+Every case has exactly one tier: `regression`, `development`, `held_out`, or `qualification`.
+Promotion into `held_out` is forbidden. When a held-out input, prediction, failure, or label is used to
+diagnose or tune routing, that case is permanently downgraded to `development`; deleting the diagnostic
+record, changing its identifier, or moving its label cannot restore held-out status. Qualification proves
+post-correction domain behavior only and must never be reported as blind generalization.

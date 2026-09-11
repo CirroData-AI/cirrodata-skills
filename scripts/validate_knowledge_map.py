@@ -37,7 +37,7 @@ except ImportError as exc:  # pragma: no cover
     raise SystemExit(2) from exc
 
 
-SCRIPT_VERSION = "2026-09-10-v3.1-localization-rule-validation"
+SCRIPT_VERSION = "2026-09-10-v3.3-localization-rule-paths"
 
 REQUIRED_FILES = {
     "modules.yaml": ["modules"],
@@ -73,6 +73,8 @@ PATH_KEYS = {
     "doc_targets",
     "test_paths",
     "related_tests",
+    "production_roots",
+    "review_context",
 }
 
 SCHEMA_OR_PROSE_LOCATION_MARKERS = (
@@ -305,8 +307,18 @@ def validate_id_collections(state: ValidationState) -> None:
 
 def validate_localization_rules(state: ValidationState) -> None:
     content = state.data.get("localization-rules.yaml", {})
-    if content.get("schema_version") != "cirrodata.localization-rules/v1":
+    if content.get("schema_version") != "cirrodata.localization-rules/v2":
         state.add("error", "LOCALIZATION_SCHEMA", "Unsupported localization-rules schema", "localization-rules.yaml")
+    domains = content.get("domains") if isinstance(content.get("domains"), dict) else {}
+    cost_classes = {"fe_incremental", "fe_full", "be_incremental", "be_full"}
+    for domain_id, domain in domains.items():
+        location = f"domains.{domain_id}"
+        if not isinstance(domain, dict):
+            state.add("error", "LOCALIZATION_DOMAIN_SHAPE", "Domain must be a mapping", "localization-rules.yaml", location)
+            continue
+        for field in ("activation_terms", "production_roots", "path_terms", "symbol_terms"):
+            if not isinstance(domain.get(field), list):
+                state.add("error", "LOCALIZATION_DOMAIN_SHAPE", f"Domain requires array field: {field}", "localization-rules.yaml", location)
     for index, rule in enumerate(collect_records(content, "rules")):
         location = f"rules[{index}]"
         match = rule.get("match") if isinstance(rule, dict) else None
@@ -316,10 +328,42 @@ def validate_localization_rules(state: ValidationState) -> None:
             continue
         if re.search(r"(?:issue[-_ ]?|#)\d{4,}", yaml.safe_dump(rule), re.IGNORECASE):
             state.add("error", "ISSUE_SPECIFIC_ROUTE", "Localization rules must not route by issue number", "localization-rules.yaml", location)
-        if not isinstance(match, dict) or not any(match.get(key) for key in ("modules_all", "keywords_all", "keywords_any")):
+        if not isinstance(match, dict) or not (
+            match.get("fallback") is True
+            or any(match.get(key) for key in ("task_types", "modules_all", "modules_any", "keywords_all", "keywords_any"))
+        ):
             state.add("error", "LOCALIZATION_MATCH", "Rule requires module or semantic keyword signals", "localization-rules.yaml", location)
-        if not isinstance(hypothesis, dict) or any(not hypothesis.get(key) for key in ("layer", "confidence", "reason", "required_next_evidence", "suggested_context")):
+        if rule.get("domain") not in domains:
+            state.add("error", "LOCALIZATION_DOMAIN", f"Rule references unregistered domain: {rule.get('domain')}", "localization-rules.yaml", location)
+        if not rule.get("applies_to_branches"):
+            state.add("error", "LOCALIZATION_BRANCH", "Rule requires explicit applies_to_branches", "localization-rules.yaml", location)
+        elif any(not re.fullmatch(r"branch-\d+\.\d+", str(branch)) for branch in rule.get("applies_to_branches") or []):
+            state.add("error", "LOCALIZATION_BRANCH", "applies_to_branches entries must use branch-X.Y", "localization-rules.yaml", location)
+        if not isinstance(hypothesis, dict) or any(not hypothesis.get(key) for key in ("layer", "confidence", "reason", "required_next_evidence")):
             state.add("error", "LOCALIZATION_HYPOTHESIS", "Rule hypothesis is incomplete", "localization-rules.yaml", location)
+        for field in ("production_candidates", "test_candidates"):
+            candidates = rule.get(field)
+            if not isinstance(candidates, list):
+                state.add("error", "LOCALIZATION_CANDIDATES", f"{field} must be an array", "localization-rules.yaml", location)
+                continue
+            for candidate_index, candidate in enumerate(candidates):
+                candidate_location = f"{location}.{field}[{candidate_index}]"
+                path = candidate.get("path") if isinstance(candidate, dict) else ""
+                cost = candidate.get("build_cost_class") if isinstance(candidate, dict) else ""
+                if not path or str(path).endswith("/"):
+                    state.add("error", "LOCALIZATION_EDITABLE_DIRECTORY", f"{field} entries must name files, not directories", "localization-rules.yaml", candidate_location)
+                if cost not in cost_classes:
+                    state.add("error", "LOCALIZATION_BUILD_COST", f"Invalid build_cost_class: {cost}", "localization-rules.yaml", candidate_location)
+                if field == "test_candidates" and (candidate.get("executable") is not True or not executable_test_path(str(path))):
+                    state.add("error", "LOCALIZATION_TEST_EXECUTABLE", f"Test candidate is not a known executable test shape: {path}", "localization-rules.yaml", candidate_location)
+
+
+def executable_test_path(path: str) -> bool:
+    return bool(
+        re.fullmatch(r"regression-test/suites/.+\.(?:groovy|sql)", path)
+        or re.fullmatch(r"fe/.+/src/test/.+\.java", path)
+        or re.fullmatch(r"be/test/.+\.(?:cpp|cc)", path)
+    )
 
 
 def iter_nested(value: Any, path: str = "") -> Iterable[Tuple[str, Any]]:
@@ -489,6 +533,18 @@ def validate_repo_paths(state: ValidationState) -> None:
                 state.add("warning", "PATH_GLOB_NO_MATCH", f"Path glob did not match anything: {raw_path}", filename, location)
         elif not full.exists():
             state.add("warning", "PATH_NOT_FOUND", f"Referenced path does not exist in repo: {raw_path}", filename, location)
+    localization = state.data.get("localization-rules.yaml", {})
+    for index, rule in enumerate(collect_records(localization, "rules")):
+        if not isinstance(rule, dict):
+            continue
+        values = list(rule.get("review_context") or [])
+        values += [item.get("path") for field in ("production_candidates", "test_candidates") for item in (rule.get(field) or []) if isinstance(item, dict)]
+        for raw_path in values:
+            if not isinstance(raw_path, str) or not looks_like_path(raw_path):
+                continue
+            full = state.repo_dir / normalize_repo_path(raw_path)
+            if not full.exists():
+                state.add("error", "LOCALIZATION_PATH_NOT_FOUND", f"Localization rule path does not exist in repo: {raw_path}", "localization-rules.yaml", f"rules[{index}]")
 
 
 def validate_pr_rule_refs(state: ValidationState, refs: Dict[str, Set[str]]) -> None:
