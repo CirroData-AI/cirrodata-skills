@@ -32,7 +32,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-09-07-v1.7-post-worktree-snapshots"
+VERSION = "2026-09-14-v1.8-regression-test-policy"
 SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -184,6 +184,19 @@ def validate_manifest(manifest: Dict[str, Any]) -> Dict[str, Any]:
     allowed_tests = normalized_manifest_paths(manifest.get("allowed_test_files"), "allowed_test_files")
     forbidden = normalized_manifest_paths(manifest.get("forbidden_files"), "forbidden_files")
     allowed = list(dict.fromkeys([*allowed_prod, *allowed_tests]))
+    regression_policy = manifest.get("regression_test_policy") if isinstance(manifest.get("regression_test_policy"), dict) else {}
+    regression_action = str(regression_policy.get("action") or "")
+    regression_targets = normalized_manifest_paths(
+        regression_policy.get("test_files", []), "regression_test_policy.test_files"
+    )
+    unauthorized_regression_targets = [path for path in regression_targets if path not in allowed_tests]
+    if unauthorized_regression_targets:
+        errors.append(
+            "regression-test policy targets are outside allowed_test_files: "
+            + ", ".join(unauthorized_regression_targets)
+        )
+    if regression_action == "required":
+        errors.append("regression-test authoring decision is unresolved")
     if not allowed:
         errors.append("manifest has no allowed files")
     conflicts = [path for path in allowed if is_forbidden(path, forbidden)]

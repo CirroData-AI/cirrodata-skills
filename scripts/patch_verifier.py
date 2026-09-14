@@ -32,7 +32,7 @@ except ImportError:
     from validate_artifact_contract import validate_path  # type: ignore
 
 
-VERSION = "2026-09-09-v3.2-schema-validated-drift"
+VERSION = "2026-09-14-v3.3-regression-test-lifecycle"
 SCHEMA_VERSION = "cirrodata.patch-verification/v3"
 MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 EXECUTION_SCHEMA_VERSION = "cirrodata.patch-execution/v1"
@@ -435,6 +435,23 @@ def build_report(
             "reproduction_input_binding",
             reproduction_bound,
             f"sources={sorted(reproduction_sources)}, bound_parents={sorted(reproduction_sources & parent_paths)}",
+        )
+
+    regression_policy = manifest.get("regression_test_policy") if isinstance(manifest.get("regression_test_policy"), dict) else {}
+    regression_action = str(regression_policy.get("action") or "")
+    if regression_action in {"modify_existing", "create_new"}:
+        regression_targets = normalized_paths(
+            regression_policy.get("test_files", []), "manifest.regression_test_policy.test_files"
+        )
+        record(
+            "regression_test_patch",
+            bool(regression_targets) and set(regression_targets).issubset(set(patch_paths)),
+            f"action={regression_action}, targets={regression_targets}, patch_paths={patch_paths}",
+        )
+        record(
+            "regression_test_fail_before_pass_after",
+            issue_reproduction_verified,
+            f"before={before.get('status')}, after={after.get('status')}, bound={reproduction_bound}",
         )
 
     check_failures = {item["name"] for item in checks if item["status"] == "failure"}

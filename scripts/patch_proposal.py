@@ -48,7 +48,7 @@ except ImportError:
     )
 
 
-VERSION = "2026-08-31-v3.3-classified-pre-execution-repair"
+VERSION = "2026-09-14-v3.4-regression-test-authoring-contract"
 SCHEMA_VERSION = "cirrodata.patch-proposal/v3"
 DECISIONS = {"propose_patch", "blocked"}
 class ProposalError(RuntimeError):
@@ -167,6 +167,7 @@ def build_proposal(
     decision = str(draft.get("decision") or "propose_patch").strip()
     allowed = strings(manifest.get("allowed_files")) + strings(manifest.get("allowed_test_files"))
     required_tests = strings(manifest.get("required_tests"))
+    regression_policy = manifest.get("regression_test_policy") if isinstance(manifest.get("regression_test_policy"), dict) else {}
     modifications = draft.get("modifications") if isinstance(draft.get("modifications"), list) else []
     intents: Dict[str, str] = {}
     modification_semantics: Dict[str, List[str]] = {}
@@ -237,6 +238,18 @@ def build_proposal(
             add("extra_file_intent", "proposal intents not present in patch: " + ", ".join(extra_intents))
         if missing_tests or extra_tests:
             add("test_set_mismatch", f"expected_tests must exactly match manifest required_tests; missing={missing_tests}, extra={extra_tests}")
+        regression_action = str(regression_policy.get("action") or "")
+        regression_targets = strings(regression_policy.get("test_files"))
+        if regression_action in {"modify_existing", "create_new"}:
+            missing_regression_changes = [path for path in regression_targets if path not in patch_paths]
+            if missing_regression_changes:
+                add(
+                    "regression_test_change_missing",
+                    "candidate must change the declared regression test files: "
+                    + ", ".join(missing_regression_changes),
+                )
+        elif regression_action == "required":
+            add("regression_test_contract_unresolved", "manifest requires a regression-test authoring decision")
         missing_semantics = [key for key in ("before", "after") if not str(semantic.get(key) or "").strip()]
         if missing_semantics:
             add("semantic_contract_incomplete", "semantic_change missing: " + ", ".join(missing_semantics))

@@ -44,6 +44,14 @@ class CandidateQualityGateTest(unittest.TestCase):
             "allowed_test_files": ["regression-test/suites/fix.groovy"],
             "forbidden_files": [],
             "required_tests": ["regression-test/suites/fix.groovy"],
+            "regression_test_policy": {
+                "action": "modify_existing",
+                "decision_source": "inferred_existing_required_test",
+                "test_files": ["regression-test/suites/fix.groovy"],
+                "expected_output_files": ["regression-test/data/fix.out"],
+                "not_required_reason": "",
+                "validation": "fail_before_pass_after",
+            },
         }
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         patch_path = run_dir / "candidate/candidate.patch"
@@ -113,6 +121,25 @@ class CandidateQualityGateTest(unittest.TestCase):
 
         self.assertEqual("blocked", report["status"])
         self.assertTrue(any("semantics" in blocker for blocker in report["blockers"]))
+
+    @mock.patch.object(candidate_quality_gate, "validate_artifact_lineage", return_value=[])
+    def test_declared_coverage_cannot_replace_required_regression_change(self, _lineage: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            proposal, manifest, patch, proposal_path, manifest_path, repo, run_dir = self.fixture(
+                Path(temp), include_test_change=False
+            )
+            proposal["test_coverage"] = [{
+                "semantic": "The failing boundary returns a safe nullable result.",
+                "tests": ["regression-test/suites/fix.groovy"],
+                "rationale": "The existing assertion would cover the corrected behavior.",
+            }]
+            report = candidate_quality_gate.build_report(
+                proposal, manifest, patch,
+                proposal_path=proposal_path, manifest_path=manifest_path, repo=repo, run_dir=run_dir,
+            )
+
+        self.assertEqual("blocked", report["status"])
+        self.assertTrue(any("authoring contract" in blocker for blocker in report["blockers"]))
 
     @mock.patch.object(candidate_quality_gate, "validate_artifact_lineage", return_value=[])
     def test_v3_explicit_semantic_coverage_and_attempt_pass(self, _lineage: mock.Mock) -> None:

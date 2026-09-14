@@ -68,6 +68,18 @@
     "allowed_test_files": {"type": "array", "items": {"type": "string"}},
     "forbidden_files": {"type": "array", "items": {"type": "string"}},
     "required_tests": {"type": "array", "items": {"type": "string"}},
+    "regression_test_policy": {
+      "type": "object",
+      "required": ["action", "decision_source", "test_files", "expected_output_files", "not_required_reason", "validation"],
+      "properties": {
+        "action": {"enum": ["required", "modify_existing", "create_new", "not_required"]},
+        "decision_source": {"enum": ["operator_declared", "inferred_existing_required_test", "inferred_correctness_bug", "inferred_non_correctness_change"]},
+        "test_files": {"type": "array", "items": {"type": "string", "pattern": "^regression-test/suites/.+\\.groovy$"}},
+        "expected_output_files": {"type": "array", "items": {"type": "string", "pattern": "^regression-test/data/.+\\.out$"}},
+        "not_required_reason": {"type": "string"},
+        "validation": {"enum": ["fail_before_pass_after", "not_applicable"]}
+      }
+    },
     "inputs": {"type": "object"}
   },
   "allOf": [

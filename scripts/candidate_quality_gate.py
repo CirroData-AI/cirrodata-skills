@@ -38,7 +38,7 @@ except ImportError:
     from patch_executor import parse_patch_paths, validate_manifest  # type: ignore
 
 
-VERSION = "2026-08-31-v2.2-classified-pre-execution-repair"
+VERSION = "2026-09-14-v2.3-regression-test-authoring-contract"
 SCHEMA_VERSION = "cirrodata.candidate-quality/v2"
 LEGACY_SCHEMA_VERSION = "cirrodata.candidate-quality/v1"
 TEST_MARKERS = ("/test/", "/tests/", "regression-test/", "_test.", "test_")
@@ -227,6 +227,21 @@ def build_report(
     required_tests = strings(manifest.get("required_tests"))
     exact_tests = expected_tests == required_tests
     modified_tests = [path for path in patch_paths if is_test_path(path)]
+    regression_policy = manifest.get("regression_test_policy") if isinstance(manifest.get("regression_test_policy"), dict) else {}
+    regression_action = str(regression_policy.get("action") or "")
+    regression_targets = strings(regression_policy.get("test_files"))
+    regression_change_ok = True
+    if regression_action in {"modify_existing", "create_new"}:
+        regression_change_ok = bool(regression_targets) and set(regression_targets).issubset(set(patch_paths))
+    elif regression_action == "required":
+        regression_change_ok = False
+    checks.append(check(
+        "regression_test_authoring",
+        regression_change_ok,
+        f"action={regression_action or 'legacy'}, targets={len(regression_targets)}, modified={len(set(regression_targets).intersection(patch_paths))}",
+    ))
+    if not regression_change_ok:
+        blockers.append("candidate must implement the manifest regression-test authoring contract")
     declared_coverage = proposal.get("test_coverage") if isinstance(proposal.get("test_coverage"), list) else []
     coverage: List[Dict[str, Any]] = []
     semantic_items = proposal.get("semantic_items") if isinstance(proposal.get("semantic_items"), list) else []

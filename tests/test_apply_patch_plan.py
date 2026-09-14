@@ -9,6 +9,53 @@ from scripts import apply_patch_plan
 
 
 class ApplyPatchPlanRankingTest(unittest.TestCase):
+    def test_new_regression_suite_and_output_are_authorized_atomically(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            args = SimpleNamespace(
+                regression_test_action="create_new",
+                regression_test_path=["regression-test/suites/query_p0/test_issue_2.groovy"],
+                regression_not_required_reason="",
+            )
+            policy, allowed, blockers = apply_patch_plan.build_regression_test_policy(
+                args, [], [], repo, "query returns an incorrect result"
+            )
+
+        self.assertEqual([], blockers)
+        self.assertEqual("create_new", policy["action"])
+        self.assertEqual(
+            [
+                "regression-test/suites/query_p0/test_issue_2.groovy",
+                "regression-test/data/query_p0/test_issue_2.out",
+            ],
+            allowed,
+        )
+
+    def test_correctness_bug_without_regression_decision_is_blocked(self) -> None:
+        args = SimpleNamespace(
+            regression_test_action="auto",
+            regression_test_path=[],
+            regression_not_required_reason="",
+        )
+        policy, _, blockers = apply_patch_plan.build_regression_test_policy(
+            args, [], [], None, "add_months returns a real date instead of NULL"
+        )
+
+        self.assertEqual("required", policy["action"])
+        self.assertTrue(blockers)
+
+    def test_explicit_regression_waiver_requires_a_concrete_reason(self) -> None:
+        args = SimpleNamespace(
+            regression_test_action="not_required",
+            regression_test_path=[],
+            regression_not_required_reason="too hard",
+        )
+        _, _, blockers = apply_patch_plan.build_regression_test_policy(
+            args, [], [], None, "documentation-only change"
+        )
+
+        self.assertIn("at least 20 characters", blockers[0])
+
     def test_declarative_test_candidates_narrow_required_tests(self) -> None:
         declared = "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy"
         unrelated = "regression-test/suites/query_p0/test_unrelated.groovy"

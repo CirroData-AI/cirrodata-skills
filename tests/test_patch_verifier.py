@@ -136,6 +136,25 @@ class PatchVerifierTest(unittest.TestCase):
         self.assertTrue(report["decision"]["contract_verified"])
         self.assertFalse(report["decision"]["patch_verified"])
 
+    def test_regression_authoring_contract_requires_test_patch_and_lifecycle_evidence(self) -> None:
+        required = self.manifest["required_tests"][0]
+        self.manifest["allowed_test_files"] = [required]
+        self.manifest["regression_test_policy"] = {
+            "action": "modify_existing",
+            "decision_source": "inferred_existing_required_test",
+            "test_files": [required],
+            "expected_output_files": ["regression-test/data/query_p0/test_case.out"],
+            "not_required_reason": "",
+            "validation": "fail_before_pass_after",
+        }
+
+        report = self.verify()
+
+        self.assertEqual("blocked", report["status"], report)
+        failures = {item["name"] for item in report["checks"] if item["status"] == "failure"}
+        self.assertIn("regression_test_patch", failures)
+        self.assertIn("regression_test_fail_before_pass_after", failures)
+
     def test_bound_before_after_reproduction_is_issue_verified(self) -> None:
         before_source, after_source = self.bind_reproduction_sources()
         self.test_report["schema_version"] = "cirrodata.test-execution/v2"

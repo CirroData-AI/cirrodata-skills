@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-09-10-v1.20-declarative-test-contract"
+SCRIPT_VERSION = "2026-09-14-v1.21-regression-test-authoring-contract"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -53,6 +53,9 @@ GENERIC_DIAGNOSTIC_IDENTIFIERS = {
 }
 CALLABLE_IDENTIFIER_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 CALLABLE_STOPWORDS = {"cast", "if", "for", "while", "select", "where", "from", "values"}
+REGRESSION_TREE = "regression" + "-test"
+REGRESSION_SUITE_PREFIX = REGRESSION_TREE + "/suites/"
+REGRESSION_DATA_PREFIX = REGRESSION_TREE + "/data/"
 
 FORBIDDEN_PATH_PREFIXES = (
     ".git/",
@@ -648,6 +651,87 @@ def paired_regression_output(repo_dir: Optional[Path], test_path: str) -> Option
 def add_paired_regression_outputs(tests: Sequence[str], repo_dir: Optional[Path]) -> List[str]:
     outputs = [output for test in tests if (output := paired_regression_output(repo_dir, test))]
     return unique_preserve([*tests, *outputs])
+
+
+def regression_output_path(test_path: str) -> str:
+    prefix = REGRESSION_SUITE_PREFIX
+    if not test_path.startswith(prefix) or not test_path.endswith(".groovy"):
+        raise ValueError(f"regression test path must be {REGRESSION_SUITE_PREFIX}**/*.groovy")
+    return f"{REGRESSION_DATA_PREFIX}{test_path[len(prefix):-len('.groovy')]}.out"
+
+
+def build_regression_test_policy(
+    args: argparse.Namespace,
+    required_tests: Sequence[str],
+    allowed_tests: List[str],
+    repo_dir: Optional[Path],
+    query: str,
+) -> tuple[Dict[str, Any], List[str], List[str]]:
+    """Create the explicit regression-test authoring contract without widening source scope."""
+    action = str(getattr(args, "regression_test_action", "auto") or "auto")
+    explicit_paths = unique_preserve(
+        normalize_path(path) for path in getattr(args, "regression_test_path", []) if path
+    )
+    existing_regressions = [
+        path for path in required_tests
+        if path.startswith(REGRESSION_SUITE_PREFIX) and path.endswith(".groovy")
+    ]
+    blockers: List[str] = []
+    if action == "auto":
+        if existing_regressions:
+            action = "modify_existing"
+            paths = existing_regressions
+            decision_source = "inferred_existing_required_test"
+        elif any(token in query.lower() for token in ("wrong result", "incorrect result", "returns", "返回", "结果")):
+            action = "required"
+            paths = []
+            decision_source = "inferred_correctness_bug"
+            blockers.append(
+                "regression_test_authoring_required: select an existing Groovy suite or declare a new suite path"
+            )
+        else:
+            action = "not_required"
+            paths = []
+            decision_source = "inferred_non_correctness_change"
+    else:
+        paths = explicit_paths or existing_regressions
+        decision_source = "operator_declared"
+
+    reason = str(getattr(args, "regression_not_required_reason", "") or "").strip()
+    if action in {"modify_existing", "create_new"}:
+        if not paths:
+            blockers.append(f"regression_test_{action}_path_missing")
+        for path in paths:
+            try:
+                output = regression_output_path(path)
+            except ValueError as exc:
+                blockers.append(str(exc))
+                continue
+            exists = bool(repo_dir and (repo_dir / path).is_file())
+            if action == "modify_existing" and not exists:
+                blockers.append(f"regression_test_modify_target_missing: {path}")
+            if action == "create_new" and exists:
+                blockers.append(f"regression_test_create_target_exists: {path}")
+            allowed_tests = unique_preserve([*allowed_tests, path, output])
+    elif action == "not_required":
+        if decision_source == "operator_declared" and len(reason) < 20:
+            blockers.append("regression_test_not_required_reason must contain at least 20 characters")
+    elif action != "required":
+        blockers.append(f"unsupported regression_test_action: {action}")
+
+    policy = {
+        "action": action,
+        "decision_source": decision_source,
+        "test_files": paths,
+        "expected_output_files": [
+            regression_output_path(path)
+            for path in paths
+            if path.startswith(REGRESSION_SUITE_PREFIX) and path.endswith(".groovy")
+        ],
+        "not_required_reason": reason,
+        "validation": "fail_before_pass_after" if action in {"modify_existing", "create_new"} else "not_applicable",
+    }
+    return policy, allowed_tests, blockers
 
 
 def collect_ranked_paths(patch_plan: Dict[str, Any], context_pack: Dict[str, Any], spec_change: Dict[str, Any]) -> Dict[str, PathHit]:
@@ -1349,6 +1433,22 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
             exact_identifiers=exact_identifiers,
         )
 
+    regression_test_policy, allowed_tests, regression_policy_blockers = build_regression_test_policy(
+        args,
+        required_tests,
+        allowed_tests,
+        repo_dir,
+        query_hint_original,
+    )
+    if regression_test_policy["action"] in {"modify_existing", "create_new"}:
+        required_tests = unique_preserve([
+            *required_tests,
+            *regression_test_policy["test_files"],
+        ])
+    if regression_policy_blockers:
+        mode = "investigation_only"
+        blocked_reasons.extend(regression_policy_blockers)
+
     localization_trace = build_localization_trace(
         query_hint=query_hint_original,
         exact_identifiers=exact_identifiers,
@@ -1377,6 +1477,7 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         "review_context_files": review_context_files,
         "rejected_path_candidates": rejected_path_candidates[:50],
         "required_tests": required_tests,
+        "regression_test_policy": regression_test_policy,
         "path_selection_policy": {
             "max_allowed_files": args.max_allowed_files,
             "max_allowed_test_files": args.max_allowed_test_files,
@@ -1493,6 +1594,17 @@ def render_plan(manifest: Dict[str, Any]) -> str:
     lines += [f"- `{p}`" for p in manifest.get("review_context_files", [])[:30]] or ["- none"]
     lines += ["", "## Required Tests", ""]
     lines += [f"- `{t}`" for t in manifest.get("required_tests", [])] or ["- none"]
+    policy = manifest.get("regression_test_policy") or {}
+    lines += ["", "## Regression Test Authoring", ""]
+    lines.append(f"- Action: `{policy.get('action', 'legacy')}`")
+    lines.append(f"- Decision source: `{policy.get('decision_source', 'legacy')}`")
+    lines.append(f"- Validation: `{policy.get('validation', 'not_applicable')}`")
+    for path in policy.get("test_files") or []:
+        lines.append(f"- Test file: `{path}`")
+    for path in policy.get("expected_output_files") or []:
+        lines.append(f"- Expected output: `{path}`")
+    if policy.get("not_required_reason"):
+        lines.append(f"- Waiver reason: {policy['not_required_reason']}")
     lines += ["", "## Path Selection Policy", ""]
     for note in manifest.get("path_selection_policy", {}).get("notes", []):
         lines.append(f"- {note}")
@@ -1513,6 +1625,23 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--evidence", default=".skill-runs/evidence.yaml")
     parser.add_argument("--candidate-patch", default=None, help="Legacy/manual input that narrows editable scope to exact patch paths; do not use in the normal Candidate Patch sequence.")
     parser.add_argument("--required-test", action="append", default=[], help="Executable test path required after the patch; repeat as needed.")
+    parser.add_argument(
+        "--regression-test-action",
+        choices=("auto", "modify_existing", "create_new", "not_required"),
+        default="auto",
+        help="Declare whether the Candidate must modify, create, or explicitly waive a Groovy regression test.",
+    )
+    parser.add_argument(
+        "--regression-test-path",
+        action="append",
+        default=[],
+        help="Existing or new regression-test/suites/**/*.groovy path; repeat as needed.",
+    )
+    parser.add_argument(
+        "--regression-not-required-reason",
+        default="",
+        help="Human-reviewed reason for an explicit not_required regression-test action.",
+    )
     parser.add_argument("--output-dir", default=".skill-runs/patch-apply")
     parser.add_argument("--allow-test-only", action="store_true", help="Allow a manifest that only edits tests.")
     parser.add_argument("--force-allow-manifest", action="store_true", help="Emit a human-review manifest even when gates are not satisfied.")

@@ -141,6 +141,9 @@ PATCH_APPLY_PLAN_MD ?= $(PATCH_APPLY_DIR)/patch-apply-plan.md
 PATCH_EDIT_MANIFEST ?= $(PATCH_APPLY_DIR)/patch-edit-manifest.json
 APPLY_PATCH_ARGS ?=
 LOCALIZATION_GROUP ?=
+REGRESSION_TEST_ACTION ?= auto
+REGRESSION_TEST_PATH ?=
+REGRESSION_NOT_REQUIRED_REASON ?=
 PATCH_INPUT ?=
 PATCH_EXECUTION_DIR ?= $(RUN_DIR)/patch-execution
 PATCH_EXECUTION_REPORT ?= $(PATCH_EXECUTION_DIR)/patch-execution-report.json
@@ -896,6 +899,9 @@ apply-patch-plan: prepare-run-dir check-apply-patch-inputs
 		--output-dir $(PATCH_APPLY_DIR) \
 		--force \
 		$(if $(LOCALIZATION_GROUP),--select-localization-group $(LOCALIZATION_GROUP),) \
+		--regression-test-action $(REGRESSION_TEST_ACTION) \
+		$(if $(REGRESSION_TEST_PATH),--regression-test-path $(REGRESSION_TEST_PATH),) \
+		$(if $(REGRESSION_NOT_REQUIRED_REASON),--regression-not-required-reason "$(REGRESSION_NOT_REQUIRED_REASON)",) \
 		$(APPLY_PATCH_ARGS)
 	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
 	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"

@@ -5,14 +5,14 @@
 | 脚本 | 版本 | 状态 |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | 稳定 |
-| `apply_patch_plan.py` | `2026-09-10-v1.20-declarative-test-contract` | 稳定 |
+| `apply_patch_plan.py` | `2026-09-14-v1.21-regression-test-authoring-contract` | 稳定 |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 稳定 |
 | `build_repo_index.py` | `2026-07-17-v2.11-call-identifier-index` | 稳定 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
-| `candidate_failure_contract.py` | `2026-08-31-v1-candidate-failure-contract` | 稳定 |
-| `candidate_quality_gate.py` | `2026-08-31-v2.2-classified-pre-execution-repair` | 稳定 |
+| `candidate_failure_contract.py` | `2026-09-14-v1.1-regression-test-authoring` | 稳定 |
+| `candidate_quality_gate.py` | `2026-09-14-v2.3-regression-test-authoring-contract` | 稳定 |
 | `case_card.py` | `2026-07-15-v1.4-patch-execution-lineage` | 稳定 |
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 稳定 |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
@@ -26,10 +26,10 @@
 | `import_issue_evidence.py` | `2026-09-02-v1.2-localization-input` | 稳定 |
 | `localization_rules.py` | `2026-09-11-v1-read-v1-write-v2` | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 稳定 |
-| `patch_executor.py` | `2026-09-07-v1.7-post-worktree-snapshots` | 稳定 |
+| `patch_executor.py` | `2026-09-14-v1.8-regression-test-policy` | 稳定 |
 | `patch_planner.py` | `2026-09-11-v1.17-read-v1-write-v2` | 稳定 |
-| `patch_proposal.py` | `2026-08-31-v3.3-classified-pre-execution-repair` | 稳定 |
-| `patch_verifier.py` | `2026-09-09-v3.2-schema-validated-drift` | 稳定 |
+| `patch_proposal.py` | `2026-09-14-v3.4-regression-test-authoring-contract` | 稳定 |
+| `patch_verifier.py` | `2026-09-14-v3.3-regression-test-lifecycle` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | 稳定 |
 | `release_readiness.py` | `2026-09-11-v2-team-trial-report` | 稳定 |

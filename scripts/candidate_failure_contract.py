@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any, Dict, Iterable, List
 
 
-VERSION = "2026-08-31-v1-candidate-failure-contract"
+VERSION = "2026-09-14-v1.1-regression-test-authoring"
 
 LOCALIZATION_ERROR = "localization_error"
 SEMANTIC_INCOMPLETE = "semantic_incomplete"
@@ -52,6 +52,8 @@ TEST_CODES = {
     "semantic_item_uncovered",
     "required_test_uncovered",
     "semantic_test_coverage",
+    "regression_test_authoring",
+    "regression_test_change_missing",
 }
 PATCH_CODES = {
     "candidate_patch_missing",

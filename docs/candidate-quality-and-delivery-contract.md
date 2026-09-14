@@ -16,6 +16,20 @@ Candidate Patch 不再因为“patch 可应用且路径合法”就自动进入�
 6. 关键语义映射到 manifest 的精确测试并说明覆盖理由；
 7. 未使用历史修复或其他 run 的候选补丁；
 8. proposal、manifest 与 patch 哈希保持绑定。
+9. `regression_test_policy=modify_existing/create_new` 时，Candidate 必须实际修改对应
+   Groovy suite；仅声明覆盖或运行未修改的测试不能替代防复发用例。
+
+Manifest 通过 `REGRESSION_TEST_ACTION` 明确测试动作：
+
+- `modify_existing`：修改已有 Groovy suite；
+- `create_new`：预授权一个尚不存在的 `regression-test/suites/**/*.groovy`，并同时授权配对的
+  `regression-test/data/**/*.out`；
+- `not_required`：必须提供不少于 20 个字符的人工审核理由；
+- `auto`：已有 required Groovy test 时选择 `modify_existing`；正确性问题却没有候选时阻塞，等待人工选择已有 suite 或声明新路径。
+
+最终验证把 required tests 和绑定的 issue before/after reproduction 组合为生命周期证据：修复前必须
+`reproduced`，修复后必须 `resolved`。单测与 Groovy regression-test 在报告中保留各自文件类型，单测通过
+不能替代 Manifest 声明的 regression-test 修改。
 
 每个 blocker 还必须归入一个结构化类别：
 

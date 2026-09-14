@@ -18,12 +18,19 @@
 - per-file intent and semantic references;
 - observable before/after behavior and preserved invariants;
 - semantic items, exact Manifest tests, and semantic-to-test coverage;
+- the Manifest `regression_test_policy`: modify/create every declared Groovy test file in the Candidate;
 - `source_policy.historical_fix_used: false` and `prior_run_candidate_used: false`;
 - concrete blockers, empty for a safe proposal.
 
 Evidence references must include one existing path relative to the current run and one plain
 repository-relative Manifest-authorized source path. Reject absolute paths, URLs, line suffixes, bootstrap
 inputs, candidate outputs, and downstream artifacts.
+
+For `modify_existing` or `create_new`, the Candidate patch must include every declared `test_files` path.
+The paired `regression-test/data/**/*.out` path is authorized as part of the same test unit. An explicit
+`not_required` decision is allowed only with a concrete human-reviewed reason. Passing an unchanged test
+does not satisfy the authoring contract. Final verification also requires bound before/after reproduction
+evidence and a passing execution of the exact required tests.
 
 ## Finalize and repair
 
