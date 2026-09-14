@@ -1,11 +1,11 @@
-# CirroData v0.8.0 兼容矩阵
+# CirroData v0.8.1 兼容矩阵
 
 本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。
 
 | 维度 | 支持状态 | 说明 |
 |---|---|---|
-| Python 3.10-3.13 | CI-required | 已配置发布矩阵；正式发布前四个版本必须全部通过 |
-| Python 3.14+ | unclaimed | 包元数据未设置上限，但尚不作为发布 CI 兼容承诺 |
+| Python 3.10-3.14 | CI-required | 已配置发布矩阵；正式发布前五个版本必须全部通过 |
+| Python 3.15+ | unclaimed | 包元数据未设置上限，但尚不作为发布 CI 兼容承诺 |
 | Linux | supported | GitHub Actions 构建、测试与安装态 smoke |
 | macOS | supported | 本地 Doris issue 回放和安装态 smoke |
 | Codex Skill 标准目录 | supported | 5 个 Skill 均包含 `SKILL.md` 与 `agents/openai.yaml` |
@@ -27,10 +27,10 @@ Codex 使用 `$doris-repair-cycle`，Hermes 使用 `/doris-repair-cycle`。两�
 manifest、hash、runtime、verification 和人工 token 门禁；Agent 自身的命令权限提示不能替代
 CirroData 授权契约。
 
-0.8.0 声明 `branch-3.1` 上的声明式定位架构和七案例 regression/development
-资格验证通过。所有可比 Context Pack 均不大于 0.7 冻结基线，Manifest 可编辑生产范围
-未扩大，required-tests 按声明式契约收敛。这不是新的 held-out 泛化声明；详见
-`docs/v0.8-localization-acceptance.md`。
+0.8.1 保持 0.8.0 的 `branch-3.1` 声明式定位能力，并增加 v1 artifact 兼容读取、部署证明、
+Python 3.14 和发布流程可观测性。#51062 与 #50939 的只读回放保持最小 Manifest 与精确
+required-tests。这不是新的 held-out 泛化声明；详见
+`docs/v0.8.1-compatibility-qualification.md`。
 
 Hermes 或其他 Agent 的公开 repair cycle 必须从 `repair-cycle-input.json` 开始。该契约只允许显式
 worktree、当前 run 输入目录、当前 run 输出目录和控制面根目录；缺少输入、dirty worktree、跨 run

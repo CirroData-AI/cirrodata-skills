@@ -1,4 +1,4 @@
-# v0.8.0 人工发布操作手册
+# v0.8.1 人工发布操作手册
 
 本流程只准备发布，不授权自动打 tag、推送 Release 或提交社区 PR。
 
@@ -16,16 +16,16 @@ team-trial report。这样可以先得到可试用产物，再完成审批；它
 确认 `dist/release-manifest.json` 中：
 
 ```text
-product_version = 0.8.0
+product_version = 0.8.1
 source_dirty = false
 source_commit = 当前 HEAD
 ```
 
 ## 2. 执行团队试用
 
-本次计划绑定 0.8.0 声明式定位规则、分类 Context Pack/Manifest 范围、required-tests
-契约、分支阻断和定位债务门禁证据。Candidate 次数、Executor、提交和发布权限语义保持不变，
-也不新增 held-out 泛化声明。
+本次计划绑定 0.8.1 的 v1 兼容读取、部署证明、Python 3.14/JDK 诊断、发布阶段解耦、
+文档漂移门禁和两次只读 regression 回放。Candidate 次数、Executor、提交和发布权限语义
+保持不变，也不新增 held-out 泛化声明。
 
 ```bash
 make team-trial-gate
@@ -46,7 +46,7 @@ readiness 与派生报告都明确返回 `blocked`。只有报告为 `ready_for_
 发布负责人核对 wheel、archive、checksums、Changelog 和兼容矩阵后，人工创建建议 tag：
 
 ```text
-v0.8.0
+v0.8.1
 ```
 
 随后由具有仓库权限的人员按团队制度推送 tag、创建 Release 并上传 `dist/` 中的发布产物。

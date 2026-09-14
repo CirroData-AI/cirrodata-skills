@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.8.1 - 2026-09-14
+
 ### Changed
 
 - Freeze the 0.8.1 compatibility and observability scope: v1 localization artifact reads, v2-only
