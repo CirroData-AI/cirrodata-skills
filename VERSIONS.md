@@ -1,6 +1,6 @@
 # CirroData Skills version inventory
 
-`VERSION` is the sole product-version source. The current release candidate is `0.8.1`.
+`VERSION` is the sole product-version source. The current stable release is `0.8.1`.
 Wheel metadata, CLI output, release manifests, the case catalog, and the team-trial plan must agree with it.
 
 Script producer versions are independent artifact-contract identifiers. Their one canonical, machine-checked
@@ -18,7 +18,7 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
-| 0.8.1 | release candidate | Compatibility and observability convergence: v1 localization reads, deployment provenance, Python 3.14, release-stage separation, and two read-only regression replays; no new held-out claim. |
+| 0.8.1 | released stable | Compatibility and observability convergence: v1 localization reads, deployment provenance, Python 3.14, release-stage separation, and two read-only regression replays; no new held-out claim. |
 | 0.8.0 | released stable | Declarative, branch-scoped localization drives Patch Planner, Context Pack, Manifest, and required tests; seven regression/development cases passed qualification without a new held-out generalization claim. |
 | 0.7.0 | released baseline | Skill shape and contract convergence; workflow semantics and authority remain unchanged. |
 | 0.6.0 | released baseline | Post-correction FE/BE dual-domain qualification passed. |

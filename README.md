@@ -7,7 +7,7 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前发布候选版本为 **0.8.1**。本版本在 0.8.0 声明式定位架构上收敛 v1 兼容读取、
+当前稳定版本为 **0.8.1**。本版本在 0.8.0 声明式定位架构上收敛 v1 兼容读取、
 部署证明、Python 3.14、JDK 诊断和发布阶段职责，并完成两个真实 issue 的只读回放；
 本版本不声明新的 held-out 泛化验收通过。0.5.1 修复用户级 wheel 的控制面定位，并为支持目录式
 `SKILL.md` 的其他 Agent 提供显式 `generic` 安装档位；0.5.0 的修复流程与人工门禁语义保持不变。
@@ -279,9 +279,9 @@ docs/              design, operator, compatibility and release guides
 
 ## Release
 
-- 当前发布候选：`0.8.1`（建议 tag `v0.8.1`）
+- 当前稳定版：`0.8.1`（tag `v0.8.1`）
 - 发布声明：兼容与可观测性资格验证通过；不声明新的 held-out 泛化通过
-- 冻结提交：待人工审批后由 `v0.8.1` tag 绑定
+- 冻结提交：`v0.8.1@19ad6def7d13d83692a9ac93bd6e5b3c19ebe5b4`
 - 发布证据：[`release/evidence/0.8.1/`](release/evidence/0.8.1/)
 - Python 3.10–3.14 CI required；本地 Python 3.11–3.14 构建及 Python 3.14 release-package 通过
 
