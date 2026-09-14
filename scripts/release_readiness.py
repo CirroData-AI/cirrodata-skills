@@ -17,7 +17,7 @@ except ImportError:
     from validate_team_trial import validate as validate_team_trial
 
 
-VERSION = "2026-08-14-v1-human-release-readiness"
+VERSION = "2026-09-11-v2-team-trial-report"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -89,6 +89,7 @@ def main() -> int:
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--checksums", required=True, type=Path)
     parser.add_argument("--team-trial-plan", required=True, type=Path)
+    parser.add_argument("--team-trial-report", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     report = evaluate(
@@ -101,6 +102,19 @@ def main() -> int:
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if args.team_trial_report:
+        trial_errors, trial_details = validate_team_trial(
+            args.team_trial_plan.resolve(),
+            args.root.resolve() / "VERSION",
+            require_passed=True,
+        )
+        trial_report = {
+            "status": "passed" if not trial_errors else "blocked",
+            "errors": trial_errors,
+            **trial_details,
+        }
+        args.team_trial_report.parent.mkdir(parents=True, exist_ok=True)
+        args.team_trial_report.write_text(json.dumps(trial_report, indent=2) + "\n", encoding="utf-8")
     print(f"Release readiness: {report['status']}")
     print(f"Report written: {args.output}")
     for error in report["errors"]:

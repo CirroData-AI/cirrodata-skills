@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -20,7 +21,7 @@ except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json, atomic_write_text  # type: ignore
 
 
-VERSION = "2026-07-28-v1.2-minimal-deployable-hash-provenance"
+VERSION = "2026-09-11-v1.3-deployment-provenance"
 SCHEMA_VERSION = "cirrodata.test-runtime/v2"
 
 MODULE_PREFIXES = {"fe": "fe/", "be": "be/"}
@@ -84,6 +85,26 @@ def artifact_snapshot(path: Optional[Path]) -> Dict[str, Any]:
         "sha256": sha256_file(resolved) if exists else "",
         "mtime_ns": resolved.stat().st_mtime_ns if exists else 0,
     }
+
+
+def repository_head(repo: Path) -> str:
+    result = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def timezone_aware_timestamp(value: str) -> bool:
+    if not value:
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None
 
 
 def select_build_artifact(repo: Path, module: str, override: str) -> Path:
@@ -229,6 +250,40 @@ def build_report(
             blocker_code="stale_build",
         )
 
+    source_commit = str(getattr(args, "source_commit", "") or repository_head(repo))
+    deployed_source_commit = str(getattr(args, "deployed_source_commit", "") or "")
+    require_provenance = bool(getattr(args, "require_deployment_provenance", False))
+    nodes: Dict[str, Dict[str, Any]] = {}
+    for module in patch_scope["modules"]:
+        version = str(getattr(args, f"deployed_{module}_version", "") or "")
+        start_time = str(getattr(args, f"{module}_start_time", "") or "")
+        nodes[module] = {
+            "version": version,
+            "start_time": start_time,
+            "start_time_valid": timezone_aware_timestamp(start_time),
+        }
+        if require_provenance:
+            record(
+                f"{module}_node_version",
+                bool(version),
+                f"version={version}",
+                blocker_code="missing_node_version",
+            )
+            record(
+                f"{module}_process_start_time",
+                timezone_aware_timestamp(start_time),
+                f"start_time={start_time}",
+                blocker_code="missing_process_start_time",
+            )
+    commit_match = bool(source_commit and deployed_source_commit and source_commit == deployed_source_commit)
+    if require_provenance and patch_scope["modules"]:
+        record(
+            "deployed_source_commit",
+            commit_match,
+            f"source_commit={source_commit}, deployed_source_commit={deployed_source_commit}",
+            blocker_code="deployed_source_commit_mismatch",
+        )
+
     be_passed = True
     be_detail = "not required"
     sql_passed = True
@@ -266,6 +321,13 @@ def build_report(
         "required_tests": required_tests,
         "patch_scope": patch_scope,
         "artifacts": artifacts,
+        "deployment_provenance": {
+            "required": require_provenance,
+            "source_commit": source_commit,
+            "deployed_source_commit": deployed_source_commit,
+            "commit_match": commit_match,
+            "nodes": nodes,
+        },
         "checks": checks,
         "environment": {
             "java_home": str(java_home) if java_home else "",
@@ -306,6 +368,13 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--deployed-fe-common-artifact", default="")
     parser.add_argument("--build-be-artifact", default="")
     parser.add_argument("--deployed-be-artifact", default="")
+    parser.add_argument("--source-commit", default="")
+    parser.add_argument("--deployed-source-commit", default="")
+    parser.add_argument("--deployed-fe-version", default="")
+    parser.add_argument("--deployed-be-version", default="")
+    parser.add_argument("--fe-start-time", default="")
+    parser.add_argument("--be-start-time", default="")
+    parser.add_argument("--require-deployment-provenance", action="store_true")
     parser.add_argument("--be-health-url", default="http://127.0.0.1:8040/api/health")
     parser.add_argument("--fe-host", default="127.0.0.1")
     parser.add_argument("--fe-query-port", type=int, default=9030)

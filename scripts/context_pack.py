@@ -34,6 +34,7 @@ import yaml
 
 try:
     from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+    from scripts.localization_rules import load as load_rule_map
     from scripts.routing_identifiers import (
         is_numeric_boundary_identifier,
         is_typed_date_conversion_query,
@@ -41,13 +42,14 @@ try:
     )
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+    from localization_rules import load as load_rule_map  # type: ignore
     from routing_identifiers import (  # type: ignore
         is_numeric_boundary_identifier,
         is_typed_date_conversion_query,
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-09-10-v1.21-bounded-declarative-context"
+VERSION = "2026-09-11-v1.22-read-v1-write-v2"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -463,10 +465,7 @@ SUITE_RE = re.compile(r"\bsuite\s*\(\s*[\"']([^\"']+)[\"']")
 @functools.lru_cache(maxsize=4)
 def load_localization_rules(path: Path = LOCALIZATION_RULES) -> Dict[str, Any]:
     """Load and cache rules; scoring calls this for every indexed candidate."""
-    payload = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict) or payload.get("schema_version") != "cirrodata.localization-rules/v2":
-        raise ValueError(f"unsupported localization rules: {path}")
-    return payload
+    return load_rule_map(path)
 
 
 def localization_domains(path: Path = LOCALIZATION_RULES) -> Dict[str, Dict[str, Any]]:

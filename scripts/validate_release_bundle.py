@@ -12,7 +12,7 @@ from email.parser import Parser
 from pathlib import Path, PurePosixPath
 
 
-VERSION = "2026-09-10-v5-documented-command-drift"
+VERSION = "2026-09-11-v6-derived-release-evidence"
 REQUIRED_BUNDLE_PATHS = {
     "VERSION",
     "CHANGELOG.md",
@@ -40,7 +40,6 @@ REQUIRED_BUNDLE_PATHS = {
 VERSIONED_EVIDENCE_PATHS = {
     "README.md",
     "SHA256SUMS",
-    "team-trial-release-gate-report.json",
 }
 FORBIDDEN_PARTS = {
     ".git",

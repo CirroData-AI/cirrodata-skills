@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 
-VERSION = "2026-08-14-v5-hermes-isolated-bootstrap"
+VERSION = "2026-09-11-v6-jdk17-auto-detection"
 
 
 def run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -38,6 +38,27 @@ def resolve_python(value: str, cwd: Path) -> str:
             raise SystemExit(f"ERROR: Python executable was not found on PATH: {value}")
         return str(Path(executable).absolute())
     return str((cwd / expanded).absolute())
+
+
+def release_smoke_environment(base: dict[str, str]) -> dict[str, str]:
+    """Bind JDK 17 for smoke without mutating the caller's environment."""
+    env = base.copy()
+    configured = env.get("JAVA_HOME", "")
+    if configured and (Path(configured).expanduser() / "bin" / "java").is_file():
+        return env
+    java_home_tool = Path("/usr/libexec/java_home")
+    if java_home_tool.is_file():
+        result = subprocess.run(
+            [str(java_home_tool), "-v", "17"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        detected = result.stdout.strip().splitlines()
+        if result.returncode == 0 and detected:
+            env["JAVA_HOME"] = detected[-1]
+            env["PATH"] = str(Path(detected[-1]) / "bin") + os.pathsep + env.get("PATH", "")
+    return env
 
 
 def main() -> int:
@@ -76,7 +97,7 @@ def main() -> int:
         cwd=work_dir,
         env=pip_env,
     )
-    env = os.environ.copy()
+    env = release_smoke_environment(os.environ.copy())
     env.pop("CIRRODATA_SKILLS_ROOT", None)
     env["PYTHONPATH"] = str(target)
     env["PATH"] = str(target / "bin") + os.pathsep + env.get("PATH", "")

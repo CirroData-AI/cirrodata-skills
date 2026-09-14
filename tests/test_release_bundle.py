@@ -53,6 +53,13 @@ class ReleaseBundleTest(unittest.TestCase):
             self.assertEqual(prefix, details["bundle_prefix"])
             self.assertEqual("1.2.3", details["product_version"])
 
+    def test_derived_team_trial_report_is_not_required_in_source_wheel(self):
+        required = validate_release_bundle.required_bundle_paths("1.2.3")
+        self.assertNotIn(
+            "release/evidence/1.2.3/team-trial-release-gate-report.json",
+            required,
+        )
+
     def test_manifest_binds_wheel_hash_size_name_and_version(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

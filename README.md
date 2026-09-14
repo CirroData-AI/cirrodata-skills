@@ -18,7 +18,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 ### 1. 安装控制面
 
-要求 Python 3.10–3.13、Git 和 GNU Make。执行 Doris 构建与回归时还需要 JDK 17 及对应的 FE/BE 构建环境。
+要求 Python 3.10–3.13、Git 和 GNU Make。执行 Doris 构建与回归时还需要 JDK 17 及对应的 FE/BE 构建环境。开发中的 0.8.1 将兼容范围扩展到 Python 3.14；macOS smoke 会在未设置 `JAVA_HOME` 时尝试自动发现 JDK 17，并在无法发现时给出环境阻断提示。
 
 从 GitHub Release 安装稳定 wheel：
 

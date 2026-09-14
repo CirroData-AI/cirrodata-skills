@@ -12,8 +12,9 @@
 - [ ] 正式 wheel 的 Codex/Hermes/generic profile 均通过 `doctor`，并能用只读 `status` 恢复同一 run。
 - [ ] Hermes Skill 副本声明 `terminal/file/skills` toolset 前置条件；隔离 bootstrap 拒绝 dirty repo、跨 run evidence 和隐式 run 复用。
 - [ ] `release-manifest.json` 中的文件名、大小和 SHA-256 与 wheel 一致。
-- [ ] Python 3.10、3.11、3.12、3.13 CI 矩阵全部通过。
+- [ ] Python 3.10、3.11、3.12、3.13、3.14 CI 矩阵全部通过，release-package 在 Python 3.14 构建。
 - [ ] release archive 成员固定，`release-checksums.txt` 与 wheel、manifest、archive 一致。
+- [ ] `release-package` 可在尚未审批、尚无派生 team-trial report 时一次生成完整候选包。
 
 统一执行：
 
@@ -34,5 +35,7 @@ make release-check
 - [ ] 确认 0.8.0 只声明七个 regression/development 案例资格验证，不声明新的 held-out 泛化通过。
 - [ ] 复核 `evaluation/commitments/0.6.0.yaml` 的历史发布声明与排除声明均未被扩大。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
+- [ ] readiness 已自动生成与当前计划一致的 `team-trial-report.json`。
+- [ ] 发布 tag 后 `make validate-release-state` 通过，README、CLAUDE、脚本版本清单和 released 验收文档无漂移。
 
 打 tag 和发布 Release 始终是后续人工动作；CirroData 只生成可审计的就绪报告。

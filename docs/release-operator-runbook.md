@@ -10,6 +10,9 @@
 make release-package PYTHON=.venv/bin/python RELEASE_BUILD_PYTHON=python3
 ```
 
+`release-package` 只构建并校验候选发布包，不依赖人工审批，也不要求预先存在派生的
+team-trial report。这样可以先得到可试用产物，再完成审批；它本身不表示允许发布。
+
 确认 `dist/release-manifest.json` 中：
 
 ```text
@@ -34,7 +37,8 @@ make team-trial-gate
 make release-readiness
 ```
 
-只有报告为 `ready_for_human_release` 时才进入人工发布。报告始终包含
+该命令会根据当前试用计划自动生成并归档 `dist/team-trial-report.json`；审批未完成时，
+readiness 与派生报告都明确返回 `blocked`。只有报告为 `ready_for_human_release` 时才进入人工发布。报告始终包含
 `automatic_release_authorized=false`。
 
 ## 4. 人工发布
@@ -47,6 +51,9 @@ v0.8.0
 
 随后由具有仓库权限的人员按团队制度推送 tag、创建 Release 并上传 `dist/` 中的发布产物。
 上述动作不属于 CirroData 自动化范围。
+
+tag 和发布说明落地后执行 `make validate-release-state`。该门禁核对产品版本、README、
+CLAUDE、双语脚本版本清单、released scope/acceptance 绑定以及 tag 提交关系。
 
 ## 5. 回滚
 

@@ -173,6 +173,13 @@ BUILD_FE_COMMON_ARTIFACT ?=
 DEPLOYED_FE_COMMON_ARTIFACT ?=
 BUILD_BE_ARTIFACT ?=
 DEPLOYED_BE_ARTIFACT ?=
+SOURCE_COMMIT ?=
+DEPLOYED_SOURCE_COMMIT ?=
+DEPLOYED_FE_VERSION ?=
+DEPLOYED_BE_VERSION ?=
+FE_START_TIME ?=
+BE_START_TIME ?=
+REQUIRE_DEPLOYMENT_PROVENANCE ?=
 COMMIT_PLAN_DIR ?= $(RUN_DIR)/commit-plan
 COMMIT_PLAN_REPORT ?= $(COMMIT_PLAN_DIR)/commit-plan.json
 COMMIT_MESSAGE ?=
@@ -229,13 +236,15 @@ RELEASE_CHECKSUMS ?= $(RELEASE_DIST_DIR)/release-checksums.txt
 RELEASE_READINESS ?= $(RELEASE_DIST_DIR)/release-readiness.json
 TEAM_TRIAL_PLAN ?= release/team-trial-plan.yaml
 TEAM_TRIAL_REPORT ?= $(RELEASE_DIST_DIR)/team-trial-report.json
-RELEASE_BUILD_PYTHON ?= $(PYTHON)
+# Build with the caller's normal Python rather than the test virtualenv. A test
+# environment may intentionally omit setuptools even when it can run the suite.
+RELEASE_BUILD_PYTHON ?= python3
 LOCALIZATION_EVAL_DATASET ?= evaluation/datasets/regression-v1/dataset.yaml
 LOCALIZATION_EVAL_PREDICTIONS ?= evaluation/baselines/0.5.1/predictions
 LOCALIZATION_EVAL_LABELS ?= evaluation/datasets/regression-v1/labels
 LOCALIZATION_EVAL_REPORT ?= .generated/evaluation/localization-baseline-0.5.1.json
 
-.PHONY: help prepare-run-dir prepare-index-dir check-repair-cycle-bootstrap init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills validate-script-versions validate-localization-debt build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness evaluate-localization-baseline collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir check-repair-cycle-bootstrap init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills validate-script-versions validate-release-state validate-localization-debt build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness evaluate-localization-baseline collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -419,12 +428,15 @@ validate-skills:
 validate-script-versions:
 	$(PYTHON) scripts/validate_script_versions.py --root $(CURDIR)
 
+validate-release-state:
+	$(PYTHON) scripts/validate_release_state.py --root $(CURDIR)
+
 validate-localization-debt:
 	$(PYTHON) scripts/validate_localization_debt.py --root $(CURDIR)
 
 build-release:
 	@mkdir -p $(RELEASE_DIST_DIR)
-	$(RELEASE_BUILD_PYTHON) -m pip wheel --no-deps --no-build-isolation --wheel-dir $(RELEASE_DIST_DIR) .
+	$(RELEASE_BUILD_PYTHON) -m pip wheel --no-deps --wheel-dir $(RELEASE_DIST_DIR) .
 
 release-manifest: build-release
 	@test -f "$(RELEASE_WHEEL)" || (echo "ERROR: release wheel is missing: $(RELEASE_WHEEL)" && exit 2)
@@ -453,10 +465,10 @@ validate-team-trial:
 team-trial-gate:
 	$(PYTHON) scripts/validate_team_trial.py --plan $(TEAM_TRIAL_PLAN) --require-passed --json-output $(TEAM_TRIAL_REPORT)
 
-release-package: release-check validate-release-archive team-trial-gate
+release-package: release-check validate-release-archive
 
 release-readiness: release-package
-	$(PYTHON) scripts/release_readiness.py --root $(CURDIR) --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --team-trial-plan $(TEAM_TRIAL_PLAN) --output $(RELEASE_READINESS)
+	$(PYTHON) scripts/release_readiness.py --root $(CURDIR) --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --team-trial-plan $(TEAM_TRIAL_PLAN) --team-trial-report $(TEAM_TRIAL_REPORT) --output $(RELEASE_READINESS)
 
 init-run: prepare-run-dir
 	$(PYTHON) scripts/run_manifest.py init \
@@ -1052,6 +1064,13 @@ test-runtime-preflight: prepare-run-dir
 		$(if $(DEPLOYED_FE_COMMON_ARTIFACT),--deployed-fe-common-artifact "$(DEPLOYED_FE_COMMON_ARTIFACT)",) \
 		$(if $(BUILD_BE_ARTIFACT),--build-be-artifact "$(BUILD_BE_ARTIFACT)",) \
 		$(if $(DEPLOYED_BE_ARTIFACT),--deployed-be-artifact "$(DEPLOYED_BE_ARTIFACT)",) \
+		$(if $(SOURCE_COMMIT),--source-commit "$(SOURCE_COMMIT)",) \
+		$(if $(DEPLOYED_SOURCE_COMMIT),--deployed-source-commit "$(DEPLOYED_SOURCE_COMMIT)",) \
+		$(if $(DEPLOYED_FE_VERSION),--deployed-fe-version "$(DEPLOYED_FE_VERSION)",) \
+		$(if $(DEPLOYED_BE_VERSION),--deployed-be-version "$(DEPLOYED_BE_VERSION)",) \
+		$(if $(FE_START_TIME),--fe-start-time "$(FE_START_TIME)",) \
+		$(if $(BE_START_TIME),--be-start-time "$(BE_START_TIME)",) \
+		$(if $(filter 1 true yes,$(REQUIRE_DEPLOYMENT_PROVENANCE)),--require-deployment-provenance,) \
 		--output-dir "$(TEST_RUNTIME_DIR)" \
 		--force \
 		$(TEST_RUNTIME_ARGS)

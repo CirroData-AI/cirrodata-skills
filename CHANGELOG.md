@@ -4,6 +4,9 @@
 
 ### Changed
 
+- Freeze the 0.8.1 compatibility and observability scope: v1 localization artifact reads, v2-only
+  writes, deployment provenance, Python 3.14 packaging, JDK diagnostics, release-stage convergence,
+  post-release documentation drift checks, and regression-only field feedback.
 - Synchronize post-release documentation with the published `v0.8.0` status, including the root version
   inventory, README release wording, contributor guidance, and localization acceptance records.
 

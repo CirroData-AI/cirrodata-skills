@@ -71,6 +71,24 @@ class InstalledCliTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 smoke_installed_release.resolve_python("missing-python", Path("/workspace"))
 
+    def test_release_smoke_preserves_valid_java_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            java_home = Path(tmp) / "jdk17"
+            (java_home / "bin").mkdir(parents=True)
+            (java_home / "bin/java").write_text("", encoding="utf-8")
+            env = smoke_installed_release.release_smoke_environment({"JAVA_HOME": str(java_home)})
+            self.assertEqual(str(java_home), env["JAVA_HOME"])
+
+    def test_release_smoke_detects_jdk17_without_mutating_input(self):
+        base = {"PATH": "/usr/bin"}
+        completed = mock.Mock(returncode=0, stdout="/opt/jdk17\n")
+        with mock.patch.object(smoke_installed_release.Path, "is_file", return_value=True), \
+                mock.patch.object(smoke_installed_release.subprocess, "run", return_value=completed):
+            env = smoke_installed_release.release_smoke_environment(base)
+        self.assertNotIn("JAVA_HOME", base)
+        self.assertEqual("/opt/jdk17", env["JAVA_HOME"])
+        self.assertTrue(env["PATH"].startswith("/opt/jdk17/bin"))
+
     def test_make_command_uses_bundle_and_caller_workspace(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)

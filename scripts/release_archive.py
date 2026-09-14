@@ -17,7 +17,7 @@ except ImportError:
     from validate_release_bundle import validate_manifest, validate_wheel
 
 
-VERSION = "2026-08-24-v2-versioned-release-archive"
+VERSION = "2026-09-11-v3-derived-release-evidence"
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENT_PATHS = (
     "CHANGELOG.md",
@@ -28,7 +28,6 @@ DOCUMENT_PATHS = (
 )
 EVIDENCE_DOCUMENT_NAMES = (
     "SHA256SUMS",
-    "team-trial-release-gate-report.json",
 )
 
 

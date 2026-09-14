@@ -26,15 +26,17 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 try:
     from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+    from scripts.localization_rules import load as load_rule_map
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+    from localization_rules import load as load_rule_map  # type: ignore
 
 try:
     import yaml  # type: ignore
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-09-10-v1.16-typed-localization-scopes"
+VERSION = "2026-09-11-v1.17-read-v1-write-v2"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -733,7 +735,7 @@ def knowledge_map_root_cause(
     """Return the highest-priority declarative localization rule, if one matches."""
     if yaml is None:
         raise RuntimeError("PyYAML is required to load localization rules")
-    payload = yaml.safe_load(LOCALIZATION_RULES.read_text(encoding="utf-8"))
+    payload = load_rule_map(LOCALIZATION_RULES)
     rules = payload.get("rules") if isinstance(payload, dict) else None
     if not isinstance(rules, list):
         raise ValueError(f"invalid localization rule map: {LOCALIZATION_RULES}")

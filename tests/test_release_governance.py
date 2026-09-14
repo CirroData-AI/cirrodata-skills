@@ -5,6 +5,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -13,6 +14,17 @@ from scripts import validate_knowledge_map, validate_script_versions, validate_t
 
 
 class ReleaseGovernanceTest(unittest.TestCase):
+    def test_release_package_is_independent_from_human_approval_gate(self):
+        root = Path(__file__).resolve().parents[1]
+        makefile = (root / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("RELEASE_BUILD_PYTHON ?= python3", makefile)
+        self.assertNotIn("--no-build-isolation", makefile)
+        self.assertIn("release-package: release-check validate-release-archive\n", makefile)
+        self.assertNotIn(
+            "release-package: release-check validate-release-archive team-trial-gate",
+            makefile,
+        )
+
     def test_script_version_inventories_are_complete_and_synchronized(self):
         root = Path(__file__).resolve().parents[1]
         self.assertEqual([], validate_script_versions.validate(root))
@@ -299,6 +311,40 @@ class ReleaseGovernanceTest(unittest.TestCase):
             )
             self.assertEqual("ready_for_human_release", report["status"])
             self.assertFalse(report["automatic_release_authorized"])
+
+    def test_readiness_cli_writes_derived_team_trial_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            version = root / "VERSION"
+            plan = root / "team-trial.yaml"
+            output = root / "readiness.json"
+            trial_output = root / "team-trial-report.json"
+            version.write_text("1.2.3", encoding="utf-8")
+            plan.write_text(yaml.safe_dump(self.trial_plan(passed=False)), encoding="utf-8")
+            blocked = {
+                "status": "blocked",
+                "errors": ["approval release_owner is not approved"],
+                "team_trial": {"product_version": "1.2.3"},
+            }
+            with mock.patch.object(release_readiness, "evaluate", return_value=blocked), \
+                    mock.patch.object(
+                        release_readiness,
+                        "validate_team_trial",
+                        return_value=(["approval release_owner is not approved"], {"approved_roles": 0}),
+                    ), \
+                    mock.patch(
+                        "sys.argv",
+                        [
+                            "release_readiness.py", "--root", str(root), "--wheel", str(root / "x.whl"),
+                            "--manifest", str(root / "manifest.json"), "--archive", str(root / "x.tar.gz"),
+                            "--checksums", str(root / "checksums.txt"), "--team-trial-plan", str(plan),
+                            "--team-trial-report", str(trial_output), "--output", str(output),
+                        ],
+                    ):
+                self.assertEqual(1, release_readiness.main())
+            report = json.loads(trial_output.read_text(encoding="utf-8"))
+            self.assertEqual("blocked", report["status"])
+            self.assertEqual(0, report["approved_roles"])
 
 
 if __name__ == "__main__":

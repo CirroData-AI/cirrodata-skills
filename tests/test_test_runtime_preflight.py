@@ -20,6 +20,10 @@ class TestRuntimePreflightTest(unittest.TestCase):
             runtime_root="", build_fe_artifact="", deployed_fe_artifact="",
             build_fe_common_artifact="", deployed_fe_common_artifact="",
             build_be_artifact="", deployed_be_artifact="",
+            source_commit="", deployed_source_commit="",
+            deployed_fe_version="", deployed_be_version="",
+            fe_start_time="", be_start_time="",
+            require_deployment_provenance=False,
         )
 
     def runtime_artifacts(self, repo: Path, module: str, *, same_hash: bool = True, stale: bool = False) -> tuple[Path, dict]:
@@ -145,6 +149,49 @@ class TestRuntimePreflightTest(unittest.TestCase):
 
         self.assertEqual("environment_blocked", report["status"])
         self.assertIn("stale_build", report["blocker_codes"])
+
+    @mock.patch("scripts.test_runtime_preflight.command_result")
+    def test_required_deployment_provenance_binds_node_to_source(self, command: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            java_home = repo / "jdk17"
+            command.return_value = {"returncode": 0, "output": 'openjdk version "17.0.18"'}
+            runtime_root, execution = self.runtime_artifacts(repo, "fe")
+            args = self.args(repo, java_home)
+            args.runtime_root = str(runtime_root)
+            args.require_deployment_provenance = True
+            args.source_commit = args.deployed_source_commit = "a" * 40
+            args.deployed_fe_version = "3.1.9"
+            args.fe_start_time = "2026-09-11T10:20:30+08:00"
+            report = test_runtime_preflight.build_report(args, {"required_tests": []}, execution)
+
+        self.assertEqual("ready", report["status"], report)
+        self.assertTrue(report["deployment_provenance"]["commit_match"])
+        self.assertTrue(report["deployment_provenance"]["nodes"]["fe"]["start_time_valid"])
+
+    @mock.patch("scripts.test_runtime_preflight.command_result")
+    def test_required_deployment_provenance_reports_exact_blockers(self, command: mock.Mock) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            java_home = repo / "jdk17"
+            command.return_value = {"returncode": 0, "output": 'openjdk version "17.0.18"'}
+            runtime_root, execution = self.runtime_artifacts(repo, "be")
+            args = self.args(repo, java_home)
+            args.runtime_root = str(runtime_root)
+            args.require_deployment_provenance = True
+            args.source_commit = "a" * 40
+            args.deployed_source_commit = "b" * 40
+            report = test_runtime_preflight.build_report(args, {"required_tests": []}, execution)
+
+        self.assertEqual("environment_blocked", report["status"])
+        self.assertEqual(
+            {"missing_node_version", "missing_process_start_time", "deployed_source_commit_mismatch"},
+            set(report["blocker_codes"]),
+        )
+
+    def test_process_start_time_must_include_timezone(self) -> None:
+        self.assertTrue(test_runtime_preflight.timezone_aware_timestamp("2026-09-11T10:20:30Z"))
+        self.assertFalse(test_runtime_preflight.timezone_aware_timestamp("2026-09-11T10:20:30"))
 
 
 if __name__ == "__main__":
