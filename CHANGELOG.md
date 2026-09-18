@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.9.0 - 2026-09-18
+
 ### Added
 
 - Start the 0.9.0 regression-authoring closure: declarative authoring policy, Manifest v2 with v1

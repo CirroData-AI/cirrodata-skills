@@ -1,42 +1,38 @@
 schema_version: cirrodata.team-trial/v1
-product_version: 0.8.1
+product_version: 0.9.0
 policy: >-
-  Validate compatibility and observability convergence without changing Candidate, Executor,
-  verification, delivery authority, or claiming new held-out generalization.
+  Validate regression authoring and same-test verification closure without expanding Candidate,
+  Executor, commit, push, tag, release authority, or claiming new held-out generalization.
 evidence_archive:
-  root: evidence/0.8.1
-  checksums: evidence/0.8.1/SHA256SUMS
+  root: evidence/0.9.0
+  checksums: evidence/0.9.0/SHA256SUMS
 scenarios:
   - id: fresh_install_and_skill_discovery
-    description: Build and install the 0.8.1 wheel on Python 3.14 and discover five bounded Skills in supported packaging profiles.
+    description: Build and install the 0.9.0 wheel and validate Manifest v1 reads with v2-only production.
     status: passed
     operator: codex-local-release-preparation
-    completed_at: "2026-09-14T10:00:00+08:00"
-    evidence: [evidence/0.8.1/scenario-01/evidence.json]
+    completed_at: "2026-09-18T11:04:26+08:00"
+    evidence: [evidence/0.9.0/scenario-01/evidence.json]
   - id: candidate_prepare_without_worktree_mutation
-    description: Replay two frozen regression cases and verify Context Pack and Manifest preparation do not mutate Doris.
+    description: Replay existing-suite and new-suite authoring while preserving the pre-Executor Doris worktree.
     status: passed
     operator: codex-local-release-preparation
-    completed_at: "2026-09-14T10:00:00+08:00"
-    evidence: [evidence/0.8.1/scenario-02/evidence.json]
+    completed_at: "2026-09-18T11:04:26+08:00"
+    evidence: [evidence/0.9.0/scenario-02/evidence.json]
   - id: environment_blocked_stops_commit
-    description: Verify missing or mismatched deployment provenance remains environment_blocked and cannot reach commit.
+    description: Verify unresolved authoring, unreviewed waivers, and unbound or mismatched logs cannot reach commit.
     status: passed
     operator: codex-local-release-preparation
-    completed_at: "2026-09-14T10:00:00+08:00"
-    evidence: [evidence/0.8.1/scenario-03/evidence.json]
+    completed_at: "2026-09-18T11:04:26+08:00"
+    evidence: [evidence/0.9.0/scenario-03/evidence.json]
   - id: issue_verified_local_delivery
-    description: Verify package, readiness, derived evidence, and post-release gates preserve human release authority.
+    description: Verify the same test fails before and passes after the bound Candidate while release authority remains human-only.
     status: passed
     operator: codex-local-release-preparation
-    completed_at: "2026-09-14T10:00:00+08:00"
-    evidence: [evidence/0.8.1/scenario-04/evidence.json]
+    completed_at: "2026-09-18T11:04:26+08:00"
+    evidence: [evidence/0.9.0/scenario-04/evidence.json]
 approvals:
   - role: release_owner
-    status: approved
-    reviewer: jijiawei
-    reviewed_at: "2026-09-14T09:56:02+08:00"
+    status: pending
   - role: pilot_operator
-    status: approved
-    reviewer: kingstar158
-    reviewed_at: "2026-09-14T09:56:02+08:00"
+    status: pending

@@ -1,4 +1,4 @@
-# CirroData v0.8.1 兼容矩阵
+# CirroData v0.9.0 兼容矩阵
 
 本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。
 
@@ -20,17 +20,17 @@
 | 自动 commit/push/upstream PR | unsupported by design | 始终保留独立人工授权 |
 
 兼容入口 `doris-patch-plan`、`doris-context-pack`、`doris-regression-evidence` 保留原阶段语义，
-但不允许隐式触发。升级到 v0.8 不得绕过 manifest、approval token、exact tests、runtime
+但不允许隐式触发。升级到 v0.9 不得绕过 manifest、approval token、exact tests、runtime
 provenance 或 before/after reproduction 契约。
 
 Codex 使用 `$doris-repair-cycle`，Hermes 使用 `/doris-repair-cycle`。两者必须执行相同的
 manifest、hash、runtime、verification 和人工 token 门禁；Agent 自身的命令权限提示不能替代
 CirroData 授权契约。
 
-0.8.1 保持 0.8.0 的 `branch-3.1` 声明式定位能力，并增加 v1 artifact 兼容读取、部署证明、
-Python 3.14 和发布流程可观测性。#51062 与 #50939 的只读回放保持最小 Manifest 与精确
-required-tests。这不是新的 held-out 泛化声明；详见
-`docs/v0.8.1-compatibility-qualification.md`。
+0.9.0 保持 0.8.1 的兼容与可观测性能力，并将 regression authoring 升级为 Manifest v2、
+Candidate 和 Verifier 的一等契约。已有 suite 的 #51062 与新 suite 的内部 #51001 均完成
+同一测试 fail-before/pass-after 回放。这不是新的 held-out 泛化声明；详见
+`docs/v0.9.0-regression-authoring-replay.md`。
 
 Hermes 或其他 Agent 的公开 repair cycle 必须从 `repair-cycle-input.json` 开始。该契约只允许显式
 worktree、当前 run 输入目录、当前 run 输出目录和控制面根目录；缺少输入、dirty worktree、跨 run

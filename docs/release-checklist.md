@@ -1,4 +1,4 @@
-# v0.8.1 发布检查清单
+# v0.9.0 发布检查清单
 
 ## 自动门禁
 
@@ -28,11 +28,11 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.8.1` 与 `VERSION=0.8.1` 的映射。
+- [ ] 由发布负责人核对 tag `v0.9.0` 与 `VERSION=0.9.0` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 四项 0.8.1 兼容与可观测性验证均有 operator 和仓库内 evidence，并取得 release owner 与 pilot operator 审批。
+- [ ] 四项 0.9.0 regression authoring 验证均有 operator 和仓库内 evidence，并取得 release owner 与 pilot operator 审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
-- [ ] 确认 0.8.1 只声明兼容性资格验证和两个只读 regression 回放，不声明新的 held-out 泛化通过。
+- [ ] 确认 0.9.0 只声明 Regression Authoring 双形态资格验证，不声明新的 held-out 泛化通过。
 - [ ] 复核 `evaluation/commitments/0.6.0.yaml` 的历史发布声明与排除声明均未被扩大。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 - [ ] readiness 已自动生成与当前计划一致的 `team-trial-report.json`。
