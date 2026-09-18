@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-09-10-v2.2-localization-rules-v2"
+VERSION = "2026-09-16-v2.3-manifest-v2"
 SCHEMA_FILES = {
     "cirrodata.localization-rules/v2": "localization-rules-v2.schema.json",
     "cirrodata.repair-cycle-input/v1": "repair-cycle-input.schema.json",
@@ -25,6 +25,7 @@ SCHEMA_FILES = {
     "cirrodata.patch-plan/v1": "patch-plan.schema.json",
     "cirrodata.context-pack/v1": "context-pack.schema.json",
     "cirrodata.patch-edit-manifest/v1": "patch-edit-manifest.schema.json",
+    "cirrodata.patch-edit-manifest/v2": "patch-edit-manifest-v2.schema.json",
     "cirrodata.test-execution/v1": "test-execution.schema.json",
     "cirrodata.test-execution/v2": "test-execution-v2.schema.json",
     "cirrodata.loop-state/v1": "loop-state.schema.json",
@@ -60,6 +61,7 @@ FALLBACK_REQUIRED = {
     "cirrodata.patch-plan/v1": ["version", "task", "evidence", "patch_permission", "inputs"],
     "cirrodata.context-pack/v1": ["version", "task", "summary", "context_files", "selected_tests"],
     "cirrodata.patch-edit-manifest/v1": ["script_version", "mode", "allowed_files", "required_tests", "inputs"],
+    "cirrodata.patch-edit-manifest/v2": ["script_version", "mode", "allowed_files", "required_tests", "regression_test_policy", "inputs"],
     "cirrodata.test-execution/v1": ["version", "repo_dir", "selected_tests_file", "summary", "results"],
     "cirrodata.test-execution/v2": ["version", "repo_dir", "selected_tests_file", "summary", "results", "issue_reproduction"],
     "cirrodata.loop-state/v1": ["artifact_type", "generator", "status", "scope", "validation", "source_artifacts"],

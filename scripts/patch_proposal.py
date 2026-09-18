@@ -48,7 +48,7 @@ except ImportError:
     )
 
 
-VERSION = "2026-09-14-v3.4-regression-test-authoring-contract"
+VERSION = "2026-09-16-v3.5-manifest-v2-regression-unit"
 SCHEMA_VERSION = "cirrodata.patch-proposal/v3"
 DECISIONS = {"propose_patch", "blocked"}
 class ProposalError(RuntimeError):
@@ -240,6 +240,8 @@ def build_proposal(
             add("test_set_mismatch", f"expected_tests must exactly match manifest required_tests; missing={missing_tests}, extra={extra_tests}")
         regression_action = str(regression_policy.get("action") or "")
         regression_targets = strings(regression_policy.get("test_files"))
+        if regression_policy.get("golden_output") == "required":
+            regression_targets += strings(regression_policy.get("expected_output_files"))
         if regression_action in {"modify_existing", "create_new"}:
             missing_regression_changes = [path for path in regression_targets if path not in patch_paths]
             if missing_regression_changes:
@@ -250,6 +252,10 @@ def build_proposal(
                 )
         elif regression_action == "required":
             add("regression_test_contract_unresolved", "manifest requires a regression-test authoring decision")
+        elif regression_action == "not_required":
+            waiver = regression_policy.get("waiver") if isinstance(regression_policy.get("waiver"), dict) else {}
+            if len(str(waiver.get("reason") or "").strip()) < 20 or not waiver.get("reviewer") or not waiver.get("reviewed_at"):
+                add("regression_test_waiver_invalid", "not_required requires a reviewed waiver")
         missing_semantics = [key for key in ("before", "after") if not str(semantic.get(key) or "").strip()]
         if missing_semantics:
             add("semantic_contract_incomplete", "semantic_change missing: " + ", ".join(missing_semantics))

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+import hashlib
 import json
 from pathlib import Path
 
@@ -29,6 +30,61 @@ class RunSelectedTestsFailureClassificationTest(unittest.TestCase):
     def test_load_issue_reproduction_rejects_incomplete_pair(self) -> None:
         with self.assertRaisesRegex(ValueError, "requires both"):
             run_selected_tests.load_issue_reproduction("before.json", None)
+
+    def test_regression_lifecycle_binds_the_same_test_and_patch(self) -> None:
+        common = {
+            "test_path": "regression-test/suites/query_p0/test_issue.groovy",
+            "command": "./run-regression-test.sh --run -d regression-test/suites/query_p0 -s test_issue",
+            "base_ref": "abc123",
+            "candidate_patch_sha256": "a" * 64,
+        }
+        lifecycle = run_selected_tests.bind_regression_lifecycle({
+            "before": {**common, "status": "reproduced", "log_sha256": "b" * 64, "log_path": "/tmp/before.log", "source": "/tmp/before.json"},
+            "after": {**common, "status": "resolved", "log_sha256": "c" * 64, "log_path": "/tmp/after.log", "source": "/tmp/after.json"},
+        })
+
+        self.assertEqual("captured", lifecycle["status"])
+        self.assertEqual(common["test_path"], lifecycle["test_path"])
+        self.assertEqual("failed", lifecycle["before"]["status"])
+        self.assertEqual("passed", lifecycle["after"]["status"])
+
+    def test_regression_lifecycle_rejects_different_test_commands(self) -> None:
+        before = {
+            "test_path": "regression-test/suites/a.groovy", "command": "run a", "base_ref": "abc",
+            "candidate_patch_sha256": "a" * 64, "log_sha256": "b" * 64, "log_path": "/tmp/a.log",
+            "source": "/tmp/a", "status": "reproduced",
+        }
+        with self.assertRaisesRegex(ValueError, "command"):
+            run_selected_tests.bind_regression_lifecycle({
+                "before": before,
+                "after": {**before, "command": "run b", "status": "resolved", "source": "/tmp/b"},
+            })
+
+    def test_load_issue_reproduction_verifies_regression_log_hash(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = []
+            for phase, status in (("before", "failed"), ("after", "passed")):
+                log_path = root / f"{phase}.log"
+                log_path.write_text(f"{phase} evidence\n", encoding="utf-8")
+                observation = root / f"{phase}.json"
+                observation.write_text(json.dumps({
+                    "phase": phase, "case_id": "issue-1", "status": status,
+                    "command": "run test", "expected": "pass", "actual": status,
+                    "evidence_refs": [str(log_path)], "test_path": "regression-test/suites/a.groovy",
+                    "base_ref": "abc", "candidate_patch_sha256": "a" * 64,
+                    "log_path": str(log_path),
+                    "log_sha256": hashlib.sha256(log_path.read_bytes()).hexdigest(),
+                }), encoding="utf-8")
+                paths.append(str(observation))
+
+            reproduction = run_selected_tests.load_issue_reproduction(*paths)
+            lifecycle = run_selected_tests.bind_regression_lifecycle(reproduction)
+
+        self.assertEqual("captured", lifecycle["status"])
+        self.assertEqual("reproduced", reproduction["before"]["status"])
+        self.assertEqual("resolved", reproduction["after"]["status"])
+        self.assertEqual(2, len({lifecycle["before"]["log_path"], lifecycle["after"]["log_path"]}))
 
     def test_relative_python_env_is_resolved_before_repo_cwd_change(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "patch-edit-manifest-v2.schema.json",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "script_version", "mode", "patch_permission", "allowed_files", "allowed_test_files", "forbidden_files", "required_tests", "regression_test_policy", "inputs"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.patch-edit-manifest/v2"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "script_version": {"type": "string"},
+    "mode": {"type": "string"},
+    "patch_permission": {"type": "object"},
+    "localization": {"$ref": "patch-edit-manifest.schema.json#/properties/localization"},
+    "localization_trace": {"$ref": "patch-edit-manifest.schema.json#/properties/localization_trace"},
+    "allowed_files": {"type": "array", "items": {"type": "string"}},
+    "allowed_test_files": {"type": "array", "items": {"type": "string"}},
+    "review_context_files": {"type": "array", "items": {"type": "string"}},
+    "rejected_path_candidates": {"type": "array"},
+    "forbidden_files": {"type": "array", "items": {"type": "string"}},
+    "required_tests": {"type": "array", "items": {"type": "string"}},
+    "regression_test_policy": {
+      "type": "object",
+      "required": ["action", "decision_source", "rule_ids", "test_files", "expected_output_files", "golden_output", "waiver", "validation"],
+      "properties": {
+        "action": {"enum": ["required", "modify_existing", "create_new", "not_required"]},
+        "decision_source": {"enum": ["declarative_rule", "operator_declared", "missing_declarative_policy"]},
+        "rule_ids": {"type": "array", "items": {"type": "string"}},
+        "test_files": {"type": "array", "items": {"type": "string", "pattern": "^regression-test/suites/.+\\.groovy$"}},
+        "expected_output_files": {"type": "array", "items": {"type": "string", "pattern": "^regression-test/data/.+\\.out$"}},
+        "golden_output": {"enum": ["auto", "required", "none"]},
+        "waiver": {
+          "type": "object",
+          "required": ["reason", "reviewer", "reviewed_at"],
+          "properties": {
+            "reason": {"type": "string"},
+            "reviewer": {"type": "string"},
+            "reviewed_at": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
+        "validation": {"enum": ["same_test_fail_before_pass_after", "not_applicable"]}
+      },
+      "allOf": [{
+        "if": {"properties": {"action": {"const": "not_required"}}, "required": ["action"]},
+        "then": {
+          "properties": {
+            "waiver": {
+              "properties": {
+                "reason": {"minLength": 20},
+                "reviewer": {"minLength": 1},
+                "reviewed_at": {"pattern": "(?:Z|[+-][0-9]{2}:[0-9]{2})$"}
+              }
+            }
+          }
+        }
+      }],
+      "additionalProperties": false
+    },
+    "path_selection_policy": {"type": "object"},
+    "edit_constraints": {"type": "array"},
+    "review_focus": {"type": "array"},
+    "inputs": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["localization"],
+        "properties": {
+          "localization": {
+            "properties": {"decision": {"const": "ambiguous"}},
+            "required": ["decision"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "mode": {"const": "investigation_only"},
+          "allowed_files": {"maxItems": 0},
+          "localization": {
+            "properties": {
+              "selected_group_id": {"const": ""},
+              "human_selection_required": {"const": true}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

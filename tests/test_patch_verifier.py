@@ -130,6 +130,15 @@ class PatchVerifierTest(unittest.TestCase):
             paths.append(str(path))
         return paths[0], paths[1]
 
+    def bind_parent_file(self, name: str, content: str) -> str:
+        path = self.run_dir / name
+        path.write_text(content, encoding="utf-8")
+        self.test_report["artifact_metadata"]["parent_artifacts"].append({
+            "path": str(path), "exists": True,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "size": path.stat().st_size,
+        })
+        return str(path)
+
     def test_exact_required_tests_without_reproduction_are_contractually_verified(self) -> None:
         report = self.verify()
         self.assertEqual("contractually_verified", report["status"], report)
@@ -154,6 +163,65 @@ class PatchVerifierTest(unittest.TestCase):
         failures = {item["name"] for item in report["checks"] if item["status"] == "failure"}
         self.assertIn("regression_test_patch", failures)
         self.assertIn("regression_test_fail_before_pass_after", failures)
+
+    def test_regression_lifecycle_accepts_bound_same_test_logs(self) -> None:
+        required = self.manifest["required_tests"][0]
+        command = "./run-regression-test.sh --run -d regression-test/suites/query_p0 -s test_case"
+        patch_sha = "a" * 64
+        before_source = self.bind_parent_file("before.json", "{}\n")
+        after_source = self.bind_parent_file("after.json", "{}\n")
+        before_log = self.bind_parent_file("before.log", "failed\n")
+        after_log = self.bind_parent_file("after.log", "passed\n")
+        self.manifest.update({
+            "schema_version": "cirrodata.patch-edit-manifest/v2",
+            "allowed_test_files": [required],
+            "regression_test_policy": {
+                "action": "modify_existing", "decision_source": "declarative_rule",
+                "rule_ids": ["rule-1"], "test_files": [required], "expected_output_files": [],
+                "golden_output": "none", "waiver": {},
+                "validation": "same_test_fail_before_pass_after",
+            },
+        })
+        self.execution["patch"]["paths"].append(required)
+        self.execution["patch"]["sha256"] = patch_sha
+        self.test_report["schema_version"] = "cirrodata.test-execution/v2"
+        self.test_report["results"][0].update({"role": "required_test", "command": command})
+        self.test_report["regression_lifecycle"] = {
+            "status": "captured", "test_path": required, "command": command,
+            "base_ref": "HEAD", "candidate_patch_sha256": patch_sha,
+            "before": {
+                "status": "failed", "source": before_source, "log_path": before_log,
+                "log_sha256": hashlib.sha256(Path(before_log).read_bytes()).hexdigest(),
+            },
+            "after": {
+                "status": "passed", "source": after_source, "log_path": after_log,
+                "log_sha256": hashlib.sha256(Path(after_log).read_bytes()).hexdigest(),
+            },
+        }
+        self.test_report["issue_reproduction"] = {
+            "status": "captured", "case_id": "issue-regression",
+            "before": {
+                "phase": "before", "case_id": "issue-regression", "status": "reproduced",
+                "command": command, "expected": "test fails before fix", "actual": "failed",
+                "evidence_refs": [before_log], "source": before_source,
+            },
+            "after": {
+                "phase": "after", "case_id": "issue-regression", "status": "resolved",
+                "command": command, "expected": "test passes after fix", "actual": "passed",
+                "evidence_refs": [after_log], "source": after_source,
+            },
+        }
+
+        report = self.verify()
+
+        checks = {item["name"]: item for item in report["checks"]}
+        self.assertEqual("pass", checks["regression_test_fail_before_pass_after"]["status"], report)
+        self.assertEqual("pass", checks["issue_reproduction"]["status"], report)
+
+        self.test_report["regression_lifecycle"]["before"]["log_sha256"] = "f" * 64
+        tampered = self.verify()
+        tampered_checks = {item["name"]: item for item in tampered["checks"]}
+        self.assertEqual("failure", tampered_checks["regression_test_fail_before_pass_after"]["status"])
 
     def test_bound_before_after_reproduction_is_issue_verified(self) -> None:
         before_source, after_source = self.bind_reproduction_sources()

@@ -22,14 +22,19 @@ Candidate Patch 不再因为“patch 可应用且路径合法”就自动进入�
 Manifest 通过 `REGRESSION_TEST_ACTION` 明确测试动作：
 
 - `modify_existing`：修改已有 Groovy suite；
-- `create_new`：预授权一个尚不存在的 `regression-test/suites/**/*.groovy`，并同时授权配对的
-  `regression-test/data/**/*.out`；
-- `not_required`：必须提供不少于 20 个字符的人工审核理由；
-- `auto`：已有 required Groovy test 时选择 `modify_existing`；正确性问题却没有候选时阻塞，等待人工选择已有 suite 或声明新路径。
+- `create_new`：预授权一个尚不存在的 `regression-test/suites/**/*.groovy`；声明式规则要求
+  golden output 时，同时授权并要求配对的 `regression-test/data/**/*.out`；
+- `not_required`：必须同时提供不少于 20 个字符的理由、reviewer 和带时区的审核时间；
+- 自动路径只读取 `localization-rules/v2` 的 `regression_authoring` 声明。没有声明或无法唯一选择
+  已有 suite 时保持 `required` 并阻塞，不得自动转为 `not_required`。
 
-最终验证把 required tests 和绑定的 issue before/after reproduction 组合为生命周期证据：修复前必须
-`reproduced`，修复后必须 `resolved`。单测与 Groovy regression-test 在报告中保留各自文件类型，单测通过
-不能替代 Manifest 声明的 regression-test 修改。
+新 producer 只写 `cirrodata.patch-edit-manifest/v2`；消费者兼容读取 v1，但 v1 不获得 v2 的
+regression authoring 完整性声明。
+
+最终验证把 required tests 和绑定的 issue before/after reproduction 组合为生命周期证据。同一个
+Groovy regression test、同一命令、同一 base revision 和同一 Candidate patch 必须形成
+fail-before/pass-after；两次执行日志、日志哈希和观察记录都必须进入 test-execution 的父 artifact
+链。单测通过不能替代 Manifest 声明的 regression-test 修改。
 
 每个 blocker 还必须归入一个结构化类别：
 

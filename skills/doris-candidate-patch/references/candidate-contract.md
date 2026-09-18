@@ -27,10 +27,12 @@ repository-relative Manifest-authorized source path. Reject absolute paths, URLs
 inputs, candidate outputs, and downstream artifacts.
 
 For `modify_existing` or `create_new`, the Candidate patch must include every declared `test_files` path.
-The paired `regression-test/data/**/*.out` path is authorized as part of the same test unit. An explicit
-`not_required` decision is allowed only with a concrete human-reviewed reason. Passing an unchanged test
-does not satisfy the authoring contract. Final verification also requires bound before/after reproduction
-evidence and a passing execution of the exact required tests.
+When the declarative rule requires golden output, the paired `regression-test/data/**/*.out` path is part
+of the same test unit and must also be patched. An explicit `not_required` decision is allowed only with a
+reviewer, timestamp, and concrete human-reviewed reason; it is never inferred automatically. Passing an
+unchanged test does not satisfy the authoring contract. Final verification requires the same regression
+test and command to fail on the bound base revision and pass after the bound Candidate patch. Both logs,
+their hashes, and their observation records must be present in the test-execution artifact lineage.
 
 ## Finalize and repair
 

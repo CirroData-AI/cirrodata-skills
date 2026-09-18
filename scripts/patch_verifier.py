@@ -32,9 +32,9 @@ except ImportError:
     from validate_artifact_contract import validate_path  # type: ignore
 
 
-VERSION = "2026-09-14-v3.3-regression-test-lifecycle"
+VERSION = "2026-09-16-v3.4-manifest-v2-regression-lifecycle"
 SCHEMA_VERSION = "cirrodata.patch-verification/v3"
-MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
+MANIFEST_SCHEMA_VERSIONS = {"cirrodata.patch-edit-manifest/v1", "cirrodata.patch-edit-manifest/v2"}
 EXECUTION_SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 TEST_SCHEMA_VERSIONS = {"cirrodata.test-execution/v1", "cirrodata.test-execution/v2"}
 RUNTIME_SCHEMA_VERSION = "cirrodata.test-runtime/v2"
@@ -246,8 +246,8 @@ def build_report(
             errors.append(f"{name}: {detail}")
 
     try:
-        if manifest.get("schema_version") != MANIFEST_SCHEMA_VERSION:
-            raise PatchVerifierError(f"manifest schema_version must be {MANIFEST_SCHEMA_VERSION}")
+        if manifest.get("schema_version") not in MANIFEST_SCHEMA_VERSIONS:
+            raise PatchVerifierError(f"manifest schema_version must be one of {sorted(MANIFEST_SCHEMA_VERSIONS)}")
         if execution.get("schema_version") != EXECUTION_SCHEMA_VERSION:
             raise PatchVerifierError(f"execution schema_version must be {EXECUTION_SCHEMA_VERSION}")
         if test_report.get("schema_version") not in TEST_SCHEMA_VERSIONS:
@@ -408,6 +408,11 @@ def build_report(
         for item in ((test_report.get("artifact_metadata") or {}).get("parent_artifacts") or [])
         if isinstance(item, dict) and item.get("exists") is True
     }
+    parent_hashes = {
+        str(item.get("path") or ""): str(item.get("sha256") or "")
+        for item in ((test_report.get("artifact_metadata") or {}).get("parent_artifacts") or [])
+        if isinstance(item, dict) and item.get("exists") is True
+    }
     reproduction_bound = reproduction_provided and len(reproduction_sources) == 2 and reproduction_sources.issubset(parent_paths)
     same_case = bool(reproduction.get("case_id")) and reproduction.get("case_id") == before.get("case_id") == after.get("case_id")
     before_reproduced = before.get("phase") == "before" and before.get("status") == "reproduced"
@@ -448,10 +453,43 @@ def build_report(
             bool(regression_targets) and set(regression_targets).issubset(set(patch_paths)),
             f"action={regression_action}, targets={regression_targets}, patch_paths={patch_paths}",
         )
+        lifecycle = test_report.get("regression_lifecycle") if isinstance(test_report.get("regression_lifecycle"), dict) else {}
+        lifecycle_before = lifecycle.get("before") if isinstance(lifecycle.get("before"), dict) else {}
+        lifecycle_after = lifecycle.get("after") if isinstance(lifecycle.get("after"), dict) else {}
+        lifecycle_path = str(lifecycle.get("test_path") or "")
+        lifecycle_sources = {
+            str(item.get("source") or "") for item in (lifecycle_before, lifecycle_after) if item.get("source")
+        }
+        lifecycle_logs = {
+            str(item.get("log_path") or "") for item in (lifecycle_before, lifecycle_after) if item.get("log_path")
+        }
+        result_for_test = next(
+            (item for item in results if isinstance(item, dict) and item.get("path") == lifecycle_path), {}
+        )
+        lifecycle_valid = (
+            lifecycle.get("status") == "captured"
+            and lifecycle_path in regression_targets
+            and lifecycle_path in required_tests
+            and lifecycle_before.get("status") == "failed"
+            and lifecycle_after.get("status") == "passed"
+            and lifecycle.get("command") == result_for_test.get("command")
+            and result_for_test.get("status") == "passed"
+            and lifecycle.get("base_ref") == (execution.get("repository") or {}).get("base_ref")
+            and lifecycle.get("candidate_patch_sha256") == (execution.get("patch") or {}).get("sha256")
+            and len(lifecycle_sources) == 2
+            and lifecycle_sources.issubset(parent_paths)
+            and len(lifecycle_logs) == 2
+            and lifecycle_logs.issubset(parent_paths)
+            and all(
+                len(str(item.get("log_sha256") or "")) == 64
+                and parent_hashes.get(str(item.get("log_path") or "")) == item.get("log_sha256")
+                for item in (lifecycle_before, lifecycle_after)
+            )
+        )
         record(
             "regression_test_fail_before_pass_after",
-            issue_reproduction_verified,
-            f"before={before.get('status')}, after={after.get('status')}, bound={reproduction_bound}",
+            lifecycle_valid,
+            f"path={lifecycle_path}, before={lifecycle_before.get('status')}, after={lifecycle_after.get('status')}",
         )
 
     check_failures = {item["name"] for item in checks if item["status"] == "failure"}

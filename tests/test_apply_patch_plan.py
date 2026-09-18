@@ -16,9 +16,12 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
                 regression_test_action="create_new",
                 regression_test_path=["regression-test/suites/query_p0/test_issue_2.groovy"],
                 regression_not_required_reason="",
+                regression_waiver_reviewer="",
+                regression_waiver_reviewed_at="",
+                regression_golden_output="none",
             )
             policy, allowed, blockers = apply_patch_plan.build_regression_test_policy(
-                args, [], [], repo, "query returns an incorrect result"
+                args, [], [], repo, {}
             )
 
         self.assertEqual([], blockers)
@@ -26,19 +29,59 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
         self.assertEqual(
             [
                 "regression-test/suites/query_p0/test_issue_2.groovy",
-                "regression-test/data/query_p0/test_issue_2.out",
             ],
             allowed,
         )
+
+    def test_declarative_policy_selects_existing_regression_without_query_heuristics(self) -> None:
+        path = "regression-test/suites/query_p0/test_scalar.groovy"
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            target = repo / path
+            target.parent.mkdir(parents=True)
+            target.write_text("suite('scalar') {}\n", encoding="utf-8")
+            args = SimpleNamespace(
+                regression_test_action="auto", regression_test_path=[],
+                regression_not_required_reason="", regression_waiver_reviewer="",
+                regression_waiver_reviewed_at="", regression_golden_output="",
+            )
+            context = {"localization_rules": {"regression_authoring": [{
+                "rule_id": "scalar_semantics", "requirement": "required",
+                "default_action": "modify_existing", "golden_output": "none",
+            }]}}
+            policy, allowed, blockers = apply_patch_plan.build_regression_test_policy(
+                args, [path], [], repo, context
+            )
+
+        self.assertEqual([], blockers)
+        self.assertEqual("declarative_rule", policy["decision_source"])
+        self.assertEqual("modify_existing", policy["action"])
+        self.assertEqual([path], allowed)
+
+    def test_reviewed_waiver_requires_complete_human_binding(self) -> None:
+        args = SimpleNamespace(
+            regression_test_action="not_required", regression_test_path=[],
+            regression_not_required_reason="This documentation-only change cannot affect runtime behavior.",
+            regression_waiver_reviewer="reviewer-1",
+            regression_waiver_reviewed_at="2026-09-16T10:00:00+08:00",
+            regression_golden_output="none",
+        )
+        policy, _, blockers = apply_patch_plan.build_regression_test_policy(args, [], [], None, {})
+
+        self.assertEqual([], blockers)
+        self.assertEqual("reviewer-1", policy["waiver"]["reviewer"])
 
     def test_correctness_bug_without_regression_decision_is_blocked(self) -> None:
         args = SimpleNamespace(
             regression_test_action="auto",
             regression_test_path=[],
             regression_not_required_reason="",
+            regression_waiver_reviewer="",
+            regression_waiver_reviewed_at="",
+            regression_golden_output="",
         )
         policy, _, blockers = apply_patch_plan.build_regression_test_policy(
-            args, [], [], None, "add_months returns a real date instead of NULL"
+            args, [], [], None, {}
         )
 
         self.assertEqual("required", policy["action"])
@@ -49,9 +92,12 @@ class ApplyPatchPlanRankingTest(unittest.TestCase):
             regression_test_action="not_required",
             regression_test_path=[],
             regression_not_required_reason="too hard",
+            regression_waiver_reviewer="",
+            regression_waiver_reviewed_at="",
+            regression_golden_output="",
         )
         _, _, blockers = apply_patch_plan.build_regression_test_policy(
-            args, [], [], None, "documentation-only change"
+            args, [], [], None, {}
         )
 
         self.assertIn("at least 20 characters", blockers[0])

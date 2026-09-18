@@ -14,5 +14,45 @@
     "summary": {"type": "object", "required": ["status", "total_executed"]},
     "results": {"type": "array", "items": {"type": "object", "required": ["path", "status", "role"], "properties": {"role": {"const": "required_test"}}}},
     "issue_reproduction": {"type": "object", "required": ["status", "case_id", "before", "after"], "properties": {"status": {"enum": ["not_provided", "captured"]}, "case_id": {"type": "string"}, "before": {"type": "object"}, "after": {"type": "object"}}}
+    ,"regression_lifecycle": {
+      "type": "object",
+      "required": ["status", "test_path", "before", "after"],
+      "properties": {
+        "status": {"enum": ["not_provided", "captured"]},
+        "test_path": {"type": "string"},
+        "command": {"type": "string"},
+        "base_ref": {"type": "string"},
+        "candidate_patch_sha256": {"type": "string"},
+        "before": {"type": "object"},
+        "after": {"type": "object"}
+      },
+      "allOf": [{
+        "if": {"properties": {"status": {"const": "captured"}}},
+        "then": {
+          "properties": {
+            "before": {
+              "type": "object",
+              "required": ["status", "log_sha256", "log_path", "source"],
+              "properties": {
+                "status": {"const": "failed"},
+                "log_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "log_path": {"type": "string", "minLength": 1},
+                "source": {"type": "string", "minLength": 1}
+              }
+            },
+            "after": {
+              "type": "object",
+              "required": ["status", "log_sha256", "log_path", "source"],
+              "properties": {
+                "status": {"const": "passed"},
+                "log_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "log_path": {"type": "string", "minLength": 1},
+                "source": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      }]
+    }
   }
 }

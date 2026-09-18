@@ -87,6 +87,7 @@ rules:
     test_candidates:
       - {path: regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy, executable: true, build_cost_class: be_incremental}
       - {path: regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy, executable: true, build_cost_class: fe_incremental}
+    regression_authoring: &required_existing {requirement: required, default_action: modify_existing, golden_output: auto}
     hypothesis:
       layer: FE/BE String Scalar Function
       confidence: medium
@@ -103,6 +104,7 @@ rules:
     review_context: [be/src/vec/functions/function_binary_arithmetic.h, fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java]
     test_candidates:
       - {path: regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy, executable: true, build_cost_class: be_incremental}
+    regression_authoring: *required_existing
     hypothesis:
       layer: BE Integer Division
       confidence: medium
@@ -120,6 +122,7 @@ rules:
     test_candidates:
       - {path: be/test/vec/function/function_arithmetic_test.cpp, executable: true, build_cost_class: be_incremental}
       - {path: regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy, executable: true, build_cost_class: be_incremental}
+    regression_authoring: *required_existing
     hypothesis:
       layer: BE Integer Modulo
       confidence: medium
@@ -139,6 +142,7 @@ rules:
     review_context: [be/src/vec/functions/]
     test_candidates:
       - {path: regression-test/suites/correctness_p0/test_cast_date_decimal.groovy, executable: true, build_cost_class: be_incremental}
+    regression_authoring: *required_existing
     hypothesis:
       layer: BE Numeric-to-Date Cast
       confidence: medium
@@ -157,6 +161,7 @@ rules:
     review_context: [fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java]
     test_candidates:
       - {path: regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy, executable: true, build_cost_class: fe_incremental}
+    regression_authoring: *required_existing
     hypothesis:
       layer: FE Schema Change
       confidence: medium
@@ -178,6 +183,7 @@ rules:
     review_context: [be/src/vec/functions/, be/test/vec/function/, fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/]
     test_candidates:
       - {path: regression-test/suites/nereids_p0/sql_functions/datetime_functions/test_date_function.groovy, executable: true, build_cost_class: be_incremental}
+    regression_authoring: *required_existing
     hypothesis:
       layer: BE Date/Datetime Function
       confidence: medium
@@ -342,6 +348,7 @@ rules:
     test_candidates:
       - {path: regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy, executable: true, build_cost_class: fe_incremental}
       - {path: regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy, executable: true, build_cost_class: fe_incremental}
+    regression_authoring: *required_existing
     hypothesis:
       layer: FE SQL Analysis
       confidence: medium

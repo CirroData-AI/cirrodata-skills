@@ -44,8 +44,8 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-09-14-v1.21-regression-test-authoring-contract"
-SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
+SCRIPT_VERSION = "2026-09-16-v2-manifest-v2-regression-closure"
+SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v2"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
     "invalid_argument", "internal_error", "runtime_error", "not_found",
@@ -665,9 +665,9 @@ def build_regression_test_policy(
     required_tests: Sequence[str],
     allowed_tests: List[str],
     repo_dir: Optional[Path],
-    query: str,
+    context_pack: Dict[str, Any],
 ) -> tuple[Dict[str, Any], List[str], List[str]]:
-    """Create the explicit regression-test authoring contract without widening source scope."""
+    """Resolve only declarative or explicitly reviewed regression authoring policy."""
     action = str(getattr(args, "regression_test_action", "auto") or "auto")
     explicit_paths = unique_preserve(
         normalize_path(path) for path in getattr(args, "regression_test_path", []) if path
@@ -677,27 +677,35 @@ def build_regression_test_policy(
         if path.startswith(REGRESSION_SUITE_PREFIX) and path.endswith(".groovy")
     ]
     blockers: List[str] = []
+    declarations = [
+        item for item in ((context_pack.get("localization_rules") or {}).get("regression_authoring") or [])
+        if isinstance(item, dict)
+    ]
+    rule_ids = unique_preserve(str(item.get("rule_id") or "") for item in declarations if item.get("rule_id"))
+    declared_actions = unique_preserve(str(item.get("default_action") or "") for item in declarations)
+    declared_golden = unique_preserve(str(item.get("golden_output") or "") for item in declarations)
     if action == "auto":
-        if existing_regressions:
+        if declarations and declared_actions == ["modify_existing"] and existing_regressions:
             action = "modify_existing"
             paths = existing_regressions
-            decision_source = "inferred_existing_required_test"
-        elif any(token in query.lower() for token in ("wrong result", "incorrect result", "returns", "返回", "结果")):
+            decision_source = "declarative_rule"
+        else:
             action = "required"
             paths = []
-            decision_source = "inferred_correctness_bug"
+            decision_source = "missing_declarative_policy"
             blockers.append(
-                "regression_test_authoring_required: select an existing Groovy suite or declare a new suite path"
+                "regression_test_authoring_required: declarative policy is missing or requires human selection"
             )
-        else:
-            action = "not_required"
-            paths = []
-            decision_source = "inferred_non_correctness_change"
     else:
         paths = explicit_paths or existing_regressions
         decision_source = "operator_declared"
 
     reason = str(getattr(args, "regression_not_required_reason", "") or "").strip()
+    reviewer = str(getattr(args, "regression_waiver_reviewer", "") or "").strip()
+    reviewed_at = str(getattr(args, "regression_waiver_reviewed_at", "") or "").strip()
+    golden_output = str(getattr(args, "regression_golden_output", "") or "").strip()
+    if not golden_output:
+        golden_output = declared_golden[0] if len(declared_golden) == 1 else "auto"
     if action in {"modify_existing", "create_new"}:
         if not paths:
             blockers.append(f"regression_test_{action}_path_missing")
@@ -712,24 +720,36 @@ def build_regression_test_policy(
                 blockers.append(f"regression_test_modify_target_missing: {path}")
             if action == "create_new" and exists:
                 blockers.append(f"regression_test_create_target_exists: {path}")
-            allowed_tests = unique_preserve([*allowed_tests, path, output])
+            allowed_tests = unique_preserve(
+                [*allowed_tests, path] + ([] if golden_output == "none" else [output])
+            )
     elif action == "not_required":
-        if decision_source == "operator_declared" and len(reason) < 20:
+        if len(reason) < 20:
             blockers.append("regression_test_not_required_reason must contain at least 20 characters")
+        if not reviewer:
+            blockers.append("regression_test_not_required_reviewer is required")
+        try:
+            parsed = datetime.fromisoformat(reviewed_at.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                raise ValueError("timezone required")
+        except ValueError:
+            blockers.append("regression_test_not_required_reviewed_at must be an ISO-8601 timestamp with timezone")
     elif action != "required":
         blockers.append(f"unsupported regression_test_action: {action}")
 
     policy = {
         "action": action,
         "decision_source": decision_source,
+        "rule_ids": rule_ids,
         "test_files": paths,
-        "expected_output_files": [
+        "expected_output_files": [] if golden_output == "none" else [
             regression_output_path(path)
             for path in paths
             if path.startswith(REGRESSION_SUITE_PREFIX) and path.endswith(".groovy")
         ],
-        "not_required_reason": reason,
-        "validation": "fail_before_pass_after" if action in {"modify_existing", "create_new"} else "not_applicable",
+        "golden_output": golden_output,
+        "waiver": {"reason": reason, "reviewer": reviewer, "reviewed_at": reviewed_at},
+        "validation": "same_test_fail_before_pass_after" if action in {"modify_existing", "create_new"} else "not_applicable",
     }
     return policy, allowed_tests, blockers
 
@@ -1438,7 +1458,7 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         required_tests,
         allowed_tests,
         repo_dir,
-        query_hint_original,
+        context_pack,
     )
     if regression_test_policy["action"] in {"modify_existing", "create_new"}:
         required_tests = unique_preserve([
@@ -1603,8 +1623,9 @@ def render_plan(manifest: Dict[str, Any]) -> str:
         lines.append(f"- Test file: `{path}`")
     for path in policy.get("expected_output_files") or []:
         lines.append(f"- Expected output: `{path}`")
-    if policy.get("not_required_reason"):
-        lines.append(f"- Waiver reason: {policy['not_required_reason']}")
+    waiver = policy.get("waiver") or {}
+    if waiver.get("reason"):
+        lines.append(f"- Waiver: {waiver.get('reviewer')} at {waiver.get('reviewed_at')}: {waiver.get('reason')}")
     lines += ["", "## Path Selection Policy", ""]
     for note in manifest.get("path_selection_policy", {}).get("notes", []):
         lines.append(f"- {note}")
@@ -1642,6 +1663,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         default="",
         help="Human-reviewed reason for an explicit not_required regression-test action.",
     )
+    parser.add_argument("--regression-waiver-reviewer", default="")
+    parser.add_argument("--regression-waiver-reviewed-at", default="")
+    parser.add_argument("--regression-golden-output", choices=("", "auto", "required", "none"), default="")
     parser.add_argument("--output-dir", default=".skill-runs/patch-apply")
     parser.add_argument("--allow-test-only", action="store_true", help="Allow a manifest that only edits tests.")
     parser.add_argument("--force-allow-manifest", action="store_true", help="Emit a human-review manifest even when gates are not satisfied.")

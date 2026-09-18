@@ -14,6 +14,7 @@ It is a runner, not a selector. Keep expensive tests explicit: pass --tier mediu
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -32,7 +33,7 @@ try:
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
 
-VERSION = "2026-08-11-v3-compiler-first-failure-classification"
+VERSION = "2026-09-16-v3.1-regression-lifecycle-evidence"
 SCHEMA_VERSION = "cirrodata.test-execution/v2"
 DEFAULT_SELECTED_TESTS_FILE = ".skill-runs/selected-tests.json"
 DEFAULT_OUTPUT_DIR = ".skill-runs/test-runs"
@@ -79,6 +80,7 @@ class ExecutionReport:
     summary: Dict[str, Any]
     results: List[TestRunResult]
     issue_reproduction: Dict[str, Any] = field(default_factory=dict)
+    regression_lifecycle: Dict[str, Any] = field(default_factory=dict)
 
 
 def load_issue_reproduction(before_path: Optional[str], after_path: Optional[str]) -> Dict[str, Any]:
@@ -104,16 +106,36 @@ def load_issue_reproduction(before_path: Optional[str], after_path: Optional[str
             raise ValueError(f"{source} missing reproduction fields: {', '.join(missing)}")
         if not isinstance(payload.get("evidence_refs"), list):
             raise ValueError(f"{source} evidence_refs must be an array")
-        return {
+        status = str(payload["status"])
+        if phase == "before" and status == "failed":
+            status = "reproduced"
+        elif phase == "after" and status == "passed":
+            status = "resolved"
+        result = {
             "phase": phase,
             "case_id": str(payload["case_id"]),
-            "status": str(payload["status"]),
+            "status": status,
             "command": str(payload["command"]),
             "expected": str(payload["expected"]),
             "actual": str(payload["actual"]),
             "evidence_refs": [str(value) for value in payload["evidence_refs"]],
             "source": str(source),
+            **{
+                key: str(payload[key])
+                for key in ("test_path", "base_ref", "candidate_patch_sha256", "log_sha256", "log_path")
+                if payload.get(key)
+            },
         }
+
+        if result.get("log_path"):
+            log_path = Path(result["log_path"]).expanduser().resolve()
+            if not log_path.is_file():
+                raise ValueError(f"{source} regression log does not exist: {log_path}")
+            actual_sha256 = hashlib.sha256(log_path.read_bytes()).hexdigest()
+            if actual_sha256 != result.get("log_sha256"):
+                raise ValueError(f"{source} regression log sha256 does not match: {log_path}")
+            result["log_path"] = str(log_path)
+        return result
 
     before = load(before_path, "before")
     after = load(after_path, "after")
@@ -124,6 +146,34 @@ def load_issue_reproduction(before_path: Optional[str], after_path: Optional[str
         "case_id": before["case_id"],
         "before": before,
         "after": after,
+    }
+
+
+def bind_regression_lifecycle(reproduction: Dict[str, Any]) -> Dict[str, Any]:
+    before = reproduction.get("before") if isinstance(reproduction.get("before"), dict) else {}
+    after = reproduction.get("after") if isinstance(reproduction.get("after"), dict) else {}
+    required = ("test_path", "command", "base_ref", "candidate_patch_sha256", "log_sha256", "log_path", "source")
+    if not all(before.get(key) and after.get(key) for key in required):
+        return {"status": "not_provided", "test_path": "", "before": {}, "after": {}}
+    if before.get("status") != "reproduced" or after.get("status") != "resolved":
+        raise ValueError("regression lifecycle requires reproduced before and resolved after observations")
+    mismatches = [key for key in ("test_path", "command", "base_ref", "candidate_patch_sha256") if before[key] != after[key]]
+    if mismatches:
+        raise ValueError("regression lifecycle before/after mismatch: " + ", ".join(mismatches))
+    return {
+        "status": "captured",
+        "test_path": before["test_path"],
+        "command": before["command"],
+        "base_ref": before["base_ref"],
+        "candidate_patch_sha256": before["candidate_patch_sha256"],
+        "before": {
+            "status": "failed", "log_sha256": before["log_sha256"],
+            "log_path": before["log_path"], "source": before["source"],
+        },
+        "after": {
+            "status": "passed", "log_sha256": after["log_sha256"],
+            "log_path": after["log_path"], "source": after["source"],
+        },
     }
 
 
@@ -647,6 +697,12 @@ def make_summary(results: List[TestRunResult], candidates_count: int) -> Dict[st
 
 
 def report_to_dict(report: ExecutionReport, args: argparse.Namespace, output_path: Path) -> Dict[str, Any]:
+    lifecycle = report.regression_lifecycle or {}
+    lifecycle_logs = [
+        item.get("log_path")
+        for item in (lifecycle.get("before") or {}, lifecycle.get("after") or {})
+        if isinstance(item, dict) and item.get("log_path")
+    ]
     return attach_artifact_metadata(
         asdict(report),
         schema_version=SCHEMA_VERSION,
@@ -654,7 +710,10 @@ def report_to_dict(report: ExecutionReport, args: argparse.Namespace, output_pat
         producer_name="run_selected_tests.py",
         producer_version=VERSION,
         output_path=output_path,
-        parent_paths=[args.selected_tests_file, args.env_file, args.reproduction_before, args.reproduction_after],
+        parent_paths=[
+            args.selected_tests_file, args.env_file, args.reproduction_before, args.reproduction_after,
+            *lifecycle_logs,
+        ],
     )
 
 
@@ -776,6 +835,7 @@ def run_selected_tests(args: argparse.Namespace) -> ExecutionReport:
     env_overrides = {k: effective_env.get(k, v) for k, v in raw_env_overrides.items()}
     environment_snapshot = collect_environment_snapshot(repo_dir, effective_env, env_overrides)
     issue_reproduction = load_issue_reproduction(args.reproduction_before, args.reproduction_after)
+    regression_lifecycle = bind_regression_lifecycle(issue_reproduction)
 
     if args.preflight:
         summary = {
@@ -803,6 +863,7 @@ def run_selected_tests(args: argparse.Namespace) -> ExecutionReport:
             summary=summary,
             results=[],
             issue_reproduction=issue_reproduction,
+            regression_lifecycle=regression_lifecycle,
         )
 
     results: List[TestRunResult] = []
@@ -884,6 +945,7 @@ def run_selected_tests(args: argparse.Namespace) -> ExecutionReport:
         summary=summary,
         results=results,
         issue_reproduction=issue_reproduction,
+        regression_lifecycle=regression_lifecycle,
     )
 
 

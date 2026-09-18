@@ -49,7 +49,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-09-11-v1.22-read-v1-write-v2"
+VERSION = "2026-09-16-v1.23-regression-authoring-policy"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -511,6 +511,10 @@ def localization_contract(plan: Dict[str, Any]) -> Dict[str, Any]:
         "domains": list(dict.fromkeys(str(item["domain"]) for item in rules)),
         "production_candidates": [candidate for item in rules for candidate in item.get("production_candidates") or []],
         "test_candidates": [candidate for item in rules for candidate in item.get("test_candidates") or []],
+        "regression_authoring": [
+            {"rule_id": str(item["id"]), **dict(item["regression_authoring"])}
+            for item in rules if isinstance(item.get("regression_authoring"), dict)
+        ],
     }
 
 

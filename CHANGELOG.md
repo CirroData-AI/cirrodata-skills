@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Added
+
+- Start the 0.9.0 regression-authoring closure: declarative authoring policy, Manifest v2 with v1
+  compatibility, reviewed regression waivers, and same-test fail-before/pass-after evidence binding.
+
+### Changed
+
+- Require Candidate patches to modify or create the Manifest-declared Groovy regression unit instead of
+  treating unchanged required tests or semantic coverage declarations as sufficient regression protection.
+
+### Validation
+
+- Complete real Doris fail-before/pass-after replays for both regression-authoring actions: modifying the
+  existing modulo suite and creating the new `add_months` nullable-expression suite. Both evidence pairs
+  bind the same test path, command, base ref, Candidate patch hash, and hashed execution logs.
+
 ## 0.8.1 - 2026-09-14
 
 ### Changed

@@ -32,9 +32,9 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-09-14-v1.8-regression-test-policy"
+VERSION = "2026-09-16-v1.9-manifest-v2-compatibility"
 SCHEMA_VERSION = "cirrodata.patch-execution/v1"
-MANIFEST_SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v1"
+MANIFEST_SCHEMA_VERSIONS = {"cirrodata.patch-edit-manifest/v1", "cirrodata.patch-edit-manifest/v2"}
 ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
 HARD_FORBIDDEN_PREFIXES = (".git", ".gitmodules", ".skill-runs", ".generated")
 UNSUPPORTED_PATCH_MARKERS = (
@@ -138,8 +138,8 @@ def is_forbidden(path: str, forbidden: Iterable[str]) -> bool:
 
 def validate_manifest(manifest: Dict[str, Any]) -> Dict[str, Any]:
     errors: List[str] = []
-    if manifest.get("schema_version") != MANIFEST_SCHEMA_VERSION:
-        errors.append(f"schema_version must be {MANIFEST_SCHEMA_VERSION}")
+    if manifest.get("schema_version") not in MANIFEST_SCHEMA_VERSIONS:
+        errors.append(f"schema_version must be one of {sorted(MANIFEST_SCHEMA_VERSIONS)}")
     if manifest.get("mode") != "patch_manifest":
         errors.append("manifest mode must be patch_manifest")
     permission = manifest.get("patch_permission") if isinstance(manifest.get("patch_permission"), dict) else {}
@@ -189,6 +189,11 @@ def validate_manifest(manifest: Dict[str, Any]) -> Dict[str, Any]:
     regression_targets = normalized_manifest_paths(
         regression_policy.get("test_files", []), "regression_test_policy.test_files"
     )
+    regression_outputs = normalized_manifest_paths(
+        regression_policy.get("expected_output_files", []), "regression_test_policy.expected_output_files"
+    )
+    if regression_policy.get("golden_output") == "required":
+        regression_targets = list(dict.fromkeys([*regression_targets, *regression_outputs]))
     unauthorized_regression_targets = [path for path in regression_targets if path not in allowed_tests]
     if unauthorized_regression_targets:
         errors.append(
@@ -197,6 +202,12 @@ def validate_manifest(manifest: Dict[str, Any]) -> Dict[str, Any]:
         )
     if regression_action == "required":
         errors.append("regression-test authoring decision is unresolved")
+    if manifest.get("schema_version") == "cirrodata.patch-edit-manifest/v2" and not regression_policy:
+        errors.append("manifest v2 requires regression_test_policy")
+    if regression_action == "not_required":
+        waiver = regression_policy.get("waiver") if isinstance(regression_policy.get("waiver"), dict) else {}
+        if len(str(waiver.get("reason") or "").strip()) < 20 or not waiver.get("reviewer") or not waiver.get("reviewed_at"):
+            errors.append("regression-test not_required requires a reviewed waiver")
     if not allowed:
         errors.append("manifest has no allowed files")
     conflicts = [path for path in allowed if is_forbidden(path, forbidden)]

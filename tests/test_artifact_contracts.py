@@ -33,6 +33,59 @@ class ArtifactContractTest(unittest.TestCase):
             if profile:
                 self.assertIn(artifact, validate_artifact_contract.PROFILE_ARTIFACTS[profile])
         self.assertIn("repair-cycle-input.json", validate_artifact_contract.PROFILE_ARTIFACTS["core"])
+        self.assertIn("cirrodata.patch-edit-manifest/v2", validate_artifact_contract.SCHEMA_FILES)
+
+    def test_manifest_v1_remains_readable_and_v2_requires_regression_policy(self) -> None:
+        base = {
+            "script_version": "test", "mode": "patch_manifest",
+            "patch_permission": {"status": "patch_allowed"},
+            "allowed_files": ["be/src/example.cpp"], "allowed_test_files": [],
+            "forbidden_files": [], "required_tests": [], "inputs": {},
+        }
+        for schema_version, expected in (
+            ("cirrodata.patch-edit-manifest/v1", "pass"),
+            ("cirrodata.patch-edit-manifest/v2", "failure"),
+        ):
+            with self.subTest(schema_version=schema_version), tempfile.TemporaryDirectory() as temp:
+                path = Path(temp) / "manifest.json"
+                payload = artifact_metadata.attach_artifact_metadata(
+                    dict(base), schema_version=schema_version, artifact_type="patch_edit_manifest",
+                    producer_name="test", producer_version="1", output_path=path,
+                )
+                path.write_text(json.dumps(payload), encoding="utf-8")
+                result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+                self.assertEqual(expected, result["status"], result)
+
+    def test_test_execution_v2_accepts_absent_or_bound_regression_lifecycle(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lifecycles = {
+                "absent": {"status": "not_provided", "test_path": "", "before": {}, "after": {}},
+                "captured": {
+                    "status": "captured", "test_path": "regression-test/suites/a.groovy",
+                    "command": "run a", "base_ref": "abc", "candidate_patch_sha256": "a" * 64,
+                    "before": {"status": "failed", "log_sha256": "b" * 64, "log_path": "/tmp/before.log", "source": "/tmp/before.json"},
+                    "after": {"status": "passed", "log_sha256": "c" * 64, "log_path": "/tmp/after.log", "source": "/tmp/after.json"},
+                },
+            }
+            for name, lifecycle in lifecycles.items():
+                with self.subTest(lifecycle=name):
+                    path = root / f"{name}.json"
+                    payload = artifact_metadata.attach_artifact_metadata(
+                        {
+                            "version": "test", "repo_dir": "/tmp/repo", "selected_tests_file": "selected.json",
+                            "tiers_requested": ["fast"], "dry_run": False,
+                            "summary": {"status": "passed", "total_executed": 1},
+                            "results": [{"path": "regression-test/suites/a.groovy", "status": "passed", "role": "required_test"}],
+                            "issue_reproduction": {"status": "not_provided", "case_id": "", "before": {}, "after": {}},
+                            "regression_lifecycle": lifecycle,
+                        },
+                        schema_version="cirrodata.test-execution/v2", artifact_type="test_execution",
+                        producer_name="test", producer_version="1", output_path=path,
+                    )
+                    path.write_text(json.dumps(payload), encoding="utf-8")
+                    result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+                    self.assertEqual("pass", result["status"], result)
 
     def test_repository_drift_declaration_rejects_uncontracted_fields(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -151,10 +204,10 @@ class ArtifactContractTest(unittest.TestCase):
         self.assertEqual(result["status"], "pass", result)
 
     def test_ambiguous_manifest_schema_forbids_editable_production_files(self) -> None:
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "patch-edit-manifest.json"
-            payload = artifact_metadata.attach_artifact_metadata(
-                {
+        for schema_version in ("cirrodata.patch-edit-manifest/v1", "cirrodata.patch-edit-manifest/v2"):
+            with self.subTest(schema_version=schema_version), tempfile.TemporaryDirectory() as temp:
+                path = Path(temp) / "patch-edit-manifest.json"
+                body = {
                     "script_version": "test",
                     "mode": "investigation_only",
                     "patch_permission": {"status": "patch_allowed"},
@@ -171,19 +224,24 @@ class ArtifactContractTest(unittest.TestCase):
                     "forbidden_files": [],
                     "required_tests": [],
                     "inputs": {},
-                },
-                schema_version="cirrodata.patch-edit-manifest/v1",
-                artifact_type="patch_edit_manifest",
-                producer_name="test",
-                producer_version="1",
-                output_path=path,
-            )
-            path.write_text(json.dumps(payload), encoding="utf-8")
+                }
+                if schema_version.endswith("/v2"):
+                    body["regression_test_policy"] = {
+                        "action": "required", "decision_source": "missing_declarative_policy",
+                        "rule_ids": [], "test_files": [], "expected_output_files": [],
+                        "golden_output": "auto", "waiver": {"reason": "", "reviewer": "", "reviewed_at": ""},
+                        "validation": "not_applicable",
+                    }
+                payload = artifact_metadata.attach_artifact_metadata(
+                    body, schema_version=schema_version, artifact_type="patch_edit_manifest",
+                    producer_name="test", producer_version="1", output_path=path,
+                )
+                path.write_text(json.dumps(payload), encoding="utf-8")
 
-            result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+                result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
 
-        self.assertEqual("failure", result["status"], result)
-        self.assertTrue(any("expected to be empty" in error for error in result["errors"]), result)
+            self.assertEqual("failure", result["status"], result)
+            self.assertTrue(any("expected to be empty" in error for error in result["errors"]), result)
 
     def test_strict_profile_reports_missing_artifacts(self) -> None:
         with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):

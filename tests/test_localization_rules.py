@@ -77,6 +77,21 @@ class LocalizationRulesCompatibilityTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unsupported localization rules schema"):
                 localization_rules.load(path, allow_legacy=False)
 
+    def test_current_rules_expose_declarative_regression_authoring_policy(self):
+        current = localization_rules.load(Path("knowledge-map/localization-rules.yaml"))
+        modulo = next(rule for rule in current["rules"] if rule["id"] == "be_integer_modulo_boundary")
+        self.assertEqual("modify_existing", modulo["regression_authoring"]["default_action"])
+
+        plan = {"candidate_root_causes": [{"id": "be_integer_modulo_boundary"}]}
+        contract = context_pack.localization_contract(plan)
+        self.assertEqual(
+            [{
+                "rule_id": "be_integer_modulo_boundary", "requirement": "required",
+                "default_action": "modify_existing", "golden_output": "auto",
+            }],
+            contract["regression_authoring"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

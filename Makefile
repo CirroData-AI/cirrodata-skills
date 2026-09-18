@@ -144,6 +144,9 @@ LOCALIZATION_GROUP ?=
 REGRESSION_TEST_ACTION ?= auto
 REGRESSION_TEST_PATH ?=
 REGRESSION_NOT_REQUIRED_REASON ?=
+REGRESSION_WAIVER_REVIEWER ?=
+REGRESSION_WAIVER_REVIEWED_AT ?=
+REGRESSION_GOLDEN_OUTPUT ?=
 PATCH_INPUT ?=
 PATCH_EXECUTION_DIR ?= $(RUN_DIR)/patch-execution
 PATCH_EXECUTION_REPORT ?= $(PATCH_EXECUTION_DIR)/patch-execution-report.json
@@ -902,6 +905,9 @@ apply-patch-plan: prepare-run-dir check-apply-patch-inputs
 		--regression-test-action $(REGRESSION_TEST_ACTION) \
 		$(if $(REGRESSION_TEST_PATH),--regression-test-path $(REGRESSION_TEST_PATH),) \
 		$(if $(REGRESSION_NOT_REQUIRED_REASON),--regression-not-required-reason "$(REGRESSION_NOT_REQUIRED_REASON)",) \
+		$(if $(REGRESSION_WAIVER_REVIEWER),--regression-waiver-reviewer "$(REGRESSION_WAIVER_REVIEWER)",) \
+		$(if $(REGRESSION_WAIVER_REVIEWED_AT),--regression-waiver-reviewed-at "$(REGRESSION_WAIVER_REVIEWED_AT)",) \
+		$(if $(REGRESSION_GOLDEN_OUTPUT),--regression-golden-output "$(REGRESSION_GOLDEN_OUTPUT)",) \
 		$(APPLY_PATCH_ARGS)
 	@echo "Patch apply plan:  $(PATCH_APPLY_PLAN_MD)"
 	@echo "Edit manifest:     $(PATCH_EDIT_MANIFEST)"

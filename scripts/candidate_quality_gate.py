@@ -38,7 +38,7 @@ except ImportError:
     from patch_executor import parse_patch_paths, validate_manifest  # type: ignore
 
 
-VERSION = "2026-09-14-v2.3-regression-test-authoring-contract"
+VERSION = "2026-09-16-v2.4-manifest-v2-regression-unit"
 SCHEMA_VERSION = "cirrodata.candidate-quality/v2"
 LEGACY_SCHEMA_VERSION = "cirrodata.candidate-quality/v1"
 TEST_MARKERS = ("/test/", "/tests/", "regression-test/", "_test.", "test_")
@@ -230,11 +230,20 @@ def build_report(
     regression_policy = manifest.get("regression_test_policy") if isinstance(manifest.get("regression_test_policy"), dict) else {}
     regression_action = str(regression_policy.get("action") or "")
     regression_targets = strings(regression_policy.get("test_files"))
+    if regression_policy.get("golden_output") == "required":
+        regression_targets += strings(regression_policy.get("expected_output_files"))
     regression_change_ok = True
     if regression_action in {"modify_existing", "create_new"}:
         regression_change_ok = bool(regression_targets) and set(regression_targets).issubset(set(patch_paths))
     elif regression_action == "required":
         regression_change_ok = False
+    elif regression_action == "not_required":
+        waiver = regression_policy.get("waiver") if isinstance(regression_policy.get("waiver"), dict) else {}
+        regression_change_ok = (
+            len(str(waiver.get("reason") or "").strip()) >= 20
+            and bool(waiver.get("reviewer"))
+            and bool(waiver.get("reviewed_at"))
+        )
     checks.append(check(
         "regression_test_authoring",
         regression_change_ok,
