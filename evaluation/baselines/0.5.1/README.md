@@ -2,6 +2,8 @@
 
 This baseline is retrospective evidence for measuring 0.6.0 localization changes. It is not a
 held-out generalization result and must not be used as Candidate input.
+Its adjacent `dataset.yaml` freezes the original two-case membership so expansion of the active
+development cohort cannot silently change the historical score.
 
 Run it from a source checkout with:
 

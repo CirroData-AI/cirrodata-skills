@@ -64,6 +64,24 @@ reproduction:
     assert warnings == []
 
 
+def test_yaml_null_result_is_imported_as_sql_null(tmp_path):
+    args = make_args(
+        tmp_path,
+        """schema_version: cirrodata.localization-input/v1
+reproduction:
+  sql: select cast(1.01 as date)
+  expected: NULL
+  actual: 2000-01-01
+""",
+    )
+
+    imported, _sources, warnings = import_issue_evidence.build_import(args)
+
+    assert imported["expected_result"] == "NULL"
+    assert imported["actual_result"] == "2000-01-01"
+    assert warnings == []
+
+
 def test_ignores_nested_fields_for_unrelated_schema(tmp_path):
     args = make_args(
         tmp_path,

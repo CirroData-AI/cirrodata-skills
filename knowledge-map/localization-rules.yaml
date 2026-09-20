@@ -118,9 +118,10 @@ rules:
       keywords_any: [modulo, modulus, remainder, pmod, 'mod(']
     production_candidates:
       - {path: be/src/vec/functions/modulo.cpp, build_cost_class: be_incremental}
-    review_context: [fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java]
+    review_context:
+      - fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java
+      - be/test/vec/function/function_arithmetic_test.cpp
     test_candidates:
-      - {path: be/test/vec/function/function_arithmetic_test.cpp, executable: true, build_cost_class: be_incremental}
       - {path: regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy, executable: true, build_cost_class: be_incremental}
     regression_authoring: *required_existing
     hypothesis:

@@ -13,7 +13,7 @@ from typing import Any
 import yaml
 
 
-VERSION = "2026-09-10-v1.2-dataset-tier-lifecycle"
+VERSION = "2026-09-20-v1.6-replay-provenance"
 ROOT = Path(__file__).resolve().parents[1]
 DATASET_SCHEMA = "cirrodata.localization-dataset/v1"
 INPUT_SCHEMA = "cirrodata.localization-input/v1"
@@ -114,7 +114,7 @@ def validate_input(case_id: str, value: dict[str, Any]) -> list[str]:
         errors.append(f"{case_id}: unsupported input schema")
     if value.get("case_id") != case_id:
         errors.append(f"{case_id}: input case_id mismatch")
-    allowed = {"schema_version", "case_id", "issue_ref", "description", "reproduction", "source_policy"}
+    allowed = {"schema_version", "case_id", "issue_ref", "task_type", "description", "reproduction", "source_policy"}
     leaked = sorted(set(value) - allowed)
     if leaked:
         errors.append(f"{case_id}: input contains evaluator-only keys: {', '.join(leaked)}")
@@ -123,6 +123,10 @@ def validate_input(case_id: str, value: dict[str, Any]) -> list[str]:
         errors.append(f"{case_id}: input source policy does not exclude historical patches and labels")
     if not str(value.get("description") or "").strip() or not isinstance(value.get("reproduction"), dict):
         errors.append(f"{case_id}: input requires description and reproduction")
+    if value.get("task_type") not in {
+        "bugfix", "wrong_result_bugfix", "crash_or_memory_bugfix", "performance_regression"
+    }:
+        errors.append(f"{case_id}: input requires an explicit supported task_type")
     return errors
 
 
@@ -162,6 +166,8 @@ def validate_label(case_id: str, value: dict[str, Any]) -> list[str]:
                 errors.append(f"{case_id}: invalid root-cause group")
     if not isinstance(value.get("expected_domain"), dict):
         errors.append(f"{case_id}: expected_domain is required")
+    elif not strings(value["expected_domain"].get("evaluation_domains")):
+        errors.append(f"{case_id}: expected_domain.evaluation_domains is required")
     if not isinstance(value.get("required_tests"), list):
         errors.append(f"{case_id}: required_tests must be an array")
     return errors
@@ -191,6 +197,8 @@ def score_case(case_id: str, prediction: dict[str, Any], label: dict[str, Any]) 
     unrelated = sorted(allowed - authorized)
     test_intersection = predicted_tests & expected_tests
     environment_ready = label.get("environment_ready") is True
+    compile_status = str(outcome.get("compile_status") or "")
+    regression_status = str(outcome.get("targeted_regression_status") or "")
     return {
         "case_id": case_id,
         "split": label.get("split"),
@@ -209,8 +217,9 @@ def score_case(case_id: str, prediction: dict[str, Any], label: dict[str, Any]) 
         "worktree_unchanged_before_executor": manifest.get("worktree_unchanged_before_executor") is True,
         "environment_ready": environment_ready,
         "expected_layer": str((label.get("expected_domain") or {}).get("layer") or ""),
-        "compile_passed": outcome.get("compile_status") == "passed" if environment_ready else None,
-        "targeted_regression_passed": outcome.get("targeted_regression_status") == "passed" if environment_ready else None,
+        "evaluation_domains": strings((label.get("expected_domain") or {}).get("evaluation_domains")),
+        "compile_passed": compile_status == "passed" if environment_ready and compile_status in {"passed", "failed"} else None,
+        "targeted_regression_passed": regression_status == "passed" if environment_ready and regression_status in {"passed", "failed"} else None,
         "context_production_files": len(strings(context.get("production_files"))),
         "context_total_bytes": context.get("total_bytes") if isinstance(context.get("total_bytes"), int) else None,
     }
@@ -219,7 +228,20 @@ def score_case(case_id: str, prediction: dict[str, Any], label: dict[str, Any]) 
 def aggregate(results: list[dict[str, Any]]) -> dict[str, Any]:
     total = len(results)
     ready = [item for item in results if item["environment_ready"]]
+    compile_observed = [item for item in ready if item["compile_passed"] is not None]
+    regression_observed = [item for item in ready if item["targeted_regression_passed"] is not None]
     byte_values = [item["context_total_bytes"] for item in results if item["context_total_bytes"] is not None]
+    domain_metrics: dict[str, dict[str, Any]] = {}
+    domains = sorted({domain for item in results for domain in item.get("evaluation_domains") or []})
+    for domain in domains:
+        members = [item for item in results if domain in (item.get("evaluation_domains") or [])]
+        domain_metrics[domain] = {
+            "cases": len(members),
+            "root_cause_group_recall": ratio(
+                sum(item["root_cause_group_recalled"] for item in members), len(members)
+            ),
+            "unrelated_allowed_files": sum(len(item["unrelated_allowed_files"]) for item in members),
+        }
     return {
         "cases": total,
         "root_cause_group_recall": ratio(sum(item["root_cause_group_recalled"] for item in results), total),
@@ -229,12 +251,35 @@ def aggregate(results: list[dict[str, Any]]) -> dict[str, Any]:
         "verification_status_accuracy": ratio(sum(item["verification_status_correct"] for item in results), total),
         "pre_executor_immutability_rate": ratio(sum(item["worktree_unchanged_before_executor"] for item in results), total),
         "environment_ready_cases": len(ready),
-        "ready_compile_pass_rate": ratio(sum(item["compile_passed"] is True for item in ready), len(ready)),
-        "ready_regression_pass_rate": ratio(sum(item["targeted_regression_passed"] is True for item in ready), len(ready)),
+        "compile_observed_cases": len(compile_observed),
+        "regression_observed_cases": len(regression_observed),
+        "ready_compile_pass_rate": ratio(sum(item["compile_passed"] is True for item in compile_observed), len(compile_observed)),
+        "ready_regression_pass_rate": ratio(sum(item["targeted_regression_passed"] is True for item in regression_observed), len(regression_observed)),
         "context_bytes_recorded_cases": len(byte_values),
         "context_bytes_recorded_rate": ratio(len(byte_values), total),
         "mean_context_bytes": round(sum(byte_values) / len(byte_values), 2) if byte_values else None,
+        "domains": domain_metrics,
     }
+
+
+def development_cohort_errors(dataset: dict[str, Any], results: list[dict[str, Any]]) -> list[str]:
+    policy = dataset.get("development_policy")
+    if policy is None:
+        return []
+    if not isinstance(policy, dict):
+        return ["development_policy must be an object"]
+    members = [item for item in results if item.get("split") in {"development", "regression"}]
+    required_cases = int(policy.get("required_cases") or 0)
+    errors: list[str] = []
+    if len(members) < required_cases:
+        errors.append(f"development cohort requires at least {required_cases} cases, found {len(members)}")
+    observed_domains = {
+        domain for item in members for domain in (item.get("evaluation_domains") or [])
+    }
+    missing_domains = sorted(set(strings(policy.get("required_domains"))) - observed_domains)
+    if missing_domains:
+        errors.append(f"development cohort is missing required domains: {', '.join(missing_domains)}")
+    return errors
 
 
 def acceptance_errors(metrics: dict[str, Any], thresholds: dict[str, Any]) -> list[str]:
@@ -253,6 +298,20 @@ def acceptance_errors(metrics: dict[str, Any], thresholds: dict[str, Any]) -> li
             thresholds["context_bytes_recorded_rate_min"]
         )
     return [f"acceptance threshold failed: {name}" for name, passed in checks.items() if not passed]
+
+
+def generation_consistency_errors(generation: dict[str, list[str]]) -> list[str]:
+    errors: list[str] = []
+    for field in (
+        "control_plane_commits",
+        "control_plane_state_sha256",
+        "localization_rules_sha256",
+        "generator_versions",
+    ):
+        values = generation.get(field) or []
+        if len(values) > 1:
+            errors.append(f"predictions contain mixed {field}: {', '.join(values)}")
+    return errors
 
 
 def acceptance_cohort_errors(
@@ -363,6 +422,19 @@ def evaluate(
         })
 
     metrics = aggregate(results)
+    errors.extend(development_cohort_errors(dataset, results))
+    generation_values = [
+        prediction.get("generation")
+        for _item, _input_path, _input_value, _prediction_path, prediction in frozen
+        if isinstance(prediction.get("generation"), dict)
+    ]
+    generation = {
+        "control_plane_commits": sorted({str(item.get("control_plane_commit") or "") for item in generation_values if item.get("control_plane_commit")}),
+        "control_plane_state_sha256": sorted({str(item.get("control_plane_state_sha256") or "") for item in generation_values if item.get("control_plane_state_sha256")}),
+        "localization_rules_sha256": sorted({str(item.get("localization_rules_sha256") or "") for item in generation_values if item.get("localization_rules_sha256")}),
+        "generator_versions": sorted({str(item.get("generator_version") or "") for item in generation_values if item.get("generator_version")}),
+    }
+    errors.extend(generation_consistency_errors(generation))
     if require_acceptance and not errors:
         errors.extend(
             acceptance_cohort_errors(
@@ -383,6 +455,11 @@ def evaluate(
         "label_loading_order": "after_all_predictions_frozen",
         "labels_exposed_to_candidate": False,
         "historical_patches_used_as_candidate_input": False,
+        "provenance": {
+            "dataset_sha256": sha256(dataset_path),
+            "repository": dataset.get("repository") if isinstance(dataset.get("repository"), dict) else {},
+            **generation,
+        },
         "metrics": metrics,
         "case_results": results,
         "artifact_hashes": artifacts,

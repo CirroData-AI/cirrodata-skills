@@ -28,8 +28,19 @@ jobs:
         run: make validate-skills
       - name: Run unit tests
         run: make test
-      - name: Evaluate frozen localization baseline
-        run: make evaluate-localization-baseline
+      - name: Regenerate and compare localization cohort
+        run: make evaluate-localization-non-regression
+      - name: Archive localization cohort report
+        if: ${{ always() && matrix.python-version == '3.14' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: localization-non-regression-${{ github.sha }}
+          path: |
+            evaluation/baselines/0.9.0/localization-non-regression-baseline.json
+            .generated/evaluation/localization-current.json
+            .generated/evaluation/localization-non-regression.json
+            .generated/evaluation/current-predictions/*.json
+          if-no-files-found: warn
       - name: Validate knowledge map without repository paths
         run: make validate-no-repo RUN_DIR=/tmp/cirrodata-skills-ci-${{ matrix.python-version }}
 

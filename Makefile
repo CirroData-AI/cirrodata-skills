@@ -25,6 +25,7 @@
 PYTHON ?= python3
 CIRRODATA_REPO ?= $(shell pwd)/../cirrodata
 BASE_REF ?= origin/branch-3.1
+TARGET_BRANCH ?=
 KNOWLEDGE_MAP_DIR ?= ./knowledge-map
 ifeq ($(origin RUN_ID), undefined)
 RUN_ID := $(shell date -u +%Y%m%dT%H%M%SZ)-$(shell $(PYTHON) -c "import uuid; print(uuid.uuid4().hex[:8])")
@@ -44,6 +45,7 @@ export RUN_ID RUNS_ROOT RUN_DIR WORKFLOW_NAME
 INDEX_DIR ?= ./.generated/repo-index
 FORMAT ?= markdown
 QUERY ?=
+TASK_TYPE ?=
 STRICT ?= 0
 TEST_REPORT ?= $(TEST_RUN_DIR)/test-execution-report.md
 PR_DESCRIPTION ?=
@@ -245,12 +247,22 @@ TEAM_TRIAL_REPORT ?= $(RELEASE_DIST_DIR)/team-trial-report.json
 # Build with the caller's normal Python rather than the test virtualenv. A test
 # environment may intentionally omit setuptools even when it can run the suite.
 RELEASE_BUILD_PYTHON ?= python3
-LOCALIZATION_EVAL_DATASET ?= evaluation/datasets/regression-v1/dataset.yaml
+LOCALIZATION_EVAL_DATASET ?= evaluation/baselines/0.5.1/dataset.yaml
 LOCALIZATION_EVAL_PREDICTIONS ?= evaluation/baselines/0.5.1/predictions
 LOCALIZATION_EVAL_LABELS ?= evaluation/datasets/regression-v1/labels
 LOCALIZATION_EVAL_REPORT ?= .generated/evaluation/localization-baseline-0.5.1.json
+LOCALIZATION_CURRENT_DATASET ?= evaluation/datasets/regression-v1/dataset.yaml
+LOCALIZATION_NON_REGRESSION_BASELINE ?= evaluation/baselines/0.9.0/localization-non-regression-baseline.json
+LOCALIZATION_CURRENT_PREDICTIONS ?= .generated/evaluation/current-predictions
+LOCALIZATION_CURRENT_REPORT ?= .generated/evaluation/localization-current.json
+LOCALIZATION_COMPARISON_REPORT ?= .generated/evaluation/localization-non-regression.json
+LOCALIZATION_REPLAY_REPO ?=
+LOCALIZATION_REPLAY_WORKSPACE ?= /tmp/cirrodata-localization-replay
+LOCALIZATION_REPLAY_REPORT ?= .generated/evaluation/localization-repository-replay.json
+LOCALIZATION_REPLAY_EVALUATION ?= .generated/evaluation/localization-repository-current.json
+LOCALIZATION_TARGET_BRANCH ?= branch-3.1
 
-.PHONY: help prepare-run-dir prepare-index-dir check-repair-cycle-bootstrap init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills validate-script-versions validate-release-state validate-localization-debt build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness evaluate-localization-baseline collect-changed-files test validate validate-strict validate-no-repo \
+.PHONY: help prepare-run-dir prepare-index-dir check-repair-cycle-bootstrap init-run snapshot-run verify-run validate-artifacts validate-artifacts-strict validate-skills validate-script-versions validate-release-state validate-localization-debt build-release release-manifest validate-release release-smoke-test release-check release-archive validate-release-archive validate-team-trial team-trial-gate release-package release-readiness evaluate-localization-baseline evaluate-localization-current evaluate-localization-non-regression evaluate-localization-repository collect-changed-files test validate validate-strict validate-no-repo \
 	cirrodata-route cirrodata-pr-check cirrodata-pr-check-files cirrodata-pr-check-diff \
 	cirrodata-case-card cirrodata-case-card-full repo-index repo-index-ast history-index select-tests select-tests-from-diff \
 	select-tests-json test-env run-selected-tests run-selected-tests-dry-run \
@@ -293,6 +305,8 @@ help:
 	@echo "  make team-trial-gate TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml"
 	@echo "  make release-readiness TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml"
 	@echo "  make evaluate-localization-baseline  # source checkout only; labels are never bundled"
+	@echo "  make evaluate-localization-non-regression  # regenerate with current rules and compare"
+	@echo "  make evaluate-localization-repository LOCALIZATION_REPLAY_REPO=/clean/frozen/doris"
 	@echo ""
 	@echo "Routing:"
 	@echo "  make cirrodata-route QUERY=\"修复 Nereids 下 count distinct 查询结果错误\""
@@ -529,6 +543,39 @@ evaluate-localization-baseline:
 		--source-root $(CURDIR) \
 		--output $(LOCALIZATION_EVAL_REPORT)
 
+evaluate-localization-current:
+	$(PYTHON) scripts/generate_localization_predictions.py \
+		--dataset $(LOCALIZATION_CURRENT_DATASET) \
+		--output-dir $(LOCALIZATION_CURRENT_PREDICTIONS) \
+		--root $(CURDIR)
+	$(PYTHON) scripts/evaluate_localization.py \
+		--dataset $(LOCALIZATION_CURRENT_DATASET) \
+		--predictions-dir $(LOCALIZATION_CURRENT_PREDICTIONS) \
+		--labels-root $(LOCALIZATION_EVAL_LABELS) \
+		--source-root $(CURDIR) \
+		--output $(LOCALIZATION_CURRENT_REPORT)
+
+evaluate-localization-non-regression: evaluate-localization-current
+	$(PYTHON) scripts/compare_localization_reports.py \
+		--baseline $(LOCALIZATION_NON_REGRESSION_BASELINE) \
+		--current $(LOCALIZATION_CURRENT_REPORT) \
+		--output $(LOCALIZATION_COMPARISON_REPORT)
+
+evaluate-localization-repository:
+	@test -n "$(LOCALIZATION_REPLAY_REPO)" || (echo "ERROR: LOCALIZATION_REPLAY_REPO is required" && exit 2)
+	$(PYTHON) scripts/replay_localization_cohort.py \
+		--dataset $(LOCALIZATION_CURRENT_DATASET) \
+		--repo-dir $(LOCALIZATION_REPLAY_REPO) \
+		--workspace $(LOCALIZATION_REPLAY_WORKSPACE) \
+		--output $(LOCALIZATION_REPLAY_REPORT) \
+		--target-branch $(LOCALIZATION_TARGET_BRANCH)
+	$(PYTHON) scripts/evaluate_localization.py \
+		--dataset $(LOCALIZATION_CURRENT_DATASET) \
+		--predictions-dir $(LOCALIZATION_REPLAY_WORKSPACE)/predictions \
+		--labels-root $(LOCALIZATION_EVAL_LABELS) \
+		--source-root $(LOCALIZATION_REPLAY_WORKSPACE) \
+		--output $(LOCALIZATION_REPLAY_EVALUATION)
+
 validate: prepare-run-dir
 	$(PYTHON) scripts/validate_knowledge_map.py \
 		--knowledge-map-dir $(KNOWLEDGE_MAP_DIR) \
@@ -600,8 +647,10 @@ cirrodata-pr-check-diff: validate
 cirrodata-patch-plan: prepare-run-dir
 	$(PYTHON) scripts/patch_planner.py \
 		--query "$(QUERY)" \
+		$(if $(TASK_TYPE),--task-type $(TASK_TYPE),) \
 		--repo-dir $(CIRRODATA_REPO) \
 		--base-ref $(BASE_REF) \
+		$(if $(TARGET_BRANCH),--target-branch $(TARGET_BRANCH),) \
 		--patch-phase $(PATCH_PHASE) \
 		--changed-files-file $(CHANGED_FILES_OUTPUT) \
 		$(if $(wildcard $(PR_CHECK_REPORT)),--pr-check-report $(PR_CHECK_REPORT),) \

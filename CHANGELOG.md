@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Added
+
+- Start the 0.10.0 localization quality track: regenerate label-blind predictions from frozen inputs with
+  the current declarative router, then compare per-case root-cause recall and editable scope with the
+  immutable baseline in CI.
+- Add repository-backed cohort replay for bound Patch Plan, Context Pack, Spec Change, and Manifest v2
+  artifacts, including strict contract validation and Doris worktree immutability checks.
+
+### Changed
+
+- Require localization evaluation inputs to declare task type explicitly so replay does not depend on
+  evaluator labels or unstable prose classification.
+- Separate the exact Git base commit from the logical routing branch, and preserve scalar SQL `NULL`/date
+  values when importing YAML localization evidence.
+- Keep the modulo SQL regression minimal and treat the related BE unit test as review context.
+- Reject repository replays whose control plane changes mid-run, and block evaluator reports that mix
+  control-plane commits, state digests, rule hashes, or generator versions.
+
 ## 0.9.0 - 2026-09-18
 
 ### Added

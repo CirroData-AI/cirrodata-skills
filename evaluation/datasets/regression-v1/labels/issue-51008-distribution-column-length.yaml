@@ -1,0 +1,17 @@
+schema_version: cirrodata.localization-ground-truth/v1
+case_id: issue-51008-distribution-column-length
+split: development
+expected_domain:
+  layer: fe
+  phase: schema_change
+  feature: distribution_column_validation
+  evaluation_domains: [schema_change]
+root_cause_groups:
+  - group_id: fe-schema-change-distribution-column
+    required_files: [fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java]
+    allowed_companions: []
+required_tests: [regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy]
+expected_blocker_category: none
+environment_ready: true
+final_verification_status: issue_verified
+provenance: {reviewed_commitment: evaluation/commitments/0.6.0.yaml}

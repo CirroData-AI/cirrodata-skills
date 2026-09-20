@@ -30,6 +30,35 @@ Run the baseline with:
 make evaluate-localization-baseline
 ```
 
+The baseline command only re-scores immutable historical predictions. The non-regression command first
+generates new label-blind predictions with the current router and localization-rules hash, scores them only
+after all predictions are frozen, and rejects per-case root-cause recall or editable-scope regressions:
+
+```bash
+make evaluate-localization-non-regression
+```
+
+For the slower repository-backed replay, prepare a clean Doris checkout at the dataset's exact
+`repository.base_ref`, choose a new empty caller-owned workspace, and run:
+
+```bash
+make evaluate-localization-repository \
+  LOCALIZATION_REPLAY_REPO=/path/to/clean/frozen/doris \
+  LOCALIZATION_REPLAY_WORKSPACE=/tmp/cirrodata-localization-replay
+```
+
+This generates bound Patch Plan, Context Pack, Spec Change, and Manifest v2 artifacts for every case,
+validates the strict `patch-ready` profile, freezes predictions before loading labels, and rejects any
+Doris worktree mutation. The replay also binds the control-plane worktree state and fails if that state
+changes while cases are being generated; the evaluator rejects a prediction set with mixed provenance.
+
+The checked-in executable development cohort now contains eight cases and machine-checks coverage of
+FE analysis, Nereids rewrite, BE vectorized execution, storage/state recovery, load, and schema change.
+Every case has already influenced development, so this is a current-code non-regression gate—not a new
+held-out generalization claim. Repository-backed Context Pack/Manifest replay is now available and has
+been exercised for all eight development cases; a separate sealed cohort remains required before release
+acceptance.
+
 The frozen 0.6.0 cohort contains two externally labelled cases, but it missed required-test exactness and
 blocker-accuracy thresholds. The release commitment therefore records only post-correction FE/BE
 qualification and explicitly excludes a fresh held-out generalization claim. Corrected qualification cases

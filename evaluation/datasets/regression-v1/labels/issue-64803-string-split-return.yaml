@@ -1,0 +1,21 @@
+schema_version: cirrodata.localization-ground-truth/v1
+case_id: issue-64803-string-split-return
+split: development
+expected_domain:
+  layer: be
+  phase: scalar_function
+  feature: string_split_return_semantics
+  evaluation_domains: [be_vectorized]
+root_cause_groups:
+  - group_id: fe-be-string-split
+    required_files:
+      - be/src/vec/functions/function_string.h
+      - fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java
+    allowed_companions: []
+required_tests:
+  - regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy
+  - regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy
+expected_blocker_category: none
+environment_ready: true
+final_verification_status: issue_verified
+provenance: {reviewed_acceptance: docs/v0.8-localization-acceptance.md}

@@ -5,30 +5,78 @@ evidence_policy: >-
   authorize reuse of historical patches in a new run.
 cases:
   - issue: apache/doris#64803
+    case_id: issue-64803-string-split-return
+    evaluation_role: cohort_member
+    evaluation_cohort: doris-localization-development-v2
+    evaluation_reason: contaminated development case with a registered label-blind replay triple
     domain: fe_be_string_function_semantics
     outcome: issue_reproduction_verified
     contribution: cross_layer_semantic_patch_and_exact_regression
   - issue: apache/doris#60213
+    case_id: issue-60213-cloud-restore-state
+    evaluation_role: cohort_member
+    evaluation_cohort: doris-localization-development-v2
+    evaluation_reason: contaminated development case retaining the reviewed environment boundary
     domain: fe_cloud_restore_gson_state
     outcome: environment_blocked
     contribution: honest_environment_boundary_after_unit_tests
   - issue: apache/doris#51168
+    case_id: issue-51168-create-view-analysis
+    evaluation_role: cohort_member
+    evaluation_cohort: doris-localization-development-v2
+    evaluation_reason: contaminated source case retained for development non-regression only
     domain: fe_nereids_create_view_analysis
     outcome: issue_reproduction_verified
     contribution: large_sql_context_to_targeted_analyzer_patch
   - issue: apache/doris#51188
+    case_id: issue-51188-mysql-local-infile
+    evaluation_role: cohort_member
+    evaluation_cohort: doris-localization-development-v2
+    evaluation_reason: contaminated source case retained for development non-regression only
     domain: fe_mysql_local_infile_protocol
     outcome: issue_reproduction_verified
     contribution: concurrency_invariant_and_multi_jar_runtime_provenance
   - issue: apache/doris#64828
+    case_id: issue-64828-integer-division-boundary
+    evaluation_role: cohort_member
+    evaluation_cohort: doris-localization-development-v2
+    evaluation_reason: contaminated development case with a registered label-blind replay triple
     domain: be_signed_integer_division
     outcome: issue_reproduction_verified
     contribution: independent_be_candidate_quality_and_delivery_closure
   - issue: apache/doris#51062
+    case_id: issue-51062-modulo-boundary
+    evaluation_role: cohort_member
+    evaluation_cohort: doris-localization-development-v2
     domain: be_vectorized_modulo_edge_case
     outcome: issue_reproduction_verified
     contribution: hermes_candidate_cycle_and_bound_before_after_regression
   - issue: apache/doris#50939
+    case_id: issue-50939-numeric-date-cast
+    evaluation_role: cohort_member
+    evaluation_cohort: doris-localization-development-v2
     domain: be_numeric_to_date_cast_semantics
     outcome: issue_reproduction_verified
     contribution: unified_entry_resume_and_typed_conversion_localization
+  - issue: internal#51000
+    case_id: issue-51000-window-expression-sort
+    evaluation_role: record_only
+    evaluation_reason: failed held-out prediction was used to correct routing and permanently downgraded
+    domain: fe_nereids_window_sort_analysis
+    outcome: issue_reproduction_verified
+    contribution: compound Nereids analysis and rewrite qualification
+  - issue: internal#51008
+    case_id: issue-51008-distribution-column-length
+    evaluation_role: cohort_member
+    evaluation_cohort: doris-localization-development-v2
+    evaluation_reason: contaminated source case retained for development non-regression only
+    domain: fe_schema_change_distribution_column
+    outcome: issue_reproduction_verified
+    contribution: schema-change validation and exact regression qualification
+  - issue: internal#51001
+    case_id: issue-51001-add-months-null-expression
+    evaluation_role: record_only
+    evaluation_reason: qualification case was used to tune scalar NULL-semantics routing
+    domain: be_datetime_scalar_null_semantics
+    outcome: issue_reproduction_verified
+    contribution: new-suite regression authoring and same-test lifecycle qualification

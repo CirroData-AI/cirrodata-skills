@@ -1,0 +1,17 @@
+schema_version: cirrodata.localization-ground-truth/v1
+case_id: issue-64828-integer-division-boundary
+split: development
+expected_domain:
+  layer: be
+  phase: vectorized_execute
+  feature: signed_integer_division_boundary
+  evaluation_domains: [be_vectorized]
+root_cause_groups:
+  - group_id: be-vectorized-integer-division
+    required_files: [be/src/vec/functions/int_div.h]
+    allowed_companions: []
+required_tests: [regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy]
+expected_blocker_category: none
+environment_ready: true
+final_verification_status: issue_verified
+provenance: {reviewed_acceptance: docs/v0.8-localization-acceptance.md}

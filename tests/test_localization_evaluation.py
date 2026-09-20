@@ -8,6 +8,15 @@ from scripts import evaluate_localization
 
 
 class LocalizationEvaluationTest(unittest.TestCase):
+    def test_case_catalog_separates_metric_members_from_record_only_cases(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        catalog = yaml.safe_load((root / "examples/case-catalog.yaml").read_text(encoding="utf-8"))
+        roles = {item["case_id"]: item["evaluation_role"] for item in catalog["cases"]}
+        self.assertEqual("cohort_member", roles["issue-51062-modulo-boundary"])
+        self.assertEqual("cohort_member", roles["issue-50939-numeric-date-cast"])
+        self.assertEqual(8, sum(role == "cohort_member" for role in roles.values()))
+        self.assertEqual(2, sum(role == "record_only" for role in roles.values()))
+
     def test_checked_in_dataset_records_irreversible_contamination_tiers(self) -> None:
         root = Path(__file__).resolve().parents[1]
         dataset = yaml.safe_load(
@@ -19,16 +28,42 @@ class LocalizationEvaluationTest(unittest.TestCase):
         contaminated = {item["case_id"]: item["tier"] for item in dataset["contaminated_source_cases"]}
         self.assertEqual("development", contaminated["issue-51168-create-view-analysis"])
         self.assertEqual("development", contaminated["issue-51188-mysql-local-infile"])
+        self.assertEqual(6, len(contaminated))
         self.assertNotIn("held_out", contaminated.values())
+
+    def test_development_cohort_covers_every_frozen_domain(self) -> None:
+        dataset = yaml.safe_load(
+            (self.root / "evaluation/datasets/regression-v1/dataset.yaml").read_text(encoding="utf-8")
+        )
+        results = []
+        for item in dataset["cases"]:
+            label = yaml.safe_load(
+                (self.root / "evaluation/datasets/regression-v1/labels" / item["label"]).read_text(
+                    encoding="utf-8"
+                )
+            )
+            results.append({
+                "split": item["split"],
+                "evaluation_domains": label["expected_domain"]["evaluation_domains"],
+            })
+        self.assertEqual([], evaluate_localization.development_cohort_errors(dataset, results))
+
+    def test_development_cohort_rejects_missing_domain(self) -> None:
+        dataset = {"development_policy": {"required_cases": 1, "required_domains": ["load"]}}
+        errors = evaluate_localization.development_cohort_errors(
+            dataset,
+            [{"split": "development", "evaluation_domains": ["be_vectorized"]}],
+        )
+        self.assertEqual(["development cohort is missing required domains: load"], errors)
 
     @property
     def root(self) -> Path:
         return Path(__file__).resolve().parents[1]
 
     def test_frozen_051_baseline_records_known_test_selection_gap(self):
-        dataset = self.root / "evaluation/datasets/regression-v1/dataset.yaml"
+        dataset = self.root / "evaluation/baselines/0.5.1/dataset.yaml"
         predictions = self.root / "evaluation/baselines/0.5.1/predictions"
-        labels = dataset.parent / "labels"
+        labels = self.root / "evaluation/datasets/regression-v1/labels"
         report = evaluate_localization.evaluate(
             dataset,
             predictions,
@@ -44,11 +79,11 @@ class LocalizationEvaluationTest(unittest.TestCase):
         self.assertEqual(0, report["metrics"]["context_bytes_recorded_cases"])
 
     def test_regression_dataset_cannot_masquerade_as_held_out_acceptance(self):
-        dataset = self.root / "evaluation/datasets/regression-v1/dataset.yaml"
+        dataset = self.root / "evaluation/baselines/0.5.1/dataset.yaml"
         report = evaluate_localization.evaluate(
             dataset,
             self.root / "evaluation/baselines/0.5.1/predictions",
-            dataset.parent / "labels",
+            self.root / "evaluation/datasets/regression-v1/labels",
             source_root=self.root,
             require_acceptance=True,
         )
@@ -69,6 +104,16 @@ class LocalizationEvaluationTest(unittest.TestCase):
 
     def test_empty_denominator_does_not_create_false_perfect_score(self):
         self.assertEqual(0.0, evaluate_localization.ratio(0, 0))
+
+    def test_mixed_replay_provenance_is_rejected(self):
+        errors = evaluate_localization.generation_consistency_errors({
+            "control_plane_commits": ["a" * 40],
+            "control_plane_state_sha256": ["b" * 64],
+            "localization_rules_sha256": ["c" * 64, "d" * 64],
+            "generator_versions": ["v1"],
+        })
+        self.assertEqual(1, len(errors))
+        self.assertIn("mixed localization_rules_sha256", errors[0])
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-09-02-v1.2-localization-input"
+SCRIPT_VERSION = "2026-09-19-v1.3-sql-null-scalar"
 SCHEMA_VERSION = "cirrodata.evidence/v1"
 
 SECTION_PATTERNS = {
@@ -108,9 +108,18 @@ def extract_localization_input(text: Optional[str]) -> Dict[str, str]:
     }
     imported: Dict[str, str] = {}
     for source_key, target_key in field_map.items():
+        if source_key not in reproduction:
+            continue
         value = reproduction.get(source_key)
+        if value is None:
+            imported[target_key] = "NULL"
+            continue
         if isinstance(value, str) and value.strip():
             imported[target_key] = strip_fence(value)
+        elif not isinstance(value, (dict, list)):
+            rendered = value.isoformat() if hasattr(value, "isoformat") else str(value)
+            if rendered.strip():
+                imported[target_key] = rendered.strip()
     return imported
 
 

@@ -1,0 +1,19 @@
+schema_version: cirrodata.localization-ground-truth/v1
+case_id: issue-51188-mysql-local-infile
+split: development
+expected_domain:
+  layer: fe
+  phase: load_protocol
+  feature: mysql_local_infile_packet_lifecycle
+  evaluation_domains: [load]
+root_cause_groups:
+  - group_id: mysql-local-infile-lifecycle
+    required_files:
+      - fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java
+      - fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java
+    allowed_companions: []
+required_tests: [fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java]
+expected_blocker_category: none
+environment_ready: true
+final_verification_status: issue_verified
+provenance: {reviewed_acceptance: docs/v0.8-localization-acceptance.md}

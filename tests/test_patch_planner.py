@@ -33,6 +33,18 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             patch_planner.normalize_target_branch("origin/branch-3.1"),
         )
 
+    def test_explicit_target_branch_is_separate_from_repository_base_ref(self) -> None:
+        args = patch_planner.parse_args([
+            "--base-ref", "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+            "--target-branch", "branch-3.1",
+        ])
+        self.assertEqual("7f5ba43de6c7f148e1dacdb7cb838394d2ec1537", args.base_ref)
+        self.assertEqual("branch-3.1", args.target_branch)
+
+    def test_explicit_task_type_is_preserved_by_cli_contract(self) -> None:
+        args = patch_planner.parse_args(["--task-type", "wrong_result_bugfix"])
+        self.assertEqual("wrong_result_bugfix", args.task_type)
+
     def test_legacy_planner_signal_excludes_nereids_create_view_rule(self) -> None:
         query = (
             "legacy planner CREATE VIEW with CTE select star has unknown column; "

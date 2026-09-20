@@ -1,0 +1,17 @@
+schema_version: cirrodata.localization-ground-truth/v1
+case_id: issue-60213-cloud-restore-state
+split: development
+expected_domain:
+  layer: storage
+  phase: state_recovery
+  feature: cloud_restore_replica_state
+  evaluation_domains: [storage_state_recovery]
+root_cause_groups:
+  - group_id: cloud-restore-state
+    required_files: [fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java]
+    allowed_companions: []
+required_tests: [fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java]
+expected_blocker_category: environment
+environment_ready: false
+final_verification_status: environment_blocked
+provenance: {reviewed_acceptance: docs/v0.8-localization-acceptance.md}

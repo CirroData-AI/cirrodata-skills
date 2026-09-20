@@ -36,7 +36,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-09-11-v1.17-read-v1-write-v2"
+VERSION = "2026-09-19-v1.19-explicit-routing-inputs"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -1064,6 +1064,10 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
 
     query = args.query or ""
     task_type, classification_reasons = infer_task_type(query + "\n" + issue_text, diff_text, changed_files, test_exec)
+    explicit_task_type = getattr(args, "task_type", None)
+    if explicit_task_type:
+        task_type = explicit_task_type
+        classification_reasons = [f"explicit task_type={task_type}", *classification_reasons]
     modules = infer_modules(query + "\n" + issue_text + "\n" + diff_text, changed_files)
     risk_level = infer_risk(task_type, modules)
 
@@ -1079,7 +1083,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
         issue_text=issue_text,
         evidence_data=evidence_data,
     )
-    target_branch = normalize_target_branch(args.base_ref)
+    target_branch = normalize_target_branch(getattr(args, "target_branch", None) or args.base_ref)
     root_causes = build_root_causes(
         task_type,
         modules,
@@ -1131,6 +1135,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
             "index_dir": args.index_dir,
             "repo_dir": args.repo_dir or "",
             "base_ref": args.base_ref or "",
+            "target_branch": target_branch,
         },
     )
 
@@ -1289,9 +1294,20 @@ def write_outputs(plan: PatchPlan, args: argparse.Namespace, output_json: str, o
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate a conservative patch plan for Doris/CirroData development tasks.")
     parser.add_argument("--query", default="", help="Natural-language task, issue title/body, or PR intent.")
+    parser.add_argument(
+        "--task-type",
+        choices=("bugfix", "wrong_result_bugfix", "crash_or_memory_bugfix", "performance_regression"),
+        default=None,
+        help="Explicit frozen task classification; otherwise infer it from issue text.",
+    )
     parser.add_argument("--issue-file", default=None, help="Optional issue body / reproduction text file.")
     parser.add_argument("--repo-dir", default=None, help="Optional Doris/CirroData checkout used to infer changed files from git.")
     parser.add_argument("--base-ref", default=None, help="Git base ref, e.g. origin/branch-3.1.")
+    parser.add_argument(
+        "--target-branch",
+        default=None,
+        help="Logical compatibility branch for declarative routing; defaults to normalized --base-ref.",
+    )
     parser.add_argument("--staged", action="store_true", help="Use staged changes from --repo-dir.")
     parser.add_argument("--changed-files", nargs="*", default=[], help="Changed repo-relative paths.")
     parser.add_argument("--changed-files-file", default=None, help="File with changed repo-relative paths.")

@@ -3,7 +3,7 @@ name: doris-patch-plan
 description: Generate or inspect the bounded patch plan for an existing CirroData Doris run; use only for the isolated planning stage.
 metadata:
   script_versions:
-    patch_planner.py: 2026-09-11-v1.17-read-v1-write-v2
+    patch_planner.py: 2026-09-19-v1.19-explicit-routing-inputs
 ---
 
 # Doris Patch Plan

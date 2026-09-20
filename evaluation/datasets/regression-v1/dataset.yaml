@@ -1,7 +1,19 @@
 schema_version: cirrodata.localization-dataset/v1
-dataset_id: doris-localization-regression-v1
-baseline_version: 0.5.1
-purpose: retrospective_regression_baseline
+dataset_id: doris-localization-development-v2
+baseline_version: 0.9.0
+purpose: current_rule_non_regression
+development_policy:
+  required_cases: 8
+  required_domains:
+    - fe_analysis
+    - nereids_rewrite
+    - be_vectorized
+    - storage_state_recovery
+    - load
+    - schema_change
+repository:
+  project: apache/doris
+  base_ref: 7f5ba43de6c7f148e1dacdb7cb838394d2ec1537
 inputs_root: inputs
 labels_root: labels
 leakage_policy:
@@ -23,6 +35,42 @@ acceptance:
   ready_regression_pass_rate_min: 1.0
   environment_ready_cases_min: 2
 cases:
+  - case_id: issue-64803-string-split-return
+    split: development
+    tier: development
+    input: issue-64803-string-split-return.yaml
+    label: issue-64803-string-split-return.yaml
+    prediction: issue-64803-string-split-return.json
+  - case_id: issue-60213-cloud-restore-state
+    split: development
+    tier: development
+    input: issue-60213-cloud-restore-state.yaml
+    label: issue-60213-cloud-restore-state.yaml
+    prediction: issue-60213-cloud-restore-state.json
+  - case_id: issue-51168-create-view-analysis
+    split: development
+    tier: development
+    input: issue-51168-create-view-analysis.yaml
+    label: issue-51168-create-view-analysis.yaml
+    prediction: issue-51168-create-view-analysis.json
+  - case_id: issue-51188-mysql-local-infile
+    split: development
+    tier: development
+    input: issue-51188-mysql-local-infile.yaml
+    label: issue-51188-mysql-local-infile.yaml
+    prediction: issue-51188-mysql-local-infile.json
+  - case_id: issue-64828-integer-division-boundary
+    split: development
+    tier: development
+    input: issue-64828-integer-division-boundary.yaml
+    label: issue-64828-integer-division-boundary.yaml
+    prediction: issue-64828-integer-division-boundary.json
+  - case_id: issue-51008-distribution-column-length
+    split: development
+    tier: development
+    input: issue-51008-distribution-column-length.yaml
+    label: issue-51008-distribution-column-length.yaml
+    prediction: issue-51008-distribution-column-length.json
   - case_id: issue-51062-modulo-boundary
     split: regression
     tier: regression
@@ -42,3 +90,15 @@ contaminated_source_cases:
   - case_id: issue-51188-mysql-local-infile
     tier: development
     reason: source_case_for_mysql_local_infile_packet_lifecycle_rule
+  - case_id: issue-64803-string-split-return
+    tier: development
+    reason: source_case_for_be_string_split_return_semantics_rule
+  - case_id: issue-60213-cloud-restore-state
+    tier: development
+    reason: source_case_for_backup_restore_state_and_replica_semantics_rule
+  - case_id: issue-64828-integer-division-boundary
+    tier: development
+    reason: source_case_for_be_integer_division_boundary_rule
+  - case_id: issue-51008-distribution-column-length
+    tier: development
+    reason: source_case_for_fe_schema_change_column_validation_rule
