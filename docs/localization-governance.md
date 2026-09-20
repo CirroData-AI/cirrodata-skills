@@ -14,5 +14,14 @@ The sealed evaluator remains the only source of held-out acceptance claims. A re
 qualification result when its commitment explicitly excludes fresh held-out generalization. It must not
 reinterpret corrected cases as blind cases or turn failed thresholds into a passing cohort.
 
+## New community issue admission
+
+For a new community issue, freeze and hash the issue body and reproduction before reading evaluator labels,
+root-cause comments, or linked patches. Generate and hash the first prediction before diagnosis. Reject the
+case from `held_out` if a public comment or PR names the root-cause files or repair, if the target runtime is
+incompatible, or if the reproduction is not deterministic. A rejected case may still enter `development`
+with an explicit contamination reason. Any case used to tune routing is permanently development or
+qualification, even if its identifier or storage location later changes.
+
 The removed `knowledge-map/domain-skills/` files were zero-byte placeholders with no consumer. New domain
 knowledge should extend a validated, consumed map rather than recreate an unreferenced packaged tree.

@@ -1,9 +1,9 @@
 schema_version: cirrodata.localization-dataset/v1
-dataset_id: doris-localization-development-v2
+dataset_id: doris-localization-development-v3
 baseline_version: 0.9.0
 purpose: current_rule_non_regression
 development_policy:
-  required_cases: 8
+  required_cases: 9
   required_domains:
     - fe_analysis
     - nereids_rewrite
@@ -83,6 +83,12 @@ cases:
     input: issue-50939-numeric-date-cast.yaml
     label: issue-50939-numeric-date-cast.yaml
     prediction: issue-50939-numeric-date-cast.json
+  - case_id: issue-66419-mysql-load-reserved-identifier
+    split: development
+    tier: development
+    input: issue-66419-mysql-load-reserved-identifier.yaml
+    label: issue-66419-mysql-load-reserved-identifier.yaml
+    prediction: issue-66419-mysql-load-reserved-identifier.json
 contaminated_source_cases:
   - case_id: issue-51168-create-view-analysis
     tier: development
@@ -102,3 +108,6 @@ contaminated_source_cases:
   - case_id: issue-51008-distribution-column-length
     tier: development
     reason: source_case_for_fe_schema_change_column_validation_rule
+  - case_id: issue-66419-mysql-load-reserved-identifier
+    tier: development
+    reason: public_comment_discloses_mysql_load_request_root_cause_and_fix_scope

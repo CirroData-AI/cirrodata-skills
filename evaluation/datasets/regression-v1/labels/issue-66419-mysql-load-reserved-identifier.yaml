@@ -1,0 +1,24 @@
+schema_version: cirrodata.localization-ground-truth/v1
+case_id: issue-66419-mysql-load-reserved-identifier
+split: development
+expected_domain:
+  layer: fe
+  phase: load_protocol
+  feature: mysql_load_identifier_serialization
+  evaluation_domains: [load]
+root_cause_groups:
+  - group_id: mysql-load-columns-header-serialization
+    required_files:
+      - fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java
+    allowed_companions:
+      - fe/fe-core/src/main/java/org/apache/doris/nereids/parser/PostProcessor.java
+      - fe/fe-core/src/main/java/org/apache/doris/nereids/load/NereidsStreamLoadTask.java
+required_tests:
+  - regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy
+expected_blocker_category: none
+environment_ready: false
+final_verification_status: not_executed
+provenance:
+  reviewed_issue: apache/doris#66419
+  contamination: public issue comment names the root-cause files, serialization chain, repair scope, and regression cases
+  cohort_eligibility: development_only

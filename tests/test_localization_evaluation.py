@@ -14,8 +14,10 @@ class LocalizationEvaluationTest(unittest.TestCase):
         roles = {item["case_id"]: item["evaluation_role"] for item in catalog["cases"]}
         self.assertEqual("cohort_member", roles["issue-51062-modulo-boundary"])
         self.assertEqual("cohort_member", roles["issue-50939-numeric-date-cast"])
-        self.assertEqual(8, sum(role == "cohort_member" for role in roles.values()))
-        self.assertEqual(2, sum(role == "record_only" for role in roles.values()))
+        self.assertEqual("cohort_member", roles["issue-66419-mysql-load-reserved-identifier"])
+        self.assertEqual("record_only", roles["issue-51204-local-load-string-length"])
+        self.assertEqual(9, sum(role == "cohort_member" for role in roles.values()))
+        self.assertEqual(3, sum(role == "record_only" for role in roles.values()))
 
     def test_checked_in_dataset_records_irreversible_contamination_tiers(self) -> None:
         root = Path(__file__).resolve().parents[1]
@@ -28,7 +30,8 @@ class LocalizationEvaluationTest(unittest.TestCase):
         contaminated = {item["case_id"]: item["tier"] for item in dataset["contaminated_source_cases"]}
         self.assertEqual("development", contaminated["issue-51168-create-view-analysis"])
         self.assertEqual("development", contaminated["issue-51188-mysql-local-infile"])
-        self.assertEqual(6, len(contaminated))
+        self.assertEqual("development", contaminated["issue-66419-mysql-load-reserved-identifier"])
+        self.assertEqual(7, len(contaminated))
         self.assertNotIn("held_out", contaminated.values())
 
     def test_development_cohort_covers_every_frozen_domain(self) -> None:

@@ -9,6 +9,8 @@
   immutable baseline in CI.
 - Add repository-backed cohort replay for bound Patch Plan, Context Pack, Spec Change, and Manifest v2
   artifacts, including strict contract validation and Doris worktree immutability checks.
+- Extend the development-only cohort to nine cases with Apache Doris issue 66419, retaining its public
+  root-cause disclosure as an explicit contamination reason rather than promoting it to held-out.
 
 ### Changed
 
@@ -19,6 +21,8 @@
 - Keep the modulo SQL regression minimal and treat the related BE unit test as review context.
 - Reject repository replays whose control plane changes mid-run, and block evaluator reports that mix
   control-plane commits, state digests, rule hashes, or generator versions.
+- Record issue 51204 as post-correction LOAD qualification bound to control-plane commit `8c46970`, while
+  explicitly excluding any claim that a new independent LOAD held-out generalization has passed.
 
 ## 0.9.0 - 2026-09-18
 

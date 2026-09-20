@@ -52,12 +52,12 @@ validates the strict `patch-ready` profile, freezes predictions before loading l
 Doris worktree mutation. The replay also binds the control-plane worktree state and fails if that state
 changes while cases are being generated; the evaluator rejects a prediction set with mixed provenance.
 
-The checked-in executable development cohort now contains eight cases and machine-checks coverage of
+The checked-in executable development cohort now contains nine cases and machine-checks coverage of
 FE analysis, Nereids rewrite, BE vectorized execution, storage/state recovery, load, and schema change.
 Every case has already influenced development, so this is a current-code non-regression gate—not a new
-held-out generalization claim. Repository-backed Context Pack/Manifest replay is now available and has
-been exercised for all eight development cases; a separate sealed cohort remains required before release
-acceptance.
+held-out generalization claim. Issue 66419 is development-only because its public discussion names the
+root-cause files and repair scope. Repository-backed Context Pack/Manifest replay is available; issue 51204
+is recorded separately as post-correction qualification and cannot replace a fresh LOAD held-out case.
 
 The frozen 0.6.0 cohort contains two externally labelled cases, but it missed required-test exactness and
 blocker-accuracy thresholds. The release commitment therefore records only post-correction FE/BE

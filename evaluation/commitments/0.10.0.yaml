@@ -1,0 +1,49 @@
+schema_version: cirrodata.localization-commitments/v1
+release: 0.10.0
+status: development_cohort_plus_post_correction_qualification
+release_claim: development_non_regression_and_issue_51204_post_correction_qualification
+excluded_claim: fresh_load_heldout_generalization
+qualification_runs:
+  - case_id: issue-51204-local-load-string-length
+    domain: load
+    baseline_head: 7f5ba43de6c7f148e1dacdb7cb838394d2ec1537
+    control_plane_commit: 8c46970995ee642a480e741807eaec110a2c9481
+    corrected_run_id: issue-51204-local-load-string-length-v2
+    cohort_membership: qualification_only
+    hashes:
+      input_sha256: 42b76eb690e75890fe0c7ee0aa2e19c3ed359d707286a6a6cbb2607ecf2049f4
+      sealed_label_sha256: 0fbf9ffbe75a684b43a7e081934a8cbcaf9f433753f740e3ba093bb60f33d34c
+      failed_v1_prediction_sha256: 289187dbd350ce561bc5fc6e95cfc9f471450be354cf22b5d329e2fb0646d36d
+      corrected_v2_prediction_sha256: f2c1d74442c317e3668323bbb62e840997616b617a87fc22ecda9b37759d882d
+      corrected_v2_context_pack_sha256: 7e1eb0f6370d2abafc8f995eceb8754749e4c1ecfb533da67ce544c365aaede2
+      corrected_v2_manifest_sha256: ed019e36e2455649c7717a2a834229c0a8c193a16c867927a9170147f806a921
+      corrected_v2_replay_report_sha256: 640e89129a22c7b4c3ca0615e431329fdd86c5b7ec327918c170b35792763fc1
+      corrected_v2_evaluation_sha256: 633410dbad21c44680fca17f6fe1862f5e7e3272ccb7efab9a7a4bee9787e8b1
+    observed:
+      selected_rule: mysql_local_load_request_semantics
+      root_cause_group_recall: 1.0
+      required_tests_exact_rate: 1.0
+      unrelated_allowed_files: 0
+      pre_executor_worktree_unchanged: true
+      lineage_status: bound
+      contract_status: passed
+    note: >-
+      The failed v1 prediction remains immutable. The v2 replay qualifies the generic MYSQL/LOCAL LOAD
+      request-semantics correction and cannot be promoted into an independent held-out cohort.
+development_cases:
+  - case_id: issue-66419-mysql-load-reserved-identifier
+    domain: load
+    cohort_membership: development_only
+    reason: >-
+      A public issue comment discloses MysqlLoadManager, the secondary parse chain, the repair scope,
+      and required regression scenarios. The case is suitable for deterministic regression only.
+held_out_status:
+  load_case: pending
+  release_claim_allowed_without_case: true
+  required_release_wording: development cohort plus issue 51204 post-correction qualification
+  forbidden_release_wording: new LOAD held-out generalization passed
+admission_policy:
+  - Freeze the public issue body and reproduction before reading labels, comments that disclose root cause, or linked patches.
+  - Freeze and hash the first prediction before evaluator diagnosis.
+  - Reject candidates with a public root-cause analysis, linked fix PR, incompatible runtime, or non-deterministic reproduction.
+  - Any case used to tune routing is permanently development or qualification and can never return to held_out.
