@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-VERSION = "2026-07-28-v2.6-mysql-local-load-routing"
+VERSION = "2026-09-20-v2.7-mysql-load-request-routing"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 
 MODULE_HINTS: Dict[str, List[str]] = {
@@ -266,6 +266,8 @@ def infer_modules(query: str, changed_files: List[str]) -> Set[str]:
     query_lower = re.sub(r"\s+", " ", query or "").strip().lower()
     mysql_local_load_signal = any(signal in query_lower for signal in (
         "load data local",
+        "load data infile",
+        "local load",
         "local infile",
         "local_infile",
         "mysql load",

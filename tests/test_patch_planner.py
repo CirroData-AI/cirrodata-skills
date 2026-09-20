@@ -280,6 +280,40 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             test_paths,
         )
 
+    def test_mysql_local_load_content_drift_routes_to_request_semantics(self) -> None:
+        query = (
+            "MYSQL LOCAL LOAD with strict_mode changes loaded VARCHAR content "
+            "length when escape and enclose are not specified; the previous "
+            "version returns the full value from CLOB_1G"
+        )
+
+        task_type = "bugfix"
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
+        context = patch_planner.build_context(modules, [], causes, "")
+
+        self.assertEqual("bugfix", task_type)
+        self.assertIn("Load", modules)
+        self.assertNotIn("BEVectorizedFunctions", modules)
+        self.assertNotIn("SQLAnalysis", modules)
+        self.assertNotIn("SQLCorrectness", modules)
+        self.assertEqual(
+            ["mysql_local_load_request_semantics"],
+            [cause.id for cause in causes],
+        )
+        self.assertEqual(
+            ["fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"],
+            causes[0].production_candidates,
+        )
+        self.assertEqual(
+            ["regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy"],
+            causes[0].test_candidates,
+        )
+        self.assertIn(
+            "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+            {item["path"] for item in context["tests"]},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

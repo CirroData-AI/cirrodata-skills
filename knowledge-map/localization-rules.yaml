@@ -314,12 +314,13 @@ rules:
       reason: No narrower kernel semantic rule matched; use changed files and selected tests without expanding scope.
       required_next_evidence: [selected tests, review affected files]
   - id: mysql_local_infile_packet_lifecycle
-    priority: 90
+    priority: 95
     applies_to_branches: [branch-3.1]
     domain: load_ingestion
     match:
       modules_all: [Load]
-      keywords_any: [load data local, local infile, local_infile, mysql load, mysql local]
+      keywords_all: [local]
+      keywords_any: [disconnect, connection reuse, missing partition, unknown partition, packet lifecycle, packet ownership]
     production_candidates:
       - {path: fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java, build_cost_class: fe_full}
       - {path: fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java, build_cost_class: fe_full}
@@ -331,6 +332,28 @@ rules:
       confidence: medium
       reason: LOCAL INFILE failures require packet ownership, producer completion, and error-path draining checks.
       required_next_evidence: [FE log around failure and next command, deterministic one-reader unit test, large-file connection reuse]
+  - id: mysql_local_load_request_semantics
+    priority: 90
+    applies_to_branches: [branch-3.1]
+    domain: load_ingestion
+    match:
+      modules_all: [Load]
+      keywords_any: [load data local, load data infile, local load, local infile, local_infile, mysql load, mysql local]
+      exclusions:
+        keywords_any: [disconnect, connection reuse, missing partition, unknown partition, packet lifecycle, packet ownership]
+    production_candidates:
+      - {path: fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java, build_cost_class: fe_full}
+    review_context:
+      - fe/fe-core/src/main/java/org/apache/doris/datasource/property/fileformat/CsvFileFormatProperties.java
+      - be/src/http/action/stream_load.cpp
+    test_candidates:
+      - {path: regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy, executable: true, build_cost_class: fe_full}
+    regression_authoring: *required_existing
+    hypothesis:
+      layer: FE MySQL Load Protocol
+      confidence: medium
+      reason: MYSQL/LOCAL LOAD content, delimiter, quoting, escaping, or length differences require checking how FE translates statement defaults and explicit file-format properties into Stream Load request headers.
+      required_next_evidence: [minimal input preserving the changed bytes, generated Stream Load headers, loaded value length and content comparison]
   - id: create_view_sql_rewrite
     priority: 80
     applies_to_branches: [branch-3.1]

@@ -49,7 +49,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-09-16-v1.23-regression-authoring-policy"
+VERSION = "2026-09-20-v1.24-mysql-load-request-routing"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -337,6 +337,8 @@ def active_semantic_profiles(tokens: Set[str], plan: Dict[str, Any]) -> List[str
         active.append("schema_change_ddl")
     mysql_local_load_signal = any(signal in query for signal in (
         "load data local",
+        "load data infile",
+        "local load",
         "local infile",
         "local_infile",
         "mysql load",

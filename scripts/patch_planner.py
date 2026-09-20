@@ -36,7 +36,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-09-19-v1.19-explicit-routing-inputs"
+VERSION = "2026-09-20-v1.20-mysql-load-request-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -516,21 +516,24 @@ def infer_modules(query: str, changed_files: List[str]) -> List[str]:
     mods: List[str] = []
     qtokens = tokenize(query)
     query_lower = normalize_text(query)
+    mysql_local_load_signal = any(signal in query_lower for signal in (
+        "load data local",
+        "load data infile",
+        "local load",
+        "local infile",
+        "local_infile",
+        "mysql load",
+        "mysql local",
+    ))
     named_function_value_signal = (
-        bool(re.search(r"\b[a-z][a-z0-9]*_[a-z][a-z0-9_]*\b", query_lower))
+        not mysql_local_load_signal
+        and bool(re.search(r"\b[a-z][a-z0-9]*_[a-z][a-z0-9_]*\b", query_lower))
         and bool(qtokens.intersection({"return", "returns", "result", "null", "nullable", "value"}))
         and not qtokens.intersection({
             "analyze", "analyzer", "analysis", "bind", "binder", "qualifier",
             "cte", "view", "star", "rewrite", "plan",
         })
     )
-    mysql_local_load_signal = any(signal in query_lower for signal in (
-        "load data local",
-        "local infile",
-        "local_infile",
-        "mysql load",
-        "mysql local",
-    ))
     for module, hints in QUERY_MODULE_HINTS.items():
         if qtokens.intersection(set(hints)):
             mods.append(module)
@@ -569,7 +572,8 @@ def infer_modules(query: str, changed_files: List[str]) -> List[str]:
         # SQL analyzer merely because the protocol name contains "SQL".
         mods = [module for module in mods if module not in {"SQLAnalysis", "SQLCorrectness"}]
     function_value_semantics = (
-        "BEVectorizedFunctions" in mods
+        not mysql_local_load_signal
+        and "BEVectorizedFunctions" in mods
         and bool(qtokens.intersection({"return", "returns", "result", "null", "nullable", "value"}))
         and not qtokens.intersection({
             "analyze", "analyzer", "analysis", "bind", "binder", "qualifier",

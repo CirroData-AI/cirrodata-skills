@@ -19,6 +19,18 @@ class SelectTestsManifestContractTest(unittest.TestCase):
         self.assertIn("Load", modules)
         self.assertNotIn("SQLAnalysis", modules)
 
+    def test_local_load_phrase_does_not_infer_sql_analysis(self) -> None:
+        modules = select_tests.infer_modules(
+            "LOCAL LOAD changes loaded string length under strict_mode",
+            [
+                "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/"
+                "MysqlLoadManager.java",
+            ],
+        )
+
+        self.assertIn("Load", modules)
+        self.assertNotIn("SQLAnalysis", modules)
+
     def test_required_tests_take_precedence_over_allowed_test_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             manifest = Path(tmp) / "patch-edit-manifest.json"

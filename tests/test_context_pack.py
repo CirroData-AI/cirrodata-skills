@@ -528,6 +528,24 @@ class ContextPackSemanticProfileTest(unittest.TestCase):
             active,
         ))
 
+    def test_local_load_content_drift_activates_only_load_profile(self) -> None:
+        plan = {
+            "task": {
+                "query": "LOCAL LOAD changes VARCHAR content length under strict_mode",
+                "task_type": "bugfix",
+                "inferred_modules": ["Load", "FE"],
+            }
+        }
+
+        active = context_pack.active_semantic_profiles(
+            context_pack.collect_plan_tokens(plan),
+            plan,
+        )
+
+        self.assertIn("load_ingestion", active)
+        self.assertNotIn("sql_correctness", active)
+        self.assertNotIn("sql_analysis", active)
+
     def test_compound_diagnostic_prefers_most_specific_type_basename(self) -> None:
         plan = {
             "task": {

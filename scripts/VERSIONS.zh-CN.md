@@ -18,7 +18,7 @@
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
 | `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | 稳定 |
-| `context_pack.py` | `2026-09-16-v1.23-regression-authoring-policy` | 稳定 |
+| `context_pack.py` | `2026-09-20-v1.24-mysql-load-request-routing` | 稳定 |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | 稳定 |
@@ -30,7 +30,7 @@
 | `localization_rules.py` | `2026-09-11-v1-read-v1-write-v2` | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 稳定 |
 | `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | 稳定 |
-| `patch_planner.py` | `2026-09-19-v1.19-explicit-routing-inputs` | 稳定 |
+| `patch_planner.py` | `2026-09-20-v1.20-mysql-load-request-routing` | 稳定 |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | 稳定 |
 | `patch_verifier.py` | `2026-09-16-v3.4-manifest-v2-regression-lifecycle` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
@@ -39,7 +39,7 @@
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 稳定 |
 | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 稳定 |
 | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | 稳定 |
-| `select_tests.py` | `2026-07-28-v2.6-mysql-local-load-routing` | 稳定 |
+| `select_tests.py` | `2026-09-20-v2.7-mysql-load-request-routing` | 稳定 |
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-09-11-v1.3-deployment-provenance` | 稳定 |
