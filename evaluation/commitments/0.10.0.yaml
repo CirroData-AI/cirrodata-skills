@@ -30,6 +30,38 @@ qualification_runs:
     note: >-
       The failed v1 prediction remains immutable. The v2 replay qualifies the generic MYSQL/LOCAL LOAD
       request-semantics correction and cannot be promoted into an independent held-out cohort.
+  - case_id: internal-67120-cot-cosec-invalid-input
+    domain: fe_be_scalar_function_semantics
+    baseline_head: 7f5ba43de6c7f148e1dacdb7cb838394d2ec1537
+    control_plane_commit: fb3ea916710be78e0f0bb561685831b0664a71c8
+    corrected_run_id: internal-67120-cot-cosec-invalid-input-v2
+    cohort_membership: qualification_only
+    hashes:
+      source_issue_sha256: 2b5b90dc22186334036a215b10e29428ece0187ee0a3190f2937ee2cc667b2b9
+      input_sha256: 7463260c99ef03a28f9bfbbac75842f86726e35f554af80e98be4faa5bb5d637
+      failed_v1_label_sha256: eadc44c093c45f423a0d3eec0f2e4b879da150c8c9ebf75fe3c5424a482315d4
+      failed_v1_prediction_sha256: ffa5dba81eb61122bff6d1d99c784627196c1832339e1626fa219747c7ab80ee
+      qualification_label_sha256: 193a3b0534933660e1d61ff5ecc152d18ee8d77919c48f705d6b571e7dfdabe2
+      corrected_v2_prediction_sha256: 6ddb950f775a382b4f4875434af5d7f0e5f32fff4de0f7335fca7fb2f5095b25
+      corrected_v2_context_pack_sha256: 1eb23c8ad9131d2651b2868ae4fac15791a4f6f8d5888dfa4a2bb6e09e1f680e
+      corrected_v2_manifest_sha256: 3f6f2922c520449efed63cdec904866a65767d154a1aa12834380c5bb8401019
+      corrected_v2_replay_report_sha256: ec40b1bb29c6023d6ca35214bb70469a16c68d8b91556b0563c3f7d8bb8e3c1b
+      corrected_v2_evaluation_sha256: 47587a718315b11db22cc800b51b4b39f0de06470f127607ee3a603f4455caa6
+    observed:
+      selected_rule: fe_be_math_function_invalid_input_semantics
+      root_cause_group_recall: 1.0
+      required_tests_exact_rate: 1.0
+      unrelated_allowed_files: 0
+      pre_executor_worktree_unchanged: true
+      lineage_status: bound
+      contract_status: passed
+      compile_status: not_executed
+      targeted_regression_status: not_executed
+    note: >-
+      The label-blind v1 prediction failed localization before any source diagnosis. Because that failure
+      was then used to add the generic FE/BE math invalid-input route, v2 is post-correction localization
+      qualification only. It is not held-out acceptance and does not claim Candidate compile or regression
+      verification.
 development_cases:
   - case_id: issue-66419-mysql-load-reserved-identifier
     domain: load
@@ -37,8 +69,15 @@ development_cases:
     reason: >-
       A public issue comment discloses MysqlLoadManager, the secondary parse chain, the repair scope,
       and required regression scenarios. The case is suitable for deterministic regression only.
+  - case_id: internal-67120-cot-cosec-invalid-input
+    domain: fe_be_scalar_function_semantics
+    cohort_membership: qualification_only
+    reason: >-
+      The frozen v1 prediction failed before diagnosis and then directly informed the declarative
+      FE/BE math invalid-input route. The case can validate that correction but can never return to held_out.
 held_out_status:
   load_case: pending
+  math_function_case: failed_v1_downgraded_to_qualification
   release_claim_allowed_without_case: true
   required_release_wording: development cohort plus issue 51204 post-correction qualification
   forbidden_release_wording: new LOAD held-out generalization passed
