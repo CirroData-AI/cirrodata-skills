@@ -73,6 +73,10 @@ Agent 的 Skill 发现机制、终端能力或人工门禁交互；这些能力�
 
 ### 3. 准备隔离环境并运行诊断
 
+当前已验收 Doris `branch-3.1`；4.0、4.1 和 main 尚未完成兼容资格验证。
+`doctor` 成功或 `--base-ref` 能解析，不代表该分支的定位规则与测试已适配。
+详见[兼容矩阵](docs/compatibility-matrix.md)。
+
 每个 issue 使用独立的干净 Doris worktree、workspace 和 `RUN_ID`：
 
 ```bash
@@ -98,6 +102,10 @@ cirrodata-skills doctor \
 ### 4. 绑定当前 issue 输入
 
 将人工审核过的 issue 证据放入当前 run 专属输入目录：
+
+可以从[问题描述模板](docs/issue-description-template.md)开始，填写复现、实际结果、预期结果和
+版本信息；未知项写“待确认”。单独的 SQL、日志或数据附件分别用额外的 `--evidence` 参数绑定。
+完整步骤见[操作指南](docs/operator-guide.md)。
 
 ```bash
 mkdir -p "$CIRRODATA_WORKSPACE/inputs/$RUN_ID"
@@ -132,9 +140,15 @@ Hermes：
 
 ### 6. 中断后恢复
 
-无论流程由 Codex、Hermes 还是人工命令启动，都使用同一条只读命令恢复：
+无论流程由 Codex、Hermes 还是人工命令启动，恢复前先校验原来的输入绑定，再查看当前状态：
 
 ```bash
+cirrodata-skills bootstrap-check \
+  --workspace "$CIRRODATA_WORKSPACE" \
+  --run-id "$RUN_ID" \
+  --repo "$CIRRODATA_REPO" \
+  --base-ref origin/branch-3.1
+
 cirrodata-skills status \
   --workspace "$CIRRODATA_WORKSPACE" \
   --run-id "$RUN_ID"

@@ -298,9 +298,9 @@ def build_parser() -> argparse.ArgumentParser:
     bootstrap.add_argument("--workspace", required=True)
     bootstrap.add_argument("--run-id", required=True)
     bootstrap.add_argument("--repo", required=True)
-    bootstrap.add_argument("--base-ref", required=True)
+    bootstrap.add_argument("--base-ref", required=True, help="Exact Git baseline; only Doris branch-3.1 is currently qualified (4.0/4.1 unclaimed)")
     bootstrap.add_argument("--query", required=True)
-    bootstrap.add_argument("--evidence", action="append", required=True)
+    bootstrap.add_argument("--evidence", action="append", required=True, help="Explicit file under workspace/inputs/run-id; repeat for each SQL, log, or data attachment")
     bootstrap.set_defaults(handler=command_bootstrap)
 
     bootstrap_check = subparsers.add_parser("bootstrap-check", help="Rebind and verify repair-cycle inputs")
@@ -312,7 +312,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor = subparsers.add_parser("doctor", help="Diagnose installation, Doris inputs, and optional runtime")
     doctor.add_argument("--repo", help="Doris worktree to inspect")
-    doctor.add_argument("--base-ref", default="origin/branch-3.1")
+    doctor.add_argument("--base-ref", default="origin/branch-3.1", help="Git baseline (default: origin/branch-3.1); successful checks do not qualify 4.0/4.1 support")
     doctor.add_argument("--agent-runtime", choices=("auto", "codex", "hermes", "claude-code", "generic", "all"), default="auto")
     doctor.add_argument("--runtime-root", help="Optional deployed Doris runtime root")
     doctor.add_argument("--regression-jar", help="Optional regression-test framework jar")

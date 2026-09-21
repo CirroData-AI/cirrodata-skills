@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- Unify first-run and resume documentation around doctor, bootstrap, bootstrap-check, and status;
+  remove obsolete shared-state paths and direct internal-script startup examples from the operator guide.
+- Add a manual issue-description template and explain explicit attachment binding.
+- Clarify Doris branch-3.1 qualification and unclaimed 4.0/4.1 support in documentation and CLI help.
+
 ## 0.10.0 - 2026-09-21
 
 ### Added

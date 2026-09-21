@@ -1,424 +1,102 @@
-# CirroData Agent Workflow Operator Guide
+# CirroData 操作指南
 
-> 角色定位：这是给研发人员、架构师、Reviewer 和 Agent operator 使用的操作手册。  
-> 目标：从 issue evidence 开始，安全地跑 patch-ready flow、post-patch-check、agent patch loop、case card 和 release freeze。
+安装步骤见 [README](../README.md#快速开始)。本指南适用于 wheel 和源码安装；运行状态写入
+操作者指定的 workspace。CLI 自动定位控制面，无需设置 `CIRRODATA_SKILLS_ROOT`。
 
-> **v0.5 安装态约定：** 从 wheel 安装后优先使用
-> `cirrodata-skills make --workspace /path/to/writable-state <target>`。控制面安装目录保持只读，
-> run 和 repo index 写入操作者指定的 workspace。执行前可运行 `cirrodata-skills validate`；
-> 支持边界与发布核对项分别见 `docs/compatibility-matrix.md` 和 `docs/release-checklist.md`。
+## 1. 确认支持范围并准备问题
 
-> 用户级 wheel 安装会把控制面数据放入 `site.getuserbase()/share/cirrodata-skills`；CLI 会自动
-> 定位该目录，不需要手工设置 `CIRRODATA_SKILLS_ROOT`。发布 smoke 必须覆盖这一布局。
+当前已验收的 Doris 分支为 `branch-3.1`。4.0、4.1 和 main 尚未完成兼容资格验证。
+`doctor` 成功只表示其检查的安装、仓库或环境条件满足要求，不代表目标分支的定位规则、测试与
+修复链路已适配。详细边界见 [兼容矩阵](compatibility-matrix.md)。
 
-> **其他 Agent 的显式安装：** 对支持目录式 `SKILL.md` 的 Agent，可运行
-> `cirrodata-skills install-skills --runtime generic --target /path/to/agent/skills`。
-> `generic` 只复制标准 Skill，不注入运行时专属元数据；使用
-> `cirrodata-skills doctor --agent-runtime generic --generic-skills-root /path/to/agent/skills`
-> 检查安装结果。该档位不等同于目标 Agent 已通过兼容性验证。
+从 [问题描述模板](issue-description-template.md) 复制内容，填写现象、预期结果和复现步骤。
+SQL、日志可放在单独文件中；截图应附上可复制的 SQL 和错误文本。未知信息标记为“待确认”，
+不要把猜测填成根因。内部编号注明“内部”，避免与社区 issue 混淆。
 
-> **源码 checkout 路径约定：** 当前 Makefile 默认把每次运行写入 `.skill-runs/runs/<RUN_ID>/`。本文后续出现的 `.skill-runs/<artifact>` 是 v0.1 逻辑路径；执行命令时应使用 `$RUN_DIR/<artifact>`。建议在一次问题处理开始时固定：
->
-> ```bash
-> export RUN_ID=issue-1234-attempt-1
-> export RUN_DIR="$PWD/.skill-runs/runs/$RUN_ID"
-> export CIRRODATA_REPO=/Users/kingstar158/workspace/doris/doris
-> export BASE_REF=origin/branch-3.1
-> ```
->
-> 高层 Make workflow 会自动创建 `run-manifest.json` 和 `artifact-inventory.json`。分步执行时先运行 `make init-run`，结束后运行 `make snapshot-run` 和 `make verify-run`。
+## 2. 准备独立目录
 
-## 0. 总体原则
-
-不要把这套流程理解成“Agent 自动修 bug”。正确理解是：
-
-```text
-Agent 可以辅助分析和生成 patch，但必须受到 evidence gate、manifest、测试、失败分析和人工 review 控制。
-```
-
-任何时候，只要出现以下情况，都不能标记为 fully validated：
-
-```text
-没有真实 changed files
-没有 targeted regression candidates
-selected tests 失败
-regression environment_missing
-failure analyzer 报 failure / blocked
-agent patch loop 输出 validation_incomplete / blocked / failed
-```
-
-## 1. 如何从 issue evidence 开始
-
-### 1.1 准备 evidence 文件
-
-建议放在：
-
-```text
-.skill-runs/manual-evidence/
-```
-
-示例：
+替换示例路径，选择 HEAD 与基线一致的干净 Doris checkout。有开发修改时另行准备独立 worktree，
+保留已有修改。控制面、Doris 仓库和 workspace 应相互独立。
 
 ```bash
-mkdir -p .skill-runs/manual-evidence
+export CIRRODATA_REPO=/path/to/clean/doris-worktree
+export CIRRODATA_WORKSPACE=/path/to/writable/cirrodata-workspace
+export RUN_ID=issue-1234-v1
+export BASE_REF=origin/branch-3.1
+export RUN_DIR="$CIRRODATA_WORKSPACE/runs/$RUN_ID"
 
-cat > .skill-runs/manual-evidence/issue-evidence.md <<'EOF'
-# Issue Evidence
-
-描述问题现象、版本、配置、触发条件、expected/actual 差异。
-EOF
-
-cat > .skill-runs/manual-evidence/repro.sql <<'EOF'
--- 最小复现 SQL
-select ...;
-EOF
-
-cat > .skill-runs/manual-evidence/expected.txt <<'EOF'
-<expected result>
-EOF
-
-cat > .skill-runs/manual-evidence/actual.txt <<'EOF'
-<actual result>
-EOF
+cirrodata-skills doctor --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF"
+mkdir -p "$CIRRODATA_WORKSPACE/inputs/$RUN_ID"
 ```
 
-### 1.2 导入 issue evidence
+将填写好的模板保存为 `$CIRRODATA_WORKSPACE/inputs/$RUN_ID/issue.md`，本次明确提供的附件也放入
+该目录。不要复用其他 run 的证据或历史修复补丁。构建与回归需要 JDK 时，按诊断提示配置真实路径。
+
+## 3. 绑定输入并启动
 
 ```bash
-make import-issue-evidence \
-  ISSUE_EVIDENCE=.skill-runs/manual-evidence/issue-evidence.md \
-  REPRO_SQL=.skill-runs/manual-evidence/repro.sql \
-  EXPECTED_RESULT=.skill-runs/manual-evidence/expected.txt \
-  ACTUAL_RESULT=.skill-runs/manual-evidence/actual.txt
+cirrodata-skills bootstrap \
+  --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID" \
+  --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF" \
+  --query '已审核的问题摘要，包含实际结果和预期结果' \
+  --evidence "$CIRRODATA_WORKSPACE/inputs/$RUN_ID/issue.md"
+
+cirrodata-skills status --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID"
 ```
 
-检查：
+有单独附件时，每个文件增加一次 `--evidence /absolute/path/to/file`。bootstrap 绑定文件哈希；
+绑定成功不代表证据完整或允许修改源码。信息不足时按 status 提示调查或补齐。
+不要编辑已绑定文件后继续旧预测；保留旧 run，并为变化的输入建立新 run。
+
+Codex 中调用 `$doris-repair-cycle`，Hermes 中调用 `/doris-repair-cycle`，提供 workspace、RUN_ID
+和仓库路径。每次只执行 status 返回的下一条命令，再查询 status。阶段命令经
+`cirrodata-skills make --workspace ...` 进入控制面，不需要直接调用内部 Python 脚本。
+
+## 4. 中断后恢复
+
+保留原来的 workspace、RUN_ID、仓库和基线，先验证已有绑定：
 
 ```bash
-grep -n "imported_from_issue" -A10 .skill-runs/evidence.yaml
+cirrodata-skills bootstrap-check \
+  --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID" \
+  --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF"
+cirrodata-skills status --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID"
 ```
 
-如果这里没有 imported evidence，不能进入 patch-ready flow。
+`status` 是只读入口，显示阶段、阻断原因、报告位置和下一步。绑定检查失败时先处理报告指出的
+漂移，不要通过重复 bootstrap 覆盖历史记录。通过后按当前阶段恢复，无需重跑已完成阶段。
 
-### 1.3 记录 issue before/after observation
+## 5. 审核和验证
 
-在补丁应用前后分别保存 JSON；两个文件必须使用相同 `case_id`。before 的成功复现状态为 `reproduced`，after 的修复确认状态为 `resolved`：
-
-```json
-{
-  "phase": "before",
-  "case_id": "issue-1234",
-  "status": "reproduced",
-  "command": "mysql ... < repro.sql",
-  "expected": "original failure is observable",
-  "actual": "ERROR ...",
-  "evidence_refs": ["before.log"]
-}
-```
-
-after 文件使用相同字段，把 `phase` 改为 `after`、`status` 改为 `resolved`，并记录修复后的实际结果。执行测试时传入：
-
-```bash
-make run-selected-tests \
-  ISSUE_REPRODUCTION_BEFORE=/path/to/before.json \
-  ISSUE_REPRODUCTION_AFTER=/path/to/after.json
-```
-
-只提供其中一个文件会直接失败；两个文件都不提供时允许完成 required tests，但 verifier 只会输出 `contractually_verified`，commit planner 不会签发 token。
-
-## 2. 如何跑 patch-ready-flow
-
-```bash
-make cirrodata-patch-ready-flow \
-  CIRRODATA_REPO=/path/to/doris \
-  BASE_REF=origin/branch-3.1 \
-  QUERY="真实 issue 描述"
-```
-
-主要产物：
-
-| 文件 | 用途 |
+| 当前情况 | 处理方式 |
 |---|---|
-| `.skill-runs/evidence.yaml` | 原始 evidence |
-| `.skill-runs/context-pack/context-pack.json` | 上下文包 |
-| `.skill-runs/patch-plan.json` | patch permission 与 plan |
-| `.skill-runs/spec-change/spec-change.json` | 变更说明 |
-| `.skill-runs/patch-apply/patch-edit-manifest.json` | allowed files / required tests |
-| `.skill-runs/agent-patch-loop/patch-instructions.md` | Candidate Patch Skill 的受控输入 |
-
-判断是否允许生成候选 patch：
-
-```bash
-python3 scripts/agent_patch_loop.py \
-  --output-dir "$RUN_DIR/agent-patch-loop" \
-  --force
-```
-
-日常启动先运行 `cirrodata-skills doctor --repo ... --base-ref ...`。已有 run 或中断恢复时运行
-`cirrodata-skills status --workspace ... --run-id ...`，每次只执行它输出的一条下一命令，再重新查询状态。
-只有需要审核 blocker 或 token 时才打开它标识的权威报告。
-
-如果状态进入 Candidate 生成，统一入口会给出 prepare/finalize/repair 动作。Candidate Attempt 必须绑定当前 manifest 与输入哈希，`doris-candidate-patch` Skill 只在当前 run 的 `candidate/` 目录生成 proposal draft 与 unified diff。目标 Doris 工作区在 executor token 被人工审核并实际提供前必须保持不变；旧 run 候选和目标 issue 的历史修复不得作为输入。新 draft 必须显式声明 modification-to-semantic 与 semantic-to-test 对应。输出 `review_executor` 才能继续；输出 `repair_once` 时只允许打开唯一的 attempt #2，禁止直接覆盖候选。repair 准备文件会列出允许处理的失败类别和 blocker code；只能修改 Candidate 两项产物。定位/Manifest、环境、lineage/策略问题以及 executor 后的编译/测试失败均不得触发该 repair。
-
-受控执行统一 diff 时，先运行 `make patch-executor-preflight PATCH_INPUT=/path/to/reviewed.patch RUN_ID=<run-id>`。Executor 必须读取同一 run 中状态为 `ready_for_review` 的 proposal 和 `passed` 的质量报告。人工核对报告中的文件列表、四项绑定哈希和 approval token 后，再运行 `make patch-executor-apply` 并显式传入该 token。token 不匹配、质量报告变化、仓库状态漂移或目标文件已有本地修改时，执行器必须停止；不要通过手工参数绕过这些门禁。
-
-验证并提交后，执行 `make delivery-status ... DELIVERY_STATE=committed_local` 收口。只有确实发生个人 fork 推送时才记录 `pushed_fork`；只有获得独立授权并存在上游 PR 时才记录 `submitted_upstream`。CirroData 不把 push 或社区提交隐含在 commit 动作中。
-
-## 3. 如何跑 post-patch-check
-
-只有当 Doris/CirroData repo 中已经有真实 patch diff 时，才应该跑 post-patch-check。
-
-先确认：
-
-```bash
-git -C /path/to/doris diff --name-only origin/branch-3.1...HEAD
-```
-
-如果没有输出，post-patch-check 最终应该进入：
-
-```text
-validation_incomplete_no_changed_files
-```
-
-基础命令：
-
-```bash
-make cirrodata-post-patch-check \
-  CIRRODATA_REPO=/path/to/doris \
-  BASE_REF=origin/branch-3.1 \
-  QUERY="真实 issue 描述"
-```
-
-真实 issue 推荐准备 targeted regression candidates：
-
-```text
-.skill-runs/manual-evidence/regression-candidates.txt
-```
-
-内容示例：
-
-```text
-regression-test/suites/nereids_rules_p0/eager_aggregate/push_down_count_distinct_through_join_one_side.groovy
-regression-test/suites/nereids_rules_p0/eager_aggregate/push_down_aggr_distinct_through_join_one_side_cust.groovy
-```
-
-运行：
-
-```bash
-make cirrodata-post-patch-check \
-  CIRRODATA_REPO=/path/to/doris \
-  BASE_REF=origin/branch-3.1 \
-  QUERY="真实 issue 描述" \
-  REGRESSION_CANDIDATES_FILE=.skill-runs/manual-evidence/regression-candidates.txt
-```
-
-如果当前 Makefile 尚未支持 `REGRESSION_CANDIDATES_FILE`，可以手动执行：
-
-```bash
-python3 scripts/collect_regression_evidence.py \
-  --repo-dir /path/to/doris \
-  --context-pack "$RUN_DIR/context-pack/context-pack.json" \
-  --candidates-file .skill-runs/manual-evidence/regression-candidates.txt \
-  --output-dir "$RUN_DIR/post-patch-evidence-candidates" \
-  --output-evidence "$RUN_DIR/post-patch-evidence.yaml" \
-  --max-candidates 5 \
-  --runner-cmd 'bash run-regression-test.sh --run -d {suite_dir} -s {suite_name}' \
-  --timeout-sec 1800 \
-  --force
-```
-
-主要产物：
-
-| 文件 | 用途 |
-|---|---|
-| `.skill-runs/changed-files.txt` | 本次 diff 文件列表 |
-| `.skill-runs/selected-tests.md/json` | 测试选择结果 |
-| `.skill-runs/test-runs/test-execution-report.md/json` | selected tests 执行报告 |
-| `.skill-runs/post-patch-evidence.yaml` | post-patch regression evidence |
-| `.skill-runs/post-patch-evidence-candidates/regression-batch-execution-report.md/json` | regression 运行矩阵 |
-| `.skill-runs/pr-check-report.md` | PR readiness |
-| `.skill-runs/failure-analysis.md/json` | 失败/验证不完整分析 |
-| `.skill-runs/patch-plan.md/json` | post-patch patch plan |
-
-## 4. 如何看 agent_patch_loop 状态
-
-```bash
-python3 scripts/agent_patch_loop.py \
-  --output-dir "$RUN_DIR/agent-patch-loop" \
-  --force \
-  --strict
-```
-
-| 状态 | 含义 | 操作建议 |
-|---|---|---|
-| `ready_for_human_or_agent_patch` | pre-patch gate 通过，可按 manifest 生成 patch | 可以继续，但必须人工 review |
-| `validation_incomplete_no_regression_candidates` | selected tests 已通过或可用，但没有 regression candidates | 补 targeted regression candidates |
-| `validation_incomplete_no_changed_files` | post-patch 阶段没有真实 changed files | 先生成真实 patch diff，或切回 pre-patch plan |
-| `validation_failed_needs_analysis` | 测试、regression 或环境失败 | 停止，先看 failure-analysis |
-| `blocked_no_patch_permission` | patch gate 不允许 | 停止，补 evidence / tests / changed files |
-| `blocked_missing_evidence` | 缺少 evidence | 停止，导入或生成 evidence |
-| `blocked_no_allowed_files` | 没有允许修改文件 | 停止，重新生成 manifest |
-| `blocked_file_scope_conflict` | 文件范围冲突 | 停止，人工审查 manifest |
-
-当 `patch-edit-manifest.json` 中 `localization.decision` 为 `ambiguous` 时，`allowed_files`
-会保持为空。先查看 `patch-apply-plan.md` 中的候选组，再选择一个组重新生成：
-
-```bash
-make apply-patch-plan \
-  RUN_ID=<run-id> \
-  LOCALIZATION_GROUP=<reviewed-group-id>
-```
-
-该选择只解除定位歧义，不产生新的 approval token，也不允许合并多个候选组。
-
-可以继续生成/审查 patch 的状态只有：
-
-```text
-ready_for_human_or_agent_patch
-```
-
-可以继续补验证材料、但不能 fully validated 的状态：
-
-```text
-validation_incomplete_no_regression_candidates
-validation_incomplete_no_changed_files
-```
-
-必须停止的状态：
-
-```text
-validation_failed_needs_analysis
-blocked_no_patch_permission
-blocked_missing_evidence
-blocked_no_allowed_files
-blocked_file_scope_conflict
-```
-
-### 声明兼容性编译调整
-
-如果定向验证必须保留一个不属于 Candidate 的本地兼容性编译调整，可由人工创建
-`cirrodata.repository-drift-declaration/v1` JSON，并通过
-`REPOSITORY_DRIFT_DECLARATION=/absolute/path/declaration.json make patch-verifier` 导入。每个条目必须绑定
-文件路径、Executor 时的 SHA-256、当前 SHA-256、原因和 reviewer。声明不能覆盖 Candidate patch 文件，
-也不能掩盖任何未声明的 worktree 变化；不满足任一条件时仍输出 `repository_drifted`。
-
-## 5. 如何生成 case card
-
-```bash
-make cirrodata-case-card-full \
-  CIRRODATA_REPO=/path/to/doris \
-  BASE_REF=origin/branch-3.1 \
-  QUERY="真实 issue 描述"
-```
-
-检查重点：
-
-```bash
-grep -n "Final decision\|Post-patch validation\|Agent patch loop status\|Tests run" -A12 .skill-runs/case-card.md
-```
-
-重点看：`Final decision`、`Selected tests status`、`Failure analysis status`、`Agent patch loop status`、`Tests run`、`Regression candidates matrix`。
-
-case card 是归档材料，不是继续 patch 的依据。继续 patch 以 `agent_patch_loop.py` 当前状态为准。
-
-## 6. 如何 freeze release
-
-```bash
-make freeze-workflow-release \
-  RELEASE_ID=2026-07-14-workflow-v0.1 \
-  CIRRODATA_REPO=/path/to/doris \
-  BASE_REF=origin/branch-3.1 \
-  QUERY="真实 issue 描述"
-```
-
-产物：
-
-```text
-.skill-runs/releases/<RELEASE_ID>/
-  workflow-acceptance.md
-  release-manifest.json
-  script-versions.md
-  source-sha256.txt
-  case-card.md
-  case-card.yaml
-  selected-tests.md
-  selected-tests.json
-  test-execution-report.md
-  test-execution-report.json
-  pr-check-report.md
-  patch-plan.md
-  patch-plan.json
-  failure-analysis.md
-  failure-analysis.json
-  loop-state.json
-  agent-next-actions.md
-  post-patch-evidence.yaml
-  post-patch-regression-report.md
-  post-patch-regression-report.json
-
-.skill-runs/releases/<RELEASE_ID>.tar.gz
-.skill-runs/releases/<RELEASE_ID>.tar.gz.sha256
-```
-
-查看验收结果：
-
-```bash
-cat .skill-runs/releases/<RELEASE_ID>/workflow-acceptance.md
-cat .skill-runs/releases/<RELEASE_ID>/release-manifest.json
-```
-
-## 7. 常见问题
-
-### 7.1 为什么 selected tests passed，但 final decision 不是 passed？
-
-因为 selected tests 只是部分验证。真实数据库内核 wrong-result / planner / BE 执行问题通常还需要 regression evidence。没有 regression candidates 时，状态应是 `validation_incomplete_no_regression_candidates`。
-
-### 7.2 为什么没有 changed files 会阻塞 post-patch？
-
-post-patch validation 的前提是已经有 patch diff。没有 changed files，系统无法判断 patch 是否真的被验证。此时状态应是 `validation_incomplete_no_changed_files`。
-
-### 7.3 environment_missing 能不能继续 patch？
-
-不能直接据此继续 patch。应先判断是本地 Doris regression 环境问题，还是测试确实暴露了外部依赖问题。
-
-### 7.4 no_candidates 是失败吗？
-
-不是 source failure，但表示验证不完整。不能标记 fully validated。
-
-### 7.5 case card 里有 warning，是否表示失败？
-
-不一定。要看 warning 类型。如果是 `validation incomplete`，说明还需要补验证材料；如果是 selected test failure 或 real regression failure，则必须停止分析。
-
-## English Quick Guide
-
-### Start from issue evidence
-
-Prepare `issue-evidence.md`, `repro.sql`, `expected.txt`, and `actual.txt`, then run `make import-issue-evidence`.
-
-### Run patch-ready flow
-
-```bash
-make cirrodata-patch-ready-flow CIRRODATA_REPO=<repo> BASE_REF=<base> QUERY="<issue>"
-```
-
-### Run post-patch check
-
-Only run it after a real patch diff exists:
-
-```bash
-make cirrodata-post-patch-check CIRRODATA_REPO=<repo> BASE_REF=<base> QUERY="<issue>"
-```
-
-### Check agent loop state
-
-```bash
-python3 scripts/agent_patch_loop.py --output-dir "$RUN_DIR/agent-patch-loop" --force --strict
-```
-
-Continue only when the state is `ready_for_human_or_agent_patch`. Do not mark a patch fully validated if the state is `validation_incomplete_no_regression_candidates` or `validation_incomplete_no_changed_files`.
-
-### Freeze release
-
-```bash
-make freeze-workflow-release RELEASE_ID=<release-id> CIRRODATA_REPO=<repo> BASE_REF=<base> QUERY="<issue>"
-```
+| 定位存在歧义 | 审核报告中的候选组，选择一个组，保持可编辑范围受限 |
+| Candidate 可以生成 | 按 Manifest 生成 proposal 与 diff，审核修改与 regression test 的对应关系 |
+| `review_executor` | 审核文件范围、输入哈希和 token，再授权 apply |
+| `repair_once` | 只允许一次执行前修复，保留第一次预测和候选 |
+| 环境缺失或部署不匹配 | 修复环境并重新验证绑定，保持环境阻断状态 |
+| 编译或执行后测试失败 | 分析失败证据，不能触发自动源码重写 |
+| `contractually_verified` | 补齐 issue 验证证据，尚不能认定 issue 已修复 |
+| `issue_verified` | 按状态进入提交计划与独立人工审核 |
+
+真实修复验证需要同一 regression test 的 fail-before/pass-after 证据，以及源码、补丁、日志和部署
+信息绑定。selected tests 通过或 case card 生成均不能替代该验证。
+需要兼容性编译调整时，使用人工审核的 `repository-drift-declaration` 契约，按当前阶段导入；
+声明不能覆盖 Candidate 文件或隐瞒其他工作树变化。
+
+默认交付终点为 `committed_local`；push、上游 PR 和产品发布分别按已有授权流程执行。
+产品版本发布见 [发布运行手册](release-operator-runbook.md)。
+
+## 6. 反馈问题
+
+提供产品版本、Doris 分支和 commit、RUN_ID、status 输出、失败阶段及明确选取的日志。
+先删除密码、token 和敏感数据，不要上传整个 workspace。当前尚无自动脱敏诊断包功能。
+独立 held-out 评估应在查看根因分析或修复 PR 前冻结输入与首次预测，并记录已接触的分析材料。
+参与路由调整的案例只能作为 development 或修正后 qualification。
+
+## English quick guide
+
+Use the issue template, put explicit evidence under `WORKSPACE/inputs/RUN_ID`, then run `doctor`,
+`bootstrap` and `status`. Supply attachments with separate `--evidence` arguments. Resume with
+`bootstrap-check` before following the next command from `status`. Only Doris `branch-3.1` is currently
+qualified; successful repository checks do not establish 4.0/4.1 compatibility.
