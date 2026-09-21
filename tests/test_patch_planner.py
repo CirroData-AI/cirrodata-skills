@@ -177,6 +177,40 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             causes[0].suggested_context,
         )
 
+    def test_math_invalid_input_null_semantics_route_fe_and_be_parity(self) -> None:
+        query = (
+            "cot and cosec trigonometric functions return inf for invalid zero input "
+            "instead of SQL NULL; FE constant folding and BE execution must agree"
+        )
+
+        task_type, _ = patch_planner.infer_task_type(query, "", [], {})
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
+
+        self.assertEqual("wrong_result_bugfix", task_type)
+        self.assertEqual(
+            ["fe_be_math_function_invalid_input_semantics"],
+            [cause.id for cause in causes],
+        )
+        self.assertEqual(
+            {
+                "be/src/vec/functions/math.cpp",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/NumericArithmetic.java",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/Cot.java",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/Cosec.java",
+            },
+            set(causes[0].production_candidates),
+        )
+        self.assertEqual(
+            {
+                "be/test/vec/function/function_math_test.cpp",
+                "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/FoldConstantTest.java",
+                "regression-test/suites/query_p0/sql_functions/math_functions/test_triangle.groovy",
+                "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_numeric_arithmatic.groovy",
+            },
+            set(causes[0].test_candidates),
+        )
+
     def test_backup_restore_bug_routes_state_replica_and_targeted_tests(self) -> None:
         query = (
             "Fix cloud restore reserve_replica allocation and persist it through FE restart"

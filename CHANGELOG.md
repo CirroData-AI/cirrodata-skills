@@ -11,6 +11,8 @@
   artifacts, including strict contract validation and Doris worktree immutability checks.
 - Extend the development-only cohort to nine cases with Apache Doris issue 66419, retaining its public
   root-cause disclosure as an explicit contamination reason rather than promoting it to held-out.
+- Add a declarative FE/BE math-function invalid-input route that binds SQL `NULL` semantics to BE math
+  execution, FE constant folding, expression nullability, and the existing unit/regression suites.
 
 ### Changed
 
@@ -23,6 +25,8 @@
   control-plane commits, state digests, rule hashes, or generator versions.
 - Record issue 51204 as post-correction LOAD qualification bound to control-plane commit `8c46970`, while
   explicitly excluding any claim that a new independent LOAD held-out generalization has passed.
+- Preserve internal cot/cosec case 67120 as a failed first held-out prediction; any corrected replay is
+  development/post-correction qualification and cannot be reclassified as held-out evidence.
 
 ## 0.9.0 - 2026-09-18
 

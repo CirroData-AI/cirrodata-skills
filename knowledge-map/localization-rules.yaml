@@ -190,6 +190,34 @@ rules:
       confidence: medium
       reason: Date and datetime scalar NULL-semantics failures should localize to the BE date computation family with FE folding as review context.
       required_next_evidence: [targeted SQL function regression, nullable expression control, FE constant-folding parity]
+  - id: fe_be_math_function_invalid_input_semantics
+    priority: 96
+    applies_to_branches: [branch-3.1]
+    domain: scalar_function_semantics
+    match:
+      task_types: [wrong_result_bugfix]
+      keywords_any: [cot, cosec, trigonometric function]
+      keywords_all: [invalid, 'null']
+      exclusions: {keywords_any: [aggregate, count distinct, performance, benchmark]}
+    production_candidates:
+      - {path: be/src/vec/functions/math.cpp, build_cost_class: be_incremental}
+      - {path: fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/NumericArithmetic.java, build_cost_class: fe_incremental}
+      - {path: fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/Cot.java, build_cost_class: fe_incremental}
+      - {path: fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/Cosec.java, build_cost_class: fe_incremental}
+    review_context:
+      - be/src/vec/functions/function_math_unary_alway_nullable.h
+      - fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/AlwaysNullable.java
+    test_candidates:
+      - {path: be/test/vec/function/function_math_test.cpp, executable: true, build_cost_class: be_incremental}
+      - {path: fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/FoldConstantTest.java, executable: true, build_cost_class: fe_incremental}
+      - {path: regression-test/suites/query_p0/sql_functions/math_functions/test_triangle.groovy, executable: true, build_cost_class: be_incremental}
+      - {path: regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_numeric_arithmatic.groovy, executable: true, build_cost_class: fe_incremental}
+    regression_authoring: *required_existing
+    hypothesis:
+      layer: FE/BE Math Scalar Function
+      confidence: medium
+      reason: Math functions that map invalid finite or non-finite inputs to SQL NULL must align BE execution, FE constant folding, and expression nullability.
+      required_next_evidence: [invalid-input BE unit test, SQL column regression, FE constant-folding parity, valid-input controls]
   - id: be_vectorized_function_execution
     priority: 95
     applies_to_branches: [branch-3.1]
