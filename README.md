@@ -7,9 +7,9 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前稳定版本为 **0.9.0**。本版本将 regression authoring 纳入 Manifest v2、Candidate 和
-Verifier 的强制契约，关闭自动 `not_required` 豁免，并绑定同一测试的 fail-before/pass-after
-日志与哈希；本版本不声明新的 held-out 泛化验收通过。0.5.1 修复用户级 wheel 的控制面定位，并为支持目录式
+当前稳定版本为 **0.10.0**。本版本建立九案例、六领域的定位非回退门禁，并将声明式规则、
+Context Pack、Manifest 和 required-tests 绑定到同一提交与真实 Doris checkout；#51204 与内部
+cot/cosec 案例仅作为修正后资格验证，不声明新的 held-out 泛化验收通过。0.5.1 修复用户级 wheel 的控制面定位，并为支持目录式
 `SKILL.md` 的其他 Agent 提供显式 `generic` 安装档位；0.5.0 的修复流程与人工门禁语义保持不变。
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是 human-approved、evidence-gated 的修复流程。
@@ -24,7 +24,7 @@ Verifier 的强制契约，关闭自动 `not_required` 豁免，并绑定同一�
 
 ```bash
 python3 -m pip install \
-  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.9.0/cirrodata_skills-0.9.0-py3-none-any.whl
+  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.10.0/cirrodata_skills-0.10.0-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate
@@ -225,7 +225,7 @@ Candidate 失败时最多允许一次受限 repair。manifest、required tests �
 - Apache Doris `branch-3.1` 真实 issue；
 - issue 50939 对统一 `doctor/status`、断点恢复和类型转换定位的盲测验收。
 
-Apache Doris `main`、无人值守 commit/push、云环境完整回归不在 0.9.0 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
+Apache Doris `main`、无人值守 commit/push、云环境完整回归不在 0.10.0 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
 
 ## 本仓库开发
 
@@ -275,14 +275,14 @@ docs/              design, operator, compatibility and release guides
 | [`docs/release-operator-runbook.md`](docs/release-operator-runbook.md) | wheel、archive、tag 和 Release 流程 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本变化 |
 
-历史版本设计记录保留在 `docs/`，用于追溯决策，不作为 0.9.0 的日常操作入口。
+历史版本设计记录保留在 `docs/`，用于追溯决策，不作为 0.10.0 的日常操作入口。
 
 ## Release
 
-- 当前稳定版：`0.9.0`（tag `v0.9.0`）
-- 发布声明：Regression Authoring 与同一测试验证闭环通过；不声明新的 held-out 泛化通过
-- 冻结提交：`v0.9.0@cda3f12bb39c1a6d7a576a77ffa1f2f4ef193396`
-- 发布证据：[`release/evidence/0.9.0/`](release/evidence/0.9.0/)
+- 当前稳定版：`0.10.0`（计划 tag `v0.10.0`）
+- 发布声明：九案例 development cohort 定位非回退通过，并完成 #51204 与 cot/cosec 修正后资格验证；不声明新的 held-out 泛化通过
+- 发布候选：tag 和发布提交将在两位人工审批后冻结
+- 发布证据：[`release/evidence/0.10.0/`](release/evidence/0.10.0/)
 - Python 3.10–3.14 CI required；本地 Python 3.11–3.14 构建及 Python 3.14 release-package 通过
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。

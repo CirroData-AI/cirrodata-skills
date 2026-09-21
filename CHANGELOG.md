@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.10.0 - 2026-09-21
+
 ### Added
 
 - Start the 0.10.0 localization quality track: regenerate label-blind predictions from frozen inputs with
