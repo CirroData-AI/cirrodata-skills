@@ -174,15 +174,29 @@ def read_contract(path: Path) -> dict[str, Any]:
     return value
 
 
-def verify_contract(*, workspace_value: str, run_id: str, repo_value: str, base_ref: str) -> Path:
+def verify_contract(
+    *, workspace_value: str, run_id: str, repo_value: str, base_ref: str,
+    allow_post_execution: bool = False, allow_descendant_head: bool = False,
+) -> Path:
     workspace = Path(workspace_value).expanduser().resolve()
     path = contract_path(workspace, run_id)
     payload = read_contract(path)
     if payload.get("run_id") != run_id or payload.get("workspace") != str(workspace):
         raise BootstrapError("repair-cycle input contract identity drifted")
     repo = Path(repo_value).expanduser().resolve()
-    repository = clean_repo_binding(repo, base_ref)
-    if payload.get("repository") != repository:
+    if allow_post_execution:
+        recorded = payload.get("repository")
+        if not isinstance(recorded, dict) or recorded.get("path") != str(repo) or recorded.get("base_ref") != base_ref:
+            raise BootstrapError("repair-cycle repository binding drifted")
+        base_sha = run_git(repo, "rev-parse", "--verify", f"{base_ref}^{{commit}}")
+        if recorded.get("base_sha") != base_sha:
+            raise BootstrapError("repair-cycle repository baseline drifted")
+        head_sha = run_git(repo, "rev-parse", "HEAD")
+        if head_sha != recorded.get("head_sha"):
+            if not allow_descendant_head:
+                raise BootstrapError("repair-cycle repository HEAD drifted before commit closure")
+            run_git(repo, "merge-base", "--is-ancestor", str(recorded.get("head_sha") or ""), "HEAD")
+    elif payload.get("repository") != clean_repo_binding(repo, base_ref):
         raise BootstrapError("repair-cycle repository binding drifted")
     evidence = payload.get("evidence")
     if not isinstance(evidence, list) or not evidence:

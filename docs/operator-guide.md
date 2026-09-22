@@ -15,6 +15,22 @@ SQL、日志可放在单独文件中；截图应附上可复制的 SQL 和错误
 
 ## 2. 准备独立目录
 
+0.11.0 开发中的可选入口可先保存一次项目路径与基线，再直接用问题事实生成草稿和绑定输入：
+
+```bash
+cirrodata-skills project configure --workspace "$CIRRODATA_WORKSPACE" \
+  --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF"
+cirrodata-skills issue draft --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID" \
+  --description '已审核的问题描述' --reproduction-file /path/to/repro.sql \
+  --actual '实际结果' --expected '预期结果' --doris-version '3.1' --bind
+cirrodata-skills tasks list --workspace "$CIRRODATA_WORKSPACE"
+cirrodata-skills tasks resume --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID"
+```
+
+`--bind` 只对没有缺失项的草稿自动绑定；信息不足时可用 `issue check` 查看缺失项、
+`issue update --bind` 补齐。该入口仍要求干净 checkout；`tasks resume` 重新检查原绑定。
+以下手工 bootstrap 步骤继续可用，且是已发布 0.10.1 的操作方式。
+
 替换示例路径，选择 HEAD 与基线一致的干净 Doris checkout。有开发修改时另行准备独立 worktree，
 保留已有修改。控制面、Doris 仓库和 workspace 应相互独立。
 

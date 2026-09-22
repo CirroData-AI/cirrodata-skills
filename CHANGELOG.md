@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- Start the 0.11.0 issue-intake track with caller-owned project settings, a revisable issue draft,
+  missing-information checks, one-command draft-and-bind, workspace-scoped task listing, and
+  phase-aware read-only bound-run resume. Preserve the existing repair-cycle contract and approvals.
+
 ## 0.10.1 - 2026-09-22
 
 ### Fixed

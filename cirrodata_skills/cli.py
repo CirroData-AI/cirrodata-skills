@@ -14,7 +14,11 @@ from typing import Sequence
 
 from . import __version__
 from .doctor import build_report as build_doctor_report
-from .repair_cycle_bootstrap import BootstrapError, create_contract, verify_contract
+from .issue_intake import (
+    IntakeError, check_draft, configure_project, draft_root, list_tasks, require_run_id,
+    read_draft, read_explicit_text, read_project, save_draft,
+)
+from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contract, verify_contract
 from .run_status import StatusError, build_status
 
 
@@ -222,6 +226,8 @@ def print_summary(report: dict, *, json_output: bool) -> None:
         print(json.dumps(report, indent=2, ensure_ascii=False))
         return
     print(f"Status: {report['status']}")
+    if report.get("binding_check"):
+        print(f"Binding check: {report['binding_check']}")
     if report.get("authoritative_stage"):
         print(f"Authoritative stage: {report['authoritative_stage']}")
     if report.get("completed_gates") is not None:
@@ -282,6 +288,129 @@ def command_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_project_configure(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    path = configure_project(args.workspace, args.repo, args.base_ref, replace=args.replace)
+    print(f"Project config ready: {path}")
+    return 0
+
+
+def command_project_show(args: argparse.Namespace) -> int:
+    report = read_project(args.workspace)
+    print(json.dumps(report, indent=2, ensure_ascii=False) if args.json else
+          f"Doris repository: {report['repository']}\nGit baseline: {report['base_ref']}")
+    return 0
+
+
+def command_issue_save(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    if args.description is not None and args.description_file is not None:
+        raise IntakeError("choose --description or --description-file, not both")
+    if args.reproduction is not None and args.reproduction_file is not None:
+        raise IntakeError("choose --reproduction or --reproduction-file, not both")
+    description = read_explicit_text(args.description_file) if args.description_file else args.description
+    reproduction = read_explicit_text(args.reproduction_file) if args.reproduction_file else args.reproduction
+    report = save_draft(
+        args.workspace, args.run_id,
+        fields={"description": description, "reproduction": reproduction,
+                "actual": args.actual, "expected": args.expected, "version": args.doris_version},
+        issue_ref=args.issue_ref, attachment_values=args.attachment,
+        update=args.issue_command == "update",
+    )
+    if args.bind:
+        args.allow_incomplete = False
+        return command_issue_bind(args)
+    print_summary(report, json_output=args.json)
+    return 0
+
+
+def command_issue_check(args: argparse.Namespace) -> int:
+    report = check_draft(args.workspace, args.run_id)
+    print_summary(report, json_output=args.json)
+    return 0 if report["status"] == "ready_to_bind" else 2
+
+
+def command_issue_bind(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    report = check_draft(args.workspace, args.run_id)
+    if report["status"] == "input_drift":
+        raise IntakeError("issue draft evidence drifted; do not bind it")
+    draft = read_draft(args.workspace, args.run_id)
+    if not draft["fields"]["description"].strip():
+        raise IntakeError("problem description is required before binding")
+    if report["missing_fields"] and not args.allow_incomplete:
+        raise IntakeError("missing issue fields: " + ", ".join(report["missing_fields"]) +
+                          "; complete the draft or explicitly use --allow-incomplete")
+    project = read_project(args.workspace)
+    input_root = draft_root(Path(args.workspace).expanduser().resolve(), args.run_id)
+    evidence = [str(input_root / "issue.md")]
+    evidence.extend(str(input_root / item["name"]) for item in draft["attachments"])
+    path = create_contract(
+        workspace_value=args.workspace, run_id=args.run_id,
+        repo_value=project["repository"], base_ref=project["base_ref"],
+        query=draft["fields"]["description"], evidence_values=evidence,
+        control_root_value=str(control_plane_root()),
+    )
+    root = control_plane_root()
+    if run_command([sys.executable, str(root / "scripts" / "validate_artifact_contract.py"),
+                    "--schema-dir", str(root / "schemas"), str(path)]):
+        raise CliError(f"generated repair-cycle input failed schema validation: {path}")
+    print(f"Repair-cycle input ready: {path}")
+    return 0
+
+
+def command_tasks_list(args: argparse.Namespace) -> int:
+    tasks = list_tasks(args.workspace)
+    if args.json:
+        print(json.dumps(tasks, indent=2, ensure_ascii=False))
+    else:
+        for task in tasks:
+            print(f"{task['run_id']}\t{task['status']}\t{task['stage']}")
+        if not tasks:
+            print("No tasks in this workspace.")
+    return 0
+
+
+def command_tasks_resume(args: argparse.Namespace) -> int:
+    require_run_id(args.run_id)
+    workspace = Path(args.workspace).expanduser().resolve()
+    if (workspace / "runs").is_symlink():
+        raise IntakeError("workspace runs directory must not be a symlink")
+    path = workspace / "runs" / args.run_id / "repair-cycle-input.json"
+    if not path.is_file():
+        report = check_draft(args.workspace, args.run_id)
+        print_summary(report, json_output=args.json)
+        return 0 if report["status"] == "ready_to_bind" else 2
+    root = control_plane_root()
+    result = subprocess.run(
+        [sys.executable, str(root / "scripts" / "validate_artifact_contract.py"),
+         "--schema-dir", str(root / "schemas"), str(path)],
+        text=True, capture_output=True, check=False,
+    )
+    if result.returncode:
+        raise IntakeError(f"repair-cycle input failed schema validation: {path}")
+    payload = read_contract(path)
+    repo = payload.get("repository") if isinstance(payload.get("repository"), dict) else {}
+    report = build_status(workspace, args.run_id)
+    post_execution = "patch_executed" in report.get("completed_gates", [])
+    verify_contract(
+        workspace_value=args.workspace, run_id=args.run_id,
+        repo_value=str(repo.get("path") or ""), base_ref=str(repo.get("base_ref") or ""),
+        allow_post_execution=post_execution,
+        allow_descendant_head=report.get("authoritative_stage") in {"commit_complete", "delivery"},
+    )
+    report["binding_check"] = "post_execution_read_only" if post_execution else "strict_clean_baseline"
+    print_summary(report, json_output=args.json)
+    return 0
+
+
+def require_caller_workspace(workspace_value: str) -> None:
+    workspace = Path(workspace_value).expanduser().resolve()
+    root = control_plane_root()
+    if workspace == root or workspace.is_relative_to(root):
+        raise IntakeError("workspace must not be inside the read-only control-plane root")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="cirrodata-skills", description=__doc__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -329,6 +458,58 @@ def build_parser() -> argparse.ArgumentParser:
     status.add_argument("--json", action="store_true")
     status.set_defaults(handler=command_status)
 
+    project = subparsers.add_parser("project", help="Manage caller-owned Doris project defaults")
+    project_commands = project.add_subparsers(dest="project_command", required=True)
+    configure = project_commands.add_parser("configure", help="Save repository and baseline for future runs")
+    configure.add_argument("--workspace", required=True)
+    configure.add_argument("--repo", required=True)
+    configure.add_argument("--base-ref", required=True)
+    configure.add_argument("--replace", action="store_true")
+    configure.set_defaults(handler=command_project_configure)
+    show = project_commands.add_parser("show", help="Show configured repository and baseline")
+    show.add_argument("--workspace", required=True)
+    show.add_argument("--json", action="store_true")
+    show.set_defaults(handler=command_project_show)
+
+    issue = subparsers.add_parser("issue", help="Create and review explicit issue input")
+    issue_commands = issue.add_subparsers(dest="issue_command", required=True)
+    for name in ("draft", "update"):
+        edit = issue_commands.add_parser(name, help=f"{name.title()} a caller-owned issue input")
+        edit.add_argument("--workspace", required=True)
+        edit.add_argument("--run-id", required=True)
+        edit.add_argument("--description")
+        edit.add_argument("--description-file")
+        edit.add_argument("--reproduction")
+        edit.add_argument("--reproduction-file")
+        edit.add_argument("--actual")
+        edit.add_argument("--expected")
+        edit.add_argument("--doris-version")
+        edit.add_argument("--issue-ref")
+        edit.add_argument("--attachment", action="append", default=[])
+        edit.add_argument("--bind", action="store_true", help="Bind immediately if all required facts are present")
+        edit.add_argument("--json", action="store_true")
+        edit.set_defaults(handler=command_issue_save)
+    check = issue_commands.add_parser("check", help="Check missing fields and input integrity")
+    check.add_argument("--workspace", required=True)
+    check.add_argument("--run-id", required=True)
+    check.add_argument("--json", action="store_true")
+    check.set_defaults(handler=command_issue_check)
+    bind = issue_commands.add_parser("bind", help="Bind the reviewed draft to the existing repair contract")
+    bind.add_argument("--workspace", required=True)
+    bind.add_argument("--run-id", required=True)
+    bind.add_argument("--allow-incomplete", action="store_true", help="Explicitly confirm missing information; existing downstream gates still apply")
+    bind.set_defaults(handler=command_issue_bind)
+
+    tasks = subparsers.add_parser("tasks", help="List and resume tasks in one caller-owned workspace")
+    task_commands = tasks.add_subparsers(dest="tasks_command", required=True)
+    for name, handler in (("list", command_tasks_list), ("resume", command_tasks_resume)):
+        task = task_commands.add_parser(name)
+        task.add_argument("--workspace", required=True)
+        if name == "resume":
+            task.add_argument("--run-id", required=True)
+        task.add_argument("--json", action="store_true")
+        task.set_defaults(handler=handler)
+
     make = subparsers.add_parser("make", help="Run a bundled Make target with caller-owned runtime state")
     make.add_argument(
         "--workspace",
@@ -361,7 +542,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         args = build_parser().parse_args(argv)
         return int(args.handler(args))
-    except (CliError, BootstrapError, StatusError) as exc:
+    except (CliError, BootstrapError, IntakeError, StatusError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 

@@ -100,6 +100,26 @@ cirrodata-skills doctor \
 
 ### 4. 绑定当前 issue 输入
 
+开发中的 0.11.0 可选入口可减少手工建目录和重复填写仓库参数；稳定版 0.10.1 用户仍按下方
+`bootstrap` 步骤操作。新入口不会自动搜集 issue 或放宽人工门禁：
+
+```bash
+cirrodata-skills project configure --workspace "$CIRRODATA_WORKSPACE" \
+  --repo "$CIRRODATA_REPO" --base-ref origin/branch-3.1
+cirrodata-skills issue draft --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID" \
+  --description '人工审核的问题描述' --reproduction-file /path/to/repro.sql \
+  --actual '实际结果' --expected '预期结果' --doris-version '3.1' --bind
+cirrodata-skills tasks list --workspace "$CIRRODATA_WORKSPACE"
+cirrodata-skills tasks resume --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID"
+```
+
+`--bind` 把完整输入的检查与绑定合为一步；若先存草稿，可用 `issue check` 查看缺失项，
+再用 `issue update --bind` 补齐并绑定。
+附件须以 `--attachment` 显式指定。草稿不完整时，只有
+显式 `--allow-incomplete` 才能绑定，且现有下游资格门禁不变。恢复任务会重新检查原始
+证据与仓库绑定；已绑定输入不可更新，需使用新 `RUN_ID`。详见
+[0.11.0 范围冻结](docs/v0.11.0-scope-freeze.md)。
+
 将人工审核过的 issue 证据放入当前 run 专属输入目录：
 
 可以从[问题描述模板](docs/issue-description-template.md)开始，填写复现、实际结果、预期结果和
