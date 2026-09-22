@@ -293,9 +293,9 @@ docs/              design, operator, compatibility and release guides
 
 ## Release
 
-- 发布目标：`0.10.1`（待两位人工审批后创建 tag `v0.10.1`）
+- 当前稳定版：[`v0.10.1`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.10.1)，tag 绑定 `f3c7e76875dfc81bffa50cc87848a2b0986adbef`
 - 发布声明：问题输入与恢复文档修正，维持 0.10.0 的九案例 development cohort 非回退和两项修正后资格验证；不声明新的 held-out 泛化通过
 - 发布证据：[`release/evidence/0.10.1/`](release/evidence/0.10.1/)
-- Python 3.10–3.14 CI required；正式包必须从干净提交重新构建并通过安装 smoke
+- Python 3.10–3.14 CI 已通过；正式包从干净审批提交构建并通过安装 smoke
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。
