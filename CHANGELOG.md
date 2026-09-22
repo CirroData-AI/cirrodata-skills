@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.10.1 - 2026-09-22
+
 ### Fixed
 
 - Unify first-run and resume documentation around doctor, bootstrap, bootstrap-check, and status;

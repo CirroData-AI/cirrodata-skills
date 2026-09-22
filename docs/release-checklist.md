@@ -1,4 +1,4 @@
-# v0.10.0 发布检查清单
+# v0.10.1 发布检查清单
 
 ## 自动门禁
 
@@ -28,11 +28,12 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.10.0` 与 `VERSION=0.10.0` 的映射。
+- [ ] 由发布负责人核对 tag `v0.10.1` 与 `VERSION=0.10.1` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 四项 0.10.0 团队试用场景均有 operator 和仓库内 evidence，并取得 release owner 与 pilot operator 审批。
+- [ ] 四项 0.10.1 团队试用场景均有 operator 和仓库内 evidence，并取得本版本 release owner 与 pilot operator 审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
-- [ ] 确认 0.10.0 只声明九案例 development cohort 非回退与两项修正后 qualification，不声明新的 held-out 泛化通过。
+- [ ] 确认 0.10.1 只增加输入与恢复说明，不扩大 3.1 以外的 Doris 分支资格或新的 held-out 泛化声明。
+- [ ] 确认问题描述模板包含在 wheel 中，README 和操作指南的 bootstrap/status 示例符合当前 CLI。
 - [ ] 复核 `evaluation/commitments/0.6.0.yaml` 的历史发布声明与排除声明均未被扩大。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 - [ ] readiness 已自动生成与当前计划一致的 `team-trial-report.json`。

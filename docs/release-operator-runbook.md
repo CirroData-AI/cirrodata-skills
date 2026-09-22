@@ -1,4 +1,4 @@
-# v0.10.0 人工发布操作手册
+# v0.10.1 人工发布操作手册
 
 本流程只准备发布，不授权自动打 tag、推送 Release 或提交社区 PR。
 
@@ -16,16 +16,16 @@ team-trial report。这样可以先得到可试用产物，再完成审批；它
 确认 `dist/release-manifest.json` 中：
 
 ```text
-product_version = 0.10.0
+product_version = 0.10.1
 source_dirty = false
 source_commit = 当前 HEAD
 ```
 
 ## 2. 执行团队试用
 
-本次计划绑定 0.10.0 的九案例、六领域定位非回退，提交绑定的 Context Pack/Manifest replay，
-以及 #51204 与 cot/cosec 修正后资格证据。Candidate 次数、Executor、提交和发布权限语义
-保持不变，也不新增 held-out 泛化声明。
+本次计划核对 0.10.1 的安装态、问题模板及当前 run 的证据绑定、恢复命令与版本提示。
+沿用 0.10.0 的九案例非回退与两项修正后资格声明；未新增独立 held-out 或 4.0/4.1
+兼容资格。Candidate 次数、Executor、提交和发布权限语义保持不变。
 
 ```bash
 make team-trial-gate
@@ -46,7 +46,7 @@ readiness 与派生报告都明确返回 `blocked`。只有报告为 `ready_for_
 发布负责人核对 wheel、archive、checksums、Changelog 和兼容矩阵后，人工创建建议 tag：
 
 ```text
-v0.10.0
+v0.10.1
 ```
 
 随后由具有仓库权限的人员按团队制度推送 tag、创建 Release 并上传 `dist/` 中的发布产物。

@@ -1,4 +1,4 @@
-# CirroData v0.10.0 兼容矩阵
+# CirroData v0.10.1 兼容矩阵
 
 本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。
 
@@ -21,7 +21,7 @@
 | 自动 commit/push/upstream PR | unsupported by design | 始终保留独立人工授权 |
 
 兼容入口 `doris-patch-plan`、`doris-context-pack`、`doris-regression-evidence` 保留原阶段语义，
-但不允许隐式触发。升级到 v0.10 不得绕过 manifest、approval token、exact tests、runtime
+但不允许隐式触发。升级到 v0.10.1 不得绕过 manifest、approval token、exact tests、runtime
 provenance 或 before/after reproduction 契约。
 
 `--base-ref` 指定仓库中可解析的 Git 基线，并不授予该分支兼容资格。`doctor` 的安装和仓库检查
@@ -32,9 +32,9 @@ Codex 使用 `$doris-repair-cycle`，Hermes 使用 `/doris-repair-cycle`。两�
 manifest、hash、runtime、verification 和人工 token 门禁；Agent 自身的命令权限提示不能替代
 CirroData 授权契约。
 
-0.10.0 保持 0.9.0 的 Regression Authoring 与验证闭环，并增加提交绑定的九案例定位非回退
-门禁。#51204 与内部 cot/cosec 案例验证了通用规则修正，但均已参与规则调整，因此只能作为
-qualification。这不是新的 held-out 泛化声明；详见 `docs/v0.10.0-scope-freeze.md`。
+0.10.1 沿用 0.10.0 的 Regression Authoring 与九案例定位非回退门禁，仅修订问题输入、恢复
+指南和 CLI 帮助。#51204 与内部 cot/cosec 案例均已参与规则调整，只能作为 qualification；
+详见 `docs/v0.10.1-scope-freeze.md`。本次不新增分支或 held-out 泛化声明。
 
 Hermes 或其他 Agent 的公开 repair cycle 必须从 `repair-cycle-input.json` 开始。该契约只允许显式
 worktree、当前 run 输入目录、当前 run 输出目录和控制面根目录；缺少输入、dirty worktree、跨 run
