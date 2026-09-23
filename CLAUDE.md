@@ -145,8 +145,8 @@ ships `docs examples knowledge-map release schemas scripts skills workflows` plu
 `VERSION`, `VERSIONS.md`, `CHANGELOG.md`, `README.md` as `data_files` under
 `share/cirrodata-skills`; `evaluation/` is deliberately excluded from wheels.
 
-- `cli.py` — `root`, `validate`, `bootstrap`, `bootstrap-check`, `doctor`, `status`, `make`,
-  `install-skills`. `candidate_roots()` searches `$CIRRODATA_SKILLS_ROOT`, then the source root, then
+- `cli.py` — `root`, `validate`, `project`, `issue`, `tasks`, `bootstrap`, `bootstrap-check`, `doctor`,
+  `status`, `make`, `install-skills`. `candidate_roots()` searches `$CIRRODATA_SKILLS_ROOT`, then the source root, then
   `share/cirrodata-skills` under the source root, `site.getuserbase()`, `sys.prefix`, and
   `sys.base_prefix`. `command_make` shells out with `-C <root>` and redirects all writable state into
   the caller's `--workspace`.
@@ -180,7 +180,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.10.1`) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.11.0`) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These

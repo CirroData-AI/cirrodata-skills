@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.11.0 - 2026-09-23
+
 ### Added
 
 - Start the 0.11.0 issue-intake track with caller-owned project settings, a revisable issue draft,

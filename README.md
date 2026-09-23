@@ -7,9 +7,10 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前稳定版本为 **0.10.1**。本补丁版统一问题描述模板、首次使用与恢复指南，并明确
-Doris 3.1 的已验收范围及 4.0/4.1 的未验收边界。沿用 0.10.0 的九案例定位非回退门禁；
-#51204 与内部 cot/cosec 案例仅作为修正后资格验证，不声明新的 held-out 泛化验收通过。
+当前稳定版本为 **0.11.0**。本版本增加 caller-owned 项目配置、版本化问题草稿、缺失项检查、
+任务列表和阶段感知恢复，减少从问题描述到受控 repair cycle 的重复操作。沿用九案例定位
+非回退门禁；#51204 与内部 cot/cosec 案例仍仅作为修正后资格验证，不声明新的 held-out
+泛化验收或 Doris 4.0/4.1 分支资格。
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是 human-approved、evidence-gated 的修复流程。
 
@@ -23,7 +24,7 @@ Doris 3.1 的已验收范围及 4.0/4.1 的未验收边界。沿用 0.10.0 的�
 
 ```bash
 python3 -m pip install \
-  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.10.1/cirrodata_skills-0.10.1-py3-none-any.whl
+  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.11.0/cirrodata_skills-0.11.0-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate
@@ -101,8 +102,8 @@ cirrodata-skills doctor \
 
 ### 4. 绑定当前 issue 输入
 
-开发中的 0.11.0 可选入口可减少手工建目录和重复填写仓库参数；稳定版 0.10.1 用户仍按下方
-`bootstrap` 步骤操作。新入口不会自动搜集 issue 或放宽人工门禁：
+0.11.0 的问题输入入口可减少手工建目录和重复填写仓库参数，同时不自动搜集 issue、
+推断缺失事实或放宽人工门禁：
 
 ```bash
 cirrodata-skills project configure
@@ -259,7 +260,7 @@ Candidate 失败时最多允许一次受限 repair。manifest、required tests �
 - Apache Doris `branch-3.1` 真实 issue；
 - issue 50939 对统一 `doctor/status`、断点恢复和类型转换定位的盲测验收。
 
-Apache Doris `main`、4.0/4.1、无人值守 commit/push、云环境完整回归不在 0.10.1 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
+Apache Doris `main`、4.0/4.1、无人值守 commit/push、云环境完整回归不在 0.11.0 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
 
 ## 本仓库开发
 
@@ -310,13 +311,13 @@ docs/              design, operator, compatibility and release guides
 | [`docs/release-operator-runbook.md`](docs/release-operator-runbook.md) | wheel、archive、tag 和 Release 流程 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本变化 |
 
-历史版本设计记录保留在 `docs/`，用于追溯决策，不作为 0.10.1 的日常操作入口。
+历史版本设计记录保留在 `docs/`，用于追溯决策，不作为 0.11.0 的日常操作入口。
 
 ## Release
 
-- 当前稳定版：[`v0.10.1`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.10.1)，tag 绑定 `f3c7e76875dfc81bffa50cc87848a2b0986adbef`
-- 发布声明：问题输入与恢复文档修正，维持 0.10.0 的九案例 development cohort 非回退和两项修正后资格验证；不声明新的 held-out 泛化通过
-- 发布证据：[`release/evidence/0.10.1/`](release/evidence/0.10.1/)
-- Python 3.10–3.14 CI 已通过；正式包从干净审批提交构建并通过安装 smoke
+- 发布目标：`0.11.0`（待两位人工审批后创建 tag `v0.11.0`）
+- 发布声明：问题草稿、缺失检查、项目配置和任务恢复体验收敛；维持九案例 development cohort 非回退，不声明新的 held-out 泛化或多分支资格
+- 发布证据：[`release/evidence/0.11.0/`](release/evidence/0.11.0/)
+- Python 3.10–3.14 CI required；正式包必须从干净发布候选提交构建并通过安装 smoke
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。
