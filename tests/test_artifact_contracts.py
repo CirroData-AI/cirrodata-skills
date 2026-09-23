@@ -34,6 +34,32 @@ class ArtifactContractTest(unittest.TestCase):
                 self.assertIn(artifact, validate_artifact_contract.PROFILE_ARTIFACTS[profile])
         self.assertIn("repair-cycle-input.json", validate_artifact_contract.PROFILE_ARTIFACTS["core"])
         self.assertIn("cirrodata.patch-edit-manifest/v2", validate_artifact_contract.SCHEMA_FILES)
+        self.assertIn("cirrodata.project-config/v1", validate_artifact_contract.SCHEMA_FILES)
+        self.assertIn("cirrodata.issue-draft/v1", validate_artifact_contract.SCHEMA_FILES)
+
+    def test_issue_intake_contracts_are_standalone_and_strict(self) -> None:
+        samples = ({
+            "schema_version": "cirrodata.project-config/v1", "repository": "/tmp/doris",
+            "base_ref": "origin/branch-3.1", "configured_at": "2026-09-23T00:00:00Z",
+        }, {
+            "schema_version": "cirrodata.issue-draft/v1", "run_id": "issue-123-v1",
+            "created_at": "2026-09-23T00:00:00Z", "updated_at": "2026-09-23T00:00:00Z",
+            "issue_ref": "internal#123", "fields": {
+                "description": "wrong result", "reproduction": "select 1", "actual": "1",
+                "expected": "0", "version": "3.1",
+            }, "attachments": [],
+        })
+        for payload in samples:
+            with self.subTest(schema=payload["schema_version"]), tempfile.TemporaryDirectory() as temp:
+                path = Path(temp) / "contract.json"
+                path.write_text(json.dumps(payload), encoding="utf-8")
+                result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+                self.assertEqual("pass", result["status"], result)
+                payload["unexpected"] = True
+                path.write_text(json.dumps(payload), encoding="utf-8")
+                result = validate_artifact_contract.validate_path(path, ROOT / "schemas")
+                self.assertEqual("failure", result["status"], result)
+                payload.pop("unexpected")
 
     def test_manifest_v1_remains_readable_and_v2_requires_regression_policy(self) -> None:
         base = {

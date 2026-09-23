@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +86,11 @@ def configure_project(workspace_value: str, repo_value: str, base_ref: str, *, r
 def read_project(workspace_value: str) -> dict[str, Any]:
     workspace = resolved_workspace(workspace_value)
     value = read_object(project_path(workspace), PROJECT_SCHEMA)
-    if not isinstance(value.get("repository"), str) or not isinstance(value.get("base_ref"), str):
+    if set(value) != {"schema_version", "repository", "base_ref", "configured_at"}:
+        raise IntakeError("project config fields do not match the v1 contract")
+    if (not isinstance(value.get("repository"), str) or not value["repository"]
+            or not isinstance(value.get("base_ref"), str) or not value["base_ref"]
+            or not isinstance(value.get("configured_at"), str)):
         raise IntakeError("project config has invalid repository or base_ref")
     return value
 
@@ -104,18 +109,23 @@ def draft_path(workspace: Path, run_id: str) -> Path:
 def read_draft(workspace_value: str, run_id: str) -> dict[str, Any]:
     workspace = resolved_workspace(workspace_value)
     value = read_object(draft_path(workspace, run_id), DRAFT_SCHEMA)
+    if set(value) != {"schema_version", "run_id", "created_at", "updated_at", "issue_ref", "fields", "attachments"}:
+        raise IntakeError("issue draft fields do not match the v1 contract")
     if value.get("run_id") != run_id:
         raise IntakeError("issue draft run identity does not match")
     fields = value.get("fields")
-    if not isinstance(fields, dict) or any(not isinstance(fields.get(name), str) for name in FIELDS):
+    if (not isinstance(fields, dict) or set(fields) != set(FIELDS)
+            or any(not isinstance(fields.get(name), str) for name in FIELDS)):
         raise IntakeError("issue draft fields are invalid")
     if not isinstance(value.get("attachments"), list):
         raise IntakeError("issue draft attachments are invalid")
-    if not isinstance(value.get("issue_ref"), str) or any(
-        not isinstance(item, dict) or not isinstance(item.get("name"), str)
+    if (not isinstance(value.get("issue_ref"), str)
+            or not isinstance(value.get("created_at"), str) or not isinstance(value.get("updated_at"), str) or any(
+        not isinstance(item, dict) or set(item) != {"name", "sha256", "size"}
+        or not isinstance(item.get("name"), str)
         or not isinstance(item.get("sha256"), str) or not isinstance(item.get("size"), int)
         for item in value["attachments"]
-    ):
+    )):
         raise IntakeError("issue draft attachment metadata is invalid")
     return value
 
@@ -191,6 +201,7 @@ def save_draft(
         raise IntakeError("input directory or draft output is a symlink")
     if update:
         draft = read_draft(workspace_value, run_id)
+        original = deepcopy(draft)
     else:
         if root.exists() and (path.exists() or any(root.iterdir())):
             raise IntakeError(f"input directory already contains files: {root}; use issue update or a new RUN_ID")
@@ -202,6 +213,7 @@ def save_draft(
             "fields": {name: "" for name in FIELDS},
             "attachments": [],
         }
+        original = None
     for name in FIELDS:
         value = fields.get(name)
         if value is not None:
@@ -209,22 +221,58 @@ def save_draft(
     if issue_ref is not None:
         draft["issue_ref"] = issue_ref.strip()
     attachments = draft["attachments"]
+    planned: list[tuple[Path, str, Path]] = []
     for raw in attachment_values or []:
         source = Path(raw).expanduser()
         if source.is_symlink() or not source.is_file() or source.stat().st_size > MAX_ATTACHMENT_BYTES:
             raise IntakeError(f"attachment must be a regular file of at most 16 MiB: {source}")
         safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", source.name)
-        name = f"attachment-{len(attachments) + 1:02d}-{safe_name}"
+        name = f"attachment-{len(attachments) + len(planned) + 1:02d}-{safe_name}"
         target = root / name
         if target.exists() or target.is_symlink():
             raise IntakeError(f"attachment output already exists: {target}")
+        planned.append((source, name, target))
+    staged: list[tuple[Path, str, Path]] = []
+    installed: list[Path] = []
+    try:
         root.mkdir(parents=True, exist_ok=True)
-        with source.open("rb") as incoming, target.open("xb") as outgoing:
-            shutil.copyfileobj(incoming, outgoing)
-        attachments.append({"name": name, "sha256": sha256_file(target), "size": target.stat().st_size})
-    draft["updated_at"] = now_iso()
-    write_text_atomic(root / "issue.md", render_issue(draft))
-    atomic_write(path, draft)
+        for source, name, target in planned:
+            fd, temporary = tempfile.mkstemp(prefix=f".{name}.", suffix=".tmp", dir=str(root))
+            staged_path = Path(temporary)
+            staged.append((staged_path, name, target))
+            with os.fdopen(fd, "wb") as outgoing, source.open("rb") as incoming:
+                shutil.copyfileobj(incoming, outgoing)
+                outgoing.flush()
+                os.fsync(outgoing.fileno())
+        for staged_path, name, target in staged:
+            staged_path.replace(target)
+            installed.append(target)
+            attachments.append({"name": name, "sha256": sha256_file(target), "size": target.stat().st_size})
+        draft["updated_at"] = now_iso()
+        write_text_atomic(root / "issue.md", render_issue(draft))
+        atomic_write(path, draft)
+    except Exception as exc:
+        for staged_path, _name, _target in staged:
+            if staged_path.exists():
+                staged_path.unlink()
+        for target in installed:
+            if target.exists():
+                target.unlink()
+        try:
+            if original is not None:
+                write_text_atomic(root / "issue.md", render_issue(original))
+                atomic_write(path, original)
+            else:
+                for output in (root / "issue.md", path):
+                    if output.is_file() and not output.is_symlink():
+                        output.unlink()
+                if root.is_dir() and not any(root.iterdir()):
+                    root.rmdir()
+        except OSError:
+            pass
+        if isinstance(exc, OSError):
+            raise IntakeError(f"failed to save issue draft atomically: {exc}") from exc
+        raise
     return draft_report(draft, workspace)
 
 
@@ -276,13 +324,28 @@ def list_tasks(workspace_value: str) -> list[dict[str, Any]]:
         if (runs_root / run_id / "repair-cycle-input.json").is_file():
             try:
                 state = build_status(workspace, run_id)
-                tasks.append({"run_id": run_id, "status": state["status"], "stage": state["authoritative_stage"], "bound": True})
+                contract = read_object(runs_root / run_id / "repair-cycle-input.json", "cirrodata.repair-cycle-input/v1")
+                draft = read_draft(workspace_value, run_id) if draft_path(workspace, run_id).is_file() else None
+                tasks.append({
+                    "run_id": run_id, "issue_ref": draft.get("issue_ref", "") if draft else "",
+                    "summary": draft["fields"]["description"] if draft else str(contract.get("query") or ""),
+                    "updated_at": str((draft or contract).get("updated_at") or contract.get("created_at") or ""),
+                    "status": state["status"], "stage": state["authoritative_stage"],
+                    "next_action": str(state.get("next_action") or ""), "bound": True,
+                })
             except Exception as exc:
-                tasks.append({"run_id": run_id, "status": "artifact_error", "stage": str(exc), "bound": True})
+                tasks.append({"run_id": run_id, "issue_ref": "", "summary": "", "updated_at": "",
+                              "status": "artifact_error", "stage": str(exc), "next_action": "inspect task artifacts", "bound": True})
         elif draft_path(workspace, run_id).is_file():
             try:
+                draft = read_draft(workspace_value, run_id)
                 state = check_draft(workspace_value, run_id)
-                tasks.append({"run_id": run_id, "status": state["status"], "stage": "draft", "bound": False})
+                tasks.append({
+                    "run_id": run_id, "issue_ref": draft.get("issue_ref", ""),
+                    "summary": draft["fields"]["description"], "updated_at": draft.get("updated_at", ""),
+                    "status": state["status"], "stage": "draft", "next_action": state["next_action"], "bound": False,
+                })
             except IntakeError as exc:
-                tasks.append({"run_id": run_id, "status": "artifact_error", "stage": str(exc), "bound": False})
-    return tasks
+                tasks.append({"run_id": run_id, "issue_ref": "", "summary": "", "updated_at": "",
+                              "status": "artifact_error", "stage": str(exc), "next_action": "inspect task artifacts", "bound": False})
+    return sorted(tasks, key=lambda item: (str(item.get("updated_at") or ""), item["run_id"]), reverse=True)

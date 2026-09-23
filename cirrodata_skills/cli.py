@@ -76,6 +76,17 @@ def run_command(command: Sequence[str]) -> int:
     return subprocess.run(list(command), check=False).returncode
 
 
+def validate_control_contract(path: Path, label: str) -> None:
+    root = control_plane_root()
+    result = subprocess.run(
+        [sys.executable, str(root / "scripts" / "validate_artifact_contract.py"),
+         "--schema-dir", str(root / "schemas"), str(path)],
+        text=True, capture_output=True, check=False,
+    )
+    if result.returncode:
+        raise CliError(f"{label} failed schema validation: {path}")
+
+
 def command_root(args: argparse.Namespace) -> int:
     root = control_plane_root()
     if args.json:
@@ -291,12 +302,15 @@ def command_status(args: argparse.Namespace) -> int:
 def command_project_configure(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
     path = configure_project(args.workspace, args.repo, args.base_ref, replace=args.replace)
+    validate_control_contract(path, "project config")
     print(f"Project config ready: {path}")
     return 0
 
 
 def command_project_show(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
     report = read_project(args.workspace)
+    validate_control_contract(Path(args.workspace).expanduser().resolve() / "project.json", "project config")
     print(json.dumps(report, indent=2, ensure_ascii=False) if args.json else
           f"Doris repository: {report['repository']}\nGit baseline: {report['base_ref']}")
     return 0
@@ -317,6 +331,7 @@ def command_issue_save(args: argparse.Namespace) -> int:
         issue_ref=args.issue_ref, attachment_values=args.attachment,
         update=args.issue_command == "update",
     )
+    validate_control_contract(Path(report["draft"]), "issue draft")
     if args.bind:
         args.allow_incomplete = False
         return command_issue_bind(args)
@@ -325,7 +340,9 @@ def command_issue_save(args: argparse.Namespace) -> int:
 
 
 def command_issue_check(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
     report = check_draft(args.workspace, args.run_id)
+    validate_control_contract(Path(report["draft"]), "issue draft")
     print_summary(report, json_output=args.json)
     return 0 if report["status"] == "ready_to_bind" else 2
 
@@ -333,6 +350,7 @@ def command_issue_check(args: argparse.Namespace) -> int:
 def command_issue_bind(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
     report = check_draft(args.workspace, args.run_id)
+    validate_control_contract(Path(report["draft"]), "issue draft")
     if report["status"] == "input_drift":
         raise IntakeError("issue draft evidence drifted; do not bind it")
     draft = read_draft(args.workspace, args.run_id)
@@ -341,7 +359,9 @@ def command_issue_bind(args: argparse.Namespace) -> int:
     if report["missing_fields"] and not args.allow_incomplete:
         raise IntakeError("missing issue fields: " + ", ".join(report["missing_fields"]) +
                           "; complete the draft or explicitly use --allow-incomplete")
+    project_file = Path(args.workspace).expanduser().resolve() / "project.json"
     project = read_project(args.workspace)
+    validate_control_contract(project_file, "project config")
     input_root = draft_root(Path(args.workspace).expanduser().resolve(), args.run_id)
     evidence = [str(input_root / "issue.md")]
     evidence.extend(str(input_root / item["name"]) for item in draft["attachments"])
@@ -351,10 +371,7 @@ def command_issue_bind(args: argparse.Namespace) -> int:
         query=draft["fields"]["description"], evidence_values=evidence,
         control_root_value=str(control_plane_root()),
     )
-    root = control_plane_root()
-    if run_command([sys.executable, str(root / "scripts" / "validate_artifact_contract.py"),
-                    "--schema-dir", str(root / "schemas"), str(path)]):
-        raise CliError(f"generated repair-cycle input failed schema validation: {path}")
+    validate_control_contract(path, "generated repair-cycle input")
     print(f"Repair-cycle input ready: {path}")
     return 0
 
@@ -365,7 +382,9 @@ def command_tasks_list(args: argparse.Namespace) -> int:
         print(json.dumps(tasks, indent=2, ensure_ascii=False))
     else:
         for task in tasks:
-            print(f"{task['run_id']}\t{task['status']}\t{task['stage']}")
+            identity = task.get("issue_ref") or "-"
+            summary = str(task.get("summary") or "").replace("\n", " ")
+            print(f"{task['run_id']}\t{task['status']}\t{task['stage']}\t{identity}\t{summary}")
         if not tasks:
             print("No tasks in this workspace.")
     return 0
@@ -379,16 +398,10 @@ def command_tasks_resume(args: argparse.Namespace) -> int:
     path = workspace / "runs" / args.run_id / "repair-cycle-input.json"
     if not path.is_file():
         report = check_draft(args.workspace, args.run_id)
+        validate_control_contract(Path(report["draft"]), "issue draft")
         print_summary(report, json_output=args.json)
         return 0 if report["status"] == "ready_to_bind" else 2
-    root = control_plane_root()
-    result = subprocess.run(
-        [sys.executable, str(root / "scripts" / "validate_artifact_contract.py"),
-         "--schema-dir", str(root / "schemas"), str(path)],
-        text=True, capture_output=True, check=False,
-    )
-    if result.returncode:
-        raise IntakeError(f"repair-cycle input failed schema validation: {path}")
+    validate_control_contract(path, "repair-cycle input")
     payload = read_contract(path)
     repo = payload.get("repository") if isinstance(payload.get("repository"), dict) else {}
     report = build_status(workspace, args.run_id)
@@ -409,6 +422,13 @@ def require_caller_workspace(workspace_value: str) -> None:
     root = control_plane_root()
     if workspace == root or workspace.is_relative_to(root):
         raise IntakeError("workspace must not be inside the read-only control-plane root")
+
+
+def add_environment_argument(parser: argparse.ArgumentParser, flag: str, environment: str, **kwargs: object) -> None:
+    default = os.environ.get(environment) or None
+    help_text = str(kwargs.pop("help", ""))
+    suffix = f"; defaults to ${environment} when set"
+    parser.add_argument(flag, default=default, required=default is None, help=help_text + suffix, **kwargs)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -461,13 +481,13 @@ def build_parser() -> argparse.ArgumentParser:
     project = subparsers.add_parser("project", help="Manage caller-owned Doris project defaults")
     project_commands = project.add_subparsers(dest="project_command", required=True)
     configure = project_commands.add_parser("configure", help="Save repository and baseline for future runs")
-    configure.add_argument("--workspace", required=True)
-    configure.add_argument("--repo", required=True)
-    configure.add_argument("--base-ref", required=True)
+    add_environment_argument(configure, "--workspace", "CIRRODATA_WORKSPACE")
+    add_environment_argument(configure, "--repo", "CIRRODATA_REPO")
+    add_environment_argument(configure, "--base-ref", "BASE_REF")
     configure.add_argument("--replace", action="store_true")
     configure.set_defaults(handler=command_project_configure)
     show = project_commands.add_parser("show", help="Show configured repository and baseline")
-    show.add_argument("--workspace", required=True)
+    add_environment_argument(show, "--workspace", "CIRRODATA_WORKSPACE")
     show.add_argument("--json", action="store_true")
     show.set_defaults(handler=command_project_show)
 
@@ -475,8 +495,8 @@ def build_parser() -> argparse.ArgumentParser:
     issue_commands = issue.add_subparsers(dest="issue_command", required=True)
     for name in ("draft", "update"):
         edit = issue_commands.add_parser(name, help=f"{name.title()} a caller-owned issue input")
-        edit.add_argument("--workspace", required=True)
-        edit.add_argument("--run-id", required=True)
+        add_environment_argument(edit, "--workspace", "CIRRODATA_WORKSPACE")
+        add_environment_argument(edit, "--run-id", "RUN_ID")
         edit.add_argument("--description")
         edit.add_argument("--description-file")
         edit.add_argument("--reproduction")
@@ -490,13 +510,13 @@ def build_parser() -> argparse.ArgumentParser:
         edit.add_argument("--json", action="store_true")
         edit.set_defaults(handler=command_issue_save)
     check = issue_commands.add_parser("check", help="Check missing fields and input integrity")
-    check.add_argument("--workspace", required=True)
-    check.add_argument("--run-id", required=True)
+    add_environment_argument(check, "--workspace", "CIRRODATA_WORKSPACE")
+    add_environment_argument(check, "--run-id", "RUN_ID")
     check.add_argument("--json", action="store_true")
     check.set_defaults(handler=command_issue_check)
     bind = issue_commands.add_parser("bind", help="Bind the reviewed draft to the existing repair contract")
-    bind.add_argument("--workspace", required=True)
-    bind.add_argument("--run-id", required=True)
+    add_environment_argument(bind, "--workspace", "CIRRODATA_WORKSPACE")
+    add_environment_argument(bind, "--run-id", "RUN_ID")
     bind.add_argument("--allow-incomplete", action="store_true", help="Explicitly confirm missing information; existing downstream gates still apply")
     bind.set_defaults(handler=command_issue_bind)
 
@@ -504,9 +524,9 @@ def build_parser() -> argparse.ArgumentParser:
     task_commands = tasks.add_subparsers(dest="tasks_command", required=True)
     for name, handler in (("list", command_tasks_list), ("resume", command_tasks_resume)):
         task = task_commands.add_parser(name)
-        task.add_argument("--workspace", required=True)
+        add_environment_argument(task, "--workspace", "CIRRODATA_WORKSPACE")
         if name == "resume":
-            task.add_argument("--run-id", required=True)
+            add_environment_argument(task, "--run-id", "RUN_ID")
         task.add_argument("--json", action="store_true")
         task.set_defaults(handler=handler)
 

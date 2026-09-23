@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from cirrodata_skills import cli
 
@@ -62,7 +63,11 @@ class IssueIntakeTest(unittest.TestCase):
         self.assertEqual(1, len(contract["evidence"]))
         code, output, _ = invoke("tasks", "list", "--workspace", str(self.workspace), "--json")
         self.assertEqual(0, code)
-        self.assertEqual(self.run_id, json.loads(output)[0]["run_id"])
+        listed = json.loads(output)[0]
+        self.assertEqual(self.run_id, listed["run_id"])
+        self.assertEqual("add_months returns date for null offset", listed["summary"])
+        self.assertEqual("inputs_bound", listed["stage"])
+        self.assertTrue(listed["next_action"])
         code, output, err = invoke("tasks", "resume", "--workspace", str(self.workspace),
                                     "--run-id", self.run_id, "--json")
         self.assertEqual(0, code, err)
@@ -141,6 +146,32 @@ class IssueIntakeTest(unittest.TestCase):
         self.assertEqual(2, code)
         self.assertIn("hash or size drifted", err)
 
+    def test_attachment_preflight_does_not_leave_partial_draft(self) -> None:
+        self.configure()
+        valid = Path(self.temp.name) / "repro.sql"
+        valid.write_text("select 1;\n", encoding="utf-8")
+        missing = Path(self.temp.name) / "missing.log"
+        code, _, err = invoke(
+            "issue", "draft", "--workspace", str(self.workspace), "--run-id", self.run_id,
+            "--description", "wrong result", "--attachment", str(valid), "--attachment", str(missing),
+        )
+        self.assertEqual(2, code)
+        self.assertIn("attachment must be a regular file", err)
+        self.assertFalse((self.workspace / "inputs" / self.run_id).exists())
+
+    def test_attachment_copy_failure_rolls_back_staged_files(self) -> None:
+        self.configure()
+        attachment = Path(self.temp.name) / "repro.sql"
+        attachment.write_text("select 1;\n", encoding="utf-8")
+        with patch("cirrodata_skills.issue_intake.shutil.copyfileobj", side_effect=OSError("copy failed")):
+            code, _, err = invoke(
+                "issue", "draft", "--workspace", str(self.workspace), "--run-id", self.run_id,
+                "--description", "wrong result", "--attachment", str(attachment),
+            )
+        self.assertEqual(2, code)
+        self.assertIn("failed to save issue draft atomically", err)
+        self.assertFalse((self.workspace / "inputs" / self.run_id).exists())
+
     def test_draft_bind_shortcut_keeps_same_contract_gate(self) -> None:
         self.configure()
         code, _, err = invoke(
@@ -218,6 +249,25 @@ class IssueIntakeTest(unittest.TestCase):
         self.assertEqual(2, code)
         self.assertIn("read-only control-plane root", err)
         self.assertFalse((root / ".intake-test").exists())
+
+    def test_explicit_environment_values_remove_repeated_scope_flags(self) -> None:
+        environment = {
+            "CIRRODATA_WORKSPACE": str(self.workspace), "CIRRODATA_REPO": str(self.repo),
+            "BASE_REF": "HEAD", "RUN_ID": self.run_id,
+        }
+        with patch.dict("os.environ", environment, clear=False):
+            self.assertEqual(0, invoke("project", "configure")[0])
+            code, _, err = invoke(
+                "issue", "draft", "--description", "wrong result", "--reproduction", "select 1",
+                "--actual", "1", "--expected", "NULL", "--doris-version", "3.1", "--bind",
+            )
+            self.assertEqual(0, code, err)
+            code, output, err = invoke("tasks", "list", "--json")
+            self.assertEqual(0, code, err)
+            self.assertEqual(self.run_id, json.loads(output)[0]["run_id"])
+            code, output, err = invoke("tasks", "resume", "--json")
+            self.assertEqual(0, code, err)
+            self.assertEqual("inputs_bound", json.loads(output)["authoritative_stage"])
 
 
 if __name__ == "__main__":

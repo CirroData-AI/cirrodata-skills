@@ -7,6 +7,10 @@
 - Start the 0.11.0 issue-intake track with caller-owned project settings, a revisable issue draft,
   missing-information checks, one-command draft-and-bind, workspace-scoped task listing, and
   phase-aware read-only bound-run resume. Preserve the existing repair-cycle contract and approvals.
+- Register strict v1 contracts for project settings and issue drafts, make attachment updates
+  transactional, and enrich task listings with issue identity, summary, update time, and next action.
+- Let intake commands reuse explicit `CIRRODATA_WORKSPACE`, `RUN_ID`, `CIRRODATA_REPO`, and `BASE_REF`
+  values while keeping the corresponding CLI argument required when its environment value is absent.
 
 ## 0.10.1 - 2026-09-22
 

@@ -15,6 +15,9 @@ cirrodata-skills tasks list --workspace "$CIRRODATA_WORKSPACE"
 cirrodata-skills tasks resume --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID"
 ```
 
+When `CIRRODATA_WORKSPACE`, `RUN_ID`, `CIRRODATA_REPO`, and `BASE_REF` are explicitly set, their matching
+flags may be omitted. An unset value remains required; never discover or guess it from the filesystem.
+
 `issue draft` creates `issue.md` and draft metadata only inside the current caller-owned input directory.
 For complete input, add `--bind` to `issue draft` or `issue update` to combine draft/check/bind into one step.
 Use `issue update` for missing fields and repeat `--attachment /explicit/path` for each extra file.
@@ -28,3 +31,7 @@ Executor it requires a clean baseline; after an applied Executor patch it permit
 read-only recovery and still requires the original HEAD. After a recorded commit it accepts a descendant
 HEAD. Baseline or evidence drift remains blocking. Do not clean or reset automatically. No intake command
 executes the next stage or changes Doris source. Direct `bootstrap` remains available.
+
+`tasks list` is workspace-scoped and newest-first. Use its issue reference, summary, stage, and next action
+to select a run; do not infer a run from another directory. Project settings and drafts are standalone v1
+contracts validated before binding. A failed multi-attachment update must not be treated as a usable draft.

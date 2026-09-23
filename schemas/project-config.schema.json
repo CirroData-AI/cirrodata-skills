@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cirrodata.local/schemas/project-config.schema.json",
+  "title": "CirroData caller-owned project configuration",
+  "type": "object",
+  "required": ["schema_version", "repository", "base_ref", "configured_at"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.project-config/v1"},
+    "repository": {"type": "string", "minLength": 1},
+    "base_ref": {"type": "string", "minLength": 1},
+    "configured_at": {"type": "string", "format": "date-time"}
+  },
+  "additionalProperties": false
+}
