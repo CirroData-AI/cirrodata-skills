@@ -12,9 +12,16 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 非回退门禁；#51204 与内部 cot/cosec 案例仍仅作为修正后资格验证，不声明新的 held-out
 泛化验收或 Doris 4.0/4.1 分支资格。
 
-> CirroData Skills 不是无人值守的内核自动修复器。它提供的是 human-approved、evidence-gated 的修复流程。
+> CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
+
+它主要解决四件事：把人工确认的问题材料冻结为输入；将问题语义定位到有限源码和测试范围；
+在不修改 Doris worktree 的前提下生成候选补丁；在独立授权后执行补丁、定向验证和本地交付。
+默认不自动部署、提交、推送或创建上游 PR。
 
 ## 快速开始
+
+以下是 0.11.0 推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
+最后让 Agent 从已绑定任务继续。已有自动化仍可直接使用 `bootstrap`，见第 4 步的兼容入口。
 
 ### 1. 安装控制面
 
@@ -77,7 +84,8 @@ Agent 的 Skill 发现机制、终端能力或人工门禁交互；这些能力�
 `doctor` 成功或 `--base-ref` 能解析，不代表该分支的定位规则与测试已适配。
 详见[兼容矩阵](docs/compatibility-matrix.md)。
 
-每个 issue 使用独立的干净 Doris worktree、workspace 和 `RUN_ID`：
+一个 caller-owned workspace 可以管理多个任务。每个 issue 必须使用唯一 `RUN_ID`，并绑定到
+独立、干净的 Doris worktree；不要让两个并行修复任务共享同一个 Doris worktree：
 
 ```bash
 export CIRRODATA_REPO=/path/to/clean/doris-worktree
@@ -100,29 +108,40 @@ cirrodata-skills doctor \
 
 结果会明确区分 `product_installation_blocked`、`input_blocked` 和 `environment_blocked`。
 
-### 4. 绑定当前 issue 输入
+### 4. 整理并绑定当前 issue
+
+#### 推荐：问题草稿入口
 
 0.11.0 的问题输入入口可减少手工建目录和重复填写仓库参数，同时不自动搜集 issue、
 推断缺失事实或放宽人工门禁：
 
 ```bash
 cirrodata-skills project configure
-cirrodata-skills issue draft --description '人工审核的问题描述' --reproduction-file /path/to/repro.sql \
-  --actual '实际结果' --expected '预期结果' --doris-version '3.1' --bind
+cirrodata-skills issue draft \
+  --issue-ref 'issue-12345' \
+  --description '人工审核的问题描述' \
+  --reproduction-file /path/to/repro.sql \
+  --actual '实际结果' \
+  --expected '预期结果' \
+  --doris-version '3.1' \
+  --bind
 cirrodata-skills tasks list
 cirrodata-skills tasks resume
 ```
 
 `--bind` 把完整输入的检查与绑定合为一步；若先存草稿，可用 `issue check` 查看缺失项，
-再用 `issue update --bind` 补齐并绑定。
+再用 `issue update --bind` 补齐并绑定。确实无法补齐时，只能通过
+`issue bind --allow-incomplete` 明确确认缺失信息；该确认不会绕过下游证据门禁。
 新命令复用上面显式导出的四个变量；变量未设置时相应 CLI 参数仍必填，不会搜索目录猜测。
-附件须以 `--attachment` 显式指定。草稿不完整时，只有
-显式 `--allow-incomplete` 才能绑定，且现有下游资格门禁不变。恢复任务会重新检查原始
-证据与仓库绑定；已绑定输入不可更新，需使用新 `RUN_ID`。项目配置和问题草稿有独立的
-v1 Schema，任务列表按最近更新排列并显示 issue 标识、摘要、阶段和下一步。详见
+附件须以 `--attachment` 显式指定。恢复任务会重新检查原始证据与仓库绑定；已绑定输入
+不可更新，需使用新 `RUN_ID`。项目配置和问题草稿有独立的 v1 Schema，任务列表按最近
+更新排列并显示 issue 标识、摘要、阶段和下一步。详见
 [0.11.0 范围冻结](docs/v0.11.0-scope-freeze.md)。
 
-将人工审核过的 issue 证据放入当前 run 专属输入目录：
+#### 兼容：直接使用 bootstrap
+
+已有脚本可以继续把人工审核过的 issue 证据放入当前 run 专属输入目录，并直接调用
+`bootstrap`。这条路径与草稿入口生成相同的 `repair-cycle-input` 契约：
 
 可以从[问题描述模板](docs/issue-description-template.md)开始，填写复现、实际结果、预期结果和
 版本信息；未知项写“待确认”。单独的 SQL、日志或数据附件分别用额外的 `--evidence` 参数绑定。
@@ -136,12 +155,14 @@ cirrodata-skills bootstrap \
   --workspace "$CIRRODATA_WORKSPACE" \
   --run-id "$RUN_ID" \
   --repo "$CIRRODATA_REPO" \
-  --base-ref origin/branch-3.1 \
+  --base-ref "$BASE_REF" \
   --query '人工审核过的问题摘要、实际结果和预期结果' \
   --evidence "$CIRRODATA_WORKSPACE/inputs/$RUN_ID/issue.md"
 ```
 
-`bootstrap` 会拒绝 dirty worktree、`HEAD != BASE_REF`、跨 run evidence、旧 run 隐式复用，以及控制面、目标仓库和 runtime workspace 混用。
+`bootstrap` 会拒绝 dirty worktree、`HEAD != BASE_REF`、跨 run evidence、旧 run 隐式复用，
+以及控制面、目标仓库和 runtime workspace 混用。两种入口只选一种，不要为同一 `RUN_ID`
+重复绑定。
 
 ### 5. 在 Agent 中启动流程
 
@@ -161,7 +182,8 @@ Hermes：
 
 ### 6. 中断后恢复
 
-无论流程由 Codex、Hermes 还是人工命令启动，恢复前先校验原来的输入绑定，再查看当前状态：
+优先使用 `cirrodata-skills tasks resume` 恢复 0.11.0 任务。需要显式诊断绑定时，或已有脚本
+仍使用旧入口时，可先校验原来的输入绑定，再查看当前状态：
 
 ```bash
 cirrodata-skills bootstrap-check \
@@ -183,7 +205,8 @@ cirrodata-skills status \
 - 是否需要 executor 或 commit token；
 - 当前是否允许修改 Doris worktree。
 
-操作者执行输出的一条命令后，再次运行 `status`，不需要记忆内部 Make target。
+`tasks resume` 会执行同样的绑定复核并返回现有状态。操作者执行输出的一条命令后，再次运行
+`tasks resume` 或 `status`，不需要记忆内部 Make target。
 
 ## 修复链路
 
@@ -253,7 +276,7 @@ Candidate 失败时最多允许一次受限 repair。manifest、required tests �
 
 ## 已验证范围
 
-- Python 3.10、3.11、3.12、3.13；
+- Python 3.10、3.11、3.12、3.13、3.14；
 - macOS 本地 Doris 回放与 Linux GitHub Actions；
 - Codex Skill 链接安装、Hermes 与 Claude Code 原生 Skill 目录复制安装；
 - 用户级 `pip --user` 控制面发现和显式 `generic` 目录复制安装；
@@ -303,6 +326,7 @@ docs/              design, operator, compatibility and release guides
 |---|---|
 | [`docs/operator-guide.md`](docs/operator-guide.md) | 日常 issue 操作和阶段说明 |
 | [`docs/issue-description-template.md`](docs/issue-description-template.md) | 手工整理问题描述、复现及附件 |
+| [`docs/v0.11.0-usage-replay.md`](docs/v0.11.0-usage-replay.md) | 问题草稿、缺失检查和任务恢复的真实输入回放 |
 | [`docs/candidate-quality-and-delivery-contract.md`](docs/candidate-quality-and-delivery-contract.md) | Candidate Quality Gate 与本地交付契约 |
 | [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md) | 已验证环境和明确不支持范围 |
 | [`docs/localization-governance.md`](docs/localization-governance.md) | 声明式定位规则、跨路由回归与 held-out 声明边界 |
