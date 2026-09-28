@@ -119,6 +119,8 @@ cirrodata-skills doctor \
 cirrodata-skills project configure
 cirrodata-skills issue draft \
   --issue-ref 'issue-12345' \
+  --problem-type wrong_result \
+  --validation-purpose real_issue \
   --description '人工审核的问题描述' \
   --reproduction-file /path/to/repro.sql \
   --actual '实际结果' \
@@ -127,12 +129,21 @@ cirrodata-skills issue draft \
   --bind
 cirrodata-skills tasks list
 cirrodata-skills tasks resume
+cirrodata-skills tasks diagnose
 ```
 
-`--bind` 把完整输入的检查与绑定合为一步；若先存草稿，可用 `issue check` 查看缺失项，
+0.12.0 草稿用 `--problem-type` 区分错误结果、崩溃、LOAD、性能、功能和环境问题，用
+`--validation-purpose` 区分真实问题、历史回放、分支资格、受控场景和 held-out。LOAD、崩溃、
+性能或功能输入可重复使用 `--evidence-kind` 声明人工确认过的 SQL、命令、日志、profile 或设计材料。
+历史回放和分支资格需要 `baseline_commit`；held-out 输入需要先确认 `frozen_input`。
+
+`--bind` 把完整输入的检查与绑定合为一步；若先存草稿，可用 `issue check` 查看字段与证据缺口，
 再用 `issue update --bind` 补齐并绑定。确实无法补齐时，只能通过
 `issue bind --allow-incomplete` 明确确认缺失信息；该确认不会绕过下游证据门禁。
-新命令复用上面显式导出的四个变量；变量未设置时相应 CLI 参数仍必填，不会搜索目录猜测。
+这些分类只限定验收声明，不会自动授予执行权限，也不会把历史回放算作独立泛化。新命令复用
+上面显式导出的四个变量；变量未设置时相应 CLI 参数仍必填，不会搜索目录猜测。
+需要向团队反馈流程问题时，`tasks diagnose` 输出脱敏 JSON：保留分类、缺口数量、阶段、blocker
+计数、草稿修订次数和绑定耗时，不包含 issue 正文、issue 编号、仓库路径或附件文件名。
 附件须以 `--attachment` 显式指定。恢复任务会重新检查原始证据与仓库绑定；已绑定输入
 不可更新，需使用新 `RUN_ID`。项目配置和问题草稿有独立的 v1 Schema，任务列表按最近
 更新排列并显示 issue 标识、摘要、阶段和下一步。详见

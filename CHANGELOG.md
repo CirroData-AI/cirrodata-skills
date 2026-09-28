@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Added
+
+- Start the 0.12.0 usability and repeatable-validation track with issue-draft v2, explicit problem and
+  validation-purpose classification, type-aware evidence gaps, and claim-boundary guidance.
+- Add a redacted task diagnostic that exposes classification, completeness, progress, blocker counts,
+  draft revisions, and draft-to-bind timing without issue text, identifiers, repository paths, or filenames.
+
+### Changed
+
+- Keep issue-draft v1 readable while new drafts write v2, and distinguish real issue work, historical
+  replay, branch qualification, controlled scenarios, and provisional held-out evaluation without making
+  new branch or generalization claims.
+- Make the default Skill's environment diagnostic command explicit so runtimes do not invent an unsupported
+  `doctor --workspace` invocation during first-use guidance.
+
+### Validation
+
+- Complete a development-state Hermes input/bind/resume/diagnose replay with a clean isolated Doris worktree;
+  retain a Claude replay as `environment_blocked` after its model endpoint repeatedly refused connections.
+  Neither result is promoted to commit-bound release evidence or a complete repair closure.
+
 ## 0.11.0 - 2026-09-23
 
 ### Added

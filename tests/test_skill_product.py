@@ -93,6 +93,11 @@ class SkillProductTest(unittest.TestCase):
                 self.assertTrue(list((skill_md.parent / "references").glob("*.md")))
                 self.assertIn("references/", text)
 
+    def test_default_skill_documents_the_real_doctor_scope(self):
+        text = (ROOT / "skills/doris-repair-cycle/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('cirrodata-skills doctor --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF"', text)
+        self.assertNotIn("doctor --workspace", text)
+
 
 if __name__ == "__main__":
     unittest.main()

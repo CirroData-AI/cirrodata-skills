@@ -15,22 +15,29 @@ SQL、日志可放在单独文件中；截图应附上可复制的 SQL 和错误
 
 ## 2. 准备独立目录
 
-0.11.0 开发中的可选入口可先保存一次项目路径与基线，再直接用问题事实生成草稿和绑定输入：
+0.12.0 入口可先保存一次项目路径与基线，再直接用问题事实生成草稿和绑定输入：
 
 ```bash
 cirrodata-skills project configure
-cirrodata-skills issue draft --description '已审核的问题描述' --reproduction-file /path/to/repro.sql \
+cirrodata-skills issue draft --problem-type wrong_result --validation-purpose real_issue \
+  --description '已审核的问题描述' --reproduction-file /path/to/repro.sql \
   --actual '实际结果' --expected '预期结果' --doris-version '3.1' --bind
 cirrodata-skills tasks list
 cirrodata-skills tasks resume
+cirrodata-skills tasks diagnose
 ```
 
-`--bind` 只对没有缺失项的草稿自动绑定；信息不足时可用 `issue check` 查看缺失项、
+`--bind` 只对没有事实或类型化证据缺口的草稿自动绑定；信息不足时可用 `issue check` 查看缺口、
 `issue update --bind` 补齐。该入口仍要求干净 checkout；`tasks resume` 重新检查原绑定。
-任务列表包含 issue 标识、问题摘要、更新时间、阶段和下一步，并按最近更新优先排列；它只
+任务列表还显示问题类型和验证用途，避免把历史回放、受控场景或分支资格误报成 held-out。
+历史回放和分支资格用 `--evidence-kind baseline_commit` 确认已绑定基线；LOAD、崩溃、性能和功能
+问题使用相应 evidence kind 声明人工审阅过的复现命令、日志、profile 或设计材料。任务列表包含
+issue 标识、问题摘要、更新时间、阶段和下一步，并按最近更新优先排列；它只
 扫描指定 workspace。项目配置和问题草稿均经过版本化 Schema 校验，附件复制失败不会留下
 可被误绑定的半成品草稿。上述新命令读取已显式设置的 `CIRRODATA_WORKSPACE`、`RUN_ID`、
 `CIRRODATA_REPO` 和 `BASE_REF`；变量缺失时对应参数仍是必填项。
+需要协助诊断操作流程时运行 `tasks diagnose`。其 JSON 只包含分类、缺口数量、当前阶段、blocker
+计数、草稿修订次数和绑定耗时，不包含问题正文、issue 编号、仓库路径和附件名；对外分享前仍应复核。
 以下手工 bootstrap 步骤继续可用，且是已发布 0.10.1 的操作方式。
 
 替换示例路径，选择 HEAD 与基线一致的干净 Doris checkout。有开发修改时另行准备独立 worktree，

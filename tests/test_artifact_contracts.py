@@ -36,6 +36,8 @@ class ArtifactContractTest(unittest.TestCase):
         self.assertIn("cirrodata.patch-edit-manifest/v2", validate_artifact_contract.SCHEMA_FILES)
         self.assertIn("cirrodata.project-config/v1", validate_artifact_contract.SCHEMA_FILES)
         self.assertIn("cirrodata.issue-draft/v1", validate_artifact_contract.SCHEMA_FILES)
+        self.assertIn("cirrodata.issue-draft/v2", validate_artifact_contract.SCHEMA_FILES)
+        self.assertIn("cirrodata.task-diagnostic/v1", validate_artifact_contract.SCHEMA_FILES)
 
     def test_issue_intake_contracts_are_standalone_and_strict(self) -> None:
         samples = ({
@@ -47,6 +49,14 @@ class ArtifactContractTest(unittest.TestCase):
             "issue_ref": "internal#123", "fields": {
                 "description": "wrong result", "reproduction": "select 1", "actual": "1",
                 "expected": "0", "version": "3.1",
+            }, "attachments": [],
+        }, {
+            "schema_version": "cirrodata.issue-draft/v2", "run_id": "issue-123-v2",
+            "created_at": "2026-09-27T00:00:00Z", "updated_at": "2026-09-27T00:00:00Z",
+            "issue_ref": "internal#123", "problem_type": "load", "validation_purpose": "historical_replay",
+            "evidence_kinds": ["reproduction_sql", "baseline_commit"], "revision_count": 0, "fields": {
+                "description": "load result changed", "reproduction": "LOAD DATA ...", "actual": "short",
+                "expected": "full", "version": "3.1",
             }, "attachments": [],
         })
         for payload in samples:

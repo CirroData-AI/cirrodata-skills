@@ -43,7 +43,7 @@
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-09-11-v1.3-deployment-provenance` | 稳定 |
-| `validate_artifact_contract.py` | `2026-09-23-v2.4-intake-contracts` | 稳定 |
+| `validate_artifact_contract.py` | `2026-09-27-v2.6-usability-contracts` | 稳定 |
 | `validate_knowledge_map.py` | `2026-09-10-v3.3-localization-rule-paths` | 稳定 |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
 | `validate_release_bundle.py` | `2026-09-11-v6-derived-release-evidence` | 稳定 |

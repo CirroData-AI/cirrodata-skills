@@ -9,9 +9,10 @@ Use this default entry for one explicit `RUN_ID`. Resolve `CIRRODATA_SKILLS_ROOT
 `cirrodata-skills root`; verify `Makefile` and `scripts/candidate_cycle.py`. Keep the control plane, caller-owned
 workspace, and Doris repository separate. Do not discover missing inputs, other runs, or historical fixes.
 
-Run `doctor`, then use the optional issue intake in [references/issue-intake.md](references/issue-intake.md)
-to configure a project, draft/check one issue, and resume a selected task. It copies only explicitly named
-attachments and still binds through the existing clean-checkout bootstrap contract.
+Run `cirrodata-skills doctor --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF"`, then use the optional issue
+intake in [references/issue-intake.md](references/issue-intake.md) to configure a project, draft/check one
+issue, and resume a selected task. It copies only explicitly named attachments and still binds through the
+existing clean-checkout bootstrap contract.
 
 Alternatively stage reviewed evidence under `$CIRRODATA_WORKSPACE/inputs/$RUN_ID/` and bind directly:
 

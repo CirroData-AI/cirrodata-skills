@@ -15,8 +15,9 @@ from typing import Sequence
 from . import __version__
 from .doctor import build_report as build_doctor_report
 from .issue_intake import (
-    IntakeError, check_draft, configure_project, draft_root, list_tasks, require_run_id,
-    read_draft, read_explicit_text, read_project, save_draft,
+    EVIDENCE_KINDS, PROBLEM_TYPES, VALIDATION_PURPOSES, IntakeError, check_draft,
+    configure_project, draft_root, list_tasks, require_run_id, read_draft,
+    read_explicit_text, read_project, save_draft, task_diagnostic,
 )
 from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contract, verify_contract
 from .run_status import StatusError, build_status
@@ -251,6 +252,13 @@ def print_summary(report: dict, *, json_output: bool) -> None:
         flat = [str(item) for item in blockers or []]
     for blocker in flat:
         print(f"Blocker: {blocker}")
+    for name, label in (("missing_fields", "Missing field"),
+                        ("missing_classification", "Missing classification"),
+                        ("missing_evidence", "Missing evidence")):
+        for item in report.get(name) or []:
+            print(f"{label}: {item}")
+    if report.get("claim_boundary"):
+        print(f"Claim boundary: {report['claim_boundary']}")
     if report.get("next_action"):
         print(f"Next action: {report['next_action']}")
     if report.get("next_command"):
@@ -329,6 +337,8 @@ def command_issue_save(args: argparse.Namespace) -> int:
         fields={"description": description, "reproduction": reproduction,
                 "actual": args.actual, "expected": args.expected, "version": args.doris_version},
         issue_ref=args.issue_ref, attachment_values=args.attachment,
+        problem_type=args.problem_type, validation_purpose=args.validation_purpose,
+        evidence_kinds=args.evidence_kind, replace_evidence_kinds=args.replace_evidence_kinds,
         update=args.issue_command == "update",
     )
     validate_control_contract(Path(report["draft"]), "issue draft")
@@ -356,9 +366,14 @@ def command_issue_bind(args: argparse.Namespace) -> int:
     draft = read_draft(args.workspace, args.run_id)
     if not draft["fields"]["description"].strip():
         raise IntakeError("problem description is required before binding")
-    if report["missing_fields"] and not args.allow_incomplete:
-        raise IntakeError("missing issue fields: " + ", ".join(report["missing_fields"]) +
-                          "; complete the draft or explicitly use --allow-incomplete")
+    gaps = [
+        *(f"field:{item}" for item in report["missing_fields"]),
+        *(f"classification:{item}" for item in report["missing_classification"]),
+        *(f"evidence:{item}" for item in report["missing_evidence"]),
+    ]
+    if gaps and not args.allow_incomplete:
+        raise IntakeError("missing issue fields or evidence: " + ", ".join(gaps) +
+                          "; complete it or explicitly use --allow-incomplete")
     project_file = Path(args.workspace).expanduser().resolve() / "project.json"
     project = read_project(args.workspace)
     validate_control_contract(project_file, "project config")
@@ -384,7 +399,11 @@ def command_tasks_list(args: argparse.Namespace) -> int:
         for task in tasks:
             identity = task.get("issue_ref") or "-"
             summary = str(task.get("summary") or "").replace("\n", " ")
-            print(f"{task['run_id']}\t{task['status']}\t{task['stage']}\t{identity}\t{summary}")
+            print(
+                f"{task['run_id']}\t{task['status']}\t{task['stage']}\t{identity}\t"
+                f"{task.get('problem_type', 'legacy_unclassified')}\t"
+                f"{task.get('validation_purpose', 'legacy_unclassified')}\t{summary}"
+            )
         if not tasks:
             print("No tasks in this workspace.")
     return 0
@@ -414,6 +433,13 @@ def command_tasks_resume(args: argparse.Namespace) -> int:
     )
     report["binding_check"] = "post_execution_read_only" if post_execution else "strict_clean_baseline"
     print_summary(report, json_output=args.json)
+    return 0
+
+
+def command_tasks_diagnose(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    report = task_diagnostic(args.workspace, args.run_id, __version__)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -505,6 +531,11 @@ def build_parser() -> argparse.ArgumentParser:
         edit.add_argument("--expected")
         edit.add_argument("--doris-version")
         edit.add_argument("--issue-ref")
+        edit.add_argument("--problem-type", choices=PROBLEM_TYPES)
+        edit.add_argument("--validation-purpose", choices=VALIDATION_PURPOSES)
+        edit.add_argument("--evidence-kind", choices=EVIDENCE_KINDS, action="append", default=[])
+        edit.add_argument("--replace-evidence-kinds", action="store_true",
+                          help="Replace, or clear when no --evidence-kind is supplied, the draft evidence kinds")
         edit.add_argument("--attachment", action="append", default=[])
         edit.add_argument("--bind", action="store_true", help="Bind immediately if all required facts are present")
         edit.add_argument("--json", action="store_true")
@@ -522,12 +553,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     tasks = subparsers.add_parser("tasks", help="List and resume tasks in one caller-owned workspace")
     task_commands = tasks.add_subparsers(dest="tasks_command", required=True)
-    for name, handler in (("list", command_tasks_list), ("resume", command_tasks_resume)):
+    for name, handler in (("list", command_tasks_list), ("resume", command_tasks_resume),
+                          ("diagnose", command_tasks_diagnose)):
         task = task_commands.add_parser(name)
         add_environment_argument(task, "--workspace", "CIRRODATA_WORKSPACE")
-        if name == "resume":
+        if name in {"resume", "diagnose"}:
             add_environment_argument(task, "--run-id", "RUN_ID")
-        task.add_argument("--json", action="store_true")
+        if name != "diagnose":
+            task.add_argument("--json", action="store_true")
         task.set_defaults(handler=handler)
 
     make = subparsers.add_parser("make", help="Run a bundled Make target with caller-owned runtime state")

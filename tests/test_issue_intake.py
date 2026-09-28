@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from cirrodata_skills import cli
+from scripts import validate_artifact_contract
 
 
 def invoke(*args: str) -> tuple[int, str, str]:
@@ -56,6 +57,10 @@ class IssueIntakeTest(unittest.TestCase):
                                   "--run-id", self.run_id, "--json")
         self.assertEqual(0, code)
         self.assertEqual("ready_to_bind", json.loads(output)["status"])
+        draft = json.loads((self.workspace / "inputs" / self.run_id / "issue-draft.json").read_text())
+        self.assertEqual("cirrodata.issue-draft/v2", draft["schema_version"])
+        self.assertEqual("other", draft["problem_type"])
+        self.assertEqual("real_issue", draft["validation_purpose"])
         code, _, err = invoke("issue", "bind", "--workspace", str(self.workspace), "--run-id", self.run_id)
         self.assertEqual(0, code, err)
         contract = json.loads((self.workspace / "runs" / self.run_id / "repair-cycle-input.json").read_text())
@@ -89,6 +94,81 @@ class IssueIntakeTest(unittest.TestCase):
         code, _, err = invoke("issue", "bind", "--workspace", str(self.workspace),
                                "--run-id", self.run_id, "--allow-incomplete")
         self.assertEqual(0, code, err)
+
+    def test_problem_and_validation_types_drive_evidence_gaps(self) -> None:
+        self.configure()
+        code, output, err = invoke(
+            "issue", "draft", "--workspace", str(self.workspace), "--run-id", self.run_id,
+            "--description", "stream load truncates data", "--reproduction", "LOAD DATA INFILE ...",
+            "--actual", "short value", "--expected", "full value", "--doris-version", "3.1",
+            "--problem-type", "load", "--validation-purpose", "historical_replay", "--json",
+        )
+        self.assertEqual(0, code, err)
+        report = json.loads(output)
+        self.assertEqual("needs_information", report["status"])
+        self.assertEqual(["execution_command or reproduction_sql", "baseline_commit"], report["missing_evidence"])
+        code, output, err = invoke(
+            "issue", "update", "--workspace", str(self.workspace), "--run-id", self.run_id,
+            "--evidence-kind", "reproduction_sql", "--evidence-kind", "baseline_commit", "--json",
+        )
+        self.assertEqual(0, code, err)
+        report = json.loads(output)
+        self.assertEqual("ready_to_bind", report["status"])
+        self.assertIn("not independent held-out", report["claim_boundary"])
+        code, output, err = invoke(
+            "issue", "update", "--workspace", str(self.workspace), "--run-id", self.run_id,
+            "--replace-evidence-kinds", "--evidence-kind", "baseline_commit", "--json",
+        )
+        self.assertEqual(0, code, err)
+        self.assertEqual(["execution_command or reproduction_sql"], json.loads(output)["missing_evidence"])
+
+    def test_v1_draft_remains_readable(self) -> None:
+        self.configure()
+        root = self.workspace / "inputs" / self.run_id
+        root.mkdir(parents=True)
+        draft = {
+            "schema_version": "cirrodata.issue-draft/v1", "run_id": self.run_id,
+            "created_at": "2026-09-23T00:00:00Z", "updated_at": "2026-09-23T00:00:00Z",
+            "issue_ref": "legacy", "fields": {
+                "description": "wrong result", "reproduction": "select 1", "actual": "1",
+                "expected": "0", "version": "3.1",
+            }, "attachments": [],
+        }
+        (root / "issue-draft.json").write_text(json.dumps(draft), encoding="utf-8")
+        (root / "issue.md").write_text(
+            "# Issue legacy\n\n## Problem\n\nwrong result\n\n## Doris version\n\n3.1\n\n"
+            "## Reproduction\n\nselect 1\n\n## Actual\n\n1\n\n## Expected\n\n0\n",
+            encoding="utf-8",
+        )
+        code, output, err = invoke("issue", "check", "--workspace", str(self.workspace),
+                                   "--run-id", self.run_id, "--json")
+        self.assertEqual(0, code, err)
+        self.assertEqual("legacy_unclassified", json.loads(output)["validation_purpose"])
+
+    def test_redacted_diagnostic_reports_progress_without_issue_content(self) -> None:
+        self.configure()
+        self.draft(complete=True)
+        self.assertEqual(0, invoke("issue", "update", "--workspace", str(self.workspace),
+                                   "--run-id", self.run_id, "--expected", "still NULL")[0])
+        self.assertEqual(0, invoke("issue", "bind", "--workspace", str(self.workspace),
+                                   "--run-id", self.run_id)[0])
+        code, output, err = invoke("tasks", "diagnose", "--workspace", str(self.workspace),
+                                   "--run-id", self.run_id)
+        self.assertEqual(0, code, err)
+        report = json.loads(output)
+        self.assertEqual("cirrodata.task-diagnostic/v1", report["schema_version"])
+        self.assertEqual(1, report["input"]["revision_count"])
+        self.assertTrue(report["progress"]["bound"])
+        self.assertIsNotNone(report["timing"]["draft_to_bind_seconds"])
+        self.assertNotIn("add_months", output)
+        self.assertNotIn(str(self.repo), output)
+        self.assertTrue(all(value is False for value in report["redaction"].values()))
+        diagnostic = Path(self.temp.name) / "task-diagnostic.json"
+        diagnostic.write_text(output, encoding="utf-8")
+        result = validate_artifact_contract.validate_path(
+            diagnostic, Path(__file__).resolve().parents[1] / "schemas",
+        )
+        self.assertEqual("pass", result["status"], result)
 
     def test_tampering_and_bound_update_are_rejected(self) -> None:
         self.configure()

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cirrodata.local/schemas/task-diagnostic.schema.json",
+  "title": "Redacted CirroData task diagnostic",
+  "type": "object",
+  "required": ["schema_version", "product_version", "task_fingerprint", "generated_at", "classification", "input", "progress", "timing", "redaction"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.task-diagnostic/v1"},
+    "product_version": {"type": "string"},
+    "task_fingerprint": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "classification": {"type": "object"},
+    "input": {"type": "object"},
+    "progress": {"type": "object"},
+    "timing": {"type": "object"},
+    "redaction": {
+      "type": "object",
+      "required": ["issue_text_included", "issue_reference_included", "repository_path_included", "attachment_names_included"],
+      "properties": {
+        "issue_text_included": {"const": false},
+        "issue_reference_included": {"const": false},
+        "repository_path_included": {"const": false},
+        "attachment_names_included": {"const": false}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

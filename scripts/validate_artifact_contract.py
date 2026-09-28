@@ -14,10 +14,12 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-09-23-v2.4-intake-contracts"
+VERSION = "2026-09-27-v2.6-usability-contracts"
 SCHEMA_FILES = {
     "cirrodata.project-config/v1": "project-config.schema.json",
     "cirrodata.issue-draft/v1": "issue-draft.schema.json",
+    "cirrodata.issue-draft/v2": "issue-draft-v2.schema.json",
+    "cirrodata.task-diagnostic/v1": "task-diagnostic.schema.json",
     "cirrodata.localization-rules/v2": "localization-rules-v2.schema.json",
     "cirrodata.repair-cycle-input/v1": "repair-cycle-input.schema.json",
     "cirrodata.repository-drift-declaration/v1": "repository-drift-declaration.schema.json",
@@ -56,6 +58,8 @@ SCHEMA_FILES = {
 FALLBACK_REQUIRED = {
     "cirrodata.project-config/v1": ["repository", "base_ref", "configured_at"],
     "cirrodata.issue-draft/v1": ["run_id", "created_at", "updated_at", "issue_ref", "fields", "attachments"],
+    "cirrodata.issue-draft/v2": ["run_id", "created_at", "updated_at", "issue_ref", "fields", "attachments", "problem_type", "validation_purpose", "evidence_kinds", "revision_count"],
+    "cirrodata.task-diagnostic/v1": ["product_version", "task_fingerprint", "generated_at", "classification", "input", "progress", "timing", "redaction"],
     "cirrodata.localization-rules/v2": ["domains", "rules"],
     "cirrodata.repair-cycle-input/v1": ["status", "created_at", "run_id", "workspace", "run_dir", "input_root", "query", "repository", "evidence", "allowed_read_roots", "source_policy", "binding_sha256"],
     "cirrodata.repository-drift-declaration/v1": ["reviewer", "entries"],
@@ -137,6 +141,8 @@ BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "
 STANDALONE_CONTRACTS = {
     "cirrodata.project-config/v1",
     "cirrodata.issue-draft/v1",
+    "cirrodata.issue-draft/v2",
+    "cirrodata.task-diagnostic/v1",
     "cirrodata.localization-rules/v2",
     "cirrodata.repair-cycle-input/v1",
     "cirrodata.repository-drift-declaration/v1",

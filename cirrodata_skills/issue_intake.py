@@ -8,7 +8,9 @@ import re
 import shutil
 import subprocess
 import tempfile
+import hashlib
 from copy import deepcopy
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,8 +23,15 @@ class IntakeError(RuntimeError):
 
 
 PROJECT_SCHEMA = "cirrodata.project-config/v1"
-DRAFT_SCHEMA = "cirrodata.issue-draft/v1"
+DRAFT_SCHEMA_V1 = "cirrodata.issue-draft/v1"
+DRAFT_SCHEMA = "cirrodata.issue-draft/v2"
 FIELDS = ("description", "reproduction", "actual", "expected", "version")
+PROBLEM_TYPES = ("wrong_result", "crash", "load", "performance", "feature", "environment", "other")
+VALIDATION_PURPOSES = ("real_issue", "historical_replay", "branch_qualification", "controlled_scenario", "held_out")
+EVIDENCE_KINDS = (
+    "reproduction_sql", "execution_command", "error_log", "stack_trace", "data_sample",
+    "profile", "expected_output", "design_notes", "deployment_proof", "baseline_commit", "frozen_input",
+)
 MAX_TEXT_BYTES = 1024 * 1024
 MAX_ATTACHMENT_BYTES = 16 * 1024 * 1024
 
@@ -45,6 +54,18 @@ def read_object(path: Path, schema: str) -> dict[str, Any]:
         raise IntakeError(f"invalid JSON file {path}: {exc}") from exc
     if not isinstance(value, dict) or value.get("schema_version") != schema:
         raise IntakeError(f"unsupported file contract: {path}")
+    return value
+
+
+def read_json_object(path: Path) -> dict[str, Any]:
+    if path.is_symlink() or not path.is_file():
+        raise IntakeError(f"required caller-owned file is missing or is a symlink: {path}")
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise IntakeError(f"invalid JSON file {path}: {exc}") from exc
+    if not isinstance(value, dict):
+        raise IntakeError(f"expected JSON object: {path}")
     return value
 
 
@@ -108,9 +129,14 @@ def draft_path(workspace: Path, run_id: str) -> Path:
 
 def read_draft(workspace_value: str, run_id: str) -> dict[str, Any]:
     workspace = resolved_workspace(workspace_value)
-    value = read_object(draft_path(workspace, run_id), DRAFT_SCHEMA)
-    if set(value) != {"schema_version", "run_id", "created_at", "updated_at", "issue_ref", "fields", "attachments"}:
-        raise IntakeError("issue draft fields do not match the v1 contract")
+    value = read_json_object(draft_path(workspace, run_id))
+    schema = value.get("schema_version")
+    common = {"schema_version", "run_id", "created_at", "updated_at", "issue_ref", "fields", "attachments"}
+    expected = common if schema == DRAFT_SCHEMA_V1 else common | {
+        "problem_type", "validation_purpose", "evidence_kinds", "revision_count",
+    }
+    if schema not in {DRAFT_SCHEMA_V1, DRAFT_SCHEMA} or set(value) != expected:
+        raise IntakeError("issue draft fields do not match a supported contract")
     if value.get("run_id") != run_id:
         raise IntakeError("issue draft run identity does not match")
     fields = value.get("fields")
@@ -127,6 +153,15 @@ def read_draft(workspace_value: str, run_id: str) -> dict[str, Any]:
         for item in value["attachments"]
     )):
         raise IntakeError("issue draft attachment metadata is invalid")
+    if schema == DRAFT_SCHEMA and (
+        value.get("problem_type") not in (*PROBLEM_TYPES, "")
+        or value.get("validation_purpose") not in (*VALIDATION_PURPOSES, "")
+        or not isinstance(value.get("evidence_kinds"), list)
+        or not isinstance(value.get("revision_count"), int) or value["revision_count"] < 0
+        or any(kind not in EVIDENCE_KINDS for kind in value["evidence_kinds"])
+        or len(value["evidence_kinds"]) != len(set(value["evidence_kinds"]))
+    ):
+        raise IntakeError("issue draft classification is invalid")
     return value
 
 
@@ -160,6 +195,14 @@ def write_text_atomic(path: Path, value: str) -> None:
 def render_issue(draft: dict[str, Any]) -> str:
     fields = draft["fields"]
     rows = [f"# Issue {draft.get('issue_ref') or draft['run_id']}", ""]
+    if draft.get("schema_version") == DRAFT_SCHEMA:
+        evidence = ", ".join(f"`{item}`" for item in draft["evidence_kinds"]) or "none"
+        rows.extend((
+            "## Validation classification", "",
+            f"- Problem type: `{draft['problem_type'] or 'pending'}`",
+            f"- Validation purpose: `{draft['validation_purpose'] or 'pending'}`",
+            f"- Evidence kinds: {evidence}", "",
+        ))
     for name, heading in (
         ("description", "Problem"), ("version", "Doris version"),
         ("reproduction", "Reproduction"), ("actual", "Actual"), ("expected", "Expected"),
@@ -173,24 +216,71 @@ def render_issue(draft: dict[str, Any]) -> str:
 
 
 def missing_fields(draft: dict[str, Any]) -> list[str]:
-    return [name for name in FIELDS if not draft["fields"].get(name, "").strip()]
+    required = {
+        "feature": ("description", "expected", "version"),
+        "environment": ("description", "actual", "expected", "version"),
+    }.get(draft.get("problem_type"), FIELDS)
+    return [name for name in required if not draft["fields"].get(name, "").strip()]
+
+
+def missing_evidence(draft: dict[str, Any]) -> list[str]:
+    if draft.get("schema_version") == DRAFT_SCHEMA_V1:
+        return []
+    kinds = set(draft["evidence_kinds"])
+    alternatives = {
+        "crash": ({"error_log", "stack_trace"},),
+        "load": ({"reproduction_sql", "execution_command"},),
+        "performance": ({"profile"},),
+        "feature": ({"design_notes"},),
+    }.get(draft["problem_type"], ())
+    missing = [" or ".join(sorted(group)) for group in alternatives if not group.intersection(kinds)]
+    purpose_required = {
+        "historical_replay": "baseline_commit",
+        "branch_qualification": "baseline_commit",
+        "held_out": "frozen_input",
+    }.get(draft["validation_purpose"])
+    if purpose_required and purpose_required not in kinds:
+        missing.append(purpose_required)
+    return missing
+
+
+def claim_boundary(draft: dict[str, Any]) -> str:
+    return {
+        "real_issue": "Real-use qualification only; not held-out unless frozen before rule inspection.",
+        "historical_replay": "Repeatability/workflow qualification only; not independent held-out evidence.",
+        "branch_qualification": "Branch support requires repository and runtime evidence for that branch.",
+        "controlled_scenario": "Safety/usability evidence only; does not measure issue generalization.",
+        "held_out": "Provisional until contamination review and a frozen label-blind prediction complete.",
+    }.get(draft.get("validation_purpose"), "Legacy v1 input has no validation-purpose claim.")
 
 
 def draft_report(draft: dict[str, Any], workspace: Path) -> dict[str, Any]:
     missing = missing_fields(draft)
+    evidence_gaps = missing_evidence(draft)
+    classification_gaps = [] if draft.get("schema_version") == DRAFT_SCHEMA_V1 else [
+        name for name in ("problem_type", "validation_purpose") if not draft.get(name)
+    ]
+    ready = not missing and not evidence_gaps and not classification_gaps
     return {
         "run_id": draft["run_id"],
-        "status": "ready_to_bind" if not missing else "needs_information",
+        "status": "ready_to_bind" if ready else "needs_information",
         "missing_fields": missing,
+        "missing_classification": classification_gaps,
+        "missing_evidence": evidence_gaps,
+        "problem_type": draft.get("problem_type", "legacy_unclassified"),
+        "validation_purpose": draft.get("validation_purpose", "legacy_unclassified"),
+        "claim_boundary": claim_boundary(draft),
         "draft": str(draft_path(workspace, draft["run_id"])),
         "evidence": str(draft_root(workspace, draft["run_id"]) / "issue.md"),
-        "next_action": "bind" if not missing else "update missing fields or explicitly confirm incomplete input",
+        "next_action": "bind" if ready else "update missing facts/evidence or explicitly confirm incomplete input",
     }
 
 
 def save_draft(
     workspace_value: str, run_id: str, *, fields: dict[str, str | None],
     issue_ref: str | None = None, attachment_values: list[str] | None = None, update: bool = False,
+    problem_type: str | None = None, validation_purpose: str | None = None,
+    evidence_kinds: list[str] | None = None, replace_evidence_kinds: bool = False,
 ) -> dict[str, Any]:
     workspace = resolved_workspace(workspace_value)
     root = draft_root(workspace, run_id)
@@ -202,6 +292,14 @@ def save_draft(
     if update:
         draft = read_draft(workspace_value, run_id)
         original = deepcopy(draft)
+        if draft["schema_version"] == DRAFT_SCHEMA_V1:
+            draft.update(
+                schema_version=DRAFT_SCHEMA,
+                problem_type="other",
+                validation_purpose="real_issue",
+                evidence_kinds=[],
+                revision_count=0,
+            )
     else:
         if root.exists() and (path.exists() or any(root.iterdir())):
             raise IntakeError(f"input directory already contains files: {root}; use issue update or a new RUN_ID")
@@ -212,6 +310,10 @@ def save_draft(
             "issue_ref": "",
             "fields": {name: "" for name in FIELDS},
             "attachments": [],
+            "problem_type": problem_type or "other",
+            "validation_purpose": validation_purpose or "real_issue",
+            "evidence_kinds": [],
+            "revision_count": 0,
         }
         original = None
     for name in FIELDS:
@@ -220,6 +322,16 @@ def save_draft(
             draft["fields"][name] = value.strip()
     if issue_ref is not None:
         draft["issue_ref"] = issue_ref.strip()
+    if problem_type is not None:
+        draft["problem_type"] = problem_type
+    if validation_purpose is not None:
+        draft["validation_purpose"] = validation_purpose
+    if replace_evidence_kinds:
+        draft["evidence_kinds"] = list(dict.fromkeys(evidence_kinds or []))
+    elif evidence_kinds:
+        draft["evidence_kinds"] = list(dict.fromkeys([*draft["evidence_kinds"], *evidence_kinds]))
+    if update:
+        draft["revision_count"] += 1
     attachments = draft["attachments"]
     planned: list[tuple[Path, str, Path]] = []
     for raw in attachment_values or []:
@@ -332,6 +444,8 @@ def list_tasks(workspace_value: str) -> list[dict[str, Any]]:
                     "updated_at": str((draft or contract).get("updated_at") or contract.get("created_at") or ""),
                     "status": state["status"], "stage": state["authoritative_stage"],
                     "next_action": str(state.get("next_action") or ""), "bound": True,
+                    "problem_type": draft.get("problem_type", "legacy_unclassified") if draft else "legacy_unclassified",
+                    "validation_purpose": draft.get("validation_purpose", "legacy_unclassified") if draft else "legacy_unclassified",
                 })
             except Exception as exc:
                 tasks.append({"run_id": run_id, "issue_ref": "", "summary": "", "updated_at": "",
@@ -344,8 +458,75 @@ def list_tasks(workspace_value: str) -> list[dict[str, Any]]:
                     "run_id": run_id, "issue_ref": draft.get("issue_ref", ""),
                     "summary": draft["fields"]["description"], "updated_at": draft.get("updated_at", ""),
                     "status": state["status"], "stage": "draft", "next_action": state["next_action"], "bound": False,
+                    "problem_type": draft.get("problem_type", "legacy_unclassified"),
+                    "validation_purpose": draft.get("validation_purpose", "legacy_unclassified"),
                 })
             except IntakeError as exc:
                 tasks.append({"run_id": run_id, "issue_ref": "", "summary": "", "updated_at": "",
                               "status": "artifact_error", "stage": str(exc), "next_action": "inspect task artifacts", "bound": False})
     return sorted(tasks, key=lambda item: (str(item.get("updated_at") or ""), item["run_id"]), reverse=True)
+
+
+def elapsed_seconds(start: str, end: str) -> int | None:
+    try:
+        return max(0, int((datetime.fromisoformat(end.replace("Z", "+00:00"))
+                           - datetime.fromisoformat(start.replace("Z", "+00:00"))).total_seconds()))
+    except (TypeError, ValueError):
+        return None
+
+
+def task_diagnostic(workspace_value: str, run_id: str, product_version: str) -> dict[str, Any]:
+    """Build a shareable task summary without issue text, paths, identifiers, or attachment names."""
+    workspace = resolved_workspace(workspace_value)
+    require_run_id(run_id)
+    draft_file = draft_path(workspace, run_id)
+    draft = read_draft(workspace_value, run_id) if draft_file.is_file() else None
+    bound_file = workspace / "runs" / run_id / "repair-cycle-input.json"
+    contract = read_object(bound_file, "cirrodata.repair-cycle-input/v1") if bound_file.is_file() else None
+    if draft is None and contract is None:
+        raise IntakeError("task does not exist in this workspace")
+    input_report = draft_report(draft, workspace) if draft else None
+    status = build_status(workspace, run_id) if contract else None
+    blockers = status.get("blockers") if isinstance(status, dict) else {}
+    if not isinstance(blockers, dict):
+        blockers = {}
+    draft_created = str(draft.get("created_at") or "") if draft else ""
+    bound_created = str(contract.get("created_at") or "") if contract else ""
+    return {
+        "schema_version": "cirrodata.task-diagnostic/v1",
+        "product_version": product_version,
+        "task_fingerprint": hashlib.sha256(run_id.encode("utf-8")).hexdigest()[:16],
+        "generated_at": now_iso(),
+        "classification": {
+            "problem_type": draft.get("problem_type", "legacy_unclassified") if draft else "legacy_unclassified",
+            "validation_purpose": draft.get("validation_purpose", "legacy_unclassified") if draft else "legacy_unclassified",
+            "claim_boundary": claim_boundary(draft) if draft else "Direct bootstrap input has no validation-purpose claim.",
+        },
+        "input": {
+            "draft_schema": draft.get("schema_version", "none") if draft else "none",
+            "status": input_report.get("status", "bound_directly") if input_report else "bound_directly",
+            "missing_field_count": len(input_report.get("missing_fields") or []) if input_report else 0,
+            "missing_evidence_count": len(input_report.get("missing_evidence") or []) if input_report else 0,
+            "evidence_kinds": list(draft.get("evidence_kinds") or []) if draft else [],
+            "attachment_count": len(draft.get("attachments") or []) if draft else None,
+            "revision_count": draft.get("revision_count") if draft and draft.get("schema_version") == DRAFT_SCHEMA else None,
+        },
+        "progress": {
+            "bound": contract is not None,
+            "status": status.get("status", "draft") if status else "draft",
+            "stage": status.get("authoritative_stage", "draft") if status else "draft",
+            "completed_gate_count": len(status.get("completed_gates") or []) if status else 0,
+            "blocker_counts": {name: len(items or []) for name, items in sorted(blockers.items())},
+        },
+        "timing": {
+            "draft_created_at": draft_created or None,
+            "bound_at": bound_created or None,
+            "draft_to_bind_seconds": elapsed_seconds(draft_created, bound_created) if draft_created and bound_created else None,
+        },
+        "redaction": {
+            "issue_text_included": False,
+            "issue_reference_included": False,
+            "repository_path_included": False,
+            "attachment_names_included": False,
+        },
+    }
