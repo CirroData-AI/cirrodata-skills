@@ -36,7 +36,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-09-20-v1.20-mysql-load-request-routing"
+VERSION = "2026-10-04-v1.21-null-contract-routing"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -490,7 +490,13 @@ def infer_task_type(query: str, diff_text: str, changed_files: List[str], test_e
     reasons: List[str] = []
     failure_types = ((test_exec.get("summary") or {}).get("failure_types") or {}) if test_exec else {}
     return_mismatch = bool(re.search(r"\breturns?\b[^\n]{0,160}\binstead of\b", blob, re.IGNORECASE))
-    if has_any(blob, WRONG_RESULT_WORDS) or return_mismatch:
+    null_contract_mismatch = bool(re.search(
+        r"\breturns?\b[^\n]{0,80}\bnon[- ]?null\b[^\n]{0,160}"
+        r"\b(?:when|while)\b[^\n]{0,160}\bnull\b",
+        blob,
+        re.IGNORECASE,
+    ))
+    if has_any(blob, WRONG_RESULT_WORDS) or return_mismatch or null_contract_mismatch:
         reasons.append("query mentions wrong-result / result mismatch")
         return "wrong_result_bugfix", reasons
     if has_any(blob, CRASH_WORDS) or any(k in failure_types for k in ("segmentation_fault", "asan_error", "tsan_error")):

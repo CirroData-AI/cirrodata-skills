@@ -166,7 +166,7 @@ class PatchVerifierTest(unittest.TestCase):
 
     def test_regression_lifecycle_accepts_bound_same_test_logs(self) -> None:
         required = self.manifest["required_tests"][0]
-        command = "./run-regression-test.sh --run -d regression-test/suites/query_p0 -s test_case"
+        command = "./run-regression-test.sh --run -s test_case"
         patch_sha = "a" * 64
         before_source = self.bind_parent_file("before.json", "{}\n")
         after_source = self.bind_parent_file("after.json", "{}\n")
@@ -185,7 +185,10 @@ class PatchVerifierTest(unittest.TestCase):
         self.execution["patch"]["paths"].append(required)
         self.execution["patch"]["sha256"] = patch_sha
         self.test_report["schema_version"] = "cirrodata.test-execution/v2"
-        self.test_report["results"][0].update({"role": "required_test", "command": command})
+        self.test_report["results"][0].update({
+            "role": "required_test",
+            "command": "./run-regression-test.sh --run -d regression-test/suites/query_p0 -s test_case",
+        })
         self.test_report["regression_lifecycle"] = {
             "status": "captured", "test_path": required, "command": command,
             "base_ref": "HEAD", "candidate_patch_sha256": patch_sha,
@@ -217,6 +220,20 @@ class PatchVerifierTest(unittest.TestCase):
         checks = {item["name"]: item for item in report["checks"]}
         self.assertEqual("pass", checks["regression_test_fail_before_pass_after"]["status"], report)
         self.assertEqual("pass", checks["issue_reproduction"]["status"], report)
+
+        resolved_base = "b" * 40
+        self.execution["repository"]["head_sha"] = resolved_base
+        self.test_report["regression_lifecycle"]["base_ref"] = resolved_base
+        resolved = self.verify()
+        resolved_checks = {item["name"]: item for item in resolved["checks"]}
+        self.assertEqual("pass", resolved_checks["regression_test_fail_before_pass_after"]["status"], resolved)
+        self.test_report["regression_lifecycle"]["base_ref"] = "HEAD"
+
+        self.test_report["issue_reproduction"]["after"]["command"] = "./run-regression-test.sh --run -s other_case"
+        mismatched = self.verify()
+        mismatched_checks = {item["name"]: item for item in mismatched["checks"]}
+        self.assertEqual("failure", mismatched_checks["regression_test_fail_before_pass_after"]["status"])
+        self.test_report["issue_reproduction"]["after"]["command"] = command
 
         self.test_report["regression_lifecycle"]["before"]["log_sha256"] = "f" * 64
         tampered = self.verify()

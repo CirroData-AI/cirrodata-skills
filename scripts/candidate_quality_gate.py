@@ -38,7 +38,7 @@ except ImportError:
     from patch_executor import parse_patch_paths, validate_manifest  # type: ignore
 
 
-VERSION = "2026-09-16-v2.4-manifest-v2-regression-unit"
+VERSION = "2026-10-04-v2.5-evidence-ref-repair"
 SCHEMA_VERSION = "cirrodata.candidate-quality/v2"
 LEGACY_SCHEMA_VERSION = "cirrodata.candidate-quality/v1"
 TEST_MARKERS = ("/test/", "/tests/", "regression-test/", "_test.", "test_")
@@ -203,8 +203,16 @@ def build_report(
         if kind == "repository" and exists:
             repository_count += 1
         evidence_results.append({"ref": raw, "kind": kind, "exists": exists, "error": error or ("" if exists else "file not found")})
-    evidence_ok = current_run_count > 0 and repository_count > 0 and all(item["exists"] and not item["error"] for item in evidence_results)
-    checks.append(check("root_cause_evidence", evidence_ok, f"current_run={current_run_count}, repository={repository_count}"))
+    evidence_refs_valid = bool(evidence_results) and all(
+        item["exists"] and not item["error"] for item in evidence_results
+    )
+    evidence_ok = current_run_count > 0 and repository_count > 0 and evidence_refs_valid
+    evidence_check = (
+        "root_cause_evidence_missing"
+        if evidence_refs_valid and (current_run_count == 0 or repository_count == 0)
+        else "root_cause_evidence"
+    )
+    checks.append(check(evidence_check, evidence_ok, f"current_run={current_run_count}, repository={repository_count}"))
     if not evidence_ok:
         blockers.append("root cause must reference existing current-run evidence and manifest-bounded repository evidence")
 

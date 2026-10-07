@@ -11,8 +11,8 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | Stable |
 | `build_repo_index.py` | `2026-07-17-v2.11-call-identifier-index` | Stable |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Stable |
-| `candidate_failure_contract.py` | `2026-09-14-v1.1-regression-test-authoring` | Stable |
-| `candidate_quality_gate.py` | `2026-09-16-v2.4-manifest-v2-regression-unit` | Stable |
+| `candidate_failure_contract.py` | `2026-10-04-v1.2-evidence-ref-repair` | Stable |
+| `candidate_quality_gate.py` | `2026-10-04-v2.5-evidence-ref-repair` | Stable |
 | `case_card.py` | `2026-07-15-v1.4-patch-execution-lineage` | Stable |
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | Stable |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Stable |
@@ -30,9 +30,9 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `localization_rules.py` | `2026-09-11-v1-read-v1-write-v2` | Stable |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | Stable |
 | `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | Stable |
-| `patch_planner.py` | `2026-09-20-v1.20-mysql-load-request-routing` | Stable |
+| `patch_planner.py` | `2026-10-04-v1.21-null-contract-routing` | Stable |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | Stable |
-| `patch_verifier.py` | `2026-09-16-v3.4-manifest-v2-regression-lifecycle` | Stable |
+| `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | Stable |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | Stable |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | Stable |
 | `release_readiness.py` | `2026-09-11-v2-team-trial-report` | Stable |

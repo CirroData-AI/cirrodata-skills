@@ -177,6 +177,30 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             causes[0].suggested_context,
         )
 
+    def test_imported_datetime_null_bugfix_still_routes_to_be_execution(self) -> None:
+        query = (
+            "BE scalar date function add_months returns a non-NULL date when nullable "
+            "expression argument is NULL under WHERE and GROUP BY"
+        )
+
+        task_type, _ = patch_planner.infer_task_type(query, "", [], {})
+        modules = patch_planner.infer_modules(query, [])
+        causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
+
+        self.assertEqual("wrong_result_bugfix", task_type)
+        self.assertIn("BEVectorizedFunctions", modules)
+        self.assertEqual(
+            ["be_datetime_scalar_null_semantics"],
+            [cause.id for cause in causes],
+        )
+        self.assertEqual(
+            [
+                "be/src/vec/functions/function_date_or_datetime_computation.cpp",
+                "be/src/vec/functions/function_date_or_datetime_computation.h",
+            ],
+            causes[0].production_candidates,
+        )
+
     def test_math_invalid_input_null_semantics_route_fe_and_be_parity(self) -> None:
         query = (
             "cot and cosec trigonometric functions return inf for invalid zero input "

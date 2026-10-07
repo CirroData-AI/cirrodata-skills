@@ -10,6 +10,7 @@ cases:
   - {id: create-view, task_type: bugfix, query: "CREATE VIEW with CTE select star later fails with unknown column qualifier", expected_hypotheses: [create_view_sql_rewrite]}
   - {id: backup-restore, task_type: bugfix, query: "cloud restore replica allocation must persist through FE restart", expected_hypotheses: [backup_restore_state_and_replica_semantics]}
   - {id: datetime-scalar-null-control, task_type: wrong_result_bugfix, query: "add_months returns a real date instead of NULL for a nullable scalar function argument", expected_hypotheses: [be_datetime_scalar_null_semantics]}
+  - {id: datetime-scalar-null-imported-evidence, task_type: bugfix, query: "BE scalar date function add_months returns a non-NULL date when nullable expression argument is NULL under WHERE and GROUP BY", expected_hypotheses: [be_datetime_scalar_null_semantics]}
   - {id: math-invalid-input-null, task_type: wrong_result_bugfix, query: "cot and cosec trigonometric functions return inf for invalid zero input instead of SQL NULL", expected_hypotheses: [fe_be_math_function_invalid_input_semantics]}
   - {id: generic-scalar-null-control, task_type: wrong_result_bugfix, query: "json_extract returns JSON text null instead of SQL NULL for a nullable scalar function argument", expected_hypotheses: [be_vectorized_function_execution]}
   - {id: aggregate-control, task_type: wrong_result_bugfix, query: "wrong query result for count distinct aggregate execution", expected_hypotheses: [be_execution_or_aggregation]}

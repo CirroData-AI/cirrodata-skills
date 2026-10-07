@@ -32,7 +32,7 @@ except ImportError:
     from validate_artifact_contract import validate_path  # type: ignore
 
 
-VERSION = "2026-09-16-v3.4-manifest-v2-regression-lifecycle"
+VERSION = "2026-10-06-v3.5-regression-command-binding"
 SCHEMA_VERSION = "cirrodata.patch-verification/v3"
 MANIFEST_SCHEMA_VERSIONS = {"cirrodata.patch-edit-manifest/v1", "cirrodata.patch-edit-manifest/v2"}
 EXECUTION_SCHEMA_VERSION = "cirrodata.patch-execution/v1"
@@ -466,15 +466,35 @@ def build_report(
         result_for_test = next(
             (item for item in results if isinstance(item, dict) and item.get("path") == lifecycle_path), {}
         )
+        lifecycle_command = str(lifecycle.get("command") or "")
+        reproduction_commands = {
+            str(item.get("command") or "")
+            for item in (before, after)
+            if isinstance(item, dict)
+        }
+        execution_repository = execution.get("repository") or {}
+        accepted_base_refs = {
+            str(execution_repository.get(key) or "")
+            for key in ("base_ref", "head_sha")
+            if execution_repository.get(key)
+        }
         lifecycle_valid = (
             lifecycle.get("status") == "captured"
             and lifecycle_path in regression_targets
             and lifecycle_path in required_tests
             and lifecycle_before.get("status") == "failed"
             and lifecycle_after.get("status") == "passed"
-            and lifecycle.get("command") == result_for_test.get("command")
+            # The frozen before/after command may intentionally select a broader
+            # suite than the control-plane rerun. Bind it to both reproduction
+            # observations instead of requiring byte-for-byte equality with the
+            # selector's normalized command.
+            and bool(lifecycle_command)
+            and reproduction_commands == {lifecycle_command}
             and result_for_test.get("status") == "passed"
-            and lifecycle.get("base_ref") == (execution.get("repository") or {}).get("base_ref")
+            # A reproduction may freeze the resolved commit while the executor
+            # records the symbolic branch name. Both identify the same base when
+            # the resolved commit equals the executor's pre-apply HEAD.
+            and str(lifecycle.get("base_ref") or "") in accepted_base_refs
             and lifecycle.get("candidate_patch_sha256") == (execution.get("patch") or {}).get("sha256")
             and len(lifecycle_sources) == 2
             and lifecycle_sources.issubset(parent_paths)
@@ -489,7 +509,11 @@ def build_report(
         record(
             "regression_test_fail_before_pass_after",
             lifecycle_valid,
-            f"path={lifecycle_path}, before={lifecycle_before.get('status')}, after={lifecycle_after.get('status')}",
+            (
+                f"path={lifecycle_path}, before={lifecycle_before.get('status')}, "
+                f"after={lifecycle_after.get('status')}, frozen_command={lifecycle_command}, "
+                f"control_command={result_for_test.get('command')}"
+            ),
         )
 
     check_failures = {item["name"] for item in checks if item["status"] == "failure"}

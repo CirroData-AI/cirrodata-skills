@@ -11,8 +11,8 @@
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 稳定 |
 | `build_repo_index.py` | `2026-07-17-v2.11-call-identifier-index` | 稳定 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
-| `candidate_failure_contract.py` | `2026-09-14-v1.1-regression-test-authoring` | 稳定 |
-| `candidate_quality_gate.py` | `2026-09-16-v2.4-manifest-v2-regression-unit` | 稳定 |
+| `candidate_failure_contract.py` | `2026-10-04-v1.2-evidence-ref-repair` | 稳定 |
+| `candidate_quality_gate.py` | `2026-10-04-v2.5-evidence-ref-repair` | 稳定 |
 | `case_card.py` | `2026-07-15-v1.4-patch-execution-lineage` | 稳定 |
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 稳定 |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
@@ -30,9 +30,9 @@
 | `localization_rules.py` | `2026-09-11-v1-read-v1-write-v2` | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 稳定 |
 | `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | 稳定 |
-| `patch_planner.py` | `2026-09-20-v1.20-mysql-load-request-routing` | 稳定 |
+| `patch_planner.py` | `2026-10-04-v1.21-null-contract-routing` | 稳定 |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | 稳定 |
-| `patch_verifier.py` | `2026-09-16-v3.4-manifest-v2-regression-lifecycle` | 稳定 |
+| `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | 稳定 |
 | `release_readiness.py` | `2026-09-11-v2-team-trial-report` | 稳定 |

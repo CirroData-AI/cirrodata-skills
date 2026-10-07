@@ -173,7 +173,11 @@ rules:
     applies_to_branches: [branch-3.1]
     domain: scalar_function_semantics
     match:
-      task_types: [wrong_result_bugfix]
+      # Imported issue evidence may establish the wrong-result contract even when
+      # the short operator query is classified as a generic bugfix. Keep this
+      # semantic route available for both classifications; the BE/module and
+      # function/NULL constraints below still bound the editable scope.
+      task_types: [wrong_result_bugfix, bugfix]
       modules_all: [BEVectorizedFunctions]
       keywords_any: [add_months, months_add, date_add, date function, datetime function]
       keywords_all: ['null']
