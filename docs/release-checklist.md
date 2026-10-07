@@ -1,11 +1,11 @@
-# v0.11.0 发布检查清单
+# v0.12.0 发布检查清单
 
 ## 自动门禁
 
 - [ ] `VERSION`、wheel metadata、CLI `--version` 和 release manifest 版本一致。
 - [ ] 5 个发布 Skill 通过产品结构校验。
 - [ ] `localization-rules/v2` schema、真实 Doris checkout 路径校验和定位债务门禁通过。
-- [ ] 项目配置与问题草稿 v1 Schema、缺失项检查、任务列表和阶段感知恢复测试通过。
+- [ ] 项目配置、issue draft v2/v1 兼容、分类化缺失项检查、脱敏诊断、任务列表和阶段感知恢复测试通过。
 - [ ] 全量单元测试通过。
 - [ ] wheel 不包含虚拟环境、运行产物、测试或缓存。
 - [ ] wheel 在隔离目录安装后可发现控制面，以 Codex 链接、Hermes 复制和 generic 显式目录三种 profile 安装 Skill，并运行无仓库校验。
@@ -29,13 +29,14 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.11.0` 与 `VERSION=0.11.0` 的映射。
+- [ ] 由发布负责人核对 tag `v0.12.0` 与 `VERSION=0.12.0` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 四项 0.11.0 团队试用场景均有 operator 和仓库内 evidence，并取得本版本 release owner 与 pilot operator 审批。
+- [ ] 至少三名真实使用者累计完成五次实际任务；自动测试、Agent runtime 数量和同一操作者重复执行不计为独立使用者。
+- [ ] 四项 0.12.0 团队试用场景均有 operator 和仓库内 evidence，并取得本版本 release owner 与 pilot operator 审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
-- [ ] 确认 0.11.0 只增加 caller-owned 项目配置、问题草稿、缺失检查、任务列表和阶段感知恢复，不扩大 3.1 以外的 Doris 分支资格或新的 held-out 泛化声明。
+- [ ] 确认 0.12.0 只增加分类化输入、脱敏诊断和可重复验证改进，不扩大 3.1 以外的 Doris 分支资格或新的 held-out 泛化声明。
 - [ ] 确认项目配置与问题草稿 Schema 包含在 wheel 中，README 和操作指南的 `project`、`issue`、`tasks`、bootstrap/status 示例符合当前 CLI。
-- [ ] 三个已有真实问题输入回放均保持 Doris worktree 不变，且没有被重新解释为 held-out 证据。
+- [ ] Hermes/Claude 输入恢复及 #51062/#51001 历史修复闭环均保持原始资格标签，没有被重新解释为 held-out 证据。
 - [ ] 复核 `evaluation/commitments/0.6.0.yaml` 的历史发布声明与排除声明均未被扩大。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 - [ ] readiness 已自动生成与当前计划一致的 `team-trial-report.json`。

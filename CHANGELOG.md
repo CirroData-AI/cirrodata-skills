@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.12.0 - 2026-10-07
+
 ### Added
 
 - Start the 0.12.0 usability and repeatable-validation track with issue-draft v2, explicit problem and
@@ -16,12 +18,19 @@
   new branch or generalization claims.
 - Make the default Skill's environment diagnostic command explicit so runtimes do not invent an unsupported
   `doctor --workspace` invocation during first-use guidance.
+- Recognize generic bugfix and NULL-return semantics during localization, distinguish repairable missing
+  evidence references from terminal invalid references, and accept equivalent frozen reproduction commands
+  and resolved base refs without weakening same-test or repository binding.
 
 ### Validation
 
-- Complete a development-state Hermes input/bind/resume/diagnose replay with a clean isolated Doris worktree;
-  retain a Claude replay as `environment_blocked` after its model endpoint repeatedly refused connections.
-  Neither result is promoted to commit-bound release evidence or a complete repair closure.
+- Complete Hermes and Claude input/bind/resume/diagnose replays with clean isolated Doris worktrees, including
+  correct network and JDK environment blocking and recovery.
+- Complete two commit-bound historical repair closures for internal #51062 and #51001, each with a reviewed
+  Executor token, bounded Candidate, targeted regression, deployment evidence, and fail-before/pass-after
+  issue verification. These qualification replays do not constitute new held-out generalization.
+- Keep release readiness blocked until at least three real users have completed five actual tasks and this
+  version receives distinct pilot-operator and release-owner approvals.
 
 ## 0.11.0 - 2026-09-23
 

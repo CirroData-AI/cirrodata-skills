@@ -1,42 +1,36 @@
 schema_version: cirrodata.team-trial/v1
-product_version: 0.11.0
+product_version: 0.12.0
 policy: >-
-  Validate the 0.11.0 issue-intake and phase-aware task recovery experience while retaining the
-  0.10.0 localization and qualification claims. No new Doris branch or held-out claim is authorized.
+  Validate the 0.12.0 classified issue-intake, task recovery, environment diagnosis, and two bounded historical
+  repair closures while retaining existing localization claims. No new Doris branch or held-out claim is authorized.
 evidence_archive:
-  root: evidence/0.11.0
-  checksums: evidence/0.11.0/SHA256SUMS
+  root: evidence/0.12.0
+  checksums: evidence/0.12.0/SHA256SUMS
 scenarios:
   - id: fresh_install_and_skill_discovery
-    description: Validate 0.11.0 CLI help, Skill packaging, intake schemas, and installed control-plane discovery.
-    status: passed
-    operator: codex-local-release-preparation
-    completed_at: "2026-09-23T17:54:13+08:00"
-    evidence: [evidence/0.11.0/scenario-01/evidence.json]
+    description: Complete the independent human usability cohort with at least three users and five actual tasks.
+    status: pending
+    evidence: [evidence/0.12.0/scenario-01/evidence.json]
   - id: candidate_prepare_without_worktree_mutation
-    description: Replay three existing inputs through draft, check, bind, and task discovery without mutating Doris.
+    description: Replay Hermes and Claude issue input, binding, diagnosis, and interrupted-task recovery without unauthorized mutation.
     status: passed
-    operator: codex-local-release-preparation
-    completed_at: "2026-09-23T17:54:13+08:00"
-    evidence: [evidence/0.11.0/scenario-02/evidence.json]
+    operator: codex-runtime-replay
+    completed_at: "2026-10-07T13:10:00+08:00"
+    evidence: [evidence/0.12.0/scenario-02/evidence.json]
   - id: environment_blocked_stops_commit
-    description: Confirm incomplete input, repository drift, and unqualified branches remain blocked.
+    description: Confirm network and JDK failures remain environment_blocked and recover without weakening repository gates.
     status: passed
-    operator: codex-local-release-preparation
-    completed_at: "2026-09-23T17:54:13+08:00"
-    evidence: [evidence/0.11.0/scenario-03/evidence.json]
+    operator: codex-runtime-replay
+    completed_at: "2026-10-07T13:10:00+08:00"
+    evidence: [evidence/0.12.0/scenario-03/evidence.json]
   - id: issue_verified_local_delivery
-    description: Verify phase-aware resume and unchanged Candidate, Executor, commit, and release approvals.
+    description: Verify two bounded historical repair cycles reach issue_verified with reviewed Executor authorization.
     status: passed
-    operator: codex-local-release-preparation
-    completed_at: "2026-09-23T17:54:13+08:00"
-    evidence: [evidence/0.11.0/scenario-04/evidence.json]
+    operator: codex-formal-repair-replay
+    completed_at: "2026-10-07T13:10:00+08:00"
+    evidence: [evidence/0.12.0/scenario-04/evidence.json]
 approvals:
   - role: release_owner
-    status: approved
-    reviewer: jijiawei
-    reviewed_at: "2026-09-23T20:03:39+08:00"
+    status: pending
   - role: pilot_operator
-    status: approved
-    reviewer: kingstar158
-    reviewed_at: "2026-09-23T20:03:39+08:00"
+    status: pending

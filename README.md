@@ -7,10 +7,10 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前稳定版本为 **0.11.0**。本版本增加 caller-owned 项目配置、版本化问题草稿、缺失项检查、
-任务列表和阶段感知恢复，减少从问题描述到受控 repair cycle 的重复操作。沿用九案例定位
-非回退门禁；#51204 与内部 cot/cosec 案例仍仅作为修正后资格验证，不声明新的 held-out
-泛化验收或 Doris 4.0/4.1 分支资格。
+当前稳定版本为 **0.11.0**，**0.12.0** 正处于发布候选收敛。候选版增加分类化问题草稿、
+证据缺口和声明边界提示、脱敏任务诊断，并完成 Hermes/Claude 输入恢复回放及 #51062、#51001
+两次历史修复闭环。0.12.0 仍需满足三名真实使用者、五次实际任务及本版本双人审批，才允许
+创建 tag；不声明新的 held-out 泛化验收或 Doris 4.0/4.1 分支资格。
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
 
@@ -20,7 +20,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 ## 快速开始
 
-以下是 0.11.0 推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
+以下是 0.12.0 候选版推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
 最后让 Agent 从已绑定任务继续。已有自动化仍可直接使用 `bootstrap`，见第 4 步的兼容入口。
 
 ### 1. 安装控制面
@@ -112,7 +112,7 @@ cirrodata-skills doctor \
 
 #### 推荐：问题草稿入口
 
-0.11.0 的问题输入入口可减少手工建目录和重复填写仓库参数，同时不自动搜集 issue、
+问题输入入口可减少手工建目录和重复填写仓库参数，同时不自动搜集 issue、
 推断缺失事实或放宽人工门禁：
 
 ```bash
@@ -147,7 +147,7 @@ cirrodata-skills tasks diagnose
 附件须以 `--attachment` 显式指定。恢复任务会重新检查原始证据与仓库绑定；已绑定输入
 不可更新，需使用新 `RUN_ID`。项目配置和问题草稿有独立的 v1 Schema，任务列表按最近
 更新排列并显示 issue 标识、摘要、阶段和下一步。详见
-[0.11.0 范围冻结](docs/v0.11.0-scope-freeze.md)。
+[0.12.0 范围冻结](docs/v0.12.0-scope-freeze.md)。
 
 #### 兼容：直接使用 bootstrap
 
@@ -193,7 +193,7 @@ Hermes：
 
 ### 6. 中断后恢复
 
-优先使用 `cirrodata-skills tasks resume` 恢复 0.11.0 任务。需要显式诊断绑定时，或已有脚本
+优先使用 `cirrodata-skills tasks resume` 恢复任务。需要显式诊断绑定时，或已有脚本
 仍使用旧入口时，可先校验原来的输入绑定，再查看当前状态：
 
 ```bash
@@ -294,7 +294,7 @@ Candidate 失败时最多允许一次受限 repair。manifest、required tests �
 - Apache Doris `branch-3.1` 真实 issue；
 - issue 50939 对统一 `doctor/status`、断点恢复和类型转换定位的盲测验收。
 
-Apache Doris `main`、4.0/4.1、无人值守 commit/push、云环境完整回归不在 0.11.0 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
+Apache Doris `main`、4.0/4.1、无人值守 commit/push、云环境完整回归不在 0.12.0 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
 
 ## 本仓库开发
 
@@ -337,7 +337,7 @@ docs/              design, operator, compatibility and release guides
 |---|---|
 | [`docs/operator-guide.md`](docs/operator-guide.md) | 日常 issue 操作和阶段说明 |
 | [`docs/issue-description-template.md`](docs/issue-description-template.md) | 手工整理问题描述、复现及附件 |
-| [`docs/v0.11.0-usage-replay.md`](docs/v0.11.0-usage-replay.md) | 问题草稿、缺失检查和任务恢复的真实输入回放 |
+| [`docs/v0.12.0-agent-runtime-replay.md`](docs/v0.12.0-agent-runtime-replay.md) | Hermes/Claude 输入恢复与两次完整修复闭环回放 |
 | [`docs/candidate-quality-and-delivery-contract.md`](docs/candidate-quality-and-delivery-contract.md) | Candidate Quality Gate 与本地交付契约 |
 | [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md) | 已验证环境和明确不支持范围 |
 | [`docs/localization-governance.md`](docs/localization-governance.md) | 声明式定位规则、跨路由回归与 held-out 声明边界 |
@@ -346,13 +346,14 @@ docs/              design, operator, compatibility and release guides
 | [`docs/release-operator-runbook.md`](docs/release-operator-runbook.md) | wheel、archive、tag 和 Release 流程 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本变化 |
 
-历史版本设计记录保留在 `docs/`，用于追溯决策，不作为 0.11.0 的日常操作入口。
+历史版本设计记录保留在 `docs/`，用于追溯决策，不作为当前版本的日常操作入口。
 
 ## Release
 
 - 当前稳定版：[`v0.11.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.11.0)，tag 绑定 `9adf8563c68219fac7db8f6ef0e4fe37d343110b`
+- 当前候选版：`0.12.0`；技术回放已完成，真实人员试用与双人审批仍待完成，尚未授权 tag 或 Release
 - 发布声明：问题草稿、缺失检查、项目配置和任务恢复体验收敛；维持九案例 development cohort 非回退，不声明新的 held-out 泛化或多分支资格
-- 发布证据：[`release/evidence/0.11.0/`](release/evidence/0.11.0/)
+- 候选证据：[`release/evidence/0.12.0/`](release/evidence/0.12.0/)
 - Python 3.10–3.14 CI 已通过；正式包从干净审批提交构建并通过安装 smoke
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。
