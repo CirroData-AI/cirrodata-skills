@@ -31,7 +31,8 @@ make release-check
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
 - [ ] 由发布负责人核对 tag `v0.12.0` 与 `VERSION=0.12.0` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 至少三名真实使用者累计完成五次实际任务；自动测试、Agent runtime 数量和同一操作者重复执行不计为独立使用者。
+- [ ] 两次完整历史修复闭环、Hermes/Claude runtime 回放、一次中断恢复和一次正确环境阻断均有校验和绑定证据。
+- [ ] 确认三名使用者、五次实际任务已转为 0.12.x 发布后采用度量，发布说明不声称多人易用性验证通过。
 - [ ] 四项 0.12.0 团队试用场景均有 operator 和仓库内 evidence，并取得本版本 release owner 与 pilot operator 审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
 - [ ] 确认 0.12.0 只增加分类化输入、脱敏诊断和可重复验证改进，不扩大 3.1 以外的 Doris 分支资格或新的 held-out 泛化声明。

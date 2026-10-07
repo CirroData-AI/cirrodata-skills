@@ -9,8 +9,9 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 当前稳定版本为 **0.11.0**，**0.12.0** 正处于发布候选收敛。候选版增加分类化问题草稿、
 证据缺口和声明边界提示、脱敏任务诊断，并完成 Hermes/Claude 输入恢复回放及 #51062、#51001
-两次历史修复闭环。0.12.0 仍需满足三名真实使用者、五次实际任务及本版本双人审批，才允许
-创建 tag；不声明新的 held-out 泛化验收或 Doris 4.0/4.1 分支资格。
+两次历史修复闭环。技术验收已经完成，创建 tag 仍需本版本双人审批；三名真实使用者、五次
+实际任务作为 0.12.x 发布后采用度量，不声明已经完成多人易用性验证、新的 held-out 泛化验收
+或 Doris 4.0/4.1 分支资格。
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
 
@@ -351,7 +352,7 @@ docs/              design, operator, compatibility and release guides
 ## Release
 
 - 当前稳定版：[`v0.11.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.11.0)，tag 绑定 `9adf8563c68219fac7db8f6ef0e4fe37d343110b`
-- 当前候选版：`0.12.0`；技术回放已完成，真实人员试用与双人审批仍待完成，尚未授权 tag 或 Release
+- 当前候选版：`0.12.0`；修订后的技术验收已完成，双人审批仍待完成，尚未授权 tag 或 Release
 - 发布声明：问题草稿、缺失检查、项目配置和任务恢复体验收敛；维持九案例 development cohort 非回退，不声明新的 held-out 泛化或多分支资格
 - 候选证据：[`release/evidence/0.12.0/`](release/evidence/0.12.0/)
 - Python 3.10–3.14 CI 已通过；正式包从干净审批提交构建并通过安装 smoke

@@ -29,8 +29,11 @@
 - Complete two commit-bound historical repair closures for internal #51062 and #51001, each with a reviewed
   Executor token, bounded Candidate, targeted regression, deployment evidence, and fail-before/pass-after
   issue verification. These qualification replays do not constitute new held-out generalization.
-- Keep release readiness blocked until at least three real users have completed five actual tasks and this
-  version receives distinct pilot-operator and release-owner approvals.
+- Amend the 0.12.0 acceptance after product-owner review: two complete historical repair closures, two real
+  Agent-runtime replays, environment recovery, and automated gates are the release criteria. Track three real
+  users and five actual tasks as a post-release 0.12.x adoption goal without claiming multi-user validation.
+- Keep tag and Release creation blocked until this version receives distinct pilot-operator and release-owner
+  approvals.
 
 ## 0.11.0 - 2026-09-23
 

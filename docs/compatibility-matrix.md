@@ -34,8 +34,8 @@ CirroData 授权契约。
 
 0.12.0 沿用九案例定位非回退门禁，增加分类化问题草稿、证据缺口和声明边界提示、脱敏诊断，
 并以内部 #51062 与 #51001 完成两次历史修复闭环。两次闭环只证明工作流资格，不属于新的
-held-out 证据；详见 `docs/v0.12.0-scope-freeze.md`。本次不新增分支或 held-out 泛化声明，且
-发布仍受三名真实使用者、五次实际任务门槛约束。
+held-out 证据；详见 `docs/v0.12.0-scope-freeze.md`。本次不新增分支或 held-out 泛化声明。
+三名真实使用者、五次实际任务是 0.12.x 发布后采用度量，不属于分支兼容资格证明。
 
 Hermes 或其他 Agent 的公开 repair cycle 必须从 `repair-cycle-input.json` 开始。该契约只允许显式
 worktree、当前 run 输入目录、当前 run 输出目录和控制面根目录；缺少输入、dirty worktree、跨 run
