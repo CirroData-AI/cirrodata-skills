@@ -7,8 +7,8 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前稳定版本为 **0.11.0**，**0.12.0** 正处于发布候选收敛。候选版增加分类化问题草稿、
-证据缺口和声明边界提示、脱敏任务诊断，并完成 Hermes/Claude 输入恢复回放及 #51062、#51001
+当前稳定版本为 **0.12.0**。本版本增加分类化问题草稿、证据缺口和声明边界提示、脱敏任务诊断，
+并完成 Hermes/Claude 输入恢复回放及 #51062、#51001
 两次历史修复闭环。技术验收和本版本双人审批已经完成；三名真实使用者、五次
 实际任务作为 0.12.x 发布后采用度量，不声明已经完成多人易用性验证、新的 held-out 泛化验收
 或 Doris 4.0/4.1 分支资格。
@@ -21,7 +21,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 ## 快速开始
 
-以下是 0.12.0 候选版推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
+以下是 0.12.0 推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
 最后让 Agent 从已绑定任务继续。已有自动化仍可直接使用 `bootstrap`，见第 4 步的兼容入口。
 
 ### 1. 安装控制面
@@ -32,7 +32,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 ```bash
 python3 -m pip install \
-  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.11.0/cirrodata_skills-0.11.0-py3-none-any.whl
+  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.12.0/cirrodata_skills-0.12.0-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate
@@ -351,10 +351,9 @@ docs/              design, operator, compatibility and release guides
 
 ## Release
 
-- 当前稳定版：[`v0.11.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.11.0)，tag 绑定 `9adf8563c68219fac7db8f6ef0e4fe37d343110b`
-- 当前候选版：`0.12.0`；修订后的技术验收和双人审批已完成，等待创建 tag 与 Release
+- 当前稳定版：[`v0.12.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.12.0)，tag 绑定 `523fafb842e80a9660b3dee9884aab40c41314e6`
 - 发布声明：问题草稿、缺失检查、项目配置和任务恢复体验收敛；维持九案例 development cohort 非回退，不声明新的 held-out 泛化或多分支资格
-- 候选证据：[`release/evidence/0.12.0/`](release/evidence/0.12.0/)
+- 发布证据：[`release/evidence/0.12.0/`](release/evidence/0.12.0/)
 - Python 3.10–3.14 CI 已通过；正式包从干净审批提交构建并通过安装 smoke
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。
