@@ -4,13 +4,15 @@
 from __future__ import annotations
 
 import re
+import copy
 from pathlib import Path
 from typing import Any, Dict
+from pathlib import PurePosixPath
 
 import yaml
 
 
-VERSION = "2026-09-11-v1-read-v1-write-v2"
+VERSION = "2026-10-08-v1.1-branch-overlays"
 CURRENT_SCHEMA = "cirrodata.localization-rules/v2"
 LEGACY_SCHEMA = "cirrodata.localization-rules/v1"
 
@@ -82,13 +84,70 @@ def normalize_v1(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def load(path: Path, *, allow_legacy: bool = True) -> Dict[str, Any]:
+def for_branch(payload: Dict[str, Any], branch: str, overlays: Dict[str, Any]) -> Dict[str, Any]:
+    """Materialize an explicit branch view; semantic match rules remain shared."""
+    if overlays.get("schema_version") != "cirrodata.branch-overlays/v1":
+        raise ValueError("unsupported branch overlay schema")
+    result = copy.deepcopy(payload)
+    rules = {rule["id"]: rule for rule in result["rules"]}
+    if len(rules) != len(result["rules"]):
+        raise ValueError("duplicate localization rule id")
+    config = overlays.get("branches", {}).get(branch)
+    if config is None:
+        return result
+    seen = set()
+    for mapping in config.get("mappings", []):
+        rule_id = mapping.get("rule_id")
+        if rule_id in seen:
+            raise ValueError(f"BRANCH_MAPPING_AMBIGUOUS: duplicate mapping for {rule_id}")
+        seen.add(rule_id)
+        if rule_id not in rules:
+            raise ValueError(f"BRANCH_RULE_UNKNOWN: {rule_id}; review overlay rule_id")
+        allowed = {"rule_id", "domain", "inherit", "production_candidates", "test_candidates", "review_context"}
+        if set(mapping) - allowed or mapping.get("inherit") is not True:
+            raise ValueError(f"invalid branch mapping: {rule_id}")
+        rule = rules[rule_id]
+        for field in ("production_candidates", "test_candidates", "review_context"):
+            if field in mapping:
+                rule[field] = copy.deepcopy(mapping[field])
+        for field in ("production_candidates", "test_candidates"):
+            for candidate in rule[field]:
+                path = str(candidate.get("path") or "")
+                if not path or PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts or path.endswith("/") or "\\" in path:
+                    raise ValueError(f"BRANCH_PATH_UNSAFE: {path}")
+                if candidate.get("build_cost_class") not in {"fe_incremental", "fe_full", "be_incremental", "be_full"}:
+                    raise ValueError(f"BRANCH_BUILD_COST_INVALID: {path}")
+                if field == "test_candidates" and (candidate.get("executable") is not True or not executable_test_path(path)):
+                    raise ValueError(f"BRANCH_TEST_INVALID: {path}")
+        if branch not in rule["applies_to_branches"]:
+            rule["applies_to_branches"].append(branch)
+    return result
+
+
+def load(path: Path, *, allow_legacy: bool = True, target_branch: str | None = None) -> Dict[str, Any]:
     payload = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError(f"localization rules must be a mapping: {path}")
     schema = payload.get("schema_version")
     if schema == CURRENT_SCHEMA:
+        overlay_path = path.with_name("branch-overlays.yaml")
+        if target_branch and overlay_path.is_file():
+            overlay = yaml.safe_load(overlay_path.read_text(encoding="utf-8"))
+            return for_branch(payload, target_branch, overlay)
         return payload
     if schema == LEGACY_SCHEMA and allow_legacy:
         return normalize_v1(payload)
     raise ValueError(f"unsupported localization rules schema {schema!r}: {path}")
+
+
+def require_rule_paths(payload: Dict[str, Any], selected_ids: set[str], repo: Path) -> None:
+    """Refuse incomplete branch mappings before a planner can rank substitute files."""
+    root = repo.resolve()
+    for rule in payload["rules"]:
+        if rule["id"] not in selected_ids:
+            continue
+        for field in ("production_candidates", "test_candidates"):
+            for item in rule[field]:
+                path = root / item["path"]
+                if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root):
+                    raise ValueError(f"BRANCH_PATH_MISSING: {item['path']}; review branch overlay against the exact checkout")

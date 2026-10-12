@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "status", "branch", "profile", "repository", "environment", "domains", "blockers", "qualification_promoted"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.branch-inspection/v1"}, "generated_at": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["checked", "blocked"]}, "branch": {"type": "string"}, "profile": {"type": "object"},
+    "repository": {"type": "object", "required": ["head", "base_commit", "clean"]}, "environment": {"type": "object"},
+    "domains": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false,
+      "required": ["repository_checked", "manifest_validated", "tests_executed", "repair_closed", "mappings"],
+      "properties": {"repository_checked": {"enum": ["pending", "passed"]}, "manifest_validated": {"const": "pending"}, "tests_executed": {"const": "pending"}, "repair_closed": {"const": "pending"}, "mappings": {"type": "array"}}}},
+    "blockers": {"type": "array", "items": {"type": "object", "required": ["code", "action"]}}, "qualification_promoted": {"const": false}
+  }
+}

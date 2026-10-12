@@ -37,7 +37,7 @@ except ImportError as exc:  # pragma: no cover
     raise SystemExit(2) from exc
 
 
-SCRIPT_VERSION = "2026-09-10-v3.3-localization-rule-paths"
+SCRIPT_VERSION = "2026-10-08-v3.4-branch-mapping-contracts"
 
 REQUIRED_FILES = {
     "modules.yaml": ["modules"],
@@ -55,6 +55,8 @@ REQUIRED_FILES = {
     "case-card-template.yaml": ["metadata", "classification"],
     "release-policy.yaml": ["versioning", "release_channels"],
     "localization-rules.yaml": ["schema_version", "rules"],
+    "branch-capabilities.yaml": ["schema_version", "branches"],
+    "branch-overlays.yaml": ["schema_version", "branches"],
 }
 
 SEVERITY_ORDER = {"info": 0, "warning": 1, "error": 2, "blocked": 3}
@@ -366,6 +368,37 @@ def executable_test_path(path: str) -> bool:
     )
 
 
+def validate_branch_maps(state: ValidationState) -> None:
+    try:
+        from scripts.validate_artifact_contract import validate_path
+        from scripts.localization_rules import for_branch
+    except ImportError:
+        from validate_artifact_contract import validate_path
+        from localization_rules import for_branch
+    schema_dir = Path(__file__).resolve().parents[1] / "schemas"
+    valid = True
+    for filename in ("branch-capabilities.yaml", "branch-overlays.yaml"):
+        result = validate_path(state.knowledge_dir / filename, schema_dir)
+        for error in result["errors"]:
+            valid = False
+            state.add("error", "BRANCH_CONTRACT", error, filename)
+    if not valid:
+        return
+    catalog = state.data["branch-capabilities.yaml"]["branches"]
+    overlays = state.data["branch-overlays.yaml"]
+    for branch, overlay in overlays["branches"].items():
+        profile = catalog.get(branch)
+        if not profile or profile["source_commit"] != overlay["source_commit"]:
+            state.add("error", "BRANCH_BASELINE", "Overlay must bind its capability profile commit", "branch-overlays.yaml", branch)
+            continue
+        if any(mapping["domain"] not in profile["domains"] for mapping in overlay["mappings"]):
+            state.add("error", "BRANCH_DOMAIN", "Mapping domain is outside the branch profile", "branch-overlays.yaml", branch)
+        try:
+            for_branch(state.data["localization-rules.yaml"], branch, overlays)
+        except (ValueError, KeyError, TypeError) as exc:
+            state.add("error", "BRANCH_MAPPING", str(exc), "branch-overlays.yaml", branch)
+
+
 def iter_nested(value: Any, path: str = "") -> Iterable[Tuple[str, Any]]:
     if isinstance(value, dict):
         for key, child in value.items():
@@ -505,6 +538,8 @@ def should_skip_path_validation(location: str) -> bool:
 
 def iter_path_candidates(state: ValidationState) -> Iterable[Tuple[str, str, str]]:
     for filename, content in state.data.items():
+        if filename == "branch-overlays.yaml":
+            continue  # Branch-specific paths require branch inspect against their exact checkout.
         for location, value in values_at_key(content, PATH_KEYS):
             if should_skip_path_validation(location):
                 continue
@@ -599,6 +634,7 @@ def run_validation(knowledge_dir: Path, repo_dir: Optional[Path]) -> ValidationS
     load_yaml_files(state)
     validate_id_collections(state)
     validate_localization_rules(state)
+    validate_branch_maps(state)
     refs = build_reference_sets(state)
     validate_router_refs(state, refs)
     validate_knowledge_map_file_refs(state)

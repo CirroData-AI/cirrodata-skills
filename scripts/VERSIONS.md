@@ -18,7 +18,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Stable |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | Stable |
 | `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | Stable |
-| `context_pack.py` | `2026-09-20-v1.24-mysql-load-request-routing` | Stable |
+| `context_pack.py` | `2026-10-08-v1.25-branch-overlays` | Stable |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | Stable |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Stable |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | Stable |
@@ -27,10 +27,10 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `generate_localization_predictions.py` | `2026-09-19-v1.1-repository-bound-predictions` | Stable |
 | `replay_localization_cohort.py` | `2026-09-20-v1.3-stable-control-plane` | Stable |
 | `import_issue_evidence.py` | `2026-09-19-v1.3-sql-null-scalar` | Stable |
-| `localization_rules.py` | `2026-09-11-v1-read-v1-write-v2` | Stable |
+| `localization_rules.py` | `2026-10-08-v1.1-branch-overlays` | Stable |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | Stable |
 | `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | Stable |
-| `patch_planner.py` | `2026-10-04-v1.21-null-contract-routing` | Stable |
+| `patch_planner.py` | `2026-10-08-v1.22-branch-overlays` | Stable |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | Stable |
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | Stable |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | Stable |
@@ -43,8 +43,8 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | Stable |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | Stable |
 | `test_runtime_preflight.py` | `2026-09-11-v1.3-deployment-provenance` | Stable |
-| `validate_artifact_contract.py` | `2026-09-27-v2.6-usability-contracts` | Stable |
-| `validate_knowledge_map.py` | `2026-09-10-v3.3-localization-rule-paths` | Stable |
+| `validate_artifact_contract.py` | `2026-10-08-v2.7-branch-replay-contracts` | Stable |
+| `validate_knowledge_map.py` | `2026-10-08-v3.4-branch-mapping-contracts` | Stable |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | Stable |
 | `validate_release_bundle.py` | `2026-09-11-v6-derived-release-evidence` | Stable |
 | `validate_release_state.py` | `2026-09-14-v1-post-release-consistency` | Stable |

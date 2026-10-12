@@ -14,8 +14,14 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-09-27-v2.6-usability-contracts"
+VERSION = "2026-10-08-v2.7-branch-replay-contracts"
 SCHEMA_FILES = {
+    "cirrodata.branch-capabilities/v1": "branch-capabilities.schema.json",
+    "cirrodata.branch-inspection/v1": "branch-inspection.schema.json",
+    "cirrodata.branch-assessment/v1": "branch-assessment.schema.json",
+    "cirrodata.evidence-archive/v1": "evidence-archive.schema.json",
+    "cirrodata.branch-overlays/v1": "branch-overlays.schema.json",
+    "cirrodata.replay-scenario/v1": "replay-scenario.schema.json",
     "cirrodata.project-config/v1": "project-config.schema.json",
     "cirrodata.issue-draft/v1": "issue-draft.schema.json",
     "cirrodata.issue-draft/v2": "issue-draft-v2.schema.json",
@@ -56,6 +62,12 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.branch-capabilities/v1": ["branches"],
+    "cirrodata.branch-inspection/v1": ["generated_at", "status", "branch", "profile", "repository", "environment", "domains", "blockers", "qualification_promoted"],
+    "cirrodata.branch-assessment/v1": ["generated_at", "branch", "domain", "baseline_commit", "run_fingerprint", "levels", "claim"],
+    "cirrodata.evidence-archive/v1": ["generated_at", "authoritative", "redaction_review_required", "files"],
+    "cirrodata.branch-overlays/v1": ["branches"],
+    "cirrodata.replay-scenario/v1": ["scenario_id", "purpose", "branch", "domain", "baseline_commit", "files", "expected_result", "parameters", "execution_steps", "cleanup_steps", "export_paths"],
     "cirrodata.project-config/v1": ["repository", "base_ref", "configured_at"],
     "cirrodata.issue-draft/v1": ["run_id", "created_at", "updated_at", "issue_ref", "fields", "attachments"],
     "cirrodata.issue-draft/v2": ["run_id", "created_at", "updated_at", "issue_ref", "fields", "attachments", "problem_type", "validation_purpose", "evidence_kinds", "revision_count"],
@@ -139,6 +151,12 @@ PROFILE_ARTIFACTS = {
 }
 BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift"}
 STANDALONE_CONTRACTS = {
+    "cirrodata.branch-inspection/v1",
+    "cirrodata.branch-assessment/v1",
+    "cirrodata.evidence-archive/v1",
+    "cirrodata.branch-capabilities/v1",
+    "cirrodata.branch-overlays/v1",
+    "cirrodata.replay-scenario/v1",
     "cirrodata.project-config/v1",
     "cirrodata.issue-draft/v1",
     "cirrodata.issue-draft/v2",

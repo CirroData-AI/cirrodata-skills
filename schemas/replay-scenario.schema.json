@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "scenario_id", "purpose", "branch", "domain", "baseline_commit", "files", "expected_result", "parameters", "execution_steps", "cleanup_steps", "export_paths"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.replay-scenario/v1"},
+    "scenario_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]+$"},
+    "purpose": {"enum": ["historical_replay", "branch_qualification", "controlled_scenario"]},
+    "branch": {"type": "string", "pattern": "^branch-[0-9]+\\.[0-9]+$"},
+    "domain": {"enum": ["fe_analysis", "be_scalar", "basic_load"]},
+    "baseline_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "files": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["path", "sha256", "kind"], "properties": {
+      "path": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "kind": {"enum": ["input", "data", "expected"]}}}},
+    "expected_result": {"type": "string", "minLength": 1},
+    "parameters": {"type": "object", "additionalProperties": {"type": ["string", "number", "boolean"]}},
+    "execution_steps": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "cleanup_steps": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "export_paths": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+  }
+}

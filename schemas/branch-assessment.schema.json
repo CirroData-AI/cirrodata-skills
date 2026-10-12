@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "branch", "domain", "baseline_commit", "run_fingerprint", "levels", "claim"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.branch-assessment/v1"}, "generated_at": {"type": "string", "format": "date-time"},
+    "branch": {"type": "string"}, "domain": {"enum": ["fe_analysis", "be_scalar", "basic_load"]},
+    "baseline_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"}, "run_fingerprint": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "levels": {"type": "object", "additionalProperties": false, "required": ["repository_checked", "manifest_validated", "tests_executed", "repair_closed"],
+      "properties": {"repository_checked": {"const": "passed"}, "manifest_validated": {"enum": ["pending", "passed"]}, "tests_executed": {"enum": ["pending", "passed"]}, "repair_closed": {"enum": ["pending", "passed"]}}},
+    "claim": {"const": "observed run qualification only; no whole-branch or held-out claim"}
+  }
+}

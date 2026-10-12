@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "authoritative", "redaction_review_required", "files"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.evidence-archive/v1"}, "generated_at": {"type": "string", "format": "date-time"},
+    "authoritative": {"const": false}, "redaction_review_required": {"const": true},
+    "files": {"type": "array", "minItems": 1, "maxItems": 1000, "items": {"type": "object", "additionalProperties": false,
+      "required": ["path", "source_sha256", "sha256", "size"], "properties": {
+        "path": {"type": "string", "pattern": "^evidence/[0-9]{3}\\.txt$"},
+        "source_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "size": {"type": "integer", "minimum": 0}
+      }}}
+  }
+}

@@ -36,7 +36,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-10-04-v1.21-null-contract-routing"
+VERSION = "2026-10-08-v1.22-branch-overlays"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -745,7 +745,7 @@ def knowledge_map_root_cause(
     """Return the highest-priority declarative localization rule, if one matches."""
     if yaml is None:
         raise RuntimeError("PyYAML is required to load localization rules")
-    payload = load_rule_map(LOCALIZATION_RULES)
+    payload = load_rule_map(LOCALIZATION_RULES, target_branch=target_branch)
     rules = payload.get("rules") if isinstance(payload, dict) else None
     if not isinstance(rules, list):
         raise ValueError(f"invalid localization rule map: {LOCALIZATION_RULES}")
@@ -1102,6 +1102,15 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
         query + "\n" + issue_text + "\n" + pr_desc_text,
         target_branch,
     )
+    if target_branch != "branch-3.1":
+        if not args.repo_dir:
+            raise ValueError("BRANCH_REPOSITORY_REQUIRED: provide --repo-dir for branch-specific path validation")
+        try:
+            from scripts.localization_rules import require_rule_paths
+        except ImportError:
+            from localization_rules import require_rule_paths
+        require_rule_paths(load_rule_map(LOCALIZATION_RULES, target_branch=target_branch),
+                           {cause.id for cause in root_causes}, Path(args.repo_dir))
     context = build_context(modules, changed_files, root_causes, args.index_dir)
     actions = build_recommended_actions(task_type, modules, missing, test_exec)
     validation = validation_plan_from_inputs(route_data or pr_data, selected_tests, test_exec)

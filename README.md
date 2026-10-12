@@ -299,6 +299,11 @@ Apache Doris `main`、4.0/4.1、无人值守 commit/push、云环境完整回归
 
 ## 本仓库开发
 
+0.13.0 正在开发多分支资格和可重复回放，新增开发态入口 `branch inspect/assess`、
+`replay prepare` 与 `evidence export/verify`。范围见
+[0.13.0 范围冻结](docs/v0.13.0-scope-freeze.md)，操作见
+[0.13.0 操作入口](docs/v0.13.0-operator-guide.md)。4.0/4.1 实际执行资格仍待验证。
+
 ```bash
 git clone https://github.com/CirroData-AI/cirrodata-skills.git
 cd cirrodata-skills

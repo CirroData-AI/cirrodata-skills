@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Added
+
+- Start 0.13.0 branch capability inspection, declarative branch overlays, repeatable scenario preparation,
+  and portable redacted evidence archives. 4.0/4.1 qualification remains pending real repository/runtime replay.
+
+### Changed
+
+- Keep branch inspection platform-neutral for macOS/Linux, separate explicit selected-ref inspection from
+  frozen release-baseline qualification, and retain clean-worktree and HEAD/ref binding requirements.
+
+### Development validation
+
+- Pass 372 tests and the nine-case localization non-regression gate. Complete three direct SQL semantics
+  replays on a separate native macOS ARM Doris 4.0 runtime and archive redacted evidence. These are development
+  observations, not strict regression-runner qualification, repair closure, or held-out generalization.
+
 ## 0.12.0 - 2026-10-07
 
 ### Added

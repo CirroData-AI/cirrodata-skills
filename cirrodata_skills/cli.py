@@ -21,6 +21,7 @@ from .issue_intake import (
 )
 from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contract, verify_contract
 from .run_status import StatusError, build_status
+from .qualification import QualificationError, inspect_branch, assess_run, prepare_scenario, export_evidence, verify_archive
 
 
 ROOT_MARKERS = ("Makefile", "scripts/candidate_cycle.py", "skills/skill-product.yaml")
@@ -450,6 +451,41 @@ def require_caller_workspace(workspace_value: str) -> None:
         raise IntakeError("workspace must not be inside the read-only control-plane root")
 
 
+def command_branch_inspect(args: argparse.Namespace) -> int:
+    report = inspect_branch(control_plane_root(), Path(args.repo).resolve(), args.branch, args.base_ref,
+                            args.deployment_mode, args.baseline_policy)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 1 if report["status"] == "blocked" else 0
+
+
+def command_replay_prepare(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    path = prepare_scenario(control_plane_root(), Path(args.pack).resolve(), Path(args.repo).resolve(),
+                            Path(args.workspace), args.run_id)
+    print(json.dumps({"scenario": str(path), "commands_executed": False}, indent=2))
+    return 0
+
+
+def command_branch_assess(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    report = assess_run(control_plane_root(), Path(args.workspace), args.run_id, args.branch, args.domain)
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+def command_evidence_export(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    require_run_id(args.run_id)
+    report = export_evidence(Path(args.workspace) / "runs" / args.run_id, Path(args.output), args.include, args.redact)
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+def command_evidence_verify(args: argparse.Namespace) -> int:
+    print(json.dumps(verify_archive(Path(args.archive)), indent=2))
+    return 0
+
+
 def add_environment_argument(parser: argparse.ArgumentParser, flag: str, environment: str, **kwargs: object) -> None:
     default = os.environ.get(environment) or None
     help_text = str(kwargs.pop("help", ""))
@@ -468,6 +504,45 @@ def build_parser() -> argparse.ArgumentParser:
 
     validate = subparsers.add_parser("validate", help="Validate the installed Skill product")
     validate.set_defaults(handler=command_validate)
+
+    branch = subparsers.add_parser("branch", help="Inspect domain-scoped Doris branch capabilities")
+    branch_commands = branch.add_subparsers(dest="branch_command", required=True)
+    inspect = branch_commands.add_parser("inspect", help="Check an exact checkout and declared branch mappings")
+    inspect.add_argument("--repo", required=True)
+    inspect.add_argument("--branch", required=True)
+    inspect.add_argument("--base-ref", required=True)
+    inspect.add_argument("--deployment-mode", choices=("coupled", "cloud"), required=True)
+    inspect.add_argument("--baseline-policy", choices=("release", "selected-ref"), default="release",
+                         help="release validates the qualification baseline; selected-ref inspects another explicit checkout without promoting release qualification")
+    inspect.set_defaults(handler=command_branch_inspect)
+    assess = branch_commands.add_parser("assess", help="Derive domain qualification from existing strict run gates")
+    add_environment_argument(assess, "--workspace", "CIRRODATA_WORKSPACE")
+    add_environment_argument(assess, "--run-id", "RUN_ID")
+    assess.add_argument("--branch", required=True)
+    assess.add_argument("--domain", choices=("fe_analysis", "be_scalar", "basic_load"), required=True)
+    assess.set_defaults(handler=command_branch_assess)
+
+    replay = subparsers.add_parser("replay", help="Prepare checksum-bound repeatable scenario inputs")
+    replay_commands = replay.add_subparsers(dest="replay_command", required=True)
+    prepare = replay_commands.add_parser("prepare", help="Freeze inputs and instructions without running commands")
+    prepare.add_argument("--pack", required=True)
+    prepare.add_argument("--repo", required=True)
+    add_environment_argument(prepare, "--workspace", "CIRRODATA_WORKSPACE")
+    add_environment_argument(prepare, "--run-id", "RUN_ID")
+    prepare.set_defaults(handler=command_replay_prepare)
+
+    evidence = subparsers.add_parser("evidence", help="Export and independently verify redacted evidence copies")
+    evidence_commands = evidence.add_subparsers(dest="evidence_command", required=True)
+    export = evidence_commands.add_parser("export")
+    add_environment_argument(export, "--workspace", "CIRRODATA_WORKSPACE")
+    add_environment_argument(export, "--run-id", "RUN_ID")
+    export.add_argument("--include", action="append", required=True, help="Explicit report/log relative path within the run")
+    export.add_argument("--redact", action="append", default=[], help="Additional exact sensitive text to redact")
+    export.add_argument("--output", required=True)
+    export.set_defaults(handler=command_evidence_export)
+    verify = evidence_commands.add_parser("verify")
+    verify.add_argument("--archive", required=True)
+    verify.set_defaults(handler=command_evidence_verify)
 
     bootstrap = subparsers.add_parser("bootstrap", help="Bind explicit clean repair-cycle inputs")
     bootstrap.add_argument("--workspace", required=True)
@@ -595,7 +670,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         args = build_parser().parse_args(argv)
         return int(args.handler(args))
-    except (CliError, BootstrapError, IntakeError, StatusError) as exc:
+    except (CliError, BootstrapError, IntakeError, StatusError, QualificationError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
