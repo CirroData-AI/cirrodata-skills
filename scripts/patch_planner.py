@@ -36,7 +36,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-10-08-v1.22-branch-overlays"
+VERSION = "2026-10-13-v1.23-exact-baseline-overlays"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -741,11 +741,12 @@ def knowledge_map_root_cause(
     modules: List[str],
     query_text: str,
     target_branch: str = "branch-3.1",
+    source_commit: str | None = None,
 ) -> Optional[RootCauseHypothesis]:
     """Return the highest-priority declarative localization rule, if one matches."""
     if yaml is None:
         raise RuntimeError("PyYAML is required to load localization rules")
-    payload = load_rule_map(LOCALIZATION_RULES, target_branch=target_branch)
+    payload = load_rule_map(LOCALIZATION_RULES, target_branch=target_branch, source_commit=source_commit)
     rules = payload.get("rules") if isinstance(payload, dict) else None
     if not isinstance(rules, list):
         raise ValueError(f"invalid localization rule map: {LOCALIZATION_RULES}")
@@ -802,9 +803,10 @@ def build_root_causes(
     evidence_missing: List[EvidenceItem],
     query_text: str = "",
     target_branch: str = "branch-3.1",
+    source_commit: str | None = None,
 ) -> List[RootCauseHypothesis]:
     """Build exactly one bounded hypothesis from the declarative rule map."""
-    mapped = knowledge_map_root_cause(task_type, modules, query_text, target_branch)
+    mapped = knowledge_map_root_cause(task_type, modules, query_text, target_branch, source_commit)
     if mapped is None:
         raise ValueError(
             "localization rule map has no matching rule or fallback for branch "
@@ -1094,6 +1096,8 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
         evidence_data=evidence_data,
     )
     target_branch = normalize_target_branch(getattr(args, "target_branch", None) or args.base_ref)
+    source_commit = (run_git(args.repo_dir, ["rev-parse", "--verify", f"{args.base_ref}^{{commit}}"])
+                     .strip() if args.repo_dir and args.base_ref else None)
     root_causes = build_root_causes(
         task_type,
         modules,
@@ -1101,6 +1105,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
         missing,
         query + "\n" + issue_text + "\n" + pr_desc_text,
         target_branch,
+        source_commit,
     )
     if target_branch != "branch-3.1":
         if not args.repo_dir:
@@ -1109,7 +1114,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
             from scripts.localization_rules import require_rule_paths
         except ImportError:
             from localization_rules import require_rule_paths
-        require_rule_paths(load_rule_map(LOCALIZATION_RULES, target_branch=target_branch),
+        require_rule_paths(load_rule_map(LOCALIZATION_RULES, target_branch=target_branch, source_commit=source_commit),
                            {cause.id for cause in root_causes}, Path(args.repo_dir))
     context = build_context(modules, changed_files, root_causes, args.index_dir)
     actions = build_recommended_actions(task_type, modules, missing, test_exec)
@@ -1154,6 +1159,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
             "index_dir": args.index_dir,
             "repo_dir": args.repo_dir or "",
             "base_ref": args.base_ref or "",
+            "source_commit": source_commit or "",
             "target_branch": target_branch,
         },
     )
@@ -1357,6 +1363,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         plan = build_plan(args)
     except Exception as exc:
+        output = Path(args.output_json).expanduser().resolve().with_name("patch-planning-failure.json")
+        message = str(exc)
+        match = re.search(r"\b(BRANCH_[A-Z_]+):", message)
+        failure = attach_artifact_metadata(
+            {"status": "blocked", "code": match.group(1) if match else "PLANNING_FAILED",
+             "message": message,
+             "action": "Review the bound task classification, exact baseline and declared mappings; do not expand scope or retry unchanged inputs implicitly.",
+             "repository": str(args.repo_dir or ""), "base_ref": str(args.base_ref or "")},
+            schema_version="cirrodata.planning-failure/v1", artifact_type="planning_failure",
+            producer_name="patch_planner.py", producer_version=VERSION, output_path=output,
+            parent_paths=[args.evidence_file],
+        )
+        output.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(output, failure)
         print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
 

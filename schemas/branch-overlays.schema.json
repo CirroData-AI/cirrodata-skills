@@ -5,7 +5,11 @@
     "schema_version": {"const": "cirrodata.branch-overlays/v1"},
     "branches": {"type": "object", "propertyNames": {"pattern": "^branch-[0-9]+\\.[0-9]+$"}, "additionalProperties": {
       "type": "object", "additionalProperties": false, "required": ["source_commit", "mappings"],
-      "properties": {"source_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"}, "mappings": {"type": "array", "items": {
+      "properties": {"source_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+      "baselines": {"type": "object", "propertyNames": {"pattern": "^[a-f0-9]{40}$"}, "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["purpose", "mappings"],
+        "properties": {"purpose": {"const": "historical_replay"}, "mappings": {"$ref": "#/properties/branches/additionalProperties/properties/mappings"}}
+      }}, "mappings": {"type": "array", "items": {
         "type": "object", "additionalProperties": false, "required": ["rule_id", "domain", "inherit"],
         "properties": {"rule_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "domain": {"enum": ["fe_analysis", "be_scalar", "basic_load"]}, "inherit": {"const": true},
           "production_candidates": {"$ref": "#/$defs/candidates"}, "test_candidates": {"$ref": "#/$defs/tests"},

@@ -11,6 +11,8 @@
 
 - Keep branch inspection platform-neutral for macOS/Linux, separate explicit selected-ref inspection from
   frozen release-baseline qualification, and retain clean-worktree and HEAD/ref binding requirements.
+- Select historical source/test overlays by exact commit in both Patch Plan and Context Pack; historical
+  mappings remain separate from release qualification. Preserve bound planning failures for blocked task recovery.
 
 ### Development validation
 

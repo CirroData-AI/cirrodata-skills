@@ -14,6 +14,7 @@ import yaml
 
 from cirrodata_skills import cli, qualification
 from cirrodata_skills.repair_cycle_bootstrap import create_contract
+from cirrodata_skills.run_status import build_status
 from scripts import context_pack, localization_rules, patch_planner, validate_artifact_contract
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +53,37 @@ class BranchQualificationTest(unittest.TestCase):
                 mappings[0]["production_candidates"] = [{"path": "../escape.cpp", "build_cost_class": "be_incremental"}]
             with self.subTest(mode=mode), self.assertRaises(ValueError):
                 localization_rules.for_branch(rules, "branch-4.0", overlay)
+
+    def test_exact_historical_baseline_reaches_both_consumers_without_changing_release(self):
+        commit = "a" * 40
+        original = localization_rules.load(ROOT / "knowledge-map/localization-rules.yaml")
+        overlay = yaml.safe_load((ROOT / "knowledge-map/branch-overlays.yaml").read_text())
+        mapping = copy.deepcopy(overlay["branches"]["branch-4.0"]["mappings"][1])
+        mapping["test_candidates"] = [{"path": "regression-test/suites/old/test_mod.groovy", "executable": True, "build_cost_class": "be_incremental"}]
+        overlay["branches"]["branch-4.0"]["baselines"] = {commit: {"purpose": "historical_replay", "mappings": [mapping]}}
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            path = directory / "localization-rules.yaml"
+            path.write_text(yaml.safe_dump(original))
+            (directory / "branch-overlays.yaml").write_text(yaml.safe_dump(overlay))
+            with mock.patch.object(patch_planner, "LOCALIZATION_RULES", path):
+                cause = patch_planner.knowledge_map_root_cause("wrong_result_bugfix", ["BEExecution"], "mod(-1,-1)", "branch-4.0", commit)
+            with mock.patch.object(context_pack, "LOCALIZATION_RULES", path):
+                historical = context_pack.localization_contract({"task": {"target_branch": "branch-4.0"}, "inputs": {"source_commit": commit}, "candidate_root_causes": [{"id": cause.id}]})
+                release = context_pack.localization_contract({"task": {"target_branch": "branch-4.0"}, "candidate_root_causes": [{"id": cause.id}]})
+            self.assertEqual(mapping["test_candidates"], historical["test_candidates"])
+            self.assertNotEqual(historical["test_candidates"], release["test_candidates"])
+            self.assertEqual("historical_replay", qualification.selected_overlay(ROOT, overlay, "branch-4.0", commit)["purpose"])
+            self.assertEqual(original, localization_rules.load(path))
+
+    def test_historical_snapshot_rejects_aliases_release_shadowing_and_qualification_claims(self):
+        original = localization_rules.load(ROOT / "knowledge-map/localization-rules.yaml")
+        base = yaml.safe_load((ROOT / "knowledge-map/branch-overlays.yaml").read_text())
+        for commit, purpose in (("HEAD", "historical_replay"), (base["branches"]["branch-4.0"]["source_commit"], "historical_replay"), ("a" * 40, "release_qualification")):
+            overlay = copy.deepcopy(base)
+            overlay["branches"]["branch-4.0"]["baselines"] = {commit: {"purpose": purpose, "mappings": []}}
+            with self.subTest(commit=commit, purpose=purpose), self.assertRaises(ValueError):
+                localization_rules.for_branch(original, "branch-4.0", overlay, commit)
 
     def test_unmapped_41_does_not_inherit_31_routes(self):
         self.assertIsNone(patch_planner.knowledge_map_root_cause("wrong_result_bugfix", ["BEExecution"], "mod(1,2)", "branch-4.1"))
@@ -175,6 +207,39 @@ class BranchQualificationTest(unittest.TestCase):
                 self.assertEqual("pending", report["levels"]["repair_closed"])
                 with self.assertRaisesRegex(qualification.QualificationError, "branch/domain"):
                     qualification.assess_run(ROOT, workspace, "run-001", "branch-3.1", "be_scalar")
+
+    def test_planning_failure_is_bound_visible_and_does_not_request_unchanged_retry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            repo = directory / "repo"
+            repo.mkdir()
+            commit = self.repository(repo)
+            workspace = directory / "workspace"
+            source = workspace / "inputs/run-001/issue.yaml"
+            source.parent.mkdir(parents=True)
+            source.write_text("description: view analysis\n")
+            create_contract(workspace_value=str(workspace), run_id="run-001", repo_value=str(repo),
+                            base_ref=commit, query="view analysis", evidence_values=[str(source)], control_root_value=str(ROOT))
+            run = workspace / "runs/run-001"
+            (run / "run-manifest.json").write_text(json.dumps({"run_id": "run-001", "workflow": "patch_ready"}))
+            (run / "evidence.yaml").write_text("evidence: {}\n")
+            with mock.patch.dict("os.environ", {"RUN_ID": "run-001", "RUN_DIR": str(run)}), \
+                    mock.patch.object(patch_planner, "build_plan", side_effect=ValueError("BRANCH_PATH_MISSING: old-test.groovy")):
+                self.assertEqual(2, patch_planner.main(["--repo-dir", str(repo), "--base-ref", commit,
+                    "--evidence-file", str(source), "--output-json", str(run / "patch-plan.json")]))
+            failure_path = run / "patch-planning-failure.json"
+            failure = json.loads(failure_path.read_text())
+            self.assertEqual("BRANCH_PATH_MISSING", failure["code"])
+            self.assertEqual("bound", failure["artifact_metadata"]["lineage_status"])
+            self.assertEqual("pass", validate_artifact_contract.validate_path(failure_path, ROOT / "schemas")["status"])
+            report = build_status(workspace, "run-001")
+            self.assertEqual("blocked", report["status"])
+            self.assertEqual("", report["next_command"])
+            self.assertFalse(report["worktree_mutation_allowed"])
+            failure["artifact_metadata"]["lineage_status"] = "unbound"
+            failure_path.write_text(json.dumps(failure))
+            self.assertEqual("ready", build_status(workspace, "run-001")["status"])
+            self.assertEqual("", subprocess.check_output(["git", "-C", str(repo), "status", "--porcelain"], text=True))
 
     def test_portable_evidence_redacts_and_verifies_without_original_run(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -14,8 +14,9 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-10-08-v2.7-branch-replay-contracts"
+VERSION = "2026-10-13-v2.8-planning-failure-contract"
 SCHEMA_FILES = {
+    "cirrodata.planning-failure/v1": "planning-failure.schema.json",
     "cirrodata.branch-capabilities/v1": "branch-capabilities.schema.json",
     "cirrodata.branch-inspection/v1": "branch-inspection.schema.json",
     "cirrodata.branch-assessment/v1": "branch-assessment.schema.json",
@@ -62,6 +63,7 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.planning-failure/v1": ["status", "code", "message", "action", "repository", "base_ref"],
     "cirrodata.branch-capabilities/v1": ["branches"],
     "cirrodata.branch-inspection/v1": ["generated_at", "status", "branch", "profile", "repository", "environment", "domains", "blockers", "qualification_promoted"],
     "cirrodata.branch-assessment/v1": ["generated_at", "branch", "domain", "baseline_commit", "run_fingerprint", "levels", "claim"],

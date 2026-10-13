@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schema_version", "artifact_metadata", "status", "code", "message", "action", "repository", "base_ref"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.planning-failure/v1"},
+    "artifact_metadata": {"$ref": "artifact-metadata.schema.json"},
+    "status": {"const": "blocked"},
+    "code": {"type": "string", "minLength": 1},
+    "message": {"type": "string"},
+    "action": {"type": "string", "minLength": 1},
+    "repository": {"type": "string"}, "base_ref": {"type": "string"}
+  }
+}

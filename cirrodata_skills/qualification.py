@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import importlib.util
 import json
 import os
 import platform
@@ -23,6 +24,17 @@ from .repair_cycle_bootstrap import atomic_write, now_iso, run_git, sha256_file
 
 class QualificationError(RuntimeError):
     pass
+
+
+def selected_overlay(root: Path, overlays: dict, branch: str, commit: str) -> dict:
+    """Use the bundled selector without depending on a top-level scripts package."""
+    spec = importlib.util.spec_from_file_location("cirrodata_branch_rules", root / "scripts/localization_rules.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        return module.branch_overlay(overlays, branch, commit) or {"mappings": []}
+    except ValueError as exc:
+        raise QualificationError(str(exc)) from exc
 
 
 def document(path: Path) -> dict[str, Any]:
@@ -89,9 +101,10 @@ def inspect_branch(root: Path, repo: Path, branch: str, base_ref: str, deploymen
         blockers.append({"code": "JAVA_TOOLCHAIN_MISMATCH", "action": f"set JAVA_HOME to JDK {profile['toolchain']['java_major']}"})
     rules = document(root / "knowledge-map/localization-rules.yaml")["rules"]
     rule_map = {item["id"]: item for item in rules}
-    overlay = overlays["branches"].get(branch, {"mappings": []})
-    if overlay.get("source_commit", base) != profile["source_commit"]:
+    release_overlay = overlays["branches"].get(branch, {"mappings": []})
+    if release_overlay.get("source_commit", base) != profile["source_commit"]:
         raise QualificationError("overlay and capability baseline differ")
+    overlay = selected_overlay(root, overlays, branch, base)
     seen = set()
     domains = {domain: {"repository_checked": "pending", "manifest_validated": "pending",
                         "tests_executed": "pending", "repair_closed": "pending", "mappings": []}
@@ -123,7 +136,9 @@ def inspect_branch(root: Path, repo: Path, branch: str, base_ref: str, deploymen
     return {"schema_version": "cirrodata.branch-inspection/v1", "generated_at": now_iso(),
             "status": "blocked" if blockers else "checked", "branch": branch, "profile": profile,
             "repository": {"head": head, "base_commit": base, "clean": not bool(dirty),
-                           "baseline_policy": baseline_policy, "release_baseline_match": release_match},
+                           "baseline_policy": baseline_policy, "release_baseline_match": release_match,
+                           "mapping_commit": overlay.get("source_commit", profile["source_commit"]),
+                           "mapping_purpose": overlay.get("purpose", "release_mapping")},
             "environment": {"platform": current_platform, "deployment_mode": deployment, "java_major": java_major},
             "domains": domains, "blockers": blockers, "qualification_promoted": False}
 
@@ -193,7 +208,8 @@ def assess_run(root: Path, workspace: Path, run_id: str, branch: str, domain: st
                     base_ref=contract["repository"]["base_ref"], allow_post_execution=True,
                     allow_descendant_head=True)
     overlays = document(root / "knowledge-map/branch-overlays.yaml")
-    mappings = overlays["branches"].get(branch, {}).get("mappings", [])
+    selected = selected_overlay(root, overlays, branch, base)
+    mappings = selected.get("mappings", [])
     allowed_ids = {item["rule_id"] for item in mappings if item["domain"] == domain}
     selected_ids = {item["id"] for item in plan.get("candidate_root_causes", [])}
     if not selected_ids or not selected_ids.issubset(allowed_ids):
@@ -218,6 +234,7 @@ def assess_run(root: Path, workspace: Path, run_id: str, branch: str, domain: st
     closed = verified and gate("run-closed")
     return {"schema_version": "cirrodata.branch-assessment/v1", "generated_at": now_iso(),
             "branch": branch, "domain": domain, "baseline_commit": base,
+            "baseline_purpose": selected.get("purpose", "release_baseline" if base == profile["source_commit"] else "selected_ref"),
             "run_fingerprint": hashlib.sha256(run_id.encode()).hexdigest(),
             "levels": {"repository_checked": "passed", "manifest_validated": "passed" if manifest else "pending",
                        "tests_executed": "passed" if tests_passed else "pending", "repair_closed": "passed" if closed else "pending"},

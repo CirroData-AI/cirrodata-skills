@@ -37,7 +37,7 @@ except ImportError as exc:  # pragma: no cover
     raise SystemExit(2) from exc
 
 
-SCRIPT_VERSION = "2026-10-08-v3.4-branch-mapping-contracts"
+SCRIPT_VERSION = "2026-10-13-v3.5-exact-baseline-overlays"
 
 REQUIRED_FILES = {
     "modules.yaml": ["modules"],
@@ -391,10 +391,13 @@ def validate_branch_maps(state: ValidationState) -> None:
         if not profile or profile["source_commit"] != overlay["source_commit"]:
             state.add("error", "BRANCH_BASELINE", "Overlay must bind its capability profile commit", "branch-overlays.yaml", branch)
             continue
-        if any(mapping["domain"] not in profile["domains"] for mapping in overlay["mappings"]):
+        snapshots = [overlay, *overlay.get("baselines", {}).values()]
+        if any(mapping["domain"] not in profile["domains"] for snapshot in snapshots for mapping in snapshot["mappings"]):
             state.add("error", "BRANCH_DOMAIN", "Mapping domain is outside the branch profile", "branch-overlays.yaml", branch)
         try:
             for_branch(state.data["localization-rules.yaml"], branch, overlays)
+            for commit in overlay.get("baselines", {}):
+                for_branch(state.data["localization-rules.yaml"], branch, overlays, commit)
         except (ValueError, KeyError, TypeError) as exc:
             state.add("error", "BRANCH_MAPPING", str(exc), "branch-overlays.yaml", branch)
 

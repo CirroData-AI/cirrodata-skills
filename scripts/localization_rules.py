@@ -12,7 +12,7 @@ from pathlib import PurePosixPath
 import yaml
 
 
-VERSION = "2026-10-08-v1.1-branch-overlays"
+VERSION = "2026-10-13-v1.2-exact-baseline-overlays"
 CURRENT_SCHEMA = "cirrodata.localization-rules/v2"
 LEGACY_SCHEMA = "cirrodata.localization-rules/v1"
 
@@ -84,7 +84,23 @@ def normalize_v1(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def for_branch(payload: Dict[str, Any], branch: str, overlays: Dict[str, Any]) -> Dict[str, Any]:
+def branch_overlay(overlays: Dict[str, Any], branch: str, source_commit: str | None = None) -> Dict[str, Any] | None:
+    config = overlays.get("branches", {}).get(branch)
+    if config is None:
+        return None
+    baselines = config.get("baselines", {})
+    for commit, snapshot in baselines.items():
+        if not re.fullmatch(r"[a-f0-9]{40}", commit) or commit == config.get("source_commit"):
+            raise ValueError("BRANCH_BASELINE_AMBIGUOUS: snapshots require distinct exact commit hashes")
+        if snapshot.get("purpose") != "historical_replay":
+            raise ValueError("BRANCH_BASELINE_PURPOSE: historical snapshots cannot declare release qualification")
+    if source_commit in baselines:
+        return {"source_commit": source_commit, **copy.deepcopy(baselines[source_commit])}
+    return config
+
+
+def for_branch(payload: Dict[str, Any], branch: str, overlays: Dict[str, Any],
+               source_commit: str | None = None) -> Dict[str, Any]:
     """Materialize an explicit branch view; semantic match rules remain shared."""
     if overlays.get("schema_version") != "cirrodata.branch-overlays/v1":
         raise ValueError("unsupported branch overlay schema")
@@ -92,7 +108,7 @@ def for_branch(payload: Dict[str, Any], branch: str, overlays: Dict[str, Any]) -
     rules = {rule["id"]: rule for rule in result["rules"]}
     if len(rules) != len(result["rules"]):
         raise ValueError("duplicate localization rule id")
-    config = overlays.get("branches", {}).get(branch)
+    config = branch_overlay(overlays, branch, source_commit)
     if config is None:
         return result
     seen = set()
@@ -124,7 +140,8 @@ def for_branch(payload: Dict[str, Any], branch: str, overlays: Dict[str, Any]) -
     return result
 
 
-def load(path: Path, *, allow_legacy: bool = True, target_branch: str | None = None) -> Dict[str, Any]:
+def load(path: Path, *, allow_legacy: bool = True, target_branch: str | None = None,
+         source_commit: str | None = None) -> Dict[str, Any]:
     payload = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError(f"localization rules must be a mapping: {path}")
@@ -133,7 +150,7 @@ def load(path: Path, *, allow_legacy: bool = True, target_branch: str | None = N
         overlay_path = path.with_name("branch-overlays.yaml")
         if target_branch and overlay_path.is_file():
             overlay = yaml.safe_load(overlay_path.read_text(encoding="utf-8"))
-            return for_branch(payload, target_branch, overlay)
+            return for_branch(payload, target_branch, overlay, source_commit)
         return payload
     if schema == LEGACY_SCHEMA and allow_legacy:
         return normalize_v1(payload)

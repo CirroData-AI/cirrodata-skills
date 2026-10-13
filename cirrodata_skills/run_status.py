@@ -172,6 +172,7 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
         "spec": run_dir / "spec-change/spec-change.json",
         "context": run_dir / "context-pack/context-pack.json",
         "plan": run_dir / "patch-plan.json",
+        "planning_failure": run_dir / "patch-planning-failure.json",
         "run_manifest": run_dir / "run-manifest.json",
     }
     reports = {name: read_json(path) for name, path in paths.items()}
@@ -361,6 +362,13 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
             )
             stage, action = "evidence_import", "Import the explicitly bound issue evidence."
         elif reports["plan"] is None:
+            failure = reports["planning_failure"]
+            metadata = (failure or {}).get("artifact_metadata") or {}
+            if failure and metadata.get("lineage_status") == "bound" and metadata.get("run_id") == run_id:
+                return {**base, "completed_gates": completed, "status": "blocked",
+                        "authoritative_stage": "patch_planning", "next_command": "",
+                        "next_action": failure.get("action") or "Review the planning failure before retrying.",
+                        "blockers": [str(failure.get("code") or "PLANNING_FAILED") + ": " + str(failure.get("message") or "") ]}
             command = make_command(workspace, run_id, repo, base_ref, "cirrodata-patch-plan", f"QUERY={query}")
             stage, action = "patch_planning", "Generate the conservative patch plan."
         elif reports["context"] is None:

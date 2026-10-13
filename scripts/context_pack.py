@@ -49,7 +49,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-10-08-v1.25-branch-overlays"
+VERSION = "2026-10-13-v1.26-exact-baseline-overlays"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -502,7 +502,8 @@ def localization_rule_ids_for_path(path: str, active_domains: Iterable[str]) -> 
 
 def localization_contract(plan: Dict[str, Any]) -> Dict[str, Any]:
     branch = (plan.get("task") or {}).get("target_branch", "branch-3.1")
-    payload = load_rule_map(LOCALIZATION_RULES, target_branch=branch)
+    payload = load_rule_map(LOCALIZATION_RULES, target_branch=branch,
+                            source_commit=(plan.get("inputs") or {}).get("source_commit") or None)
     selected_ids = {
         str(item.get("id")) for item in plan.get("candidate_root_causes") or []
         if isinstance(item, dict) and item.get("id")

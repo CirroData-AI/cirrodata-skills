@@ -18,7 +18,7 @@
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
 | `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | 稳定 |
-| `context_pack.py` | `2026-10-08-v1.25-branch-overlays` | 稳定 |
+| `context_pack.py` | `2026-10-13-v1.26-exact-baseline-overlays` | 稳定 |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | 稳定 |
@@ -27,10 +27,10 @@
 | `generate_localization_predictions.py` | `2026-09-19-v1.1-repository-bound-predictions` | 稳定 |
 | `replay_localization_cohort.py` | `2026-09-20-v1.3-stable-control-plane` | 稳定 |
 | `import_issue_evidence.py` | `2026-09-19-v1.3-sql-null-scalar` | 稳定 |
-| `localization_rules.py` | `2026-10-08-v1.1-branch-overlays` | 稳定 |
+| `localization_rules.py` | `2026-10-13-v1.2-exact-baseline-overlays` | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 稳定 |
 | `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | 稳定 |
-| `patch_planner.py` | `2026-10-08-v1.22-branch-overlays` | 稳定 |
+| `patch_planner.py` | `2026-10-13-v1.23-exact-baseline-overlays` | 稳定 |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | 稳定 |
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
@@ -43,8 +43,8 @@
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-09-11-v1.3-deployment-provenance` | 稳定 |
-| `validate_artifact_contract.py` | `2026-10-08-v2.7-branch-replay-contracts` | 稳定 |
-| `validate_knowledge_map.py` | `2026-10-08-v3.4-branch-mapping-contracts` | 稳定 |
+| `validate_artifact_contract.py` | `2026-10-13-v2.8-planning-failure-contract` | 稳定 |
+| `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | 稳定 |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
 | `validate_release_bundle.py` | `2026-09-11-v6-derived-release-evidence` | 稳定 |
 | `validate_release_state.py` | `2026-09-14-v1-post-release-consistency` | 稳定 |
