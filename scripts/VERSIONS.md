@@ -5,7 +5,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | Script | Version | Status |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | Stable |
-| `apply_patch_plan.py` | `2026-09-16-v2-manifest-v2-regression-closure` | Stable |
+| `apply_patch_plan.py` | `2026-10-13-v2.1-production-path-validation` | Stable |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | Stable |
@@ -18,7 +18,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Stable |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | Stable |
 | `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | Stable |
-| `context_pack.py` | `2026-10-13-v1.26-exact-baseline-overlays` | Stable |
+| `context_pack.py` | `2026-10-13-v1.27-mandatory-index-integrity` | Stable |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | Stable |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Stable |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | Stable |
@@ -30,7 +30,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `localization_rules.py` | `2026-10-13-v1.2-exact-baseline-overlays` | Stable |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | Stable |
 | `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | Stable |
-| `patch_planner.py` | `2026-10-13-v1.23-exact-baseline-overlays` | Stable |
+| `patch_planner.py` | `2026-10-13-v1.24-rule-path-validation` | Stable |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | Stable |
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | Stable |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | Stable |

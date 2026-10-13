@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-09-16-v2-manifest-v2-regression-closure"
+SCRIPT_VERSION = "2026-10-13-v2.1-production-path-validation"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v2"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -604,7 +604,9 @@ def repo_dir_from_plan(patch_plan: Dict[str, Any]) -> Optional[Path]:
     if not raw:
         return None
     repo_dir = Path(raw).expanduser().resolve()
-    return repo_dir if repo_dir.is_dir() else None
+    if not repo_dir.is_dir():
+        raise ValueError(f"MANIFEST_REPOSITORY_MISSING: {raw}; provide the bound checkout")
+    return repo_dir
 
 
 def active_identifier_occurrence_count(path: Path, identifiers: Sequence[str]) -> int:
@@ -1436,6 +1438,12 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         mode = "patch_manifest_for_human_review"
         blocked_reasons.append("force_allow_manifest=true; human review required")
 
+    if repo_dir is not None:
+        for path in allowed_prod:
+            target = repo_dir / path
+            if not target.is_file() or target.is_symlink() or not target.resolve().is_relative_to(repo_dir.resolve()):
+                raise ValueError(f"MANIFEST_PRODUCTION_PATH_MISSING: {path}; verify the bound checkout")
+
     if args.required_test:
         required_tests = unique_preserve(
             path for raw in args.required_test
@@ -1443,6 +1451,14 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         )
         if len(required_tests) != len(unique_preserve(args.required_test)):
             raise ValueError("--required-test must be a valid repository test path")
+        declared_new = set(getattr(args, "regression_test_path", []) or []) if getattr(args, "regression_test_action", "") == "create_new" else set()
+        for path in required_tests:
+            if path in declared_new:
+                continue
+            target = repo_dir / path if repo_dir else None
+            if target is None or not target.is_file() or target.is_symlink() or not target.resolve().is_relative_to(repo_dir.resolve()):
+                raise ValueError(f"MANIFEST_REQUIRED_TEST_MISSING: {path}; use an existing bound test or declare create_new")
+        allowed_tests = add_paired_regression_outputs(unique_preserve([*allowed_tests, *required_tests]), repo_dir)
     else:
         # Keep the execution contract minimal. Expected-output/helper artifacts
         # remain editable, and unit tests remain optional when issue-level SQL

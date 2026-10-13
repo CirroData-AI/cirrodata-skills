@@ -3,7 +3,7 @@ name: doris-context-pack
 description: Generate or inspect bounded source and test context for an existing CirroData Doris run; use only for this isolated stage.
 metadata:
   script_versions:
-    context_pack.py: 2026-10-13-v1.26-exact-baseline-overlays
+    context_pack.py: 2026-10-13-v1.27-mandatory-index-integrity
 ---
 
 # Doris Context Pack

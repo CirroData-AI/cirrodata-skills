@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+import json
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,6 +10,38 @@ from scripts import apply_patch_plan
 
 
 class ApplyPatchPlanRankingTest(unittest.TestCase):
+    def test_manifest_checks_source_existence_and_explicit_test_permission(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_path = "be/src/vec/functions/fixture.cpp"
+            test_path = "be/test/fixture_test.cpp"
+            plan = root / "plan.json"
+            context = root / "context.json"
+            spec = root / "spec.json"
+            evidence = root / "evidence.yaml"
+            plan.write_text(json.dumps({"inputs": {"repo_dir": tmp}, "task": {"query": "fixture bug"}, "patch_permission": {"status": "patch_allowed"}}))
+            context.write_text(json.dumps({"context_files": [{"path": source_path, "score": 300, "source": "root-cause", "reason": "authoritative root cause"}]}))
+            spec.write_text("{}")
+            evidence.write_text("evidence:\n  reproduction:\n    status: imported_from_issue\n")
+            args = SimpleNamespace(patch_plan=str(plan), context_pack=str(context), spec_change=str(spec), evidence=str(evidence),
+                candidate_patch=None, max_allowed_files=6, min_allowed_file_score=35, max_allowed_test_files=12,
+                allow_test_only=False, force_allow_manifest=True, required_test=[test_path], ambiguity_score_gap=10,
+                select_localization_group="")
+            with self.assertRaisesRegex(ValueError, "MANIFEST_PRODUCTION_PATH_MISSING"):
+                apply_patch_plan.build_manifest(args)
+            source = root / source_path
+            source.parent.mkdir(parents=True)
+            source.write_text("// fixture\n")
+            with self.assertRaisesRegex(ValueError, "MANIFEST_REQUIRED_TEST_MISSING"):
+                apply_patch_plan.build_manifest(args)
+            test = root / test_path
+            test.parent.mkdir(parents=True)
+            test.write_text("// test fixture\n")
+            manifest = apply_patch_plan.build_manifest(args)
+            self.assertIn(source_path, manifest["allowed_files"])
+            self.assertIn(test_path, manifest["allowed_test_files"])
+            self.assertIn(test_path, manifest["required_tests"])
+
     def test_new_regression_suite_and_output_are_authorized_atomically(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)

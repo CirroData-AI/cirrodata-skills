@@ -36,7 +36,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-10-13-v1.23-exact-baseline-overlays"
+VERSION = "2026-10-13-v1.24-rule-path-validation"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -848,7 +848,7 @@ def dedupe_context_items(items: List[ContextItem]) -> List[Dict[str, Any]]:
     return out
 
 
-def build_context(modules: List[str], changed_files: List[str], root_causes: List[RootCauseHypothesis], index_dir: str) -> Dict[str, List[ContextItem]]:
+def build_context(modules: List[str], changed_files: List[str], root_causes: List[RootCauseHypothesis]) -> Dict[str, List[ContextItem]]:
     primary: List[ContextItem] = []
     supporting: List[ContextItem] = []
     tests: List[ContextItem] = []
@@ -1107,7 +1107,9 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
         target_branch,
         source_commit,
     )
-    if target_branch != "branch-3.1":
+    if args.repo_dir or target_branch != "branch-3.1" or any(
+        cause.production_candidates or cause.test_candidates for cause in root_causes
+    ):
         if not args.repo_dir:
             raise ValueError("BRANCH_REPOSITORY_REQUIRED: provide --repo-dir for branch-specific path validation")
         try:
@@ -1116,7 +1118,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
             from localization_rules import require_rule_paths
         require_rule_paths(load_rule_map(LOCALIZATION_RULES, target_branch=target_branch, source_commit=source_commit),
                            {cause.id for cause in root_causes}, Path(args.repo_dir))
-    context = build_context(modules, changed_files, root_causes, args.index_dir)
+    context = build_context(modules, changed_files, root_causes)
     actions = build_recommended_actions(task_type, modules, missing, test_exec)
     validation = validation_plan_from_inputs(route_data or pr_data, selected_tests, test_exec)
     permission = decide_patch_permission(task_type, available, missing, test_exec, args, evidence_data)
@@ -1156,7 +1158,6 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
             "selected_tests_file": args.selected_tests_file or "",
             "test_execution_report": args.test_execution_report or "",
             "evidence_file": args.evidence_file or "",
-            "index_dir": args.index_dir,
             "repo_dir": args.repo_dir or "",
             "base_ref": args.base_ref or "",
             "source_commit": source_commit or "",
@@ -1344,7 +1345,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--test-execution-report", default=f"{DEFAULT_RUN_DIR}/test-runs/test-execution-report.json", help="run_selected_tests.py JSON report.")
     parser.add_argument("--evidence-file", default=None, help="Optional structured JSON/YAML evidence file, e.g. reproduction SQL, expected/actual result, EXPLAIN plans, sanitizer/profile evidence.")
     parser.add_argument("--pr-description-file", default=None, help="Optional PR description text/markdown.")
-    parser.add_argument("--index-dir", default=DEFAULT_INDEX_DIR, help="Repo index directory.")
+    parser.add_argument("--index-dir", default=DEFAULT_INDEX_DIR, help="Deprecated compatibility option; not consumed by Patch Plan. Context Pack consumes the index.")
     parser.add_argument("--output-json", default=DEFAULT_OUTPUT_JSON, help="Output JSON patch plan path.")
     parser.add_argument("--output-md", default=DEFAULT_OUTPUT_MD, help="Output markdown patch plan path.")
     parser.add_argument("--format", choices=["both", "json", "markdown"], default="both", help="Which outputs to generate.")

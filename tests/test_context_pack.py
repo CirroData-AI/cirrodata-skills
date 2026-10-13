@@ -10,6 +10,36 @@ from scripts import context_pack
 
 
 class ContextPackSemanticProfileTest(unittest.TestCase):
+    def test_mandatory_paths_require_both_source_and_index_membership(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            path = "be/src/vec/functions/modulo.cpp"
+            source = repo / path
+            source.parent.mkdir(parents=True)
+            source.write_text("struct ModuloImpl {};\n")
+            entries = [{"path": path, "source": "root-cause", "priority": "high", "bucket": "primary"}]
+            plan = {"task": {"query": "modulo wrong result"}}
+            with self.assertRaisesRegex(ValueError, "CONTEXT_MANDATORY_PATH_MISSING"):
+                context_pack.select_candidate_files(repo, [], entries, {"modulo"}, [], {}, plan, 4, 4096)
+            records = [{"path": path, "tokens": ["modulo"]}]
+            selected = context_pack.select_candidate_files(repo, records, entries, {"modulo"}, [], {}, plan, 4, 4096)
+            self.assertEqual([path], [item[0] for item in selected])
+            source.unlink()
+            with self.assertRaisesRegex(ValueError, "CONTEXT_MANDATORY_PATH_MISSING"):
+                context_pack.select_candidate_files(repo, records, entries, {"modulo"}, [], {}, plan, 4, 4096)
+
+    def test_empty_file_index_is_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            index = root / "index"
+            index.mkdir()
+            (index / "files.jsonl").write_text("")
+            plan = root / "plan.json"
+            plan.write_text("{}")
+            with self.assertRaisesRegex(ValueError, "CONTEXT_INDEX_EMPTY"):
+                context_pack.build_context_pack(SimpleNamespace(
+                    repo_dir=tmp, patch_plan=str(plan), index_dir=str(index), max_total_context_bytes=4096))
+
     def test_build_context_pack_records_enforced_global_budget(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

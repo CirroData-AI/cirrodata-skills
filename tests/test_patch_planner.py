@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import unittest
+import tempfile
+from unittest.mock import patch
 from pathlib import Path
 
 import yaml
@@ -12,6 +14,24 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PatchPlannerRootCauseTest(unittest.TestCase):
+    def test_qualified_branch_checks_rule_paths_before_plan_generation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            args = patch_planner.parse_args([
+                "--query", "mod(-2147483648,-1) wrong result", "--task-type", "bugfix",
+                "--repo-dir", tmp, "--base-ref", "branch-3.1", "--target-branch", "branch-3.1"])
+            with patch.object(patch_planner, "run_git", return_value=""):
+                with self.assertRaisesRegex(ValueError, "BRANCH_PATH_MISSING"):
+                    patch_planner.build_plan(args)
+                rules = patch_planner.load_rule_map(patch_planner.LOCALIZATION_RULES, target_branch="branch-3.1")
+                rule = next(item for item in rules["rules"] if item["id"] == "be_integer_modulo_boundary")
+                for field in ("production_candidates", "test_candidates"):
+                    for item in rule[field]:
+                        target = Path(tmp) / item["path"]
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_text("// fixture\n")
+                plan = patch_planner.build_plan(args)
+                self.assertNotIn("index_dir", plan.inputs)
+
     def test_return_instead_of_phrase_is_wrong_result(self) -> None:
         task_type, _ = patch_planner.infer_task_type(
             "split_by_string empty input returns an empty array instead of one empty string",
@@ -140,7 +160,7 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
         task_type, _ = patch_planner.infer_task_type(query, "", [], {})
         modules = patch_planner.infer_modules(query, [])
         causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
-        context = patch_planner.build_context(modules, [], causes, "")
+        context = patch_planner.build_context(modules, [], causes)
 
         self.assertEqual("wrong_result_bugfix", task_type)
         self.assertIn("BEVectorizedFunctions", modules)
@@ -247,7 +267,7 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
             ["backup_restore_state_and_replica_semantics"],
             [cause.id for cause in causes],
         )
-        context = patch_planner.build_context(modules, [], causes, "")
+        context = patch_planner.build_context(modules, [], causes)
         review_paths = {item["path"] for item in context["supporting"]}
         self.assertIn("fe/fe-core/src/test/java/org/apache/doris/backup/", review_paths)
         self.assertIn("regression-test/suites/restore_p0/", review_paths)
@@ -261,7 +281,7 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
         task_type, _ = patch_planner.infer_task_type(query, "", [], {})
         modules = patch_planner.infer_modules(query, [])
         causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
-        context = patch_planner.build_context(modules, [], causes, "")
+        context = patch_planner.build_context(modules, [], causes)
 
         self.assertEqual("bugfix", task_type)
         self.assertIn("SQLAnalysis", modules)
@@ -286,7 +306,7 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
 
         modules = patch_planner.infer_modules(query, [])
         causes = patch_planner.build_root_causes("bugfix", modules, [], [], query)
-        context = patch_planner.build_context(modules, [], causes, "")
+        context = patch_planner.build_context(modules, [], causes)
 
         self.assertIn("SchemaChange", modules)
         self.assertNotIn("SQLAnalysis", modules)
@@ -312,7 +332,7 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
         task_type, _ = patch_planner.infer_task_type(query, "", [], {})
         modules = patch_planner.infer_modules(query, [])
         causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
-        context = patch_planner.build_context(modules, [], causes, "")
+        context = patch_planner.build_context(modules, [], causes)
 
         self.assertEqual("bugfix", task_type)
         self.assertIn("Load", modules)
@@ -348,7 +368,7 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
         task_type = "bugfix"
         modules = patch_planner.infer_modules(query, [])
         causes = patch_planner.build_root_causes(task_type, modules, [], [], query)
-        context = patch_planner.build_context(modules, [], causes, "")
+        context = patch_planner.build_context(modules, [], causes)
 
         self.assertEqual("bugfix", task_type)
         self.assertIn("Load", modules)

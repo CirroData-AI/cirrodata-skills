@@ -9,6 +9,10 @@
 
 ### Changed
 
+- Validate declarative source/test paths on every branch, reject missing Manifest production files,
+  and block empty or incomplete mandatory-file indexes. Validate explicit required tests and include
+  them in test edit scope. Remove unused planner index metadata and Context Pack test-index loading.
+
 - Keep branch inspection platform-neutral for macOS/Linux, separate explicit selected-ref inspection from
   frozen release-baseline qualification, and retain clean-worktree and HEAD/ref binding requirements.
 - Select historical source/test overlays by exact commit in both Patch Plan and Context Pack; historical

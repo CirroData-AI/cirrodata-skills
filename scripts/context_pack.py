@@ -49,7 +49,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-10-13-v1.26-exact-baseline-overlays"
+VERSION = "2026-10-13-v1.27-mandatory-index-integrity"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -1409,6 +1409,12 @@ def select_candidate_files(
         and not str(entry.get("path")).endswith("/")
     }
     mandatory = [item for item in out if item[0] in mandatory_paths]
+    missing_mandatory = sorted(mandatory_paths - {item[0] for item in mandatory})
+    if missing_mandatory:
+        raise ValueError(
+            "CONTEXT_MANDATORY_PATH_MISSING: " + ", ".join(missing_mandatory)
+            + "; verify source paths and rebuild the index for the bound checkout"
+        )
     if len(mandatory) > max_files:
         raise ValueError(
             "declarative production/test candidates exceed Context Pack max-files: "
@@ -1851,8 +1857,9 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
     index_dir = Path(args.index_dir).expanduser().resolve()
     plan = read_json(patch_plan_path)
     files = read_jsonl(index_dir / "files.jsonl", required=True)
+    if not files:
+        raise ValueError("CONTEXT_INDEX_EMPTY: files.jsonl has no records; rebuild the bound repository index")
     symbols = read_jsonl(index_dir / "symbols.jsonl", required=False)
-    tests = read_jsonl(index_dir / "tests.jsonl", required=False)
     changed_files = load_changed_files(args)
 
     tokens = collect_plan_tokens(plan)

@@ -5,7 +5,7 @@
 | 脚本 | 版本 | 状态 |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | 稳定 |
-| `apply_patch_plan.py` | `2026-09-16-v2-manifest-v2-regression-closure` | 稳定 |
+| `apply_patch_plan.py` | `2026-10-13-v2.1-production-path-validation` | 稳定 |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 稳定 |
@@ -18,7 +18,7 @@
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
 | `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | 稳定 |
-| `context_pack.py` | `2026-10-13-v1.26-exact-baseline-overlays` | 稳定 |
+| `context_pack.py` | `2026-10-13-v1.27-mandatory-index-integrity` | 稳定 |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | 稳定 |
@@ -30,7 +30,7 @@
 | `localization_rules.py` | `2026-10-13-v1.2-exact-baseline-overlays` | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 稳定 |
 | `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | 稳定 |
-| `patch_planner.py` | `2026-10-13-v1.23-exact-baseline-overlays` | 稳定 |
+| `patch_planner.py` | `2026-10-13-v1.24-rule-path-validation` | 稳定 |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | 稳定 |
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
