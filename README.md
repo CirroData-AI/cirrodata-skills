@@ -7,7 +7,7 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前稳定版本为 **0.12.0**；**0.13.0 正在发布收敛，尚未发布**。0.13.0 增加分支能力档案、
+当前稳定版本为 **0.13.0**。0.13.0 增加分支能力档案、
 声明式差异映射、分级资格、可重复场景和持久脱敏证据。已完成准确 Doris 4.0 基线的三领域
 源码/Manifest 回放，以及 FE/BE 两次历史修复闭环；4.1 仅完成源码差异盘点。
 不声明整分支支持、新的 held-out 泛化、Cloud 或 Linux 实际执行资格。
@@ -20,7 +20,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 ## 快速开始
 
-以下是 0.12.0 推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
+以下是 0.13.0 推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
 最后让 Agent 从已绑定任务继续。已有自动化仍可直接使用 `bootstrap`，见第 4 步的兼容入口。
 
 ### 1. 安装控制面
@@ -31,7 +31,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 ```bash
 python3 -m pip install \
-  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.12.0/cirrodata_skills-0.12.0-py3-none-any.whl
+  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.13.0/cirrodata_skills-0.13.0-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate
@@ -356,9 +356,9 @@ docs/              design, operator, compatibility and release guides
 
 ## Release
 
-- 当前稳定版：[`v0.12.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.12.0)，tag 绑定 `523fafb842e80a9660b3dee9884aab40c41314e6`
-- 0.13.0 候选：多分支资格与可重复回放；[范围](docs/v0.13.0-scope-freeze.md)、[发布审查](docs/v0.13.0-release-audit.md)、[分支盘点](docs/v0.13.0-branch-inventory.md)
-- 候选验收证据：[`release/evidence/0.13.0/`](release/evidence/0.13.0/)，审批未完成前不创建 tag/Release
+- 当前稳定版：[`v0.13.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.13.0)
+- 发布声明：多分支资格与可重复回放；[范围](docs/v0.13.0-scope-freeze.md)、[发布审查](docs/v0.13.0-release-audit.md)、[分支盘点](docs/v0.13.0-branch-inventory.md)
+- 验收证据：[`release/evidence/0.13.0/`](release/evidence/0.13.0/)，本版双角色审批已取得
 - Python 3.10–3.14 CI 已通过；正式包从干净审批提交构建并通过安装 smoke
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。

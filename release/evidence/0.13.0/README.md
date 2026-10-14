@@ -11,4 +11,5 @@ tar.gz 是非权威脱敏审计副本，可使用 `cirrodata-skills evidence ver
 不能恢复 Executor/commit token 或作为可执行授权输入。分享日志前仍需人工脱敏复核。
 
 scenario-01 在本版候选安装 smoke 通过后才置为 passed；最终发布产物必须从干净提交重建。
-release/team-trial-plan.yaml 的本版 release_owner 与 pilot_operator 审批仍需另行取得。
+release/team-trial-plan.yaml 已记录本版 release_owner jijiawei 与 pilot_operator kingstar158
+于 2026-10-14 的明确审批。正式包/readiness 仍须绑定审批提交，审批不授权扩大资格声明。
