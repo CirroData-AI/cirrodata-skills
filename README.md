@@ -7,11 +7,10 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前稳定版本为 **0.12.0**。本版本增加分类化问题草稿、证据缺口和声明边界提示、脱敏任务诊断，
-并完成 Hermes/Claude 输入恢复回放及 #51062、#51001
-两次历史修复闭环。技术验收和本版本双人审批已经完成；三名真实使用者、五次
-实际任务作为 0.12.x 发布后采用度量，不声明已经完成多人易用性验证、新的 held-out 泛化验收
-或 Doris 4.0/4.1 分支资格。
+当前稳定版本为 **0.12.0**；**0.13.0 正在发布收敛，尚未发布**。0.13.0 增加分支能力档案、
+声明式差异映射、分级资格、可重复场景和持久脱敏证据。已完成准确 Doris 4.0 基线的三领域
+源码/Manifest 回放，以及 FE/BE 两次历史修复闭环；4.1 仅完成源码差异盘点。
+不声明整分支支持、新的 held-out 泛化、Cloud 或 Linux 实际执行资格。
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
 
@@ -295,7 +294,8 @@ Candidate 失败时最多允许一次受限 repair。manifest、required tests �
 - Apache Doris `branch-3.1` 真实 issue；
 - issue 50939 对统一 `doctor/status`、断点恢复和类型转换定位的盲测验收。
 
-Apache Doris `main`、4.0/4.1、无人值守 commit/push、云环境完整回归不在 0.12.0 的兼容承诺内。完整声明见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
+Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼容承诺内。0.13.0 的 4.0
+资格只限已观察领域/基线/平台组合，4.1 仅源码盘点；详见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
 
 ## 本仓库开发
 
@@ -357,8 +357,8 @@ docs/              design, operator, compatibility and release guides
 ## Release
 
 - 当前稳定版：[`v0.12.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.12.0)，tag 绑定 `523fafb842e80a9660b3dee9884aab40c41314e6`
-- 发布声明：问题草稿、缺失检查、项目配置和任务恢复体验收敛；维持九案例 development cohort 非回退，不声明新的 held-out 泛化或多分支资格
-- 发布证据：[`release/evidence/0.12.0/`](release/evidence/0.12.0/)
+- 0.13.0 候选：多分支资格与可重复回放；[范围](docs/v0.13.0-scope-freeze.md)、[发布审查](docs/v0.13.0-release-audit.md)、[分支盘点](docs/v0.13.0-branch-inventory.md)
+- 候选验收证据：[`release/evidence/0.13.0/`](release/evidence/0.13.0/)，审批未完成前不创建 tag/Release
 - Python 3.10–3.14 CI 已通过；正式包从干净审批提交构建并通过安装 smoke
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。

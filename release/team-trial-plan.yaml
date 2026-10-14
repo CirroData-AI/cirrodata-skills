@@ -1,42 +1,40 @@
 schema_version: cirrodata.team-trial/v1
-product_version: 0.12.0
+product_version: 0.13.0
 policy: >-
-  Validate the 0.12.0 classified issue-intake, task recovery, environment diagnosis, and two bounded historical
-  repair closures while retaining existing localization claims. No new Doris branch or held-out claim is authorized.
+  Validate exact 4.0 source/Manifest replays, FE/BE historical closures, ancestry and portable evidence.
+  4.1 remains inventory-only; no whole-branch, Linux/Cloud execution or new held-out claim.
 evidence_archive:
-  root: evidence/0.12.0
-  checksums: evidence/0.12.0/SHA256SUMS
+  root: evidence/0.13.0
+  checksums: evidence/0.13.0/SHA256SUMS
 scenarios:
   - id: fresh_install_and_skill_discovery
-    description: Validate installation, Skill discovery, and issue-intake recovery in Hermes and Claude runtimes.
+    description: Validate isolated candidate wheel installation and Skill profile smoke.
     status: passed
     operator: codex-release-preparation
-    completed_at: "2026-10-07T14:30:00+08:00"
-    evidence: [evidence/0.12.0/scenario-01/evidence.json]
+    completed_at: "2026-10-14T18:05:00+08:00"
+    evidence: [evidence/0.13.0/scenario-01/evidence.json]
   - id: candidate_prepare_without_worktree_mutation
-    description: Replay Hermes and Claude issue input, binding, diagnosis, and interrupted-task recovery without unauthorized mutation.
+    description: Verify three exact source/Manifest replays preserve the worktree before Executor.
     status: passed
-    operator: codex-runtime-replay
-    completed_at: "2026-10-07T13:10:00+08:00"
-    evidence: [evidence/0.12.0/scenario-02/evidence.json]
+    operator: codex-formal-repository-replay
+    completed_at: "2026-10-14T16:20:00+08:00"
+    evidence: [evidence/0.13.0/scenario-02/evidence.json]
   - id: environment_blocked_stops_commit
-    description: Confirm network and JDK failures remain environment_blocked and recover without weakening repository gates.
-    status: passed
-    operator: codex-runtime-replay
-    completed_at: "2026-10-07T13:10:00+08:00"
-    evidence: [evidence/0.12.0/scenario-03/evidence.json]
-  - id: issue_verified_local_delivery
-    description: Verify two bounded historical repair cycles reach issue_verified with reviewed Executor authorization.
+    description: Preserve mixed-version, SSH and shallow-history blocking without weakening gates.
     status: passed
     operator: codex-formal-repair-replay
-    completed_at: "2026-10-07T13:10:00+08:00"
-    evidence: [evidence/0.12.0/scenario-04/evidence.json]
+    completed_at: "2026-10-14T16:20:00+08:00"
+    evidence: [evidence/0.13.0/scenario-03/evidence.json]
+  - id: issue_verified_local_delivery
+    description: Verify FE/BE historical fail-before/pass-after, exact suites and approved local delivery.
+    status: passed
+    operator: codex-formal-repair-replay
+    completed_at: "2026-10-14T16:20:00+08:00"
+    evidence: [evidence/0.13.0/scenario-04/evidence.json]
 approvals:
   - role: release_owner
-    status: approved
+    status: pending
     reviewer: jijiawei
-    reviewed_at: "2026-10-07T20:21:39+08:00"
   - role: pilot_operator
-    status: approved
+    status: pending
     reviewer: kingstar158
-    reviewed_at: "2026-10-07T20:21:39+08:00"

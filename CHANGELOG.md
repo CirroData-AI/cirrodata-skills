@@ -2,10 +2,12 @@
 
 ## Unreleased
 
+## 0.13.0 - 2026-10-14
+
 ### Added
 
 - Start 0.13.0 branch capability inspection, declarative branch overlays, repeatable scenario preparation,
-  and portable redacted evidence archives. 4.0/4.1 qualification remains pending real repository/runtime replay.
+  and portable redacted evidence archives. Qualifications are domain- and observed-run-scoped, not whole-branch support.
 
 ### Changed
 
@@ -18,11 +20,17 @@
 - Select historical source/test overlays by exact commit in both Patch Plan and Context Pack; historical
   mappings remain separate from release qualification. Preserve bound planning failures for blocked task recovery.
 
-### Development validation
+### Validation and claim boundaries
 
-- Pass 372 tests and the nine-case localization non-regression gate. Complete three direct SQL semantics
-  replays on a separate native macOS ARM Doris 4.0 runtime and archive redacted evidence. These are development
-  observations, not strict regression-runner qualification, repair closure, or held-out generalization.
+- Pass 379 tests and the nine-case localization non-regression gate. Complete commit-bound FE, BE scalar,
+  and basic MYSQL/LOCAL LOAD source/Manifest replays on the exact Doris 4.0.8 baseline.
+- Complete FE nullable-view and BE signed-minimum modulo historical fail-before/pass-after repairs, exact
+  full suites, deployment provenance, strict verification and approved local delivery in isolated repositories.
+  Verify the FE historical baseline belongs to the declared release ancestry. Do not push Doris changes.
+- Inventory exact Doris 4.1.4.1 source/test paths and blob differences; retain empty 4.1 mappings and pending
+  execution qualification where BE paths moved. No new 4.1 runtime, Linux, Cloud or held-out claim.
+- Archive redacted reports/logs and verify portable evidence integrity. Prior failed attempts remain preserved.
+- Keep tag and Release creation blocked until distinct 0.13.0 pilot-operator and release-owner approvals.
 
 ## 0.12.0 - 2026-10-07
 

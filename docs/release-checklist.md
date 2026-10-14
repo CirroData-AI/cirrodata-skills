@@ -1,4 +1,4 @@
-# v0.12.0 发布检查清单
+# v0.13.0 发布检查清单
 
 ## 自动门禁
 
@@ -29,15 +29,15 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.12.0` 与 `VERSION=0.12.0` 的映射。
+- [ ] 由发布负责人核对 tag `v0.13.0` 与 `VERSION=0.13.0` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 两次完整历史修复闭环、Hermes/Claude runtime 回放、一次中断恢复和一次正确环境阻断均有校验和绑定证据。
-- [ ] 确认三名使用者、五次实际任务已转为 0.12.x 发布后采用度量，发布说明不声称多人易用性验证通过。
-- [ ] 四项 0.12.0 团队试用场景均有 operator 和仓库内 evidence，并取得本版本 release owner 与 pilot operator 审批。
+- [ ] 三领域准确源码/Manifest 回放、FE/BE 历史闭环、祖先链、环境阻断与持久证据均可复核。
+- [ ] 确认发布声明不声称多人易用性、新的 held-out、整分支或未观察平台资格。
+- [ ] 四项 0.13.0 场景均有 operator 和仓库内 evidence，并取得本版本双角色审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
-- [ ] 确认 0.12.0 只增加分类化输入、脱敏诊断和可重复验证改进，不扩大 3.1 以外的 Doris 分支资格或新的 held-out 泛化声明。
+- [ ] 确认 4.0 资格限定观察 run；4.1 仅源码盘点，mappings 为空、执行资格 pending。
 - [ ] 确认项目配置与问题草稿 Schema 包含在 wheel 中，README 和操作指南的 `project`、`issue`、`tasks`、bootstrap/status 示例符合当前 CLI。
-- [ ] Hermes/Claude 输入恢复及 #51062/#51001 历史修复闭环均保持原始资格标签，没有被重新解释为 held-out 证据。
+- [ ] FE nullable-view 与 BE modulo 历史闭环保持原始标签，没有被重新解释为 held-out。
 - [ ] 复核 `evaluation/commitments/0.6.0.yaml` 的历史发布声明与排除声明均未被扩大。
 - [ ] `release-readiness.json` 为 `ready_for_human_release` 且 `automatic_release_authorized=false`。
 - [ ] readiness 已自动生成与当前计划一致的 `team-trial-report.json`。
