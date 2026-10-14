@@ -356,7 +356,7 @@ docs/              design, operator, compatibility and release guides
 
 ## Release
 
-- 当前稳定版：[`v0.13.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.13.0)
+- 当前稳定版：[`v0.13.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.13.0)，tag 绑定 `46242c10c6497dde8b7da3bce7eab7e339aef115`
 - 发布声明：多分支资格与可重复回放；[范围](docs/v0.13.0-scope-freeze.md)、[发布审查](docs/v0.13.0-release-audit.md)、[分支盘点](docs/v0.13.0-branch-inventory.md)
 - 验收证据：[`release/evidence/0.13.0/`](release/evidence/0.13.0/)，本版双角色审批已取得
 - Python 3.10–3.14 CI 已通过；正式包从干净审批提交构建并通过安装 smoke
