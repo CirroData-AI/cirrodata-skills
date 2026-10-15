@@ -298,6 +298,7 @@ class RunStatusTest(unittest.TestCase):
             self.assertIn("REGRESSION_FRAMEWORK_JAR=<regression-framework-jar>", report["next_command"])
             self.assertIn("build the affected Doris module", report["next_action"])
             self.assertFalse(report["worktree_mutation_allowed"])
+            self.assertNotIn("patch_executed", report["completed_gates"])
 
     def test_runtime_deploy_blocker_requests_explicit_runtime_root(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -316,6 +317,7 @@ class RunStatusTest(unittest.TestCase):
     def test_runtime_ready_preserves_inputs_for_verification_preflight(self):
         with tempfile.TemporaryDirectory() as tmp:
             workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "patch-execution/patch-execution-report.json", {"status": "applied"})
             write_json(run_dir / "test-runtime/test-runtime-preflight.json", {
                 "status": "ready",
                 "environment": {
@@ -333,6 +335,33 @@ class RunStatusTest(unittest.TestCase):
             self.assertIn("JAVA_HOME=/jdk-17", report["next_command"])
             self.assertIn("REGRESSION_FRAMEWORK_JAR=/runtime/regression-test/lib/regression.jar", report["next_command"])
             self.assertIn("RUNTIME_ROOT=/runtime", report["next_command"])
+
+    def test_early_runtime_check_does_not_imply_patch_execution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "patch-apply/patch-edit-manifest.json", {"mode": "patch_manifest"})
+            write_json(run_dir / "test-runtime/test-runtime-preflight.json", {"status": "ready"})
+            report = run_status.build_status(workspace, run_id)
+            self.assertEqual("manifest_ready", report["authoritative_stage"])
+            self.assertIn("runtime_prechecked", report["completed_gates"])
+            self.assertNotIn("patch_executed", report["completed_gates"])
+            self.assertNotIn("candidate_reviewed", report["completed_gates"])
+            self.assertNotIn("patch-executor-verify-flow", report["next_command"])
+
+    def test_early_runtime_check_cannot_skip_executor_approval_or_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, run_id, run_dir = self.prepare(Path(tmp))
+            write_json(run_dir / "test-runtime/test-runtime-preflight.json", {"status": "ready"})
+            for execution_status in ("ready", "rolled_back"):
+                write_json(run_dir / "patch-execution/patch-execution-report.json", {"status": execution_status})
+                report = run_status.build_status(workspace, run_id)
+                self.assertNotIn("patch_executed", report["completed_gates"])
+                self.assertNotIn("patch-executor-verify-flow", report["next_command"])
+                if execution_status == "ready":
+                    self.assertTrue(report["human_token"]["required"])
+                    self.assertEqual("executor_review", report["authoritative_stage"])
+                else:
+                    self.assertEqual("blocked", report["status"])
 
     def test_verified_run_resumes_at_commit_preflight(self):
         with tempfile.TemporaryDirectory() as tmp:

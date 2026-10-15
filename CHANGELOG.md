@@ -7,6 +7,10 @@
 - Start community Doris 4.1 adaptation and replay experience convergence: explicit branch mappings,
   runtime topology checks, guided resume, qualification summaries and localization explanations.
 - Retain domain-scoped qualification; mapping or source inspection alone does not grant runtime support.
+- Complete commit-bound 4.1 FE/BE/basic MYSQL LOAD source/Manifest replay and four exact official
+  regression suites on the matching macOS ARM64 runtime; retain pending repair-closure qualification.
+- Keep early runtime readiness advisory: it cannot imply an applied patch, skip Executor approval,
+  or hide a failed execution. Measure two controlled between-stage recovery handoffs without source edits.
 
 ## 0.13.0 - 2026-10-14
 

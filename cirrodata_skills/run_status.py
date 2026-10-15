@@ -255,8 +255,15 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
         return {**base, "completed_gates": completed, "status": classification, "authoritative_stage": "verification", "next_action": "Resolve the reported verification blocker; do not refine source outside a new Candidate cycle.", "next_command": make_command(workspace, run_id, repo, base_ref, "test-runtime-preflight") if classification == "environment_blocked" else "", "blockers": blockers_from(verification, "errors")}
 
     runtime = reports["runtime"]
+    execution = reports["execution"]
+    patch_applied = execution is not None and execution.get("status") == "applied"
+    if runtime is not None and runtime.get("status") == "ready" and not patch_applied:
+        # An early environment check is advisory, not evidence of an approved apply.
+        completed.append("runtime_prechecked")
+        runtime = None
     if runtime is not None:
-        completed += ["candidate_reviewed", "patch_executed"]
+        if patch_applied:
+            completed += ["candidate_reviewed", "patch_executed"]
         if runtime.get("status") == "ready":
             return {**base, "completed_gates": completed + ["runtime_ready"], "status": "ready", "authoritative_stage": "runtime_ready", "next_action": "Execute exactly the manifest-required tests and verify the patch.", "next_command": make_command(workspace, run_id, repo, base_ref, "patch-executor-verify-flow", *runtime_make_values(runtime)), "blockers": []}
         runtime_errors = blockers_from(runtime, "errors")
@@ -284,7 +291,6 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
             "blockers": runtime_errors + blocker_codes,
         }
 
-    execution = reports["execution"]
     if execution is not None:
         completed.append("candidate_reviewed")
         execution_status = str(execution.get("status") or "")
