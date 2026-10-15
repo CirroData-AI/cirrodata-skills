@@ -12,10 +12,11 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 源码/Manifest 回放，以及 FE/BE 两次历史修复闭环；4.1 仅完成源码差异盘点。
 不声明整分支支持、新的 held-out 泛化、Cloud 或 Linux 实际执行资格。
 
-当前开发线为 **0.14.0：社区 4.1 适配与回放体验**。准确 4.1 发布树的分支映射、运行时
-拓扑预检、配置复用、单步恢复和资格汇总已进入开发验证；真实执行资格以新验收记录为准。
+当前候选线为 **0.14.0：社区 4.1 适配与回放体验**，正在发布收敛，尚未发布。
+准确 4.1 发布树已完成 FE/BE/基础 LOAD 定向回归、独立 BE 历史闭环及两次提交绑定的
+受控恢复验收；不声明整分支或新的 held-out 泛化，双角色审批保持 pending。
 使用说明见 [0.14.0 操作入口](docs/v0.14.0-operator-guide.md)和[范围冻结](docs/v0.14.0-scope-freeze.md)。
-当前验证结果与未完成门槛见[开发验证进度](docs/v0.14.0-development-validation.md)。
+当前验证结果与发布门槛见[验收汇总](docs/v0.14.0-acceptance-review.md)。
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
 
@@ -299,15 +300,16 @@ Candidate 失败时最多允许一次受限 repair。manifest、required tests �
 - Apache Doris `branch-3.1` 真实 issue；
 - issue 50939 对统一 `doctor/status`、断点恢复和类型转换定位的盲测验收。
 
-Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼容承诺内。0.13.0 的 4.0
-资格只限已观察领域/基线/平台组合，4.1 仅源码盘点；详见 [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
+Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼容承诺内。4.0 和 0.14.0
+候选新增的 4.1 资格均只限已观察 run/基线/平台组合；详见
+[`docs/compatibility-matrix.md`](docs/compatibility-matrix.md)。
 
 ## 本仓库开发
 
-0.13.0 正在开发多分支资格和可重复回放，新增开发态入口 `branch inspect/assess`、
-`replay prepare` 与 `evidence export/verify`。范围见
-[0.13.0 范围冻结](docs/v0.13.0-scope-freeze.md)，操作见
-[0.13.0 操作入口](docs/v0.13.0-operator-guide.md)。4.0/4.1 实际执行资格仍待验证。
+0.14.0 正在收敛社区 4.1 适配和回放体验，入口包括 `branch inspect/assess/summary`、
+`replay status/configure/advance/explain` 与 `evidence export/verify`。范围见
+[0.14.0 范围冻结](docs/v0.14.0-scope-freeze.md)，操作见
+[0.14.0 操作入口](docs/v0.14.0-operator-guide.md)。资格按观察 run 报告，不外推整分支支持。
 
 ```bash
 git clone https://github.com/CirroData-AI/cirrodata-skills.git

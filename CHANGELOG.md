@@ -2,15 +2,22 @@
 
 ## Unreleased
 
-### 0.14.0 development
+No changes queued after the 0.14.0 release candidate.
+
+## 0.14.0 - release candidate (2026-10-15)
 
 - Start community Doris 4.1 adaptation and replay experience convergence: explicit branch mappings,
   runtime topology checks, guided resume, qualification summaries and localization explanations.
 - Retain domain-scoped qualification; mapping or source inspection alone does not grant runtime support.
 - Complete commit-bound 4.1 FE/BE/basic MYSQL LOAD source/Manifest replay and four exact official
-  regression suites on the matching macOS ARM64 runtime; retain pending repair-closure qualification.
+  regression suites on the matching macOS ARM64 runtime; complete a separate BE modulo historical repair
+  closure with same-test fail-before/pass-after, strict verification and approved local-only delivery.
 - Keep early runtime readiness advisory: it cannot imply an applied patch, skip Executor approval,
   or hide a failed execution. Measure two controlled between-stage recovery handoffs without source edits.
+- Freeze two clean-commit recovery replays with offline-verifiable audit archives: nine explicit runtime
+  options versus zero re-entry on saved resume; no repeated stage execution in either controlled path.
+- Preserve 3.1/4.0 regression gates. No whole-branch, Linux/Cloud runtime or fresh held-out claim;
+  0.14.0 pilot-operator and release-owner approvals are pending, with no tag or Release created.
 
 ## 0.13.0 - 2026-10-14
 

@@ -61,9 +61,11 @@ declaring work done:
 .venv/bin/python -m compileall -q cirrodata_skills scripts tests
 ```
 
-Release gates (`make release-check` = `validate-skills test release-smoke-test`; `release-package`
-adds `validate-release-archive team-trial-gate`) build a real wheel and install it into a temporary
-prefix. They are slow — run them when touching packaging, `setup.py`, `skills/`, or `VERSION`.
+Release gates (`make release-check` includes Skill, script-version, localization-debt, test and smoke
+checks; `release-package` adds archive validation) build a real wheel and install it into a temporary
+prefix. `release-readiness` additionally checks evidence and this version's human approvals; packaging
+does not imply release authorization. They are slow — run them when touching packaging, `setup.py`,
+`skills/`, or `VERSION`.
 
 ## Architecture
 
@@ -180,7 +182,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.13.0`) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.14.0`, release candidate pending approvals) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These

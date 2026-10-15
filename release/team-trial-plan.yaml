@@ -1,42 +1,41 @@
 schema_version: cirrodata.team-trial/v1
-product_version: 0.13.0
+product_version: 0.14.0
 policy: >-
-  Validate exact 4.0 source/Manifest replays, FE/BE historical closures, ancestry and portable evidence.
-  4.1 remains inventory-only; no whole-branch, Linux/Cloud execution or new held-out claim.
+  Qualify exact 4.1 observed FE/BE/basic MYSQL LOAD runs, a separate BE historical closure,
+  and two commit-bound controlled recovery handoffs. Preserve 3.1/4.0 regression gates.
+  No whole-branch, Linux/Cloud runtime, 4.1 FE/LOAD closure or new held-out claim.
 evidence_archive:
-  root: evidence/0.13.0
-  checksums: evidence/0.13.0/SHA256SUMS
+  root: evidence/0.14.0
+  checksums: evidence/0.14.0/SHA256SUMS
 scenarios:
   - id: fresh_install_and_skill_discovery
     description: Validate isolated candidate wheel installation and Skill profile smoke.
     status: passed
     operator: codex-release-preparation
-    completed_at: "2026-10-14T18:05:00+08:00"
-    evidence: [evidence/0.13.0/scenario-01/evidence.json]
+    completed_at: "2026-10-15T19:27:39+08:00"
+    evidence: [evidence/0.14.0/scenario-01/evidence.json]
   - id: candidate_prepare_without_worktree_mutation
-    description: Verify three exact source/Manifest replays preserve the worktree before Executor.
+    description: Verify exact source replays and cross-process controlled recovery preserve the worktree.
     status: passed
     operator: codex-formal-repository-replay
-    completed_at: "2026-10-14T16:20:00+08:00"
-    evidence: [evidence/0.13.0/scenario-02/evidence.json]
+    completed_at: "2026-10-15T19:21:54+08:00"
+    evidence: [evidence/0.14.0/scenario-02/evidence.json]
   - id: environment_blocked_stops_commit
-    description: Preserve mixed-version, SSH and shallow-history blocking without weakening gates.
+    description: Preserve environment blocking, distinguishing unit scenarios from real observations.
     status: passed
     operator: codex-formal-repair-replay
-    completed_at: "2026-10-14T16:20:00+08:00"
-    evidence: [evidence/0.13.0/scenario-03/evidence.json]
+    completed_at: "2026-10-15T19:21:54+08:00"
+    evidence: [evidence/0.14.0/scenario-03/evidence.json]
   - id: issue_verified_local_delivery
-    description: Verify FE/BE historical fail-before/pass-after, exact suites and approved local delivery.
+    description: Verify independent 4.1 BE historical fail-before/pass-after and approved local delivery.
     status: passed
     operator: codex-formal-repair-replay
-    completed_at: "2026-10-14T16:20:00+08:00"
-    evidence: [evidence/0.13.0/scenario-04/evidence.json]
+    completed_at: "2026-10-15T18:58:30+08:00"
+    evidence: [evidence/0.14.0/scenario-04/evidence.json]
 approvals:
   - role: release_owner
-    status: approved
+    status: pending
     reviewer: jijiawei
-    reviewed_at: "2026-10-14T18:36:43+08:00"
   - role: pilot_operator
-    status: approved
+    status: pending
     reviewer: kingstar158
-    reviewed_at: "2026-10-14T18:36:43+08:00"
