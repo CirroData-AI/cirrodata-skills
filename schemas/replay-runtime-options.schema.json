@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "baseline_commit", "make_options", "configured_at"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.replay-runtime-options/v1"},
+    "run_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+    "baseline_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "make_options": {"type": "array", "items": {"type": "string", "minLength": 3}},
+    "configured_at": {"type": "string", "format": "date-time"}
+  }
+}

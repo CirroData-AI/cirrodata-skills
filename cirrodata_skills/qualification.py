@@ -116,7 +116,8 @@ def inspect_branch(root: Path, repo: Path, branch: str, base_ref: str, deploymen
         seen.add(rule_id)
         if rule_id not in rule_map or mapping["domain"] not in domains:
             raise QualificationError(f"BRANCH_RULE_UNKNOWN: {rule_id}")
-        rule = {**rule_map[rule_id], **mapping}
+        shared_rule = rule_map[rule_id]
+        rule = {**shared_rule, **mapping}
         paths = [item["path"] for field in ("production_candidates", "test_candidates") for item in rule[field]]
         missing = []
         for relative in paths:
@@ -124,7 +125,11 @@ def inspect_branch(root: Path, repo: Path, branch: str, base_ref: str, deploymen
                 safe_file(repo, relative)
             except QualificationError:
                 missing.append(relative)
-        domains[mapping["domain"]]["mappings"].append({"rule_id": rule_id, "paths": paths, "missing_paths": missing})
+        domains[mapping["domain"]]["mappings"].append({"rule_id": rule_id, "paths": paths, "missing_paths": missing,
+            "mapping_commit": overlay.get("source_commit", profile["source_commit"]),
+            "overrides": {field: {"shared": shared_rule.get(field, []), "selected": mapping[field]}
+                          for field in ("production_candidates", "test_candidates", "review_context") if field in mapping},
+            "qualification_gap": "Manifest, runtime tests and repair closure require separate bound run evidence."})
         if missing:
             blockers.append({"code": "BRANCH_PATH_MISSING", "rule_id": rule_id, "paths": missing,
                              "action": "review the branch overlay; do not expand editable scope"})
@@ -230,8 +235,12 @@ def assess_run(root: Path, workspace: Path, run_id: str, branch: str, domain: st
             edit_manifest = document(run_dir / "patch-apply/patch-edit-manifest.json")
             metadata = report.get("artifact_metadata", {})
             tests_passed = metadata.get("lineage_status") == "bound" and metadata.get("run_id") == run_id and executed_tests_passed(report, edit_manifest, run_dir, repo)
+            if tests_passed and branch == "branch-4.1":
+                from .runtime_diagnostics import verified_topology_report
+                runtime = document(run_dir / "test-runtime/test-runtime-preflight.json")
+                tests_passed = verified_topology_report(runtime, base)
     verified = manifest and gate("patch-verified")
-    closed = verified and gate("run-closed")
+    closed = tests_passed and verified and gate("run-closed")
     return {"schema_version": "cirrodata.branch-assessment/v1", "generated_at": now_iso(),
             "branch": branch, "domain": domain, "baseline_commit": base,
             "baseline_purpose": selected.get("purpose", "release_baseline" if base == profile["source_commit"] else "selected_ref"),

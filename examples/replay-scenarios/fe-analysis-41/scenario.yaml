@@ -1,0 +1,16 @@
+schema_version: cirrodata.replay-scenario/v1
+scenario_id: fe-view-nullability-41
+purpose: branch_qualification
+branch: branch-4.1
+domain: fe_analysis
+baseline_commit: 5dbec55b399c2c4323f565bb2c6745cacb574416
+files:
+  - {path: repro.sql, sha256: 7c7c747ef902a50f1ced3575ffa82c5ad69539dd98b4a9ed58972c96a4996fba, kind: input}
+expected_result: 'Both implicit and named views preserve nullable Yes / nonnull No metadata and return NULL, 1.'
+parameters: {deployment_mode: coupled, planner: nereids}
+execution_steps:
+  - Inspect exact source and matching FE/BE runtime; enable topology and artifact checks before the selected suites.
+  - Execute repro.sql and save exact command, results and deployment provenance in the bound run.
+cleanup_steps:
+  - After confirming ownership, drop database cirrodata_v0141_fe_replay.
+export_paths: [test-runs/test-execution-report.json, test-runtime/test-runtime-preflight.json]

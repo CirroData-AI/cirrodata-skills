@@ -14,8 +14,9 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-10-13-v2.8-planning-failure-contract"
+VERSION = "2026-10-14-v2.9-replay-runtime-options"
 SCHEMA_FILES = {
+    "cirrodata.replay-runtime-options/v1": "replay-runtime-options.schema.json",
     "cirrodata.planning-failure/v1": "planning-failure.schema.json",
     "cirrodata.branch-capabilities/v1": "branch-capabilities.schema.json",
     "cirrodata.branch-inspection/v1": "branch-inspection.schema.json",
@@ -63,6 +64,7 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.replay-runtime-options/v1": ["run_id", "baseline_commit", "make_options", "configured_at"],
     "cirrodata.planning-failure/v1": ["status", "code", "message", "action", "repository", "base_ref"],
     "cirrodata.branch-capabilities/v1": ["branches"],
     "cirrodata.branch-inspection/v1": ["generated_at", "status", "branch", "profile", "repository", "environment", "domains", "blockers", "qualification_promoted"],
@@ -151,8 +153,10 @@ PROFILE_ARTIFACTS = {
     "commit-ready": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json"],
     "run-closed": ["patch-verification/patch-verification-report.json", "commit-plan/commit-plan.json", "delivery-status/delivery-status.json"],
 }
-BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift"}
+PROFILE_ARTIFACTS["replay-runtime"] = ["repair-cycle-input.json", "replay-runtime-options.json"]
+BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift", "replay-runtime"}
 STANDALONE_CONTRACTS = {
+    "cirrodata.replay-runtime-options/v1",
     "cirrodata.branch-inspection/v1",
     "cirrodata.branch-assessment/v1",
     "cirrodata.evidence-archive/v1",

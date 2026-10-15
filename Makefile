@@ -535,6 +535,11 @@ collect-changed-files: prepare-run-dir
 test:
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 
+.PHONY: evaluate-index-ranking
+INDEX_RANKING_REPORT ?= $(if $(CIRRODATA_WORKSPACE),$(CIRRODATA_WORKSPACE)/evaluation/index-ranking-current.json,.generated/evaluation/index-ranking-current.json)
+evaluate-index-ranking:
+	$(PYTHON) -m cirrodata_skills.index_evaluation --dataset evaluation/index-ranking-v1/dataset.yaml --output $(INDEX_RANKING_REPORT)
+
 evaluate-localization-baseline:
 	$(PYTHON) scripts/evaluate_localization.py \
 		--dataset $(LOCALIZATION_EVAL_DATASET) \

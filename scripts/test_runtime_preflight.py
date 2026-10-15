@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -21,7 +22,7 @@ except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json, atomic_write_text  # type: ignore
 
 
-VERSION = "2026-09-11-v1.3-deployment-provenance"
+VERSION = "2026-10-14-v1.4-topology-dependencies"
 SCHEMA_VERSION = "cirrodata.test-runtime/v2"
 
 MODULE_PREFIXES = {"fe": "fe/", "be": "be/"}
@@ -52,10 +53,11 @@ def read_object(path: Path) -> Dict[str, Any]:
     return value
 
 
-def command_result(command: List[str], *, env: Dict[str, str], timeout: int) -> Dict[str, Any]:
+def command_result(command: List[str], *, env: Dict[str, str], timeout: int, max_output_chars: int = 2000) -> Dict[str, Any]:
     try:
         proc = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, timeout=timeout, check=False)
-        return {"returncode": proc.returncode, "output": proc.stdout.strip()[:2000]}
+        output = proc.stdout.rstrip("\r\n")
+        return {"returncode": proc.returncode, "output": output[:max_output_chars], "truncated": len(output) > max_output_chars}
     except subprocess.TimeoutExpired as exc:
         output = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
         return {"returncode": None, "output": output[:2000], "timed_out": True}
@@ -313,6 +315,47 @@ def build_report(
         record("be_health", be_passed, be_detail)
         record("simple_sql", sql_passed, sql_detail)
 
+    try:
+        from cirrodata_skills.runtime_diagnostics import suite_udf_dependencies, topology_checks
+    except ModuleNotFoundError:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from cirrodata_skills.runtime_diagnostics import suite_udf_dependencies, topology_checks
+    if regression_required:
+        dependencies = suite_udf_dependencies(repo, required_tests)
+        dependencies.extend(Path(path).expanduser() for path in getattr(args, "udf_jar", []))
+        for index, dependency in enumerate(dict.fromkeys(dependencies)):
+            record(f"udf_dependency_{index}", dependency.is_file() and not dependency.is_symlink(),
+                   f"path={dependency}; build the suite's UDF artifact before running regression",
+                   blocker_code="missing_udf_dependency")
+    if regression_required and getattr(args, "check_topology", False):
+        if not mysql:
+            record("node_topology", False, "Install/select mysql client for SHOW FRONTENDS/SHOW BACKENDS",
+                   blocker_code="topology_unavailable")
+        else:
+            prefix = [mysql, "--protocol=TCP", f"--connect-timeout={args.timeout_sec}",
+                      f"-h{args.fe_host}", f"-P{args.fe_query_port}", f"-u{args.mysql_user}", "--batch"]
+            tables = [command_result(prefix + ["-e", sql], env=env, timeout=args.timeout_sec, max_output_chars=65536)
+                      for sql in ("SHOW FRONTENDS", "SHOW BACKENDS")]
+            if any(table.get("returncode") != 0 or table.get("truncated") for table in tables):
+                record("node_topology", False, "Cannot retrieve complete node tables from selected FE",
+                       blocker_code="topology_unavailable")
+            else:
+                for check in topology_checks(tables[0]["output"], tables[1]["output"],
+                                             getattr(args, "expected_runtime_commit", "")):
+                    record(check["name"], check["passed"], check["detail"] + "; " + check["action"],
+                           blocker_code=check["code"])
+    release_commit = getattr(args, "release_commit", "")
+    if release_commit:
+        baseline = getattr(args, "baseline_commit", "") or source_commit
+        ancestry = command_result(["git", "-C", str(repo), "merge-base", "--is-ancestor", baseline, release_commit],
+                                  env=os.environ.copy(), timeout=args.timeout_sec)
+        shallow = command_result(["git", "-C", str(repo), "rev-parse", "--is-shallow-repository"],
+                                 env=os.environ.copy(), timeout=args.timeout_sec)
+        code = "baseline_not_ancestor" if ancestry.get("returncode") == 1 and shallow.get("output") == "false" else "git_history_incomplete"
+        record("baseline_ancestry", ancestry.get("returncode") == 0,
+               f"baseline={baseline}, release={release_commit}; fetch the exact missing history and retry inspection",
+               blocker_code=code)
+
     failures = [item for item in checks if item["required"] and item["status"] == "failure"]
     return {
         "preflight_version": VERSION,
@@ -330,6 +373,10 @@ def build_report(
         },
         "checks": checks,
         "environment": {
+            "platform": "macos" if platform.system() == "Darwin" else platform.system().lower(),
+            "architecture": platform.machine(),
+            "topology": {"checked": bool(getattr(args, "check_topology", False)),
+                         "expected_commit": getattr(args, "expected_runtime_commit", "")},
             "java_home": str(java_home) if java_home else "",
             "java_major": java_major,
             "be_health_url": args.be_health_url,
@@ -375,6 +422,11 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--fe-start-time", default="")
     parser.add_argument("--be-start-time", default="")
     parser.add_argument("--require-deployment-provenance", action="store_true")
+    parser.add_argument("--check-topology", action="store_true", help="Inspect live FE/BE node versions and inactive registrations before regression")
+    parser.add_argument("--expected-runtime-commit", default="")
+    parser.add_argument("--udf-jar", action="append", default=[], help="Additional required UDF artifact; standard suitePath JAR references are checked automatically")
+    parser.add_argument("--release-commit", default="", help="Exact release commit for historical ancestry verification")
+    parser.add_argument("--baseline-commit", default="")
     parser.add_argument("--be-health-url", default="http://127.0.0.1:8040/api/health")
     parser.add_argument("--fe-host", default="127.0.0.1")
     parser.add_argument("--fe-query-port", type=int, default=9030)

@@ -30,4 +30,19 @@ branches:
         inherit: true
   branch-4.1:
     source_commit: 5dbec55b399c2c4323f565bb2c6745cacb574416
-    mappings: []
+    mappings:
+      - {rule_id: create_view_sql_rewrite, domain: fe_analysis, inherit: true}
+      - rule_id: be_integer_modulo_boundary
+        domain: be_scalar
+        inherit: true
+        production_candidates:
+          - {path: be/src/exprs/function/modulo.cpp, build_cost_class: be_incremental}
+        review_context:
+          - fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java
+          - be/test/exprs/function/function_arithmetic_test.cpp
+      - rule_id: mysql_local_load_request_semantics
+        domain: basic_load
+        inherit: true
+        review_context:
+          - fe/fe-core/src/main/java/org/apache/doris/datasource/property/fileformat/CsvFileFormatProperties.java
+          - be/src/service/http/action/stream_load.cpp

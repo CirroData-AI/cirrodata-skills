@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.14.0 development
+
+- Start community Doris 4.1 adaptation and replay experience convergence: explicit branch mappings,
+  runtime topology checks, guided resume, qualification summaries and localization explanations.
+- Retain domain-scoped qualification; mapping or source inspection alone does not grant runtime support.
+
 ## 0.13.0 - 2026-10-14
 
 ### Added

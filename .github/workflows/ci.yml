@@ -30,6 +30,8 @@ jobs:
         run: make test
       - name: Regenerate and compare localization cohort
         run: make evaluate-localization-non-regression
+      - name: Evaluate controlled index ranking
+        run: make evaluate-index-ranking
       - name: Archive localization cohort report
         if: ${{ always() && matrix.python-version == '3.14' }}
         uses: actions/upload-artifact@v7
@@ -40,6 +42,7 @@ jobs:
             .generated/evaluation/localization-current.json
             .generated/evaluation/localization-non-regression.json
             .generated/evaluation/current-predictions/*.json
+            .generated/evaluation/index-ranking-current.json
           if-no-files-found: warn
       - name: Validate knowledge map without repository paths
         run: make validate-no-repo RUN_DIR=/tmp/cirrodata-skills-ci-${{ matrix.python-version }}

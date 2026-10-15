@@ -193,6 +193,47 @@ class TestRuntimePreflightTest(unittest.TestCase):
         self.assertTrue(test_runtime_preflight.timezone_aware_timestamp("2026-09-11T10:20:30Z"))
         self.assertFalse(test_runtime_preflight.timezone_aware_timestamp("2026-09-11T10:20:30"))
 
+    @mock.patch("scripts.test_runtime_preflight.urllib.request.urlopen")
+    @mock.patch("scripts.test_runtime_preflight.command_result")
+    def test_topology_and_suite_udf_block_before_runner(self, command, health):
+        response = health.return_value.__enter__.return_value
+        response.status = 200
+        response.read.return_value = b"OK"
+        nodes = "Alive\tVersion\ntrue\tdoris-4.1.4.1--abcdef123\n"
+        command.side_effect = lambda cmd, **kwargs: {"returncode": 0, "output": nodes if cmd[-1] in {"SHOW FRONTENDS", "SHOW BACKENDS"} else 'openjdk version "17.0.18"'}
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            args = self.args(repo, repo / "jdk")
+            jar = repo / "framework.jar"
+            jar.write_text("jar")
+            args.regression_framework_jar = str(jar)
+            args.check_topology = True
+            args.expected_runtime_commit = "abcdef123"
+            test = "regression-test/suites/example/test.groovy"
+            suite = repo / test
+            suite.parent.mkdir(parents=True)
+            suite.write_text('def jar = "${context.config.suitePath}/javaudf/jars/test.jar"')
+            report = test_runtime_preflight.build_report(args, {"required_tests": [test]})
+            self.assertIn("missing_udf_dependency", report["blocker_codes"])
+            dependency = repo / "regression-test/suites/javaudf/jars/test.jar"
+            dependency.parent.mkdir(parents=True)
+            dependency.write_text("built artifact")
+            report = test_runtime_preflight.build_report(args, {"required_tests": [test]})
+            self.assertEqual("ready", report["status"], report)
+            command.side_effect = lambda cmd, **kwargs: {"returncode": 0, "output": nodes + "false\tdoris-4.0.8--123456789\n" if cmd[-1] == "SHOW BACKENDS" else nodes if cmd[-1] == "SHOW FRONTENDS" else 'openjdk version "17.0.18"'}
+            report = test_runtime_preflight.build_report(args, {"required_tests": [test]})
+            self.assertIn("inactive_registered_node", report["blocker_codes"])
+
+    @mock.patch("scripts.test_runtime_preflight.command_result")
+    def test_shallow_history_is_not_reported_as_proven_non_ancestry(self, command):
+        command.side_effect = lambda cmd, **kwargs: ({"returncode": 1, "output": ""} if "merge-base" in cmd else {"returncode": 0, "output": "true"} if "--is-shallow-repository" in cmd else {"returncode": 0, "output": 'openjdk version "17.0.18"'})
+        with tempfile.TemporaryDirectory() as tmp:
+            args = self.args(Path(tmp), Path(tmp) / "jdk")
+            args.release_commit = "a" * 40
+            args.baseline_commit = "b" * 40
+            report = test_runtime_preflight.build_report(args, {"required_tests": []})
+            self.assertIn("git_history_incomplete", report["blocker_codes"])
+
 
 if __name__ == "__main__":
     unittest.main()

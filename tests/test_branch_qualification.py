@@ -85,8 +85,11 @@ class BranchQualificationTest(unittest.TestCase):
             with self.subTest(commit=commit, purpose=purpose), self.assertRaises(ValueError):
                 localization_rules.for_branch(original, "branch-4.0", overlay, commit)
 
-    def test_unmapped_41_does_not_inherit_31_routes(self):
-        self.assertIsNone(patch_planner.knowledge_map_root_cause("wrong_result_bugfix", ["BEExecution"], "mod(1,2)", "branch-4.1"))
+    def test_41_uses_reviewed_function_path_and_unmapped_rules_stay_disabled(self):
+        cause = patch_planner.knowledge_map_root_cause("wrong_result_bugfix", ["BEExecution"], "mod(1,2)", "branch-4.1")
+        contract = context_pack.localization_contract({"task": {"target_branch": "branch-4.1"}, "candidate_root_causes": [{"id": cause.id}]})
+        self.assertEqual("be/src/exprs/function/modulo.cpp", contract["production_candidates"][0]["path"])
+        self.assertIsNone(patch_planner.knowledge_map_root_cause("wrong_result_bugfix", ["SchemaChange"], "modify distribution column", "branch-4.1"))
 
     def test_missing_branch_source_path_cannot_be_replaced_by_ranked_neighbors(self):
         payload = localization_rules.load(ROOT / "knowledge-map/localization-rules.yaml", target_branch="branch-4.0")

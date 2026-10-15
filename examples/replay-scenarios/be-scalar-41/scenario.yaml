@@ -1,0 +1,16 @@
+schema_version: cirrodata.replay-scenario/v1
+scenario_id: be-modulo-controls-41
+purpose: branch_qualification
+branch: branch-4.1
+domain: be_scalar
+baseline_commit: 5dbec55b399c2c4323f565bb2c6745cacb574416
+files:
+  - {path: repro.sql, sha256: 55e33742f75f82e841243abd10bdc8fe51d9757893fe4df7f5440b02e2987949, kind: input}
+expected_result: 'Results in order: 2, NULL, NULL, NULL. This ordinary/NULL semantic qualification does not claim the signed-minimum defect is fixed.'
+parameters: {deployment_mode: coupled, planner: nereids}
+execution_steps:
+  - Inspect exact source and matching FE/BE runtime; enable topology and artifact checks before the selected suites.
+  - Execute repro.sql and save exact command, results and deployment provenance in the bound run.
+cleanup_steps:
+  - No database objects are created.
+export_paths: [test-runs/test-execution-report.json, test-runtime/test-runtime-preflight.json]

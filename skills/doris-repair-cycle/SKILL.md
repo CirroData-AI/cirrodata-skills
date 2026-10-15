@@ -29,6 +29,8 @@ expand ambiguous groups, or treat Context Pack drops as readable context.
 
 Read [references/repair-state-machine.md](references/repair-state-machine.md) when selecting or reviewing a
 stage. It defines root resolution, placeholders, state transitions, approvals, failure classes, and closure.
+For branch qualification or repeatable replay, read [references/branch-replay.md](references/branch-replay.md)
+for mapping explanations, saved runtime options, environment checks and single-step resume.
 
 Delegate only `ready_for_human_or_agent_patch` to `$doris-candidate-patch`. Compilation, deployment, restart,
 Executor apply, commit, push, tag, PR, and issue changes require their existing explicit gates or authority.

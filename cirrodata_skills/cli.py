@@ -9,6 +9,7 @@ import site
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Sequence
 
@@ -22,6 +23,7 @@ from .issue_intake import (
 from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contract, verify_contract
 from .run_status import StatusError, build_status
 from .qualification import QualificationError, inspect_branch, assess_run, prepare_scenario, export_evidence, verify_archive
+from .replay_workflow import replay_status, advance_arguments, record_advance, explain_run, qualification_summary, configure_runtime
 
 
 ROOT_MARKERS = ("Makefile", "scripts/candidate_cycle.py", "skills/skill-product.yaml")
@@ -473,6 +475,44 @@ def command_branch_assess(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_branch_summary(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    print(json.dumps(qualification_summary(control_plane_root(), Path(args.workspace), args.run_id), indent=2))
+    return 0
+
+
+def command_replay_status(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    report = replay_status(control_plane_root(), Path(args.workspace), args.run_id)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
+
+
+def command_replay_explain(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    print(json.dumps(explain_run(control_plane_root(), Path(args.workspace), args.run_id), indent=2, ensure_ascii=False))
+    return 0
+
+
+def command_replay_advance(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    options = advance_arguments(control_plane_root(), Path(args.workspace), args.run_id, args.make_option)
+    if not args.execute:
+        print(json.dumps({"make_args": options, "commands_executed": 0}, indent=2))
+        return 0
+    started = time.monotonic()
+    code = command_make(argparse.Namespace(workspace=args.workspace, make_args=options))
+    record_advance(Path(args.workspace), args.run_id, options[0], code, started, len(args.make_option))
+    return code
+
+
+def command_replay_configure(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    path = configure_runtime(control_plane_root(), Path(args.workspace), args.run_id, args.make_option, args.replace)
+    print(json.dumps({"runtime_profile": str(path), "commands_executed": 0}, indent=2))
+    return 0
+
+
 def command_evidence_export(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
     require_run_id(args.run_id)
@@ -521,6 +561,10 @@ def build_parser() -> argparse.ArgumentParser:
     assess.add_argument("--branch", required=True)
     assess.add_argument("--domain", choices=("fe_analysis", "be_scalar", "basic_load"), required=True)
     assess.set_defaults(handler=command_branch_assess)
+    summary = branch_commands.add_parser("summary", help="Summarize strict qualification for explicitly selected runs")
+    add_environment_argument(summary, "--workspace", "CIRRODATA_WORKSPACE")
+    summary.add_argument("--run-id", action="append", required=True)
+    summary.set_defaults(handler=command_branch_summary)
 
     replay = subparsers.add_parser("replay", help="Prepare checksum-bound repeatable scenario inputs")
     replay_commands = replay.add_subparsers(dest="replay_command", required=True)
@@ -530,6 +574,21 @@ def build_parser() -> argparse.ArgumentParser:
     add_environment_argument(prepare, "--workspace", "CIRRODATA_WORKSPACE")
     add_environment_argument(prepare, "--run-id", "RUN_ID")
     prepare.set_defaults(handler=command_replay_prepare)
+    configure = replay_commands.add_parser("configure", help="Save reviewed runtime options for one bound run")
+    add_environment_argument(configure, "--workspace", "CIRRODATA_WORKSPACE")
+    add_environment_argument(configure, "--run-id", "RUN_ID")
+    configure.add_argument("--make-option", action="append", required=True)
+    configure.add_argument("--replace", action="store_true")
+    configure.set_defaults(handler=command_replay_configure)
+    for name, handler in (("status", command_replay_status), ("explain", command_replay_explain),
+                          ("advance", command_replay_advance)):
+        entry = replay_commands.add_parser(name, help="Resume or explain one bound run using existing gates")
+        add_environment_argument(entry, "--workspace", "CIRRODATA_WORKSPACE")
+        add_environment_argument(entry, "--run-id", "RUN_ID")
+        if name == "advance":
+            entry.add_argument("--execute", action="store_true", help="Execute only the next permitted control-plane step")
+            entry.add_argument("--make-option", action="append", default=[], help="Explicit runtime option KEY=VALUE; scope and approval overrides are rejected")
+        entry.set_defaults(handler=handler)
 
     evidence = subparsers.add_parser("evidence", help="Export and independently verify redacted evidence copies")
     evidence_commands = evidence.add_subparsers(dest="evidence_command", required=True)
@@ -548,7 +607,7 @@ def build_parser() -> argparse.ArgumentParser:
     bootstrap.add_argument("--workspace", required=True)
     bootstrap.add_argument("--run-id", required=True)
     bootstrap.add_argument("--repo", required=True)
-    bootstrap.add_argument("--base-ref", required=True, help="Exact Git baseline; only Doris branch-3.1 is currently qualified (4.0/4.1 unclaimed)")
+    bootstrap.add_argument("--base-ref", required=True, help="Exact Git baseline; branch/domain execution qualification requires recorded evidence, separate from path inspection")
     bootstrap.add_argument("--query", required=True)
     bootstrap.add_argument("--evidence", action="append", required=True, help="Explicit file under workspace/inputs/run-id; repeat for each SQL, log, or data attachment")
     bootstrap.set_defaults(handler=command_bootstrap)
@@ -562,7 +621,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor = subparsers.add_parser("doctor", help="Diagnose installation, Doris inputs, and optional runtime")
     doctor.add_argument("--repo", help="Doris worktree to inspect")
-    doctor.add_argument("--base-ref", default="origin/branch-3.1", help="Git baseline (default: origin/branch-3.1); successful checks do not qualify 4.0/4.1 support")
+    doctor.add_argument("--base-ref", default="origin/branch-3.1", help="Git baseline (default: origin/branch-3.1); use branch inspect/assess for domain-scoped compatibility")
     doctor.add_argument("--agent-runtime", choices=("auto", "codex", "hermes", "claude-code", "generic", "all"), default="auto")
     doctor.add_argument("--runtime-root", help="Optional deployed Doris runtime root")
     doctor.add_argument("--regression-jar", help="Optional regression-test framework jar")

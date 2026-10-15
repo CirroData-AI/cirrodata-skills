@@ -1,0 +1,27 @@
+purpose: controlled_index_ranking
+cases:
+  - id: explicit-class-over-generic-diagnostic
+    query: DataWindowNode reports invalid state
+    expected_decision: ranked
+    expected_top: fe/src/DataWindowNode.java
+    files:
+      - {path: fe/src/DataWindowNode.java, content: 'class DataWindowNode {}'}
+      - {path: fe/src/GenericException.java, content: 'class GenericException { String detail = "invalid state"; }'}
+  - id: exact-callable-over-unrelated-runtime
+    query: compute_nullable_value(x) returns an incorrect value
+    expected_decision: ranked
+    expected_top: be/src/exprs/function/nullable_value.cpp
+    files:
+      - {path: be/src/exprs/function/nullable_value.cpp, content: 'int compute_nullable_value(int x) { return x; }'}
+      - {path: be/src/runtime/worker.cpp, content: 'int worker() { return 1; }'}
+  - id: same-class-two-locations
+    query: SharedStateNode fails
+    expected_decision: ambiguous
+    files:
+      - {path: fe/src/left/SharedStateNode.java, content: 'class SharedStateNode {}'}
+      - {path: fe/src/right/SharedStateNode.java, content: 'class SharedStateNode {}'}
+  - id: no-readable-source
+    query: an unresolved failure
+    expected_decision: missing
+    files:
+      - {path: build/object.bin, content: 'binary fixture'}
