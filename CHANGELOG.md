@@ -17,7 +17,8 @@ No changes queued after the 0.14.0 release candidate.
 - Freeze two clean-commit recovery replays with offline-verifiable audit archives: nine explicit runtime
   options versus zero re-entry on saved resume; no repeated stage execution in either controlled path.
 - Preserve 3.1/4.0 regression gates. No whole-branch, Linux/Cloud runtime or fresh held-out claim;
-  0.14.0 pilot-operator and release-owner approvals are pending, with no tag or Release created.
+  0.14.0 pilot-operator and release-owner approvals were explicitly granted on 2026-10-16;
+  tag and Release creation require the final clean approval-commit gates to pass.
 
 ## 0.13.0 - 2026-10-14
 

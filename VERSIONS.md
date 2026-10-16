@@ -1,6 +1,6 @@
 # CirroData Skills version inventory
 
-`VERSION` is the sole product-version source: `0.14.0` is in release convergence with approvals pending.
+`VERSION` is the sole product-version source: `0.14.0` has distinct approvals and awaits final release gates.
 The current published stable release remains `0.13.0`; its approvals do not authorize 0.14.0.
 Wheel metadata, CLI output, release manifests, the case catalog, and the team-trial plan must agree with it.
 
@@ -19,7 +19,7 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
-| 0.14.0 | release convergence; approvals pending | Exact 4.1 FE/BE/basic LOAD observed execution, BE historical closure and two commit-bound controlled recovery handoffs; no whole-branch or held-out claim. |
+| 0.14.0 | release convergence; approved | Exact 4.1 FE/BE/basic LOAD observed execution, BE historical closure and two commit-bound controlled recovery handoffs; no whole-branch or held-out claim. |
 | 0.13.0 | released stable | Exact 4.0 source/Manifest replays and two historical repair closures; 4.1 source inventory only; no whole-branch or new held-out claim. |
 | 0.12.0 | released stable | Classified issue intake, redacted diagnosis, Agent-runtime recovery and two historical workflow qualifications. |
 | 0.11.0 | released baseline | Issue drafts, missing-input checks, project configuration and task recovery. |

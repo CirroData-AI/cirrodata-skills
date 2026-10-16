@@ -14,7 +14,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 当前候选线为 **0.14.0：社区 4.1 适配与回放体验**，正在发布收敛，尚未发布。
 准确 4.1 发布树已完成 FE/BE/基础 LOAD 定向回归、独立 BE 历史闭环及两次提交绑定的
-受控恢复验收；不声明整分支或新的 held-out 泛化，双角色审批保持 pending。
+受控恢复验收；不声明整分支或新的 held-out 泛化，已获本版双角色审批，待最终门禁。
 使用说明见 [0.14.0 操作入口](docs/v0.14.0-operator-guide.md)和[范围冻结](docs/v0.14.0-scope-freeze.md)。
 当前验证结果与发布门槛见[验收汇总](docs/v0.14.0-acceptance-review.md)。
 
