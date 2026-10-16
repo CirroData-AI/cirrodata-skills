@@ -4,6 +4,8 @@
 
 ### 0.15.0 development
 
+- Preserve bound planning-failure reasons and remediation in read-only diagnosis; archive clean-commit consumer validation and separate post-freeze source-review label proposals.
+
 - Archive four public historical problem families with six frozen branch attempts: four 4.1 planning blockers and two ambiguous 3.1 Manifest predictions; preserve first blockers in the evaluation denominator.
 
 - Start multi-branch evaluation governance and read-only unknown-issue localization diagnostics.

@@ -13,6 +13,31 @@ import yaml
 
 
 class ReplayWorkflowTest(unittest.TestCase):
+    def test_diagnosis_preserves_bound_planning_failure_and_remediation(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary).resolve()
+            run = workspace / "runs/test"
+            run.mkdir(parents=True)
+            failure = {"schema_version": "cirrodata.planning-failure/v1", "status": "blocked",
+                       "code": "PLANNING_FAILED", "message": "No applicable branch mapping",
+                       "action": "Review declared mappings", "artifact_metadata": {
+                           "run_id": "test", "lineage_status": "bound"}}
+            path = run / "patch-planning-failure.json"
+            path.write_text(json.dumps(failure))
+            status = {"branch": "branch-4.1", "baseline_commit": "a" * 40, "runtime": {}}
+            with mock.patch.object(replay_workflow, "replay_status", return_value=status):
+                before = path.read_bytes()
+                report = replay_workflow.diagnose_run(root, workspace, "test")
+                self.assertEqual(report["observations"][0]["category"], "planning_blocked")
+                self.assertEqual(report["planning_failure"]["action"], failure["action"])
+                self.assertIn("planning_failure", report["report_hashes"])
+                self.assertEqual(path.read_bytes(), before)
+                failure["artifact_metadata"]["lineage_status"] = "unbound"
+                path.write_text(json.dumps(failure))
+                with self.assertRaisesRegex(QualificationError, "bound evidence"):
+                    replay_workflow.diagnose_run(root, workspace, "test")
+
     def test_controlled_index_benchmark_detects_changed_expectation(self):
         root = Path(__file__).resolve().parents[1]
         dataset = root / "evaluation/index-ranking-v1/dataset.yaml"

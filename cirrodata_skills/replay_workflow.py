@@ -148,12 +148,20 @@ def explain_run(root: Path, workspace: Path, run_id: str) -> dict:
     status = replay_status(root, workspace, run_id)
     reports = {}
     for name, relative in {"plan": "patch-plan.json", "context": "context-pack/context-pack.json",
-                           "manifest": "patch-apply/patch-edit-manifest.json", "tests": "selected-tests.json"}.items():
+                           "manifest": "patch-apply/patch-edit-manifest.json", "tests": "selected-tests.json",
+                           "planning_failure": "patch-planning-failure.json"}.items():
         path = run / relative
+        if path.is_symlink():
+            raise QualificationError(f"diagnostic report cannot be a symlink: {relative}")
         if path.is_file():
             reports[name] = {"sha256": sha256_file(path), "data": document(path)}
     context = reports.get("context", {}).get("data", {})
     manifest = reports.get("manifest", {}).get("data", {})
+    failure = reports.get("planning_failure", {}).get("data", {})
+    if failure and (failure.get("schema_version") != "cirrodata.planning-failure/v1"
+                    or failure.get("artifact_metadata", {}).get("run_id") != run_id
+                    or failure.get("artifact_metadata", {}).get("lineage_status") != "bound"):
+        raise QualificationError("planning failure diagnosis requires bound evidence for this run")
     allowed = set(manifest.get("allowed_files", [])) | set(manifest.get("allowed_test_files", []))
     files = [{**{key: item.get(key) for key in ("path", "score", "source", "reason", "rule_ids", "matched_terms")},
               "editable": item.get("path") in allowed} for item in context.get("context_files", [])]
@@ -162,6 +170,7 @@ def explain_run(root: Path, workspace: Path, run_id: str) -> dict:
             "required_tests": manifest.get("required_tests", []),
             "permission": manifest.get("patch_permission", {}),
             "localization": manifest.get("localization", {}),
+            "planning_failure": {key: failure.get(key) for key in ("status", "code", "message", "action")} if failure else {},
             "context_budget": context.get("context_budget", {}),
             "report_hashes": {name: item["sha256"] for name, item in reports.items()},
             "claim": "Read-only explanation of original rule, index scores, selection and test evidence; no edit authorization."}
@@ -175,6 +184,8 @@ def diagnose_run(root: Path, workspace: Path, run_id: str) -> dict:
     decision = explanation.get("localization", {}).get("decision")
     runtime = status.get("runtime", {})
     observations = []
+    if explanation.get("planning_failure"):
+        observations.append({"category": "planning_blocked", "evidence": explanation["planning_failure"]})
     if runtime.get("blocker_codes"):
         observations.append({"category": "environment_blocked", "evidence": runtime["blocker_codes"]})
     if missing:
