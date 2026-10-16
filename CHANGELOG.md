@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-No changes queued after the 0.14.0 release candidate.
+No changes queued after 0.14.0.
 
-## 0.14.0 - release candidate (2026-10-15)
+## 0.14.0 - 2026-10-16
 
 - Start community Doris 4.1 adaptation and replay experience convergence: explicit branch mappings,
   runtime topology checks, guided resume, qualification summaries and localization explanations.

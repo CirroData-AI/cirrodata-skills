@@ -1,6 +1,6 @@
-# CirroData v0.14.0 候选兼容矩阵
+# CirroData v0.14.0 兼容矩阵
 
-本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。0.14.0 已获审批，待最终门禁；公开稳定版仍为 0.13.0。
+本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。0.14.0 已获审批并通过最终门禁，正式发布。
 
 | 维度 | 支持状态 | 说明 |
 |---|---|---|
@@ -17,7 +17,7 @@
 | Apache Doris `branch-3.1` | qualified | 九案例 development/regression cohort 覆盖六个定位领域且非回退门禁通过；#51204 与 cot/cosec 仅为修正后 qualification，不声明新的 held-out 泛化通过 |
 | Apache Doris `main` | unclaimed | 不把 branch-3.1 的证据外推到 main |
 | Apache Doris 4.0.8 | observed-run qualified | 准确 bc8ea1ba 发布树三领域源码/Manifest 回放通过；BE scalar 和历史 FE analysis 闭环四级通过，仅限记录的 coupled/macOS ARM 观察 run，不代表整域/整分支支持 |
-| Apache Doris 4.1.4.1 | observed-run qualified (0.14.0 candidate) | 准确 5dbec55b 发布树 FE analysis、BE scalar、基础 MYSQL LOAD 的 Manifest 与精确官方回归通过；独立 BE modulo run 达到 repair_closed，仅限 coupled/macOS ARM64；FE/LOAD 不声明 4.1 修复闭环 |
+| Apache Doris 4.1.4.1 | observed-run qualified | 准确 5dbec55b 发布树 FE analysis、BE scalar、基础 MYSQL LOAD 的 Manifest 与精确官方回归通过；独立 BE modulo run 达到 repair_closed，仅限 coupled/macOS ARM64；FE/LOAD 不声明 4.1 修复闭环 |
 | 无云环境的 Cloud issue | environment-limited | 允许 UT，但缺少真实云回归时必须保持 blocked |
 | 自动 commit/push/upstream PR | unsupported by design | 始终保留独立人工授权 |
 
@@ -39,7 +39,7 @@ strict run-closed 通过。基础 LOAD 只声明源码/Manifest 回放与记录�
 runner 汇总通过解释为三个领域均有严格 tests_executed。见 `docs/v0.13.0-branch-inventory.md`。
 不新增 held-out 泛化、Cloud 或 Linux 执行声明；平台可检查与真实执行资格严格区分。
 
-0.14.0 候选在以上 0.13.0 记录基础上增加准确 4.1 发布基线的四套官方回归，以及独立 BE
+0.14.0 在以上 0.13.0 记录基础上增加准确 4.1 发布基线的四套官方回归，以及独立 BE
 历史闭环和两个提交绑定的受控阶段恢复。实际范围见
 [0.14.0 验收汇总](v0.14.0-acceptance-review.md)，不能将旧版 4.1 inventory-only 记录
 重写为当时已有执行资格，也不把本版单个 BE 闭环外推至 FE/LOAD。
