@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-No changes queued after 0.14.0.
+### 0.15.0 development
+
+- Archive four public historical problem families with six frozen branch attempts: four 4.1 planning blockers and two ambiguous 3.1 Manifest predictions; preserve first blockers in the evaluation denominator.
+
+- Start multi-branch evaluation governance and read-only unknown-issue localization diagnostics.
+- Freeze 0.14.0 as the comparison baseline; keep product VERSION, semantic routes and execution authority unchanged.
 
 ## 0.14.0 - 2026-10-16
 

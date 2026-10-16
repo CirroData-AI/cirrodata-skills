@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "product_version", "control_commit", "localization_rules_sha256", "branch_overlays_sha256", "budget", "claim"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.evaluation-baseline/v1"},
+    "product_version": {"type": "string", "minLength": 1},
+    "control_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "localization_rules_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "branch_overlays_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "budget": {
+      "type": "object", "additionalProperties": false,
+      "required": ["max_context_files", "max_context_bytes", "max_candidate_attempts", "max_pre_execution_repairs"],
+      "properties": {
+        "max_context_files": {"type": "integer", "minimum": 1},
+        "max_context_bytes": {"type": "integer", "minimum": 1},
+        "max_candidate_attempts": {"const": 2},
+        "max_pre_execution_repairs": {"const": 1}
+      }
+    },
+    "claim": {"type": "string", "minLength": 1}
+  }
+}

@@ -23,7 +23,8 @@ from .issue_intake import (
 from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contract, verify_contract
 from .run_status import StatusError, build_status
 from .qualification import QualificationError, inspect_branch, assess_run, prepare_scenario, export_evidence, verify_archive
-from .replay_workflow import replay_status, advance_arguments, record_advance, explain_run, qualification_summary, configure_runtime
+from .replay_workflow import replay_status, advance_arguments, record_advance, explain_run, diagnose_run, qualification_summary, configure_runtime
+from . import evaluation_registry
 
 
 ROOT_MARKERS = ("Makefile", "scripts/candidate_cycle.py", "skills/skill-product.yaml")
@@ -488,9 +489,35 @@ def command_replay_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_evaluation(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    root, workspace = control_plane_root(), Path(args.workspace)
+    try:
+        if args.evaluation_command == "freeze-input":
+            result = evaluation_registry.freeze_input(root, workspace, Path(args.admission), Path(args.input), Path(args.baseline))
+        elif args.evaluation_command == "freeze-prediction":
+            result = evaluation_registry.freeze_prediction(root, workspace, args.case_id, Path(args.prediction), Path(args.source_workspace), Path(args.producer_repo))
+        elif args.evaluation_command == "freeze-blocker":
+            result = evaluation_registry.freeze_blocker(root, workspace, args.case_id, Path(args.source_workspace), Path(args.producer_repo))
+        elif args.evaluation_command == "mark-development":
+            result = evaluation_registry.mark_development(root, workspace, args.case_id, args.reason)
+        else:
+            result = evaluation_registry.summarize(root, workspace)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise CliError(f"invalid evaluation evidence: {exc}") from exc
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
 def command_replay_explain(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
     print(json.dumps(explain_run(control_plane_root(), Path(args.workspace), args.run_id), indent=2, ensure_ascii=False))
+    return 0
+
+
+def command_replay_diagnose(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    print(json.dumps(diagnose_run(control_plane_root(), Path(args.workspace), args.run_id), indent=2, ensure_ascii=False))
     return 0
 
 
@@ -542,6 +569,21 @@ def build_parser() -> argparse.ArgumentParser:
     root.add_argument("--json", action="store_true")
     root.set_defaults(handler=command_root)
 
+    evaluation = subparsers.add_parser("evaluation", help="Freeze local evaluation receipts without granting execution authority")
+    evaluation_commands = evaluation.add_subparsers(dest="evaluation_command", required=True)
+    for name, fields in (
+        ("freeze-input", ("admission", "input", "baseline")),
+        ("freeze-prediction", ("case-id", "prediction", "source-workspace", "producer-repo")),
+        ("freeze-blocker", ("case-id", "source-workspace", "producer-repo")),
+        ("mark-development", ("case-id", "reason")),
+        ("summary", ()),
+    ):
+        entry = evaluation_commands.add_parser(name)
+        add_environment_argument(entry, "--workspace", "CIRRODATA_WORKSPACE")
+        for field in fields:
+            entry.add_argument(f"--{field}", required=True)
+        entry.set_defaults(handler=command_evaluation)
+
     validate = subparsers.add_parser("validate", help="Validate the installed Skill product")
     validate.set_defaults(handler=command_validate)
 
@@ -580,7 +622,7 @@ def build_parser() -> argparse.ArgumentParser:
     configure.add_argument("--make-option", action="append", required=True)
     configure.add_argument("--replace", action="store_true")
     configure.set_defaults(handler=command_replay_configure)
-    for name, handler in (("status", command_replay_status), ("explain", command_replay_explain),
+    for name, handler in (("status", command_replay_status), ("explain", command_replay_explain), ("diagnose", command_replay_diagnose),
                           ("advance", command_replay_advance)):
         entry = replay_commands.add_parser(name, help="Resume or explain one bound run using existing gates")
         add_environment_argument(entry, "--workspace", "CIRRODATA_WORKSPACE")

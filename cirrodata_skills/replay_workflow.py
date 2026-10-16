@@ -167,6 +167,28 @@ def explain_run(root: Path, workspace: Path, run_id: str) -> dict:
             "claim": "Read-only explanation of original rule, index scores, selection and test evidence; no edit authorization."}
 
 
+def diagnose_run(root: Path, workspace: Path, run_id: str) -> dict:
+    explanation = explain_run(root, workspace, run_id)
+    status = replay_status(root, workspace, run_id)
+    missing = [name for name in ("plan", "context", "manifest", "tests")
+               if name not in explanation["report_hashes"]]
+    decision = explanation.get("localization", {}).get("decision")
+    runtime = status.get("runtime", {})
+    observations = []
+    if runtime.get("blocker_codes"):
+        observations.append({"category": "environment_blocked", "evidence": runtime["blocker_codes"]})
+    if missing:
+        observations.append({"category": "evidence_incomplete", "evidence": missing})
+    if decision in {"ambiguous", "insufficient"}:
+        observations.append({"category": "scope_" + decision, "evidence": explanation["localization"]})
+    return {**explanation, "observations": observations,
+            "authoritative_stage": status.get("authoritative_stage"),
+            "next_action": status.get("next_action"),
+            "automatic_mutation_authorized": False,
+            "semantic_correctness": "not_evaluated",
+            "claim": "Read-only evidence diagnosis. Scores do not prove root cause; no labels read and no edit authorization granted."}
+
+
 def qualification_summary(root: Path, workspace: Path, run_ids: list[str]) -> dict:
     rows = []
     for run_id in dict.fromkeys(run_ids):

@@ -14,8 +14,11 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-10-14-v2.9-replay-runtime-options"
+VERSION = "2026-10-16-v3.0-evaluation-receipts"
 SCHEMA_FILES = {
+    "cirrodata.evaluation-receipt/v1": "evaluation-receipt.schema.json",
+    "cirrodata.evaluation-admission/v1": "evaluation-admission.schema.json",
+    "cirrodata.evaluation-baseline/v1": "evaluation-baseline.schema.json",
     "cirrodata.replay-runtime-options/v1": "replay-runtime-options.schema.json",
     "cirrodata.planning-failure/v1": "planning-failure.schema.json",
     "cirrodata.branch-capabilities/v1": "branch-capabilities.schema.json",
@@ -64,6 +67,9 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.evaluation-receipt/v1": ["recorded_at", "payload", "payload_sha256", "claim"],
+    "cirrodata.evaluation-admission/v1": ["case_id", "family_id", "domain", "branch", "repository_commit", "source_kind", "exposure", "reviewer", "review_evidence", "reproduction_ready"],
+    "cirrodata.evaluation-baseline/v1": ["product_version", "control_commit", "localization_rules_sha256", "branch_overlays_sha256", "budget", "claim"],
     "cirrodata.replay-runtime-options/v1": ["run_id", "baseline_commit", "make_options", "configured_at"],
     "cirrodata.planning-failure/v1": ["status", "code", "message", "action", "repository", "base_ref"],
     "cirrodata.branch-capabilities/v1": ["branches"],

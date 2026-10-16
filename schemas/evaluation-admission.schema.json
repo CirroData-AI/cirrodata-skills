@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "case_id", "family_id", "domain", "branch", "repository_commit", "source_kind", "exposure", "reviewer", "review_evidence", "reproduction_ready"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.evaluation-admission/v1"},
+    "case_id": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"},
+    "family_id": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"},
+    "domain": {"enum": ["fe_analysis", "nereids_rewrite", "be_vectorized", "storage_state_recovery", "load", "schema_change"]},
+    "branch": {"enum": ["branch-3.1", "branch-4.0", "branch-4.1"]},
+    "repository_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "source_kind": {"enum": ["community", "internal", "historical", "controlled"]},
+    "exposure": {"enum": ["unknown", "screened_no_public_solution", "public_solution", "used_for_development"]},
+    "reviewer": {"type": "string", "minLength": 1},
+    "review_evidence": {"type": "string", "minLength": 1},
+    "reproduction_ready": {"type": "boolean"}
+  }
+}
