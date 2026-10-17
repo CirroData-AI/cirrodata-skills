@@ -72,6 +72,37 @@ class LocalizationInvestigationTest(unittest.TestCase):
             self.assertEqual("evidence_required", report["status"])
             self.assertEqual([], report["files"])
 
+    def test_assessment_uses_pool_before_display_truncation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, _ = self.fixture(Path(temporary), "decimal_shift(1)", {
+                "src/Other.cpp": "int decimal_shift(int n) { return n + 1; }\n"})
+            report = investigate_run(workspace, "test-run", max_files=1)
+            self.assertEqual(1, len(report["files"]))
+            assessment = report["review_assessment"]
+            self.assertEqual("ambiguous", assessment["scope"]["decision"])
+            self.assertEqual(2, len(assessment["scope"]["candidate_groups"]))
+            self.assertEqual([], assessment["scope"]["minimum_review_files"])
+            self.assertEqual([], report["allowed_files"])
+
+    def test_minimum_review_seed_does_not_authorize_required_tests(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, _ = self.fixture(Path(temporary), "decimal_shift(1)")
+            report = investigate_run(workspace, "test-run", max_files=1)
+            assessment = report["review_assessment"]
+            self.assertEqual(["src/Decimal.cpp"], assessment["scope"]["minimum_review_files"])
+            self.assertEqual(["test/DecimalTest.cpp"], assessment["tests"]["minimum_review_tests"])
+            self.assertEqual([], report["required_tests"])
+            self.assertEqual([], report["allowed_test_files"])
+            schema = json.loads((ROOT / "schemas/localization-investigation.schema.json").read_text())
+            jsonschema.Draft202012Validator(schema).validate(report)
+            assessment["tests"]["automatic_waiver"] = True
+            with self.assertRaises(jsonschema.ValidationError):
+                jsonschema.Draft202012Validator(schema).validate(report)
+            assessment["tests"]["automatic_waiver"] = False
+            assessment["scope"]["decision"] = "ambiguous"
+            with self.assertRaises(jsonschema.ValidationError):
+                jsonschema.Draft202012Validator(schema).validate(report)
+
     def test_test_references_are_not_assertion_coverage(self):
         with tempfile.TemporaryDirectory() as temporary:
             workspace, _ = self.fixture(Path(temporary), "decimal_shift(1) wrong")

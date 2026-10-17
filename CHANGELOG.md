@@ -8,6 +8,7 @@
 - Add bounded read-only `replay investigate` for a verified run, independent of successful branch planning. Exact Git-tree identifier clues and test-review candidates grant no Manifest edits or required-test coverage claims.
 - Rank bounded lexical definition evidence ahead of plain references, separate comments/strings/imports and same-line test assertion references, and expose deferred source-inspection budgets. These are review clues, not AST/semantic correctness or assertion coverage proofs.
 - Add path-free declarative investigation semantics: separate SQL calls/conversion targets from DDL/configuration/alias noise, discover native operation symbols in the exact tree, preserve explicit source-symbol evidence, and bind the policy/input hashes. Required tests and editing authority remain unchanged.
+- Converge read-only scope/test review seeds from the full inspected pool: unique definition anchors only, explicit ambiguity/incomplete-search blockers, assertion-linked test suggestions without arbitrary tie-breaking, and mandatory SQL assertion/golden review. No automatic test waiver or Manifest authority is introduced.
 
 ## 0.15.0 - 2026-10-17
 

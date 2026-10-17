@@ -11,6 +11,7 @@ from .replay_workflow import run_directory
 from .source_clues import source_clues, clue_strength, operation_symbols
 from .sql_problem_features import project_problem
 from .semantic_retrieval import operation_candidates
+from .scope_test_assessment import assess_scope_and_tests
 
 SOURCE_PATTERNS = ("*.java", "*.cpp", "*.cc", "*.c", "*.h", "*.hpp", "*.groovy", "*.sql")
 IGNORED_CALLS = {"values", "in", "key", "hash", "range", "if", "while", "for", "cast", "properties"}
@@ -105,6 +106,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         metadata, separator, name = entry.partition(b"\t")
         fields = metadata.split()
         if not separator or len(fields) != 3 or fields[0] not in (b"100644", b"100755"):
+            inspection_deferred.append(path)
             continue
         if name.decode("utf-8") != path:
             raise QualificationError("investigation tree path mismatch")
@@ -148,6 +150,11 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     files.sort(key=lambda item: (-(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),
                                 -item["operation_evidence"].get("score", 0), -clue_strength(item["symbol_evidence"]),
                                 item["kind"] == "test", -len(item["matched_terms"]), item["path"]))
+    semantic_terms = ({token for operation in features["operations"] for token in operation["symbol_tokens"]}
+                      | set(features["conversion_target_types"][:4]))
+    assessment = assess_scope_and_tests(files, features, incomplete=bool(
+        truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
+        or semantic_terms - set(semantic_probes) or len(features["conversion_target_types"]) > 4))
     # Reserve a test-review clue only when it cannot displace the sole source slot.
     selected = files[:max_files]
     test_clues = [item for item in files if item["kind"] == "test" and item["symbol_evidence"]]
@@ -166,6 +173,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             "search_terms": terms, "files": files,
             "problem_features": features,
             "semantics_policy_sha256": policy_hash,
+            "review_assessment": assessment,
             "broad_terms": broad_terms,
             "test_review_candidates": [item["path"] for item in files if item["kind"] == "test"],
             "budget": {"max_files": max_files, "max_terms": max_terms, "max_hits_per_term": 64,
