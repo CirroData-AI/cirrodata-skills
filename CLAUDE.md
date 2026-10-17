@@ -195,7 +195,7 @@ row must land in the same commit. Product-level changes go in root `CHANGELOG.md
 ### Offline localization evaluation
 
 0.15.0 evaluation intake and read-only `replay diagnose` development acceptance is complete;
-product VERSION is 0.15.0 in release convergence; 0.14.0 remains published stable until approval. The authoritative
+product VERSION is 0.15.0 with both release-role approvals; final clean-commit gates precede tag/Release. The authoritative
 scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
 prospective community cases with public solutions are excluded from held-out claims.
 

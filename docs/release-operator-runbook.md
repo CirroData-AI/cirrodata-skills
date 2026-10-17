@@ -1,4 +1,4 @@
-# v0.13.0 人工发布操作手册
+# v0.15.0 人工发布操作手册
 
 本流程只准备发布，不授权自动打 tag、推送 Release 或提交社区 PR。
 
@@ -16,17 +16,17 @@ team-trial report。这样可以先得到可试用产物，再完成审批；它
 确认 `dist/release-manifest.json` 中：
 
 ```text
-product_version = 0.13.0
+product_version = 0.15.0
 source_dirty = false
 source_commit = 当前 HEAD
 ```
 
 ## 2. 执行团队试用
 
-本次计划核对 0.13.0 分支档案、声明式差异、三个领域准确源码/Manifest 回放、环境阻断与
-FE/BE 历史修复闭环、持久证据校验。4.0 资格限观察 run，4.1 限源码盘点，不是整分支兼容、
-Linux/Cloud 执行或新的 held-out。Candidate 次数及人工权限语义保持不变。
-本版双角色审批必须重新取得，不能复用 0.12.0 审批。
+本次计划核对 0.15.0 隔离安装、11 条冻结首次结果的只读消费、受控环境阻断与既有
+0.14.0 BE 闭环的只读兼容复核及持久证据。旧闭环不算本版新修复；不声明定位精度、
+独立 held-out、整分支或更广平台运行资格。Candidate 次数及人工权限语义保持不变。
+本版双角色审批必须重新取得，不能复用历史版本审批。
 
 ```bash
 make team-trial-gate
@@ -47,7 +47,7 @@ readiness 与派生报告都明确返回 `blocked`。只有报告为 `ready_for_
 发布负责人核对 wheel、archive、checksums、Changelog 和兼容矩阵后，人工创建建议 tag：
 
 ```text
-v0.13.0
+v0.15.0
 ```
 
 随后由具有仓库权限的人员按团队制度推送 tag、创建 Release 并上传 `dist/` 中的发布产物。

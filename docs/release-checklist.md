@@ -1,4 +1,4 @@
-# v0.13.0 发布检查清单
+# v0.15.0 发布检查清单
 
 ## 自动门禁
 
@@ -8,9 +8,9 @@
 - [ ] 项目配置、issue draft v2/v1 兼容、分类化缺失项检查、脱敏诊断、任务列表和阶段感知恢复测试通过。
 - [ ] 全量单元测试通过。
 - [ ] wheel 不包含虚拟环境、运行产物、测试或缓存。
-- [ ] wheel 在隔离目录安装后可发现控制面，以 Codex 链接、Hermes 复制和 generic 显式目录三种 profile 安装 Skill，并运行无仓库校验。
+- [ ] wheel 在隔离目录安装后可发现控制面，以 Codex、Hermes、Claude Code 和 generic 四种 profile 安装 Skill，并运行无仓库校验。
 - [ ] 用户级 wheel 的 `site.getuserbase()/share/cirrodata-skills` 布局可由 CLI 自动发现，无需 `CIRRODATA_SKILLS_ROOT`。
-- [ ] 正式 wheel 的 Codex/Hermes/generic profile 均通过 `doctor`，并能用只读 `status` 恢复同一 run。
+- [ ] 正式 wheel 的四种 profile 均通过安装 smoke，既有 `doctor` / 只读 `status` 恢复契约不回退。
 - [ ] Hermes Skill 副本声明 `terminal/file/skills` toolset 前置条件；隔离 bootstrap 拒绝 dirty repo、跨 run evidence 和隐式 run 复用。
 - [ ] `release-manifest.json` 中的文件名、大小和 SHA-256 与 wheel 一致。
 - [ ] Python 3.10、3.11、3.12、3.13、3.14 CI 矩阵全部通过，release-package 在 Python 3.14 构建。
@@ -29,13 +29,13 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.13.0` 与 `VERSION=0.13.0` 的映射。
+- [ ] 由发布负责人核对 tag `v0.15.0` 与 `VERSION=0.15.0` 的映射。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 三领域准确源码/Manifest 回放、FE/BE 历史闭环、祖先链、环境阻断与持久证据均可复核。
+- [ ] 11 条冻结首次结果的只读消费、受控环境阻断、既有 0.14.0 闭环兼容复核与持久证据均可复核；旧闭环不是本版新修复。
 - [ ] 确认发布声明不声称多人易用性、新的 held-out、整分支或未观察平台资格。
-- [ ] 四项 0.13.0 场景均有 operator 和仓库内 evidence，并取得本版本双角色审批。
+- [ ] 四项 0.15.0 场景均有 operator 和仓库内 evidence，并取得本版本双角色审批。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
-- [ ] 确认 4.0 资格限定观察 run；4.1 仅源码盘点，mappings 为空、执行资格 pending。
+- [ ] 确认 3.1/4.0/4.1 的既有观察 run 资格不因本版评估工具扩展；不声明整分支支持或定位精度提升。
 - [ ] 确认项目配置与问题草稿 Schema 包含在 wheel 中，README 和操作指南的 `project`、`issue`、`tasks`、bootstrap/status 示例符合当前 CLI。
 - [ ] FE nullable-view 与 BE modulo 历史闭环保持原始标签，没有被重新解释为 held-out。
 - [ ] 复核 `evaluation/commitments/0.6.0.yaml` 的历史发布声明与排除声明均未被扩大。
