@@ -1,7 +1,7 @@
-# Evaluation intake (0.15.0 development)
+# Evaluation intake (0.15.0)
 
 This is an audit workflow, not permission to execute a Candidate or a held-out pass.
-Keep VERSION at 0.14.0 until release convergence. Do not tune routes during first prediction collection.
+Product VERSION is 0.15.0 in release convergence. Select the explicitly frozen comparison baseline; the historical 0.14.0 baseline must not be rewritten. Do not tune routes during first prediction collection.
 
 ## Order of operations
 

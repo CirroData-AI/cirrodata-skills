@@ -14,6 +14,10 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 使用说明见 [0.14.0 操作入口](docs/v0.14.0-operator-guide.md)和[范围冻结](docs/v0.14.0-scope-freeze.md)。
 当前验证结果与发布门槛见[验收汇总](docs/v0.14.0-acceptance-review.md)。
 
+**0.15.0 发布候选**已升版，正在执行打包与本版审批；尚未创建 tag/Release。
+本版声明为评估治理与只读定位诊断，详见[发布说明](docs/v0.15.0-release-notes.md)。
+发布前下方稳定版安装命令继续指向 0.14.0。
+
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
 
 它主要解决四件事：把人工确认的问题材料冻结为输入；将问题语义定位到有限源码和测试范围；
@@ -302,7 +306,7 @@ Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼�
 
 ## 本仓库开发
 
-下一版本 **0.15.0** 已完成评估治理与只读定位诊断的开发验收，尚未升版或发布。
+**0.15.0 发布候选**已完成开发验收并升版，尚待正式发布门禁及本版双角色审批。
 新增入口为 `evaluation freeze-input/freeze-prediction/freeze-blocker/mark-development/summary`
 和 `replay diagnose`；[操作说明](docs/evaluation-intake.md)、[验收汇总](docs/v0.15.0-acceptance-review.md)
 记录其用途和证据。当前没有新增独立 held-out 通过结论。后续通用定位工作见
@@ -364,6 +368,8 @@ docs/              design, operator, compatibility and release guides
 历史版本设计记录保留在 `docs/`，用于追溯决策，不作为当前版本的日常操作入口。
 
 ## Release
+
+- 候选版本：`0.15.0`，审批待定；[候选验收](docs/v0.15.0-release-acceptance.md)，不声明独立 held-out 泛化通过。
 
 - 当前稳定版：[`v0.14.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.14.0)，tag 绑定 `3598b4950f80271883e9aae0e157590b2dba033e`
 - 发布声明：社区 4.1 适配与回放体验；[范围](docs/v0.14.0-scope-freeze.md)、[发布验收](docs/v0.14.0-release-acceptance.md)、[资格边界](docs/v0.14.0-acceptance-review.md)

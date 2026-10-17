@@ -182,7 +182,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.14.0`) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.15.0`) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -195,7 +195,7 @@ row must land in the same commit. Product-level changes go in root `CHANGELOG.md
 ### Offline localization evaluation
 
 0.15.0 evaluation intake and read-only `replay diagnose` development acceptance is complete;
-product VERSION remains 0.14.0 until explicit version/release convergence. The authoritative
+product VERSION is 0.15.0 in release convergence; 0.14.0 remains published stable until approval. The authoritative
 scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
 prospective community cases with public solutions are excluded from held-out claims.
 

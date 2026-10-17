@@ -1,43 +1,42 @@
 schema_version: cirrodata.team-trial/v1
-product_version: 0.14.0
+product_version: 0.15.0
 policy: >-
-  Qualify exact 4.1 observed FE/BE/basic MYSQL LOAD runs, a separate BE historical closure,
-  and two commit-bound controlled recovery handoffs. Preserve 3.1/4.0 regression gates.
-  No whole-branch, Linux/Cloud runtime, 4.1 FE/LOAD closure or new held-out claim.
+  Release evaluation receipts and read-only localization diagnosis only. Validate isolated
+  installation, frozen-artifact immutability, controlled blocking contracts and read-only
+  compatibility of an existing 0.14.0 closed repair. No new live repair/runtime qualification,
+  root-cause precision or independent held-out claim. Require new dual-role approval.
 evidence_archive:
-  root: evidence/0.14.0
-  checksums: evidence/0.14.0/SHA256SUMS
+  root: evidence/0.15.0
+  checksums: evidence/0.15.0/SHA256SUMS
 scenarios:
   - id: fresh_install_and_skill_discovery
-    description: Validate isolated candidate wheel installation and Skill profile smoke.
+    description: Isolated 0.15.0 wheel installation and CLI/Skill smoke; final candidate rebuilt clean after commit.
     status: passed
-    operator: codex-release-preparation
-    completed_at: "2026-10-15T19:27:39+08:00"
-    evidence: [evidence/0.14.0/scenario-01/evidence.json]
+    operator: codex-isolated-install-validation
+    completed_at: "2026-10-17T12:36:04+08:00"
+    evidence: [evidence/0.15.0/scenario-01/evidence.json]
   - id: candidate_prepare_without_worktree_mutation
-    description: Verify exact source replays and cross-process controlled recovery preserve the worktree.
+    description: Frozen intake and read-only diagnosis preserve 11 original outcomes and source worktrees.
     status: passed
-    operator: codex-formal-repository-replay
-    completed_at: "2026-10-15T19:21:54+08:00"
-    evidence: [evidence/0.14.0/scenario-02/evidence.json]
+    operator: codex-committed-consumer-validation
+    completed_at: "2026-10-17T12:30:10+08:00"
+    evidence: [evidence/0.15.0/scenario-02/evidence.json, evidence/0.15.0/consumer-report.json]
   - id: environment_blocked_stops_commit
-    description: Preserve environment blocking, distinguishing unit scenarios from real observations.
+    description: Controlled regression preserves environment blocking and commit gates; no live fault-injection claim.
     status: passed
-    operator: codex-formal-repair-replay
-    completed_at: "2026-10-15T19:21:54+08:00"
-    evidence: [evidence/0.14.0/scenario-03/evidence.json]
+    operator: codex-controlled-contract-validation
+    completed_at: "2026-10-17T12:33:45+08:00"
+    evidence: [evidence/0.15.0/scenario-03/evidence.json, evidence/0.15.0/controlled-blocking-tests.log]
   - id: issue_verified_local_delivery
-    description: Verify independent 4.1 BE historical fail-before/pass-after and approved local delivery.
+    description: Read-only compatibility revalidation of the existing 0.14.0 closed BE run; no new repair or deployment.
     status: passed
-    operator: codex-formal-repair-replay
-    completed_at: "2026-10-15T18:58:30+08:00"
-    evidence: [evidence/0.14.0/scenario-04/evidence.json]
+    operator: codex-read-only-qualification-revalidation
+    completed_at: "2026-10-17T12:25:49+08:00"
+    evidence: [evidence/0.15.0/scenario-04/evidence.json, evidence/0.15.0/existing-closure-assessment.json]
 approvals:
   - role: release_owner
-    status: approved
+    status: pending
     reviewer: jijiawei
-    reviewed_at: "2026-10-16T13:53:02+08:00"
   - role: pilot_operator
-    status: approved
+    status: pending
     reviewer: kingstar158
-    reviewed_at: "2026-10-16T13:53:02+08:00"

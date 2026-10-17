@@ -2,17 +2,19 @@
 
 ## Unreleased
 
-### 0.15.0 development acceptance complete (not released)
+No changes queued after the 0.15.0 candidate freeze.
+
+## 0.15.0 - release candidate 2026-10-17
 
 - Complete clean 2d2b498 intake/diagnosis validation for 11 frozen outcomes; retain nine planning blockers, two ambiguous scopes and all public-contamination exclusions. Independent held-out acceptance remains not evaluated.
-- Freeze evaluation-tooling-only release notes and the subsequent 0.16.0 mapping/localization development plan; keep the current published product version at 0.14.0.
+- Freeze evaluation-tooling-only release notes and the subsequent 0.16.0 mapping/localization development plan. VERSION is 0.15.0 candidate; published stable remains 0.14.0 pending this version's dual-role approval and final gates.
 
 - Preserve bound planning-failure reasons and remediation in read-only diagnosis; archive clean-commit consumer validation and separate post-freeze source-review label proposals.
 
 - Archive four public historical problem families with six frozen branch attempts: four 4.1 planning blockers and two ambiguous 3.1 Manifest predictions; preserve first blockers in the evaluation denominator.
 
 - Start multi-branch evaluation governance and read-only unknown-issue localization diagnostics.
-- Freeze 0.14.0 as the comparison baseline; keep product VERSION, semantic routes and execution authority unchanged.
+- Freeze 0.14.0 as the comparison baseline; retain semantic routes and execution authority unchanged. Pending approvals do not authorize tag/Release creation.
 
 ## 0.14.0 - 2026-10-16
 
