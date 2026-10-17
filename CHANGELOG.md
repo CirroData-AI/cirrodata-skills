@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-No changes queued after the 0.15.0 candidate freeze.
+No changes queued after the 0.15.0 release.
 
 ## 0.15.0 - 2026-10-17
 

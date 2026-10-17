@@ -1,6 +1,6 @@
 # CirroData Skills version inventory
 
-`VERSION` is the sole product-version source. Version `0.15.0` has explicit pilot-operator and release-owner approvals; tag/Release creation requires passing final clean-commit release gates. Previous stable `0.14.0` remains available for rollback.
+`VERSION` is the sole product-version source. Version `0.15.0` is released stable with explicit dual-role approvals and passing clean-commit release gates. Tag `v0.15.0` binds `00bda8a0f42626f4ec3ef06bbc4bbae7df71dfe5`. Previous stable `0.14.0` remains available for rollback.
 Wheel metadata, CLI output, release manifests, the case catalog, and the team-trial plan must agree with it.
 
 Script producer versions are independent artifact-contract identifiers. Their one canonical, machine-checked
@@ -18,7 +18,7 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
-| 0.15.0 | release approved; final gates before publication | Evaluation receipts and read-only diagnosis; 11 frozen outcomes revalidated; no independent held-out, precision or new runtime/repair claim. |
+| 0.15.0 | released stable | Evaluation receipts and read-only diagnosis; 11 frozen outcomes revalidated; no independent held-out, precision or new runtime/repair claim. |
 | 0.14.0 | released stable | Exact 4.1 FE/BE/basic LOAD observed execution, BE historical closure and two commit-bound controlled recovery handoffs; no whole-branch or held-out claim. |
 | 0.13.0 | released stable | Exact 4.0 source/Manifest replays and two historical repair closures; 4.1 source inventory only; no whole-branch or new held-out claim. |
 | 0.12.0 | released stable | Classified issue intake, redacted diagnosis, Agent-runtime recovery and two historical workflow qualifications. |

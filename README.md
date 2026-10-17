@@ -10,7 +10,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 当前稳定版本为 **0.15.0**：多分支评估治理与未知问题只读定位诊断。
 本版冻结首次输入和预测/阻断，保留问题族与污染记录，并解释已有定位证据；不扩大编辑权限，
 不声明独立 held-out 泛化、定位精度、新修复闭环或更广分支运行资格。
-两位发布角色已于 2026-10-17 明确审批；最终门禁通过后发布下方 tag 及安装产物。
+两位发布角色已明确审批，最终门禁及 Python 3.10–3.14 CI 通过，2026-10-17 正式发布。
 新增入口见[评估操作说明](docs/evaluation-intake.md)，修复主流程沿用 [0.14.0 操作入口](docs/v0.14.0-operator-guide.md)。
 详见[发布说明](docs/v0.15.0-release-notes.md)、[验收边界](docs/v0.15.0-acceptance-review.md)和[发布验收](docs/v0.15.0-release-acceptance.md)。
 
@@ -302,7 +302,7 @@ Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼�
 
 ## 本仓库开发
 
-**0.15.0** 已完成开发验收并取得本版双角色审批；正式发布仍须最终干净提交门禁通过。
+**0.15.0** 已完成开发验收、双角色审批与最终门禁并正式发布。
 新增入口为 `evaluation freeze-input/freeze-prediction/freeze-blocker/mark-development/summary`
 和 `replay diagnose`；[操作说明](docs/evaluation-intake.md)、[验收汇总](docs/v0.15.0-acceptance-review.md)
 记录其用途和证据。当前没有新增独立 held-out 通过结论。后续通用定位工作见
@@ -365,9 +365,9 @@ docs/              design, operator, compatibility and release guides
 
 ## Release
 
-- 发布版本：[`v0.15.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.15.0)；[发布验收](docs/v0.15.0-release-acceptance.md)记录 tag 与最终提交。
+- 发布版本：[`v0.15.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.15.0)，tag 绑定 `00bda8a0f42626f4ec3ef06bbc4bbae7df71dfe5`；[发布验收](docs/v0.15.0-release-acceptance.md)。
 - 发布声明：评估治理与只读定位诊断；[范围](docs/v0.15.0-scope-freeze.md)、[资格边界](docs/v0.15.0-acceptance-review.md)，不声明独立 held-out 泛化通过。
-- 验收证据：[`release/evidence/0.15.0/`](release/evidence/0.15.0/)，本版双角色审批已取得；最终包须从干净审批提交构建并通过安装 smoke。
+- 验收证据：[`release/evidence/0.15.0/`](release/evidence/0.15.0/)，本版双角色审批已取得；最终包从干净审批提交构建并通过安装 smoke，readiness 为 `ready_for_human_release`。
 - 上一稳定版 [`v0.14.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.14.0) 保留供回滚，既有分支资格不变。
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。
