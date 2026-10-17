@@ -12,7 +12,7 @@ from email.parser import Parser
 from pathlib import Path, PurePosixPath
 
 
-VERSION = "2026-09-11-v6-derived-release-evidence"
+VERSION = "2026-10-17-v7-investigation-policy-bundle"
 REQUIRED_BUNDLE_PATHS = {
     "VERSION",
     "CHANGELOG.md",
@@ -35,6 +35,8 @@ REQUIRED_BUNDLE_PATHS = {
     "scripts/validate_skill_product.py",
     "schemas/patch-verification-v3.schema.json",
     "knowledge-map/release-policy.yaml",
+    "knowledge-map/investigation-semantics.yaml",
+    "schemas/investigation-semantics.schema.json",
     "workflows/patch-ready-flow.md",
 }
 VERSIONED_EVIDENCE_PATHS = {

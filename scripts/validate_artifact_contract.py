@@ -14,8 +14,10 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-10-16-v3.0-evaluation-receipts"
+VERSION = "2026-10-17-v3.2-investigation-semantics"
 SCHEMA_FILES = {
+    "cirrodata.investigation-semantics/v1": "investigation-semantics.schema.json",
+    "cirrodata.localization-investigation/v1": "localization-investigation.schema.json",
     "cirrodata.evaluation-receipt/v1": "evaluation-receipt.schema.json",
     "cirrodata.evaluation-admission/v1": "evaluation-admission.schema.json",
     "cirrodata.evaluation-baseline/v1": "evaluation-baseline.schema.json",
@@ -67,6 +69,8 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.investigation-semantics/v1": ["sql_types", "non_function_calls", "operations"],
+    "cirrodata.localization-investigation/v1": ["run_id", "mode", "baseline_commit", "input_sha256", "status", "files", "allowed_files", "allowed_test_files", "required_tests", "automatic_mutation_authorized"],
     "cirrodata.evaluation-receipt/v1": ["recorded_at", "payload", "payload_sha256", "claim"],
     "cirrodata.evaluation-admission/v1": ["case_id", "family_id", "domain", "branch", "repository_commit", "source_kind", "exposure", "reviewer", "review_evidence", "reproduction_ready"],
     "cirrodata.evaluation-baseline/v1": ["product_version", "control_commit", "localization_rules_sha256", "branch_overlays_sha256", "budget", "claim"],
@@ -162,6 +166,8 @@ PROFILE_ARTIFACTS = {
 PROFILE_ARTIFACTS["replay-runtime"] = ["repair-cycle-input.json", "replay-runtime-options.json"]
 BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift", "replay-runtime"}
 STANDALONE_CONTRACTS = {
+    "cirrodata.investigation-semantics/v1",
+    "cirrodata.localization-investigation/v1",
     "cirrodata.replay-runtime-options/v1",
     "cirrodata.branch-inspection/v1",
     "cirrodata.branch-assessment/v1",
@@ -348,6 +354,12 @@ def fallback_validate(payload: Dict[str, Any]) -> List[str]:
     if version not in FALLBACK_REQUIRED:
         return [f"unsupported schema_version: {version or '(missing)'}"]
     errors = [f"missing required field: {key}" for key in FALLBACK_REQUIRED[version] if key not in payload]
+    if version == "cirrodata.localization-investigation/v1":
+        if payload.get("mode") != "investigation_only" or payload.get("automatic_mutation_authorized") is not False:
+            errors.append("investigation must remain read-only")
+        for key in ("allowed_files", "allowed_test_files", "required_tests"):
+            if payload.get(key) != []:
+                errors.append(f"investigation {key} must be empty")
     if version == "cirrodata.artifact-metadata/v1":
         errors.extend(validate_artifact_lineage(payload))
     elif version not in STANDALONE_CONTRACTS:

@@ -199,6 +199,15 @@ product VERSION is 0.15.0, released with both release-role approvals and passing
 scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
 prospective community cases with public solutions are excluded from held-out claims.
 
+0.16.0 development starts from the frozen released 0.15.0 baseline; product VERSION remains
+0.15.0. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
+Context Pack or Manifest. It must not grant editable files, infer test assertion coverage,
+replace first predictions, or bypass existing planning/Executor gates. See
+`docs/v0.16.0-scope-freeze.md` and `docs/v0.16.0-development-validation.md` for unfinished work.
+The path-free `knowledge-map/investigation-semantics.yaml` projects bounded SQL features for
+investigation only. Text co-occurrence, dynamically discovered symbols and test-review clues
+must never be copied into an editable Manifest or treated as confirmed required-test coverage.
+
 `evaluation/` holds a source-only evaluator with hard isolation between inputs, sealed labels, and
 frozen predictions. Labels must never appear in a Candidate's `allowed_read_roots`, and historical
 upstream fix patches are forbidden as Candidate inputs — the point is to measure localization without

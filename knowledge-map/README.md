@@ -5,6 +5,7 @@
 | 文件 | 实际用途 / 消费方 |
 |---|---|
 | `localization-rules.yaml` | `patch_planner.py`、`context_pack.py` 的共享定位、编辑范围与 required-tests 契约 |
+| `investigation-semantics.yaml` | 0.16.0 开发态 `replay investigate` 消费通用 SQL 类型/调用排除项和调查操作 token；只影响只读调查，不生成 Manifest 编辑许可或 required-tests |
 | `branch-capabilities.yaml`、`branch-overlays.yaml` | `qualification.py` 与 `localization_rules.py` 的精确基线、分支检查和源码/测试差异选择 |
 | `modules.yaml`、`files.yaml`、`development-patterns.yaml`、`test-map.yaml`、`docs-map.yaml`、`risk-map.yaml`、`review-rules.yaml`、`router.yaml` | `route_request.py` 消费记录形成路由建议；`pr_check.py` 另消费 router 和 patterns。建议不等于 Manifest 编辑许可 |
 | `directories.yaml` | 目录参考资料；校验器检查记录和路径。路由器虽加载此文件，但没有直接消费其记录计算路由；输出目录主要来自其他映射 |

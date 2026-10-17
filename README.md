@@ -303,6 +303,8 @@ Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼�
 ## 本仓库开发
 
 **0.15.0** 已完成开发验收、双角色审批与最终门禁并正式发布。
+**0.16.0 开发已启动**，VERSION 暂保持 0.15.0；已增加只读调查、词法证据分层与首批 SQL 类型转换语义投影，不授予编辑权限或确认测试覆盖。
+范围与尚未完成项见[范围冻结](docs/v0.16.0-scope-freeze.md)，操作及限制见[开发验证](docs/v0.16.0-development-validation.md)。已发布的 0.15.0 wheel 不包含此开发入口。
 新增入口为 `evaluation freeze-input/freeze-prediction/freeze-blocker/mark-development/summary`
 和 `replay diagnose`；[操作说明](docs/evaluation-intake.md)、[验收汇总](docs/v0.15.0-acceptance-review.md)
 记录其用途和证据。当前没有新增独立 held-out 通过结论。后续通用定位工作见

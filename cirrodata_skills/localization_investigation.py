@@ -1,0 +1,190 @@
+"""Bounded identifier discovery in one verified Git tree; never edit authority."""
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path, PurePosixPath
+
+from .qualification import QualificationError, document, validate_document
+from .repair_cycle_bootstrap import verify_contract, sha256_file
+from .replay_workflow import run_directory
+from .source_clues import source_clues, clue_strength, operation_symbols
+from .sql_problem_features import project_problem
+from .semantic_retrieval import operation_candidates
+
+SOURCE_PATTERNS = ("*.java", "*.cpp", "*.cc", "*.c", "*.h", "*.hpp", "*.groovy", "*.sql")
+IGNORED_CALLS = {"values", "in", "key", "hash", "range", "if", "while", "for", "cast", "properties"}
+
+
+def identifier_terms(text: str) -> list[str]:
+    """Use named calls, snake_case and CamelCase; generic prose is not evidence."""
+    values = re.findall(r"\b([A-Za-z][A-Za-z0-9_]{2,79})\s*\(", text)
+    values += re.findall(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b", text)
+    values += [word for word in re.findall(r"\b[A-Z][A-Za-z0-9]+\b", text)
+               if any(char.islower() for char in word) and sum(char.isupper() for char in word) >= 2]
+    return sorted({value for value in values if value.lower() not in IGNORED_CALLS}, key=lambda value: (value.lower(), value))
+
+
+def git_output(repo: Path, *args: str, missing_ok: bool = False, input_bytes: bytes | None = None) -> bytes:
+    try:
+        result = subprocess.run(["git", "--no-replace-objects", "-C", str(repo), *args], input=input_bytes, capture_output=True, timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise QualificationError("investigation Git lookup failed or timed out; no scope authorized") from exc
+    if result.returncode and not (missing_ok and result.returncode == 1):
+        raise QualificationError("investigation Git lookup failed; verify the bound baseline")
+    return result.stdout
+
+
+def is_test(path: str) -> bool:
+    parts = PurePosixPath(path).parts
+    return "test" in parts or "tests" in parts or path.endswith((".groovy", ".sql"))
+
+
+def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_terms: int = 12,
+                    control_root: Path | None = None) -> dict:
+    if not 1 <= max_files <= 32 or not 1 <= max_terms <= 12:
+        raise QualificationError("investigation budgets require 1..32 files and 1..12 terms")
+    run = run_directory(workspace, run_id)
+    contract_path = run / "repair-cycle-input.json"
+    if contract_path.is_symlink():
+        raise QualificationError("investigation input cannot be a symlink")
+    input_hash = sha256_file(contract_path)
+    contract = document(contract_path)
+    binding = contract["repository"]
+    verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding["path"],
+                    base_ref=binding["base_ref"])
+    repo = Path(binding["path"])
+    baseline = binding["base_sha"]
+    # Only the frozen query is consumed; no caller-injected terms, labels or history.
+    root = control_root or Path(__file__).resolve().parents[1]
+    policy_path = root / "knowledge-map/investigation-semantics.yaml"
+    if policy_path.is_symlink():
+        raise QualificationError("investigation semantics policy cannot be a symlink")
+    policy_hash = sha256_file(policy_path)
+    policy = validate_document(root, policy_path, "investigation-semantics.schema.json")
+    features = project_problem(contract["query"], policy, identifier_terms(contract["query"]))
+    all_terms = features["direct_terms"]
+    terms = all_terms[:max_terms]
+    candidates: dict[str, set[str]] = {}
+    truncated_terms = []
+    broad_terms = []
+    for term in terms:
+        insensitive = ["-i"] if term.lower() in features["function_calls"] else []
+        raw = git_output(repo, "grep", "--no-textconv", "-l", "-z", "-I", "-F", "-w", *insensitive, "-e", term,
+                         baseline, "--", *SOURCE_PATTERNS, missing_ok=True)
+        paths = sorted({item.decode("utf-8").removeprefix(baseline + ":")
+                        for item in raw.split(b"\0") if item})
+        if len(paths) > 64:
+            truncated_terms.append(term)
+            broad_terms.append({"term": term, "matched_files": len(paths),
+                                "action": "not_ranked_common_reference"})
+            continue
+        for path in paths[:64]:
+            candidates.setdefault(path, set()).add(term)
+
+    def semantic_lookup(term: str) -> set[str]:
+        raw = git_output(repo, "grep", "--no-textconv", "-l", "-z", "-I", "-i", "-F", "-e", term,
+                         baseline, "--", *SOURCE_PATTERNS, missing_ok=True)
+        return {item.decode("utf-8").removeprefix(baseline + ":") for item in raw.split(b"\0") if item}
+
+    direct_matches = {path: set(matched) for path, matched in candidates.items()}
+    proposals, semantic_probes = operation_candidates(features, semantic_lookup, budget=max_terms - len(terms))
+    for path, proposal in proposals.items():
+        candidates.setdefault(path, set()).update(proposal["operation_tokens"])
+    ranked = sorted(candidates, key=lambda path: (path not in direct_matches, -proposals.get(path, {}).get("score", 0),
+                                                -len(candidates[path]), path))
+    files = []
+    inspected_bytes = 0
+    inspected_files = 0
+    inspection_deferred = []
+    excluded_comment_only = []
+    excluded_no_operation_evidence = []
+    # Git objects, not working-tree bytes or historical patches, bind each clue.
+    for path in ranked[:64]:
+        entry = git_output(repo, "ls-tree", "-z", baseline, "--", path).split(b"\0")[0]
+        metadata, separator, name = entry.partition(b"\t")
+        fields = metadata.split()
+        if not separator or len(fields) != 3 or fields[0] not in (b"100644", b"100755"):
+            continue
+        if name.decode("utf-8") != path:
+            raise QualificationError("investigation tree path mismatch")
+        blob = fields[2].decode("ascii")
+        size = int(git_output(repo, "cat-file", "-s", blob))
+        clues = []
+        native_symbols = []
+        inspection = "deferred_budget"
+        if size <= 65536 and inspected_bytes + size <= 262144:
+            content = git_output(repo, "cat-file", "blob", blob)
+            inspected_bytes += len(content)
+            inspected_files += 1
+            text = content.decode("utf-8", errors="replace")
+            native_symbols = operation_symbols(text, proposals[path]["operation_tokens"]) if path in proposals else []
+            actual_spellings = {word for word in re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", text)
+                                if word.lower() in features["function_calls"]}
+            native_symbols = sorted(set(native_symbols) | actual_spellings)[:16]
+            clues = source_clues(text, sorted(candidates[path] | set(native_symbols)),
+                                 test=is_test(path), sql=path.endswith(".sql"))
+            inspection = "inspected_lexically"
+            if path in proposals and not clues:
+                excluded_no_operation_evidence.append(path)
+                continue
+            if clues and clue_strength(clues) == 0:
+                excluded_comment_only.append(path)
+                continue
+        else:
+            inspection_deferred.append(path)
+        direct_terms = direct_matches.get(path, set())
+        direct_strength = clue_strength([item for item in clues if item["term"].lower() in {term.lower() for term in direct_terms}])
+        files.append({"path": path, "blob_id": blob,
+                      "kind": "test" if is_test(path) else "source",
+                      "matched_terms": sorted(candidates[path]), "editable": False,
+                      "evidence_kind": "semantic_text_cooccurrence" if path in proposals else "exact_identifier_reference",
+                      "semantic_role": "unreviewed", "operation_evidence": proposals.get(path, {}),
+                      "native_symbol_candidates": native_symbols,
+                      "direct_term_matches": sorted(direct_terms),
+                      "direct_evidence_strength": direct_strength,
+                      "inspection_status": inspection, "symbol_evidence": clues,
+                      "assertion_coverage": "unreviewed"})
+    files.sort(key=lambda item: (-(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),
+                                -item["operation_evidence"].get("score", 0), -clue_strength(item["symbol_evidence"]),
+                                item["kind"] == "test", -len(item["matched_terms"]), item["path"]))
+    # Reserve a test-review clue only when it cannot displace the sole source slot.
+    selected = files[:max_files]
+    test_clues = [item for item in files if item["kind"] == "test" and item["symbol_evidence"]]
+    if max_files >= 2 and test_clues and not any(item["kind"] == "test" for item in selected):
+        selected = selected[:max_files - 1] + test_clues[:1]
+    files = selected
+    # Detect input/source drift during the read; no reports or original artifacts are written.
+    verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding["path"],
+                    base_ref=binding["base_ref"])
+    if sha256_file(contract_path) != input_hash or sha256_file(policy_path) != policy_hash:
+        raise QualificationError("investigation input or semantics policy changed during retrieval; no report authorized")
+    return {"schema_version": "cirrodata.localization-investigation/v1", "run_id": run_id,
+            "mode": "investigation_only", "baseline_commit": baseline,
+            "input_sha256": input_hash,
+            "status": "clues_found" if any(item["symbol_evidence"] for item in files) else "evidence_required",
+            "search_terms": terms, "files": files,
+            "problem_features": features,
+            "semantics_policy_sha256": policy_hash,
+            "broad_terms": broad_terms,
+            "test_review_candidates": [item["path"] for item in files if item["kind"] == "test"],
+            "budget": {"max_files": max_files, "max_terms": max_terms, "max_hits_per_term": 64,
+                       "matched_files": len(candidates), "selected_files": len(files),
+                       "matched_files_is_lower_bound": bool(truncated_terms),
+                       "semantic_probe_terms": semantic_probes,
+                       "total_search_probes": len(terms) + len(semantic_probes),
+                       "semantic_probes_truncated": bool(
+                           ({token for operation in features["operations"] for token in operation["symbol_tokens"]}
+                            | set(features["conversion_target_types"][:4])) - set(semantic_probes)),
+                       "semantic_type_budget_truncated": len(features["conversion_target_types"]) > 4,
+                       "max_inspected_files": 64, "max_blob_bytes": 65536, "max_source_bytes": 262144,
+                       "inspected_files": inspected_files, "inspected_bytes": inspected_bytes,
+                       "inspection_deferred": inspection_deferred, "excluded_comment_only": excluded_comment_only,
+                       "excluded_no_operation_evidence": excluded_no_operation_evidence,
+                       "files_truncated": len(ranked) > max_files,
+                       "terms_truncated": len(all_terms) > max_terms, "hit_limit_terms": truncated_terms},
+            "allowed_files": [], "allowed_test_files": [], "required_tests": [],
+            "automatic_mutation_authorized": False, "semantic_correctness": "not_evaluated",
+            "next_action": "Review source responsibility and assertion coverage; mapping and Manifest gates remain required."
+                           if files else "Provide a concrete function/symbol in a new frozen task input; preserve this run.",
+            "claim": "Read-only lexical definition/reference clues, not an AST, Context Pack, Manifest, confirmed root cause or test coverage."}

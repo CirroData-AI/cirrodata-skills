@@ -25,6 +25,7 @@ from .run_status import StatusError, build_status
 from .qualification import QualificationError, inspect_branch, assess_run, prepare_scenario, export_evidence, verify_archive
 from .replay_workflow import replay_status, advance_arguments, record_advance, explain_run, diagnose_run, qualification_summary, configure_runtime
 from . import evaluation_registry
+from .localization_investigation import investigate_run
 
 
 ROOT_MARKERS = ("Makefile", "scripts/candidate_cycle.py", "skills/skill-product.yaml")
@@ -521,6 +522,13 @@ def command_replay_diagnose(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_replay_investigate(args: argparse.Namespace) -> int:
+    require_caller_workspace(args.workspace)
+    print(json.dumps(investigate_run(Path(args.workspace), args.run_id, max_files=args.max_files,
+                                     max_terms=args.max_terms, control_root=control_plane_root()), indent=2, ensure_ascii=False))
+    return 0
+
+
 def command_replay_advance(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
     options = advance_arguments(control_plane_root(), Path(args.workspace), args.run_id, args.make_option)
@@ -623,10 +631,14 @@ def build_parser() -> argparse.ArgumentParser:
     configure.add_argument("--replace", action="store_true")
     configure.set_defaults(handler=command_replay_configure)
     for name, handler in (("status", command_replay_status), ("explain", command_replay_explain), ("diagnose", command_replay_diagnose),
+                          ("investigate", command_replay_investigate),
                           ("advance", command_replay_advance)):
         entry = replay_commands.add_parser(name, help="Resume or explain one bound run using existing gates")
         add_environment_argument(entry, "--workspace", "CIRRODATA_WORKSPACE")
         add_environment_argument(entry, "--run-id", "RUN_ID")
+        if name == "investigate":
+            entry.add_argument("--max-files", type=int, default=11, help="Read-only clue budget (1..32)")
+            entry.add_argument("--max-terms", type=int, default=12, help="Frozen-query identifier budget (1..12)")
         if name == "advance":
             entry.add_argument("--execute", action="store_true", help="Execute only the next permitted control-plane step")
             entry.add_argument("--make-option", action="append", default=[], help="Explicit runtime option KEY=VALUE; scope and approval overrides are rejected")

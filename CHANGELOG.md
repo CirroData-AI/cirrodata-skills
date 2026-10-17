@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-No changes queued after the 0.15.0 release.
+### 0.16.0 development
+
+- Freeze the released 0.15.0 comparison baseline; keep product VERSION at 0.15.0 during development.
+- Add bounded read-only `replay investigate` for a verified run, independent of successful branch planning. Exact Git-tree identifier clues and test-review candidates grant no Manifest edits or required-test coverage claims.
+- Rank bounded lexical definition evidence ahead of plain references, separate comments/strings/imports and same-line test assertion references, and expose deferred source-inspection budgets. These are review clues, not AST/semantic correctness or assertion coverage proofs.
+- Add path-free declarative investigation semantics: separate SQL calls/conversion targets from DDL/configuration/alias noise, discover native operation symbols in the exact tree, preserve explicit source-symbol evidence, and bind the policy/input hashes. Required tests and editing authority remain unchanged.
 
 ## 0.15.0 - 2026-10-17
 

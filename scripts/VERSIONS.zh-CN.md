@@ -43,10 +43,10 @@
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-10-14-v1.4-topology-dependencies` | 稳定 |
-| `validate_artifact_contract.py` | `2026-10-16-v3.0-evaluation-receipts` | 稳定 |
+| `validate_artifact_contract.py` | `2026-10-17-v3.2-investigation-semantics` | 稳定 |
 | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | 稳定 |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
-| `validate_release_bundle.py` | `2026-09-11-v6-derived-release-evidence` | 稳定 |
+| `validate_release_bundle.py` | `2026-10-17-v7-investigation-policy-bundle` | 稳定 |
 | `validate_release_state.py` | `2026-09-14-v1-post-release-consistency` | 稳定 |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | 稳定 |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | 稳定 |
