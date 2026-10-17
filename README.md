@@ -302,6 +302,12 @@ Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼�
 
 ## 本仓库开发
 
+下一版本 **0.15.0** 已完成评估治理与只读定位诊断的开发验收，尚未升版或发布。
+新增入口为 `evaluation freeze-input/freeze-prediction/freeze-blocker/mark-development/summary`
+和 `replay diagnose`；[操作说明](docs/evaluation-intake.md)、[验收汇总](docs/v0.15.0-acceptance-review.md)
+记录其用途和证据。当前没有新增独立 held-out 通过结论。后续通用定位工作见
+[0.16.0 开发计划](docs/v0.16.0-development-plan.md)。
+
 0.14.0 已交付社区 4.1 适配和回放体验，入口包括 `branch inspect/assess/summary`、
 `replay status/configure/advance/explain` 与 `evidence export/verify`。范围见
 [0.14.0 范围冻结](docs/v0.14.0-scope-freeze.md)，操作见

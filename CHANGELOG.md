@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-### 0.15.0 development
+### 0.15.0 development acceptance complete (not released)
+
+- Complete clean 2d2b498 intake/diagnosis validation for 11 frozen outcomes; retain nine planning blockers, two ambiguous scopes and all public-contamination exclusions. Independent held-out acceptance remains not evaluated.
+- Freeze evaluation-tooling-only release notes and the subsequent 0.16.0 mapping/localization development plan; keep the current published product version at 0.14.0.
 
 - Preserve bound planning-failure reasons and remediation in read-only diagnosis; archive clean-commit consumer validation and separate post-freeze source-review label proposals.
 

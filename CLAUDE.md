@@ -194,6 +194,11 @@ row must land in the same commit. Product-level changes go in root `CHANGELOG.md
 
 ### Offline localization evaluation
 
+0.15.0 evaluation intake and read-only `replay diagnose` development acceptance is complete;
+product VERSION remains 0.14.0 until explicit version/release convergence. The authoritative
+scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
+prospective community cases with public solutions are excluded from held-out claims.
+
 `evaluation/` holds a source-only evaluator with hard isolation between inputs, sealed labels, and
 frozen predictions. Labels must never appear in a Candidate's `allowed_read_roots`, and historical
 upstream fix patches are forbidden as Candidate inputs — the point is to measure localization without
