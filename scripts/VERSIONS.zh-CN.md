@@ -5,7 +5,7 @@
 | 脚本 | 版本 | 状态 |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | 稳定 |
-| `apply_patch_plan.py` | `2026-10-19-v2.3-reviewed-scope-script-import` | 稳定 |
+| `apply_patch_plan.py` | `2026-10-19-v2.4-read-only-context-exclusion` | 稳定 |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 稳定 |
@@ -18,7 +18,7 @@
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
 | `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | 稳定 |
-| `context_pack.py` | `2026-10-13-v1.27-mandatory-index-integrity` | 稳定 |
+| `context_pack.py` | `2026-10-19-v1.28-bounded-read-only-context` | 稳定 |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | 稳定 |
@@ -43,10 +43,10 @@
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-10-14-v1.4-topology-dependencies` | 稳定 |
-| `validate_artifact_contract.py` | `2026-10-19-v3.3-localization-review` | 稳定 |
+| `validate_artifact_contract.py` | `2026-10-19-v3.4-read-only-context-request` | 稳定 |
 | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | 稳定 |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
-| `validate_release_bundle.py` | `2026-10-19-v8-localization-review-bundle` | 稳定 |
+| `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | 稳定 |
 | `validate_release_state.py` | `2026-09-14-v1-post-release-consistency` | 稳定 |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | 稳定 |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | 稳定 |

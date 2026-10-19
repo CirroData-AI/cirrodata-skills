@@ -680,7 +680,8 @@ cirrodata-context-pack: prepare-run-dir
 		--max-files $(CONTEXT_MAX_FILES) \
 		--max-total-context-bytes $(CONTEXT_MAX_TOTAL_BYTES) \
 		--snippet-lines $(CONTEXT_SNIPPET_LINES) \
-		--max-production-expansion-files $(CONTEXT_MAX_PRODUCTION_FILES)
+		--max-production-expansion-files $(CONTEXT_MAX_PRODUCTION_FILES) \
+		$(if $(READ_ONLY_CONTEXT_REQUEST),--read-only-context-request "$(READ_ONLY_CONTEXT_REQUEST)",)
 
 # Generate an evidence collection note when patch_plan says investigation_only.
 # It writes investigation-note.md, investigation-plan.json, and evidence.todo.yaml.

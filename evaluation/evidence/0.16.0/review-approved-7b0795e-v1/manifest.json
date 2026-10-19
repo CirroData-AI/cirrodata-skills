@@ -1,0 +1,59 @@
+{
+  "schema_version": "cirrodata.development-evidence/v1",
+  "consumer_control_commit": "7b0795e079125ada91b2feccff53d2e584342a17",
+  "consumer_source_dirty": false,
+  "authoritative": false,
+  "purpose": "approved_review_consumption_and_candidate_pre_execution",
+  "independent_held_out": false,
+  "runtime_validation_complete": false,
+  "notes": [
+    "Archive copies are for audit only; original caller-owned workspaces remain authoritative.",
+    "Review approval is not Executor, deployment, service restart, commit or release approval.",
+    "FE is terminally blocked on missing Column API context; no patch was drafted.",
+    "BE attempt 1 failed strict whitespace apply checking; the sole repair only removed an EOF blank line. Attempt 2 passed Quality Gate.",
+    "BE golden values are authored expected results, not observed pass-after evidence."
+  ],
+  "cases": [
+    {
+      "role": "fe",
+      "run_id": "v016-fe-nullable-review-v2",
+      "original_workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/fe",
+      "baseline": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+      "target_worktree_unchanged": true,
+      "review_approved": true,
+      "reviewer": "kingstar158",
+      "approval_token": "aa4d8710728a9f780f23d7f346f5fcb0c679234d809f5f0261ed227ea3102f1a",
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+      ],
+      "required_tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "manifest_sha256": "b734dc627a0de9bd13ba08ce4e8a9baaa4de944d27a394f3cd0a62edcbadad64",
+      "next_action": "terminal_blocked",
+      "runtime_executed": false,
+      "candidate_patch_applied": false
+    },
+    {
+      "role": "be",
+      "run_id": "v016-be-modulo-review-v2",
+      "original_workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be",
+      "baseline": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "target_worktree_unchanged": true,
+      "review_approved": true,
+      "reviewer": "kingstar158",
+      "approval_token": "4fbfeb443ae4e60f46bdc8363252fde6eae065eed595aa4bfb2b0f92e6d41d06",
+      "allowed_files": [
+        "be/src/exprs/function/modulo.cpp"
+      ],
+      "required_tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "manifest_sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+      "next_action": "review_executor",
+      "runtime_executed": false,
+      "candidate_patch_applied": false
+    }
+  ]
+}

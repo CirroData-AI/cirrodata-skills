@@ -5,7 +5,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | Script | Version | Status |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | Stable |
-| `apply_patch_plan.py` | `2026-10-19-v2.3-reviewed-scope-script-import` | Stable |
+| `apply_patch_plan.py` | `2026-10-19-v2.4-read-only-context-exclusion` | Stable |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | Stable |
@@ -18,7 +18,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Stable |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | Stable |
 | `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | Stable |
-| `context_pack.py` | `2026-10-13-v1.27-mandatory-index-integrity` | Stable |
+| `context_pack.py` | `2026-10-19-v1.28-bounded-read-only-context` | Stable |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | Stable |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Stable |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | Stable |
@@ -43,10 +43,10 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | Stable |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | Stable |
 | `test_runtime_preflight.py` | `2026-10-14-v1.4-topology-dependencies` | Stable |
-| `validate_artifact_contract.py` | `2026-10-19-v3.3-localization-review` | Stable |
+| `validate_artifact_contract.py` | `2026-10-19-v3.4-read-only-context-request` | Stable |
 | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | Stable |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | Stable |
-| `validate_release_bundle.py` | `2026-10-19-v8-localization-review-bundle` | Stable |
+| `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | Stable |
 | `validate_release_state.py` | `2026-09-14-v1-post-release-consistency` | Stable |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | Stable |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | Stable |

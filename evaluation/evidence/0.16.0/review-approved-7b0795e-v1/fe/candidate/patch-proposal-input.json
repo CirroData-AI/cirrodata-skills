@@ -1,0 +1,16 @@
+{
+  "decision": "blocked",
+  "root_cause": "BaseViewInfo.createFinalCols constructs inferred and explicitly named catalog columns without propagating output Slot nullability. The current bounded Context Pack does not include the catalog Column API definition needed to verify a safe nullable setter or constructor signature.",
+  "evidence_refs": ["localization-review/approved-review.json", "context-pack/context-pack.json", "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"],
+  "modifications": [],
+  "semantic_change": {
+    "before": "Nullable CAST NULL view columns are persisted as NOT NULL.",
+    "after": "Not proposed: Column nullability API evidence is missing from authorized Candidate context.",
+    "invariants": ["Do not guess an unverified API or read historical fixes.", "Do not expand the immutable Manifest or Context Pack within the prepared attempt."]
+  },
+  "semantic_items": [],
+  "expected_tests": ["regression-test/suites/ddl_p0/test_create_view_nereids.groovy", "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"],
+  "test_coverage": [],
+  "source_policy": {"historical_fix_used": false, "prior_run_candidate_used": false},
+  "blockers": ["Missing authorized catalog Column nullability API definition; prepare a new run with bounded dependency context and obtain fresh review binding before drafting the FE patch."]
+}

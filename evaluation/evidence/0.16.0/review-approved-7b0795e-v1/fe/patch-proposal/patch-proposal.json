@@ -1,0 +1,145 @@
+{
+  "proposal_version": "2026-09-16-v3.5-manifest-v2-regression-unit",
+  "decision": "blocked",
+  "status": "blocked",
+  "root_cause": "BaseViewInfo.createFinalCols constructs inferred and explicitly named catalog columns without propagating output Slot nullability. The current bounded Context Pack does not include the catalog Column API definition needed to verify a safe nullable setter or constructor signature.",
+  "evidence_refs": [
+    "localization-review/approved-review.json",
+    "context-pack/context-pack.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "attempt": {
+    "attempt_id": "87470648977a8447b2e70331683b2d38539cbf771a26e7ca62fafc160ebaeb39",
+    "attempt_number": 1,
+    "manifest_sha256": "b734dc627a0de9bd13ba08ce4e8a9baaa4de944d27a394f3cd0a62edcbadad64",
+    "input_artifact_hashes": {
+      "patch_plan": "181f1bbfd3870eee506d5110f60f7e61bd90154d7f2d9e1d4a78b93989c9f475",
+      "context_pack": "542ef12aa1f3307f8c7f48abd98d766dded3003f431d6d8d5752e3a05fcabb8e",
+      "evidence": "9b0933de05fcda0c6fc71057c23af134caf13b9fdaf56a9198d2a227b7aeaae0",
+      "spec_change": "1fa8a9188752bc986eb06655332f28f8234429a28147fdcdf6ba601355e3c7e4",
+      "spec_proposal": "06cfe9e66e3bc7ba203c082496b3827da17e3949f8d8a7930354e92cdecddf4d",
+      "patch_edit_manifest": "b734dc627a0de9bd13ba08ce4e8a9baaa4de944d27a394f3cd0a62edcbadad64",
+      "failure_analysis": ""
+    },
+    "previous_attempt_sha256": "",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "modifications": [],
+  "semantic_change": {
+    "before": "Nullable CAST NULL view columns are persisted as NOT NULL.",
+    "after": "Not proposed: Column nullability API evidence is missing from authorized Candidate context.",
+    "invariants": [
+      "Do not guess an unverified API or read historical fixes.",
+      "Do not expand the immutable Manifest or Context Pack within the prepared attempt."
+    ]
+  },
+  "semantic_items": [],
+  "expected_tests": [
+    "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+    "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+  ],
+  "test_coverage": [],
+  "correspondence": {
+    "patch_paths": [],
+    "manifest_allowed_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out"
+    ],
+    "required_tests": [
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+    ],
+    "unauthorized_paths": [],
+    "missing_intents": [],
+    "extra_intents": [],
+    "missing_tests": [],
+    "extra_tests": []
+  },
+  "binding": {
+    "run_id": "v016-fe-nullable-review-v2",
+    "repo_path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline",
+    "base_ref": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "head_sha": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "repo_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+    "manifest_sha256": "b734dc627a0de9bd13ba08ce4e8a9baaa4de944d27a394f3cd0a62edcbadad64",
+    "candidate_patch_sha256": ""
+  },
+  "candidate_patch": null,
+  "human_review_required": true,
+  "repairability": {
+    "status": "terminal",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "failure_summary": {
+    "phase": "pre_execution",
+    "dominant_category": "contract_or_policy_violation",
+    "category_counts": {
+      "contract_or_policy_violation": 1
+    },
+    "repair_eligible": false
+  },
+  "blocker_details": [
+    {
+      "code": "candidate_declared_blocker",
+      "failure_category": "contract_or_policy_violation",
+      "classification": "terminal",
+      "message": "Missing authorized catalog Column nullability API definition; prepare a new run with bounded dependency context and obtain fresh review binding before drafting the FE patch."
+    }
+  ],
+  "blockers": [
+    "Missing authorized catalog Column nullability API definition; prepare a new run with bounded dependency context and obtain fresh review binding before drafting the FE patch."
+  ],
+  "inputs": {
+    "proposal_input": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/fe/runs/v016-fe-nullable-review-v2/candidate/patch-proposal-input.json",
+    "manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/fe/runs/v016-fe-nullable-review-v2/patch-apply/patch-edit-manifest.json",
+    "candidate_patch": "",
+    "loop_state": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/fe/runs/v016-fe-nullable-review-v2/agent-patch-loop/loop-state.json"
+  },
+  "schema_version": "cirrodata.patch-proposal/v3",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-fe-nullable-review-v2",
+    "artifact_type": "patch_proposal",
+    "generated_at": "2026-10-19T07:59:36Z",
+    "producer": {
+      "name": "patch_proposal.py",
+      "version": "2026-09-16-v3.5-manifest-v2-regression-unit"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/fe/runs/v016-fe-nullable-review-v2/run-manifest.json",
+    "repo_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/fe/runs/v016-fe-nullable-review-v2/candidate/patch-proposal-input.json",
+        "exists": true,
+        "sha256": "02e05e5004d5aba1d279dc9f24cdf0aeafaf9829a2fae99fb6ed32d8d81c0bf6",
+        "size": 1417
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/fe/runs/v016-fe-nullable-review-v2/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "b734dc627a0de9bd13ba08ce4e8a9baaa4de944d27a394f3cd0a62edcbadad64",
+        "size": 15729,
+        "run_id": "v016-fe-nullable-review-v2",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/fe/runs/v016-fe-nullable-review-v2/agent-patch-loop/loop-state.json",
+        "exists": true,
+        "sha256": "177301779144b28f35b7fd9e864b2a9b8b97227aa6e36a3b6caa7d6c3623371c",
+        "size": 16881,
+        "run_id": "v016-fe-nullable-review-v2",
+        "schema_version": "cirrodata.loop-state/v2"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

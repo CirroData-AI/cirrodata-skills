@@ -12,7 +12,7 @@ from email.parser import Parser
 from pathlib import Path, PurePosixPath
 
 
-VERSION = "2026-10-19-v8-localization-review-bundle"
+VERSION = "2026-10-19-v9-read-only-context-bundle"
 REQUIRED_BUNDLE_PATHS = {
     "VERSION",
     "CHANGELOG.md",
@@ -38,6 +38,7 @@ REQUIRED_BUNDLE_PATHS = {
     "knowledge-map/investigation-semantics.yaml",
     "schemas/investigation-semantics.schema.json",
     "schemas/localization-review.schema.json",
+    "schemas/read-only-context-request.schema.json",
     "workflows/patch-ready-flow.md",
 }
 VERSIONED_EVIDENCE_PATHS = {

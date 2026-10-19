@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-10-19-v2.3-reviewed-scope-script-import"
+SCRIPT_VERSION = "2026-10-19-v2.4-read-only-context-exclusion"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v2"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -1317,6 +1317,15 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     pp = patch_permission_state(patch_plan)
     ev = evidence_state(evidence)
     ranked = collect_ranked_paths(patch_plan, context_pack, spec_change)
+    read_only_paths = {
+        str(item["path"]) for item in (context_pack.get("read_only_context") or {}).get("files", [])
+        if isinstance(item, dict) and item.get("path")
+    }
+    read_only_paths.update(str(item["path"]) for item in context_pack.get("context_files", [])
+                           if isinstance(item, dict) and item.get("source") == "explicit-read-only-context" and item.get("path"))
+    # Dependency evidence cannot enter production/test ranking, even when
+    # duplicated in another upstream artifact or assigned a high score.
+    ranked = {path: hit for path, hit in ranked.items() if path not in read_only_paths}
     repo_dir = repo_dir_from_plan(patch_plan)
 
     exact_identifiers = query_exact_identifiers(patch_plan, spec_change)
@@ -1484,6 +1493,10 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     if regression_policy_blockers:
         mode = "investigation_only"
         blocked_reasons.extend(regression_policy_blockers)
+
+    if read_only_paths & set([*allowed_prod, *allowed_tests, *required_tests]):
+        raise ValueError("MANIFEST_READ_ONLY_CONTEXT_SCOPE_CONFLICT")
+    review_context_files = unique_preserve([*review_context_files, *sorted(read_only_paths)])
 
     localization_trace = build_localization_trace(
         query_hint=query_hint_original,

@@ -1,0 +1,81 @@
+{
+  "decision": "propose_patch",
+  "root_cause": "ModuloNumericImpl evaluates signed BIGINT remainder after a shared guard rejects INT64_MIN/-1. Both vector/constant and scalar kernels need a BIGINT-only minus-one fast path to return zero without executing undefined C++ remainder. The guard is shared with pmod and decimal implementations and must not be changed globally.",
+  "evidence_refs": [
+    "evidence.yaml",
+    "localization-review/approved-review.json",
+    "be/src/exprs/function/modulo.cpp",
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "modifications": [
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "intent": "Return zero for BIGINT mod divisor -1 in vector/constant and scalar kernels; leave shared guard and other implementations unchanged.",
+      "semantic_refs": [
+        "bigint-boundary",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "intent": "Replace obsolete BIGINT mod exception expectation and exercise four operand shapes, NULL/zero/ordinary controls, INT and pmod guards.",
+      "semantic_refs": [
+        "bigint-boundary",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+      "intent": "Add reviewed expected remainder and NULL outputs for the new named regression assertions; these are authored expectations, not recorded runtime results.",
+      "semantic_refs": [
+        "bigint-boundary",
+        "compatibility"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "BIGINT minimum modulo minus one throws instead of returning zero.",
+    "after": "BIGINT mod by minus one returns zero for valid non-NULL rows in all operand shapes without evaluating undefined remainder.",
+    "invariants": [
+      "NULL inputs and zero divisor remain NULL.",
+      "Ordinary signed remainder behavior remains unchanged.",
+      "INT, pmod, decimal and floating implementations retain their existing guards and behavior."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "bigint-boundary",
+      "kind": "behavior",
+      "description": "Safe zero remainder for BIGINT minimum/-1 in all four operand shapes."
+    },
+    {
+      "id": "compatibility",
+      "kind": "invariant",
+      "description": "Preserve NULL, zero divisor, ordinary signed remainders, INT and pmod boundary guards."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "bigint-boundary",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "Four named qt queries cover vector/vector, vector/constant, constant/vector and BE constant folding with explicit golden expectations."
+    },
+    {
+      "semantic_ref": "compatibility",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The nullable input matrix checks NULL/zero and ordinary signed rows; explicit INT and retained pmod exception assertions protect non-target behavior."
+    }
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "blockers": []
+}

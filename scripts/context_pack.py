@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import functools
+import hashlib
 import json
 import os
 import re
@@ -34,6 +35,7 @@ import yaml
 
 try:
     from scripts.artifact_metadata import attach_artifact_metadata, atomic_write_json
+    from scripts.validate_artifact_contract import validate_path
     from scripts.localization_rules import load as load_rule_map
     from scripts.routing_identifiers import (
         is_numeric_boundary_identifier,
@@ -42,6 +44,7 @@ try:
     )
 except ImportError:
     from artifact_metadata import attach_artifact_metadata, atomic_write_json  # type: ignore
+    from validate_artifact_contract import validate_path  # type: ignore
     from localization_rules import load as load_rule_map  # type: ignore
     from routing_identifiers import (  # type: ignore
         is_numeric_boundary_identifier,
@@ -49,7 +52,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-10-13-v1.27-mandatory-index-integrity"
+VERSION = "2026-10-19-v1.28-bounded-read-only-context"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -124,6 +127,7 @@ class ContextPack:
     localization_rules: Dict[str, Any] = field(default_factory=dict)
     production_expansion: Dict[str, Any] = field(default_factory=dict)
     context_budget: Dict[str, Any] = field(default_factory=dict)
+    read_only_context: Dict[str, Any] = field(default_factory=dict)
 
 
 def read_json(path: Path) -> Dict[str, Any]:
@@ -1847,6 +1851,68 @@ def agent_instructions(plan: Dict[str, Any]) -> List[str]:
     return unique(instructions)[:12]
 
 
+def load_read_only_context(args: argparse.Namespace, repo: Path, records: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    """Explicit dependency evidence, never an editable source or a routing signal."""
+    requested = getattr(args, "read_only_context_request", None)
+    if not requested:
+        return {}
+    request_path = Path(requested).expanduser().resolve()
+    if request_path.stat().st_size > 8192:
+        raise ValueError("READ_ONLY_CONTEXT_REQUEST_TOO_LARGE")
+    run_manifest = os.environ.get("RUN_MANIFEST")
+    run_dir = os.environ.get("RUN_DIR")
+    bound_run = Path(run_manifest).resolve().parent if run_manifest else Path(run_dir).resolve() if run_dir else None
+    if bound_run and not request_path.is_relative_to(bound_run):
+        raise ValueError("READ_ONLY_CONTEXT_REQUEST_OUTSIDE_RUN")
+    request = read_json(request_path)
+    validation = validate_path(request_path, Path(__file__).resolve().parents[1] / "schemas")
+    if validation["status"] != "pass":
+        raise ValueError("READ_ONLY_CONTEXT_CONTRACT_INVALID: " + "; ".join(validation["errors"]))
+    if not args.base_ref:
+        raise ValueError("READ_ONLY_CONTEXT_BASELINE_MISMATCH")
+    baseline = run_git(repo, ["rev-parse", "--verify", f"{args.base_ref}^{{commit}}" ]).strip()
+    if (baseline != run_git(repo, ["rev-parse", "HEAD"]).strip()
+            or request.get("schema_version") != "cirrodata.read-only-context-request/v1"
+            or request.get("baseline_commit") != baseline or request.get("read_only") is not True):
+        raise ValueError("READ_ONLY_CONTEXT_BASELINE_MISMATCH")
+    files = request.get("files")
+    if not isinstance(files, list) or not 1 <= len(files) <= 3:
+        raise ValueError("READ_ONLY_CONTEXT_NEEDS_1_TO_3_FILES")
+    bindings = []
+    seen = set()
+    for item in files:
+        path = item.get("path", "") if isinstance(item, dict) else ""
+        reason = item.get("reason", "") if isinstance(item, dict) else ""
+        if not isinstance(path, str):
+            raise ValueError("READ_ONLY_CONTEXT_INVALID_PATH_OR_REASON")
+        relative = Path(path)
+        if (not path or relative.is_absolute() or relative.as_posix() != path
+                or any(part in {"..", "."} or part.startswith(".") for part in relative.parts)
+                or path in seen or path not in records or not is_readable_candidate(path)
+                or not isinstance(reason, str) or len(reason.strip()) < 20):
+            raise ValueError("READ_ONLY_CONTEXT_INVALID_PATH_OR_REASON")
+        seen.add(path)
+        target = repo / path
+        if (target.is_symlink() or any(parent.is_symlink() for parent in target.parents if parent != repo)
+                or not target.is_file() or not target.resolve().is_relative_to(repo)):
+            raise ValueError("READ_ONLY_CONTEXT_NOT_REGULAR_SOURCE")
+        tree = run_git(repo, ["ls-tree", baseline, "--", path]).rstrip("\n").split("\t", 1)
+        fields = tree[0].split()
+        if len(tree) != 2 or tree[1] != path or len(fields) != 3 or fields[0] not in {"100644", "100755"}:
+            raise ValueError("READ_ONLY_CONTEXT_NOT_REGULAR_GIT_BLOB")
+        blob = fields[2]
+        if (int(run_git(repo, ["cat-file", "-s", blob])) > args.max_file_bytes
+                or target.stat().st_size > args.max_file_bytes):
+            raise ValueError("READ_ONLY_CONTEXT_SOURCE_EXCEEDS_BUDGET")
+        data = subprocess.check_output(["git", "cat-file", "blob", blob], cwd=repo)
+        if data != target.read_bytes():
+            raise ValueError("READ_ONLY_CONTEXT_SOURCE_DRIFT")
+        bindings.append({"path": path, "reason": reason.strip(), "blob_id": blob,
+                         "sha256": hashlib.sha256(data).hexdigest(), "read_only": True})
+    return {"request_path": str(request_path), "request_sha256": hashlib.sha256(request_path.read_bytes()).hexdigest(),
+            "baseline_commit": baseline, "files": bindings, "execution_authorized": False}
+
+
 def build_context_pack(args: argparse.Namespace) -> ContextPack:
     repo_dir = Path(args.repo_dir).expanduser().resolve()
     if not repo_dir.exists():
@@ -1946,6 +2012,23 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
     )
     production_expansion["diagnostic_test_companions"] = diagnostic_test_companions
 
+    read_only_context = load_read_only_context(args, repo_dir, file_records)
+    requested_files = read_only_context.get("files", [])
+    requested_paths = {item["path"] for item in requested_files}
+    mandatory_paths = {str(item.get("path")) for item in entries
+                       if item.get("source") in {"root-cause", "rule-test-candidate"}}
+    if requested_paths & mandatory_paths:
+        raise ValueError("READ_ONLY_CONTEXT_CONFLICTS_WITH_REQUIRED_SCOPE")
+    if requested_files:
+        mandatory = [item for item in selected if item[0] in mandatory_paths]
+        if len(mandatory) + len(requested_files) > args.max_files:
+            raise ValueError("READ_ONLY_CONTEXT_FILE_BUDGET_EXCEEDED")
+        supplements = [(item["path"], file_records[item["path"]],
+                        (0.0, "supporting", "high", "explicit-read-only-context", item["reason"], [], ""))
+                       for item in requested_files]
+        selected = (mandatory + supplements + [item for item in selected
+                    if item[0] not in mandatory_paths | requested_paths])[:args.max_files]
+
     snippets_dir = Path(args.output_dir).expanduser().resolve() / "snippets"
     prepare_snippets_dir(snippets_dir)
 
@@ -2009,6 +2092,8 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
             continue
         if trimmed:
             budget_trimmed.append(rel_path)
+        if rel_path in requested_paths and not context_file.snippets:
+            raise ValueError("READ_ONLY_CONTEXT_PAYLOAD_BUDGET_EXCEEDED")
         context_bytes_used += context_file.payload_bytes
         context_files.append(context_file)
 
@@ -2021,6 +2106,8 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
             snip_text += [f"## lines {sn.start_line}-{sn.end_line}: {sn.reason}", sn.text, ""]
         snip_path.write_text("\n".join(snip_text), encoding="utf-8")
 
+    if not requested_paths <= {item.path for item in context_files}:
+        raise ValueError("READ_ONLY_CONTEXT_PAYLOAD_BUDGET_EXCEEDED")
     selected_tests = selected_tests_from_plan(plan)
     task = plan.get("task") or {}
     summary = {
@@ -2057,6 +2144,7 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         localization_rules=localization_contract(plan),
         production_expansion=production_expansion,
         context_budget=context_budget,
+        read_only_context=read_only_context,
     )
 
 
@@ -2068,7 +2156,7 @@ def context_to_dict(pack: ContextPack, args: argparse.Namespace, output_path: Pa
         producer_name="context_pack.py",
         producer_version=VERSION,
         output_path=output_path,
-        parent_paths=[args.patch_plan, args.changed_files_file],
+        parent_paths=[args.patch_plan, args.changed_files_file, getattr(args, "read_only_context_request", None)],
     )
 
 
@@ -2246,6 +2334,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--max-file-bytes", type=int, default=300000, help="Maximum bytes to read from any single file")
     parser.add_argument("--max-total-context-bytes", type=int, default=262144, help="Maximum serialized bytes across emitted context file entries")
     parser.add_argument("--max-production-expansion-files", type=int, default=12, help="Maximum production files inferred from selected tests and SQL hints")
+    parser.add_argument("--read-only-context-request", help="Bound JSON request for up to three read-only dependency files; never editing authority")
     parser.add_argument("--print-version", action="store_true", help="Print version and exit")
     return parser.parse_args(argv)
 
