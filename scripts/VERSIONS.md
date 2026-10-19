@@ -5,7 +5,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | Script | Version | Status |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | Stable |
-| `apply_patch_plan.py` | `2026-10-19-v2.2-reviewed-scope-narrowing` | Stable |
+| `apply_patch_plan.py` | `2026-10-19-v2.3-reviewed-scope-script-import` | Stable |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
 | `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | Stable |

@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-10-19-v2.2-reviewed-scope-narrowing"
+SCRIPT_VERSION = "2026-10-19-v2.3-reviewed-scope-script-import"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v2"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -1552,7 +1552,16 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         },
     }
     if getattr(args, 'localization_review', ''):
-        from cirrodata_skills.localization_review import narrow_manifest
+        try:
+            from cirrodata_skills.localization_review import narrow_manifest
+        except ModuleNotFoundError as exc:
+            if exc.name != 'cirrodata_skills':
+                raise
+            # Make launches this file as a script, whose sys.path starts at
+            # scripts/, not the source checkout root. Installed packages keep
+            # their normal import path; only a source checkout needs this root.
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+            from cirrodata_skills.localization_review import narrow_manifest
         manifest = narrow_manifest(Path(__file__).resolve().parents[1], manifest, Path(args.localization_review), repo_dir)
     return manifest
 

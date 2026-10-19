@@ -1,0 +1,20 @@
+{
+  "source_reviews": [{
+    "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+    "line_start": 158, "line_end": 175,
+    "rationale": "createFinalCols constructs persisted view Columns in both inferred-name and explicit-name branches, but passes only name and catalog type. The output Slot nullability is not carried into either Column. This is the shared metadata construction responsibility; binding and SQL text rewriting remain read-only unless new evidence requires a separate scope review."
+  }],
+  "test_reviews": [{
+    "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+    "line_start": 220, "line_end": 228,
+    "rationale": "This existing Nereids CREATE VIEW suite is the minimal creation/persistence harness. Its current SHOW CREATE and query assertions do not verify the frozen nullable CAST NULL metadata defect; add DESC nullable and nonnullable controls for both inferred and explicitly named columns rather than claiming existing coverage.",
+    "expected_behavior": "New same-test assertions must show Null=Yes for inferred and named CAST(NULL AS VARCHAR(512)) view columns and retain NOT NULL for nonnullable expressions.",
+    "coverage_decision": "authoring_required", "golden_tag": "test_with_as_sql"
+  }, {
+    "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+    "line_start": 33, "line_end": 42,
+    "rationale": "The second existing suite protects persisted CAST/view SQL semantics adjacent to shared Column metadata construction. Preserve its star-except and cast controls and add the named nullable metadata case. This is required regression authoring, not a claim that the present SHOW CREATE golden covers nullable metadata.",
+    "expected_behavior": "Named view columns from nullable CAST NULL expressions retain nullable metadata while existing CAST serialization and star-except query results remain unchanged.",
+    "coverage_decision": "authoring_required", "golden_tag": "test_sql"
+  }]
+}

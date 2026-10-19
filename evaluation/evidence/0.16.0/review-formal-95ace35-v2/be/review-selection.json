@@ -1,0 +1,13 @@
+{
+  "source_reviews": [{
+    "path": "be/src/exprs/function/modulo.cpp", "line_start": 41, "line_end": 54,
+    "rationale": "The signed arithmetic guard in the modulo implementation rejects min(Int64) with divisor minus one before a mathematically zero remainder can be returned. This is the common implementation responsibility for the frozen BIGINT expression; constrain the repair to this file and preserve division-by-zero, NULL, ordinary inputs and other integer widths."
+  }],
+  "test_reviews": [{
+    "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+    "line_start": 30, "line_end": 45,
+    "rationale": "The existing suite already contains BIGINT minimum input but its modulo test currently expects the arithmetic exception, while the only qt result dumps table inputs. It therefore does not cover the desired zero result. Modify this suite and its paired golden to assert constant and column Int64 boundary remainders, retaining the other-width and NULL/division-by-zero controls rather than treating existing execution as coverage.",
+    "expected_behavior": "The frozen BIGINT column rows produce remainders 0 and 1 without INVALID_ARGUMENT; constant and column boundary forms agree while NULL, divisor zero and unrelated integer-width behavior stay unchanged.",
+    "coverage_decision": "authoring_required", "golden_tag": "sql"
+  }]
+}

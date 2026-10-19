@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import os
+import subprocess
+import sys
 
 from cirrodata_skills import cli
 from cirrodata_skills.localization_investigation import investigate_run
@@ -20,6 +23,7 @@ class LocalizationReviewTest(unittest.TestCase):
     def fixture(self, directory, sql=False):
         extra = {'regression-test/suites/demo/value.groovy': 'qt_value "select decimal_shift(1)"\n',
                  'regression-test/data/demo/value.out': '-- !value --\n1\n'} if sql else {}
+        extra['be/src/review.cpp'] = 'int decimal_shift(int n) { return n; }\n'
         workspace, repo = investigation_fixture.LocalizationInvestigationTest().fixture(Path(directory), 'select decimal_shift(1)', extra)
         run = workspace / 'runs/test-run'
         investigation = run / 'investigation.json'
@@ -167,6 +171,45 @@ class LocalizationReviewTest(unittest.TestCase):
             selected.write_text(json.dumps(value))
             with self.assertRaises(QualificationError):
                 prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+
+    def test_script_entry_consumes_review_without_source_pythonpath(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, repo, run, investigation, selected, _ = self.fixture(temporary, sql=True)
+            source, suite = 'be/src/review.cpp', 'regression-test/suites/demo/value.groovy'
+            (run / 'patch-plan.json').write_text(json.dumps({'inputs': {'repo_dir': str(repo)},
+                'task': {'query': 'decimal_shift(1) wrong result'}, 'patch_permission': {'status': 'patch_allowed'}}))
+            (run / 'context.json').write_text(json.dumps({'context_files': [
+                {'path': source, 'score': 300, 'source': 'root-cause', 'reason': 'review fixture implementation'},
+                {'path': suite, 'score': 200, 'source': 'tests', 'reason': 'review fixture regression'}]}))
+            (run / 'evidence.json').write_text(json.dumps({'evidence': {'reproduction': {'status': 'imported_from_issue'}}}))
+            env = {key: value for key, value in os.environ.items() if key not in {'PYTHONPATH', 'RUN_ID', 'RUN_MANIFEST'}}
+            env.update({'RUN_ID': 'test-run', 'RUN_MANIFEST': str(run / 'run-manifest.json')})
+            init = subprocess.run([sys.executable, str(ROOT / 'scripts/run_manifest.py'), 'init',
+                '--run-dir', str(run), '--manifest', str(run / 'run-manifest.json'), '--run-id', 'test-run',
+                '--workflow', 'review-subprocess-test', '--query', 'decimal_shift(1)',
+                '--repo-dir', str(repo), '--base-ref', 'HEAD'], cwd=temporary, env=env, capture_output=True, text=True)
+            self.assertEqual(0, init.returncode, init.stderr)
+            command = [sys.executable, str(ROOT / 'scripts/apply_patch_plan.py'),
+                '--patch-plan', str(run / 'patch-plan.json'), '--context-pack', str(run / 'context.json'),
+                '--spec-change', str(run / 'spec.json'), '--evidence', str(run / 'evidence.json'),
+                '--output-dir', str(run / 'patch-apply'), '--required-test', suite,
+                '--regression-test-action', 'modify_existing', '--regression-test-path', suite,
+                '--regression-golden-output', 'required', '--force']
+            initial = subprocess.run(command, cwd=temporary, env=env, capture_output=True, text=True)
+            self.assertEqual(0, initial.returncode, initial.stderr)
+            value = json.loads(selected.read_text())
+            value['source_reviews'][0]['path'] = source
+            selected.write_text(json.dumps(value))
+            proposal = prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+            approved = approve_review(ROOT, workspace, 'test-run', proposal['approval_token'], 'Fixture reviewer')
+            result = subprocess.run(command + ['--localization-review', str(approved)], cwd=temporary,
+                                    env=env, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            manifest = json.loads((run / 'patch-apply/patch-edit-manifest.json').read_text())
+            self.assertEqual([source], manifest['allowed_files'])
+            self.assertEqual([suite], manifest['required_tests'])
+            self.assertEqual('bound', manifest['artifact_metadata']['lineage_status'])
+            self.assertEqual(str(approved), manifest['inputs']['localization_review'])
 
 
 if __name__ == '__main__':

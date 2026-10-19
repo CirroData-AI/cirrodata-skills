@@ -1,0 +1,78 @@
+{
+  "control_commit": "95ace35689c3c0bb05acb3d5c495be196d789e65",
+  "source_dirty": false,
+  "purpose": "historical_development_manifest_and_review_preparation",
+  "independent_held_out": false,
+  "runtime_executed": false,
+  "results": [
+    {
+      "role": "fe",
+      "run_id": "v016-fe-nullable-review-v2",
+      "workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/fe",
+      "index_reused": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-review/repo-index",
+      "index_sha256": {
+        "summary.json": "cb03c18605594dcf62cd51d70f5bec2ebc3be671d5b28e132b39d0ea8b739a50",
+        "files.jsonl": "39e5a4fc0d0d00606389a1eeb369c5e45dbc049370a8c836876a7b6df2886b99",
+        "symbols.jsonl": "f7225fd0cb1a03d6eb248a47a95bbac1dcf669ff1b39fb69c24a5223f004fd54",
+        "tests.jsonl": "9ba258fa10180fe0c60b94219498c491367409318c3b0f4b83507bcbb7fe9d08"
+      },
+      "result": {
+        "case_id": "v016-fe-nullable-review-v2",
+        "rule_ids": [
+          "create_view_sql_rewrite"
+        ],
+        "context_files": 11,
+        "context_bytes": 91224,
+        "manifest_mode": "patch_manifest",
+        "manifest_decision": "resolved",
+        "blocked_reasons": [],
+        "allowed_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java"
+        ],
+        "required_tests": [
+          "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+          "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+        ],
+        "lineage_status": "bound",
+        "contract_status": "passed"
+      },
+      "investigation_scope": "evidence_required",
+      "runtime_executed": false
+    },
+    {
+      "role": "be",
+      "run_id": "v016-be-modulo-review-v2",
+      "workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be",
+      "index_reused": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/be-review/repo-index",
+      "index_sha256": {
+        "summary.json": "92c00536061527386b568a7e7baad4eec4168348a540f4808ebb4f6cdd104303",
+        "files.jsonl": "ed85459fe55b528abb41db7a193359a000adf4b01ab9df552f1047b3143c8040",
+        "symbols.jsonl": "70d9c6731e4037715bf593a566f8d736ed0368e2fa6d1d7082d5cd7256e3e2c8",
+        "tests.jsonl": "9449db6c2fa53d7add020efcd7b22881376666cc9ae21860ddba7973187dd720"
+      },
+      "result": {
+        "case_id": "v016-be-modulo-review-v2",
+        "rule_ids": [
+          "be_integer_modulo_boundary"
+        ],
+        "context_files": 11,
+        "context_bytes": 120610,
+        "manifest_mode": "patch_manifest",
+        "manifest_decision": "resolved",
+        "blocked_reasons": [],
+        "allowed_files": [
+          "be/src/exprs/function/modulo.cpp"
+        ],
+        "required_tests": [
+          "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+        ],
+        "lineage_status": "bound",
+        "contract_status": "passed"
+      },
+      "investigation_scope": "evidence_required",
+      "runtime_executed": false
+    }
+  ]
+}
