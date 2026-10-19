@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "required": ["schema_version", "payload", "approval"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.localization-review-approval/v1"},
+    "payload": {
+      "type": "object", "required": ["schema_version", "run_id", "workspace", "baseline_commit", "input_sha256", "investigation", "source_manifest", "inputs", "source_reviews", "test_reviews", "authority", "execution_authorized"],
+      "properties": {
+        "schema_version": {"const": "cirrodata.localization-review/v1"},
+        "run_id": {"type": "string", "minLength": 1}, "workspace": {"type": "string", "minLength": 1},
+        "baseline_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "input_sha256": {"$ref": "#/$defs/sha"}, "investigation": {"$ref": "#/$defs/binding"},
+        "source_manifest": {"$ref": "#/$defs/binding"},
+        "inputs": {"type": "object", "required": ["patch_plan", "context_pack", "spec_change", "evidence"],
+          "properties": {"patch_plan": {"$ref": "#/$defs/binding"}, "context_pack": {"$ref": "#/$defs/binding"},
+            "spec_change": {"$ref": "#/$defs/binding"}, "evidence": {"$ref": "#/$defs/binding"}}, "additionalProperties": false},
+        "source_reviews": {"type": "array", "minItems": 1, "maxItems": 3, "items": {
+          "allOf": [{"$ref": "#/$defs/citation"}, {"required": ["investigation_support"]}]}},
+        "test_reviews": {"type": "array", "minItems": 1, "maxItems": 2, "items": {
+          "allOf": [{"$ref": "#/$defs/citation"}, {"required": ["expected_behavior", "assertion_kind", "coverage_decision"]}]}},
+        "authority": {"const": "narrow_existing_manifest_only"}, "execution_authorized": {"const": false}
+      }, "additionalProperties": false
+    },
+    "approval": {"type": "object", "required": ["token", "reviewer", "approved_at"],
+      "properties": {"token": {"$ref": "#/$defs/sha"}, "reviewer": {"type": "string", "minLength": 1},
+        "approved_at": {"type": "string", "minLength": 1}}, "additionalProperties": false}
+  }, "additionalProperties": false,
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "binding": {"type": "object", "required": ["path", "sha256"],
+      "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"$ref": "#/$defs/sha"}}, "additionalProperties": false},
+    "citation": {"type": "object", "required": ["path", "blob_id", "line_start", "line_end", "lines_sha256", "rationale"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1}, "blob_id": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+        "line_start": {"type": "integer", "minimum": 1}, "line_end": {"type": "integer", "minimum": 1},
+        "lines_sha256": {"$ref": "#/$defs/sha"}, "rationale": {"type": "string", "minLength": 30},
+        "investigation_support": {"enum": ["retrieved", "not_retrieved_manual_review"]},
+        "expected_behavior": {"type": "string", "minLength": 20}, "assertion_kind": {"const": "human_semantic_review"},
+        "coverage_decision": {"enum": ["existing_assertion", "authoring_required"]},
+        "golden": {"type": "object", "required": ["path", "blob_id", "tag", "status", "block_line", "block_sha256"],
+          "properties": {"path": {"type": "string"}, "blob_id": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+            "tag": {"type": "string", "minLength": 1}, "status": {"const": "bound_static"},
+            "block_line": {"type": "integer", "minimum": 1}, "block_sha256": {"$ref": "#/$defs/sha"}}, "additionalProperties": false}
+      }, "additionalProperties": false}
+  }
+}

@@ -529,6 +529,22 @@ def command_replay_investigate(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_replay_review(args: argparse.Namespace) -> int:
+    from .localization_review import prepare_review, approve_review
+    require_caller_workspace(args.workspace)
+    try:
+        if args.replay_command == 'review-prepare':
+            result = prepare_review(control_plane_root(), Path(args.workspace), args.run_id,
+                                    Path(args.investigation), Path(args.selection))
+        else:
+            result = {'approved_review': str(approve_review(control_plane_root(), Path(args.workspace), args.run_id,
+                                                           args.approval_token, args.reviewer)), 'execution_authorized': False}
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        raise CliError(f'invalid localization review evidence: {exc}') from exc
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
 def command_replay_advance(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
     options = advance_arguments(control_plane_root(), Path(args.workspace), args.run_id, args.make_option)
@@ -630,6 +646,17 @@ def build_parser() -> argparse.ArgumentParser:
     configure.add_argument("--make-option", action="append", required=True)
     configure.add_argument("--replace", action="store_true")
     configure.set_defaults(handler=command_replay_configure)
+    for name in ('review-prepare', 'review-approve'):
+        review = replay_commands.add_parser(name, help='Explicitly review a narrowed existing Manifest; never apply source edits')
+        add_environment_argument(review, '--workspace', 'CIRRODATA_WORKSPACE')
+        add_environment_argument(review, '--run-id', 'RUN_ID')
+        if name == 'review-prepare':
+            review.add_argument('--investigation', required=True)
+            review.add_argument('--selection', required=True, help='Caller-owned source/test citations and semantic review')
+        else:
+            review.add_argument('--approval-token', required=True)
+            review.add_argument('--reviewer', required=True)
+        review.set_defaults(handler=command_replay_review)
     for name, handler in (("status", command_replay_status), ("explain", command_replay_explain), ("diagnose", command_replay_diagnose),
                           ("investigate", command_replay_investigate),
                           ("advance", command_replay_advance)):

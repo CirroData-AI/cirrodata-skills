@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-10-13-v2.1-production-path-validation"
+SCRIPT_VERSION = "2026-10-19-v2.2-reviewed-scope-narrowing"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v2"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -1551,6 +1551,9 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
             "candidate_patch": args.candidate_patch,
         },
     }
+    if getattr(args, 'localization_review', ''):
+        from cirrodata_skills.localization_review import narrow_manifest
+        manifest = narrow_manifest(Path(__file__).resolve().parents[1], manifest, Path(args.localization_review), repo_dir)
     return manifest
 
 
@@ -1694,6 +1697,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         default=DEFAULT_AMBIGUITY_SCORE_GAP,
         help="Block when the second implementation group is within this score gap of the top group.",
     )
+    parser.add_argument('--localization-review', default='', help='Approved, run-bound narrowing receipt; cannot unlock or widen scope')
     parser.add_argument(
         "--select-localization-group",
         default="",
@@ -1727,7 +1731,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         producer_version=SCRIPT_VERSION,
         output_path=manifest_path,
         parent_paths=[args.patch_plan, args.context_pack, args.spec_change, args.evidence]
-        + ([args.candidate_patch] if args.candidate_patch else []),
+        + ([args.candidate_patch] if args.candidate_patch else [])
+        + ([args.localization_review] if args.localization_review else []),
     )
     atomic_write_json(manifest_path, manifest)
     plan_path.write_text(render_plan(manifest), encoding="utf-8")

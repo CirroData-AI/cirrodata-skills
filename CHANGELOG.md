@@ -10,6 +10,7 @@
 - Add path-free declarative investigation semantics: separate SQL calls/conversion targets from DDL/configuration/alias noise, discover native operation symbols in the exact tree, preserve explicit source-symbol evidence, and bind the policy/input hashes. Required tests and editing authority remain unchanged.
 - Converge read-only scope/test review seeds from the full inspected pool: unique definition anchors only, explicit ambiguity/incomplete-search blockers, assertion-linked test suggestions without arbitrary tie-breaking, and mandatory SQL assertion/golden review. No automatic test waiver or Manifest authority is introduced.
 - Bind supported literal qt/order_qt queries to exact-tree golden blobs and unique tag-block hashes, with explicit dynamic-query, missing/duplicate-tag and budget blockers. Add method-local operation/target-type and call-reference evidence; file-level co-occurrence alone no longer supports semantic-owner review seeds. Static links do not certify defect coverage or runtime results.
+- Freeze clean 50a7f03 comparison replays without changing prior blocked outcomes. Add explicit run-bound source/assertion review and approved narrowing receipts for existing Manifests; preserve mandatory regressions, authoring requirements and independent Executor approval. Real FE/BE closure remains pending.
 
 ## 0.15.0 - 2026-10-17
 

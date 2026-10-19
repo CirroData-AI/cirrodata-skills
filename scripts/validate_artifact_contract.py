@@ -14,8 +14,9 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-10-17-v3.2-investigation-semantics"
+VERSION = "2026-10-19-v3.3-localization-review"
 SCHEMA_FILES = {
+    "cirrodata.localization-review-approval/v1": "localization-review.schema.json",
     "cirrodata.investigation-semantics/v1": "investigation-semantics.schema.json",
     "cirrodata.localization-investigation/v1": "localization-investigation.schema.json",
     "cirrodata.evaluation-receipt/v1": "evaluation-receipt.schema.json",
@@ -69,6 +70,7 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.localization-review-approval/v1": ["payload", "approval"],
     "cirrodata.investigation-semantics/v1": ["sql_types", "non_function_calls", "operations"],
     "cirrodata.localization-investigation/v1": ["run_id", "mode", "baseline_commit", "input_sha256", "status", "files", "allowed_files", "allowed_test_files", "required_tests", "automatic_mutation_authorized"],
     "cirrodata.evaluation-receipt/v1": ["recorded_at", "payload", "payload_sha256", "claim"],
@@ -166,6 +168,7 @@ PROFILE_ARTIFACTS = {
 PROFILE_ARTIFACTS["replay-runtime"] = ["repair-cycle-input.json", "replay-runtime-options.json"]
 BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift", "replay-runtime"}
 STANDALONE_CONTRACTS = {
+    "cirrodata.localization-review-approval/v1",
     "cirrodata.investigation-semantics/v1",
     "cirrodata.localization-investigation/v1",
     "cirrodata.replay-runtime-options/v1",
@@ -354,6 +357,10 @@ def fallback_validate(payload: Dict[str, Any]) -> List[str]:
     if version not in FALLBACK_REQUIRED:
         return [f"unsupported schema_version: {version or '(missing)'}"]
     errors = [f"missing required field: {key}" for key in FALLBACK_REQUIRED[version] if key not in payload]
+    if version == "cirrodata.localization-review-approval/v1":
+        review = payload.get("payload") or {}
+        if review.get("authority") != "narrow_existing_manifest_only" or review.get("execution_authorized") is not False:
+            errors.append("localization review cannot grant execution or wider scope")
     if version == "cirrodata.localization-investigation/v1":
         if payload.get("mode") != "investigation_only" or payload.get("automatic_mutation_authorized") is not False:
             errors.append("investigation must remain read-only")
