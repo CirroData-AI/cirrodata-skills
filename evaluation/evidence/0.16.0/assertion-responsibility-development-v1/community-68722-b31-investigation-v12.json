@@ -1,0 +1,2445 @@
+{
+  "schema_version": "cirrodata.localization-investigation/v1",
+  "run_id": "community-68722-b31-v1",
+  "mode": "investigation_only",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "364cb06777c1f31f329db8b27cfee2c27a48c6ab0b2ac519b4074fc6fc8c1b7f",
+  "status": "clues_found",
+  "search_terms": [],
+  "files": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DecimalLiteral.java",
+      "blob_id": "e13fc019fd8e36b5432704997c2c5e97f5a47538",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double",
+          "largeint"
+        ],
+        "filename_context": [
+          "literal"
+        ],
+        "filename_operation": [],
+        "score": 8,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "CastExpr",
+        "ClassCastException",
+        "castToDecimalV3ByDivde",
+        "uncheckedCastTo"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "CastExpr",
+          "kind": "code_reference",
+          "line": 406,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "code_reference",
+          "line": 406,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ClassCastException",
+          "kind": "code_reference",
+          "line": 264,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 187,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "castToDecimalV3ByDivde",
+          "kind": "function_definition",
+          "line": 404,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "uncheckedCastTo",
+          "kind": "function_definition",
+          "line": 374,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "uncheckedCastTo",
+          "kind": "code_reference",
+          "line": 401,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "castToDecimalV3ByDivde",
+          "line": 404,
+          "end_line": 409,
+          "status": "body_inspected",
+          "body_sha256": "9987947ad5182efd8bf9efe97bf5ddbf0b0d212dd641a5162e20453709e452b1",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "CastExpr",
+            "setNotFold"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "uncheckedCastTo",
+          "line": 374,
+          "end_line": 402,
+          "status": "body_inspected",
+          "body_sha256": "d29419ef3130246965996e4f253313b50562954259ebc571f33545a99885193c",
+          "conversion_target_types": [
+            "double",
+            "largeint"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "AnalysisException",
+            "FloatLiteral",
+            "IntLiteral",
+            "LargeIntLiteral",
+            "StringLiteral",
+            "compareTo",
+            "decimalPrecision",
+            "decimalScale",
+            "doubleValue",
+            "isDecimalV2",
+            "isDecimalV3",
+            "isFloatingPointType",
+            "isIntegerType",
+            "isLargeIntType",
+            "isStringType",
+            "longValue"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/IntLiteral.java",
+      "blob_id": "22180b378dcaddf20e848665c993260a0d26ae7e",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double",
+          "largeint"
+        ],
+        "filename_context": [
+          "literal"
+        ],
+        "filename_operation": [],
+        "score": 8,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "uncheckedCastTo"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 56,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 339,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 347,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "uncheckedCastTo",
+          "kind": "function_definition",
+          "line": 316,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "uncheckedCastTo",
+          "kind": "code_reference",
+          "line": 354,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "uncheckedCastTo",
+          "line": 316,
+          "end_line": 355,
+          "status": "body_inspected",
+          "body_sha256": "4d346c1724a89939c3b0a6ff4324b1418483594f7e0cdf45cec9c999f7acc583",
+          "conversion_target_types": [
+            "double",
+            "largeint"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "BigDecimal",
+            "DateLiteral",
+            "DecimalLiteral",
+            "Double",
+            "FloatLiteral",
+            "IntLiteral",
+            "LargeIntLiteral",
+            "StringLiteral",
+            "equals",
+            "get",
+            "getState",
+            "isDateType",
+            "isDecimalV2",
+            "isDecimalV3",
+            "isFixedPointType",
+            "isFloatingPointType"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/LargeIntLiteral.java",
+      "blob_id": "87bfc5c094fc48173eb12916a136b9c640e81bda",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double",
+          "largeint"
+        ],
+        "filename_context": [
+          "literal"
+        ],
+        "filename_operation": [],
+        "score": 8,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "uncheckedCastTo"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "uncheckedCastTo",
+          "kind": "function_definition",
+          "line": 231,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "uncheckedCastTo",
+          "kind": "code_reference",
+          "line": 245,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "uncheckedCastTo",
+          "line": 231,
+          "end_line": 246,
+          "status": "body_inspected",
+          "body_sha256": "6f8804fd7db7fb1daf931c3ca144ac749f032f9b9b5bf10208c9c5bba73fb56d",
+          "conversion_target_types": [
+            "double"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "AnalysisException",
+            "BigDecimal",
+            "DecimalLiteral",
+            "Double",
+            "FloatLiteral",
+            "IntLiteral",
+            "doubleValue",
+            "isDecimalV2",
+            "isDecimalV3",
+            "isFloatingPointType",
+            "isIntegerType",
+            "longValueExact",
+            "setType",
+            "uncheckedCastTo"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+      "blob_id": "6f3ca405d95c2ed773f69ac0204abfa4502d1a07",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double",
+          "largeint"
+        ],
+        "filename_context": [
+          "literal"
+        ],
+        "filename_operation": [],
+        "score": 8,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "convertTo",
+        "convertToDate"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 311,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertTo",
+          "kind": "function_definition",
+          "line": 154,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertToDate",
+          "kind": "code_reference",
+          "line": 182,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "convertTo",
+          "line": 154,
+          "end_line": 185,
+          "status": "body_inspected",
+          "body_sha256": "b08bcc507ea5872b692b3c28d415ec04e43f2c80815d1cace007877db87ffed5",
+          "conversion_target_types": [
+            "double",
+            "largeint"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "BoolLiteral",
+            "DecimalLiteral",
+            "FloatLiteral",
+            "IntLiteral",
+            "LargeIntLiteral",
+            "StringLiteral",
+            "checkArgument",
+            "convertToDate",
+            "create",
+            "equals",
+            "getDoubleValue",
+            "getLongValue",
+            "getScalarScale",
+            "getStringValue",
+            "isBoolean",
+            "isDateType"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/StringLiteral.java",
+      "blob_id": "02396e0a71272cb79e87fb2d54ca85cf0b55db2b",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double",
+          "largeint"
+        ],
+        "filename_context": [
+          "literal"
+        ],
+        "filename_operation": [],
+        "score": 8,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "canConvertToDateType",
+        "convertToDate",
+        "convertToIPv4",
+        "convertToIPv6",
+        "uncheckedCastTo"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "canConvertToDateType",
+          "kind": "function_definition",
+          "line": 248,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 53,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 53,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 310,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertToDate",
+          "kind": "function_definition",
+          "line": 225,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertToDate",
+          "kind": "code_reference",
+          "line": 313,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertToIPv4",
+          "kind": "function_definition",
+          "line": 190,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertToIPv4",
+          "kind": "code_reference",
+          "line": 318,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertToIPv6",
+          "kind": "function_definition",
+          "line": 207,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertToIPv6",
+          "kind": "code_reference",
+          "line": 320,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "uncheckedCastTo",
+          "kind": "function_definition",
+          "line": 259,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "uncheckedCastTo",
+          "kind": "code_reference",
+          "line": 330,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "canConvertToDateType",
+          "line": 248,
+          "end_line": 256,
+          "status": "body_inspected",
+          "body_sha256": "33d44571c1e7924bfebb9dd03e89f0702d773e97ee1b74201e343e41c2a9d5a2",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "DateLiteral",
+            "checkArgument",
+            "isDateType"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convertToDate",
+          "line": 225,
+          "end_line": 246,
+          "status": "body_inspected",
+          "body_sha256": "909c333ac4e265dc3ce589c33786bec4e0e35a897f63adad6592b6023147eb74",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "DateLiteral",
+            "checkValueValid",
+            "create",
+            "getType",
+            "isScalarType",
+            "setType"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convertToIPv4",
+          "line": 190,
+          "end_line": 199,
+          "status": "body_inspected",
+          "body_sha256": "d61578143294f7a76563bccbdcbe406ea92fd52abed696c967532eba72fa8462",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "IPv4Literal",
+            "checkValueValid",
+            "create",
+            "getType"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convertToIPv6",
+          "line": 207,
+          "end_line": 216,
+          "status": "body_inspected",
+          "body_sha256": "3f30d402c14e96c2ed2b94ee63d3e3105640b7d2541e7fcec25b0f2d4ec8c915",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "IPv6Literal",
+            "checkValueValid",
+            "create",
+            "getType"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "uncheckedCastTo",
+          "line": 259,
+          "end_line": 331,
+          "status": "body_inspected",
+          "body_sha256": "fe34763428865cac746bd602ba274d1c91298b2d66459adc8080a085c13afab7",
+          "conversion_target_types": [
+            "double",
+            "largeint"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "AnalysisException",
+            "BigDecimal",
+            "DecimalLiteral",
+            "FloatLiteral",
+            "IntLiteral",
+            "JsonLiteral",
+            "LargeIntLiteral",
+            "StringLiteral",
+            "convertToDate",
+            "convertToIPv4",
+            "convertToIPv6",
+            "create",
+            "encode",
+            "equals",
+            "format",
+            "getMessage"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+      "blob_id": "8a8ded537c8a0b04276eaf52823a5180ac66c4b9",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double",
+          "largeint"
+        ],
+        "filename_context": [
+          "literal"
+        ],
+        "filename_operation": [],
+        "score": 8,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "checkedCastTo",
+        "uncheckedCastTo"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 205,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 314,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 221,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 247,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "checkedCastTo",
+          "kind": "function_definition",
+          "line": 174,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "string_reference",
+          "line": 426,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 112,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 113,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 221,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 229,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 548,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "uncheckedCastTo",
+          "kind": "function_definition",
+          "line": 212,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "uncheckedCastTo",
+          "kind": "code_reference",
+          "line": 208,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "checkedCastTo",
+          "line": 174,
+          "end_line": 209,
+          "status": "body_inspected",
+          "body_sha256": "69c8a449c3e8484745306577bd6ccb6282a29fde8a1850d9a3cec44a43e42dda",
+          "conversion_target_types": [
+            "double",
+            "largeint"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "AnalysisException",
+            "BigDecimal",
+            "compareTo",
+            "format",
+            "getDataType",
+            "getStringValue",
+            "isBigIntType",
+            "isDoubleType",
+            "isFloatType",
+            "isIntegerType",
+            "isLargeIntType",
+            "isNumericType",
+            "isSmallIntType",
+            "isTinyIntType",
+            "uncheckedCastTo",
+            "valueOf"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "uncheckedCastTo",
+          "line": 212,
+          "end_line": 315,
+          "status": "body_inspected",
+          "body_sha256": "1b0a2082b1ca98b9f617e1d4ff2c486594b9d6463d59c0d045c7649384e72b47",
+          "conversion_target_types": [
+            "double",
+            "largeint"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "AnalysisException",
+            "BigDecimal",
+            "CharLiteral",
+            "DateLiteral",
+            "DateTimeLiteral",
+            "DateTimeV2Literal",
+            "DateV2Literal",
+            "DecimalLiteral",
+            "DecimalV3Literal",
+            "IPv4Literal",
+            "IPv6Literal",
+            "JsonLiteral",
+            "NullLiteral",
+            "StringLiteral",
+            "VarcharLiteral",
+            "equals"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/LargeIntLiteral.java",
+      "blob_id": "d78da6ab66ea1a108ed5b22c1470d60e6ea9097d",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double",
+          "largeint"
+        ],
+        "filename_context": [
+          "literal"
+        ],
+        "filename_operation": [],
+        "score": 8,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "convert",
+          "kind": "string_reference",
+          "line": 64,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+      "blob_id": "4eeea3cd931bf7b643d86e7b7e181156126e5cf7",
+      "kind": "test",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double"
+        ],
+        "filename_context": [
+          "literal"
+        ],
+        "filename_operation": [
+          "cast"
+        ],
+        "score": 8,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 24,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 24,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 34,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 37,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 37,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 39,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 35,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+      "blob_id": "ae37e308e1be571e88bce82e9f9cd96061b293ce",
+      "kind": "test",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double"
+        ],
+        "filename_context": [
+          "literal"
+        ],
+        "filename_operation": [
+          "cast"
+        ],
+        "score": 8,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 22,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 22,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 34,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 34,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 35,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 35,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 33,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": true
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/vec/exec/format/column_type_convert.h",
+      "blob_id": "ca82e0ecb5c60f70b292e4f9aed57edf04bc9e44",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double",
+          "largeint"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "convert"
+        ],
+        "score": 6,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "CastStringConverter",
+        "convert",
+        "safe_cast_string"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "CastStringConverter",
+          "kind": "type_definition",
+          "line": 540,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastStringConverter",
+          "kind": "code_reference",
+          "line": 545,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastStringConverter",
+          "kind": "code_reference",
+          "line": 546,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 173,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 226,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 282,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 587,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 630,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 642,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 94,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 146,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 155,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 202,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 242,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 263,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 365,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 379,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 391,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 408,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 426,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 437,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "convert",
+          "line": 94,
+          "end_line": 94,
+          "status": "body_inspected",
+          "body_sha256": "a5d80b7c278b50dc9ed530cae9f35f8ec4b58ebb6c4ad1f94b2a7a4304cd7380",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "OK"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 146,
+          "end_line": 148,
+          "status": "body_inspected",
+          "body_sha256": "b46419f3027989fcde62ea602deace1eeec95e9e5cd0296fbd2a485b6f9686c0",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "InternalError"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 155,
+          "end_line": 181,
+          "status": "body_inspected",
+          "body_sha256": "5661f69504d2ec28696a99a5340d580bb950dd7b140af17feb9ee230c38c94b6",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "InternalError",
+            "OK",
+            "assume_mutable",
+            "constexpr",
+            "get",
+            "get_data",
+            "get_name",
+            "get_ptr",
+            "max",
+            "min",
+            "remove_nullable",
+            "resize",
+            "size",
+            "sizeof"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 202,
+          "end_line": 237,
+          "status": "body_inspected",
+          "body_sha256": "a6d6707a702a09d774ff1b12c3ceff93c3547bfd3ecec1f0468e131c6d955505",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "InternalError",
+            "OK",
+            "assume_mutable",
+            "constexpr",
+            "get",
+            "get_data",
+            "get_name",
+            "get_null_map_data",
+            "get_ptr",
+            "is_nullable",
+            "overflow",
+            "remove_nullable",
+            "resize",
+            "size"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 242,
+          "end_line": 255,
+          "status": "body_inspected",
+          "body_sha256": "afa4e430ab9c36c6bb861824b98787644df5becd24a3ed2ee76b5402df4e8280",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "OK",
+            "assume_mutable",
+            "data",
+            "get",
+            "get_data",
+            "get_ptr",
+            "insert_data",
+            "remove_nullable",
+            "size"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 263,
+          "end_line": 308,
+          "status": "body_inspected",
+          "body_sha256": "7d2b46f3e15e2069736e4f5a21d8df8144a30edf1f423dd7fcd136d807770503",
+          "conversion_target_types": [
+            "double",
+            "largeint"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "FastDoubleToBuffer",
+            "FastFloatToBuffer",
+            "InternalError",
+            "OK",
+            "assume_mutable",
+            "constexpr",
+            "data",
+            "get",
+            "get_data",
+            "get_name",
+            "get_null_map_data",
+            "get_ptr",
+            "insert_data",
+            "int128_to_string",
+            "is_nullable",
+            "isnan"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 365,
+          "end_line": 372,
+          "status": "body_inspected",
+          "body_sha256": "81b3a9c3eb84cfa2dd1c38a4231eac6fc408ff2cccb80c265b980bdf65af76af",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "begin",
+            "end",
+            "find",
+            "str_value",
+            "transform"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 379,
+          "end_line": 386,
+          "status": "body_inspected",
+          "body_sha256": "4a832ddb2250a1970191914cf43dd9c4e00eef2ac3440052a7b4ba21566bd295",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "safe_strto64",
+            "str_value"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 391,
+          "end_line": 403,
+          "status": "body_inspected",
+          "body_sha256": "986b982a287b1d50acce121a260186ede8218c921eb59901c2e04b8e011159d9",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "max",
+            "min",
+            "safe_strto32"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 408,
+          "end_line": 421,
+          "status": "body_inspected",
+          "body_sha256": "482ba2ea276c24664bc507c76f2867236a75c3ab2dc0388695c291990ad5fe7f",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "max",
+            "min",
+            "safe_strto32"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 426,
+          "end_line": 432,
+          "status": "body_inspected",
+          "body_sha256": "ff7b4cae4e14a80da55a80f4eb03247d021c23cc0fe951304ba77b60876d2e0b",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "safe_strto32"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 437,
+          "end_line": 443,
+          "status": "body_inspected",
+          "body_sha256": "75497558385d009dcce8f065e2361782c60733960c4aecedd1e523d7c031fb97",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "safe_strto64"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": true,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CastExpr.java",
+      "blob_id": "322588f6d3fa2f940cb3c38a41b1ba77c08d08e1",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "double",
+          "largeint"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "cast"
+        ],
+        "score": 6,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "CastExpr",
+        "canCastTo",
+        "castTo",
+        "convertToDate",
+        "createComplexTypeCastFunction",
+        "ignoreImplicitCast"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "CastExpr",
+          "kind": "type_definition",
+          "line": 57,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 97,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 101,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 124,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 180,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 188,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "canCastTo",
+          "kind": "code_reference",
+          "line": 333,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "canCastTo",
+          "kind": "code_reference",
+          "line": 358,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "canCastTo",
+          "kind": "comment_reference",
+          "line": 331,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "canCastTo",
+          "kind": "comment_reference",
+          "line": 354,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 126,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 167,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 334,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 361,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 64,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 68,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "castTo",
+          "kind": "function_definition",
+          "line": 459,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "castTo",
+          "kind": "code_reference",
+          "line": 442,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "castTo",
+          "kind": "string_reference",
+          "line": 197,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertToDate",
+          "kind": "code_reference",
+          "line": 485,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "createComplexTypeCastFunction",
+          "kind": "function_definition",
+          "line": 290,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "createComplexTypeCastFunction",
+          "kind": "code_reference",
+          "line": 171,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "createComplexTypeCastFunction",
+          "kind": "code_reference",
+          "line": 346,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ignoreImplicitCast",
+          "kind": "function_definition",
+          "line": 412,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "CastExpr",
+          "line": 97,
+          "end_line": 99,
+          "status": "body_inspected",
+          "body_sha256": "5219b1ed2a1262d21f80b0fe00f54af53be2ac19c6a5fca00bcbe29c975f92d5",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "CastExpr",
+          "line": 101,
+          "end_line": 119,
+          "status": "body_inspected",
+          "body_sha256": "8caf36d180816001639df6b98decdcaf5966b361f4e8c62cb35eb7ee118c12ec",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "add",
+            "analysisDone",
+            "analyze",
+            "checkArgument",
+            "checkNotNull",
+            "checkState",
+            "isValid",
+            "super",
+            "warn"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "CastExpr",
+          "line": 124,
+          "end_line": 175,
+          "status": "body_inspected",
+          "body_sha256": "0d9037607d0d3a411ba72656e46e817cdda9c925646919c624bbc1333ca2dfb9",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "Function",
+            "FunctionName",
+            "add",
+            "analysisDone",
+            "checkArgument",
+            "checkNotNull",
+            "checkState",
+            "collectChildReturnTypes",
+            "createComplexTypeCastFunction",
+            "get",
+            "getActualArgTypes",
+            "getActualType",
+            "getChild",
+            "getFnName",
+            "isComplexType",
+            "isDecimalV2"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "CastExpr",
+          "line": 180,
+          "end_line": 186,
+          "status": "body_inspected",
+          "body_sha256": "6ae4fc61c00323b4a2249bdba7600266409e236b97111dffc7af9f919ae7b76d",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "add",
+            "checkNotNull"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "CastExpr",
+          "line": 188,
+          "end_line": 194,
+          "status": "body_inspected",
+          "body_sha256": "3451f6d23cd41d8c68df9022f73c48ef30a78ef4f5cc1c3f3a1620be257f6af5",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "castTo",
+          "line": 459,
+          "end_line": 490,
+          "status": "body_inspected",
+          "body_sha256": "40e87d202b3d18bfc0033e7d263693bbf3ae306a1eebb2791ece330a800ef7e2",
+          "conversion_target_types": [
+            "double",
+            "largeint"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "BoolLiteral",
+            "DecimalLiteral",
+            "FloatLiteral",
+            "IntLiteral",
+            "LargeIntLiteral",
+            "StringLiteral",
+            "checkPrecisionAndScale",
+            "convertToDate",
+            "create",
+            "getDoubleValue",
+            "getLongValue",
+            "getPrecision",
+            "getScalarScale",
+            "getStringValue",
+            "getType",
+            "isBoolean"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "createComplexTypeCastFunction",
+          "line": 290,
+          "end_line": 307,
+          "status": "body_inspected",
+          "body_sha256": "57209c76fec2ba867cb62f78c77e6e93bac72bb4f324f0140a0a5ed23614ab1d",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "collectChildReturnTypes",
+            "createBuiltin",
+            "getActualArgTypes",
+            "getFnName",
+            "isArrayType",
+            "isMapType",
+            "isStructType",
+            "newArrayList"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "ignoreImplicitCast",
+          "line": 412,
+          "end_line": 421,
+          "status": "body_inspected",
+          "body_sha256": "50783ba47554453eea83a8956f784bd656c9675fadefe459f5de08d3a448fdf0",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "checkState",
+            "getChild",
+            "isImplicit"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    }
+  ],
+  "problem_features": {
+    "projection": "conservative_sql_features",
+    "sql_context": true,
+    "projection_limits": [
+      "not_a_sql_parser",
+      "AS_target_types_only",
+      "call_scan_limit_4096_chars"
+    ],
+    "function_calls": [],
+    "operations": [
+      {
+        "id": "type_conversion",
+        "calls": [
+          "cast"
+        ],
+        "symbol_tokens": [
+          "cast",
+          "convert"
+        ],
+        "context_tokens": [
+          "literal"
+        ]
+      }
+    ],
+    "conversion_target_types": [
+      "double",
+      "largeint"
+    ],
+    "direct_terms": [],
+    "excluded_background_identifiers": [
+      "debug_skip_fold_constant",
+      "enable_sql_cache",
+      "replication_num"
+    ],
+    "semantic_correctness": "not_evaluated"
+  },
+  "semantics_policy_sha256": "75061bc2132929ebf341ada23f6eaab9f8d20d0140f348840710beb79bde8388",
+  "review_assessment": {
+    "scope": {
+      "decision": "evidence_required",
+      "candidate_groups": [
+        {
+          "path": "be/src/vec/exec/format/column_type_convert.h",
+          "blob_id": "ca82e0ecb5c60f70b292e4f9aed57edf04bc9e44",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "convert",
+              "kind": "function_definition",
+              "line": 263,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "convert",
+              "line": 263,
+              "end_line": 308,
+              "status": "body_inspected",
+              "body_sha256": "7d2b46f3e15e2069736e4f5a21d8df8144a30edf1f423dd7fcd136d807770503",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "FastDoubleToBuffer",
+                "FastFloatToBuffer",
+                "InternalError",
+                "OK",
+                "assume_mutable",
+                "constexpr",
+                "data",
+                "get",
+                "get_data",
+                "get_name",
+                "get_null_map_data",
+                "get_ptr",
+                "insert_data",
+                "int128_to_string",
+                "is_nullable",
+                "isnan"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CastExpr.java",
+          "blob_id": "322588f6d3fa2f940cb3c38a41b1ba77c08d08e1",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "castTo",
+              "kind": "function_definition",
+              "line": 459,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "castTo",
+              "line": 459,
+              "end_line": 490,
+              "status": "body_inspected",
+              "body_sha256": "40e87d202b3d18bfc0033e7d263693bbf3ae306a1eebb2791ece330a800ef7e2",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "BoolLiteral",
+                "DecimalLiteral",
+                "FloatLiteral",
+                "IntLiteral",
+                "LargeIntLiteral",
+                "StringLiteral",
+                "checkPrecisionAndScale",
+                "convertToDate",
+                "create",
+                "getDoubleValue",
+                "getLongValue",
+                "getPrecision",
+                "getScalarScale",
+                "getStringValue",
+                "getType",
+                "isBoolean"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DecimalLiteral.java",
+          "blob_id": "e13fc019fd8e36b5432704997c2c5e97f5a47538",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "uncheckedCastTo",
+              "kind": "function_definition",
+              "line": 374,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "uncheckedCastTo",
+              "line": 374,
+              "end_line": 402,
+              "status": "body_inspected",
+              "body_sha256": "d29419ef3130246965996e4f253313b50562954259ebc571f33545a99885193c",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "AnalysisException",
+                "FloatLiteral",
+                "IntLiteral",
+                "LargeIntLiteral",
+                "StringLiteral",
+                "compareTo",
+                "decimalPrecision",
+                "decimalScale",
+                "doubleValue",
+                "isDecimalV2",
+                "isDecimalV3",
+                "isFloatingPointType",
+                "isIntegerType",
+                "isLargeIntType",
+                "isStringType",
+                "longValue"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/IntLiteral.java",
+          "blob_id": "22180b378dcaddf20e848665c993260a0d26ae7e",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "uncheckedCastTo",
+              "kind": "function_definition",
+              "line": 316,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "uncheckedCastTo",
+              "line": 316,
+              "end_line": 355,
+              "status": "body_inspected",
+              "body_sha256": "4d346c1724a89939c3b0a6ff4324b1418483594f7e0cdf45cec9c999f7acc583",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "BigDecimal",
+                "DateLiteral",
+                "DecimalLiteral",
+                "Double",
+                "FloatLiteral",
+                "IntLiteral",
+                "LargeIntLiteral",
+                "StringLiteral",
+                "equals",
+                "get",
+                "getState",
+                "isDateType",
+                "isDecimalV2",
+                "isDecimalV3",
+                "isFixedPointType",
+                "isFloatingPointType"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+          "blob_id": "6f3ca405d95c2ed773f69ac0204abfa4502d1a07",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "convertTo",
+              "kind": "function_definition",
+              "line": 154,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "convertTo",
+              "line": 154,
+              "end_line": 185,
+              "status": "body_inspected",
+              "body_sha256": "b08bcc507ea5872b692b3c28d415ec04e43f2c80815d1cace007877db87ffed5",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "BoolLiteral",
+                "DecimalLiteral",
+                "FloatLiteral",
+                "IntLiteral",
+                "LargeIntLiteral",
+                "StringLiteral",
+                "checkArgument",
+                "convertToDate",
+                "create",
+                "equals",
+                "getDoubleValue",
+                "getLongValue",
+                "getScalarScale",
+                "getStringValue",
+                "isBoolean",
+                "isDateType"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/StringLiteral.java",
+          "blob_id": "02396e0a71272cb79e87fb2d54ca85cf0b55db2b",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "uncheckedCastTo",
+              "kind": "function_definition",
+              "line": 259,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "uncheckedCastTo",
+              "line": 259,
+              "end_line": 331,
+              "status": "body_inspected",
+              "body_sha256": "fe34763428865cac746bd602ba274d1c91298b2d66459adc8080a085c13afab7",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "AnalysisException",
+                "BigDecimal",
+                "DecimalLiteral",
+                "FloatLiteral",
+                "IntLiteral",
+                "JsonLiteral",
+                "LargeIntLiteral",
+                "StringLiteral",
+                "convertToDate",
+                "convertToIPv4",
+                "convertToIPv6",
+                "create",
+                "encode",
+                "equals",
+                "format",
+                "getMessage"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+          "blob_id": "8a8ded537c8a0b04276eaf52823a5180ac66c4b9",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "checkedCastTo",
+              "kind": "function_definition",
+              "line": 174,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "uncheckedCastTo",
+              "kind": "function_definition",
+              "line": 212,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "checkedCastTo",
+              "line": 174,
+              "end_line": 209,
+              "status": "body_inspected",
+              "body_sha256": "69c8a449c3e8484745306577bd6ccb6282a29fde8a1850d9a3cec44a43e42dda",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "AnalysisException",
+                "BigDecimal",
+                "compareTo",
+                "format",
+                "getDataType",
+                "getStringValue",
+                "isBigIntType",
+                "isDoubleType",
+                "isFloatType",
+                "isIntegerType",
+                "isLargeIntType",
+                "isNumericType",
+                "isSmallIntType",
+                "isTinyIntType",
+                "uncheckedCastTo",
+                "valueOf"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "uncheckedCastTo",
+              "line": 212,
+              "end_line": 315,
+              "status": "body_inspected",
+              "body_sha256": "1b0a2082b1ca98b9f617e1d4ff2c486594b9d6463d59c0d045c7649384e72b47",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "AnalysisException",
+                "BigDecimal",
+                "CharLiteral",
+                "DateLiteral",
+                "DateTimeLiteral",
+                "DateTimeV2Literal",
+                "DateV2Literal",
+                "DecimalLiteral",
+                "DecimalV3Literal",
+                "IPv4Literal",
+                "IPv6Literal",
+                "JsonLiteral",
+                "NullLiteral",
+                "StringLiteral",
+                "VarcharLiteral",
+                "equals"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        }
+      ],
+      "minimum_review_files": [],
+      "search_incomplete": true,
+      "scope_completeness": "unreviewed",
+      "human_review_required": true
+    },
+    "tests": {
+      "decision": "scope_blocked",
+      "assertion_candidates": [],
+      "sql_assertion_candidates": [],
+      "sql_scan_incomplete": true,
+      "minimum_review_tests": [],
+      "assertion_coverage": "unreviewed",
+      "human_review_required": true,
+      "sql_regression": "assertion_and_golden_binding_required",
+      "authoring_decision": "review_existing_assertions_before_authoring",
+      "automatic_waiver": false
+    },
+    "authority": "review_only",
+    "limitations": [
+      "lexical_definitions_not_semantic_ownership",
+      "companion_changes_not_excluded",
+      "native_assertions_same_line_only",
+      "sql_literal_subset_only",
+      "static_golden_binding_not_runtime_or_defect_coverage",
+      "bounded_search_not_repository_wide_proof"
+    ]
+  },
+  "broad_terms": [],
+  "test_review_candidates": [
+    "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+    "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy"
+  ],
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 927,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [
+      "cast",
+      "convert",
+      "double",
+      "largeint"
+    ],
+    "total_search_probes": 4,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 19,
+    "inspected_bytes": 262102,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/FloatLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/NullLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeV2Literal.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DecimalV3Literal.java",
+      "regression-test/suites/load_p0/stream_load/test_stream_load_cast.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/aggregate_functions/test_aggregate_percentile_no_cast.groovy",
+      "regression-test/suites/nereids_syntax_p0/cast.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_map_function.groovy",
+      "be/src/exec/es/es_scroll_parser.cpp",
+      "be/src/exec/schema_scanner.cpp",
+      "be/src/exec/table_connector.cpp",
+      "be/src/exprs/runtime_filter.cpp",
+      "be/src/olap/delete_handler.cpp",
+      "be/src/olap/key_coder.cpp",
+      "be/src/olap/predicate_creator.h",
+      "be/src/olap/rowset/segment_v2/bloom_filter_index_writer.cpp",
+      "be/src/olap/rowset/segment_v2/inverted_index_reader.h",
+      "be/src/olap/rowset/segment_v2/inverted_index_writer.cpp",
+      "be/src/olap/rowset/segment_v2/zone_map_index.cpp",
+      "be/src/olap/tablet_schema.cpp",
+      "be/src/olap/types.cpp",
+      "be/src/olap/types.h",
+      "be/src/pipeline/dependency.h",
+      "be/src/pipeline/exec/hashjoin_build_sink.cpp",
+      "be/src/runtime/fold_constant_executor.cpp",
+      "be/src/runtime/primitive_type.h",
+      "be/src/util/arrow/row_batch.cpp",
+      "be/src/util/binary_cast.hpp",
+      "be/src/util/jsonb_document.h",
+      "be/src/util/mysql_row_buffer.cpp",
+      "be/src/vec/aggregate_functions/aggregate_function_group_array_intersect.h",
+      "be/src/vec/columns/column_object.cpp",
+      "be/src/vec/core/types.h",
+      "be/src/vec/data_types/convert_field_to_type.cpp",
+      "be/src/vec/data_types/data_type_factory.cpp",
+      "be/src/vec/data_types/data_type_number_base.h",
+      "be/src/vec/data_types/serde/data_type_number_serde.cpp",
+      "be/src/vec/data_types/serde/data_type_serde.h",
+      "be/src/vec/exec/format/orc/vorc_reader.cpp",
+      "be/src/vec/exec/format/parquet/parquet_column_convert.h",
+      "be/src/vec/exec/format/parquet/schema_desc.cpp",
+      "be/src/vec/exec/jni_connector.cpp"
+    ],
+    "excluded_comment_only": [
+      "be/test/vec/exec/orc/orc_convert_to_orc_literal_test.cpp",
+      "regression-test/suites/datatype_p0/nested_types/query/test_nested_types_insert_into_with_literal.groovy",
+      "be/src/vec/exec/format/column_type_convert.cpp"
+    ],
+    "excluded_no_operation_evidence": [
+      "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteralTest.java"
+    ],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": []
+  },
+  "allowed_files": [],
+  "allowed_test_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "next_action": "Review source responsibility and assertion coverage; mapping and Manifest gates remain required.",
+  "claim": "Read-only lexical definition/reference clues, not an AST, Context Pack, Manifest, confirmed root cause or test coverage."
+}

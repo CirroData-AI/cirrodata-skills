@@ -103,6 +103,57 @@ class LocalizationInvestigationTest(unittest.TestCase):
             with self.assertRaises(jsonschema.ValidationError):
                 jsonschema.Draft202012Validator(schema).validate(report)
 
+    def test_sql_literal_and_golden_bind_exact_tree_without_authorizing_tests(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, repo = self.fixture(Path(temporary), "select decimal_shift(1)", {
+                "regression-test/suites/functions/decimal.groovy": 'qt_value "select decimal_shift(1)"\n',
+                "regression-test/data/functions/decimal.out": '-- !value --\n1\n'})
+            report = investigate_run(workspace, "test-run")
+            assessment = report["review_assessment"]["tests"]
+            self.assertEqual("static_binding_review_required", assessment["sql_regression"])
+            self.assertEqual(["test/DecimalTest.cpp", "regression-test/suites/functions/decimal.groovy"],
+                             assessment["minimum_review_tests"])
+            evidence = assessment["sql_assertion_candidates"][0]["evidence"][0]
+            self.assertEqual("bound_static", evidence["golden"]["status"])
+            self.assertEqual("unreviewed", evidence["coverage"])
+            self.assertEqual(40, len(evidence["golden"]["blob_id"]))
+            self.assertEqual([], report["required_tests"])
+            schema = json.loads((ROOT / "schemas/localization-investigation.schema.json").read_text())
+            jsonschema.Draft202012Validator(schema).validate(report)
+            removed = evidence["golden"].pop("block_sha256")
+            with self.assertRaises(jsonschema.ValidationError):
+                jsonschema.Draft202012Validator(schema).validate(report)
+            evidence["golden"]["block_sha256"] = removed
+            (repo / "regression-test/data/functions/decimal.out").write_text('-- !value --\n999\n')
+            with self.assertRaises(BootstrapError):
+                investigate_run(workspace, "test-run")
+
+    def test_sql_missing_duplicate_or_over_budget_golden_remains_blocked(self):
+        for golden, expected in ((None, "file_missing"), ('-- !wrong --\n1\n', "tag_missing"),
+                                 ('-- !value --\n1\n-- !value --\n2\n', "ambiguous_tag"),
+                                 ('-- !value --\n' + 'x' * 65536, "deferred_budget")):
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as temporary:
+                extra = {"regression-test/suites/functions/decimal.groovy": 'qt_value "select decimal_shift(1)"\n'}
+                if golden is not None:
+                    extra["regression-test/data/functions/decimal.out"] = golden
+                workspace, _ = self.fixture(Path(temporary), "select decimal_shift(1)", extra)
+                report = investigate_run(workspace, "test-run")
+                tests = report["review_assessment"]["tests"]
+                self.assertEqual(expected, tests["sql_assertion_candidates"][0]["evidence"][0]["golden"]["status"])
+                self.assertEqual("assertion_evidence_required", tests["decision"])
+                self.assertEqual([], tests["minimum_review_tests"])
+
+    def test_semantic_owner_requires_types_inside_the_operation_method(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, _ = self.fixture(Path(temporary), "select cast(1 as largeint)", {
+                "src/ValueCast.cpp": 'Value castValue(Type t) { return LargeIntValue(1); }\n',
+                "src/NoiseCast.cpp": 'Value castValue(Type t) { return value; }\n'
+                                     'Value other() { return LargeIntValue(1); }\n'})
+            report = investigate_run(workspace, "test-run")
+            scope = report["review_assessment"]["scope"]
+            self.assertEqual(["src/ValueCast.cpp"], scope["minimum_review_files"])
+            self.assertEqual(["largeint"], scope["candidate_groups"][0]["responsibility_evidence"][0]["conversion_target_types"])
+
     def test_test_references_are_not_assertion_coverage(self):
         with tempfile.TemporaryDirectory() as temporary:
             workspace, _ = self.fixture(Path(temporary), "decimal_shift(1) wrong")

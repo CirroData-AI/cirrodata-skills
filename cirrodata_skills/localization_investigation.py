@@ -12,6 +12,8 @@ from .source_clues import source_clues, clue_strength, operation_symbols
 from .sql_problem_features import project_problem
 from .semantic_retrieval import operation_candidates
 from .scope_test_assessment import assess_scope_and_tests
+from .implementation_evidence import implementation_evidence
+from .sql_assertion_evidence import literal_queries, relevant_query, golden_path, bind_golden
 
 SOURCE_PATTERNS = ("*.java", "*.cpp", "*.cc", "*.c", "*.h", "*.hpp", "*.groovy", "*.sql")
 IGNORED_CALLS = {"values", "in", "key", "hash", "range", "if", "while", "for", "cast", "properties"}
@@ -100,6 +102,43 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     inspection_deferred = []
     excluded_comment_only = []
     excluded_no_operation_evidence = []
+    golden_cache = {}
+    golden_files = 0
+    golden_bytes = 0
+    golden_deferred = []
+
+    def read_golden(path: str) -> tuple[dict, str | None]:
+        nonlocal inspected_bytes, golden_files, golden_bytes
+        if path in golden_cache:
+            return golden_cache[path]
+        entry = git_output(repo, "ls-tree", "-z", baseline, "--", path).split(b"\0")[0]
+        metadata, separator, name = entry.partition(b"\t")
+        fields = metadata.split()
+        result = ({"path": path, "status": "file_missing"}, None)
+        if separator and len(fields) == 3:
+            if name.decode("utf-8") != path or fields[0] not in (b"100644", b"100755"):
+                result = ({"path": path, "status": "unsupported_tree_entry"}, None)
+            else:
+                blob = fields[2].decode("ascii")
+                size = int(git_output(repo, "cat-file", "-s", blob))
+                evidence = {"path": path, "blob_id": blob, "status": "deferred_budget"}
+                if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
+                    content = git_output(repo, "cat-file", "blob", blob)
+                    inspected_bytes += len(content)
+                    golden_bytes += len(content)
+                    golden_files += 1
+                    try:
+                        text = content.decode("utf-8")
+                        evidence["status"] = "present"
+                    except UnicodeDecodeError:
+                        text = None
+                        evidence["status"] = "unsupported_encoding"
+                    result = (evidence, text)
+                else:
+                    golden_deferred.append(path)
+                    result = (evidence, None)
+        golden_cache[path] = result
+        return result
     # Git objects, not working-tree bytes or historical patches, bind each clue.
     for path in ranked[:64]:
         entry = git_output(repo, "ls-tree", "-z", baseline, "--", path).split(b"\0")[0]
@@ -114,8 +153,11 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         size = int(git_output(repo, "cat-file", "-s", blob))
         clues = []
         native_symbols = []
+        responsibility = []
+        sql_evidence = []
+        sql_scan = {"unresolved_calls": 0, "queries_truncated": False}
         inspection = "deferred_budget"
-        if size <= 65536 and inspected_bytes + size <= 262144:
+        if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
             content = git_output(repo, "cat-file", "blob", blob)
             inspected_bytes += len(content)
             inspected_files += 1
@@ -126,6 +168,23 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             native_symbols = sorted(set(native_symbols) | actual_spellings)[:16]
             clues = source_clues(text, sorted(candidates[path] | set(native_symbols)),
                                  test=is_test(path), sql=path.endswith(".sql"))
+            if not is_test(path):
+                responsibility = implementation_evidence(text, clues, features)
+            elif path.endswith(".groovy"):
+                extracted = literal_queries(text)
+                sql_scan = {key: extracted[key] for key in ("unresolved_calls", "queries_truncated")}
+                for query in extracted["queries"]:
+                    if not relevant_query(query["query"], features, policy):
+                        continue
+                    output_path = golden_path(path)
+                    golden, output = read_golden(output_path) if output_path else ({"status": "unsupported_layout"}, None)
+                    golden = dict(golden)
+                    if output is not None:
+                        golden.update(bind_golden(query, output))
+                    sql_evidence.append({key: query[key] for key in ("tag", "line", "query_sha256", "tag_unique_in_source")} | {
+                        "golden": golden, "semantic_match": "features_only",
+                        "coverage": "unreviewed", "layout": "default_suite_data_layout",
+                        "control_flow": "not_evaluated"})
             inspection = "inspected_lexically"
             if path in proposals and not clues:
                 excluded_no_operation_evidence.append(path)
@@ -137,6 +196,10 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             inspection_deferred.append(path)
         direct_terms = direct_matches.get(path, set())
         direct_strength = clue_strength([item for item in clues if item["term"].lower() in {term.lower() for term in direct_terms}])
+        implementation_incomplete = (len(responsibility) >= 16
+                                     or any(record["status"] != "body_inspected" for record in responsibility)
+                                     or any(sum(clue["kind"] == "function_definition" and clue["term"] == term
+                                                for clue in clues) >= 6 for term in candidates[path] | set(native_symbols)))
         files.append({"path": path, "blob_id": blob,
                       "kind": "test" if is_test(path) else "source",
                       "matched_terms": sorted(candidates[path]), "editable": False,
@@ -146,6 +209,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       "direct_term_matches": sorted(direct_terms),
                       "direct_evidence_strength": direct_strength,
                       "inspection_status": inspection, "symbol_evidence": clues,
+                      "implementation_evidence": responsibility, "sql_assertion_evidence": sql_evidence,
+                      "implementation_evidence_incomplete": implementation_incomplete,
+                      "sql_assertion_scan": sql_scan,
                       "assertion_coverage": "unreviewed"})
     files.sort(key=lambda item: (-(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),
                                 -item["operation_evidence"].get("score", 0), -clue_strength(item["symbol_evidence"]),
@@ -154,6 +220,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       | set(features["conversion_target_types"][:4]))
     assessment = assess_scope_and_tests(files, features, incomplete=bool(
         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
+        or any(item["implementation_evidence_incomplete"] for item in files if item["kind"] == "source")
         or semantic_terms - set(semantic_probes) or len(features["conversion_target_types"]) > 4))
     # Reserve a test-review clue only when it cannot displace the sole source slot.
     selected = files[:max_files]
@@ -187,6 +254,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                        "semantic_type_budget_truncated": len(features["conversion_target_types"]) > 4,
                        "max_inspected_files": 64, "max_blob_bytes": 65536, "max_source_bytes": 262144,
                        "inspected_files": inspected_files, "inspected_bytes": inspected_bytes,
+                       "golden_files": golden_files, "golden_bytes": golden_bytes,
+                       "golden_deferred": golden_deferred,
                        "inspection_deferred": inspection_deferred, "excluded_comment_only": excluded_comment_only,
                        "excluded_no_operation_evidence": excluded_no_operation_evidence,
                        "files_truncated": len(ranked) > max_files,

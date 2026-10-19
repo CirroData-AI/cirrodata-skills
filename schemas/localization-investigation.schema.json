@@ -40,9 +40,11 @@
           "properties": {
             "decision": {"enum": ["scope_blocked", "human_selection_required", "assertion_review_required", "assertion_evidence_required"]},
             "assertion_candidates": {"type": "array", "items": {"$ref": "#/$defs/test"}},
-            "minimum_review_tests": {"type": "array", "maxItems": 1, "items": {"type": "string"}},
+            "sql_assertion_candidates": {"type": "array", "items": {"$ref": "#/$defs/test"}},
+            "sql_scan_incomplete": {"type": "boolean"},
+            "minimum_review_tests": {"type": "array", "maxItems": 2, "uniqueItems": true, "items": {"type": "string"}},
             "assertion_coverage": {"const": "unreviewed"}, "human_review_required": {"const": true},
-            "sql_regression": {"enum": ["assertion_and_golden_binding_required", "not_assessed"]},
+            "sql_regression": {"enum": ["assertion_and_golden_binding_required", "static_binding_review_required", "not_assessed"]},
             "authoring_decision": {"const": "review_existing_assertions_before_authoring"},
             "automatic_waiver": {"const": false}
           }, "additionalProperties": false,
@@ -66,6 +68,11 @@
         "semantic_role": {"const": "unreviewed"},
         "inspection_status": {"enum": ["inspected_lexically", "deferred_budget"]},
         "assertion_coverage": {"const": "unreviewed"},
+        "implementation_evidence": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/methodEvidence"}},
+        "implementation_evidence_incomplete": {"type": "boolean"},
+        "sql_assertion_evidence": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/sqlAssertion"}},
+        "sql_assertion_scan": {"type": "object", "required": ["unresolved_calls", "queries_truncated"],
+          "properties": {"unresolved_calls": {"type": "integer", "minimum": 0}, "queries_truncated": {"type": "boolean"}}, "additionalProperties": false},
         "symbol_evidence": {"type": "array", "items": {
           "type": "object", "required": ["term", "kind", "line", "confidence"],
           "properties": {
@@ -84,6 +91,40 @@
   },
   "additionalProperties": false,
   "$defs": {
+    "methodEvidence": {
+      "type": "object", "required": ["symbol", "line", "status"],
+      "properties": {
+        "symbol": {"type": "string"}, "line": {"type": "integer", "minimum": 1},
+        "end_line": {"type": "integer", "minimum": 1},
+        "status": {"enum": ["body_inspected", "body_deferred_budget"]},
+        "body_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "conversion_target_types": {"type": "array", "items": {"type": "string"}},
+        "operation_ids": {"type": "array", "items": {"type": "string"}},
+        "call_references": {"type": "array", "maxItems": 16, "items": {"type": "string"}},
+        "call_references_truncated": {"type": "boolean"}, "confidence": {"const": "method_local_text_only"}
+      }, "additionalProperties": false, "allOf": [
+        {"if": {"properties": {"status": {"const": "body_inspected"}}},
+         "then": {"required": ["end_line", "body_sha256", "conversion_target_types", "operation_ids", "call_references", "call_references_truncated", "confidence"]}}
+      ]
+    },
+    "sqlAssertion": {
+      "type": "object", "required": ["tag", "line", "query_sha256", "tag_unique_in_source", "golden", "semantic_match", "coverage", "layout", "control_flow"],
+      "properties": {
+        "tag": {"type": "string"}, "line": {"type": "integer", "minimum": 1},
+        "query_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "tag_unique_in_source": {"type": "boolean"},
+        "semantic_match": {"const": "features_only"}, "coverage": {"const": "unreviewed"},
+        "layout": {"const": "default_suite_data_layout"}, "control_flow": {"const": "not_evaluated"},
+        "golden": {"type": "object", "required": ["status"], "properties": {
+          "status": {"enum": ["bound_static", "ambiguous_tag", "tag_missing", "file_missing", "unsupported_tree_entry", "unsupported_encoding", "deferred_budget", "unsupported_layout"]},
+          "path": {"type": "string"}, "blob_id": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+          "block_line": {"type": "integer", "minimum": 1}, "block_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }, "additionalProperties": false, "allOf": [
+          {"if": {"properties": {"status": {"const": "bound_static"}}},
+           "then": {"required": ["path", "blob_id", "block_line", "block_sha256"]}}
+        ]}
+      }, "additionalProperties": false
+    },
     "test": {
       "type": "object", "required": ["path", "blob_id", "evidence"],
       "properties": {
@@ -96,6 +137,7 @@
       "properties": {
         "path": {"type": "string"}, "blob_id": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
         "anchor": {"enum": ["direct_definition", "operation_definition"]},
+        "responsibility_evidence": {"type": "array", "items": {"$ref": "#/$defs/methodEvidence"}},
         "evidence": {"type": "array", "minItems": 1, "items": {"type": "object"}}
       }, "additionalProperties": false
     }
