@@ -1,0 +1,66 @@
+{
+  "purpose": "controlled_index_ranking",
+  "dataset_sha256": "7f29756a66dcf61d59a17ec4120b124903d18a3de19d4365081a3490baa6d346",
+  "cases": [
+    {
+      "id": "explicit-class-over-generic-diagnostic",
+      "decision": "ranked",
+      "passed": true,
+      "rankings": [
+        {
+          "path": "fe/src/DataWindowNode.java",
+          "score": 879.5,
+          "reason": "Token overlap: data_window_node, node, window | Exact identifier overlap: data_window_node | Exact identifier overlap: data_window_node (file content) | Exact identifier overlap: data_window_node (explicit class basename)"
+        },
+        {
+          "path": "fe/src/GenericException.java",
+          "score": 7.0,
+          "reason": "Token overlap: invalid, state"
+        }
+      ]
+    },
+    {
+      "id": "exact-callable-over-unrelated-runtime",
+      "decision": "ranked",
+      "passed": true,
+      "rankings": [
+        {
+          "path": "be/src/exprs/function/nullable_value.cpp",
+          "score": 241.5,
+          "reason": "Token overlap: compute, compute_nullable_value, nullable | Exact identifier overlap: compute_nullable_value | Exact identifier overlap: compute_nullable_value (file content) | semantic path term:function | semantic path term:nullable"
+        },
+        {
+          "path": "be/src/runtime/worker.cpp",
+          "score": 2.0,
+          "reason": "Selected by repo-index token relevance."
+        }
+      ]
+    },
+    {
+      "id": "same-class-two-locations",
+      "decision": "ambiguous",
+      "passed": true,
+      "rankings": [
+        {
+          "path": "fe/src/left/SharedStateNode.java",
+          "score": 882.0,
+          "reason": "Token overlap: node, shared, shared_state_node, state | Exact identifier overlap: shared_state_node | Exact identifier overlap: shared_state_node (file content) | Exact identifier overlap: shared_state_node (explicit class basename)"
+        },
+        {
+          "path": "fe/src/right/SharedStateNode.java",
+          "score": 882.0,
+          "reason": "Token overlap: node, shared, shared_state_node, state | Exact identifier overlap: shared_state_node | Exact identifier overlap: shared_state_node (file content) | Exact identifier overlap: shared_state_node (explicit class basename)"
+        }
+      ]
+    },
+    {
+      "id": "no-readable-source",
+      "decision": "missing",
+      "passed": true,
+      "rankings": []
+    }
+  ],
+  "status": "passed",
+  "authorization_changed": false,
+  "claim": "Controlled ranking regression only; no held-out or Manifest authorization claim."
+}

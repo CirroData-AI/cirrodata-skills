@@ -1,0 +1,38 @@
+{
+  "claim": "Local audit receipts only; eligibility is not held-out acceptance or execution authorization.",
+  "payload": {
+    "admission": {
+      "branch": "branch-4.1",
+      "case_id": "prospective-68222-v1",
+      "domain": "be_vectorized",
+      "exposure": "unknown",
+      "family_id": "width-bucket-integer-interval",
+      "repository_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "reproduction_ready": true,
+      "review_evidence": "Body snapshot SHA256 a3ceffd7a8ea4ac6947b677a3c6f93836257e7214706d7f48a4acfd8c8f21935; no specific source file/repair disclosed in body. Comments, timeline and PR references unread. Reported master commit is not locally available. Source-only prediction uses the registered 4.1.4.1 baseline; runtime applicability is unverified.",
+      "reviewer": "Codex prospective body screening",
+      "schema_version": "cirrodata.evaluation-admission/v1",
+      "source_kind": "community"
+    },
+    "baseline": {
+      "branch_overlays_sha256": "159688f590a7685e75a294b471d52dd21120a710988ab7090ff48d7a5b7a6190",
+      "budget": {
+        "max_candidate_attempts": 2,
+        "max_context_bytes": 262144,
+        "max_context_files": 11,
+        "max_pre_execution_repairs": 1
+      },
+      "claim": "Prospective current clean control comparison; eligibility pending post-freeze source screening.",
+      "control_commit": "2d2b49860c963ce74e52d680d3d4fb2e094538b0",
+      "localization_rules_sha256": "c3da6cb5b8eb2b7f199851d78799d834a77c69ae9a04e08d8111f576538e9fab",
+      "product_version": "0.14.0",
+      "schema_version": "cirrodata.evaluation-baseline/v1"
+    },
+    "input_sha256": "8ca56ba0013b792e8a79cea73d106261983c4dd50061f6def6dc5c7300c9cfd9",
+    "input_text": "{\n  \"schema_version\": \"cirrodata.localization-input/v1\",\n  \"case_id\": \"prospective-68222-v1\",\n  \"issue_ref\": \"apache/doris#68222\",\n  \"task_type\": \"wrong_result_bugfix\",\n  \"description\": \"width_bucket returns zero for in-range integer operands when the number of buckets exceeds the numeric interval width.\",\n  \"reproduction\": {\n    \"reported_version\": \"master commit 979e053f0802fbc48f83dafe7f713c02968415a8\",\n    \"sql\": \"SELECT width_bucket(9,0,10,20); SELECT width_bucket(3,0,10,20); SELECT width_bucket(1,0,2,5); SELECT width_bucket(0,0,10,20);\",\n    \"actual\": \"All results are 0.\",\n    \"expected\": \"19, 7, 3 and 1 respectively.\",\n    \"baseline_risk\": \"Reported master commit is not locally available. Source-only prediction uses the registered 4.1.4.1 baseline; runtime applicability is unverified.\"\n  },\n  \"source_policy\": {\n    \"historical_patch_available\": false,\n    \"labels_available\": false\n  }\n}\n",
+    "kind": "input"
+  },
+  "payload_sha256": "df206b7deb37a1160bc0935b98e1f6c3d81374221278508c10acf5a88fb75b68",
+  "recorded_at": "2026-10-16T12:06:31Z",
+  "schema_version": "cirrodata.evaluation-receipt/v1"
+}

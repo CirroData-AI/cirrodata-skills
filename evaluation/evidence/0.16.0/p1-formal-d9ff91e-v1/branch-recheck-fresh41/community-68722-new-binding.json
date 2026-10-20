@@ -1,0 +1,36 @@
+{
+  "schema_version": "cirrodata.repair-cycle-input/v1",
+  "status": "ready",
+  "created_at": "2026-10-20T07:15:50Z",
+  "run_id": "community-68722-v1-d9ff91e",
+  "workspace": "/private/tmp/cirrodata-v016-p1-clean.dAW550/fresh41-workspace",
+  "run_dir": "/private/tmp/cirrodata-v016-p1-clean.dAW550/fresh41-workspace/runs/community-68722-v1-d9ff91e",
+  "input_root": "/private/tmp/cirrodata-v016-p1-clean.dAW550/fresh41-workspace/inputs/community-68722-v1-d9ff91e",
+  "query": "DOUBLE to LARGEINT conversion returns different values for a literal and a column with the same DOUBLE value.\nCREATE TABLE t(id INT, d1 DOUBLE) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num'='1'); INSERT INTO t VALUES (1, 1e38); SET enable_sql_cache=false; SELECT CAST(CAST(1e38 AS DOUBLE) AS LARGEINT) AS fe, CAST(d1 AS LARGEINT) AS be FROM t; SET debug_skip_fold_constant=true; SELECT CAST(CAST(1e38 AS DOUBLE) AS LARGEINT);\nLiteral: 100000000000000000000000000000000000000; column: 99999999999999997748809823456034029568.\nLiteral and column conversions agree.",
+  "repository": {
+    "path": "/private/tmp/cirrodata-v016-p1-clean.dAW550/doris41-readonly",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416"
+  },
+  "evidence": [
+    {
+      "path": "/private/tmp/cirrodata-v016-p1-clean.dAW550/fresh41-workspace/inputs/community-68722-v1-d9ff91e/00-input.yaml",
+      "sha256": "817d36743a45a0ae6367b31e496635352273a102c84f549ca28143df11c8427e",
+      "size": 938
+    }
+  ],
+  "allowed_read_roots": [
+    "/private/tmp/cirrodata-v016-p1-clean.dAW550/control",
+    "/private/tmp/cirrodata-v016-p1-clean.dAW550/doris41-readonly",
+    "/private/tmp/cirrodata-v016-p1-clean.dAW550/fresh41-workspace/inputs/community-68722-v1-d9ff91e",
+    "/private/tmp/cirrodata-v016-p1-clean.dAW550/fresh41-workspace/runs/community-68722-v1-d9ff91e"
+  ],
+  "source_policy": {
+    "filesystem_discovery_allowed": false,
+    "prior_run_used": false,
+    "prior_candidate_used": false,
+    "historical_fix_used": false
+  },
+  "binding_sha256": "59ba9e7acb78e0bc82dae734cf998f1176804015697bed29d0761582812af1d1"
+}

@@ -4,6 +4,7 @@
 
 ### 0.16.0 development
 
+- Fix audit-only build-proof/log ignore rules after a clean-checkout review found six frozen inventory members omitted from Git; retain original bytes/hashes and keep build/runtime binaries ignored. Add inventory completeness and ignore-policy regression tests; clean-commit repair verification remains required.
 - Keep the original P1 admission-review scope: append hash-chained post-prediction exposure, reproduction and exact-version assessments with bounded evidence snapshots. Summaries retain initial admission and first outcomes while reporting current review status; family contamination remains irreversible and no execution or held-out acceptance authority is granted.
 - Freeze the released 0.15.0 comparison baseline; keep product VERSION at 0.15.0 during development.
 - Add bounded read-only `replay investigate` for a verified run, independent of successful branch planning. Exact Git-tree identifier clues and test-review candidates grant no Manifest edits or required-test coverage claims.
