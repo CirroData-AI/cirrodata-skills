@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java
+score=168.5 bucket=supporting priority=high
+reason=Token overlap: analysis, boundary, check, code, function, int, min, sql, table | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic symbol term:rewrite,analyze
+
+## lines 118-154: matched method symbol getFnCall
+  118:     /**
+  119:      * clone() c'tor
+  120:      */
+  121:     protected AnalyticExpr(AnalyticExpr other) {
+  122:         super(other);
+  123:         fnCall = (FunctionCallExpr) other.fnCall.clone();
+  124: 
+  125:         for (OrderByElement e : other.orderByElements) {
+  126:             orderByElements.add(e.clone());
+  127:         }
+  128: 
+  129:         partitionExprs = Expr.cloneList(other.partitionExprs);
+  130:         window = (other.window != null ? other.window.clone() : null);
+  131:         resetWindow = other.resetWindow;
+  132:         sqlString = other.sqlString;
+  133:         setChildren();
+  134:     }
+  135: 
+  136:     public FunctionCallExpr getFnCall() {
+  137:         return fnCall;
+  138:     }
+  139: 
+  140:     public List<Expr> getPartitionExprs() {
+  141:         return partitionExprs;
+  142:     }
+  143: 
+  144:     public List<OrderByElement> getOrderByElements() {
+  145:         return orderByElements;
+  146:     }
+  147: 
+  148:     public AnalyticWindow getWindow() {
+  149:         return window;
+  150:     }
+  151: 
+  152:     @Override
+  153:     public String getExprName() {
+  154:         if (!this.exprName.isPresent()) {
+
+## lines 198-234: matched method symbol isAnalyticFn
+  198:     @Override
+  199:     public Expr clone() {
+  200:         return new AnalyticExpr(this);
+  201:     }
+  202: 
+  203:     @Override
+  204:     public String debugString() {
+  205:         return MoreObjects.toStringHelper(this)
+  206:                .add("fn", getFnCall())
+  207:                .add("window", window)
+  208:                .addValue(super.debugString())
+  209:                .toString();
+  210:     }
+  211: 
+  212:     @Override
+  213:     protected void toThrift(TExprNode msg) {
+  214:     }
+  215: 
+  216:     public static boolean isAnalyticFn(Function fn) {
+  217:         return fn instanceof AggregateFunction
+  218:                 && ((AggregateFunction) fn).isAnalyticFn();
+  219:     }
+  220: 
+  221:     public static boolean isAggregateFn(Function fn) {
+  222:         if (fn.functionName().equalsIgnoreCase(SUM) || fn.functionName().equalsIgnoreCase(MIN)
+  223:                 || fn.functionName().equalsIgnoreCase(MAX) || fn.functionName().equalsIgnoreCase(COUNT)) {
+  224:             return true;
+  225:         }
+  226:         return false;
+  227:     }
+  228: 
+  229:     private static boolean isOffsetFn(Function fn) {
+  230:         if (!isAnalyticFn(fn)) {
+  231:             return false;
+  232:         }
+  233: 
+  234:         return fn.functionName().equalsIgnoreCase(LEAD) || fn.functionName().equalsIgnoreCase(LAG);
+
+## lines 238-274: matched method symbol isHllAggFn
+  238:         if (!isAnalyticFn(fn)) {
+  239:             return false;
+  240:         }
+  241: 
+  242:         return fn.functionName().equalsIgnoreCase(MIN) || fn.functionName().equalsIgnoreCase(MAX);
+  243:     }
+  244: 
+  245:     private static boolean isRankingFn(Function fn) {
+  246:         if (!isAnalyticFn(fn)) {
+  247:             return false;
+  248:         }
+  249: 
+  250:         return fn.functionName().equalsIgnoreCase(RANK)
+  251:                || fn.functionName().equalsIgnoreCase(DENSERANK)
+  252:                || fn.functionName().equalsIgnoreCase(ROWNUMBER)
+  253:                || fn.functionName().equalsIgnoreCase(NTILE);
+  254:     }
+  255: 
+  256:     private static boolean isHllAggFn(Function fn) {
+  257:         if (!isAnalyticFn(fn)) {
+  258:             return false;
+  259:         }
+  260: 
+  261:         return fn.functionName().equalsIgnoreCase(FunctionSet.HLL_UNION_AGG);
+  262:     }
+  263: 
+  264:     private static boolean isNTileFn(Function fn) {
+  265:         if (!isAnalyticFn(fn)) {
+  266:             return false;
+  267:         }
+  268: 
+  269:         return fn.functionName().equalsIgnoreCase(NTILE);
+  270:     }
+  271: 
+  272:     /**
+  273:      * Rewrite the following analytic functions: ntile().
+  274:      * Returns a new Expr if the analytic expr is rewritten, returns null if it's not one

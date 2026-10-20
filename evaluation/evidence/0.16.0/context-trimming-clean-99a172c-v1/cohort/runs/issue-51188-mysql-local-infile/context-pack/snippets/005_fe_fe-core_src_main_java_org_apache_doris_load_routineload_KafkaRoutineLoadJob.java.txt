@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/load/routineload/KafkaRoutineLoadJob.java
+score=143.0 bucket=primary priority=medium
+reason=FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load, routine, routineload | production expansion symbol terms: broker, info, input, job, load, partition, routine | matched production symbols: KafkaRoutineLoadJob, getBrokerList, divideRoutineLoadJob, checkCommitInfo, unprotectRenewTask, fromCreateStmt | semantic supporting candidate | Token overlap: broker, changed, check, current, info, input, job, json, load, log | semantic path term:load | semantic symbol term:load,read
+
+## lines 64-100: matched class symbol KafkaRoutineLoadJob
+   64: import org.apache.logging.log4j.Logger;
+   65: 
+   66: import java.io.DataInput;
+   67: import java.io.IOException;
+   68: import java.util.ArrayList;
+   69: import java.util.Collections;
+   70: import java.util.HashMap;
+   71: import java.util.HashSet;
+   72: import java.util.List;
+   73: import java.util.Map;
+   74: import java.util.TimeZone;
+   75: import java.util.UUID;
+   76: 
+   77: 
+   78: /**
+   79:  * KafkaRoutineLoadJob is a kind of RoutineLoadJob which fetch data from kafka.
+   80:  * The progress which is super class property is seems like "{"partition1": offset1, "partition2": offset2}"
+   81:  */
+   82: public class KafkaRoutineLoadJob extends RoutineLoadJob {
+   83:     private static final Logger LOG = LogManager.getLogger(KafkaRoutineLoadJob.class);
+   84: 
+   85:     public static final String KAFKA_FILE_CATALOG = "kafka";
+   86:     public static final String PROP_GROUP_ID = "group.id";
+   87: 
+   88:     @SerializedName("bl")
+   89:     private String brokerList;
+   90:     @SerializedName("tp")
+   91:     private String topic;
+   92:     // optional, user want to load partitions.
+   93:     @SerializedName("cskp")
+   94:     private List<Integer> customKafkaPartitions = Lists.newArrayList();
+   95:     // current kafka partitions is the actual partition which will be fetched
+   96:     private List<Integer> currentKafkaPartitions = Lists.newArrayList();
+   97:     // optional, user want to set default offset when new partition add or offset not set.
+   98:     // kafkaDefaultOffSet has two formats, one is the time format, eg: "2021-10-10 11:00:00",
+   99:     // the other is string value, including OFFSET_END and OFFSET_BEGINNING.
+  100:     // We should check it by calling isOffsetForTimes() method before use it.
+
+## lines 125-161: matched method symbol getBrokerList
+  125:         this.topic = topic;
+  126:         this.progress = new KafkaProgress();
+  127:     }
+  128: 
+  129:     public KafkaRoutineLoadJob(Long id, String name,
+  130:                                long dbId, String brokerList, String topic,
+  131:                                UserIdentity userIdentity, boolean isMultiTable) {
+  132:         super(id, name, dbId, LoadDataSourceType.KAFKA, userIdentity);
+  133:         this.brokerList = brokerList;
+  134:         this.topic = topic;
+  135:         this.progress = new KafkaProgress();
+  136:         setMultiTable(isMultiTable);
+  137:     }
+  138: 
+  139:     public String getTopic() {
+  140:         return topic;
+  141:     }
+  142: 
+  143:     public String getBrokerList() {
+  144:         return brokerList;
+  145:     }
+  146: 
+  147:     public Map<String, String> getConvertedCustomProperties() {
+  148:         return convertedCustomProperties;
+  149:     }
+  150: 
+  151:     private boolean isOffsetForTimes() {
+  152:         long offset = TimeUtils.timeStringToLong(this.kafkaDefaultOffSet);
+  153:         return offset != -1;
+  154:     }
+  155: 
+  156:     private long convertedDefaultOffsetToTimestamp() {
+  157:         TimeZone timeZone = TimeUtils.getOrSystemTimeZone(getTimezone());
+  158:         return TimeUtils.timeStringToLong(this.kafkaDefaultOffSet, timeZone);
+  159:     }
+  160: 
+  161:     private long convertedDefaultOffsetToLong() {
+
+## lines 207-243: matched method symbol divideRoutineLoadJob
+  207:         }
+  208: 
+  209:         // This is mainly for compatibility. In the previous version, we directly obtained the value of the
+  210:         // KAFKA_DEFAULT_OFFSETS attribute. In the new version, we support date time as the value of
+  211:         // KAFKA_DEFAULT_OFFSETS, and this attribute will be converted into a timestamp during the analyzing phase,
+  212:         // thus losing some information. So we use KAFKA_ORIGIN_DEFAULT_OFFSETS to store the original datetime
+  213:         // formatted KAFKA_DEFAULT_OFFSETS value
+  214:         if (convertedCustomProperties.containsKey(KafkaConfiguration.KAFKA_ORIGIN_DEFAULT_OFFSETS.getName())) {
+  215:             kafkaDefaultOffSet = convertedCustomProperties
+  216:                     .remove(KafkaConfiguration.KAFKA_ORIGIN_DEFAULT_OFFSETS.getName());
+  217:             return;
+  218:         }
+  219:         if (convertedCustomProperties.containsKey(KafkaConfiguration.KAFKA_DEFAULT_OFFSETS.getName())) {
+  220:             kafkaDefaultOffSet = convertedCustomProperties.remove(KafkaConfiguration.KAFKA_DEFAULT_OFFSETS.getName());
+  221:         }
+  222:     }
+  223: 
+  224:     @Override
+  225:     public void divideRoutineLoadJob(int currentConcurrentTaskNum) throws UserException {
+  226:         List<RoutineLoadTaskInfo> result = new ArrayList<>();
+  227:         writeLock();
+  228:         try {
+  229:             if (state == JobState.NEED_SCHEDULE) {
+  230:                 // divide kafkaPartitions into tasks
+  231:                 for (int i = 0; i < currentConcurrentTaskNum; i++) {
+  232:                     Map<Integer, Long> taskKafkaProgress = Maps.newHashMap();
+  233:                     for (int j = i; j < currentKafkaPartitions.size(); j = j + currentConcurrentTaskNum) {
+  234:                         int kafkaPartition = currentKafkaPartitions.get(j);
+  235:                         taskKafkaProgress.put(kafkaPartition,
+  236:                                 ((KafkaProgress) progress).getOffsetByPartition(kafkaPartition));
+  237:                     }
+  238:                     KafkaTaskInfo kafkaTaskInfo = new KafkaTaskInfo(UUID.randomUUID(), id,
+  239:                             getTimeout() * 1000, taskKafkaProgress, isMultiTable(), -1, false);
+  240:                     routineLoadTaskInfoList.add(kafkaTaskInfo);
+  241:                     result.add(kafkaTaskInfo);
+  242:                 }
+  243:                 // change job state to running

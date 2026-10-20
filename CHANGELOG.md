@@ -4,6 +4,7 @@
 
 ### 0.16.0 development
 
+- Archive clean 99a172c consumer checks: both 515-test entry points, Python 3.10–3.14 CI, nine-case repository replay and six structured source-selection replays. Preserve failed byte-level explanation comparisons and hash-seed diagnostics: unordered identifier/symbol display lists differ without changing typed selection results. This audit batch does not fix text determinism or claim held-out/runtime/release acceptance.
 - Trim weak lexical/directory-only Context Pack filler only when direct source evidence exists; retain explicit files/tests, changes, competing evidence and bounded read-only companions. Expose compact audit diagnostics without feeding excluded paths back into Manifest collection. Controlled fixtures improve, but real broad queries still fill the existing budget; no new generalization claim. Preserve the committed clean baseline and subsequent uncommitted comparison separately.
 - Keep the source-only clue comparison's unbound CLI output in the caller workspace, including invocations without a bound run; do not fall back to the installed/source control directory.
 - Add a source-only, fixed-budget comparison of exact diagnostics, SQL callables, generic words and direct include context across two controlled families, with adjacent counterexamples and CI. Preserve the initial evaluator failure and report remaining context noise; production scoring and edit authority are unchanged.

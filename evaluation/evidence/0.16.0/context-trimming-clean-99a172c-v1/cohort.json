@@ -1,0 +1,209 @@
+{
+  "cases": [
+    {
+      "allowed_files": [
+        "be/src/vec/functions/function_string.h",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+      ],
+      "blocked_reasons": [],
+      "case_id": "issue-64803-string-split-return",
+      "context_bytes": 115678,
+      "context_files": 11,
+      "contract_status": "passed",
+      "lineage_status": "bound",
+      "manifest_decision": "resolved",
+      "manifest_mode": "patch_manifest",
+      "required_tests": [
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy",
+        "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy"
+      ],
+      "rule_ids": [
+        "be_string_split_return_semantics"
+      ]
+    },
+    {
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java"
+      ],
+      "blocked_reasons": [
+        "regression_test_authoring_required: declarative policy is missing or requires human selection"
+      ],
+      "case_id": "issue-60213-cloud-restore-state",
+      "context_bytes": 119741,
+      "context_files": 11,
+      "contract_status": "passed",
+      "lineage_status": "bound",
+      "manifest_decision": "resolved",
+      "manifest_mode": "investigation_only",
+      "required_tests": [
+        "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java"
+      ],
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ]
+    },
+    {
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+      ],
+      "blocked_reasons": [],
+      "case_id": "issue-51168-create-view-analysis",
+      "context_bytes": 98817,
+      "context_files": 11,
+      "contract_status": "passed",
+      "lineage_status": "bound",
+      "manifest_decision": "resolved",
+      "manifest_mode": "patch_manifest",
+      "required_tests": [
+        "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "rule_ids": [
+        "create_view_sql_rewrite"
+      ]
+    },
+    {
+      "allowed_files": [
+        "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+      ],
+      "blocked_reasons": [
+        "regression_test_authoring_required: declarative policy is missing or requires human selection"
+      ],
+      "case_id": "issue-51188-mysql-local-infile",
+      "context_bytes": 112521,
+      "context_files": 11,
+      "contract_status": "passed",
+      "lineage_status": "bound",
+      "manifest_decision": "resolved",
+      "manifest_mode": "investigation_only",
+      "required_tests": [
+        "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java"
+      ],
+      "rule_ids": [
+        "mysql_local_infile_packet_lifecycle"
+      ]
+    },
+    {
+      "allowed_files": [
+        "be/src/vec/functions/int_div.h"
+      ],
+      "blocked_reasons": [
+        "patch_permission.status=investigation_only"
+      ],
+      "case_id": "issue-64828-integer-division-boundary",
+      "context_bytes": 109424,
+      "context_files": 11,
+      "contract_status": "passed",
+      "lineage_status": "bound",
+      "manifest_decision": "resolved",
+      "manifest_mode": "investigation_only",
+      "required_tests": [
+        "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy"
+      ],
+      "rule_ids": [
+        "be_integer_division_boundary"
+      ]
+    },
+    {
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java"
+      ],
+      "blocked_reasons": [],
+      "case_id": "issue-51008-distribution-column-length",
+      "context_bytes": 103187,
+      "context_files": 11,
+      "contract_status": "passed",
+      "lineage_status": "bound",
+      "manifest_decision": "resolved",
+      "manifest_mode": "patch_manifest",
+      "required_tests": [
+        "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy"
+      ],
+      "rule_ids": [
+        "fe_schema_change_column_validation"
+      ]
+    },
+    {
+      "allowed_files": [
+        "be/src/vec/functions/modulo.cpp"
+      ],
+      "blocked_reasons": [],
+      "case_id": "issue-51062-modulo-boundary",
+      "context_bytes": 107738,
+      "context_files": 11,
+      "contract_status": "passed",
+      "lineage_status": "bound",
+      "manifest_decision": "resolved",
+      "manifest_mode": "patch_manifest",
+      "required_tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rule_ids": [
+        "be_integer_modulo_boundary"
+      ]
+    },
+    {
+      "allowed_files": [
+        "be/src/vec/functions/function_cast.cpp",
+        "be/src/vec/functions/function_cast.h"
+      ],
+      "blocked_reasons": [],
+      "case_id": "issue-50939-numeric-date-cast",
+      "context_bytes": 87743,
+      "context_files": 11,
+      "contract_status": "passed",
+      "lineage_status": "bound",
+      "manifest_decision": "resolved",
+      "manifest_mode": "patch_manifest",
+      "required_tests": [
+        "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+      ],
+      "rule_ids": [
+        "be_numeric_date_cast_semantics"
+      ]
+    },
+    {
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+      ],
+      "blocked_reasons": [],
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "context_bytes": 116012,
+      "context_files": 11,
+      "contract_status": "passed",
+      "lineage_status": "bound",
+      "manifest_decision": "resolved",
+      "manifest_mode": "patch_manifest",
+      "required_tests": [
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy"
+      ],
+      "rule_ids": [
+        "mysql_local_load_request_semantics"
+      ]
+    }
+  ],
+  "control_plane": {
+    "head": "99a172c19acdb22f2e1f045be91a5b953e9ba1d2",
+    "state_sha256": "84beb0a43f94c6d55f6186a82002570b0e2b078d107dce017322de5d57b7cbca",
+    "status": [],
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_files": {},
+    "worktree_clean": true
+  },
+  "dataset_id": "doris-localization-development-v3",
+  "predictions_dir": "/private/tmp/cirrodata-v016-clean-trimming.jakLjz/cohort/predictions",
+  "repository": {
+    "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "head": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "project": "apache/doris",
+    "worktree_clean": true
+  },
+  "runner_version": "2026-09-20-v1.3-stable-control-plane",
+  "schema_version": "cirrodata.localization-repository-replay/v1",
+  "status": "passed",
+  "target_branch": "branch-3.1",
+  "worktree_unchanged": true
+}

@@ -1,0 +1,107 @@
+# regression-test/suites/mysql_fulltext_array_contains/load.groovy
+score=266.0 bucket=supporting priority=high
+reason=Token overlap: array, contains, fulltext, groovy, load, mysql, mysql_fulltext_array_contains, regression, regression_test_suites_mysql_fulltext_array_contains_load_groovy, split_by_string | Exact identifier overlap: split_by_string | Exact identifier overlap: split_by_string (file content) | semantic path term:load | semantic path term:mysql | semantic path term:sql
+
+## lines 14-37: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("load") {
+   19:     def test_basic_tables=["articles_uk_array", "articles_dk_array"]
+   20:     def test_fulltext_tables=["fulltext_t1_uk_array", "fulltext_t1_dk_array"]
+   21: 
+   22:     def test_join_tables_t1=["join_t1_uk_array", "join_t1_dk_array"]
+   23:     def test_join_tables_t2=["join_t2_uk_array", "join_t2_dk_array"]
+   24: 
+   25:     def test_large_records_tables_1=["large_records_t1_uk_array", "large_records_t1_dk_array"]
+   26:     def test_large_records_tables_2=["large_records_t2_uk_array", "large_records_t2_dk_array"]
+   27:     def test_large_records_tables_3=["large_records_t3_uk_array", "large_records_t3_dk_array"]
+   28:     def test_large_records_tables_4=["large_records_t4_uk_array", "large_records_t4_dk_array"]
+   29: 
+   30:     for (String table in test_basic_tables) {
+   31:         sql """ DROP TABLE IF EXISTS $table """
+   32:     }
+   33: 
+   34:     for (String table in test_basic_tables) {
+   35:         sql new File("""${context.file.parent}/ddl/${table}.sql""").text
+   36:     }
+   37: 
+
+## lines 116-152: matched task/root-cause token
+  116:             // you can skip db declaration, because a default db has already been
+  117:             // specified in ${DORIS_HOME}/conf/regression-conf.groovy
+  118:             // db 'regression_test'
+  119:             table tableName
+  120: 
+  121:             // default label is UUID:
+  122:             // set 'label' UUID.randomUUID().toString()
+  123: 
+  124:             // default column_separator is specify in doris fe config, usually is '\t'.
+  125:             // this line change to ','
+  126:             set 'column_separator', ','
+  127:             set 'timeout', '72000'
+  128:             set 'columns', 'FTS_DOC_ID,a,tmpb,b=split_by_string(tmpb,\'\t\')'
+  129:             // relate to ${DORIS_HOME}/regression-test/data/demo/streamload_input.csv.
+  130:             // also, you can stream load a http stream, e.g. http://xxx/some.csv
+  131:             file 'fts_input_data1.csv'
+  132:             time 10000 // limit inflight 10s
+  133: 
+  134:             // stream load action will check result, include Success status, and NumberTotalRows == NumberLoadedRows
+  135: 
+  136:             // if declared a check callback, the default check condition will ignore.
+  137:             // So you must check all condition
+  138:             check { result, exception, startTime, endTime ->
+  139:                 if (exception != null) {
+  140:                     throw exception
+  141:                 }
+  142:                 log.info("Stream load result: ${result}".toString())
+  143:                 def json = parseJson(result)
+  144:                 assertEquals("success", json.Status.toLowerCase())
+  145:                 assertEquals(json.NumberTotalRows, json.NumberLoadedRows)
+  146:                 assertTrue(json.NumberLoadedRows > 0 && json.LoadBytes > 0)
+  147:             }
+  148:         }
+  149:     }
+  150: 
+  151:     for (String tableName in test_large_records_tables_2) {
+  152:         streamLoad {
+
+## lines 153-189: matched task/root-cause token
+  153:             // you can skip db declaration, because a default db has already been
+  154:             // specified in ${DORIS_HOME}/conf/regression-conf.groovy
+  155:             // db 'regression_test'
+  156:             table tableName
+  157: 
+  158:             // default label is UUID:
+  159:             // set 'label' UUID.randomUUID().toString()
+  160: 
+  161:             // default column_separator is specify in doris fe config, usually is '\t'.
+  162:             // this line change to ','
+  163:             set 'column_separator', ','
+  164:             set 'timeout', '72000'
+  165:             set 'columns', 'FTS_DOC_ID,a,tmpb,b=split_by_string(tmpb,\' \')'
+  166:             // relate to ${DORIS_HOME}/regression-test/data/demo/streamload_input.csv.
+  167:             // also, you can stream load a http stream, e.g. http://xxx/some.csv
+  168:             file 'fts_input_data2.csv'
+  169:             time 10000 // limit inflight 10s
+  170: 
+  171:             // stream load action will check result, include Success status, and NumberTotalRows == NumberLoadedRows
+  172: 
+  173:             // if declared a check callback, the default check condition will ignore.
+  174:             // So you must check all condition
+  175:             check { result, exception, startTime, endTime ->
+  176:                 if (exception != null) {
+  177:                     throw exception
+  178:                 }
+  179:                 log.info("Stream load result: ${result}".toString())
+  180:                 def json = parseJson(result)
+  181:                 assertEquals("success", json.Status.toLowerCase())
+  182:                 assertEquals(json.NumberTotalRows, json.NumberLoadedRows)
+  183:                 assertTrue(json.NumberLoadedRows > 0 && json.LoadBytes > 0)
+  184:             }
+  185:         }
+  186:     }
+  187: 
+  188:     for (String tableName in test_large_records_tables_3) {
+  189:         streamLoad {

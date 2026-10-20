@@ -1,0 +1,120 @@
+# be/src/vec/exec/format/orc/vorc_reader.cpp
+score=348.0 bucket=supporting priority=high
+reason=BE execution/vectorized module inferred. | Token overlap: before, cache, check, column, columns, cpp, create, execute, format, input | Exact identifier overlap: execute, properties | Exact identifier overlap: key, varchar, execute, properties (file content) | semantic symbol term:read,profile,execute
+
+## lines 68-104: matched class symbol RuntimeState
+   68: #include "vec/core/block.h"
+   69: #include "vec/core/column_with_type_and_name.h"
+   70: #include "vec/core/types.h"
+   71: #include "vec/data_types/data_type_array.h"
+   72: #include "vec/data_types/data_type_map.h"
+   73: #include "vec/data_types/data_type_nullable.h"
+   74: #include "vec/data_types/data_type_struct.h"
+   75: #include "vec/exec/format/orc/orc_file_reader.h"
+   76: #include "vec/exec/format/table/transactional_hive_common.h"
+   77: #include "vec/exprs/vbloom_predicate.h"
+   78: #include "vec/exprs/vdirect_in_predicate.h"
+   79: #include "vec/exprs/vectorized_fn_call.h"
+   80: #include "vec/exprs/vexpr_fwd.h"
+   81: #include "vec/exprs/vin_predicate.h"
+   82: #include "vec/exprs/vruntimefilter_wrapper.h"
+   83: #include "vec/runtime/vdatetime_value.h"
+   84: 
+   85: namespace doris {
+   86: class RuntimeState;
+   87: namespace io {
+   88: struct IOContext;
+   89: enum class FileCachePolicy : uint8_t;
+   90: } // namespace io
+   91: } // namespace doris
+   92: 
+   93: namespace doris::vectorized {
+   94: #include "common/compile_check_begin.h"
+   95: // TODO: we need to determine it by test.
+   96: static constexpr uint32_t MAX_DICT_CODE_PREDICATE_TO_REWRITE = std::numeric_limits<uint32_t>::max();
+   97: static constexpr char EMPTY_STRING_FOR_OVERFLOW[ColumnString::MAX_STRINGS_OVERFLOW_SIZE] = "";
+   98: // Because HIVE 0.11 & 0.12 does not support precision and scale for decimal
+   99: // The decimal type of orc file produced by HIVE 0.11 & 0.12 are DECIMAL(0,0)
+  100: // We should set a default precision and scale for these orc files.
+  101: static constexpr int decimal_precision_for_hive11 = BeConsts::MAX_DECIMAL128_PRECISION;
+  102: static constexpr int decimal_scale_for_hive11 = 10;
+  103: 
+  104: #define FOR_FLAT_ORC_COLUMNS(M)                            \
+
+## lines 122-158: matched function symbol StripeStreamInputStream::read
+  122:         size_t loop_read;
+  123:         Slice result(out + has_read, length - has_read);
+  124:         Status st = _tracing_file_reader->read_at(offset + has_read, result, &loop_read, _io_ctx);
+  125:         if (!st.ok()) {
+  126:             throw orc::ParseError(
+  127:                     strings::Substitute("Failed to read $0: $1", _file_name, st.to_string()));
+  128:         }
+  129:         if (loop_read == 0) {
+  130:             break;
+  131:         }
+  132:         has_read += loop_read;
+  133:     }
+  134:     if (has_read != length) {
+  135:         throw orc::ParseError(strings::Substitute("Try to read $0 bytes from $1, actually read $2",
+  136:                                                   length, has_read, _file_name));
+  137:     }
+  138: }
+  139: 
+  140: void StripeStreamInputStream::read(void* buf, uint64_t length, uint64_t offset) {
+  141:     uint64_t has_read = 0;
+  142:     char* out = reinterpret_cast<char*>(buf);
+  143:     while (has_read < length) {
+  144:         if (UNLIKELY(_io_ctx && _io_ctx->should_stop)) {
+  145:             throw orc::ParseError("stop");
+  146:         }
+  147:         size_t loop_read;
+  148:         Slice result(out + has_read, length - has_read);
+  149:         Status st = _inner_reader->read_at(offset + has_read, result, &loop_read, _io_ctx);
+  150:         if (!st.ok()) {
+  151:             throw orc::ParseError(
+  152:                     strings::Substitute("Failed to read $0: $1", _file_name, st.to_string()));
+  153:         }
+  154:         if (loop_read == 0) {
+  155:             break;
+  156:         }
+  157:         has_read += loop_read;
+  158:     }
+
+## lines 197-233: matched function symbol OrcReader::_collect_profile_before_close
+  197:           _scan_range(range),
+  198:           _ctz(ctz),
+  199:           _file_system(nullptr),
+  200:           _io_ctx(io_ctx),
+  201:           _enable_lazy_mat(enable_lazy_mat),
+  202:           _enable_filter_by_min_max(true),
+  203:           _dict_cols_has_converted(false) {
+  204:     _meta_cache = meta_cache;
+  205:     _init_system_properties();
+  206:     _init_file_description();
+  207: }
+  208: 
+  209: OrcReader::~OrcReader() {
+  210:     if (_obj_pool && _obj_pool.get()) {
+  211:         _obj_pool->clear();
+  212:     }
+  213: }
+  214: 
+  215: void OrcReader::_collect_profile_before_close() {
+  216:     if (_profile != nullptr) {
+  217:         COUNTER_UPDATE(_orc_profile.column_read_time, _statistics.column_read_time);
+  218:         COUNTER_UPDATE(_orc_profile.get_batch_time, _statistics.get_batch_time);
+  219:         COUNTER_UPDATE(_orc_profile.create_reader_time, _statistics.create_reader_time);
+  220:         COUNTER_UPDATE(_orc_profile.init_column_time, _statistics.init_column_time);
+  221:         COUNTER_UPDATE(_orc_profile.set_fill_column_time, _statistics.set_fill_column_time);
+  222:         COUNTER_UPDATE(_orc_profile.decode_value_time, _statistics.decode_value_time);
+  223:         COUNTER_UPDATE(_orc_profile.decode_null_map_time, _statistics.decode_null_map_time);
+  224:         COUNTER_UPDATE(_orc_profile.predicate_filter_time, _statistics.predicate_filter_time);
+  225:         COUNTER_UPDATE(_orc_profile.dict_filter_rewrite_time, _statistics.dict_filter_rewrite_time);
+  226:         COUNTER_UPDATE(_orc_profile.lazy_read_filtered_rows, _statistics.lazy_read_filtered_rows);
+  227:         COUNTER_UPDATE(_orc_profile.file_footer_read_calls, _statistics.file_footer_read_calls);
+  228:         COUNTER_UPDATE(_orc_profile.file_footer_hit_cache, _statistics.file_footer_hit_cache);
+  229:         if (_file_input_stream != nullptr) {
+  230:             _file_input_stream->collect_profile_before_close();
+  231:         }
+  232:     }
+  233: }

@@ -1,0 +1,42 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java
+score=282.5 bucket=supporting priority=high
+reason=Read-only declarative review context from be_integer_modulo_boundary. | Token overlap: arithmetic, expressions, mod, nereids, trees | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:mod | semantic path term:nereids | semantic symbol term:nullable,mod
+
+## lines 17-53: matched class symbol Mod
+   17: 
+   18: package org.apache.doris.nereids.trees.expressions;
+   19: 
+   20: import org.apache.doris.analysis.ArithmeticExpr.Operator;
+   21: import org.apache.doris.nereids.exceptions.UnboundException;
+   22: import org.apache.doris.nereids.trees.expressions.functions.AlwaysNullable;
+   23: import org.apache.doris.nereids.trees.expressions.functions.PropagateNullLiteral;
+   24: import org.apache.doris.nereids.trees.expressions.visitor.ExpressionVisitor;
+   25: import org.apache.doris.nereids.types.DecimalV3Type;
+   26: 
+   27: import com.google.common.base.Preconditions;
+   28: import com.google.common.collect.ImmutableList;
+   29: 
+   30: import java.util.List;
+   31: 
+   32: /**
+   33:  * Mod Expression.
+   34:  */
+   35: public class Mod extends BinaryArithmetic implements AlwaysNullable, PropagateNullLiteral {
+   36: 
+   37:     public Mod(Expression left, Expression right) {
+   38:         super(ImmutableList.of(left, right), Operator.MOD);
+   39:     }
+   40: 
+   41:     private Mod(List<Expression> children) {
+   42:         super(children, Operator.MOD);
+   43:     }
+   44: 
+   45:     @Override
+   46:     public Expression withChildren(List<Expression> children) {
+   47:         Preconditions.checkArgument(children.size() == 2);
+   48:         return new Mod(children);
+   49:     }
+   50: 
+   51:     @Override
+   52:     public DecimalV3Type getDataTypeForDecimalV3(DecimalV3Type t1, DecimalV3Type t2) {
+   53:         int targetScale = Math.max(t1.getScale(), t2.getScale());
