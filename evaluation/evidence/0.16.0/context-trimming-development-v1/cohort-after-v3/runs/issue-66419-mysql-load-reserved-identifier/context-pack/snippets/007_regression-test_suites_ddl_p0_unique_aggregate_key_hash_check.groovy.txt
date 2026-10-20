@@ -1,0 +1,57 @@
+# regression-test/suites/ddl_p0/unique_aggregate_key_hash_check.groovy
+score=360.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: aggregate, check, ddl, ddl_p0, groovy, hash, key, regression, regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy, suites | Exact identifier overlap: hash, key | Exact identifier overlap: properties, hash, varchar, key (file content)
+
+## lines 13-35: matched task/root-cause token
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: suite("unique_aggregate_key_hash_check") {
+   18:     sql "SET enable_nereids_planner=true"
+   19:     sql "SET enable_fallback_to_original_planner=false"
+   20:     sql "DROP TABLE IF EXISTS example_tbl_agg3"
+   21:     sql "DROP TABLE IF EXISTS example_tbl_unique"
+   22: 
+   23:     test {
+   24:         sql """CREATE TABLE IF NOT EXISTS example_tbl_agg3
+   25:             (
+   26:                 `user_id` LARGEINT NOT NULL COMMENT "用户id",
+   27:                 `date` DATE NOT NULL COMMENT "数据灌入日期时间",
+   28:                 `city` VARCHAR(20) COMMENT "用户所在城市",
+   29:                 `age` SMALLINT COMMENT "用户年龄",
+   30:                 `sex` TINYINT COMMENT "用户性别",
+   31:                 `last_visit_date` DATETIME REPLACE DEFAULT "1970-01-01 00:00:00" COMMENT "用户最后一次访问时间",
+   32:                 `cost` BIGINT SUM DEFAULT "0" COMMENT "用户总消费",
+   33:                 `max_dwell_time` INT MAX DEFAULT "0" COMMENT "用户最大停留时间",
+   34:                 `min_dwell_time` INT MIN DEFAULT "99999" COMMENT "用户最小停留时间"
+   35:             )
+
+## lines 40-66: matched task/root-cause token
+   40:             );
+   41:         """
+   42:         exception "Distribution column[cost] is not key column"
+   43:     }
+   44:     test {
+   45:         sql """
+   46:             CREATE TABLE IF NOT EXISTS example_tbl_unique
+   47:             (
+   48:                 `user_id` LARGEINT NOT NULL COMMENT "用户id",
+   49:                 `username` VARCHAR(50) NOT NULL COMMENT "用户昵称",
+   50:                 `city` VARCHAR(20) COMMENT "用户所在城市",
+   51:                 `age` SMALLINT COMMENT "用户年龄",
+   52:                 `sex` TINYINT COMMENT "用户性别",
+   53:                 `PHONE` LARGEINT COMMENT "用户电话",
+   54:                 `address` VARCHAR(500) COMMENT "用户地址",
+   55:                 `register_time` DATETIME COMMENT "用户注册时间"
+   56:             )
+   57:             UNIQUE KEY(`user_id`, `username`)
+   58:             DISTRIBUTED BY HASH(`phone`) BUCKETS 1
+   59:             PROPERTIES (
+   60:             "replication_allocation" = "tag.location.default: 1"
+   61:             );
+   62:         """
+   63:         exception "Distribution column[phone] is not key column"
+   64:     }
+   65: 
+   66: }

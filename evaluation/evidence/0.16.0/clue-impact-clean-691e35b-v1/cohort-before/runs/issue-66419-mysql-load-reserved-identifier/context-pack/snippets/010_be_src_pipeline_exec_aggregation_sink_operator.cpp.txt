@@ -1,0 +1,120 @@
+# be/src/pipeline/exec/aggregation_sink_operator.cpp
+score=349.0 bucket=supporting priority=high
+reason=BE execution/vectorized module inferred. | Token overlap: aggregate, cpp, create, execute, hash, key, local, runtime, table, unique | Exact identifier overlap: execute, hash, key | Exact identifier overlap: key, hash, execute (file content) | semantic path term:pipeline | semantic symbol term:profile,execute
+
+## lines 34-70: matched function symbol Base
+   34: /// size or above. The sizes roughly correspond to hash table sizes where the bucket
+   35: /// arrays will fit in  a cache level. Intuitively, we don't want the working set of the
+   36: /// aggregation to expand to the next level of cache unless we're reducing the input
+   37: /// enough to outweigh the increased memory latency we'll incur for each hash table
+   38: /// lookup.
+   39: ///
+   40: /// Note that the current reduction achieved is not always a good estimate of the
+   41: /// final reduction. It may be biased either way depending on the ordering of the
+   42: /// input. If the input order is random, we will underestimate the final reduction
+   43: /// factor because the probability of a row having the same key as a previous row
+   44: /// increases as more input is processed.  If the input order is correlated with the
+   45: /// key, skew may bias the estimate. If high cardinality keys appear first, we
+   46: /// may overestimate and if low cardinality keys appear first, we underestimate.
+   47: /// To estimate the eventual reduction achieved, we estimate the final reduction
+   48: /// using the planner's estimated input cardinality and the assumption that input
+   49: /// is in a random order. This means that we assume that the reduction factor will
+   50: /// increase over time.
+   51: AggSinkLocalState::AggSinkLocalState(DataSinkOperatorXBase* parent, RuntimeState* state)
+   52:         : Base(parent, state), _agg_profile_arena(std::make_unique<vectorized::Arena>()) {}
+   53: 
+   54: Status AggSinkLocalState::init(RuntimeState* state, LocalSinkStateInfo& info) {
+   55:     RETURN_IF_ERROR(Base::init(state, info));
+   56:     SCOPED_TIMER(Base::exec_time_counter());
+   57:     SCOPED_TIMER(Base::_init_timer);
+   58:     _agg_data = Base::_shared_state->agg_data.get();
+   59:     _agg_arena_pool = Base::_shared_state->agg_arena_pool.get();
+   60:     _hash_table_size_counter = ADD_COUNTER(profile(), "HashTableSize", TUnit::UNIT);
+   61:     _hash_table_memory_usage =
+   62:             ADD_COUNTER_WITH_LEVEL(Base::profile(), "MemoryUsageHashTable", TUnit::BYTES, 1);
+   63:     _serialize_key_arena_memory_usage = ADD_COUNTER_WITH_LEVEL(
+   64:             Base::profile(), "MemoryUsageSerializeKeyArena", TUnit::BYTES, 1);
+   65: 
+   66:     _build_timer = ADD_TIMER(Base::profile(), "BuildTime");
+   67:     _merge_timer = ADD_TIMER(Base::profile(), "MergeTime");
+   68:     _expr_timer = ADD_TIMER(Base::profile(), "ExprTime");
+   69:     _deserialize_data_timer = ADD_TIMER(Base::profile(), "DeserializeAndMergeTime");
+   70:     _hash_table_compute_timer = ADD_TIMER(Base::profile(), "HashTableComputeTime");
+
+## lines 138-174: matched function symbol AggSinkLocalState::_create_agg_status
+  138:     }
+  139:     for (auto& evaluator : p._aggregate_evaluators) {
+  140:         Base::_shared_state->aggregate_evaluators.push_back(evaluator->clone(state, p._pool));
+  141:     }
+  142:     for (auto& evaluator : Base::_shared_state->aggregate_evaluators) {
+  143:         evaluator->set_timer(_merge_timer, _expr_timer);
+  144:     }
+  145:     // move _create_agg_status to open not in during prepare,
+  146:     // because during prepare and open thread is not the same one,
+  147:     // this could cause unable to get JVM
+  148:     if (Base::_shared_state->probe_expr_ctxs.empty()) {
+  149:         // _create_agg_status may acquire a lot of memory, may allocate failed when memory is very few
+  150:         RETURN_IF_ERROR(_create_agg_status(_agg_data->without_key));
+  151:         _shared_state->agg_data_created_without_key = true;
+  152:     }
+  153:     return Status::OK();
+  154: }
+  155: 
+  156: Status AggSinkLocalState::_create_agg_status(vectorized::AggregateDataPtr data) {
+  157:     auto& shared_state = *Base::_shared_state;
+  158:     for (int i = 0; i < shared_state.aggregate_evaluators.size(); ++i) {
+  159:         try {
+  160:             shared_state.aggregate_evaluators[i]->create(
+  161:                     data + shared_state.offsets_of_aggregate_states[i]);
+  162:         } catch (...) {
+  163:             for (int j = 0; j < i; ++j) {
+  164:                 shared_state.aggregate_evaluators[j]->destroy(
+  165:                         data + shared_state.offsets_of_aggregate_states[j]);
+  166:             }
+  167:             throw;
+  168:         }
+  169:     }
+  170:     return Status::OK();
+  171: }
+  172: 
+  173: Status AggSinkLocalState::_execute_without_key(vectorized::Block* block) {
+  174:     DCHECK(_agg_data->without_key != nullptr);
+
+## lines 176-212: matched function symbol AggSinkLocalState::_memory_usage
+  176:     for (int i = 0; i < Base::_shared_state->aggregate_evaluators.size(); ++i) {
+  177:         RETURN_IF_ERROR(Base::_shared_state->aggregate_evaluators[i]->execute_single_add(
+  178:                 block,
+  179:                 _agg_data->without_key + Base::_parent->template cast<AggSinkOperatorX>()
+  180:                                                  ._offsets_of_aggregate_states[i],
+  181:                 _agg_arena_pool));
+  182:     }
+  183:     return Status::OK();
+  184: }
+  185: 
+  186: Status AggSinkLocalState::_merge_with_serialized_key(vectorized::Block* block) {
+  187:     if (_shared_state->reach_limit) {
+  188:         return _merge_with_serialized_key_helper<true, false>(block);
+  189:     } else {
+  190:         return _merge_with_serialized_key_helper<false, false>(block);
+  191:     }
+  192: }
+  193: 
+  194: size_t AggSinkLocalState::_memory_usage() const {
+  195:     if (0 == _get_hash_table_size()) {
+  196:         return 0;
+  197:     }
+  198:     size_t usage = 0;
+  199:     if (_agg_arena_pool) {
+  200:         usage += _agg_arena_pool->size();
+  201:     }
+  202: 
+  203:     if (Base::_shared_state->aggregate_data_container) {
+  204:         usage += Base::_shared_state->aggregate_data_container->memory_usage();
+  205:     }
+  206: 
+  207:     std::visit(vectorized::Overload {[&](std::monostate& arg) -> void {
+  208:                                          throw doris::Exception(ErrorCode::INTERNAL_ERROR,
+  209:                                                                 "uninited hash table");
+  210:                                      },
+  211:                                      [&](auto& agg_method) -> void {
+  212:                                          auto data = agg_method.hash_table;

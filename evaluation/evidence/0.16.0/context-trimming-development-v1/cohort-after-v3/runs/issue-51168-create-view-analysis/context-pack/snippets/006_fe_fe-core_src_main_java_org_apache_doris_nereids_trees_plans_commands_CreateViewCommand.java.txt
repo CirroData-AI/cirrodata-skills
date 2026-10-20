@@ -1,0 +1,42 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateViewCommand.java
+score=191.0 bucket=primary priority=high
+reason=Nereids module inferred. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: create, view | production expansion symbol terms: create, view | matched production symbols: CreateViewCommand | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: create, nereids, plan, view | semantic path term:view
+
+## lines 12-48: matched class symbol CreateViewCommand
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: package org.apache.doris.nereids.trees.plans.commands;
+   19: 
+   20: import org.apache.doris.analysis.CreateViewStmt;
+   21: import org.apache.doris.analysis.StmtType;
+   22: import org.apache.doris.catalog.Env;
+   23: import org.apache.doris.nereids.trees.plans.PlanType;
+   24: import org.apache.doris.nereids.trees.plans.commands.info.CreateViewInfo;
+   25: import org.apache.doris.nereids.trees.plans.visitor.PlanVisitor;
+   26: import org.apache.doris.qe.ConnectContext;
+   27: import org.apache.doris.qe.StmtExecutor;
+   28: 
+   29: /** CreateViewCommand */
+   30: public class CreateViewCommand extends Command implements ForwardWithSync {
+   31:     private final CreateViewInfo createViewInfo;
+   32: 
+   33:     public CreateViewCommand(CreateViewInfo createViewInfo) {
+   34:         super(PlanType.CREATE_VIEW_COMMAND);
+   35:         this.createViewInfo = createViewInfo;
+   36:     }
+   37: 
+   38:     @Override
+   39:     public void run(ConnectContext ctx, StmtExecutor executor) throws Exception {
+   40:         executor.checkBlockRules();
+   41:         createViewInfo.init(ctx);
+   42:         createViewInfo.validate(ctx);
+   43:         CreateViewStmt createViewStmt = createViewInfo.translateToLegacyStmt(ctx);
+   44:         Env.getCurrentEnv().createView(createViewStmt);
+   45:     }
+   46: 
+   47:     @Override
+   48:     public <R, C> R accept(PlanVisitor<R, C> visitor, C context) {

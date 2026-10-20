@@ -1,0 +1,120 @@
+# regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy
+score=300.5 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from mysql_local_load_request_semantics. | Token overlap: groovy, load, load_p0, mysql, mysql_load, regression, regression_test_suites_load_p0_mysql_load_test_mysql_load_groovy, suites, test_mysql_load | Exact identifier overlap: varchar, key, hash, properties (file content) | semantic path term:load | semantic path term:mysql
+
+## lines 7-43: matched task/root-cause token
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_mysql_load", "p0") {
+   19:     sql "show tables"
+   20: 
+   21:     def tableName = "test_mysql_load_strict"
+   22: 
+   23:     sql """ DROP TABLE IF EXISTS ${tableName} """
+   24:     sql """
+   25:         CREATE TABLE IF NOT EXISTS ${tableName} (
+   26:             `k1` bigint(20) NULL,
+   27:             `k2` bigint(20) NULL,
+   28:             `v1` tinyint(4) SUM NULL,
+   29:             `v2` tinyint(4) REPLACE NULL,
+   30:             `v3` tinyint(4) REPLACE_IF_NOT_NULL NULL,
+   31:             `v4` smallint(6) REPLACE_IF_NOT_NULL NULL,
+   32:             `v5` int(11) REPLACE_IF_NOT_NULL NULL,
+   33:             `v6` bigint(20) REPLACE_IF_NOT_NULL NULL,
+   34:             `v7` largeint(40) REPLACE_IF_NOT_NULL NULL,
+   35:             `v8` datetime REPLACE_IF_NOT_NULL NULL,
+   36:             `v9` date REPLACE_IF_NOT_NULL NULL,
+   37:             `v10` char(10) REPLACE_IF_NOT_NULL NULL,
+   38:             `v11` varchar(6) REPLACE_IF_NOT_NULL NULL,
+   39:             `v12` decimal(27, 9) REPLACE_IF_NOT_NULL NULL,
+   40:             INDEX idx_k1 (`k1`) USING INVERTED,
+   41:             INDEX idx_k2 (`k2`) USING INVERTED
+   42:         ) ENGINE=OLAP
+   43:         AGGREGATE KEY(`k1`, `k2`)
+
+## lines 45-81: matched task/root-cause token
+   45:         PARTITION BY RANGE(`k1`)
+   46:         (PARTITION partition_a VALUES [("-9223372036854775808"), ("100000")),
+   47:         PARTITION partition_b VALUES [("100000"), ("1000000000")),
+   48:         PARTITION partition_c VALUES [("1000000000"), ("10000000000")),
+   49:         PARTITION partition_d VALUES [("10000000000"), (MAXVALUE)))
+   50:         DISTRIBUTED BY HASH(`k1`, `k2`) BUCKETS 3
+   51:         PROPERTIES ("replication_allocation" = "tag.location.default: 1");
+   52:     """
+   53: 
+   54:     // strict mode success
+   55:     def test_strict_mode_file = getLoalFilePath "test_strict_mode.csv"
+   56: 
+   57:     sql """
+   58:         LOAD DATA 
+   59:         LOCAL
+   60:         INFILE '${test_strict_mode_file}'
+   61:         INTO TABLE ${tableName}
+   62:         PARTITION (partition_a, partition_b, partition_c, partition_d)
+   63:         COLUMNS TERMINATED BY '\t'
+   64:         (k1, k2, v2, v10, v11)
+   65:         PROPERTIES ("strict_mode"="true");
+   66:     """
+   67: 
+   68:     sql "sync"
+   69:     qt_sql "select * from ${tableName} order by k1, k2"
+   70: 
+   71: 
+   72:     // strict mode failed
+   73:     test {
+   74:         def test_strict_mode_fail_file = getLoalFilePath "test_strict_mode_fail.csv"
+   75: 
+   76:         sql """
+   77:             LOAD DATA 
+   78:             LOCAL
+   79:             INFILE '${test_strict_mode_fail_file}'
+   80:             INTO TABLE ${tableName}
+   81:             PARTITION (partition_a, partition_b, partition_c, partition_d)
+
+## lines 84-120: matched task/root-cause token
+   84:             PROPERTIES ("strict_mode"="true");
+   85:         """
+   86:         exception "too many filtered rows"
+   87:     }
+   88: 
+   89:     // test_line_delimiter
+   90:     sql """ DROP TABLE IF EXISTS ${tableName} """
+   91:     sql """
+   92:         CREATE TABLE IF NOT EXISTS ${tableName} (
+   93:           `id` int(11) NULL,
+   94:           `value` varchar(64) NULL
+   95:         ) ENGINE=OLAP
+   96:         DUPLICATE KEY(`id`)
+   97:         COMMENT 'OLAP'
+   98:         DISTRIBUTED BY HASH(`id`) BUCKETS 1
+   99:         PROPERTIES (
+  100:         "replication_allocation" = "tag.location.default: 1",
+  101:         "in_memory" = "false",
+  102:         "storage_format" = "V2",
+  103:         "disable_auto_compaction" = "false"
+  104:         );
+  105:     """
+  106: 
+  107:     def test_line_delimiter_file = getLoalFilePath "test_line_delimiter.csv"
+  108:     sql """
+  109:         LOAD DATA 
+  110:         LOCAL
+  111:         INFILE '${test_line_delimiter_file}'
+  112:         INTO TABLE ${tableName}
+  113:         COLUMNS TERMINATED BY '|'
+  114:         LINES TERMINATED BY 'weizuo'
+  115:         (id, value);
+  116:     """
+  117: 
+  118:     sql "sync"
+  119:     def rowCount = sql "select count(1) from ${tableName}"
+  120:     assertEquals(3, rowCount[0][0])

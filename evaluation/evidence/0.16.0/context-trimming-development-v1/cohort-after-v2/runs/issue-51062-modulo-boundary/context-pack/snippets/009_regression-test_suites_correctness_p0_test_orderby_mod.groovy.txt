@@ -1,0 +1,39 @@
+# regression-test/suites/correctness_p0/test_orderby_mod.groovy
+score=253.0 bucket=supporting priority=high
+reason=Token overlap: correctness, correctness_p0, groovy, mod, orderby, orderby_mod, regression, regression_test_suites_correctness_p0_test_orderby_mod_groovy, suites, test_orderby_mod | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:mod
+
+## lines 7-40: matched task/root-cause token
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_order_by_mod") {
+   19:     sql """set enable_nereids_planner=true"""
+   20:     sql """
+   21:         drop table if exists order_by_mod_t;
+   22:     """
+   23: 
+   24:     sql """
+   25:         create table order_by_mod_t(a int, b float, c int) 
+   26:         duplicate key(a)
+   27:         distributed by hash(a) buckets 1
+   28:         properties ("replication_num" = "1");
+   29:     """
+   30: 
+   31:     sql """
+   32:         insert into order_by_mod_t values (10, 3.3, 3), (20, 3.3, 3);;
+   33:     """
+   34:     qt_select_mod """
+   35:         select * from order_by_mod_t order by mod(a,c) limit 1;;
+   36:     """
+   37:     qt_select_op """
+   38:         select * from order_by_mod_t order by a % c limit 1;
+   39:     """
+   40: }

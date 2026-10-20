@@ -1,0 +1,1946 @@
+{
+  "version": "2026-10-20-v1.29-evidence-bounded-context-trimming",
+  "task": {
+    "query": "Cloud restore must preserve source replica allocation and persist reserve_replica through FE replay.\nrestore a cloud table with reserve_replica, restart FE, and resume loading\nrestored replica allocation is lost after metadata replay\nrestored replica allocation and reserve_replica remain stable",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "default classification"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "Catalog",
+      "Cloud",
+      "BackupRestore"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-60213-cloud-restore-state/patch-plan.json",
+    "index_dir": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/repo-index",
+    "repo_dir": "/private/tmp/cirrodata-v015-doris31-7f5ba43",
+    "changed_files_count": 0,
+    "context_files_count": 11,
+    "tokens_used": [
+      "after",
+      "allocation",
+      "auto",
+      "backup",
+      "backup_and_restore_changes_require_state_persistence_metadata_replay_and_replica_allocation_reconstruction_checks",
+      "backup_restore",
+      "backup_restore_dynamic_partition_reserve_true",
+      "backup_restore_reserve_dynamic_partition_false",
+      "backup_restore_reserve_dynamic_partition_true",
+      "backup_restore_state_and_replica_semantics",
+      "backup_restore_table_auto_bucket",
+      "backup_store_with_db_properties",
+      "bucket",
+      "bugfix",
+      "catalog",
+      "changed",
+      "changed_files",
+      "changes",
+      "check",
+      "checks",
+      "cloud",
+      "cloud_restore_job",
+      "cloud_restore_job_test",
+      "cloud_restore_must_preserve_source_replica_allocation_and_persist_reserve_replica_through_fe_replay_restore_a_cloud_table_with_reserve_replica_restart_fe_and_resume_loading_restored_replica_allocation_is_lost_after_metadata_replay_restored_replica_allocation_and_reserve_replica_remain_stable",
+      "conservative",
+      "construction",
+      "coverage",
+      "db",
+      "dynamic",
+      "execution",
+      "fe",
+      "fe_backup_restore",
+      "fe_fe_core_src_test_java_org_apache_doris_cloud_backup_cloud_restore_job_test_java",
+      "files",
+      "groovy",
+      "high",
+      "job",
+      "json",
+      "loading",
+      "lost",
+      "metadata",
+      "must",
+      "narrowest",
+      "no",
+      "no_changed_files_were_provided_planning_will_be_conservative",
+      "no_dynamic_selected_tests_plan_was_provided",
+      "no_route_pr_check_json_was_provided",
+      "no_test_execution_report_json_was_provided",
+      "parsing",
+      "partition",
+      "persist",
+      "persistence",
+      "plan",
+      "planning",
+      "plus",
+      "pr",
+      "prefer",
+      "prefer_targeted_restore_job_cloud_restore_job_unit_coverage_plus_the_narrowest_backup_restore_regression",
+      "preserve",
+      "properties",
+      "property",
+      "provided",
+      "reconstruction",
+      "regression",
+      "regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_false_groovy",
+      "regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_true_groovy",
+      "regression_test_suites_backup_restore_test_backup_restore_table_auto_bucket_groovy",
+      "regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy",
+      "remain",
+      "replay",
+      "replica",
+      "report",
+      "require",
+      "reserve",
+      "reserve_replica",
+      "restart",
+      "restore",
+      "restore_job",
+      "restored",
+      "resume"
+    ],
+    "snippets_dir": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-60213-cloud-restore-state/context-pack/snippets",
+    "production_expansion_files_count": 4,
+    "context_total_bytes": 78847
+  },
+  "context_files": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+      "score": 254.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+rule-review-context",
+      "reason": "Declarative production candidate from backup_restore_state_and_replica_semantics. | Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: auto, backup, check, cloud, cloud_restore_job, job, partition, replay, restore, restore_job | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore | semantic symbol term:restore,close,replay",
+      "selection_reason": "Declarative production candidate from backup_restore_state_and_replica_semantics. | Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: auto, backup, check, cloud, cloud_restore_job, job, partition, replay, restore, restore_job | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore | semantic symbol term:restore,close,replay",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "auto",
+        "backup",
+        "check",
+        "cloud",
+        "cloud_restore_job",
+        "db",
+        "fe",
+        "job",
+        "partition",
+        "replay",
+        "restore",
+        "restore_job",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "CloudRestoreJob",
+          "kind": "class",
+          "container": null,
+          "line_start": 73,
+          "line_end": 73,
+          "signature": "public class CloudRestoreJob extends RestoreJob {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildConnectContext",
+          "kind": "method",
+          "container": null,
+          "line_start": 133,
+          "line_end": 133,
+          "signature": "private AutoCloseConnectContext buildConnectContext() throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkIfNeedCancel",
+          "kind": "method",
+          "container": null,
+          "line_start": 160,
+          "line_end": 160,
+          "signature": "public void checkIfNeedCancel() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkStorageVault",
+          "kind": "method",
+          "container": null,
+          "line_start": 170,
+          "line_end": 170,
+          "signature": "public void checkStorageVault(OlapTable localTable) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "prepareAndSendSnapshotTaskForOlapTable",
+          "kind": "method",
+          "container": null,
+          "line_start": 248,
+          "line_end": 248,
+          "signature": "protected void prepareAndSendSnapshotTaskForOlapTable(Database db) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "createDownloadTask",
+          "kind": "method",
+          "container": null,
+          "line_start": 287,
+          "line_end": 287,
+          "signature": "protected DownloadTask createDownloadTask(long beId, long signature, long jobId, long dbId,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "cleanMetaObjects",
+          "kind": "method",
+          "container": null,
+          "line_start": 303,
+          "line_end": 303,
+          "signature": "protected void cleanMetaObjects(boolean isReplay) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "resetPartitionForRestore",
+          "kind": "method",
+          "container": null,
+          "line_start": 313,
+          "line_end": 313,
+          "signature": "public Partition resetPartitionForRestore(OlapTable localTbl, OlapTable remoteTbl, String partName,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "resetTabletForRestore",
+          "kind": "method",
+          "container": null,
+          "line_start": 326,
+          "line_end": 326,
+          "signature": "public Partition resetTabletForRestore(OlapTable localTbl, OlapTable remoteTbl, Partition remotePart,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "createReplicas",
+          "kind": "method",
+          "container": null,
+          "line_start": 352,
+          "line_end": 352,
+          "signature": "public void createReplicas(Database db, OlapTable localTbl, Partition restorePart) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "createReplicas",
+          "kind": "method",
+          "container": null,
+          "line_start": 357,
+          "line_end": 357,
+          "signature": "public void createReplicas(Database db, OlapTable localTbl, Partition restorePart,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "handleOlapTableMeta",
+          "kind": "method",
+          "container": null,
+          "line_start": 443,
+          "line_end": 443,
+          "signature": "private void handleOlapTableMeta(MetaSeriviceOperation operation, OlapTable olapTable,",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 55,
+          "end_line": 91,
+          "reason": "matched class symbol CloudRestoreJob",
+          "text": "   55: import org.apache.doris.qe.ConnectContext;\n   56: import org.apache.doris.task.DownloadTask;\n   57: import org.apache.doris.thrift.TStorageMedium;\n   58: \n   59: import com.google.common.base.Preconditions;\n   60: import com.google.common.base.Strings;\n   61: import com.google.common.collect.Lists;\n   62: import com.google.gson.annotations.SerializedName;\n   63: import org.apache.logging.log4j.LogManager;\n   64: import org.apache.logging.log4j.Logger;\n   65: \n   66: import java.io.IOException;\n   67: import java.util.ArrayList;\n   68: import java.util.Collection;\n   69: import java.util.HashMap;\n   70: import java.util.List;\n   71: import java.util.Map;\n   72: \n   73: public class CloudRestoreJob extends RestoreJob {\n   74: \n   75:     private static final Logger LOG = LogManager.getLogger(CloudRestoreJob.class);\n   76: \n   77:     private static final String PROP_STORAGE_VAULT_NAME = RestoreStmt.PROP_STORAGE_VAULT_NAME;\n   78: \n   79:     @SerializedName(\"storageVaultName\")\n   80:     private String storageVaultName = null;\n   81: \n   82:     @SerializedName(\"cloudClusterName\")\n   83:     private String cloudClusterName = null;\n   84: \n   85:     private String storageVaultId = \"\";\n   86: \n   87:     private String cloudClusterId = null;\n   88: \n   89:     private Map<Pair<OlapTable, Partition>, List<Cloud.CreateTabletsRequest.Builder>> tabletRequests = new HashMap<>();\n   90: \n   91:     public enum MetaSeriviceOperation {"
+        },
+        {
+          "start_line": 115,
+          "end_line": 151,
+          "reason": "matched method symbol buildConnectContext",
+          "text": "  115:             properties.put(PROP_STORAGE_VAULT_NAME, storageVaultName);\n  116:         }\n  117:         ConnectContext context = ConnectContext.get();\n  118:         if (context != null) {\n  119:             String clusterName = \"\";\n  120:             try {\n  121:                 clusterName = context.getCloudCluster();\n  122:             } catch (ComputeGroupException e) {\n  123:                 LOG.warn(\"failed to get compute group name\", e);\n  124:             }\n  125:             if (!Strings.isNullOrEmpty(clusterName)) {\n  126:                 this.cloudClusterName = clusterName;\n  127:                 this.cloudClusterId = ((CloudSystemInfoService) Env.getCurrentSystemInfo()).getCloudClusterIdByName(\n  128:                         cloudClusterName);\n  129:             }\n  130:         }\n  131:     }\n  132: \n  133:     private AutoCloseConnectContext buildConnectContext() throws UserException {\n  134:         if (Strings.isNullOrEmpty(cloudClusterName)) {\n  135:             throw new UserException(\"compute group name is not set.\");\n  136:         }\n  137:         if (ConnectContext.get() == null) {\n  138:             ConnectContext ctx = new ConnectContext();\n  139:             ctx.setCloudCluster(cloudClusterName);\n  140:             return new AutoCloseConnectContext(ctx);\n  141:         } else {\n  142:             ConnectContext.get().setCloudCluster(cloudClusterName);\n  143:             return null;\n  144:         }\n  145:     }\n  146: \n  147:     @Override\n  148:     public synchronized void run() {\n  149:         if (state == RestoreJobState.FINISHED || state == RestoreJobState.CANCELLED) {\n  150:             return;\n  151:         }"
+        },
+        {
+          "start_line": 152,
+          "end_line": 188,
+          "reason": "matched method symbol checkStorageVault",
+          "text": "  152:         try (AutoCloseConnectContext r = buildConnectContext()) {\n  153:             super.run();\n  154:         } catch (UserException e) {\n  155:             LOG.error(\"failed to run cloud restore job\", e);\n  156:         }\n  157:     }\n  158: \n  159:     @Override\n  160:     public void checkIfNeedCancel() {\n  161:         super.checkIfNeedCancel();\n  162:         if ((cloudClusterId = ((CloudSystemInfoService) Env.getCurrentSystemInfo()).getCloudClusterIdByName(\n  163:                 cloudClusterName)) == null) {\n  164:             status = new Status(Status.ErrCode.NOT_FOUND, \"compute group \" + cloudClusterName\n  165:                     + \" has been removed\");\n  166:         }\n  167:     }\n  168: \n  169:     @Override\n  170:     public void checkStorageVault(OlapTable localTable) {\n  171:         if (((CloudEnv) Env.getCurrentEnv()).getEnableStorageVault()) {\n  172:             Preconditions.checkNotNull(storageVaultName);\n  173:             if (localTable.getStorageVaultId().isEmpty()) {\n  174:                 status = new Status(Status.ErrCode.COMMON_ERROR, \"local table \" + localTable.getName()\n  175:                         + \" has no storage vault.\");\n  176:                 return;\n  177:             }\n  178:             String localStorageVaultName = localTable.getStorageVaultName();\n  179:             if (!localStorageVaultName.equals(storageVaultName)) {\n  180:                 // currently we only support unique storage vault name in one restore job\n  181:                 status = new Status(Status.ErrCode.COMMON_ERROR,\n  182:                         \"local table \" + localTable.getName() + \" storage vault is \" + localStorageVaultName\n  183:                                 + \", but restore job storage vault is \" + storageVaultName);\n  184:             }\n  185:         }\n  186:     }\n  187: \n  188:     @Override"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9537
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java",
+      "score": 128.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "rule-review-context+rule-test-candidate",
+      "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Executable declarative test candidate from backup_restore_state_and_replica_semantics. | Token overlap: backup, check, cloud, cloud_restore_job, cloud_restore_job_test, fe_fe_core_src_test_java_org_apache_doris_cloud_backup_cloud_restore_job_test_java, job, restore | semantic path term:backup | semantic path term:restore | test context preferred for active semantic profile | semantic symbol term:restore",
+      "selection_reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Executable declarative test candidate from backup_restore_state_and_replica_semantics. | Token overlap: backup, check, cloud, cloud_restore_job, cloud_restore_job_test, fe_fe_core_src_test_java_org_apache_doris_cloud_backup_cloud_restore_job_test_java, job, restore | semantic path term:backup | semantic path term:restore | test context preferred for active semantic profile | semantic symbol term:restore",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "backup",
+        "check",
+        "cloud",
+        "cloud_restore_job",
+        "cloud_restore_job_test",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_cloud_backup_cloud_restore_job_test_java",
+        "job",
+        "restore"
+      ],
+      "symbols": [
+        {
+          "name": "CloudRestoreJobTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 67,
+          "line_end": 67,
+          "signature": "public class CloudRestoreJobTest {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testStorageVaultCheck",
+          "kind": "method",
+          "container": null,
+          "line_start": 212,
+          "line_end": 212,
+          "signature": "public void testStorageVaultCheck() throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testCloudClusterCheck",
+          "kind": "method",
+          "container": null,
+          "line_start": 227,
+          "line_end": 227,
+          "signature": "public void testCloudClusterCheck() throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getCloudClusterIdByName",
+          "kind": "method",
+          "container": null,
+          "line_start": 231,
+          "line_end": 231,
+          "signature": "public String getCloudClusterIdByName(String clusterName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getCloudClusterIdByName",
+          "kind": "method",
+          "container": null,
+          "line_start": 241,
+          "line_end": 241,
+          "signature": "public String getCloudClusterIdByName(String clusterName) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 49,
+          "end_line": 85,
+          "reason": "matched class symbol CloudRestoreJobTest",
+          "text": "   49: import org.apache.doris.qe.ConnectContext;\n   50: import org.apache.doris.system.SystemInfoService;\n   51: import org.apache.doris.thrift.TSortType;\n   52: \n   53: import com.google.common.collect.Lists;\n   54: import com.google.common.collect.Maps;\n   55: import mockit.Expectations;\n   56: import mockit.Injectable;\n   57: import mockit.Mock;\n   58: import mockit.MockUp;\n   59: import mockit.Mocked;\n   60: import org.junit.Assert;\n   61: import org.junit.Before;\n   62: import org.junit.Test;\n   63: \n   64: import java.util.List;\n   65: import java.util.Map;\n   66: \n   67: public class CloudRestoreJobTest {\n   68: \n   69:     public static final String TEST_DB_NAME = \"test_db\";\n   70:     public static final long TEST_DB_ID = 10000;\n   71:     public static final String TEST_TBL_NAME = \"test_tbl\";\n   72:     public static final long TEST_TBL_ID = 20000;\n   73:     public static final long TEST_PARTITION_ID = 30000;\n   74:     public static final long TEST_TABLET_ID = 40000;\n   75:     public static final long TEST_VERSION = 10;\n   76:     public static final String TEST_LABEL = \"test_label\";\n   77:     private Database db;\n   78:     private BackupJobInfo jobInfo;\n   79:     private CloudRestoreJob job;\n   80:     private OlapTable expectedRestoreTbl;\n   81:     private long repoId = 20000;\n   82: \n   83:     private static FakeEditLog fakeEditLog;\n   84:     private static FakeEnv fakeEnv;\n   85:     private static Env cloudEnv;"
+        },
+        {
+          "start_line": 194,
+          "end_line": 230,
+          "reason": "matched method symbol testStorageVaultCheck",
+          "text": "  194:                     List<String> files = Lists.newArrayList(tablet.getId() + \".dat\",\n  195:                             tablet.getId() + \".idx\", tablet.getId() + \".hdr\");\n  196:                     BackupTabletInfo tabletInfo = new BackupTabletInfo(tablet.getId(), files);\n  197:                     idxInfo.sortedTabletInfoList.add(tabletInfo);\n  198:                 }\n  199:             }\n  200:         }\n  201: \n  202:         // drop this table, cause we want to try restoring this table\n  203:         db.unregisterTable(expectedRestoreTbl.getName());\n  204: \n  205:         job = new CloudRestoreJob(TEST_LABEL, \"2025-07-01 01:01:01\", db.getId(), db.getFullName(), jobInfo,\n  206:                 false, new ReplicaAllocation((short) 1), 100000, -1, false,\n  207:                 false, false, false, false,\n  208:                 false, false, cloudEnv, repo.getId(), \"test_vault\");\n  209:     }\n  210: \n  211:     @Test\n  212:     public void testStorageVaultCheck() throws UserException {\n  213:         // Case 1: Storage vault exists\n  214:         job.checkStorageVault(expectedRestoreTbl);\n  215:         Assert.assertTrue(job.getStatus().ok());\n  216: \n  217:         // Case 2: Storage vault does not exist\n  218:         Map<String, String> properties = Maps.newHashMap();\n  219:         properties.put(\"storage_vault_id\", \"\");\n  220:         TableProperty tableProperty = new TableProperty(properties);\n  221:         expectedRestoreTbl.setTableProperty(tableProperty);\n  222:         job.checkStorageVault(expectedRestoreTbl);\n  223:         Assert.assertFalse(job.getStatus().ok());\n  224:     }\n  225: \n  226:     @Test\n  227:     public void testCloudClusterCheck() throws UserException {\n  228:         // Case 1: Cloud cluster exists\n  229:         new MockUp<CloudSystemInfoService>() {\n  230:             @Mock"
+        },
+        {
+          "start_line": 86,
+          "end_line": 122,
+          "reason": "matched task/root-cause token",
+          "text": "   86:     private SystemInfoService cloudSystemInfoService;\n   87:     private ConnectContext ctx;\n   88:     @Mocked\n   89:     private StorageVaultMgr storageVaultMgr;\n   90: \n   91:     @Injectable\n   92:     private Repository repo = new Repository(repoId, \"repo\", false, \"bos://my_repo\",\n   93:             FileSystemFactory.get(BrokerProperties.of(\"broker\", Maps.newHashMap())));\n   94: \n   95:     @Before\n   96:     public void setUp() throws Exception {\n   97:         Config.cloud_unique_id = \"test_unique_id\";\n   98:         Config.meta_service_endpoint = \"127.0.0.1:11111\";\n   99:         fakeEditLog = new FakeEditLog();\n  100:         fakeEnv = new FakeEnv();\n  101:         EnvFactory envFactory = EnvFactory.getInstance();\n  102:         cloudEnv = envFactory.createEnv(false);\n  103:         Deencapsulation.setField(cloudEnv, \"enableStorageVault\", true);\n  104:         Deencapsulation.setField(cloudEnv, \"storageVaultMgr\", storageVaultMgr);\n  105:         FakeEnv.setEnv(cloudEnv);\n  106:         cloudSystemInfoService = cloudEnv.getClusterInfo();\n  107:         FakeEnv.setSystemInfo(cloudSystemInfoService);\n  108:         ctx = new ConnectContext();\n  109:         ctx.setEnv(cloudEnv);\n  110:         ctx.setThreadLocalInfo();\n  111:         ctx.setCloudCluster(\"test_compute_group\");\n  112: \n  113:         Assert.assertTrue(cloudEnv instanceof CloudEnv);\n  114:         Assert.assertTrue(cloudSystemInfoService instanceof CloudSystemInfoService);\n  115: \n  116:         new Expectations() {\n  117:             {\n  118:                 storageVaultMgr.getVaultNameById(anyString);\n  119:                 minTimes = 0;\n  120:                 result = \"test_vault\";\n  121:             }\n  122:         };"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8084
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupHandler.java",
+      "score": 294.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "rule-review-context",
+      "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: after, backup, catalog, check, cloud_restore_job, job, properties, replay, report, reserve_replica | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic symbol term:backup,restore,replay",
+      "selection_reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: after, backup, catalog, check, cloud_restore_job, job, properties, replay, report, reserve_replica | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic symbol term:backup,restore,replay",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "after",
+        "backup",
+        "catalog",
+        "check",
+        "cloud_restore_job",
+        "db",
+        "fe",
+        "job",
+        "properties",
+        "replay",
+        "report",
+        "reserve_replica",
+        "restore",
+        "restore_job",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "BackupHandler",
+          "kind": "class",
+          "container": null,
+          "line_start": 91,
+          "line_end": 91,
+          "signature": "public class BackupHandler extends MasterDaemon implements Writable {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getJob",
+          "kind": "method",
+          "container": null,
+          "line_start": 178,
+          "line_end": 178,
+          "signature": "public AbstractJob getJob(long dbId) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getJobs",
+          "kind": "method",
+          "container": null,
+          "line_start": 182,
+          "line_end": 182,
+          "signature": "public List<AbstractJob> getJobs(long dbId, Predicate<String> predicate) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "runAfterCatalogReady",
+          "kind": "method",
+          "container": null,
+          "line_start": 195,
+          "line_end": 195,
+          "signature": "protected void runAfterCatalogReady() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "mergeProperties",
+          "kind": "method",
+          "container": null,
+          "line_start": 283,
+          "line_end": 283,
+          "signature": "private Map<String, String> mergeProperties(Repository repo, Map<String, String> newProps) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "process",
+          "kind": "method",
+          "container": null,
+          "line_start": 338,
+          "line_end": 338,
+          "signature": "public void process(AbstractBackupStmt stmt) throws DdlException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "backup",
+          "kind": "method",
+          "container": null,
+          "line_start": 402,
+          "line_end": 402,
+          "signature": "private void backup(Repository repository, Database db, BackupStmt stmt) throws DdlException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "restore",
+          "kind": "method",
+          "container": null,
+          "line_start": 559,
+          "line_end": 559,
+          "signature": "private void restore(Repository repository, Database db, RestoreStmt stmt) throws DdlException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "addBackupOrRestoreJob",
+          "kind": "method",
+          "container": null,
+          "line_start": 638,
+          "line_end": 638,
+          "signature": "private void addBackupOrRestoreJob(long dbId, AbstractJob job) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getAllCurrentJobs",
+          "kind": "method",
+          "container": null,
+          "line_start": 679,
+          "line_end": 679,
+          "signature": "private List<AbstractJob> getAllCurrentJobs() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getCurrentJob",
+          "kind": "method",
+          "container": null,
+          "line_start": 689,
+          "line_end": 689,
+          "signature": "private AbstractJob getCurrentJob(long dbId) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkAndFilterRestoreObjsExistInSnapshot",
+          "kind": "method",
+          "container": null,
+          "line_start": 699,
+          "line_end": 699,
+          "signature": "private void checkAndFilterRestoreObjsExistInSnapshot(BackupJobInfo jobInfo,",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 73,
+          "end_line": 109,
+          "reason": "matched class symbol BackupHandler",
+          "text": "   73: import java.io.DataOutput;\n   74: import java.io.File;\n   75: import java.io.IOException;\n   76: import java.nio.file.Path;\n   77: import java.nio.file.Paths;\n   78: import java.util.Deque;\n   79: import java.util.HashMap;\n   80: import java.util.LinkedList;\n   81: import java.util.List;\n   82: import java.util.Map;\n   83: import java.util.Set;\n   84: import java.util.concurrent.TimeUnit;\n   85: import java.util.concurrent.locks.ReadWriteLock;\n   86: import java.util.concurrent.locks.ReentrantLock;\n   87: import java.util.concurrent.locks.ReentrantReadWriteLock;\n   88: import java.util.function.Predicate;\n   89: import java.util.stream.Collectors;\n   90: \n   91: public class BackupHandler extends MasterDaemon implements Writable {\n   92:     private static final Logger LOG = LogManager.getLogger(BackupHandler.class);\n   93: \n   94:     public static final int SIGNATURE_VERSION = 1;\n   95:     public static final Path BACKUP_ROOT_DIR = Paths.get(Config.tmp_dir, \"backup\").normalize();\n   96:     public static final Path RESTORE_ROOT_DIR = Paths.get(Config.tmp_dir, \"restore\").normalize();\n   97:     private RepositoryMgr repoMgr = new RepositoryMgr();\n   98: \n   99:     // this lock is used for updating dbIdToBackupOrRestoreJobs\n  100:     private final ReentrantLock jobLock = new ReentrantLock();\n  101: \n  102:     // db id ->  last 10(max_backup_restore_job_num_per_db) backup/restore jobs\n  103:     // Newly submitted job will replace the current job, only if current job is finished or cancelled.\n  104:     // If the last job is finished, user can get the job info from repository. If the last job is cancelled,\n  105:     // user can get the error message before submitting the next one.\n  106:     private final Map<Long, Deque<AbstractJob>> dbIdToBackupOrRestoreJobs = new HashMap<>();\n  107: \n  108:     // this lock is used for handling one backup or restore request at a time.\n  109:     private ReentrantLock seqlock = new ReentrantLock();"
+        },
+        {
+          "start_line": 160,
+          "end_line": 196,
+          "reason": "matched method symbol getJob",
+          "text": "  160:         // Check and create restore dir if necessarily\n  161:         File restoreDir = new File(RESTORE_ROOT_DIR.toString());\n  162:         if (!restoreDir.exists()) {\n  163:             if (!restoreDir.mkdirs()) {\n  164:                 LOG.warn(\"failed to create restore dir: \" + RESTORE_ROOT_DIR);\n  165:                 return false;\n  166:             }\n  167:         } else {\n  168:             if (!restoreDir.isDirectory()) {\n  169:                 LOG.warn(\"restore dir is not a directory: \" + RESTORE_ROOT_DIR);\n  170:                 return false;\n  171:             }\n  172:         }\n  173: \n  174:         isInit = true;\n  175:         return true;\n  176:     }\n  177: \n  178:     public AbstractJob getJob(long dbId) {\n  179:         return getCurrentJob(dbId);\n  180:     }\n  181: \n  182:     public List<AbstractJob> getJobs(long dbId, Predicate<String> predicate) {\n  183:         jobLock.lock();\n  184:         try {\n  185:             return dbIdToBackupOrRestoreJobs.getOrDefault(dbId, new LinkedList<>())\n  186:                     .stream()\n  187:                     .filter(e -> predicate.test(e.getLabel()))\n  188:                     .collect(Collectors.toList());\n  189:         } finally {\n  190:             jobLock.unlock();\n  191:         }\n  192:     }\n  193: \n  194:     @Override\n  195:     protected void runAfterCatalogReady() {\n  196:         if (!isInit) {"
+        },
+        {
+          "start_line": 265,
+          "end_line": 301,
+          "reason": "matched method symbol mergeProperties",
+          "text": "  265:             Status st = repoMgr.alterRepo(newRepo, false /* not replay */);\n  266:             if (!st.ok()) {\n  267:                 throw new DdlException(\"Failed to alter repository: \" + st.getErrMsg());\n  268:             }\n  269:             // Update all running jobs that are using this repository\n  270:             updateOngoingJobs(oldRepo.getId(), newRepo);\n  271:         } finally {\n  272:             seqlock.unlock();\n  273:         }\n  274:     }\n  275: \n  276:     /**\n  277:      * Merges new user-provided properties into the existing repository's configuration.\n  278:      *\n  279:      * @param repo        The existing repository.\n  280:      * @param newProps    New user-specified properties.\n  281:      * @return A complete set of merged properties.\n  282:      */\n  283:     private Map<String, String> mergeProperties(Repository repo, Map<String, String> newProps) {\n  284:         // General case: just override old props with new ones\n  285:         Map<String, String> combined = new HashMap<>(repo.getRemoteFileSystem().getProperties());\n  286:         combined.putAll(newProps);\n  287:         return combined;\n  288:     }\n  289: \n  290:     /**\n  291:      * Updates all currently running jobs associated with the given repository ID.\n  292:      * Used to ensure that all jobs operate on the new repository instance after alteration.\n  293:      *\n  294:      * @param repoId  The ID of the altered repository.\n  295:      * @param newRepo The new repository instance.\n  296:      */\n  297:     private void updateOngoingJobs(long repoId, Repository newRepo) {\n  298:         for (AbstractJob job : getAllCurrentJobs()) {\n  299:             if (!job.isDone() && job.getRepoId() == repoId) {\n  300:                 job.updateRepo(newRepo);\n  301:             }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9457
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/RestoreStmt.java",
+      "score": 266.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: allocation, backup, dynamic, job, partition, properties, property, replica, reserve, reserve_replica | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic path term:restore | semantic symbol term:restore,backup,replicaAllocation",
+      "selection_reason": "Token overlap: allocation, backup, dynamic, job, partition, properties, property, replica, reserve, reserve_replica | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic path term:restore | semantic symbol term:restore,backup,replicaAllocation",
+      "rule_ids": [],
+      "matched_terms": [
+        "allocation",
+        "backup",
+        "dynamic",
+        "fe",
+        "job",
+        "partition",
+        "properties",
+        "property",
+        "replica",
+        "reserve",
+        "reserve_replica",
+        "restore",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "RestoreStmt",
+          "kind": "class",
+          "container": null,
+          "line_start": 45,
+          "line_end": 45,
+          "signature": "public class RestoreStmt extends AbstractBackupStmt implements NotFallbackInParser {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getReplicaAlloc",
+          "kind": "method",
+          "container": null,
+          "line_start": 91,
+          "line_end": 91,
+          "signature": "public ReplicaAllocation getReplicaAlloc() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getBackupTimestamp",
+          "kind": "method",
+          "container": null,
+          "line_start": 95,
+          "line_end": 95,
+          "signature": "public String getBackupTimestamp() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "reserveReplica",
+          "kind": "method",
+          "container": null,
+          "line_start": 103,
+          "line_end": 103,
+          "signature": "public boolean reserveReplica() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "reserveDynamicPartitionEnable",
+          "kind": "method",
+          "container": null,
+          "line_start": 107,
+          "line_end": 107,
+          "signature": "public boolean reserveDynamicPartitionEnable() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getMeta",
+          "kind": "method",
+          "container": null,
+          "line_start": 115,
+          "line_end": 115,
+          "signature": "public BackupMeta getMeta() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getJobInfo",
+          "kind": "method",
+          "container": null,
+          "line_start": 119,
+          "line_end": 119,
+          "signature": "public BackupJobInfo getJobInfo() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isAtomicRestore",
+          "kind": "method",
+          "container": null,
+          "line_start": 139,
+          "line_end": 139,
+          "signature": "public boolean isAtomicRestore() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "customAnalyzeTableRefClause",
+          "kind": "method",
+          "container": null,
+          "line_start": 164,
+          "line_end": 164,
+          "signature": "protected void customAnalyzeTableRefClause() throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "analyzeProperties",
+          "kind": "method",
+          "container": null,
+          "line_start": 179,
+          "line_end": 179,
+          "signature": "public void analyzeProperties() throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "eatBooleanProperty",
+          "kind": "method",
+          "container": null,
+          "line_start": 285,
+          "line_end": 285,
+          "signature": "private boolean eatBooleanProperty(Map<String, String> copiedProperties, String name, boolean defaultValue)",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 27,
+          "end_line": 63,
+          "reason": "matched class symbol RestoreStmt",
+          "text": "   27: import org.apache.doris.common.Config;\n   28: import org.apache.doris.common.ErrorCode;\n   29: import org.apache.doris.common.ErrorReport;\n   30: import org.apache.doris.common.Pair;\n   31: import org.apache.doris.common.UserException;\n   32: import org.apache.doris.common.util.PrintableMap;\n   33: import org.apache.doris.common.util.PropertyAnalyzer;\n   34: import org.apache.doris.mysql.privilege.PrivPredicate;\n   35: import org.apache.doris.qe.ConnectContext;\n   36: \n   37: import com.google.common.base.Preconditions;\n   38: import com.google.common.collect.Maps;\n   39: import com.google.common.collect.Sets;\n   40: import org.apache.commons.lang3.StringUtils;\n   41: \n   42: import java.util.Map;\n   43: import java.util.Set;\n   44: \n   45: public class RestoreStmt extends AbstractBackupStmt implements NotFallbackInParser {\n   46:     private static final String PROP_ALLOW_LOAD = \"allow_load\";\n   47:     private static final String PROP_BACKUP_TIMESTAMP = \"backup_timestamp\";\n   48:     private static final String PROP_META_VERSION = \"meta_version\";\n   49:     private static final String PROP_IS_BEING_SYNCED = PropertyAnalyzer.PROPERTIES_IS_BEING_SYNCED;\n   50: \n   51:     public static final String PROP_RESERVE_REPLICA = \"reserve_replica\";\n   52:     public static final String PROP_RESERVE_DYNAMIC_PARTITION_ENABLE = \"reserve_dynamic_partition_enable\";\n   53:     public static final String PROP_CLEAN_TABLES = \"clean_tables\";\n   54:     public static final String PROP_CLEAN_PARTITIONS = \"clean_partitions\";\n   55:     public static final String PROP_ATOMIC_RESTORE = \"atomic_restore\";\n   56:     public static final String PROP_FORCE_REPLACE = \"force_replace\";\n   57:     public static final String PROP_STORAGE_VAULT_NAME = \"storage_vault_name\";\n   58: \n   59:     private boolean allowLoad = false;\n   60:     private ReplicaAllocation replicaAlloc = ReplicaAllocation.DEFAULT_ALLOCATION;\n   61:     private String backupTimestamp = null;\n   62:     private int metaVersion = -1;\n   63:     private boolean reserveReplica = false;"
+        },
+        {
+          "start_line": 73,
+          "end_line": 109,
+          "reason": "matched method symbol getReplicaAlloc",
+          "text": "   73:     private String storageVaultName = null;\n   74: \n   75:     public RestoreStmt(LabelName labelName, String repoName, AbstractBackupTableRefClause restoreTableRefClause,\n   76:             Map<String, String> properties) {\n   77:         super(labelName, repoName, restoreTableRefClause, properties);\n   78:     }\n   79: \n   80:     public RestoreStmt(LabelName labelName, String repoName, AbstractBackupTableRefClause restoreTableRefClause,\n   81:             Map<String, String> properties, BackupMeta meta, BackupJobInfo jobInfo) {\n   82:         super(labelName, repoName, restoreTableRefClause, properties);\n   83:         this.meta = meta;\n   84:         this.jobInfo = jobInfo;\n   85:     }\n   86: \n   87:     public boolean allowLoad() {\n   88:         return allowLoad;\n   89:     }\n   90: \n   91:     public ReplicaAllocation getReplicaAlloc() {\n   92:         return replicaAlloc;\n   93:     }\n   94: \n   95:     public String getBackupTimestamp() {\n   96:         return backupTimestamp;\n   97:     }\n   98: \n   99:     public int getMetaVersion() {\n  100:         return metaVersion;\n  101:     }\n  102: \n  103:     public boolean reserveReplica() {\n  104:         return reserveReplica;\n  105:     }\n  106: \n  107:     public boolean reserveDynamicPartitionEnable() {\n  108:         return reserveDynamicPartitionEnable;\n  109:     }"
+        },
+        {
+          "start_line": 121,
+          "end_line": 157,
+          "reason": "matched method symbol isAtomicRestore",
+          "text": "  121:     }\n  122: \n  123:     public void setIsBeingSynced() {\n  124:         setProperty(PROP_IS_BEING_SYNCED, \"true\");\n  125:     }\n  126: \n  127:     public boolean isBeingSynced() {\n  128:         return isBeingSynced;\n  129:     }\n  130: \n  131:     public boolean isCleanTables() {\n  132:         return isCleanTables;\n  133:     }\n  134: \n  135:     public boolean isCleanPartitions() {\n  136:         return isCleanPartitions;\n  137:     }\n  138: \n  139:     public boolean isAtomicRestore() {\n  140:         return isAtomicRestore;\n  141:     }\n  142: \n  143:     public boolean isForceReplace() {\n  144:         return isForceReplace;\n  145:     }\n  146: \n  147:     public String getStorageVaultName() {\n  148:         return storageVaultName;\n  149:     }\n  150: \n  151:     @Override\n  152:     public void analyze(Analyzer analyzer) throws UserException {\n  153:         if (repoName.equals(Repository.KEEP_ON_LOCAL_REPO_NAME)) {\n  154:             isLocal = true;\n  155:             if (jobInfo == null) {\n  156:                 ErrorReport.reportDdlException(ErrorCode.ERR_COMMON_ERROR,\n  157:                         \"restore from the local repo via SQL call is not supported\");"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8334
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableProperty.java",
+      "score": 264.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: allocation, auto, bucket, catalog, dynamic, partition, properties, property, replica, reserve | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic symbol term:restore,execute,replicaAllocation,estimate",
+      "selection_reason": "Token overlap: allocation, auto, bucket, catalog, dynamic, partition, properties, property, replica, reserve | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic symbol term:restore,execute,replicaAllocation,estimate",
+      "rule_ids": [],
+      "matched_terms": [
+        "allocation",
+        "auto",
+        "bucket",
+        "catalog",
+        "dynamic",
+        "fe",
+        "partition",
+        "properties",
+        "property",
+        "replica",
+        "reserve",
+        "reserve_replica",
+        "restore",
+        "store",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "TableProperty",
+          "kind": "class",
+          "container": null,
+          "line_start": 60,
+          "line_end": 60,
+          "signature": "public class TableProperty implements Writable, GsonPostProcessable {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isSamePrefixProperties",
+          "kind": "method",
+          "container": null,
+          "line_start": 143,
+          "line_end": 143,
+          "signature": "public static boolean isSamePrefixProperties(Map<String, String> properties, String prefix) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildProperty",
+          "kind": "method",
+          "container": null,
+          "line_start": 152,
+          "line_end": 152,
+          "signature": "public TableProperty buildProperty(short opCode) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "resetPropertiesForRestore",
+          "kind": "method",
+          "container": null,
+          "line_start": 189,
+          "line_end": 189,
+          "signature": "public TableProperty resetPropertiesForRestore(boolean reserveDynamicPartitionEnable, boolean reserveReplica,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildDynamicProperty",
+          "kind": "method",
+          "container": null,
+          "line_start": 206,
+          "line_end": 206,
+          "signature": "public TableProperty buildDynamicProperty() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "executeBuildDynamicProperty",
+          "kind": "method",
+          "container": null,
+          "line_start": 211,
+          "line_end": 211,
+          "signature": "private TableProperty executeBuildDynamicProperty() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildInMemory",
+          "kind": "method",
+          "container": null,
+          "line_start": 226,
+          "line_end": 226,
+          "signature": "public TableProperty buildInMemory() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildInAtomicRestore",
+          "kind": "method",
+          "container": null,
+          "line_start": 231,
+          "line_end": 231,
+          "signature": "public TableProperty buildInAtomicRestore() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isInAtomicRestore",
+          "kind": "method",
+          "container": null,
+          "line_start": 237,
+          "line_end": 237,
+          "signature": "public boolean isInAtomicRestore() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setInAtomicRestore",
+          "kind": "method",
+          "container": null,
+          "line_start": 241,
+          "line_end": 241,
+          "signature": "public TableProperty setInAtomicRestore() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "clearInAtomicRestore",
+          "kind": "method",
+          "container": null,
+          "line_start": 246,
+          "line_end": 246,
+          "signature": "public TableProperty clearInAtomicRestore() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "clearStorageVault",
+          "kind": "method",
+          "container": null,
+          "line_start": 251,
+          "line_end": 251,
+          "signature": "public TableProperty clearStorageVault() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 42,
+          "end_line": 78,
+          "reason": "matched class symbol TableProperty",
+          "text": "   42: import com.google.gson.annotations.SerializedName;\n   43: import org.apache.logging.log4j.LogManager;\n   44: import org.apache.logging.log4j.Logger;\n   45: \n   46: import java.io.DataInput;\n   47: import java.io.DataOutput;\n   48: import java.io.IOException;\n   49: import java.util.Arrays;\n   50: import java.util.HashMap;\n   51: import java.util.List;\n   52: import java.util.Map;\n   53: \n   54: /**\n   55:  * TableProperty contains additional information about OlapTable\n   56:  * TableProperty includes properties to persistent the additional information\n   57:  * Different properties is recognized by prefix such as dynamic_partition\n   58:  * If there is different type properties is added, write a method such as buildDynamicProperty to build it.\n   59:  */\n   60: public class TableProperty implements Writable, GsonPostProcessable {\n   61:     private static final Logger LOG = LogManager.getLogger(TableProperty.class);\n   62: \n   63:     @SerializedName(value = \"properties\")\n   64:     private Map<String, String> properties;\n   65: \n   66:     // the follower variables are built from \"properties\"\n   67:     private DynamicPartitionProperty dynamicPartitionProperty =\n   68:             EnvFactory.getInstance().createDynamicPartitionProperty(Maps.newHashMap());\n   69:     private ReplicaAllocation replicaAlloc = ReplicaAllocation.DEFAULT_ALLOCATION;\n   70:     private boolean isInMemory = false;\n   71:     private short minLoadReplicaNum = -1;\n   72:     private long ttlSeconds = 0L;\n   73:     private boolean isInAtomicRestore = false;\n   74: \n   75:     private String storagePolicy = \"\";\n   76:     private Boolean isBeingSynced = null;\n   77:     private BinlogConfig binlogConfig;\n   78: "
+        },
+        {
+          "start_line": 125,
+          "end_line": 161,
+          "reason": "matched method symbol isSamePrefixProperties",
+          "text": "  125:                                     = PropertyAnalyzer.TIME_SERIES_COMPACTION_TIME_THRESHOLD_SECONDS_DEFAULT_VALUE;\n  126: \n  127:     private long timeSeriesCompactionEmptyRowsetsThreshold\n  128:                                     = PropertyAnalyzer.TIME_SERIES_COMPACTION_EMPTY_ROWSETS_THRESHOLD_DEFAULT_VALUE;\n  129: \n  130:     private long timeSeriesCompactionLevelThreshold\n  131:                                     = PropertyAnalyzer.TIME_SERIES_COMPACTION_LEVEL_THRESHOLD_DEFAULT_VALUE;\n  132: \n  133:     private String autoAnalyzePolicy = PropertyAnalyzer.ENABLE_AUTO_ANALYZE_POLICY;\n  134: \n  135:     private TEncryptionAlgorithm encryptionAlgorithm = TEncryptionAlgorithm.PLAINTEXT;\n  136: \n  137:     private DataSortInfo dataSortInfo = new DataSortInfo();\n  138: \n  139:     public TableProperty(Map<String, String> properties) {\n  140:         this.properties = properties;\n  141:     }\n  142: \n  143:     public static boolean isSamePrefixProperties(Map<String, String> properties, String prefix) {\n  144:         for (String value : properties.keySet()) {\n  145:             if (!value.startsWith(prefix)) {\n  146:                 return false;\n  147:             }\n  148:         }\n  149:         return true;\n  150:     }\n  151: \n  152:     public TableProperty buildProperty(short opCode) {\n  153:         switch (opCode) {\n  154:             case OperationType.OP_DYNAMIC_PARTITION:\n  155:                 executeBuildDynamicProperty();\n  156:                 break;\n  157:             case OperationType.OP_MODIFY_REPLICATION_NUM:\n  158:                 buildReplicaAllocation();\n  159:                 break;\n  160:             case OperationType.OP_MODIFY_TABLE_PROPERTIES:\n  161:                 buildInMemory();"
+        },
+        {
+          "start_line": 171,
+          "end_line": 207,
+          "reason": "matched method symbol resetPropertiesForRestore",
+          "text": "  171:                 buildEnableSingleReplicaCompaction();\n  172:                 buildDisableAutoCompaction();\n  173:                 buildTimeSeriesCompactionEmptyRowsetsThreshold();\n  174:                 buildTimeSeriesCompactionLevelThreshold();\n  175:                 buildTTLSeconds();\n  176:                 buildAutoAnalyzeProperty();\n  177:                 break;\n  178:             default:\n  179:                 break;\n  180:         }\n  181:         return this;\n  182:     }\n  183: \n  184:     /**\n  185:      * Reset properties to correct values.\n  186:      *\n  187:      * @return this for chained\n  188:      */\n  189:     public TableProperty resetPropertiesForRestore(boolean reserveDynamicPartitionEnable, boolean reserveReplica,\n  190:                                                    ReplicaAllocation replicaAlloc) {\n  191:         // disable dynamic partition\n  192:         if (properties.containsKey(DynamicPartitionProperty.ENABLE)) {\n  193:             if (!reserveDynamicPartitionEnable) {\n  194:                 properties.put(DynamicPartitionProperty.ENABLE, \"false\");\n  195:             }\n  196:             executeBuildDynamicProperty();\n  197:         }\n  198:         if (!reserveReplica) {\n  199:             setReplicaAlloc(replicaAlloc);\n  200:         }\n  201:         // reset storage vault\n  202:         clearStorageVault();\n  203:         return this;\n  204:     }\n  205: \n  206:     public TableProperty buildDynamicProperty() {\n  207:         executeBuildDynamicProperty();"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8957
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+      "score": 256.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: allocation, catalog, check, dynamic, partition, properties, property, replica, reserve, reserve_replica | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic symbol term:restore,replicaAllocation",
+      "selection_reason": "Token overlap: allocation, catalog, check, dynamic, partition, properties, property, replica, reserve, reserve_replica | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic symbol term:restore,replicaAllocation",
+      "rule_ids": [],
+      "matched_terms": [
+        "allocation",
+        "catalog",
+        "check",
+        "db",
+        "dynamic",
+        "fe",
+        "partition",
+        "properties",
+        "property",
+        "replica",
+        "reserve",
+        "reserve_replica",
+        "restore",
+        "state",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "OlapTable",
+          "kind": "class",
+          "container": null,
+          "line_start": 128,
+          "line_end": 128,
+          "signature": "public class OlapTable extends Table implements MTMVRelatedTableIf, GsonPostProcessable,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getOriginPartitions",
+          "kind": "method",
+          "container": null,
+          "line_start": 133,
+          "line_end": 133,
+          "signature": "public Map<Long, PartitionItem> getOriginPartitions(CatalogRelation scan) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getPartitionMetaVersion",
+          "kind": "method",
+          "container": null,
+          "line_start": 138,
+          "line_end": 138,
+          "signature": "public Object getPartitionMetaVersion(CatalogRelation scan) throws RpcException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getPartitionMetaLoadTimeMillis",
+          "kind": "method",
+          "container": null,
+          "line_start": 143,
+          "line_end": 143,
+          "signature": "public long getPartitionMetaLoadTimeMillis(CatalogRelation scan) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "OlapTableState",
+          "kind": "enum",
+          "container": null,
+          "line_start": 147,
+          "line_end": 147,
+          "signature": "public enum OlapTableState {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getOrCreatTableProperty",
+          "kind": "method",
+          "container": null,
+          "line_start": 269,
+          "line_end": 269,
+          "signature": "private TableProperty getOrCreatTableProperty() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isTemporaryPartition",
+          "kind": "method",
+          "container": null,
+          "line_start": 311,
+          "line_end": 311,
+          "signature": "public boolean isTemporaryPartition(long partitionId) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setTableProperty",
+          "kind": "method",
+          "container": null,
+          "line_start": 315,
+          "line_end": 315,
+          "signature": "public void setTableProperty(TableProperty tableProperty) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getTableProperty",
+          "kind": "method",
+          "container": null,
+          "line_start": 319,
+          "line_end": 319,
+          "signature": "public TableProperty getTableProperty() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "dynamicPartitionExists",
+          "kind": "method",
+          "container": null,
+          "line_start": 323,
+          "line_end": 323,
+          "signature": "public boolean dynamicPartitionExists() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setState",
+          "kind": "method",
+          "container": null,
+          "line_start": 343,
+          "line_end": 343,
+          "signature": "public void setState(OlapTableState state) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getState",
+          "kind": "method",
+          "container": null,
+          "line_start": 347,
+          "line_end": 347,
+          "signature": "public OlapTableState getState() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 110,
+          "end_line": 146,
+          "reason": "matched class symbol OlapTable",
+          "text": "  110: import java.util.Collection;\n  111: import java.util.Collections;\n  112: import java.util.Comparator;\n  113: import java.util.HashMap;\n  114: import java.util.List;\n  115: import java.util.Map;\n  116: import java.util.Map.Entry;\n  117: import java.util.Objects;\n  118: import java.util.Optional;\n  119: import java.util.Set;\n  120: import java.util.TreeMap;\n  121: import java.util.concurrent.ConcurrentHashMap;\n  122: import java.util.stream.Collectors;\n  123: \n  124: /**\n  125:  * Internal representation of tableFamilyGroup-related metadata. A OlaptableFamilyGroup contains several tableFamily.\n  126:  * Note: when you add a new olap table property, you should modify TableProperty class\n  127:  */\n  128: public class OlapTable extends Table implements MTMVRelatedTableIf, GsonPostProcessable,\n  129:         SupportBinarySearchFilteringPartitions {\n  130:     private static final Logger LOG = LogManager.getLogger(OlapTable.class);\n  131: \n  132:     @Override\n  133:     public Map<Long, PartitionItem> getOriginPartitions(CatalogRelation scan) {\n  134:         return getPartitionInfo().getIdToItem(false);\n  135:     }\n  136: \n  137:     @Override\n  138:     public Object getPartitionMetaVersion(CatalogRelation scan) throws RpcException {\n  139:         return getVisibleVersion();\n  140:     }\n  141: \n  142:     @Override\n  143:     public long getPartitionMetaLoadTimeMillis(CatalogRelation scan) {\n  144:         return getVisibleVersionTime();\n  145:     }\n  146: "
+        },
+        {
+          "start_line": 251,
+          "end_line": 287,
+          "reason": "matched method symbol getOrCreatTableProperty",
+          "text": "  251: \n  252:         this.state = OlapTableState.NORMAL;\n  253: \n  254:         this.keysType = keysType;\n  255:         this.partitionInfo = partitionInfo;\n  256: \n  257:         this.defaultDistributionInfo = defaultDistributionInfo;\n  258: \n  259:         this.bfColumns = null;\n  260:         this.bfFpp = 0;\n  261: \n  262:         this.colocateGroup = null;\n  263: \n  264:         this.indexes = indexes;\n  265: \n  266:         this.tableProperty = null;\n  267:     }\n  268: \n  269:     private TableProperty getOrCreatTableProperty() {\n  270:         if (tableProperty == null) {\n  271:             tableProperty = new TableProperty(new HashMap<>());\n  272:         }\n  273:         return tableProperty;\n  274:     }\n  275: \n  276:     public BinlogConfig getBinlogConfig() {\n  277:         return getOrCreatTableProperty().getBinlogConfig();\n  278:     }\n  279: \n  280:     public void setBinlogConfig(BinlogConfig binlogConfig) {\n  281:         getOrCreatTableProperty().setBinlogConfig(binlogConfig);\n  282:     }\n  283: \n  284:     public void setIsBeingSynced(boolean isBeingSynced) {\n  285:         getOrCreatTableProperty().modifyTableProperties(PropertyAnalyzer.PROPERTIES_IS_BEING_SYNCED,\n  286:                 String.valueOf(isBeingSynced));\n  287:     }"
+        },
+        {
+          "start_line": 293,
+          "end_line": 329,
+          "reason": "matched method symbol isTemporaryPartition",
+          "text": "  293:         return Env.getCurrentEnv().getStorageVaultMgr().getVaultNameById(getStorageVaultId());\n  294:     }\n  295: \n  296:     public void setStorageVaultId(String storageVaultId) throws DdlException {\n  297:         if (Strings.isNullOrEmpty(storageVaultId)) {\n  298:             throw new DdlException(\"Invalid storage vault id, please set an available storage vault\");\n  299:         }\n  300:         getOrCreatTableProperty().setStorageVaultId(storageVaultId);\n  301:     }\n  302: \n  303:     public String getStorageVaultId() {\n  304:         return getOrCreatTableProperty().getStorageVaultId();\n  305:     }\n  306: \n  307:     public boolean isBeingSynced() {\n  308:         return getOrCreatTableProperty().isBeingSynced();\n  309:     }\n  310: \n  311:     public boolean isTemporaryPartition(long partitionId) {\n  312:         return tempPartitions.hasPartition(partitionId);\n  313:     }\n  314: \n  315:     public void setTableProperty(TableProperty tableProperty) {\n  316:         this.tableProperty = tableProperty;\n  317:     }\n  318: \n  319:     public TableProperty getTableProperty() {\n  320:         return this.tableProperty;\n  321:     }\n  322: \n  323:     public boolean dynamicPartitionExists() {\n  324:         return tableProperty != null\n  325:                 && tableProperty.getDynamicPartitionProperty() != null\n  326:                 && tableProperty.getDynamicPartitionProperty().isExist();\n  327:     }\n  328: \n  329:     public boolean isZOrderSort() {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8160
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java",
+      "score": 214.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "rule-review-context",
+      "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, check, job, partition, properties, replay, restore, restore_job, restored, state | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore | semantic symbol term:restore,replay,source,backup",
+      "selection_reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, check, job, partition, properties, replay, restore, restore_job, restored, state | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore | semantic symbol term:restore,replay,source,backup",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "backup",
+        "check",
+        "db",
+        "fe",
+        "job",
+        "partition",
+        "properties",
+        "replay",
+        "restore",
+        "restore_job",
+        "restored",
+        "state",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "RestoreJob",
+          "kind": "class",
+          "container": null,
+          "line_start": 119,
+          "line_end": 119,
+          "signature": "public class RestoreJob extends AbstractJob implements GsonPostProcessable {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "RestoreJobState",
+          "kind": "enum",
+          "container": null,
+          "line_start": 133,
+          "line_end": 133,
+          "signature": "public enum RestoreJobState {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getState",
+          "kind": "method",
+          "container": null,
+          "line_start": 282,
+          "line_end": 282,
+          "signature": "public RestoreJobState getState() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkTaskStatus",
+          "kind": "method",
+          "container": null,
+          "line_start": 369,
+          "line_end": 369,
+          "signature": "private boolean checkTaskStatus(AgentTask task, long jobId, TFinishTaskRequest request) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "replayRun",
+          "kind": "method",
+          "container": null,
+          "line_start": 381,
+          "line_end": 381,
+          "signature": "public synchronized void replayRun() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "replayCancel",
+          "kind": "method",
+          "container": null,
+          "line_start": 396,
+          "line_end": 396,
+          "signature": "public synchronized void replayCancel() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkIfNeedCancel",
+          "kind": "method",
+          "container": null,
+          "line_start": 505,
+          "line_end": 505,
+          "signature": "protected void checkIfNeedCancel() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkAndPrepareMeta",
+          "kind": "method",
+          "container": null,
+          "line_start": 564,
+          "line_end": 564,
+          "signature": "private void checkAndPrepareMeta() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkStorageVault",
+          "kind": "method",
+          "container": null,
+          "line_start": 1038,
+          "line_end": 1038,
+          "signature": "protected void checkStorageVault(OlapTable localTable) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindLocalAndRemoteOlapTableReplicas",
+          "kind": "method",
+          "container": null,
+          "line_start": 1156,
+          "line_end": 1156,
+          "signature": "private Status bindLocalAndRemoteOlapTableReplicas(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "prepareAndSendSnapshotTaskForOlapTable",
+          "kind": "method",
+          "container": null,
+          "line_start": 1239,
+          "line_end": 1239,
+          "signature": "protected void prepareAndSendSnapshotTaskForOlapTable(Database db) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkAndRestoreResources",
+          "kind": "method",
+          "container": null,
+          "line_start": 1294,
+          "line_end": 1294,
+          "signature": "private void checkAndRestoreResources() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 101,
+          "end_line": 137,
+          "reason": "matched class symbol RestoreJob",
+          "text": "  101: import com.google.common.collect.Table.Cell;\n  102: import com.google.gson.annotations.SerializedName;\n  103: import org.apache.commons.collections4.CollectionUtils;\n  104: import org.apache.logging.log4j.LogManager;\n  105: import org.apache.logging.log4j.Logger;\n  106: \n  107: import java.io.ByteArrayInputStream;\n  108: import java.io.DataInput;\n  109: import java.io.DataInputStream;\n  110: import java.io.IOException;\n  111: import java.util.HashMap;\n  112: import java.util.List;\n  113: import java.util.Map;\n  114: import java.util.Set;\n  115: import java.util.concurrent.TimeUnit;\n  116: import java.util.stream.Collectors;\n  117: import java.util.zip.GZIPInputStream;\n  118: \n  119: public class RestoreJob extends AbstractJob implements GsonPostProcessable {\n  120:     private static final String PROP_RESERVE_REPLICA = RestoreStmt.PROP_RESERVE_REPLICA;\n  121:     private static final String PROP_RESERVE_DYNAMIC_PARTITION_ENABLE =\n  122:             RestoreStmt.PROP_RESERVE_DYNAMIC_PARTITION_ENABLE;\n  123:     private static final String PROP_IS_BEING_SYNCED = PropertyAnalyzer.PROPERTIES_IS_BEING_SYNCED;\n  124:     private static final String PROP_CLEAN_TABLES = RestoreStmt.PROP_CLEAN_TABLES;\n  125:     private static final String PROP_CLEAN_PARTITIONS = RestoreStmt.PROP_CLEAN_PARTITIONS;\n  126:     private static final String PROP_ATOMIC_RESTORE = RestoreStmt.PROP_ATOMIC_RESTORE;\n  127:     private static final String PROP_FORCE_REPLACE = RestoreStmt.PROP_FORCE_REPLACE;\n  128:     private static final String ATOMIC_RESTORE_TABLE_PREFIX = \"__doris_atomic_restore_prefix__\";\n  129: \n  130:     private static final Logger LOG = LogManager.getLogger(RestoreJob.class);\n  131: \n  132:     // CHECKSTYLE OFF\n  133:     public enum RestoreJobState {\n  134:         PENDING, // Job is newly created. Check and prepare meta in catalog. Create replica if necessary.\n  135:                  // Waiting for replica creation finished synchronously, then sending snapshot tasks.\n  136:                  // then transfer to CREATING.\n  137:         CREATING, // Creating replica on BE. Transfer to SNAPSHOTING after all replicas created."
+        },
+        {
+          "start_line": 264,
+          "end_line": 300,
+          "reason": "matched method symbol getState",
+          "text": "  264:     }\n  265: \n  266:     public RestoreJob(String label, String backupTs, long dbId, String dbName, BackupJobInfo jobInfo, boolean allowLoad,\n  267:             ReplicaAllocation replicaAlloc, long timeoutMs, int metaVersion, boolean reserveReplica,\n  268:             boolean reserveDynamicPartitionEnable, boolean isBeingSynced, boolean isCleanTables,\n  269:             boolean isCleanPartitions, boolean isAtomicRestore, boolean isForceReplace, Env env, long repoId,\n  270:             BackupMeta backupMeta) {\n  271:         this(label, backupTs, dbId, dbName, jobInfo, allowLoad, replicaAlloc, timeoutMs, metaVersion, reserveReplica,\n  272:                 reserveDynamicPartitionEnable, isBeingSynced, isCleanTables, isCleanPartitions, isAtomicRestore,\n  273:                 isForceReplace, env,\n  274:                 repoId);\n  275:         this.backupMeta = backupMeta;\n  276:     }\n  277: \n  278:     public boolean isFromLocalSnapshot() {\n  279:         return repoId == Repository.KEEP_ON_LOCAL_REPO_ID;\n  280:     }\n  281: \n  282:     public RestoreJobState getState() {\n  283:         return state;\n  284:     }\n  285: \n  286:     public int getMetaVersion() {\n  287:         return metaVersion;\n  288:     }\n  289: \n  290:     public boolean isBeingSynced() {\n  291:         return isBeingSynced;\n  292:     }\n  293: \n  294:     public synchronized boolean finishTabletSnapshotTask(SnapshotTask task, TFinishTaskRequest request) {\n  295:         if (checkTaskStatus(task, task.getJobId(), request)) {\n  296:             return false;\n  297:         }\n  298: \n  299:         Preconditions.checkState(request.isSetSnapshotPath());\n  300: "
+        },
+        {
+          "start_line": 351,
+          "end_line": 387,
+          "reason": "matched method symbol checkTaskStatus",
+          "text": "  351:     }\n  352: \n  353:     public synchronized boolean finishDirMoveTask(DirMoveTask task, TFinishTaskRequest request) {\n  354:         if (checkTaskStatus(task, task.getJobId(), request)) {\n  355:             return false;\n  356:         }\n  357: \n  358:         taskProgress.remove(task.getSignature());\n  359:         Long tabletId = unfinishedSignatureToId.remove(task.getSignature());\n  360:         if (tabletId == null || tabletId != task.getTabletId()) {\n  361:             LOG.warn(\"invalid dir move task: {}. {}\", task, this);\n  362:             return false;\n  363:         }\n  364: \n  365:         taskErrMsg.remove(task.getSignature());\n  366:         return true;\n  367:     }\n  368: \n  369:     private boolean checkTaskStatus(AgentTask task, long jobId, TFinishTaskRequest request) {\n  370:         Preconditions.checkState(jobId == this.jobId);\n  371:         Preconditions.checkState(dbId == task.getDbId());\n  372: \n  373:         if (request.getTaskStatus().getStatusCode() != TStatusCode.OK) {\n  374:             taskErrMsg.put(task.getSignature(), Joiner.on(\",\").join(request.getTaskStatus().getErrorMsgs()));\n  375:             return true;\n  376:         }\n  377:         return false;\n  378:     }\n  379: \n  380:     @Override\n  381:     public synchronized void replayRun() {\n  382:         LOG.info(\"replay run restore job: {}\", this);\n  383:         switch (state) {\n  384:             case DOWNLOAD:\n  385:                 replayCheckAndPrepareMeta();\n  386:                 break;\n  387:             case FINISHED:"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9409
+    },
+    {
+      "path": "regression-test/suites/backup_restore/test_backup_restore_reserve_dynamic_partition_false.groovy",
+      "score": 198.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "rule-review-context",
+      "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, backup_restore, backup_restore_reserve_dynamic_partition_false, dynamic, groovy, partition, regression, regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_false_groovy, reserve, restore | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore",
+      "selection_reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, backup_restore, backup_restore_reserve_dynamic_partition_false, dynamic, groovy, partition, regression, regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_false_groovy, reserve, restore | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "backup",
+        "backup_restore",
+        "backup_restore_reserve_dynamic_partition_false",
+        "dynamic",
+        "groovy",
+        "partition",
+        "regression",
+        "regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_false_groovy",
+        "reserve",
+        "restore",
+        "suites",
+        "test_backup_restore_reserve_dynamic_partition_false"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_backup_restore_reserve_dynamic_partition_false\", \"backup_restore\") {\n   19:     String suiteName = \"test_backup_restore_reserve_dynamic_partition_false\"\n   20:     String repoName = \"${suiteName}_repo_\" + UUID.randomUUID().toString().replace(\"-\", \"\")\n   21:     String dbName = \"backup_restore_dynamic_partition_reserve_false_db\"\n   22:     String tableName = \"dynamic_partition_reserve_false_table\"\n   23: \n   24:     def syncer = getSyncer()\n   25:     syncer.createS3Repository(repoName)\n   26: \n   27:     sql \"CREATE DATABASE IF NOT EXISTS ${dbName}\"\n   28:     sql \"DROP TABLE IF EXISTS ${dbName}.${tableName}\"\n   29:     sql \"\"\"\n   30:         CREATE TABLE ${dbName}.${tableName}  (\n   31:             `id` LARGEINT NOT NULL,\n   32:             `sdate` DATE\n   33:         )\n   34:         PARTITION BY RANGE(sdate)()\n   35:         DISTRIBUTED BY HASH(`id`) BUCKETS 2\n   36:         PROPERTIES"
+        },
+        {
+          "start_line": 57,
+          "end_line": 93,
+          "reason": "matched task/root-cause token",
+          "text": "   57:         (3,\"2023-11-02\"),\n   58:         (4,\"2023-11-02\"),\n   59:         (5,\"2023-11-02\"),\n   60:         (1,\"2024-11-01\"),\n   61:         (2,\"2024-11-01\"),\n   62:         (3,\"2024-11-01\"),\n   63:         (4,\"2024-11-01\"),\n   64:         (5,\"2024-11-01\"),\n   65:         (1,\"2024-11-02\"),\n   66:         (2,\"2024-11-02\"),\n   67:         (3,\"2024-11-02\"),\n   68:         (4,\"2024-11-02\"),\n   69:         (5,\"2024-11-02\")\n   70:         \"\"\"\n   71: \n   72:     def result = sql \"SELECT * FROM ${dbName}.${tableName}\"\n   73:     assertEquals(result.size(),20)\n   74: \n   75:     String snapshotName = \"test_backup_restore_dynamic_partition_reserve_true_snapshot\"\n   76:     sql \"\"\"\n   77:         BACKUP SNAPSHOT ${dbName}.${snapshotName}\n   78:         TO `${repoName}`\n   79:         ON (${tableName})\n   80:     \"\"\"    \n   81: \n   82:     syncer.waitSnapshotFinish(dbName)\n   83:     def snapshot = syncer.getSnapshotTimestamp(repoName, snapshotName)\n   84:     assertTrue(snapshot != null)\n   85: \n   86:     sql \"DROP TABLE ${dbName}.${tableName} FORCE\"\n   87: \n   88:     sql \"\"\"\n   89:         RESTORE SNAPSHOT ${dbName}.${snapshotName}\n   90:         FROM `${repoName}`\n   91:         ON (`${tableName}`)\n   92:         PROPERTIES\n   93:         ("
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4255
+    },
+    {
+      "path": "regression-test/suites/backup_restore/test_backup_restore_reserve_dynamic_partition_true.groovy",
+      "score": 198.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "rule-review-context",
+      "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, backup_restore, backup_restore_reserve_dynamic_partition_true, dynamic, groovy, partition, regression, regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_true_groovy, reserve, restore | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore",
+      "selection_reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, backup_restore, backup_restore_reserve_dynamic_partition_true, dynamic, groovy, partition, regression, regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_true_groovy, reserve, restore | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "backup",
+        "backup_restore",
+        "backup_restore_reserve_dynamic_partition_true",
+        "dynamic",
+        "groovy",
+        "partition",
+        "regression",
+        "regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_true_groovy",
+        "reserve",
+        "restore",
+        "suites",
+        "test_backup_restore_reserve_dynamic_partition_true"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_backup_restore_dynamic_partition_reserve_true\", \"backup_restore\") {\n   19:     String suiteName = \"test_backup_restore_dynamic_partition_reserve_true\"\n   20:     String repoName = \"${suiteName}_repo_\" + UUID.randomUUID().toString().replace(\"-\", \"\")\n   21:     String dbName = \"backup_restore_dynamic_partition_reserve_true_db\"\n   22:     String tableName = \"dynamic_partition_reserve_true_table\"\n   23: \n   24:     def syncer = getSyncer()\n   25:     syncer.createS3Repository(repoName)\n   26: \n   27:     sql \"CREATE DATABASE IF NOT EXISTS ${dbName}\"\n   28:     sql \"DROP TABLE IF EXISTS ${dbName}.${tableName}\"\n   29:     sql \"\"\"\n   30:         CREATE TABLE ${dbName}.${tableName}  (\n   31:             `id` LARGEINT NOT NULL,\n   32:             `sdate` DATE\n   33:         )\n   34:         PARTITION BY RANGE(sdate)()\n   35:         DISTRIBUTED BY HASH(`id`) BUCKETS 2\n   36:         PROPERTIES"
+        },
+        {
+          "start_line": 57,
+          "end_line": 93,
+          "reason": "matched task/root-cause token",
+          "text": "   57:         (3,\"2023-11-02\"),\n   58:         (4,\"2023-11-02\"),\n   59:         (5,\"2023-11-02\"),\n   60:         (1,\"2024-11-01\"),\n   61:         (2,\"2024-11-01\"),\n   62:         (3,\"2024-11-01\"),\n   63:         (4,\"2024-11-01\"),\n   64:         (5,\"2024-11-01\"),\n   65:         (1,\"2024-11-02\"),\n   66:         (2,\"2024-11-02\"),\n   67:         (3,\"2024-11-02\"),\n   68:         (4,\"2024-11-02\"),\n   69:         (5,\"2024-11-02\")\n   70:         \"\"\"\n   71: \n   72:     def result = sql \"SELECT * FROM ${dbName}.${tableName}\"\n   73:     assertEquals(result.size(),20)\n   74: \n   75:     String snapshotName = \"test_backup_restore_dynamic_partition_reserve_true_snapshot\"\n   76:     sql \"\"\"\n   77:         BACKUP SNAPSHOT ${dbName}.${snapshotName}\n   78:         TO `${repoName}`\n   79:         ON (${tableName})\n   80:     \"\"\"    \n   81: \n   82:     syncer.waitSnapshotFinish(dbName)\n   83:     def snapshot = syncer.getSnapshotTimestamp(repoName, snapshotName)\n   84:     assertTrue(snapshot != null)\n   85: \n   86:     sql \"DROP TABLE ${dbName}.${tableName} FORCE\"\n   87: \n   88:     sql \"\"\"\n   89:         RESTORE SNAPSHOT ${dbName}.${snapshotName}\n   90:         FROM `${repoName}`\n   91:         ON (`${tableName}`)\n   92:         PROPERTIES\n   93:         ("
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4243
+    },
+    {
+      "path": "regression-test/suites/backup_restore/test_backup_restore_table_auto_bucket.groovy",
+      "score": 198.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "rule-review-context",
+      "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: auto, backup, backup_restore, backup_restore_table_auto_bucket, bucket, groovy, regression, regression_test_suites_backup_restore_test_backup_restore_table_auto_bucket_groovy, restore, suites | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore",
+      "selection_reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: auto, backup, backup_restore, backup_restore_table_auto_bucket, bucket, groovy, regression, regression_test_suites_backup_restore_test_backup_restore_table_auto_bucket_groovy, restore, suites | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "auto",
+        "backup",
+        "backup_restore",
+        "backup_restore_table_auto_bucket",
+        "bucket",
+        "groovy",
+        "regression",
+        "regression_test_suites_backup_restore_test_backup_restore_table_auto_bucket_groovy",
+        "restore",
+        "suites",
+        "table",
+        "test_backup_restore_table_auto_bucket"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_backup_restore_table_auto_bucket\", \"backup_restore\") {\n   19:     String suiteName = \"test_backup_restore_table_auto_bucket\"\n   20:     String repoName = \"${suiteName}_repo_\" + UUID.randomUUID().toString().replace(\"-\", \"\")\n   21:     String dbName = \"backup_restore_table_with_auto_bucket_db\"\n   22:     String tableName = \"auto_bucket_table\"\n   23: \n   24:     def syncer = getSyncer()\n   25:     syncer.createS3Repository(repoName)\n   26: \n   27:     sql \"CREATE DATABASE IF NOT EXISTS ${dbName}\"\n   28:     sql \"DROP TABLE IF EXISTS ${dbName}.${tableName}\"\n   29:     sql \"\"\"\n   30:         CREATE TABLE ${dbName}.${tableName} (\n   31:             `id` LARGEINT NOT NULL,\n   32:             `count` LARGEINT)\n   33:         DISTRIBUTED BY HASH(`id`) BUCKETS AUTO\n   34:         PROPERTIES\n   35:         (\n   36:             \"replication_num\" = \"1\""
+        },
+        {
+          "start_line": 50,
+          "end_line": 84,
+          "reason": "matched task/root-cause token",
+          "text": "   50:     sql \"\"\"\n   51:         BACKUP SNAPSHOT ${dbName}.${snapshotName}\n   52:         TO `${repoName}`\n   53:         ON (${tableName})\n   54:     \"\"\"    \n   55: \n   56:     syncer.waitSnapshotFinish(dbName)\n   57:     def snapshot = syncer.getSnapshotTimestamp(repoName, snapshotName)\n   58:     assertTrue(snapshot != null)\n   59: \n   60:     sql \"DROP TABLE ${dbName}.${tableName} FORCE\"\n   61: \n   62:     sql \"\"\"\n   63:         RESTORE SNAPSHOT ${dbName}.${snapshotName}\n   64:         FROM `${repoName}`\n   65:         ON (`${tableName}`)\n   66:         PROPERTIES\n   67:         (\n   68:             \"backup_timestamp\" = \"${snapshot}\",\n   69:             \"reserve_replica\" = \"true\"\n   70:         )\n   71:     \"\"\"\n   72:     syncer.waitAllRestoreFinish(dbName)\n   73: \n   74:     def restore_properties = sql \"SHOW CREATE TABLE ${dbName}.${tableName}\"\n   75: \n   76:     assertTrue(restore_properties[0][1].contains(\"DISTRIBUTED BY HASH(`id`) BUCKETS AUTO\"))\n   77: \n   78:     result = sql \"SELECT * FROM ${dbName}.${tableName}\"\n   79:     assertEquals(result.size(), values.size());\n   80: \n   81:     sql \"DROP TABLE ${dbName}.${tableName} FORCE\"\n   82:     sql \"DROP DATABASE ${dbName} FORCE\"\n   83:     sql \"DROP REPOSITORY `${repoName}`\"\n   84: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4068
+    },
+    {
+      "path": "regression-test/suites/backup_restore/test_backup_store_with_db_properties.groovy",
+      "score": 198.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "rule-review-context",
+      "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, backup_restore, backup_store_with_db_properties, groovy, properties, regression, regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy, restore, store, suites | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore",
+      "selection_reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, backup_restore, backup_store_with_db_properties, groovy, properties, regression, regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy, restore, store, suites | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "backup",
+        "backup_restore",
+        "backup_store_with_db_properties",
+        "db",
+        "groovy",
+        "properties",
+        "regression",
+        "regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy",
+        "restore",
+        "store",
+        "suites",
+        "test_backup_store_with_db_properties"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_backup_store_with_db_properties\",\"backup_restore\") {\n   19:     String dbName = \"test_backup_store_with_db_properties_db\"\n   20:     String suiteName = \"test_backup_store_with_db_properties\"\n   21:     String repoName = \"${suiteName}_repo_\" + UUID.randomUUID().toString().replace(\"-\", \"\")\n   22:     String snapshotName = \"${suiteName}_snapshot\"\n   23:     String tableNamePrefix = \"${suiteName}\"\n   24: \n   25:     def forceReplicaNum = getFeConfig('force_olap_table_replication_num') as int\n   26:     def replicaNum = forceReplicaNum > 0 ? forceReplicaNum : 1\n   27:     def syncer = getSyncer()\n   28:     syncer.createS3Repository(repoName)\n   29: \n   30:     sql \"DROP DATABASE IF EXISTS ${dbName} FORCE\"\n   31: \n   32:     sql \"\"\" \n   33:         CREATE DATABASE IF NOT EXISTS ${dbName} \n   34:         PROPERTIES (\"replication_allocation\" = \"tag.location.default:${replicaNum}\")\n   35:         \"\"\"\n   36: "
+        },
+        {
+          "start_line": 38,
+          "end_line": 74,
+          "reason": "matched task/root-cause token",
+          "text": "   38:     assertTrue(result_kv_origin.toString().containsIgnoreCase(\"tag.location.default:${replicaNum}\"))\n   39:     \n   40:     int numTables = 10;\n   41:     int numRows = 10;\n   42:     List<String> tables = []\n   43: \n   44:     for (int i = 0; i < numTables; ++i) {\n   45:         String tableName = \"${tableNamePrefix}_t${i}\"\n   46:         tables.add(tableName)\n   47:         sql \"DROP TABLE IF EXISTS ${dbName}.${tableName} FORCE\"\n   48:         sql \"\"\"\n   49:             CREATE TABLE ${dbName}.${tableName} (\n   50:                 `id` LARGEINT NOT NULL\n   51:             )\n   52:             AGGREGATE KEY(`id`)\n   53:             DISTRIBUTED BY HASH(`id`) BUCKETS 2\n   54:             PROPERTIES\n   55:             (\n   56:                 \"replication_allocation\" = \"tag.location.default:${replicaNum}\"\n   57:             )\n   58:             \"\"\"\n   59:         List<String> values = []\n   60:         for (int j = 1; j <= numRows; ++j) {\n   61:             values.add(\"(${j})\")\n   62:         }\n   63:         sql \"INSERT INTO ${dbName}.${tableName} VALUES ${values.join(\",\")}\"\n   64:         def result = sql \"SELECT * FROM ${dbName}.${tableName}\"\n   65:         assertEquals(result.size(), numRows);\n   66:     }\n   67: \n   68:     def backupTables = tables[0..numTables - 1]\n   69:     sql \"\"\"\n   70:         BACKUP SNAPSHOT ${dbName}.${snapshotName}\n   71:         TO `${repoName}`\n   72:     \"\"\"\n   73: \n   74:     syncer.waitSnapshotFinish(dbName)"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4343
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Trace restore properties from statement parsing through job construction and metadata replay.",
+    "Verify replica allocation reconstruction separately from restore-job property persistence.",
+    "Prefer targeted RestoreJob/CloudRestoreJob unit coverage plus the narrowest backup/restore regression."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "backup_restore_state_and_replica_semantics"
+    ],
+    "domains": [
+      "backup_restore"
+    ],
+    "production_candidates": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+        "build_cost_class": "fe_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java",
+        "executable": true,
+        "build_cost_class": "fe_incremental"
+      }
+    ],
+    "regression_authoring": []
+  },
+  "production_expansion": {
+    "source_tests": [
+      "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java",
+      "regression-test/suites/backup_restore/test_backup_restore_reserve_dynamic_partition_false.groovy",
+      "regression-test/suites/backup_restore/test_backup_restore_reserve_dynamic_partition_true.groovy",
+      "regression-test/suites/backup_restore/test_backup_restore_table_auto_bucket.groovy",
+      "regression-test/suites/backup_restore/test_backup_store_with_db_properties.groovy"
+    ],
+    "sql_hints": [
+      "test_backup_restore_reserve_dynamic_partition_false",
+      "test_backup_restore_dynamic_partition_reserve_true",
+      "test_backup_restore_table_auto_bucket",
+      "test_backup_store_with_db_properties"
+    ],
+    "terms": [
+      "auto",
+      "backup",
+      "backup_restore",
+      "backup_restore_dynamic_partition_reserve_true",
+      "backup_restore_reserve_dynamic_partition_false",
+      "backup_restore_reserve_dynamic_partition_true",
+      "backup_restore_table_auto_bucket",
+      "backup_store_with_db_properties",
+      "bucket",
+      "cloud",
+      "cloud_restore_job_test",
+      "dynamic",
+      "fe_fe_core_src_test_java_org_apache_doris_cloud_backup_cloud_restore_job_test_java",
+      "groovy",
+      "job",
+      "partition",
+      "properties",
+      "regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_false_groovy",
+      "regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_true_groovy",
+      "regression_test_suites_backup_restore_test_backup_restore_table_auto_bucket_groovy",
+      "regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy",
+      "reserve",
+      "restore",
+      "store",
+      "table",
+      "test_backup_restore_dynamic_partition_reserve_true",
+      "test_backup_restore_reserve_dynamic_partition_false",
+      "test_backup_restore_reserve_dynamic_partition_true",
+      "test_backup_restore_table_auto_bucket",
+      "test_backup_store_with_db_properties"
+    ],
+    "active_profiles": [
+      "optimizer_planning",
+      "execution_engine",
+      "performance",
+      "backup_restore"
+    ],
+    "active_profile_weights": {
+      "optimizer_planning": "medium",
+      "execution_engine": "low",
+      "performance": "low",
+      "backup_restore": "medium"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanBucketOlapTableJob.java",
+          "score": 123.0,
+          "reason": "production expansion path terms: bucket, job, table | production expansion symbol terms: bucket, job, partition, table | matched production symbols: UnassignedScanBucketOlapTableJob, insideMachineParallelization, fillUpInstances, fullBucketNum, missingBuckets, usedBuckets | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+          "score": 118.5,
+          "reason": "production expansion path terms: table | production expansion symbol terms: auto, bucket, partition, properties, table | matched production symbols: CreateTableInfo, withTableNameAndIfNotExists, getTableName, getProperties, getTableNameParts, validateCreateTableAsSelect | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/PartitionTableInfo.java",
+          "score": 109.5,
+          "reason": "production expansion path terms: partition, table | production expansion symbol terms: auto, partition, table | matched production symbols: PartitionTableInfo, isAutoPartition, getPartitionType, validatePartitionColumn, validatePartitionInfo, convertToPartitionDesc | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/insert/InsertOverwriteTableCommand.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: table | production expansion symbol terms: auto, partition, table | matched production symbols: InsertOverwriteTableCommand, isAutoDetectOverwrite, allowInsertOverwrite, insertIntoPartitions, insertIntoAutoDetect, isForceDropPartition | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedJobBuilder.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: job | production expansion symbol terms: bucket, job, table | matched production symbols: UnassignedJobBuilder, buildJobs, buildJob, buildLeafOrScanJob, buildSpecifyInstancesJob, buildScanOlapTableJob | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalOlapTableSink.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: table | production expansion symbol terms: partition, properties, table | matched production symbols: PhysicalOlapTableSink, getTargetTable, getPartitionIds, withPhysicalPropertiesAndStats, getRequirePhysicalProperties, resetLogicalProperties | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/CheckRestorePartition.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: partition, restore | production expansion symbol terms: partition, restore | matched production symbols: CheckRestorePartition, checkRestorePartition | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanSingleOlapTableJob.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: job, table | production expansion symbol terms: job, table | matched production symbols: UnassignedScanSingleOlapTableJob, insideMachineParallelization, fillUpAssignedJobs | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanSingleRemoteTableJob.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: job, table | production expansion symbol terms: job, table | matched production symbols: UnassignedScanSingleRemoteTableJob, fillUpAssignedJobs | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/PartitionCompensator.java",
+          "score": 96.0,
+          "reason": "production expansion path terms: partition | production expansion symbol terms: partition, table | matched production symbols: PartitionCompensator, calcInvalidPartitions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/PartitionPruner.java",
+          "score": 96.0,
+          "reason": "production expansion path terms: partition | production expansion symbol terms: partition, table | matched production symbols: PartitionPruner, PartitionTableType, prune, toPartitionEvaluator, canBePrunedOut | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PruneEmptyPartition.java",
+          "score": 96.0,
+          "reason": "production expansion path terms: partition | production expansion symbol terms: partition, table | matched production symbols: PruneEmptyPartition, selectNonEmptyPartitionIdsForTxnLoad | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        }
+      ],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+          "score": 87.0,
+          "reason": "production expansion path terms: backup, cloud, job, restore | production expansion symbol terms: auto, cloud, job, partition, restore, table | matched production symbols: CloudRestoreJob, buildConnectContext, checkStorageVault, prepareAndSendSnapshotTaskForOlapTable, createDownloadTask, resetPartitionForRestore | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java",
+          "score": 81.0,
+          "reason": "production expansion path terms: backup, job, restore | production expansion symbol terms: backup, job, partition, properties, restore, table | matched production symbols: RestoreJob, RestoreJobState, getState, checkTaskStatus, checkStorageVault, bindLocalAndRemoteOlapTableReplicas | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupHandler.java",
+          "score": 61.5,
+          "reason": "production expansion path terms: backup | production expansion symbol terms: backup, job, properties, restore, table | matched production symbols: BackupHandler, getJob, getJobs, mergeProperties, process, backup | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupJob.java",
+          "score": 60.0,
+          "reason": "production expansion path terms: backup, job | production expansion symbol terms: backup, job, properties, table | matched production symbols: BackupJob, BackupJobState, getState, getBackupMeta, getJobInfo, getLocalJobInfoFilePath | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupJobInfo.java",
+          "score": 60.0,
+          "reason": "production expansion path terms: backup, job | production expansion symbol terms: backup, job, partition, table | matched production symbols: BackupJobInfo, getBackupTime, initBackupJobInfoAfterDeserialize, getOlapTableInfo, removeTable, removeOlapTable | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/statistics/AnalysisManager.java",
+          "score": 55.5,
+          "reason": "production expansion symbol terms: auto, job, partition, properties, table | matched production symbols: buildAnalysisInfosForDB, createAnalysisJob, buildAndAssignJob, sendJobId, buildAnalysisJobInfo, recordAnalysisJob | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+          "score": 51.0,
+          "reason": "production expansion symbol terms: partition, table | matched production symbols: isUniqueKeyTable, isDupOrMowKeyTable, isInvertedIndexEnabledOnTable, pushdownMinMaxOnUniqueTable, getHashAggregatePartitionExpressions | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+          "score": 51.0,
+          "reason": "production expansion symbol terms: partition, properties | matched production symbols: getPartitionExpressions, getRequireProperties, withPartitionExpressions, withPhysicalPropertiesAndStats, withRequirePropertiesAndChild, resetLogicalProperties | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ExportCommand.java",
+          "score": 50.5,
+          "reason": "production expansion symbol terms: job, properties, table | matched production symbols: checkAllParameters, checkPropertyKey, checkPartitions, generateExportJob, checkFileProperties, getFileProperties | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BulkLoadDataDesc.java",
+          "score": 50.5,
+          "reason": "production expansion symbol terms: partition, properties, table | matched production symbols: getTableName, getPartitionNames, getProperties, isLoadFromTable | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateMTMVInfo.java",
+          "score": 50.5,
+          "reason": "production expansion symbol terms: partition, properties, table | matched production symbols: analyzeProperties, analyzeQuery, getRelation, generatePartitionDesc, analyzeExpressions | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalDeferMaterializeOlapScan.java",
+          "score": 50.5,
+          "reason": "production expansion symbol terms: partition, properties, table | matched production symbols: getTable, getSelectedPartitionIds, withPhysicalPropertiesAndStats | FE Nereids rule/planner semantic supporting surface"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/exec/schema_scanner/schema_helper.h",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: job, table | matched production symbols: TDescribeTableParams, TDescribeTableResult, TFetchRoutineLoadJobRequest, TFetchRoutineLoadJobResult, TFetchSchemaTableDataRequest, TFetchSchemaTableDataResult | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/schema_scanner/schema_routine_load_job_scanner.cpp",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: job | production expansion symbol terms: job, table | matched production symbols: SchemaScanner, SchemaRoutineLoadJobScanner::start, SchemaRoutineLoadJobScanner::get_next_block_internal, SchemaRoutineLoadJobScanner::_fill_block_impl | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/schema_scanner/schema_routine_load_job_scanner.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: job | production expansion symbol terms: job | matched production symbols: SchemaRoutineLoadJobScanner | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/schema_scanner/schema_table_options_scanner.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: SchemaScanner, SchemaTableOptionsScanner::start, SchemaTableOptionsScanner::get_onedb_info_from_fe, SchemaTableOptionsScanner::check_and_mark_eos, SchemaTableOptionsScanner::get_next_block_internal | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/schema_scanner/schema_table_options_scanner.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: SchemaTableOptionsScanner | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/schema_scanner/schema_table_privileges_scanner.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: SchemaScanner, SchemaTablePrivilegesScanner::start, SchemaTablePrivilegesScanner::_get_new_table, SchemaTablePrivilegesScanner::get_next_block_internal, SchemaTablePrivilegesScanner::_fill_block_impl | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/schema_scanner/schema_table_privileges_scanner.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: SchemaTablePrivilegesScanner | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/schema_scanner/schema_table_properties_scanner.cpp",
+          "score": -58.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: properties, table | production expansion symbol terms: properties, table | matched production symbols: SchemaScanner, SchemaTablePropertiesScanner::start, SchemaTablePropertiesScanner::get_onedb_info_from_fe, SchemaTablePropertiesScanner::check_and_mark_eos, SchemaTablePropertiesScanner::get_next_block_internal | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/schema_scanner/schema_table_properties_scanner.h",
+          "score": -58.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: properties, table | production expansion symbol terms: properties, table | matched production symbols: SchemaTablePropertiesScanner | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/table_connector.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: TableConnector::init_profile, TableConnector::utf8_to_u16string | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/table_connector.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: TableConnector | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/tablet_info.cpp",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: partition, table | matched production symbols: OlapTableIndexSchema::to_protobuf, OlapTableSchemaParam::init, OlapTableSchemaParam::init_unique_key_update_mode, OlapTableSchemaParam::to_protobuf, OlapTableSchemaParam::debug_string, VOlapTablePartitionParam::init | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        }
+      ]
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanBucketOlapTableJob.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/PartitionTableInfo.java",
+      "be/src/vec/aggregate_functions/aggregate_function_group_array_intersect.h"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanBucketOlapTableJob.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/PartitionTableInfo.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_group_array_intersect.h",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 78847,
+    "remaining_bytes": 183297,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": true,
+      "scored_files": 17925,
+      "trimmed_files": 17841,
+      "direct_evidence_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/backup/BackupHandler.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/RestoreStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/TableProperty.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java",
+        "regression-test/suites/backup_restore/test_backup_restore_reserve_dynamic_partition_false.groovy",
+        "regression-test/suites/backup_restore/test_backup_restore_reserve_dynamic_partition_true.groovy",
+        "regression-test/suites/backup_restore/test_backup_restore_table_auto_bucket.groovy",
+        "regression-test/suites/backup_restore/test_backup_store_with_db_properties.groovy"
+      ],
+      "protected_selected_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+        "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java"
+      ],
+      "evidence_score_floor": 137.0,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupJob.java",
+          "ranking_score": 68.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/test/java/org/apache/doris/backup/RestoreJobTest.java",
+          "ranking_score": 67.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupJobInfo.java",
+          "ranking_score": 64.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/backup_restore/test_MoW_backup_restore.groovy",
+          "ranking_score": 57.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/backup_restore/test_backup_connectivity_failed.groovy",
+          "ranking_score": 57.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/backup_restore/test_backup_restore_get_snapshot.groovy",
+          "ranking_score": 57.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/backup_restore/test_backup_restore_keep_on_local.groovy",
+          "ranking_score": 57.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/backup_restore/test_backup_restore_mv_write.groovy",
+          "ranking_score": 57.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/backup_restore/test_create_and_drop_repository.groovy",
+          "ranking_score": 57.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreFileMapping.java",
+          "ranking_score": 53.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupMeta.java",
+          "ranking_score": 51.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/test/java/org/apache/doris/backup/RestoreFileMappingTest.java",
+          "ranking_score": 51.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/AbstractJob.java",
+          "ranking_score": 50.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/test/java/org/apache/doris/backup/BackupJobTest.java",
+          "ranking_score": 50.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/qe/ShowExecutor.java",
+          "ranking_score": 48.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/Repository.java",
+          "ranking_score": 47.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/RepositoryMgr.java",
+          "ranking_score": 45.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/Snapshot.java",
+          "ranking_score": 45.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/test/java/org/apache/doris/backup/BackupHandlerTest.java",
+          "ranking_score": 45.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/test/java/org/apache/doris/backup/BackupJobInfoTest.java",
+          "ranking_score": 45.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/AsynchronousCmdExecutor.java",
+          "ranking_score": 44.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/common/profile/SummaryProfile.java",
+          "ranking_score": 44.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/persist/EditLog.java",
+          "ranking_score": 44.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/SnapshotInfo.java",
+          "ranking_score": 43.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "be/src/pipeline/exec/aggregation_sink_operator.cpp",
+          "ranking_score": 43.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupVersion.java",
+          "ranking_score": 42.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/statistics/AnalysisManager.java",
+          "ranking_score": 42.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/qe/SessionVariable.java",
+          "ranking_score": 42.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "be/src/pipeline/exec/partitioned_aggregation_source_operator.cpp",
+          "ranking_score": 41.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+          "ranking_score": 41.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/test/java/org/apache/doris/backup/CatalogMocker.java",
+          "ranking_score": 41.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/test/java/org/apache/doris/backup/PartitionNameTest.java",
+          "ranking_score": 41.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/test/java/org/apache/doris/backup/RepositoryTest.java",
+          "ranking_score": 41.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/qe/Coordinator.java",
+          "ranking_score": 40.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "be/src/pipeline/exec/operator.cpp",
+          "ranking_score": 40.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CopyJob.java",
+          "ranking_score": 40.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/planner/OlapScanNode.java",
+          "ranking_score": 40.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/service/FrontendServiceImpl.java",
+          "ranking_score": 40.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java",
+          "ranking_score": 39.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/ResultfulTask.java",
+          "ranking_score": 38.5,
+          "reason": "weak_context_below_direct_evidence"
+        }
+      ],
+      "trimmed_sample_truncated": true,
+      "authorization_granted": false
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-60213-cloud-restore-state",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-10-20T08:44:57Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-20-v1.29-evidence-bounded-context-trimming"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-60213-cloud-restore-state/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-60213-cloud-restore-state/patch-plan.json",
+        "exists": true,
+        "sha256": "0876a89f3cedbb146e17faa75ae77d4d1287e18d82f7027a6d77cb701337635b",
+        "size": 9107,
+        "run_id": "issue-60213-cloud-restore-state",
+        "schema_version": "cirrodata.patch-plan/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

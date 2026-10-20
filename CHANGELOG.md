@@ -4,6 +4,8 @@
 
 ### 0.16.0 development
 
+- Trim weak lexical/directory-only Context Pack filler only when direct source evidence exists; retain explicit files/tests, changes, competing evidence and bounded read-only companions. Expose compact audit diagnostics without feeding excluded paths back into Manifest collection. Controlled fixtures improve, but real broad queries still fill the existing budget; no new generalization claim. Preserve the committed clean baseline and subsequent uncommitted comparison separately.
+- Keep the source-only clue comparison's unbound CLI output in the caller workspace, including invocations without a bound run; do not fall back to the installed/source control directory.
 - Add a source-only, fixed-budget comparison of exact diagnostics, SQL callables, generic words and direct include context across two controlled families, with adjacent counterexamples and CI. Preserve the initial evaluator failure and report remaining context noise; production scoring and edit authority are unchanged.
 - Fix audit-only build-proof/log ignore rules after a clean-checkout review found six frozen inventory members omitted from Git; retain original bytes/hashes and keep build/runtime binaries ignored. Add inventory completeness and ignore-policy regression tests; clean-commit repair verification remains required.
 - Keep the original P1 admission-review scope: append hash-chained post-prediction exposure, reproduction and exact-version assessments with bounded evidence snapshots. Summaries retain initial admission and first outcomes while reporting current review status; family contamination remains irreversible and no execution or held-out acceptance authority is granted.

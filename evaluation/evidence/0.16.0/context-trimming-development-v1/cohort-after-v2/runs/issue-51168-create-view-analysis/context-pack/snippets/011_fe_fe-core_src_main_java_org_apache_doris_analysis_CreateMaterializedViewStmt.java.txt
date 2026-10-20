@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/analysis/CreateMaterializedViewStmt.java
+score=84.0 bucket=supporting priority=medium
+reason=Read-only declarative review context from create_view_sql_rewrite. | Token overlap: aggregate, analysis, analyzer, check, clause, column, create, ddl, rewrite, select | semantic path term:analysis | semantic path term:view | semantic symbol term:check,analyze,slot,rewrite
+
+## lines 52-88: matched class symbol CreateMaterializedViewStmt
+   52: import java.util.List;
+   53: import java.util.Map;
+   54: import java.util.Optional;
+   55: import java.util.Set;
+   56: 
+   57: /**
+   58:  * Materialized view is performed to materialize the results of query.
+   59:  * This clause is used to create a new materialized view for a specified table
+   60:  * through a specified query stmt.
+   61:  * <p>
+   62:  * Syntax:
+   63:  * CREATE MATERIALIZED VIEW [MV name] (
+   64:  * SELECT select_expr[, select_expr ...]
+   65:  * FROM [Base view name]
+   66:  * GROUP BY column_name[, column_name ...]
+   67:  * ORDER BY column_name[, column_name ...])
+   68:  * [PROPERTIES ("key" = "value")]
+   69:  */
+   70: public class CreateMaterializedViewStmt extends DdlStmt implements NotFallbackInParser {
+   71:     private static final Logger LOG = LogManager.getLogger(CreateMaterializedViewStmt.class);
+   72: 
+   73:     public static final String MATERIALIZED_VIEW_NAME_PREFIX = "mv_";
+   74:     public static final String MATERIALIZED_VIEW_AGGREGATE_NAME_PREFIX = "mva_";
+   75:     public static final String MATERIALIZED_VIEW_AGGREGATE_NAME_LINK = "__";
+   76:     public static final Map<String, MVColumnPattern> FN_NAME_TO_PATTERN;
+   77: 
+   78:     static {
+   79:         FN_NAME_TO_PATTERN = Maps.newHashMap();
+   80:         FN_NAME_TO_PATTERN.put(AggregateType.SUM.name().toLowerCase(),
+   81:                 new MVColumnOneChildPattern(AggregateType.SUM.name().toLowerCase()));
+   82:         FN_NAME_TO_PATTERN.put(AggregateType.MIN.name().toLowerCase(),
+   83:                 new MVColumnOneChildPattern(AggregateType.MIN.name().toLowerCase()));
+   84:         FN_NAME_TO_PATTERN.put(AggregateType.MAX.name().toLowerCase(),
+   85:                 new MVColumnOneChildPattern(AggregateType.MAX.name().toLowerCase()));
+   86:         FN_NAME_TO_PATTERN.put(FunctionSet.COUNT, new MVColumnOneChildPattern(FunctionSet.COUNT));
+   87:         FN_NAME_TO_PATTERN.put(FunctionSet.BITMAP_UNION, new MVColumnBitmapUnionPattern());
+   88:         FN_NAME_TO_PATTERN.put(FunctionSet.HLL_UNION, new MVColumnHLLUnionPattern());
+
+## lines 116-152: matched method symbol getSelectStmt
+  116:     public CreateMaterializedViewStmt(String mvName, SelectStmt selectStmt, Map<String, String> properties) {
+  117:         this.mvName = mvName;
+  118:         this.selectStmt = selectStmt;
+  119:         this.properties = properties;
+  120:     }
+  121: 
+  122:     public void setIsReplay(boolean isReplay) {
+  123:         this.isReplay = isReplay;
+  124:     }
+  125: 
+  126:     public boolean isReplay() {
+  127:         return isReplay;
+  128:     }
+  129: 
+  130:     public String getMVName() {
+  131:         return mvName;
+  132:     }
+  133: 
+  134:     public SelectStmt getSelectStmt() {
+  135:         return selectStmt;
+  136:     }
+  137: 
+  138:     public List<MVColumnItem> getMVColumnItemList() {
+  139:         return mvColumnItemList;
+  140:     }
+  141: 
+  142:     public String getBaseIndexName() {
+  143:         return baseIndexName;
+  144:     }
+  145: 
+  146:     public Map<String, String> getProperties() {
+  147:         return properties;
+  148:     }
+  149: 
+  150:     public String getDBName() {
+  151:         return dbName;
+  152:     }
+
+## lines 157-193: matched method symbol checkExprValidInMv
+  157: 
+  158:     public Column getWhereClauseItemExpr(OlapTable olapTable) throws DdlException {
+  159:         if (whereClauseItem == null) {
+  160:             return null;
+  161:         }
+  162:         return whereClauseItem.toMVColumn(olapTable);
+  163:     }
+  164: 
+  165:     public Expr getWhereClause() {
+  166:         return selectStmt.getWhereClause();
+  167:     }
+  168: 
+  169:     private void checkExprValidInMv(Expr expr, String functionName) throws AnalysisException {
+  170:         if (!isReplay && expr.haveFunction(functionName)) {
+  171:             throw new AnalysisException("The materialized view contain " + functionName + " is disallowed");
+  172:         }
+  173:     }
+  174: 
+  175:     private void checkExprValidInMv(Expr expr) throws AnalysisException {
+  176:         if (isReplay) {
+  177:             return;
+  178:         }
+  179:         for (String function : invalidFn) {
+  180:             checkExprValidInMv(expr, function);
+  181:         }
+  182:     }
+  183: 
+  184:     private void checkExprValidInMv() throws AnalysisException {
+  185:         if (selectStmt.getWhereClause() != null) {
+  186:             checkExprValidInMv(selectStmt.getWhereClause());
+  187:         }
+  188:         SelectList selectList = selectStmt.getSelectList();
+  189:         for (SelectListItem selectListItem : selectList.getItems()) {
+  190:             if (selectListItem.isStar()) {
+  191:                 throw new AnalysisException("The materialized view not support select star");
+  192:             }
+  193:             checkExprValidInMv(selectListItem.getExpr());

@@ -1,0 +1,844 @@
+{
+  "purpose": "controlled_clue_impact",
+  "status": "passed",
+  "control_commit": "691e35b888427cf12c70692521d5f8e558b65552",
+  "control_source_dirty": true,
+  "ranker_sha256": "31bc6d3c4fe86283f621295c72b5957d14a841b87ed61022de37c15cb877aa5e",
+  "producer_files_sha256": {
+    "scripts/context_pack.py": "31bc6d3c4fe86283f621295c72b5957d14a841b87ed61022de37c15cb877aa5e",
+    "scripts/routing_identifiers.py": "e84acf4821495337eb51831b36e65d39edaf31ce68ecdaa838a71602086de076",
+    "scripts/localization_rules.py": "1397362aab86db3d45da3f34f934f41d7bfa33785faa5f80582166f76d1914df",
+    "knowledge-map/localization-rules.yaml": "c3da6cb5b8eb2b7f199851d78799d834a77c69ae9a04e08d8111f576538e9fab"
+  },
+  "evaluator_commit_bound": false,
+  "evaluator_sha256": "271c87426d6e8c3ca41c7c5cfe60e7ba38f847a5f80faca8ef049d55286aac58",
+  "dataset_sha256": "ad4733d175b53a90c57f44606ce86666734e0446dc93993bb9a33c4f95a4f2bf",
+  "labels_sha256": "96869e4ed6806b07fcfba42eee965e60bb4021d04dd713f128976a065d16ef0a",
+  "label_loading_order": "after_all_predictions_frozen",
+  "predictions_sha256": "4607683acc2086d7f0228d131b135b93fcde60d9f7338bbd03c7edf9a418d0b8",
+  "budget": {
+    "max_files": 11,
+    "max_file_bytes": 65536,
+    "max_total_bytes": 262144,
+    "max_fixture_files": 64
+  },
+  "families": 2,
+  "primary_observations": 8,
+  "counterexamples": 2,
+  "predictions": [
+    {
+      "family": "fe-scope-binding",
+      "variant": "exact_diagnostic",
+      "query_sha256": "2dcbb3e264c2d9c44d99ebcd546c3307c8dccd3070a4857d1d724f64ddaa6409",
+      "rankings": [
+        {
+          "path": "fe/src/analysis/ScopeBinding.java",
+          "score": 432.0,
+          "source": "repo-index",
+          "reason": "Token overlap: binding, invalid, scope, state | Exact diagnostic phrase overlap: invalid scope binding state (active file content)"
+        }
+      ],
+      "context_files": 1,
+      "context_bytes": 158,
+      "fixture_bytes": 1232,
+      "fixture_sha256": {
+        "fe/src/analysis/ScopeBinding.java": "dd94ba560142cfa83884ec128c932d3e11a36ff42052d3e5e5810b3d8f28d1ec",
+        "fe/src/comments/Example.java": "fb1fc72519b5003a0b4ecad5d2a99af76930d2fb5778b728ca362dc03895c652",
+        "fe/src/runtime/worker_00/worker.cpp": "b440fdeec4c5aa67c2654b2ec74b58d3f1d706e00b39985688f974422312e73d",
+        "fe/src/runtime/worker_01/worker.cpp": "dd665e86f178cc444b6220e7b7ba5ce002b5188857937bdaad0e7fcc97a450ef",
+        "fe/src/runtime/worker_02/worker.cpp": "c40c225c423a50af8f0237ef85eacaca90fcee95c101af72f61a6aca88c34b51",
+        "fe/src/runtime/worker_03/worker.cpp": "c4d351a6c93509cf8cded653480ff491cb89ad3bac296ae44d529265feeb821e",
+        "fe/src/runtime/worker_04/worker.cpp": "dd1c8a21765f95feb4f9b06f15b60f6b7436227bf05b5891db4bc9fda395b857",
+        "fe/src/runtime/worker_05/worker.cpp": "8657bdfb3c0ccd756a6708ebaaac1086cbfad7b05bc973d16e9f4b3d7092e7a3",
+        "fe/src/runtime/worker_06/worker.cpp": "2673b9d84988bc10a117096bde5549b84dc9524be9b1a6120bc729c27a6a33c3",
+        "fe/src/runtime/worker_07/worker.cpp": "1dcf6100536aa4594865de1196cd928b5643b24df6f6ef8c74a944083c6a9de3",
+        "fe/src/runtime/worker_08/worker.cpp": "4d1c878903779a64e8115185dfb478ae9c67c70e0be36d24bb19a96e271f3114",
+        "fe/src/runtime/worker_09/worker.cpp": "e27832c757dd749b8daa5bb8e2287d6c3bcb2e809df5263355e22866d3bb6654",
+        "fe/src/runtime/worker_10/worker.cpp": "7c172b229abef74c671b931e92c8cc402b6f201e9517138265c9a39964d34af7",
+        "fe/src/runtime/worker_11/worker.cpp": "98d438534bb9299303df097e23ccc748e8a60c01549fc475d617fea162450ae7"
+      },
+      "include_companions": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "sql_function",
+      "query_sha256": "eac44722a498e81bce0a80d71fbf383037dd7a35893b9eaf7c42499a6aab9d14",
+      "rankings": [
+        {
+          "path": "fe/src/analysis/ScopeBinding.java",
+          "score": 232.0,
+          "source": "repo-index",
+          "reason": "Token overlap: resolve, resolve_scope_state, scope, state | Exact identifier overlap: resolve_scope_state | Exact identifier overlap: resolve_scope_state (file content)"
+        }
+      ],
+      "context_files": 1,
+      "context_bytes": 158,
+      "fixture_bytes": 1232,
+      "fixture_sha256": {
+        "fe/src/analysis/ScopeBinding.java": "dd94ba560142cfa83884ec128c932d3e11a36ff42052d3e5e5810b3d8f28d1ec",
+        "fe/src/comments/Example.java": "fb1fc72519b5003a0b4ecad5d2a99af76930d2fb5778b728ca362dc03895c652",
+        "fe/src/runtime/worker_00/worker.cpp": "b440fdeec4c5aa67c2654b2ec74b58d3f1d706e00b39985688f974422312e73d",
+        "fe/src/runtime/worker_01/worker.cpp": "dd665e86f178cc444b6220e7b7ba5ce002b5188857937bdaad0e7fcc97a450ef",
+        "fe/src/runtime/worker_02/worker.cpp": "c40c225c423a50af8f0237ef85eacaca90fcee95c101af72f61a6aca88c34b51",
+        "fe/src/runtime/worker_03/worker.cpp": "c4d351a6c93509cf8cded653480ff491cb89ad3bac296ae44d529265feeb821e",
+        "fe/src/runtime/worker_04/worker.cpp": "dd1c8a21765f95feb4f9b06f15b60f6b7436227bf05b5891db4bc9fda395b857",
+        "fe/src/runtime/worker_05/worker.cpp": "8657bdfb3c0ccd756a6708ebaaac1086cbfad7b05bc973d16e9f4b3d7092e7a3",
+        "fe/src/runtime/worker_06/worker.cpp": "2673b9d84988bc10a117096bde5549b84dc9524be9b1a6120bc729c27a6a33c3",
+        "fe/src/runtime/worker_07/worker.cpp": "1dcf6100536aa4594865de1196cd928b5643b24df6f6ef8c74a944083c6a9de3",
+        "fe/src/runtime/worker_08/worker.cpp": "4d1c878903779a64e8115185dfb478ae9c67c70e0be36d24bb19a96e271f3114",
+        "fe/src/runtime/worker_09/worker.cpp": "e27832c757dd749b8daa5bb8e2287d6c3bcb2e809df5263355e22866d3bb6654",
+        "fe/src/runtime/worker_10/worker.cpp": "7c172b229abef74c671b931e92c8cc402b6f201e9517138265c9a39964d34af7",
+        "fe/src/runtime/worker_11/worker.cpp": "98d438534bb9299303df097e23ccc748e8a60c01549fc475d617fea162450ae7"
+      },
+      "include_companions": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "generic_terms",
+      "query_sha256": "1b5409a64367901fe6813b43ce8517adc9a9d9e83660fc6150b203c22ceddf8f",
+      "rankings": [
+        {
+          "path": "fe/src/runtime/worker_00/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_01/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_02/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_03/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_04/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_05/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_06/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_07/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_08/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_09/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_10/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        }
+      ],
+      "context_files": 11,
+      "context_bytes": 881,
+      "fixture_bytes": 1232,
+      "fixture_sha256": {
+        "fe/src/analysis/ScopeBinding.java": "dd94ba560142cfa83884ec128c932d3e11a36ff42052d3e5e5810b3d8f28d1ec",
+        "fe/src/comments/Example.java": "fb1fc72519b5003a0b4ecad5d2a99af76930d2fb5778b728ca362dc03895c652",
+        "fe/src/runtime/worker_00/worker.cpp": "b440fdeec4c5aa67c2654b2ec74b58d3f1d706e00b39985688f974422312e73d",
+        "fe/src/runtime/worker_01/worker.cpp": "dd665e86f178cc444b6220e7b7ba5ce002b5188857937bdaad0e7fcc97a450ef",
+        "fe/src/runtime/worker_02/worker.cpp": "c40c225c423a50af8f0237ef85eacaca90fcee95c101af72f61a6aca88c34b51",
+        "fe/src/runtime/worker_03/worker.cpp": "c4d351a6c93509cf8cded653480ff491cb89ad3bac296ae44d529265feeb821e",
+        "fe/src/runtime/worker_04/worker.cpp": "dd1c8a21765f95feb4f9b06f15b60f6b7436227bf05b5891db4bc9fda395b857",
+        "fe/src/runtime/worker_05/worker.cpp": "8657bdfb3c0ccd756a6708ebaaac1086cbfad7b05bc973d16e9f4b3d7092e7a3",
+        "fe/src/runtime/worker_06/worker.cpp": "2673b9d84988bc10a117096bde5549b84dc9524be9b1a6120bc729c27a6a33c3",
+        "fe/src/runtime/worker_07/worker.cpp": "1dcf6100536aa4594865de1196cd928b5643b24df6f6ef8c74a944083c6a9de3",
+        "fe/src/runtime/worker_08/worker.cpp": "4d1c878903779a64e8115185dfb478ae9c67c70e0be36d24bb19a96e271f3114",
+        "fe/src/runtime/worker_09/worker.cpp": "e27832c757dd749b8daa5bb8e2287d6c3bcb2e809df5263355e22866d3bb6654",
+        "fe/src/runtime/worker_10/worker.cpp": "7c172b229abef74c671b931e92c8cc402b6f201e9517138265c9a39964d34af7",
+        "fe/src/runtime/worker_11/worker.cpp": "98d438534bb9299303df097e23ccc748e8a60c01549fc475d617fea162450ae7"
+      },
+      "include_companions": [],
+      "ranking_decision": "ambiguous"
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "include_expansion",
+      "query_sha256": "eac44722a498e81bce0a80d71fbf383037dd7a35893b9eaf7c42499a6aab9d14",
+      "rankings": [
+        {
+          "path": "fe/src/analysis/ScopeBinding.java",
+          "score": 232.0,
+          "source": "repo-index",
+          "reason": "Token overlap: resolve, resolve_scope_state, scope, state | Exact identifier overlap: resolve_scope_state | Exact identifier overlap: resolve_scope_state (file content)"
+        }
+      ],
+      "context_files": 1,
+      "context_bytes": 158,
+      "fixture_bytes": 1232,
+      "fixture_sha256": {
+        "fe/src/analysis/ScopeBinding.java": "dd94ba560142cfa83884ec128c932d3e11a36ff42052d3e5e5810b3d8f28d1ec",
+        "fe/src/comments/Example.java": "fb1fc72519b5003a0b4ecad5d2a99af76930d2fb5778b728ca362dc03895c652",
+        "fe/src/runtime/worker_00/worker.cpp": "b440fdeec4c5aa67c2654b2ec74b58d3f1d706e00b39985688f974422312e73d",
+        "fe/src/runtime/worker_01/worker.cpp": "dd665e86f178cc444b6220e7b7ba5ce002b5188857937bdaad0e7fcc97a450ef",
+        "fe/src/runtime/worker_02/worker.cpp": "c40c225c423a50af8f0237ef85eacaca90fcee95c101af72f61a6aca88c34b51",
+        "fe/src/runtime/worker_03/worker.cpp": "c4d351a6c93509cf8cded653480ff491cb89ad3bac296ae44d529265feeb821e",
+        "fe/src/runtime/worker_04/worker.cpp": "dd1c8a21765f95feb4f9b06f15b60f6b7436227bf05b5891db4bc9fda395b857",
+        "fe/src/runtime/worker_05/worker.cpp": "8657bdfb3c0ccd756a6708ebaaac1086cbfad7b05bc973d16e9f4b3d7092e7a3",
+        "fe/src/runtime/worker_06/worker.cpp": "2673b9d84988bc10a117096bde5549b84dc9524be9b1a6120bc729c27a6a33c3",
+        "fe/src/runtime/worker_07/worker.cpp": "1dcf6100536aa4594865de1196cd928b5643b24df6f6ef8c74a944083c6a9de3",
+        "fe/src/runtime/worker_08/worker.cpp": "4d1c878903779a64e8115185dfb478ae9c67c70e0be36d24bb19a96e271f3114",
+        "fe/src/runtime/worker_09/worker.cpp": "e27832c757dd749b8daa5bb8e2287d6c3bcb2e809df5263355e22866d3bb6654",
+        "fe/src/runtime/worker_10/worker.cpp": "7c172b229abef74c671b931e92c8cc402b6f201e9517138265c9a39964d34af7",
+        "fe/src/runtime/worker_11/worker.cpp": "98d438534bb9299303df097e23ccc748e8a60c01549fc475d617fea162450ae7"
+      },
+      "include_companions": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "generic_include_counterexample",
+      "query_sha256": "1b5409a64367901fe6813b43ce8517adc9a9d9e83660fc6150b203c22ceddf8f",
+      "rankings": [
+        {
+          "path": "fe/src/runtime/worker_00/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_01/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_02/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_03/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_04/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_05/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_06/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_07/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_08/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_09/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "fe/src/runtime/worker_10/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        }
+      ],
+      "context_files": 11,
+      "context_bytes": 881,
+      "fixture_bytes": 1232,
+      "fixture_sha256": {
+        "fe/src/analysis/ScopeBinding.java": "dd94ba560142cfa83884ec128c932d3e11a36ff42052d3e5e5810b3d8f28d1ec",
+        "fe/src/comments/Example.java": "fb1fc72519b5003a0b4ecad5d2a99af76930d2fb5778b728ca362dc03895c652",
+        "fe/src/runtime/worker_00/worker.cpp": "b440fdeec4c5aa67c2654b2ec74b58d3f1d706e00b39985688f974422312e73d",
+        "fe/src/runtime/worker_01/worker.cpp": "dd665e86f178cc444b6220e7b7ba5ce002b5188857937bdaad0e7fcc97a450ef",
+        "fe/src/runtime/worker_02/worker.cpp": "c40c225c423a50af8f0237ef85eacaca90fcee95c101af72f61a6aca88c34b51",
+        "fe/src/runtime/worker_03/worker.cpp": "c4d351a6c93509cf8cded653480ff491cb89ad3bac296ae44d529265feeb821e",
+        "fe/src/runtime/worker_04/worker.cpp": "dd1c8a21765f95feb4f9b06f15b60f6b7436227bf05b5891db4bc9fda395b857",
+        "fe/src/runtime/worker_05/worker.cpp": "8657bdfb3c0ccd756a6708ebaaac1086cbfad7b05bc973d16e9f4b3d7092e7a3",
+        "fe/src/runtime/worker_06/worker.cpp": "2673b9d84988bc10a117096bde5549b84dc9524be9b1a6120bc729c27a6a33c3",
+        "fe/src/runtime/worker_07/worker.cpp": "1dcf6100536aa4594865de1196cd928b5643b24df6f6ef8c74a944083c6a9de3",
+        "fe/src/runtime/worker_08/worker.cpp": "4d1c878903779a64e8115185dfb478ae9c67c70e0be36d24bb19a96e271f3114",
+        "fe/src/runtime/worker_09/worker.cpp": "e27832c757dd749b8daa5bb8e2287d6c3bcb2e809df5263355e22866d3bb6654",
+        "fe/src/runtime/worker_10/worker.cpp": "7c172b229abef74c671b931e92c8cc402b6f201e9517138265c9a39964d34af7",
+        "fe/src/runtime/worker_11/worker.cpp": "98d438534bb9299303df097e23ccc748e8a60c01549fc475d617fea162450ae7"
+      },
+      "include_companions": [],
+      "ranking_decision": "ambiguous"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "exact_diagnostic",
+      "query_sha256": "c25edf67de5cf59aa1c7953771837f224daf73a6538a6a985f67119990cee7be",
+      "rankings": [
+        {
+          "path": "be/src/functions/nullable_kernel.cpp",
+          "score": 444.0,
+          "source": "repo-index",
+          "reason": "Token overlap: argument, invalid, nullable, state | Exact diagnostic phrase overlap: invalid nullable argument state (active file content) | semantic path term:function | semantic path term:nullable"
+        }
+      ],
+      "context_files": 1,
+      "context_bytes": 229,
+      "fixture_bytes": 1323,
+      "fixture_sha256": {
+        "be/src/comments/example.cpp": "b1c38e00710b60015f286d8f731c707dd5e263a49f5a40957bd92d28956ed834",
+        "be/src/common/operation_policy.h": "da852d89e79ce4b08d44dd99f754a82d53fa0cb68bfc94d1ad0970fb4069eba6",
+        "be/src/functions/nullable_kernel.cpp": "4fc45e470a00982dafa543be1ec172eba2e0131bb6e9f29d2e65481b0a2324ad",
+        "be/src/functions/unindexed_policy.h": "1cd8c57816cc8c4f754ab9dac47449f0e21010e6f40b91d4f0c8a3fdafcaec52",
+        "be/src/runtime/worker_00/worker.cpp": "ca3611b0cbfe8217f0a4eee7ca313911007bbf68111bfa7ce0e6517e6294ea47",
+        "be/src/runtime/worker_01/worker.cpp": "12777fc197fea0651f330bc1fbbc7c816bc98025d741d1bb7cfbdbf5ccc2afde",
+        "be/src/runtime/worker_02/worker.cpp": "ae43625cf2e255cf6793ed80abcb5bac354822d0f3d5c37d200d4c8459583c73",
+        "be/src/runtime/worker_03/worker.cpp": "c990b004a68a4d0dd8d85952c0e3a8a52f259d760f0b4b19c01534d5d7bf2f45",
+        "be/src/runtime/worker_04/worker.cpp": "09f096c2b308f9093696b436b270af1cb3db05ed07fc39029ceafcee3f74aefa",
+        "be/src/runtime/worker_05/worker.cpp": "4426810487d131e24e0f8d22f095e998a11cbc1b6cb2e9bbf1b8e8921aca050b",
+        "be/src/runtime/worker_06/worker.cpp": "bcb4abf4da254f762f734094d772580a1d487e31c45e5b7781e6621379f052b5",
+        "be/src/runtime/worker_07/worker.cpp": "0b465d7cde11b85a6c3928c838dbcc7894df42bd4f79b42d8aaeb61aa6ba86a1",
+        "be/src/runtime/worker_08/worker.cpp": "a5fac7e60695b76e7352fe7551557bb4b0f413cb2b1dbe0b1e5883409e0b795e",
+        "be/src/runtime/worker_09/worker.cpp": "a5cc0ec9a5f192c7db1f240991a46fb167b1e7f074f943cc98244cdf74a56457",
+        "be/src/runtime/worker_10/worker.cpp": "ae9a651f0e9529ccb30947aa44d7a686c23a92c63425942a85e335a14884d29c",
+        "be/src/runtime/worker_11/worker.cpp": "5eeb68d5bc9e6f2fe0443880f918d513a5f80ac8ed38034b79a6c3a71080103b"
+      },
+      "include_companions": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "sql_function",
+      "query_sha256": "d199b942e0bf4223fad0cd6d41ca00c9d1bab529b75c545312ff6bea0725e1d9",
+      "rankings": [
+        {
+          "path": "be/src/functions/nullable_kernel.cpp",
+          "score": 241.5,
+          "source": "repo-index",
+          "reason": "Token overlap: adjust, nullable, nullable_adjust | Exact identifier overlap: nullable_adjust | Exact identifier overlap: nullable_adjust (file content) | semantic path term:function | semantic path term:nullable"
+        }
+      ],
+      "context_files": 1,
+      "context_bytes": 229,
+      "fixture_bytes": 1323,
+      "fixture_sha256": {
+        "be/src/comments/example.cpp": "b1c38e00710b60015f286d8f731c707dd5e263a49f5a40957bd92d28956ed834",
+        "be/src/common/operation_policy.h": "da852d89e79ce4b08d44dd99f754a82d53fa0cb68bfc94d1ad0970fb4069eba6",
+        "be/src/functions/nullable_kernel.cpp": "4fc45e470a00982dafa543be1ec172eba2e0131bb6e9f29d2e65481b0a2324ad",
+        "be/src/functions/unindexed_policy.h": "1cd8c57816cc8c4f754ab9dac47449f0e21010e6f40b91d4f0c8a3fdafcaec52",
+        "be/src/runtime/worker_00/worker.cpp": "ca3611b0cbfe8217f0a4eee7ca313911007bbf68111bfa7ce0e6517e6294ea47",
+        "be/src/runtime/worker_01/worker.cpp": "12777fc197fea0651f330bc1fbbc7c816bc98025d741d1bb7cfbdbf5ccc2afde",
+        "be/src/runtime/worker_02/worker.cpp": "ae43625cf2e255cf6793ed80abcb5bac354822d0f3d5c37d200d4c8459583c73",
+        "be/src/runtime/worker_03/worker.cpp": "c990b004a68a4d0dd8d85952c0e3a8a52f259d760f0b4b19c01534d5d7bf2f45",
+        "be/src/runtime/worker_04/worker.cpp": "09f096c2b308f9093696b436b270af1cb3db05ed07fc39029ceafcee3f74aefa",
+        "be/src/runtime/worker_05/worker.cpp": "4426810487d131e24e0f8d22f095e998a11cbc1b6cb2e9bbf1b8e8921aca050b",
+        "be/src/runtime/worker_06/worker.cpp": "bcb4abf4da254f762f734094d772580a1d487e31c45e5b7781e6621379f052b5",
+        "be/src/runtime/worker_07/worker.cpp": "0b465d7cde11b85a6c3928c838dbcc7894df42bd4f79b42d8aaeb61aa6ba86a1",
+        "be/src/runtime/worker_08/worker.cpp": "a5fac7e60695b76e7352fe7551557bb4b0f413cb2b1dbe0b1e5883409e0b795e",
+        "be/src/runtime/worker_09/worker.cpp": "a5cc0ec9a5f192c7db1f240991a46fb167b1e7f074f943cc98244cdf74a56457",
+        "be/src/runtime/worker_10/worker.cpp": "ae9a651f0e9529ccb30947aa44d7a686c23a92c63425942a85e335a14884d29c",
+        "be/src/runtime/worker_11/worker.cpp": "5eeb68d5bc9e6f2fe0443880f918d513a5f80ac8ed38034b79a6c3a71080103b"
+      },
+      "include_companions": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "generic_terms",
+      "query_sha256": "1b5409a64367901fe6813b43ce8517adc9a9d9e83660fc6150b203c22ceddf8f",
+      "rankings": [
+        {
+          "path": "be/src/functions/nullable_kernel.cpp",
+          "score": 16.5,
+          "source": "repo-index",
+          "reason": "Token overlap: state | semantic path term:function | semantic path term:nullable"
+        },
+        {
+          "path": "be/src/runtime/worker_00/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_01/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_02/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_03/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_04/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_05/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_06/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_07/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_08/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_09/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        }
+      ],
+      "context_files": 11,
+      "context_bytes": 989,
+      "fixture_bytes": 1323,
+      "fixture_sha256": {
+        "be/src/comments/example.cpp": "b1c38e00710b60015f286d8f731c707dd5e263a49f5a40957bd92d28956ed834",
+        "be/src/common/operation_policy.h": "da852d89e79ce4b08d44dd99f754a82d53fa0cb68bfc94d1ad0970fb4069eba6",
+        "be/src/functions/nullable_kernel.cpp": "4fc45e470a00982dafa543be1ec172eba2e0131bb6e9f29d2e65481b0a2324ad",
+        "be/src/functions/unindexed_policy.h": "1cd8c57816cc8c4f754ab9dac47449f0e21010e6f40b91d4f0c8a3fdafcaec52",
+        "be/src/runtime/worker_00/worker.cpp": "ca3611b0cbfe8217f0a4eee7ca313911007bbf68111bfa7ce0e6517e6294ea47",
+        "be/src/runtime/worker_01/worker.cpp": "12777fc197fea0651f330bc1fbbc7c816bc98025d741d1bb7cfbdbf5ccc2afde",
+        "be/src/runtime/worker_02/worker.cpp": "ae43625cf2e255cf6793ed80abcb5bac354822d0f3d5c37d200d4c8459583c73",
+        "be/src/runtime/worker_03/worker.cpp": "c990b004a68a4d0dd8d85952c0e3a8a52f259d760f0b4b19c01534d5d7bf2f45",
+        "be/src/runtime/worker_04/worker.cpp": "09f096c2b308f9093696b436b270af1cb3db05ed07fc39029ceafcee3f74aefa",
+        "be/src/runtime/worker_05/worker.cpp": "4426810487d131e24e0f8d22f095e998a11cbc1b6cb2e9bbf1b8e8921aca050b",
+        "be/src/runtime/worker_06/worker.cpp": "bcb4abf4da254f762f734094d772580a1d487e31c45e5b7781e6621379f052b5",
+        "be/src/runtime/worker_07/worker.cpp": "0b465d7cde11b85a6c3928c838dbcc7894df42bd4f79b42d8aaeb61aa6ba86a1",
+        "be/src/runtime/worker_08/worker.cpp": "a5fac7e60695b76e7352fe7551557bb4b0f413cb2b1dbe0b1e5883409e0b795e",
+        "be/src/runtime/worker_09/worker.cpp": "a5cc0ec9a5f192c7db1f240991a46fb167b1e7f074f943cc98244cdf74a56457",
+        "be/src/runtime/worker_10/worker.cpp": "ae9a651f0e9529ccb30947aa44d7a686c23a92c63425942a85e335a14884d29c",
+        "be/src/runtime/worker_11/worker.cpp": "5eeb68d5bc9e6f2fe0443880f918d513a5f80ac8ed38034b79a6c3a71080103b"
+      },
+      "include_companions": [],
+      "ranking_decision": "ambiguous"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "include_expansion",
+      "query_sha256": "d199b942e0bf4223fad0cd6d41ca00c9d1bab529b75c545312ff6bea0725e1d9",
+      "rankings": [
+        {
+          "path": "be/src/functions/nullable_kernel.cpp",
+          "score": 241.5,
+          "source": "repo-index",
+          "reason": "Token overlap: adjust, nullable, nullable_adjust | Exact identifier overlap: nullable_adjust | Exact identifier overlap: nullable_adjust (file content) | semantic path term:function | semantic path term:nullable"
+        },
+        {
+          "path": "be/src/common/operation_policy.h",
+          "score": 241.0,
+          "source": "direct-include-companion",
+          "reason": "Direct repository header included by be/src/functions/nullable_kernel.cpp; companion of a high-confidence C/C++ implementation candidate."
+        }
+      ],
+      "context_files": 2,
+      "context_bytes": 278,
+      "fixture_bytes": 1323,
+      "fixture_sha256": {
+        "be/src/comments/example.cpp": "b1c38e00710b60015f286d8f731c707dd5e263a49f5a40957bd92d28956ed834",
+        "be/src/common/operation_policy.h": "da852d89e79ce4b08d44dd99f754a82d53fa0cb68bfc94d1ad0970fb4069eba6",
+        "be/src/functions/nullable_kernel.cpp": "4fc45e470a00982dafa543be1ec172eba2e0131bb6e9f29d2e65481b0a2324ad",
+        "be/src/functions/unindexed_policy.h": "1cd8c57816cc8c4f754ab9dac47449f0e21010e6f40b91d4f0c8a3fdafcaec52",
+        "be/src/runtime/worker_00/worker.cpp": "ca3611b0cbfe8217f0a4eee7ca313911007bbf68111bfa7ce0e6517e6294ea47",
+        "be/src/runtime/worker_01/worker.cpp": "12777fc197fea0651f330bc1fbbc7c816bc98025d741d1bb7cfbdbf5ccc2afde",
+        "be/src/runtime/worker_02/worker.cpp": "ae43625cf2e255cf6793ed80abcb5bac354822d0f3d5c37d200d4c8459583c73",
+        "be/src/runtime/worker_03/worker.cpp": "c990b004a68a4d0dd8d85952c0e3a8a52f259d760f0b4b19c01534d5d7bf2f45",
+        "be/src/runtime/worker_04/worker.cpp": "09f096c2b308f9093696b436b270af1cb3db05ed07fc39029ceafcee3f74aefa",
+        "be/src/runtime/worker_05/worker.cpp": "4426810487d131e24e0f8d22f095e998a11cbc1b6cb2e9bbf1b8e8921aca050b",
+        "be/src/runtime/worker_06/worker.cpp": "bcb4abf4da254f762f734094d772580a1d487e31c45e5b7781e6621379f052b5",
+        "be/src/runtime/worker_07/worker.cpp": "0b465d7cde11b85a6c3928c838dbcc7894df42bd4f79b42d8aaeb61aa6ba86a1",
+        "be/src/runtime/worker_08/worker.cpp": "a5fac7e60695b76e7352fe7551557bb4b0f413cb2b1dbe0b1e5883409e0b795e",
+        "be/src/runtime/worker_09/worker.cpp": "a5cc0ec9a5f192c7db1f240991a46fb167b1e7f074f943cc98244cdf74a56457",
+        "be/src/runtime/worker_10/worker.cpp": "ae9a651f0e9529ccb30947aa44d7a686c23a92c63425942a85e335a14884d29c",
+        "be/src/runtime/worker_11/worker.cpp": "5eeb68d5bc9e6f2fe0443880f918d513a5f80ac8ed38034b79a6c3a71080103b"
+      },
+      "include_companions": [
+        {
+          "source": "be/src/functions/nullable_kernel.cpp",
+          "path": "be/src/common/operation_policy.h"
+        }
+      ],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "generic_include_counterexample",
+      "query_sha256": "1b5409a64367901fe6813b43ce8517adc9a9d9e83660fc6150b203c22ceddf8f",
+      "rankings": [
+        {
+          "path": "be/src/functions/nullable_kernel.cpp",
+          "score": 16.5,
+          "source": "repo-index",
+          "reason": "Token overlap: state | semantic path term:function | semantic path term:nullable"
+        },
+        {
+          "path": "be/src/runtime/worker_00/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_01/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_02/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_03/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_04/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_05/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_06/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_07/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_08/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        },
+        {
+          "path": "be/src/runtime/worker_09/worker.cpp",
+          "score": 12.0,
+          "source": "repo-index",
+          "reason": "Token overlap: function, result, state, wrong"
+        }
+      ],
+      "context_files": 11,
+      "context_bytes": 989,
+      "fixture_bytes": 1323,
+      "fixture_sha256": {
+        "be/src/comments/example.cpp": "b1c38e00710b60015f286d8f731c707dd5e263a49f5a40957bd92d28956ed834",
+        "be/src/common/operation_policy.h": "da852d89e79ce4b08d44dd99f754a82d53fa0cb68bfc94d1ad0970fb4069eba6",
+        "be/src/functions/nullable_kernel.cpp": "4fc45e470a00982dafa543be1ec172eba2e0131bb6e9f29d2e65481b0a2324ad",
+        "be/src/functions/unindexed_policy.h": "1cd8c57816cc8c4f754ab9dac47449f0e21010e6f40b91d4f0c8a3fdafcaec52",
+        "be/src/runtime/worker_00/worker.cpp": "ca3611b0cbfe8217f0a4eee7ca313911007bbf68111bfa7ce0e6517e6294ea47",
+        "be/src/runtime/worker_01/worker.cpp": "12777fc197fea0651f330bc1fbbc7c816bc98025d741d1bb7cfbdbf5ccc2afde",
+        "be/src/runtime/worker_02/worker.cpp": "ae43625cf2e255cf6793ed80abcb5bac354822d0f3d5c37d200d4c8459583c73",
+        "be/src/runtime/worker_03/worker.cpp": "c990b004a68a4d0dd8d85952c0e3a8a52f259d760f0b4b19c01534d5d7bf2f45",
+        "be/src/runtime/worker_04/worker.cpp": "09f096c2b308f9093696b436b270af1cb3db05ed07fc39029ceafcee3f74aefa",
+        "be/src/runtime/worker_05/worker.cpp": "4426810487d131e24e0f8d22f095e998a11cbc1b6cb2e9bbf1b8e8921aca050b",
+        "be/src/runtime/worker_06/worker.cpp": "bcb4abf4da254f762f734094d772580a1d487e31c45e5b7781e6621379f052b5",
+        "be/src/runtime/worker_07/worker.cpp": "0b465d7cde11b85a6c3928c838dbcc7894df42bd4f79b42d8aaeb61aa6ba86a1",
+        "be/src/runtime/worker_08/worker.cpp": "a5fac7e60695b76e7352fe7551557bb4b0f413cb2b1dbe0b1e5883409e0b795e",
+        "be/src/runtime/worker_09/worker.cpp": "a5cc0ec9a5f192c7db1f240991a46fb167b1e7f074f943cc98244cdf74a56457",
+        "be/src/runtime/worker_10/worker.cpp": "ae9a651f0e9529ccb30947aa44d7a686c23a92c63425942a85e335a14884d29c",
+        "be/src/runtime/worker_11/worker.cpp": "5eeb68d5bc9e6f2fe0443880f918d513a5f80ac8ed38034b79a6c3a71080103b"
+      },
+      "include_companions": [],
+      "ranking_decision": "ambiguous"
+    }
+  ],
+  "checks": [
+    {
+      "family": "fe-scope-binding",
+      "variant": "exact_diagnostic",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "sql_function",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "generic_terms",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "include_expansion",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "generic_include_counterexample",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "exact_diagnostic",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "sql_function",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "generic_terms",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "include_expansion",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "generic_include_counterexample",
+      "specific_owner_first": true,
+      "include_exact": true,
+      "include_context_present": true,
+      "comment_not_active_content": true,
+      "generic_ambiguity_preserved": true,
+      "passed": true
+    }
+  ],
+  "metrics": [
+    {
+      "family": "fe-scope-binding",
+      "variant": "exact_diagnostic",
+      "owner_rank": 1,
+      "irrelevant_context_files": 0,
+      "context_files": 1,
+      "context_bytes": 158,
+      "include_added": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "sql_function",
+      "owner_rank": 1,
+      "irrelevant_context_files": 0,
+      "context_files": 1,
+      "context_bytes": 158,
+      "include_added": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "generic_terms",
+      "owner_rank": null,
+      "irrelevant_context_files": 11,
+      "context_files": 11,
+      "context_bytes": 881,
+      "include_added": [],
+      "ranking_decision": "ambiguous"
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "include_expansion",
+      "owner_rank": 1,
+      "irrelevant_context_files": 0,
+      "context_files": 1,
+      "context_bytes": 158,
+      "include_added": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "fe-scope-binding",
+      "variant": "generic_include_counterexample",
+      "owner_rank": null,
+      "irrelevant_context_files": 11,
+      "context_files": 11,
+      "context_bytes": 881,
+      "include_added": [],
+      "ranking_decision": "ambiguous"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "exact_diagnostic",
+      "owner_rank": 1,
+      "irrelevant_context_files": 0,
+      "context_files": 1,
+      "context_bytes": 229,
+      "include_added": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "sql_function",
+      "owner_rank": 1,
+      "irrelevant_context_files": 0,
+      "context_files": 1,
+      "context_bytes": 229,
+      "include_added": [],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "generic_terms",
+      "owner_rank": 1,
+      "irrelevant_context_files": 10,
+      "context_files": 11,
+      "context_bytes": 989,
+      "include_added": [],
+      "ranking_decision": "ambiguous"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "include_expansion",
+      "owner_rank": 1,
+      "irrelevant_context_files": 0,
+      "context_files": 2,
+      "context_bytes": 278,
+      "include_added": [
+        "be/src/common/operation_policy.h"
+      ],
+      "ranking_decision": "ranked"
+    },
+    {
+      "family": "be-nullable-scalar",
+      "variant": "generic_include_counterexample",
+      "owner_rank": 1,
+      "irrelevant_context_files": 10,
+      "context_files": 11,
+      "context_bytes": 989,
+      "include_added": [],
+      "ranking_decision": "ambiguous"
+    }
+  ],
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "independent_held_out": false,
+  "authorization_evaluated": false,
+  "ranking_decision_phase": "before_include_expansion_not_manifest_decision",
+  "claim": "Controlled clue projection and include counterfactual on the unchanged ranker, not full scorer ablation, Manifest authorization or real-issue/held-out accuracy."
+}

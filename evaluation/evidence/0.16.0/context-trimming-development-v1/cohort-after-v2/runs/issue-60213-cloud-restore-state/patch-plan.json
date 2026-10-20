@@ -1,0 +1,230 @@
+{
+  "version": "2026-10-13-v1.24-rule-path-validation",
+  "task": {
+    "query": "Cloud restore must preserve source replica allocation and persist reserve_replica through FE replay.\nrestore a cloud table with reserve_replica, restart FE, and resume loading\nrestored replica allocation is lost after metadata replay\nrestored replica allocation and reserve_replica remain stable",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "default classification"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "Catalog",
+      "Cloud",
+      "BackupRestore"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "evidence": {
+    "available": [
+      {
+        "id": "task_description",
+        "status": "available",
+        "detail": "Task description or issue text is available.",
+        "source": "query/issue"
+      },
+      {
+        "id": "evidence_file",
+        "status": "available",
+        "detail": "Structured evidence file is available.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "reproduction_status",
+        "status": "available",
+        "detail": "reproduction.status=imported_from_issue",
+        "source": "evidence-file"
+      }
+    ],
+    "missing": [
+      {
+        "id": "changed_files",
+        "status": "missing",
+        "detail": "No changed files were provided. Planning will be conservative.",
+        "source": ""
+      },
+      {
+        "id": "route_or_pr_check",
+        "status": "missing",
+        "detail": "No route/pr-check JSON was provided.",
+        "source": ""
+      },
+      {
+        "id": "selected_tests",
+        "status": "missing",
+        "detail": "No dynamic selected-tests plan was provided.",
+        "source": ""
+      },
+      {
+        "id": "test_execution",
+        "status": "missing",
+        "detail": "No test-execution-report.json was provided.",
+        "source": ""
+      }
+    ]
+  },
+  "candidate_root_causes": [
+    {
+      "id": "backup_restore_state_and_replica_semantics",
+      "layer": "FE Backup/Restore",
+      "confidence": "medium",
+      "reason": "Backup and restore changes require state persistence, metadata replay, and replica-allocation reconstruction checks.",
+      "required_next_evidence": [
+        "targeted backup or restore regression",
+        "serialization and replay coverage"
+      ],
+      "suggested_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/backup/",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/",
+        "fe/fe-core/src/test/java/org/apache/doris/backup/",
+        "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/",
+        "regression-test/suites/backup_restore/",
+        "regression-test/suites/restore_p0/",
+        "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java"
+      ],
+      "production_candidates": [
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java"
+      ],
+      "review_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/backup/",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/",
+        "fe/fe-core/src/test/java/org/apache/doris/backup/",
+        "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/",
+        "regression-test/suites/backup_restore/",
+        "regression-test/suites/restore_p0/"
+      ],
+      "test_candidates": [
+        "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java"
+      ]
+    }
+  ],
+  "context_to_read": {
+    "primary": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+        "reason": "Declarative production candidate from backup_restore_state_and_replica_semantics.",
+        "priority": "high",
+        "source": "root-cause"
+      }
+    ],
+    "supporting": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/backup/",
+        "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/",
+        "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/backup/",
+        "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/",
+        "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      },
+      {
+        "path": "regression-test/suites/backup_restore/",
+        "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      },
+      {
+        "path": "regression-test/suites/restore_p0/",
+        "reason": "Read-only declarative review context from backup_restore_state_and_replica_semantics.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      }
+    ],
+    "tests": [
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java",
+        "reason": "Executable declarative test candidate from backup_restore_state_and_replica_semantics.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      }
+    ]
+  },
+  "recommended_actions": [
+    "Trace restore properties from statement parsing through job construction and metadata replay.",
+    "Verify replica allocation reconstruction separately from restore-job property persistence.",
+    "Prefer targeted RestoreJob/CloudRestoreJob unit coverage plus the narrowest backup/restore regression."
+  ],
+  "validation_plan": {
+    "fast": [],
+    "medium": [],
+    "heavy": [],
+    "knowledge_map_recommended_tests": [],
+    "last_execution_summary": {}
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "warnings": [
+    "No selected-tests JSON was available; run select_tests.py before patch planning.",
+    "No test-execution-report JSON was available; run selected tests before patching when possible."
+  ],
+  "inputs": {
+    "route_report": "",
+    "pr_check_report": "",
+    "selected_tests_file": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v2/runs/issue-60213-cloud-restore-state/selected-tests.json",
+    "test_execution_report": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v2/runs/issue-60213-cloud-restore-state/test-runs/test-execution-report.json",
+    "evidence_file": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v2/runs/issue-60213-cloud-restore-state/evidence.yaml",
+    "repo_dir": "/private/tmp/cirrodata-v015-doris31-7f5ba43",
+    "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "target_branch": "branch-3.1"
+  },
+  "schema_version": "cirrodata.patch-plan/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-60213-cloud-restore-state",
+    "artifact_type": "patch_plan",
+    "generated_at": "2026-10-20T08:53:27Z",
+    "producer": {
+      "name": "patch_planner.py",
+      "version": "2026-10-13-v1.24-rule-path-validation"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v2/runs/issue-60213-cloud-restore-state/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v2/runs/issue-60213-cloud-restore-state/selected-tests.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v2/runs/issue-60213-cloud-restore-state/test-runs/test-execution-report.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v2/runs/issue-60213-cloud-restore-state/evidence.yaml",
+        "exists": true,
+        "sha256": "ebe4b2a1930590a50dda3ee6e5b91c32991929b0b2b85594af42bb054734a6e7",
+        "size": 1758,
+        "run_id": "issue-60213-cloud-restore-state",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

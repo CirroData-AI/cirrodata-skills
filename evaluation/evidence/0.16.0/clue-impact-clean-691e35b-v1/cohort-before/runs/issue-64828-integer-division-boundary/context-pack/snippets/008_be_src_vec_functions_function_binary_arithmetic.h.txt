@@ -1,0 +1,120 @@
+# be/src/vec/functions/function_binary_arithmetic.h
+score=178.0 bucket=supporting priority=high
+reason=Direct repository header included by be/src/vec/functions/int_div.cpp; companion of a high-confidence C/C++ implementation candidate.
+
+## lines 40-76: matched struct symbol MinusImpl
+   40: #include "vec/functions/cast_type_to_either.h"
+   41: #include "vec/functions/function.h"
+   42: #include "vec/utils/template_helpers.hpp"
+   43: 
+   44: namespace doris::vectorized {
+   45: 
+   46: // Arithmetic operations: +, -, *, |, &, ^, ~
+   47: // need implement apply(a, b)
+   48: 
+   49: // Arithmetic operations (to null type): /, %, intDiv (integer division), log
+   50: // need implement apply(a, b, is_null), apply(array_a, b, null_map)
+   51: // apply(array_a, b, null_map) is only used on vector_constant
+   52: 
+   53: // TODO: vector_constant optimization not work on decimal type now
+   54: 
+   55: template <typename, typename>
+   56: struct PlusImpl;
+   57: template <typename, typename>
+   58: struct MinusImpl;
+   59: template <typename, typename>
+   60: struct MultiplyImpl;
+   61: template <typename, typename>
+   62: struct DivideFloatingImpl;
+   63: template <typename, typename>
+   64: struct DivideIntegralImpl;
+   65: template <typename, typename>
+   66: struct ModuloImpl;
+   67: 
+   68: template <template <typename, typename> typename Operation, typename OpA = UInt8,
+   69:           typename OpB = UInt8>
+   70: struct OperationTraits {
+   71:     using T = UInt8;
+   72:     using Op = Operation<T, T>;
+   73:     static constexpr bool is_plus_minus =
+   74:             std::is_same_v<Op, PlusImpl<T, T>> || std::is_same_v<Op, MinusImpl<T, T>>;
+   75:     static constexpr bool is_multiply = std::is_same_v<Op, MultiplyImpl<T, T>>;
+   76:     static constexpr bool is_division = std::is_same_v<Op, DivideFloatingImpl<T, T>> ||
+
+## lines 136-172: matched function symbol adapt_normal_constant_constant
+  136:         size_t size = b.size();
+  137:         for (size_t i = 0; i < size; ++i) {
+  138:             c[i] = Op::template apply<ResultType>(a, b[i], null_map[i]);
+  139:         }
+  140:     }
+  141: 
+  142:     static ResultType constant_constant(A a, B b) { return Op::template apply<ResultType>(a, b); }
+  143: 
+  144:     static ResultType constant_constant(A a, B b, UInt8& is_null) {
+  145:         return Op::template apply<ResultType>(a, b, is_null);
+  146:     }
+  147: };
+  148: 
+  149: template <typename A, typename B, typename Op, bool is_to_null_type,
+  150:           typename ResultType = typename Op::ResultType>
+  151: struct BinaryOperationImpl {
+  152:     using Base = BinaryOperationImplBase<A, B, Op, ResultType>;
+  153: 
+  154:     static ColumnPtr adapt_normal_constant_constant(A a, B b) {
+  155:         auto column_result = Base::ColumnVectorResult::create(1);
+  156: 
+  157:         if constexpr (is_to_null_type) {
+  158:             auto null_map = ColumnUInt8::create(1, 0);
+  159:             column_result->get_element(0) = Base::constant_constant(a, b, null_map->get_element(0));
+  160:             return ColumnNullable::create(std::move(column_result), std::move(null_map));
+  161:         } else {
+  162:             column_result->get_element(0) = Base::constant_constant(a, b);
+  163:             return column_result;
+  164:         }
+  165:     }
+  166: 
+  167:     static ColumnPtr adapt_normal_vector_constant(ColumnPtr column_left, B b) {
+  168:         auto column_left_ptr =
+  169:                 check_and_get_column<typename Base::Traits::ColumnVectorA>(column_left);
+  170:         auto column_result = Base::ColumnVectorResult::create(column_left->size());
+  171:         DCHECK(column_left_ptr != nullptr);
+  172: 
+
+## lines 183-219: matched function symbol adapt_normal_vector_vector
+  183: 
+  184:     static ColumnPtr adapt_normal_constant_vector(A a, ColumnPtr column_right) {
+  185:         auto column_right_ptr =
+  186:                 check_and_get_column<typename Base::Traits::ColumnVectorB>(column_right);
+  187:         auto column_result = Base::ColumnVectorResult::create(column_right->size());
+  188:         DCHECK(column_right_ptr != nullptr);
+  189: 
+  190:         if constexpr (is_to_null_type) {
+  191:             auto null_map = ColumnUInt8::create(column_right->size(), 0);
+  192:             Base::constant_vector(a, column_right_ptr->get_data(), column_result->get_data(),
+  193:                                   null_map->get_data());
+  194:             return ColumnNullable::create(std::move(column_result), std::move(null_map));
+  195:         } else {
+  196:             Base::constant_vector(a, column_right_ptr->get_data(), column_result->get_data());
+  197:             return column_result;
+  198:         }
+  199:     }
+  200: 
+  201:     static ColumnPtr adapt_normal_vector_vector(ColumnPtr column_left, ColumnPtr column_right) {
+  202:         auto column_left_ptr =
+  203:                 check_and_get_column<typename Base::Traits::ColumnVectorA>(column_left);
+  204:         auto column_right_ptr =
+  205:                 check_and_get_column<typename Base::Traits::ColumnVectorB>(column_right);
+  206: 
+  207:         auto column_result = Base::ColumnVectorResult::create(column_left->size());
+  208:         DCHECK(column_left_ptr != nullptr && column_right_ptr != nullptr);
+  209: 
+  210:         if constexpr (is_to_null_type) {
+  211:             auto null_map = ColumnUInt8::create(column_result->size(), 0);
+  212:             Base::vector_vector(column_left_ptr->get_data(), column_right_ptr->get_data(),
+  213:                                 column_result->get_data(), null_map->get_data());
+  214:             return ColumnNullable::create(std::move(column_result), std::move(null_map));
+  215:         } else {
+  216:             Base::vector_vector(column_left_ptr->get_data(), column_right_ptr->get_data(),
+  217:                                 column_result->get_data());
+  218:             return column_result;
+  219:         }

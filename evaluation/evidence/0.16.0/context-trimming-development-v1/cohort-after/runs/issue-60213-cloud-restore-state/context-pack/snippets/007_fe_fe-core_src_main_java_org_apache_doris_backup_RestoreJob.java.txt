@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java
+score=214.0 bucket=supporting priority=high
+reason=Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, check, job, partition, properties, replay, restore, restore_job, restored, state | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore | semantic symbol term:restore,replay,source,backup
+
+## lines 101-137: matched class symbol RestoreJob
+  101: import com.google.common.collect.Table.Cell;
+  102: import com.google.gson.annotations.SerializedName;
+  103: import org.apache.commons.collections4.CollectionUtils;
+  104: import org.apache.logging.log4j.LogManager;
+  105: import org.apache.logging.log4j.Logger;
+  106: 
+  107: import java.io.ByteArrayInputStream;
+  108: import java.io.DataInput;
+  109: import java.io.DataInputStream;
+  110: import java.io.IOException;
+  111: import java.util.HashMap;
+  112: import java.util.List;
+  113: import java.util.Map;
+  114: import java.util.Set;
+  115: import java.util.concurrent.TimeUnit;
+  116: import java.util.stream.Collectors;
+  117: import java.util.zip.GZIPInputStream;
+  118: 
+  119: public class RestoreJob extends AbstractJob implements GsonPostProcessable {
+  120:     private static final String PROP_RESERVE_REPLICA = RestoreStmt.PROP_RESERVE_REPLICA;
+  121:     private static final String PROP_RESERVE_DYNAMIC_PARTITION_ENABLE =
+  122:             RestoreStmt.PROP_RESERVE_DYNAMIC_PARTITION_ENABLE;
+  123:     private static final String PROP_IS_BEING_SYNCED = PropertyAnalyzer.PROPERTIES_IS_BEING_SYNCED;
+  124:     private static final String PROP_CLEAN_TABLES = RestoreStmt.PROP_CLEAN_TABLES;
+  125:     private static final String PROP_CLEAN_PARTITIONS = RestoreStmt.PROP_CLEAN_PARTITIONS;
+  126:     private static final String PROP_ATOMIC_RESTORE = RestoreStmt.PROP_ATOMIC_RESTORE;
+  127:     private static final String PROP_FORCE_REPLACE = RestoreStmt.PROP_FORCE_REPLACE;
+  128:     private static final String ATOMIC_RESTORE_TABLE_PREFIX = "__doris_atomic_restore_prefix__";
+  129: 
+  130:     private static final Logger LOG = LogManager.getLogger(RestoreJob.class);
+  131: 
+  132:     // CHECKSTYLE OFF
+  133:     public enum RestoreJobState {
+  134:         PENDING, // Job is newly created. Check and prepare meta in catalog. Create replica if necessary.
+  135:                  // Waiting for replica creation finished synchronously, then sending snapshot tasks.
+  136:                  // then transfer to CREATING.
+  137:         CREATING, // Creating replica on BE. Transfer to SNAPSHOTING after all replicas created.
+
+## lines 264-300: matched method symbol getState
+  264:     }
+  265: 
+  266:     public RestoreJob(String label, String backupTs, long dbId, String dbName, BackupJobInfo jobInfo, boolean allowLoad,
+  267:             ReplicaAllocation replicaAlloc, long timeoutMs, int metaVersion, boolean reserveReplica,
+  268:             boolean reserveDynamicPartitionEnable, boolean isBeingSynced, boolean isCleanTables,
+  269:             boolean isCleanPartitions, boolean isAtomicRestore, boolean isForceReplace, Env env, long repoId,
+  270:             BackupMeta backupMeta) {
+  271:         this(label, backupTs, dbId, dbName, jobInfo, allowLoad, replicaAlloc, timeoutMs, metaVersion, reserveReplica,
+  272:                 reserveDynamicPartitionEnable, isBeingSynced, isCleanTables, isCleanPartitions, isAtomicRestore,
+  273:                 isForceReplace, env,
+  274:                 repoId);
+  275:         this.backupMeta = backupMeta;
+  276:     }
+  277: 
+  278:     public boolean isFromLocalSnapshot() {
+  279:         return repoId == Repository.KEEP_ON_LOCAL_REPO_ID;
+  280:     }
+  281: 
+  282:     public RestoreJobState getState() {
+  283:         return state;
+  284:     }
+  285: 
+  286:     public int getMetaVersion() {
+  287:         return metaVersion;
+  288:     }
+  289: 
+  290:     public boolean isBeingSynced() {
+  291:         return isBeingSynced;
+  292:     }
+  293: 
+  294:     public synchronized boolean finishTabletSnapshotTask(SnapshotTask task, TFinishTaskRequest request) {
+  295:         if (checkTaskStatus(task, task.getJobId(), request)) {
+  296:             return false;
+  297:         }
+  298: 
+  299:         Preconditions.checkState(request.isSetSnapshotPath());
+  300: 
+
+## lines 351-387: matched method symbol checkTaskStatus
+  351:     }
+  352: 
+  353:     public synchronized boolean finishDirMoveTask(DirMoveTask task, TFinishTaskRequest request) {
+  354:         if (checkTaskStatus(task, task.getJobId(), request)) {
+  355:             return false;
+  356:         }
+  357: 
+  358:         taskProgress.remove(task.getSignature());
+  359:         Long tabletId = unfinishedSignatureToId.remove(task.getSignature());
+  360:         if (tabletId == null || tabletId != task.getTabletId()) {
+  361:             LOG.warn("invalid dir move task: {}. {}", task, this);
+  362:             return false;
+  363:         }
+  364: 
+  365:         taskErrMsg.remove(task.getSignature());
+  366:         return true;
+  367:     }
+  368: 
+  369:     private boolean checkTaskStatus(AgentTask task, long jobId, TFinishTaskRequest request) {
+  370:         Preconditions.checkState(jobId == this.jobId);
+  371:         Preconditions.checkState(dbId == task.getDbId());
+  372: 
+  373:         if (request.getTaskStatus().getStatusCode() != TStatusCode.OK) {
+  374:             taskErrMsg.put(task.getSignature(), Joiner.on(",").join(request.getTaskStatus().getErrorMsgs()));
+  375:             return true;
+  376:         }
+  377:         return false;
+  378:     }
+  379: 
+  380:     @Override
+  381:     public synchronized void replayRun() {
+  382:         LOG.info("replay run restore job: {}", this);
+  383:         switch (state) {
+  384:             case DOWNLOAD:
+  385:                 replayCheckAndPrepareMeta();
+  386:                 break;
+  387:             case FINISHED:

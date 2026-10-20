@@ -1,0 +1,120 @@
+# be/src/pipeline/exec/aggregation_sink_operator.h
+score=348.5 bucket=supporting priority=high
+reason=Direct repository header included by be/src/pipeline/exec/aggregation_sink_operator.cpp; companion of a high-confidence C/C++ implementation candidate.
+
+## lines 11-47: matched class symbol AggSinkLocalState
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: #pragma once
+   19: 
+   20: #include <stdint.h>
+   21: 
+   22: #include "pipeline/exec/operator.h"
+   23: #include "runtime/exec_env.h"
+   24: 
+   25: namespace doris::pipeline {
+   26: 
+   27: class AggSinkOperatorX;
+   28: 
+   29: class AggSinkLocalState : public PipelineXSinkLocalState<AggSharedState> {
+   30: public:
+   31:     ENABLE_FACTORY_CREATOR(AggSinkLocalState);
+   32:     using Base = PipelineXSinkLocalState<AggSharedState>;
+   33:     AggSinkLocalState(DataSinkOperatorXBase* parent, RuntimeState* state);
+   34:     ~AggSinkLocalState() override = default;
+   35: 
+   36:     Status init(RuntimeState* state, LocalSinkStateInfo& info) override;
+   37:     Status open(RuntimeState* state) override;
+   38:     Status close(RuntimeState* state, Status exec_status) override;
+   39: 
+   40: protected:
+   41:     friend class AggSinkOperatorX;
+   42: 
+   43:     struct ExecutorBase {
+   44:         virtual Status execute(AggSinkLocalState* local_state, vectorized::Block* block) = 0;
+   45:         virtual void update_memusage(AggSinkLocalState* local_state) = 0;
+   46:         virtual ~ExecutorBase() = default;
+   47:     };
+
+## lines 48-84: matched function symbol constexpr
+   48:     template <bool WithoutKey, bool NeedToMerge>
+   49:     struct Executor final : public ExecutorBase {
+   50:         Status execute(AggSinkLocalState* local_state, vectorized::Block* block) override {
+   51:             if constexpr (WithoutKey) {
+   52:                 if constexpr (NeedToMerge) {
+   53:                     return local_state->_merge_without_key(block);
+   54:                 } else {
+   55:                     return local_state->_execute_without_key(block);
+   56:                 }
+   57:             } else {
+   58:                 if constexpr (NeedToMerge) {
+   59:                     return local_state->_merge_with_serialized_key(block);
+   60:                 } else {
+   61:                     return local_state->_execute_with_serialized_key(block);
+   62:                 }
+   63:             }
+   64:         }
+   65:         void update_memusage(AggSinkLocalState* local_state) override {
+   66:             if constexpr (WithoutKey) {
+   67:                 local_state->_update_memusage_without_key();
+   68:             } else {
+   69:                 local_state->_update_memusage_with_serialized_key();
+   70:             }
+   71:         }
+   72:     };
+   73: 
+   74:     Status _execute_without_key(vectorized::Block* block);
+   75:     Status _merge_without_key(vectorized::Block* block);
+   76:     void _update_memusage_without_key();
+   77:     Status _init_hash_method(const vectorized::VExprContextSPtrs& probe_exprs);
+   78:     Status _execute_with_serialized_key(vectorized::Block* block);
+   79:     Status _merge_with_serialized_key(vectorized::Block* block);
+   80:     void _update_memusage_with_serialized_key();
+   81:     template <bool limit>
+   82:     Status _execute_with_serialized_key_helper(vectorized::Block* block);
+   83:     void _find_in_hash_table(vectorized::AggregateDataPtr* places,
+   84:                              vectorized::ColumnRawPtrs& key_columns, size_t num_rows);
+
+## lines 107-143: matched class symbol AggSinkOperatorX
+  107:     RuntimeProfile::Counter* _hash_table_memory_usage = nullptr;
+  108:     RuntimeProfile::Counter* _hash_table_size_counter = nullptr;
+  109:     RuntimeProfile::Counter* _serialize_key_arena_memory_usage = nullptr;
+  110: 
+  111:     bool _should_limit_output = false;
+  112: 
+  113:     vectorized::PODArray<vectorized::AggregateDataPtr> _places;
+  114:     std::vector<char> _deserialize_buffer;
+  115: 
+  116:     vectorized::Block _preagg_block = vectorized::Block();
+  117: 
+  118:     AggregatedDataVariants* _agg_data = nullptr;
+  119:     vectorized::Arena* _agg_arena_pool = nullptr;
+  120:     std::unique_ptr<vectorized::Arena> _agg_profile_arena;
+  121: 
+  122:     std::unique_ptr<ExecutorBase> _executor = nullptr;
+  123: };
+  124: 
+  125: class AggSinkOperatorX final : public DataSinkOperatorX<AggSinkLocalState> {
+  126: public:
+  127:     AggSinkOperatorX(ObjectPool* pool, int operator_id, const TPlanNode& tnode,
+  128:                      const DescriptorTbl& descs, bool require_bucket_distribution);
+  129:     ~AggSinkOperatorX() override = default;
+  130:     Status init(const TDataSink& tsink) override {
+  131:         return Status::InternalError("{} should not init with TPlanNode",
+  132:                                      DataSinkOperatorX<AggSinkLocalState>::_name);
+  133:     }
+  134: 
+  135:     Status init(const TPlanNode& tnode, RuntimeState* state) override;
+  136: 
+  137:     Status open(RuntimeState* state) override;
+  138: 
+  139:     Status sink(RuntimeState* state, vectorized::Block* in_block, bool eos) override;
+  140: 
+  141:     DataDistribution required_data_distribution() const override {
+  142:         if (_partition_exprs.empty()) {
+  143:             return _needs_finalize

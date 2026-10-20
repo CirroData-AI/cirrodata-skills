@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/load/loadv2/LoadJobTest.java
+score=366.0 bucket=tests priority=high
+reason=Load-ingestion changes require targeted FE unit tests. | Token overlap: execute, fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java, job, load, load_job_test, loadv2, properties, test_execute | Exact identifier overlap: execute, properties, test_execute | Exact identifier overlap: test_execute, execute (file content) | semantic path term:load | semantic symbol term:load,execute,finish
+
+## lines 32-68: matched class symbol LoadJobTest
+   32: import org.apache.doris.persist.EditLog;
+   33: import org.apache.doris.task.MasterTaskExecutor;
+   34: import org.apache.doris.thrift.TUniqueId;
+   35: import org.apache.doris.transaction.BeginTransactionException;
+   36: import org.apache.doris.transaction.GlobalTransactionMgr;
+   37: import org.apache.doris.transaction.TransactionState;
+   38: 
+   39: import com.google.common.collect.Lists;
+   40: import com.google.common.collect.Maps;
+   41: import mockit.Expectations;
+   42: import mockit.Injectable;
+   43: import mockit.Mocked;
+   44: import org.junit.Assert;
+   45: import org.junit.BeforeClass;
+   46: import org.junit.Test;
+   47: 
+   48: import java.util.Map;
+   49: 
+   50: public class LoadJobTest {
+   51: 
+   52:     @BeforeClass
+   53:     public static void start() {
+   54:         MetricRepo.init();
+   55:     }
+   56: 
+   57:     @Test
+   58:     public void testSetJobPropertiesWithErrorTimeout() {
+   59:         Map<String, String> jobProperties = Maps.newHashMap();
+   60:         jobProperties.put(LoadStmt.TIMEOUT_PROPERTY, "abc");
+   61:         LoadJob loadJob = new BrokerLoadJob();
+   62:         try {
+   63:             loadJob.setJobProperties(jobProperties);
+   64:             Assert.fail();
+   65:         } catch (DdlException e) {
+   66:             // CHECKSTYLE IGNORE THIS LINE
+   67:         }
+   68:     }
+
+## lines 73-109: matched method symbol testExecute
+   73:         jobProperties.put(LoadStmt.TIMEOUT_PROPERTY, "1000");
+   74:         jobProperties.put(LoadStmt.MAX_FILTER_RATIO_PROPERTY, "0.1");
+   75:         jobProperties.put(LoadStmt.EXEC_MEM_LIMIT, "1024");
+   76:         jobProperties.put(LoadStmt.STRICT_MODE, "True");
+   77: 
+   78:         LoadJob loadJob = new BrokerLoadJob();
+   79:         try {
+   80:             loadJob.setJobProperties(jobProperties);
+   81:             Assert.assertEquals(1000, loadJob.getTimeout());
+   82:             Assert.assertEquals(0.1, loadJob.getMaxFilterRatio(), 0);
+   83:             Assert.assertEquals(1024, loadJob.getExecMemLimit());
+   84:             Assert.assertTrue(loadJob.isStrictMode());
+   85:         } catch (DdlException e) {
+   86:             Assert.fail(e.getMessage());
+   87:         }
+   88:     }
+   89: 
+   90:     @Test
+   91:     public void testExecute(@Mocked GlobalTransactionMgr globalTransactionMgr,
+   92:                             @Mocked MasterTaskExecutor masterTaskExecutor)
+   93:             throws LabelAlreadyUsedException, BeginTransactionException, AnalysisException, DuplicatedRequestException,
+   94:             QuotaExceedException, MetaNotFoundException, InterruptedException {
+   95:         LoadJob loadJob = new BrokerLoadJob();
+   96:         new Expectations() {
+   97:             {
+   98:                 globalTransactionMgr.beginTransaction(anyLong, Lists.newArrayList(), anyString, (TUniqueId) any,
+   99:                         (TransactionState.TxnCoordinator) any,
+  100:                         (TransactionState.LoadJobSourceType) any, anyLong, anyLong);
+  101:                 minTimes = 0;
+  102:                 result = 1;
+  103:             }
+  104:         };
+  105: 
+  106:         try {
+  107:             loadJob.execute();
+  108:         } catch (LoadException e) {
+  109:             Assert.fail(e.getMessage());
+
+## lines 118-154: matched task/root-cause token
+  118: 
+  119:         loadJob.processTimeout();
+  120:         Assert.assertEquals(JobState.FINISHED, loadJob.getState());
+  121:     }
+  122: 
+  123:     @Test
+  124:     public void testProcessTimeoutWithIsCommitting() {
+  125:         LoadJob loadJob = new BrokerLoadJob();
+  126:         Deencapsulation.setField(loadJob, "isCommitting", true);
+  127:         Deencapsulation.setField(loadJob, "state", JobState.LOADING);
+  128: 
+  129:         loadJob.processTimeout();
+  130:         Assert.assertEquals(JobState.LOADING, loadJob.getState());
+  131:     }
+  132: 
+  133:     @Test
+  134:     public void testProcessTimeoutWithLongTimeoutSecond() {
+  135:         LoadJob loadJob = new BrokerLoadJob();
+  136:         loadJob.setTimeout(1000L);
+  137:         loadJob.processTimeout();
+  138:         Assert.assertEquals(JobState.PENDING, loadJob.getState());
+  139:     }
+  140: 
+  141:     @Test
+  142:     public void testProcessTimeout(@Mocked Env env, @Mocked EditLog editLog) {
+  143:         LoadJob loadJob = new BrokerLoadJob();
+  144:         loadJob.setTimeout(0);
+  145:         new Expectations() {
+  146:             {
+  147:                 env.getEditLog();
+  148:                 minTimes = 0;
+  149:                 result = editLog;
+  150:             }
+  151:         };
+  152: 
+  153:         loadJob.processTimeout();
+  154:         Assert.assertEquals(JobState.CANCELLED, loadJob.getState());

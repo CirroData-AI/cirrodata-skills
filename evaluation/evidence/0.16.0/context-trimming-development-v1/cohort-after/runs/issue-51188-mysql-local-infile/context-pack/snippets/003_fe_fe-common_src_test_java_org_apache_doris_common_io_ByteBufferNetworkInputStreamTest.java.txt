@@ -1,0 +1,81 @@
+# fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java
+score=84.0 bucket=tests priority=high
+reason=Executable declarative test candidate from mysql_local_infile_packet_lifecycle. | Token overlap: buffer, byte, byte_buffer_network_input_stream_test, common, fe_fe_common_src_test_java_org_apache_doris_common_io_byte_buffer_network_input_stream_test_java, input, network, stream | semantic path term:network | semantic symbol term:read
+
+## lines 10-46: matched class symbol ByteBufferNetworkInputStreamTest
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: package org.apache.doris.common.io;
+   19: 
+   20: import org.junit.Assert;
+   21: import org.junit.Test;
+   22: 
+   23: import java.io.BufferedReader;
+   24: import java.io.IOException;
+   25: import java.io.InputStreamReader;
+   26: import java.nio.ByteBuffer;
+   27: 
+   28: public class ByteBufferNetworkInputStreamTest {
+   29:     @Test
+   30:     public void testMultiByteBuffer() throws IOException, InterruptedException {
+   31:         ByteBufferNetworkInputStream inputStream = new ByteBufferNetworkInputStream(2);
+   32: 
+   33:         inputStream.fillByteBuffer(ByteBuffer.wrap("1\t2\n".getBytes()));
+   34:         inputStream.fillByteBuffer(ByteBuffer.wrap("2\t3\n".getBytes()));
+   35:         inputStream.markFinished();
+   36: 
+   37:         BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
+   38:         Assert.assertEquals(bufferedReader.readLine(), "1\t2");
+   39:         Assert.assertEquals(bufferedReader.readLine(), "2\t3");
+   40:         Assert.assertNull(bufferedReader.readLine());
+   41:         bufferedReader.close();
+   42:     }
+   43: 
+   44:     @Test
+   45:     public void testMultiThreadByteBuffer() throws IOException, InterruptedException {
+   46:         int num = 5;
+
+## lines 67-103: matched method symbol testMultiThreadByteBuffer2
+   67:                 while (line != null) {
+   68:                     Assert.assertEquals(line, String.format("%d\t%d", count, count + 1));
+   69:                     count++;
+   70:                     line = bufferedReader.readLine();
+   71:                 }
+   72:                 Assert.assertEquals(count, num);
+   73:             } catch (Exception e) {
+   74:                 e.printStackTrace();
+   75:             }
+   76:         });
+   77:         thread2.start();
+   78:         thread2.join();
+   79:         Assert.assertFalse(thread1.isAlive());
+   80:         inputStream.close();
+   81:     }
+   82: 
+   83: 
+   84:     @Test
+   85:     public void testMultiThreadByteBuffer2() throws IOException, InterruptedException {
+   86:         int num = 5;
+   87:         ByteBufferNetworkInputStream inputStream = new ByteBufferNetworkInputStream(2);
+   88:         Thread thread1 = new Thread(() -> {
+   89:             try {
+   90:                 for (int i = 0; i < num; i++) {
+   91:                     inputStream.fillByteBuffer(ByteBuffer.wrap(String.format("%d\t%d\n", i, i + 1).getBytes()));
+   92:                 }
+   93:                 inputStream.markFinished();
+   94:             } catch (Exception e) {
+   95:                 e.printStackTrace();
+   96:             }
+   97:         });
+   98:         thread1.start();
+   99: 
+  100: 
+  101:         Thread thread2 = new Thread(() -> {
+  102:             try {
+  103:                 BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));

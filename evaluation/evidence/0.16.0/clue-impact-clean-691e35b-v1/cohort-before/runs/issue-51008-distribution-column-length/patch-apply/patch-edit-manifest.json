@@ -1,0 +1,271 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-19-v2.4-read-only-context-exclusion",
+  "generated_at": "2026-10-20T08:45:05Z",
+  "mode": "patch_manifest",
+  "blocked_reasons": [],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-bdf5849cf1e8",
+        "group_key": "authoritative-root-cause:fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+        "score": 250,
+        "files": [
+          "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=348",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "production path"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-bdf5849cf1e8",
+    "human_selection_required": false,
+    "decision": "resolved"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "ALTER TABLE MODIFY COLUMN changes the length of a DISTRIBUTED BY HASH column without rejection.\nALTER TABLE fastap_testbaseline_dynamic_partition_table_65 MODIFY COLUMN col_varchar VARCHAR(200);\nmodifying the distribution column succeeds\nFE rejects modification of a distribution column while allowing a non-distribution control",
+      "exact_identifiers": [
+        "fastap_testbaseline_dynamic_partition_table_65",
+        "col_varchar",
+        "varchar"
+      ],
+      "active_profiles": [
+        "scalar_function_semantics",
+        "schema_change_ddl"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+        "symbols": [
+          "SchemaChangeHandler",
+          "processAddColumn",
+          "processAddColumns",
+          "processDropColumn",
+          "processModifyColumn",
+          "processReorderColumn",
+          "addColumnInternal"
+        ],
+        "matched_terms": [
+          "alter",
+          "catalog",
+          "change",
+          "check",
+          "col",
+          "column",
+          "fe",
+          "handler",
+          "modify",
+          "partition",
+          "schema",
+          "table"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-bdf5849cf1e8"
+    ],
+    "selected_group_id": "localization-bdf5849cf1e8",
+    "required_test_mappings": [
+      {
+        "test_path": "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+        "group_ids": [
+          "localization-bdf5849cf1e8"
+        ],
+        "source_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java"
+        ],
+        "semantic_identifiers": [],
+        "reasons": [
+          "issue-level regression contract",
+          "active issue identifier occurrences=4",
+          "from context_pack",
+          "context relevance score=453",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "test path"
+        ]
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 73034,
+      "remaining_bytes": 189110,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": []
+    }
+  },
+  "allowed_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java"
+  ],
+  "allowed_test_files": [
+    "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+    "fe/fe-core/src/test/java/org/apache/doris/alter/SchemaChangeHandlerTest.java",
+    "regression-test/suites/schema_change_p0/datev2/test_schema_change_varchar_to_datev2.groovy",
+    "regression-test/suites/schema_change_p0/test_varchar_sc_in_complex.groovy",
+    "regression-test/suites/schema_change_p0/test_varchar_schema_change.groovy",
+    "regression-test/suites/schema_change_p0/test_alter_table_column.groovy",
+    "regression-test/suites/schema_change_p0/test_alter_table_column_nullable.groovy",
+    "regression-test/suites/schema_change_p0/test_alter_table_column_rename.groovy",
+    "regression-test/data/schema_change_p0/test_alter_table_modify_column.out",
+    "regression-test/data/schema_change_p0/datev2/test_schema_change_varchar_to_datev2.out",
+    "regression-test/data/schema_change_p0/test_varchar_sc_in_complex.out",
+    "regression-test/data/schema_change_p0/test_varchar_schema_change.out",
+    "regression-test/data/schema_change_p0/test_alter_table_column.out",
+    "regression-test/data/schema_change_p0/test_alter_table_column_nullable.out"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/alter/Alter.java",
+    "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeJobV2.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/InternalSchemaInitializer.java",
+    "fe/fe-core/src/main/java/org/apache/doris/alter/CloudSchemaChangeJobV2.java",
+    "fe/fe-core/src/main/java/org/apache/doris/alter/MaterializedViewHandler.java",
+    "fe/fe-core/src/main/java/org/apache/doris/alter/AlterLightSchChangeHelper.java",
+    "fe/fe-core/src/main/java/org/apache/doris/alter/AlterOperations.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/ColocateTableIndex.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/TableProperty.java",
+    "fe/fe-core/src/main/java/org/apache/doris/alter/AlterJobV2Factory.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy"
+  ],
+  "regression_test_policy": {
+    "action": "modify_existing",
+    "decision_source": "declarative_rule",
+    "rule_ids": [
+      "fe_schema_change_column_validation"
+    ],
+    "test_files": [
+      "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy"
+    ],
+    "expected_output_files": [
+      "regression-test/data/schema_change_p0/test_alter_table_modify_column.out"
+    ],
+    "golden_output": "auto",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "same_test_fail_before_pass_after"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-51008-distribution-column-length/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-51008-distribution-column-length/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-51008-distribution-column-length/spec-change/spec-change.json",
+    "evidence": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-51008-distribution-column-length/evidence.yaml",
+    "candidate_patch": null
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51008-distribution-column-length",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-10-20T08:45:05Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-19-v2.4-read-only-context-exclusion"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-51008-distribution-column-length/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-51008-distribution-column-length/patch-plan.json",
+        "exists": true,
+        "sha256": "16abe0349ad7315fc73e9dafcc8dc48a6e858cfa45a594906842896eb406b11f",
+        "size": 7066,
+        "run_id": "issue-51008-distribution-column-length",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-51008-distribution-column-length/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "a7332d7e419dd1dc9dc6c3a95d3cbe82cfa416c0f86c8c78ebc35c4ea729beba",
+        "size": 101886,
+        "run_id": "issue-51008-distribution-column-length",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-51008-distribution-column-length/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "6b26cf7326278ab3219637f6cf7409c5ad957b2a3f02cd063fb4f37af6eb2727",
+        "size": 4788,
+        "run_id": "issue-51008-distribution-column-length",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-51008-distribution-column-length/evidence.yaml",
+        "exists": true,
+        "sha256": "5452d98d3f915c95054c7026c86b8cc48f3f0db3dd6ea3b59b5ea75959b228b2",
+        "size": 1820,
+        "run_id": "issue-51008-distribution-column-length",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

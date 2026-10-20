@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/load/loadv2/IngestionLoadJob.java
+score=435.0 bucket=primary priority=high
+reason=FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load, loadv2 | production expansion symbol terms: check, ddl, hash, job, load, olap | matched production symbols: IngestionLoadJob, cancelJobWithoutCheck, cancelJob, getLoadTableIds, getLoadMeta, checkState | semantic supporting candidate | Token overlap: check, ddl, exception, hash, input, int, job, load, loadv2, olap | Exact identifier overlap: hash, properties | Exact identifier overlap: varchar, properties, hash (file content) | semantic path term:load | semantic symbol term:load,cancel,finish,replay,read
+
+## lines 109-145: matched class symbol IngestionLoadJob
+  109: import java.util.List;
+  110: import java.util.Locale;
+  111: import java.util.Map;
+  112: import java.util.Set;
+  113: import java.util.stream.Collectors;
+  114: 
+  115: /**
+  116:  * Ingestion Load
+  117:  * </p>
+  118:  * Load data file which has been pre-processed
+  119:  * </p>
+  120:  * There are 4 steps in IngestionLoadJob:
+  121:  * Step1: Outside system execute ingestion etl job.
+  122:  * Step2: LoadEtlChecker will check ingestion etl job status periodically
+  123:  * and send push tasks to be when ingestion etl job is finished.
+  124:  * Step3: LoadLoadingChecker will check loading status periodically and commit transaction when push tasks are finished.
+  125:  * Step4: PublishVersionDaemon will send publish version tasks to be and finish transaction.
+  126:  */
+  127: public class IngestionLoadJob extends LoadJob {
+  128: 
+  129:     public static final Logger LOG = LogManager.getLogger(IngestionLoadJob.class);
+  130: 
+  131:     @Setter
+  132:     @SerializedName("ests")
+  133:     private EtlStatus etlStatus;
+  134: 
+  135:     // members below updated when job state changed to loading
+  136:     // { tableId.partitionId.indexId.bucket.schemaHash -> (etlFilePath, etlFileSize) }
+  137:     @SerializedName(value = "tm2fi")
+  138:     private final Map<String, Pair<String, Long>> tabletMetaToFileInfo = Maps.newHashMap();
+  139: 
+  140:     @SerializedName(value = "hp")
+  141:     private final Map<String, String> hadoopProperties = new HashMap<>();
+  142: 
+  143:     @SerializedName(value = "i2sv")
+  144:     private final Map<Long, Integer> indexToSchemaVersion = new HashMap<>();
+  145: 
+
+## lines 160-196: matched method symbol getTableNamesForShow
+  160:     private long etlStartTimestamp = -1;
+  161: 
+  162:     private long quorumFinishTimestamp = -1;
+  163: 
+  164:     private List<Long> loadTableIds = new ArrayList<>();
+  165: 
+  166:     public IngestionLoadJob() {
+  167:         super(EtlJobType.INGESTION);
+  168:     }
+  169: 
+  170:     public IngestionLoadJob(long dbId, String label, List<String> tableNames, UserIdentity userInfo)
+  171:             throws LoadException {
+  172:         super(EtlJobType.INGESTION, dbId, label);
+  173:         this.loadTableIds = getLoadTableIds(tableNames);
+  174:         this.userInfo = userInfo;
+  175:     }
+  176: 
+  177:     @Override
+  178:     public Set<String> getTableNamesForShow() {
+  179:         return Collections.emptySet();
+  180:     }
+  181: 
+  182:     @Override
+  183:     public Set<String> getTableNames() throws MetaNotFoundException {
+  184:         Set<String> result = Sets.newHashSet();
+  185:         Database database = Env.getCurrentInternalCatalog().getDbOrMetaException(dbId);
+  186:         for (long tableId : loadTableIds) {
+  187:             Table table = database.getTableOrMetaException(tableId);
+  188:             result.add(table.getName());
+  189:         }
+  190:         return result;
+  191:     }
+  192: 
+  193:     @Override
+  194:     public void afterVisible(TransactionState txnState, boolean txnOperated) {
+  195:         super.afterVisible(txnState, txnOperated);
+  196:         clearJob();
+
+## lines 200-236: matched method symbol getLoadTableIds
+  200:     public void afterAborted(TransactionState txnState, boolean txnOperated, String txnStatusChangeReason)
+  201:             throws UserException {
+  202:         super.afterAborted(txnState, txnOperated, txnStatusChangeReason);
+  203:         clearJob();
+  204:     }
+  205: 
+  206:     @Override
+  207:     public void cancelJobWithoutCheck(FailMsg failMsg, boolean abortTxn, boolean needLog) {
+  208:         super.cancelJobWithoutCheck(failMsg, abortTxn, needLog);
+  209:         clearJob();
+  210:     }
+  211: 
+  212:     @Override
+  213:     public void cancelJob(FailMsg failMsg) throws DdlException {
+  214:         super.cancelJob(failMsg);
+  215:         clearJob();
+  216:     }
+  217: 
+  218:     private List<Long> getLoadTableIds(List<String> tableNames) throws LoadException {
+  219:         Database db = Env.getCurrentInternalCatalog()
+  220:                 .getDbOrException(dbId, s -> new LoadException("db does not exist. id: " + s));
+  221:         List<Long> list = new ArrayList<>(tableNames.size());
+  222:         for (String tableName : tableNames) {
+  223:             OlapTable olapTable = (OlapTable) db.getTableOrException(tableName,
+  224:                     s -> new LoadException("table does not exist. id: " + s));
+  225:             list.add(olapTable.getId());
+  226:         }
+  227:         return list;
+  228:     }
+  229: 
+  230:     @Override
+  231:     protected long getEtlStartTimestamp() {
+  232:         return etlStartTimestamp;
+  233:     }
+  234: 
+  235:     public long beginTransaction()
+  236:             throws BeginTransactionException, MetaNotFoundException, AnalysisException, QuotaExceedException,

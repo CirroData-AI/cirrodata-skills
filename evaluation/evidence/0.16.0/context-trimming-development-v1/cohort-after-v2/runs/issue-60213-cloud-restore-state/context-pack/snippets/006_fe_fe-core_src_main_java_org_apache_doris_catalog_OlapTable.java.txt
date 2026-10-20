@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java
+score=256.0 bucket=supporting priority=high
+reason=Token overlap: allocation, catalog, check, dynamic, partition, properties, property, replica, reserve, reserve_replica | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic symbol term:restore,replicaAllocation
+
+## lines 110-146: matched class symbol OlapTable
+  110: import java.util.Collection;
+  111: import java.util.Collections;
+  112: import java.util.Comparator;
+  113: import java.util.HashMap;
+  114: import java.util.List;
+  115: import java.util.Map;
+  116: import java.util.Map.Entry;
+  117: import java.util.Objects;
+  118: import java.util.Optional;
+  119: import java.util.Set;
+  120: import java.util.TreeMap;
+  121: import java.util.concurrent.ConcurrentHashMap;
+  122: import java.util.stream.Collectors;
+  123: 
+  124: /**
+  125:  * Internal representation of tableFamilyGroup-related metadata. A OlaptableFamilyGroup contains several tableFamily.
+  126:  * Note: when you add a new olap table property, you should modify TableProperty class
+  127:  */
+  128: public class OlapTable extends Table implements MTMVRelatedTableIf, GsonPostProcessable,
+  129:         SupportBinarySearchFilteringPartitions {
+  130:     private static final Logger LOG = LogManager.getLogger(OlapTable.class);
+  131: 
+  132:     @Override
+  133:     public Map<Long, PartitionItem> getOriginPartitions(CatalogRelation scan) {
+  134:         return getPartitionInfo().getIdToItem(false);
+  135:     }
+  136: 
+  137:     @Override
+  138:     public Object getPartitionMetaVersion(CatalogRelation scan) throws RpcException {
+  139:         return getVisibleVersion();
+  140:     }
+  141: 
+  142:     @Override
+  143:     public long getPartitionMetaLoadTimeMillis(CatalogRelation scan) {
+  144:         return getVisibleVersionTime();
+  145:     }
+  146: 
+
+## lines 251-287: matched method symbol getOrCreatTableProperty
+  251: 
+  252:         this.state = OlapTableState.NORMAL;
+  253: 
+  254:         this.keysType = keysType;
+  255:         this.partitionInfo = partitionInfo;
+  256: 
+  257:         this.defaultDistributionInfo = defaultDistributionInfo;
+  258: 
+  259:         this.bfColumns = null;
+  260:         this.bfFpp = 0;
+  261: 
+  262:         this.colocateGroup = null;
+  263: 
+  264:         this.indexes = indexes;
+  265: 
+  266:         this.tableProperty = null;
+  267:     }
+  268: 
+  269:     private TableProperty getOrCreatTableProperty() {
+  270:         if (tableProperty == null) {
+  271:             tableProperty = new TableProperty(new HashMap<>());
+  272:         }
+  273:         return tableProperty;
+  274:     }
+  275: 
+  276:     public BinlogConfig getBinlogConfig() {
+  277:         return getOrCreatTableProperty().getBinlogConfig();
+  278:     }
+  279: 
+  280:     public void setBinlogConfig(BinlogConfig binlogConfig) {
+  281:         getOrCreatTableProperty().setBinlogConfig(binlogConfig);
+  282:     }
+  283: 
+  284:     public void setIsBeingSynced(boolean isBeingSynced) {
+  285:         getOrCreatTableProperty().modifyTableProperties(PropertyAnalyzer.PROPERTIES_IS_BEING_SYNCED,
+  286:                 String.valueOf(isBeingSynced));
+  287:     }
+
+## lines 293-329: matched method symbol isTemporaryPartition
+  293:         return Env.getCurrentEnv().getStorageVaultMgr().getVaultNameById(getStorageVaultId());
+  294:     }
+  295: 
+  296:     public void setStorageVaultId(String storageVaultId) throws DdlException {
+  297:         if (Strings.isNullOrEmpty(storageVaultId)) {
+  298:             throw new DdlException("Invalid storage vault id, please set an available storage vault");
+  299:         }
+  300:         getOrCreatTableProperty().setStorageVaultId(storageVaultId);
+  301:     }
+  302: 
+  303:     public String getStorageVaultId() {
+  304:         return getOrCreatTableProperty().getStorageVaultId();
+  305:     }
+  306: 
+  307:     public boolean isBeingSynced() {
+  308:         return getOrCreatTableProperty().isBeingSynced();
+  309:     }
+  310: 
+  311:     public boolean isTemporaryPartition(long partitionId) {
+  312:         return tempPartitions.hasPartition(partitionId);
+  313:     }
+  314: 
+  315:     public void setTableProperty(TableProperty tableProperty) {
+  316:         this.tableProperty = tableProperty;
+  317:     }
+  318: 
+  319:     public TableProperty getTableProperty() {
+  320:         return this.tableProperty;
+  321:     }
+  322: 
+  323:     public boolean dynamicPartitionExists() {
+  324:         return tableProperty != null
+  325:                 && tableProperty.getDynamicPartitionProperty() != null
+  326:                 && tableProperty.getDynamicPartitionProperty().isExist();
+  327:     }
+  328: 
+  329:     public boolean isZOrderSort() {

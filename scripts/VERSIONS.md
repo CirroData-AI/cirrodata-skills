@@ -18,7 +18,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Stable |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | Stable |
 | `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | Stable |
-| `context_pack.py` | `2026-10-19-v1.28-bounded-read-only-context` | Stable |
+| `context_pack.py` | `2026-10-20-v1.29-evidence-bounded-context-trimming` | Stable |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | Stable |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Stable |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | Stable |

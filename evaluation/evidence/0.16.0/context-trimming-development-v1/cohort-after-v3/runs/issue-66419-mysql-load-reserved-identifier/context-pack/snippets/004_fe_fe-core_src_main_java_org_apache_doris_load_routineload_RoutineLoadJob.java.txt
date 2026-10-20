@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java
+score=405.0 bucket=primary priority=high
+reason=FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load | production expansion symbol terms: check, job, key, load, olap, unique | matched production symbols: RoutineLoadJob, JobState, setOptional, setRoutineLoadDesc, getRoutineLoadStatistic, getState | semantic supporting candidate | Token overlap: bytes, column, columns, create, delimiter, exception, format, header, int, job | Exact identifier overlap: key | Exact identifier overlap: properties, key (file content) | semantic path term:load | semantic symbol term:load,read,replay,execute,cancel
+
+## lines 95-131: matched class symbol RoutineLoadJob
+   95: import java.io.DataOutput;
+   96: import java.io.IOException;
+   97: import java.io.StringReader;
+   98: import java.util.ArrayList;
+   99: import java.util.List;
+  100: import java.util.Map;
+  101: import java.util.Optional;
+  102: import java.util.Queue;
+  103: import java.util.UUID;
+  104: import java.util.concurrent.locks.ReentrantReadWriteLock;
+  105: 
+  106: /**
+  107:  * Routine load job is a function which stream load data from streaming medium to doris.
+  108:  * This function is suitable for streaming load job which loading data continuously
+  109:  * The properties include stream load properties and job properties.
+  110:  * The desireTaskConcurrentNum means that user expect the number of concurrent stream load
+  111:  * The routine load job support different streaming medium such as KAFKA
+  112:  */
+  113: public abstract class RoutineLoadJob
+  114:         extends AbstractTxnStateChangeCallback
+  115:         implements Writable, LoadTaskInfo, GsonPostProcessable {
+  116:     private static final Logger LOG = LogManager.getLogger(RoutineLoadJob.class);
+  117: 
+  118:     public static final long DEFAULT_MAX_ERROR_NUM = 0;
+  119:     public static final double DEFAULT_MAX_FILTER_RATIO = 1.0;
+  120: 
+  121:     public static final long DEFAULT_MAX_INTERVAL_SECOND = 60;
+  122:     public static final long DEFAULT_MAX_BATCH_ROWS = 20000000;
+  123:     public static final long DEFAULT_MAX_BATCH_SIZE = 1024 * 1024 * 1024; // 1GB
+  124:     public static final long DEFAULT_EXEC_MEM_LIMIT = 2 * 1024 * 1024 * 1024L;
+  125:     public static final boolean DEFAULT_STRICT_MODE = false; // default is false
+  126:     public static final int DEFAULT_SEND_BATCH_PARALLELISM = 1;
+  127:     public static final boolean DEFAULT_LOAD_TO_SINGLE_TABLET = false;
+  128: 
+  129:     protected static final String STAR_STRING = "*";
+  130: 
+  131:     public static final String WORKLOAD_GROUP = "workload_group";
+
+## lines 142-178: matched enum symbol JobState
+  142:          v           +-----------------+           ^
+  143:          |                                         |
+  144:     +------------+   user(system)pause job +-------+----+
+  145:     |  RUNNING   |                         |  PAUSED    |
+  146:     |            +-----------------------> |            |
+  147:     +----+-------+                         +-------+----+
+  148:     |    |                                         |
+  149:     |    |           +---------------+             |
+  150:     |    |           | STOPPED       |             |
+  151:     |    +---------> |               | <-----------+
+  152:     |   user stop job+---------------+    user stop job
+  153:     |
+  154:     |
+  155:     |               +---------------+
+  156:     |               | CANCELLED     |
+  157:     +-------------> |               |
+  158:     system error    +---------------+
+  159:     */
+  160:     public enum JobState {
+  161:         NEED_SCHEDULE,
+  162:         RUNNING,
+  163:         PAUSED,
+  164:         STOPPED,
+  165:         CANCELLED;
+  166: 
+  167:         public boolean isFinalState() {
+  168:             return this == STOPPED || this == CANCELLED;
+  169:         }
+  170:     }
+  171: 
+  172:     @SerializedName("id")
+  173:     protected long id;
+  174:     @SerializedName("n")
+  175:     protected String name;
+  176:     @SerializedName("dbid")
+  177:     protected long dbId;
+  178:     @SerializedName("tbid")
+
+## lines 346-382: matched method symbol setOptional
+  346:         this.userIdentity = userIdentity;
+  347:         this.isMultiTable = true;
+  348: 
+  349:         if (ConnectContext.get() != null) {
+  350:             SessionVariable var = ConnectContext.get().getSessionVariable();
+  351:             sessionVariables.put(SessionVariable.SQL_MODE, Long.toString(var.getSqlMode()));
+  352:             this.memtableOnSinkNode = ConnectContext.get().getSessionVariable().enableMemtableOnSinkNode;
+  353:             try {
+  354:                 this.cloudCluster = ConnectContext.get().getCloudCluster();
+  355:             } catch (ComputeGroupException e) {
+  356:                 LOG.warn("failed to get cloud cluster", e);
+  357:             }
+  358:         } else {
+  359:             sessionVariables.put(SessionVariable.SQL_MODE, String.valueOf(SqlModeHelper.MODE_DEFAULT));
+  360:         }
+  361:     }
+  362: 
+  363: 
+  364:     protected void setOptional(CreateRoutineLoadStmt stmt) throws UserException {
+  365:         setRoutineLoadDesc(stmt.getRoutineLoadDesc());
+  366:         if (stmt.getDesiredConcurrentNum() != -1) {
+  367:             this.desireTaskConcurrentNum = stmt.getDesiredConcurrentNum();
+  368:         }
+  369:         if (stmt.getMaxErrorNum() != -1) {
+  370:             this.maxErrorNum = stmt.getMaxErrorNum();
+  371:         }
+  372:         if (stmt.getMaxFilterRatio() != -1) {
+  373:             this.maxFilterRatio = stmt.getMaxFilterRatio();
+  374:         }
+  375:         if (stmt.getMaxBatchIntervalS() != -1) {
+  376:             this.maxBatchIntervalS = stmt.getMaxBatchIntervalS();
+  377:         }
+  378:         if (stmt.getMaxBatchRows() != -1) {
+  379:             this.maxBatchRows = stmt.getMaxBatchRows();
+  380:         }
+  381:         if (stmt.getMaxBatchSize() != -1) {
+  382:             this.maxBatchSizeBytes = stmt.getMaxBatchSize();

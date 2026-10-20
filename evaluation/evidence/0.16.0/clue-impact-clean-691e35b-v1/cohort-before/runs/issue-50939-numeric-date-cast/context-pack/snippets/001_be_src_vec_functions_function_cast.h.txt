@@ -1,0 +1,120 @@
+# be/src/vec/functions/function_cast.h
+score=367.0 bucket=primary priority=high
+reason=Declarative production candidate from be_numeric_date_cast_semantics. | Read-only declarative review context from be_numeric_date_cast_semantics. | direct_hint_match. Inferred from selected tests / SQL hints. production expansion path terms: cast, function, functions | production expansion symbol terms: cast, date, decimal, function | matched production symbols: DateLUTImpl, ColumnDecimal, extract_to_decimal_scale, TimeCast, static_cast_set, constexpr | typed numeric/decimal-to-date conversion maps to the vectorized CAST implementation | Token overlap: cast, date, decimal, function, functions, result | semantic path term:cast | semantic path term:function | semantic path term:function_cast | semantic path token group:cast,function | semantic symbol term:ColumnDecimal,scale,convertImplToTimeType,execute
+
+## lines 78-114: matched class symbol DateLUTImpl
+   78: #include "vec/data_types/data_type_ipv4.h"
+   79: #include "vec/data_types/data_type_ipv6.h"
+   80: #include "vec/data_types/data_type_jsonb.h"
+   81: #include "vec/data_types/data_type_map.h"
+   82: #include "vec/data_types/data_type_nullable.h"
+   83: #include "vec/data_types/data_type_number.h"
+   84: #include "vec/data_types/data_type_object.h"
+   85: #include "vec/data_types/data_type_string.h"
+   86: #include "vec/data_types/data_type_struct.h"
+   87: #include "vec/data_types/data_type_time.h"
+   88: #include "vec/data_types/data_type_time_v2.h"
+   89: #include "vec/data_types/serde/data_type_serde.h"
+   90: #include "vec/functions/function.h"
+   91: #include "vec/functions/function_helpers.h"
+   92: #include "vec/io/reader_buffer.h"
+   93: #include "vec/runtime/time_value.h"
+   94: #include "vec/runtime/vdatetime_value.h"
+   95: 
+   96: class DateLUTImpl;
+   97: 
+   98: namespace doris::vectorized {
+   99: template <typename T>
+  100: class ColumnDecimal;
+  101: /** Type conversion functions.
+  102:   * toType - conversion in "natural way";
+  103:   */
+  104: inline UInt32 extract_to_decimal_scale(const ColumnWithTypeAndName& named_column) {
+  105:     const auto* arg_type = named_column.type.get();
+  106:     bool ok = check_and_get_data_type<DataTypeUInt64>(arg_type) ||
+  107:               check_and_get_data_type<DataTypeUInt32>(arg_type) ||
+  108:               check_and_get_data_type<DataTypeUInt16>(arg_type) ||
+  109:               check_and_get_data_type<DataTypeUInt8>(arg_type);
+  110:     if (!ok) {
+  111:         throw doris::Exception(ErrorCode::INVALID_ARGUMENT, "Illegal type of toDecimal() scale {}",
+  112:                                named_column.type->get_name());
+  113:     }
+  114: 
+
+## lines 238-274: matched function symbol static_cast_set
+  238:         return true;
+  239:     }
+  240: };
+  241: 
+  242: /** Conversion of number types to each other, enums to numbers, dates and datetimes to numbers and back: done by straight assignment.
+  243:   *  (Date is represented internally as number of days from some day; DateTime - as unix timestamp)
+  244:   */
+  245: template <typename FromDataType, typename ToDataType, typename Name>
+  246: struct ConvertImpl {
+  247:     using FromFieldType = typename FromDataType::FieldType;
+  248:     using ToFieldType = typename ToDataType::FieldType;
+  249: 
+  250:     // `static_cast_set` is introduced to wrap `static_cast` and handle special cases.
+  251:     // Doris uses `uint8` to represent boolean values internally.
+  252:     // Directly `static_cast` to `uint8` can result in non-0/1 values,
+  253:     // To address this, `static_cast_set` performs an additional check:
+  254:     //  For `uint8` types, it explicitly uses `static_cast<bool>` to ensure
+  255:     //  the result is either 0 or 1.
+  256:     static void static_cast_set(ToFieldType& to, const FromFieldType& from) {
+  257:         // uint8_t now use as boolean in doris
+  258:         if constexpr (std::is_same_v<uint8_t, ToFieldType>) {
+  259:             to = static_cast<bool>(from);
+  260:         } else {
+  261:             to = static_cast<ToFieldType>(from);
+  262:         }
+  263:     }
+  264: 
+  265:     template <typename Additions = void*>
+  266:     static Status execute(FunctionContext* context, Block& block, const ColumnNumbers& arguments,
+  267:                           size_t result, size_t input_rows_count,
+  268:                           Additions additions = Additions()) {
+  269:         const ColumnWithTypeAndName& named_from = block.get_by_position(arguments[0]);
+  270: 
+  271:         using ColVecFrom =
+  272:                 std::conditional_t<IsDecimalNumber<FromFieldType>, ColumnDecimal<FromFieldType>,
+  273:                                    ColumnVector<FromFieldType>>;
+  274:         using ColVecTo = std::conditional_t<IsDecimalNumber<ToFieldType>,
+
+## lines 285-321: matched function symbol constexpr
+  285:         if (const ColVecFrom* col_from =
+  286:                     check_and_get_column<ColVecFrom>(named_from.column.get())) {
+  287:             typename ColVecTo::MutablePtr col_to = nullptr;
+  288:             UInt32 from_precision = NumberTraits::max_ascii_len<FromFieldType>();
+  289:             UInt32 from_scale = 0;
+  290: 
+  291:             if constexpr (IsDataTypeDecimal<FromDataType>) {
+  292:                 const auto& from_decimal_type = assert_cast<const FromDataType&>(*named_from.type);
+  293:                 from_precision = from_decimal_type.get_precision();
+  294:                 from_scale = from_decimal_type.get_scale();
+  295:             }
+  296: 
+  297:             UInt32 to_max_digits = 0;
+  298:             UInt32 to_precision = 0;
+  299:             UInt32 to_scale = 0;
+  300: 
+  301:             ToFieldType max_result {0};
+  302:             ToFieldType min_result {0};
+  303:             if constexpr (IsDataTypeDecimal<ToDataType>) {
+  304:                 to_max_digits = NumberTraits::max_ascii_len<typename ToFieldType::NativeType>();
+  305: 
+  306:                 to_precision = ((PrecisionScaleArg)additions).precision;
+  307:                 ToDataType::check_type_precision(to_precision);
+  308: 
+  309:                 to_scale = ((PrecisionScaleArg)additions).scale;
+  310:                 ToDataType::check_type_scale(to_scale);
+  311:                 col_to = ColVecTo::create(0, to_scale);
+  312: 
+  313:                 max_result = ToDataType::get_max_digits_number(to_precision);
+  314:                 min_result = -max_result;
+  315:             } else {
+  316:                 col_to = ColVecTo::create();
+  317:             }
+  318:             if constexpr (IsDataTypeNumber<ToDataType>) {
+  319:                 max_result = type_limit<ToFieldType>::max();
+  320:                 min_result = type_limit<ToFieldType>::min();
+  321:             }

@@ -18,7 +18,7 @@
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
 | `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | 稳定 |
-| `context_pack.py` | `2026-10-19-v1.28-bounded-read-only-context` | 稳定 |
+| `context_pack.py` | `2026-10-20-v1.29-evidence-bounded-context-trimming` | 稳定 |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | 稳定 |

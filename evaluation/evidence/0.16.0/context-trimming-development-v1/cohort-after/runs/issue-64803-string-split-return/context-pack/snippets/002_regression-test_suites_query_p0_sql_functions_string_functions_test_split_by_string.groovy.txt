@@ -1,0 +1,119 @@
+# regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy
+score=328.0 bucket=tests priority=high
+reason=Executable declarative test candidate from be_string_split_return_semantics. | Token overlap: functions, groovy, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_string_functions_test_split_by_string_groovy, split, split_by_string, sql, sql_functions | Exact identifier overlap: split_by_string | Exact identifier overlap: split_by_string (file content) | semantic path term:function | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile
+
+## lines 33-69: matched task/root-cause token
+   33:     // split by string
+   34:     qt_sql "select split_by_string('1,,2,3,,4,5,,abcde', ',,');"
+   35:     qt_sql "select split_by_string('abcde','');"
+   36:     qt_sql "select split_by_string('','');"
+   37:     qt_sql "select split_by_string('',',');"
+   38:     qt_sql "select split_by_string('','a');"
+   39: 
+   40:     qt_sql "select split_by_string('1,,2,3,,,,,,4,5, abcde', ',,');"
+   41:     qt_sql "select split_by_string(',,,,',',,');"
+   42:     qt_sql "select split_by_string('a,,b,,c',',,');"
+   43:     qt_sql "select split_by_string('a,,b,,c,,',',,');"
+   44:     qt_sql "select split_by_string(',,a,,b,,c,,',',,');"
+   45:     qt_sql "select split_by_string('null',',');"
+   46: 
+   47:     def tableName1 = "test_split_by_char"
+   48: 
+   49:     sql """DROP TABLE IF EXISTS ${tableName1}"""
+   50:     sql """ 
+   51:             CREATE TABLE IF NOT EXISTS ${tableName1} (
+   52:               `k1` int(11) NULL COMMENT "",
+   53:               `v1` varchar(20) NULL COMMENT "",
+   54:               `v2` varchar(1) NOT NULL COMMENT ""
+   55:             ) ENGINE=OLAP
+   56:             DUPLICATE KEY(`k1`)
+   57:             DISTRIBUTED BY HASH(`k1`) BUCKETS 1
+   58:             PROPERTIES (
+   59:             "replication_allocation" = "tag.location.default: 1",
+   60:             "storage_format" = "V2"
+   61:             )
+   62:         """
+   63:     sql """ INSERT INTO ${tableName1} VALUES(1, 'abcde', '') """
+   64:     sql """ INSERT INTO ${tableName1} VALUES(2, '12553', '') """
+   65:     sql """ INSERT INTO ${tableName1} VALUES(3, '', '') """
+   66:     sql """ INSERT INTO ${tableName1} VALUES(4, '', ',') """
+   67:     sql """ INSERT INTO ${tableName1} VALUES(5, '', 'a') """
+   68:     sql """ INSERT INTO ${tableName1} VALUES(6, 'a1b1c1d', '1') """
+   69:     sql """ INSERT INTO ${tableName1} VALUES(7, ',,,', ',') """
+
+## lines 90-126: matched task/root-cause token
+   90:             "replication_allocation" = "tag.location.default: 1",
+   91:             "storage_format" = "V2"
+   92:             )
+   93:         """
+   94:     sql """ INSERT INTO ${tableName2} VALUES(1, '1,,2,3,,4,5,,abcde', ',,') """
+   95:     sql """ INSERT INTO ${tableName2} VALUES(2, 'abcde','') """
+   96:     sql """ INSERT INTO ${tableName2} VALUES(3, '', '') """
+   97:     sql """ INSERT INTO ${tableName2} VALUES(4, '', ',') """
+   98:     sql """ INSERT INTO ${tableName2} VALUES(5, '', 'a') """
+   99:     sql """ INSERT INTO ${tableName2} VALUES(6, '1,,2,3,,,,,,4,5,,abcde', ',,') """
+  100:     sql """ INSERT INTO ${tableName2} VALUES(7, ',,,', ',') """
+  101:     sql """ INSERT INTO ${tableName2} VALUES(8, 'a,b,c', ',') """
+  102:     sql """ INSERT INTO ${tableName2} VALUES(9, 'a,b,c,', ',') """
+  103:     sql """ INSERT INTO ${tableName2} VALUES(10, null, ',') """
+  104: 
+  105: 
+  106:     qt_sql "SELECT *, split_by_string(v1, v2) FROM ${tableName2} ORDER BY k1"
+  107: 
+  108:     // Case where both of operator are column string is covered by above test. 
+  109:     sql """DROP TABLE IF EXISTS test_split_by_string_2"""
+  110:     sql """
+  111:             CREATE TABLE IF NOT EXISTS test_split_by_string_2 (
+  112:               `rid` INT NULL,
+  113:               `str` TEXT NULL,
+  114:               `vc`  VARCHAR(5) NULL,
+  115:               `chr`   CHAR(5) NULL,
+  116:               `txt` TEXT NULL
+  117:             ) ENGINE=OLAP
+  118:             DUPLICATE KEY(`rid`)
+  119:             DISTRIBUTED BY HASH(`rid`) BUCKETS 1
+  120:             PROPERTIES (
+  121:             "replication_allocation" = "tag.location.default: 1",
+  122:             "storage_format" = "V2"
+  123:             )
+  124:         """
+  125:     sql """ INSERT INTO test_split_by_string_2 
+  126:             VALUES (1, "", "", "", ""),
+
+## lines 132-167: matched task/root-cause token
+  132:     qt_sql_1 """ 
+  133:                 SELECT rid, 
+  134:                       split_by_string("abc", str),
+  135:                       split_by_string("abc", vc),
+  136:                       split_by_string("abc", chr),
+  137:                       split_by_string("abc", txt)
+  138:                 FROM test_split_by_string_2 WHERE rid=1 OR rid=2 ORDER BY rid;
+  139:               """
+  140:     // Left operator is column string, right operator is const
+  141:     qt_sql_2 """
+  142:                 SELECT rid, 
+  143:                       split_by_string(str, ","),
+  144:                       split_by_string(vc, ","),
+  145:                       split_by_string(chr, ","),
+  146:                       split_by_string(txt, ",")
+  147:                 FROM test_split_by_string_2 WHERE rid=3 OR rid=4 ORDER BY rid;
+  148:              """
+  149: 
+  150:     // Empty string
+  151:     qt_sql_3 """
+  152:                 SELECT rid, 
+  153:                       split_by_string(str, ""),
+  154:                       split_by_string(vc, ""),
+  155:                       split_by_string(chr, ""),
+  156:                       split_by_string(txt, "")
+  157:                 FROM test_split_by_string_2 ORDER BY rid;
+  158:              """
+  159:     qt_sql_4 """
+  160:                 SELECT rid, 
+  161:                       split_by_string("", str),
+  162:                       split_by_string("", vc),
+  163:                       split_by_string("", chr),
+  164:                       split_by_string("", txt)
+  165:                 FROM test_split_by_string_2 ORDER BY rid;
+  166:              """
+  167: }

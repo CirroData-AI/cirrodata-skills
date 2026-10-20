@@ -541,7 +541,7 @@ INDEX_RANKING_REPORT ?= $(if $(CIRRODATA_WORKSPACE),$(CIRRODATA_WORKSPACE)/evalu
 evaluate-index-ranking:
 	$(PYTHON) -m cirrodata_skills.index_evaluation --dataset evaluation/index-ranking-v1/dataset.yaml --output $(INDEX_RANKING_REPORT)
 
-CLUE_IMPACT_REPORT ?= $(if $(CIRRODATA_WORKSPACE),$(CIRRODATA_WORKSPACE)/evaluation/clue-impact-current.json,.generated/evaluation/clue-impact-current.json)
+CLUE_IMPACT_REPORT ?= $(if $(CIRRODATA_WORKSPACE),$(CIRRODATA_WORKSPACE)/evaluation/clue-impact-current.json,$(if $(filter command,$(origin RUNS_ROOT)),$(abspath $(RUNS_ROOT)/../evaluation/clue-impact-current.json),.generated/evaluation/clue-impact-current.json))
 evaluate-clue-impact:
 	@test -f evaluation/clue-impact-v1/evaluate.py || (echo "ERROR: clue comparison requires a source checkout; evaluator labels are not installed" && exit 2)
 	$(PYTHON) evaluation/clue-impact-v1/evaluate.py --control-root "$(CURDIR)" --dataset evaluation/clue-impact-v1/dataset.yaml --labels evaluation/clue-impact-v1/labels.yaml --output "$(CLUE_IMPACT_REPORT)"

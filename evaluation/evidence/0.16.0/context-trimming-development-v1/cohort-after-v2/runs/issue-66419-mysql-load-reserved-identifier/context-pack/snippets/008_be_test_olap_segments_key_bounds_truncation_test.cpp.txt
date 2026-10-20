@@ -1,0 +1,104 @@
+# be/test/olap/segments_key_bounds_truncation_test.cpp
+score=354.0 bucket=tests priority=high
+reason=Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_olap_segments_key_bounds_truncation_test_cpp, bounds, cpp, create, int, key, length, olap, segments, segments_key_bounds_truncation_test | Exact identifier overlap: key, varchar | Exact identifier overlap: varchar, key (file content)
+
+## lines 27-63: matched class symbol SegmentsKeyBoundsTruncationTest
+   27: 
+   28: #include "common/config.h"
+   29: #include "io/fs/local_file_system.h"
+   30: #include "olap/cumulative_compaction.h"
+   31: #include "olap/rowset/rowset_factory.h"
+   32: #include "olap/rowset/segment_v2/segment.h"
+   33: #include "olap/rowset/segment_v2/segment_writer.h"
+   34: #include "olap/storage_engine.h"
+   35: #include "olap/tablet_meta.h"
+   36: #include "olap/tablet_reader.h"
+   37: #include "olap/tablet_schema.h"
+   38: #include "runtime/exec_env.h"
+   39: #include "util/key_util.h"
+   40: #include "vec/olap/block_reader.h"
+   41: 
+   42: namespace doris {
+   43: static std::string kSegmentDir = "./ut_dir/segments_key_bounds_truncation_test";
+   44: 
+   45: class SegmentsKeyBoundsTruncationTest : public testing::Test {
+   46: private:
+   47:     StorageEngine* engine_ref = nullptr;
+   48:     string absolute_dir;
+   49:     std::unique_ptr<DataDir> data_dir;
+   50:     int cur_version {2};
+   51: 
+   52: public:
+   53:     void SetUp() override {
+   54:         auto st = io::global_local_filesystem()->delete_directory(kSegmentDir);
+   55:         ASSERT_TRUE(st.ok()) << st;
+   56:         st = io::global_local_filesystem()->create_directory(kSegmentDir);
+   57:         ASSERT_TRUE(st.ok()) << st;
+   58:         doris::EngineOptions options;
+   59:         auto engine = std::make_unique<StorageEngine>(options);
+   60:         engine_ref = engine.get();
+   61:         data_dir = std::make_unique<DataDir>(*engine_ref, kSegmentDir);
+   62:         ASSERT_TRUE(data_dir->update_capacity().ok());
+   63:         ExecEnv::GetInstance()->set_storage_engine(std::move(engine));
+
+## lines 220-256: matched function symbol do_trunacte
+  220:         auto res = RowsetFactory::create_rowset_writer(*engine_ref, writer_context, is_vertical);
+  221:         EXPECT_TRUE(res.has_value()) << res.error();
+  222:         auto rowset_writer = std::move(res).value();
+  223: 
+  224:         uint32_t num_rows = 0;
+  225:         for (const auto& block : blocks) {
+  226:             num_rows += block.rows();
+  227:             EXPECT_TRUE(rowset_writer->add_block(&block).ok());
+  228:             EXPECT_TRUE(rowset_writer->flush().ok());
+  229:         }
+  230: 
+  231:         RowsetSharedPtr rowset;
+  232:         EXPECT_EQ(Status::OK(), rowset_writer->build(rowset));
+  233:         EXPECT_EQ(blocks.size(), rowset->rowset_meta()->num_segments());
+  234:         EXPECT_EQ(num_rows, rowset->rowset_meta()->num_rows());
+  235:         return rowset;
+  236:     }
+  237: 
+  238:     std::string do_trunacte(std::string key) {
+  239:         if (segments_key_bounds_truncation_enabled()) {
+  240:             auto threshold = config::segments_key_bounds_truncation_threshold;
+  241:             if (key.size() > threshold) {
+  242:                 key.resize(threshold);
+  243:             }
+  244:         }
+  245:         return key;
+  246:     }
+  247: 
+  248:     bool segments_key_bounds_truncation_enabled() {
+  249:         return (config::segments_key_bounds_truncation_threshold > 0);
+  250:     }
+  251: 
+  252:     void check_key_bounds(const std::vector<std::vector<std::string>>& data,
+  253:                           const std::vector<KeyBoundsPB>& segments_key_bounds) {
+  254:         // 1. check size
+  255:         for (const auto& segments_key_bound : segments_key_bounds) {
+  256:             const auto& min_key = segments_key_bound.min_key();
+
+## lines 1-21: matched task/root-cause token
+    1: // Licensed to the Apache Software Foundation (ASF) under one
+    2: // or more contributor license agreements.  See the NOTICE file
+    3: // distributed with this work for additional information
+    4: // regarding copyright ownership.  The ASF licenses this file
+    5: // to you under the Apache License, Version 2.0 (the
+    6: // "License"); you may not use this file except in compliance
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: #include <gen_cpp/olap_file.pb.h>
+   19: #include <gen_cpp/segment_v2.pb.h>
+   20: #include <gtest/gtest.h>
+   21: 

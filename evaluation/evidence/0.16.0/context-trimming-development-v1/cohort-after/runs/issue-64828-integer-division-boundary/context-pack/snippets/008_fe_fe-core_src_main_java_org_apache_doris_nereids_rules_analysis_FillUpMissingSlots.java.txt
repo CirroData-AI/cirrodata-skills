@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/FillUpMissingSlots.java
+score=177.5 bucket=primary priority=high
+reason=test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: analysis | production expansion symbol terms: analysis, function, functions, generate | matched production symbols: FillUpMissingSlots, checkWhetherNestedAggregateFunctionsExist, generateAliasForNewOutputSlots | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: analysis, check, function, functions, generate, nereids, plan, process, rules | semantic path term:analysis | semantic path term:nereids | semantic symbol term:slot,source,plan
+
+## lines 43-79: matched class symbol FillUpMissingSlots
+   43: import com.google.common.collect.Lists;
+   44: import com.google.common.collect.Maps;
+   45: import com.google.common.collect.Sets;
+   46: import com.google.common.collect.Streams;
+   47: 
+   48: import java.util.List;
+   49: import java.util.Map;
+   50: import java.util.Optional;
+   51: import java.util.Set;
+   52: import java.util.stream.Collectors;
+   53: 
+   54: /**
+   55:  * Resolve having clause to the aggregation/repeat.
+   56:  * need Top to Down to traverse plan,
+   57:  * because we need to process FILL_UP_SORT_HAVING_AGGREGATE before FILL_UP_HAVING_AGGREGATE.
+   58:  * be aware that when filling up the missing slots, we should exclude outer query's correlated slots.
+   59:  * because these correlated slots belong to outer query, so should not try to find them in child node.
+   60:  */
+   61: public class FillUpMissingSlots implements AnalysisRuleFactory {
+   62:     @Override
+   63:     public List<Rule> buildRules() {
+   64:         return ImmutableList.of(
+   65:             RuleType.FILL_UP_SORT_PROJECT.build(
+   66:                 logicalSort(logicalProject())
+   67:                     .thenApply(ctx -> {
+   68:                         LogicalSort<LogicalProject<Plan>> sort = ctx.root;
+   69:                         Optional<Scope> outerScope = ctx.cascadesContext.getOuterScope();
+   70:                         LogicalProject<Plan> project = sort.child();
+   71:                         Set<Slot> projectOutputSet = project.getOutputSet();
+   72:                         Set<Slot> notExistedInProject = sort.getOrderKeys().stream()
+   73:                                 .map(OrderKey::getExpr)
+   74:                                 .map(Expression::getInputSlots)
+   75:                                 .flatMap(Set::stream)
+   76:                                 .filter(s -> !projectOutputSet.contains(s)
+   77:                                         && (!outerScope.isPresent() || !outerScope.get()
+   78:                                                 .getCorrelatedSlots().contains(s)))
+   79:                                 .collect(Collectors.toSet());
+
+## lines 360-396: matched method symbol checkWhetherNestedAggregateFunctionsExist
+  360:         }
+  361: 
+  362:         /**
+  363:          * Check whether the two expressions are equivalent.
+  364:          * @param source The expression in aggregation.
+  365:          * @param expression The expression used to compared to the one in aggregation.
+  366:          * @return true if the expressions are equivalent.
+  367:          */
+  368:         private boolean isEquivalent(Expression source, Expression expression) {
+  369:             if (source.equals(expression)) {
+  370:                 return true;
+  371:             } else if (source instanceof Alias) {
+  372:                 Alias alias = (Alias) source;
+  373:                 return alias.toSlot().equals(expression) || alias.child().equals(expression);
+  374:             }
+  375:             return false;
+  376:         }
+  377: 
+  378:         private boolean checkWhetherNestedAggregateFunctionsExist(AggregateFunction aggregateFunction) {
+  379:             return aggregateFunction.children()
+  380:                     .stream()
+  381:                     .anyMatch(child -> child.anyMatch(AggregateFunction.class::isInstance));
+  382:         }
+  383: 
+  384:         private void generateAliasForNewOutputSlots(Expression expression) {
+  385:             Expression replacedExpr = ExpressionUtils.replace(expression, outputSubstitutionMap);
+  386:             Alias alias = new Alias(replacedExpr);
+  387:             newOutputSlots.add(alias);
+  388:             substitution.put(expression, alias.toSlot());
+  389:         }
+  390: 
+  391:         public Map<Expression, Slot> getSubstitution() {
+  392:             return substitution;
+  393:         }
+  394: 
+  395:         public List<NamedExpression> getNewOutputSlots() {
+  396:             return newOutputSlots;
+
+## lines 405-441: matched method symbol checkSort
+  405:         Aggregate<? extends Plan> newAggregate;
+  406:         if (resolver.getNewOutputSlots().isEmpty()) {
+  407:             newAggregate = aggregate;
+  408:         } else {
+  409:             List<NamedExpression> newOutputExpressions = Streams
+  410:                     .concat(aggregate.getOutputExpressions().stream(), resolver.getNewOutputSlots().stream())
+  411:                     .collect(ImmutableList.toImmutableList());
+  412:             newAggregate = aggregate.withAggOutput(newOutputExpressions);
+  413:         }
+  414:         Plan plan = planGenerator.apply(resolver, newAggregate);
+  415:         if (plan == null) {
+  416:             return null;
+  417:         }
+  418:         List<NamedExpression> projections = aggregate.getOutputExpressions().stream()
+  419:                 .map(NamedExpression::toSlot).collect(ImmutableList.toImmutableList());
+  420:         return new LogicalProject<>(projections, plan);
+  421:     }
+  422: 
+  423:     private boolean checkSort(LogicalSort<? extends Plan> logicalSort) {
+  424:         Plan child = logicalSort.child();
+  425:         for (OrderKey orderKey : logicalSort.getOrderKeys()) {
+  426:             Expression expr = orderKey.getExpr();
+  427:             if (expr.anyMatch(AggregateFunction.class::isInstance)) {
+  428:                 return true;
+  429:             }
+  430:             for (Slot inputSlot : expr.getInputSlots()) {
+  431:                 if (!child.getOutputSet().contains(inputSlot)) {
+  432:                     return true;
+  433:                 }
+  434:             }
+  435:         }
+  436:         return false;
+  437:     }
+  438: 
+  439:     /**
+  440:      * for sql like SELECT DISTINCT a FROM t GROUP BY a HAVING b > 0 ORDER BY a.
+  441:      * there order by need to bind with bottom aggregate's output and bottom aggregate's child's output.

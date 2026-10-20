@@ -1,6 +1,9 @@
 import importlib.util
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -14,6 +17,21 @@ SPEC.loader.exec_module(comparison)
 
 
 class ClueImpactEvaluationTest(unittest.TestCase):
+    def test_unbound_public_wrapper_keeps_report_in_caller_workspace(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            env = dict(os.environ, CIRRODATA_SKILLS_ROOT=str(ROOT))
+            # This is a separate caller invocation, not a recursive Make job.
+            # Parent test-run output overrides must not retarget its report.
+            for name in ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "CIRRODATA_WORKSPACE", "CLUE_IMPACT_REPORT"):
+                env.pop(name, None)
+            result = subprocess.run([sys.executable, "-m", "cirrodata_skills.cli", "make", "--workspace", str(workspace),
+                                     "evaluate-clue-impact"], cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            report = json.loads((workspace / "evaluation/clue-impact-current.json").read_text())
+            self.assertEqual("passed", report["status"])
+            self.assertFalse(report["authorization_evaluated"])
+
     def run_comparison(self, dataset=None, labels=None):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
@@ -54,7 +72,12 @@ class ClueImpactEvaluationTest(unittest.TestCase):
         dataset = yaml.safe_load((DIRECTORY / "dataset.yaml").read_text())
         family = dataset["families"][1]
         family["background_terms"] = []
-        self.assertEqual("passed", self.run_comparison(dataset=dataset)["status"])
+        header = next(item for item in family["files"] if item["path"] == "be/src/common/operation_policy.h")
+        header["content"] = "// nullable_adjust(x)\n" + header["content"]
+        report = self.run_comparison(dataset=dataset)
+        self.assertEqual("passed", report["status"])
+        metric = next(item for item in report["metrics"] if item["family"] == family["id"] and item["variant"] == "include_expansion")
+        self.assertEqual([], metric["include_added"])
 
     def test_unsafe_paths_budget_growth_and_scope_override_are_rejected(self):
         original = yaml.safe_load((DIRECTORY / "dataset.yaml").read_text())

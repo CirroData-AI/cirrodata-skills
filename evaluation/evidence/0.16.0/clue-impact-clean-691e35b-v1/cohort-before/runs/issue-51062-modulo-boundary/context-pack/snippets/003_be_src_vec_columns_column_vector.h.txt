@@ -1,0 +1,120 @@
+# be/src/vec/columns/column_vector.h
+score=352.5 bucket=primary priority=high
+reason=Direct repository header included by be/src/vec/functions/modulo.cpp; companion of a high-confidence C/C++ implementation candidate.
+
+## lines 53-89: matched struct symbol CompareHelper
+   53: 
+   54: class SipHash;
+   55: 
+   56: namespace doris {
+   57: namespace vectorized {
+   58: class Arena;
+   59: class ColumnSorter;
+   60: } // namespace vectorized
+   61: } // namespace doris
+   62: 
+   63: namespace doris::vectorized {
+   64: 
+   65: /** Stuff for comparing numbers.
+   66:   * Integer values are compared as usual.
+   67:   * Floating-point numbers are compared this way that NaNs always end up at the end
+   68:   *  (if you don't do this, the sort would not work at all).
+   69:   */
+   70: template <typename T>
+   71: struct CompareHelper {
+   72:     static bool less(T a, T b, int /*nan_direction_hint*/) { return a < b; }
+   73:     static bool greater(T a, T b, int /*nan_direction_hint*/) { return a > b; }
+   74: 
+   75:     /** Compares two numbers. Returns a number less than zero, equal to zero, or greater than zero if a < b, a == b, a > b, respectively.
+   76:       * If one of the values is NaN, then
+   77:       * - if nan_direction_hint == -1 - NaN are considered less than all numbers;
+   78:       * - if nan_direction_hint == 1 - NaN are considered to be larger than all numbers;
+   79:       * Essentially: nan_direction_hint == -1 says that the comparison is for sorting in descending order.
+   80:       */
+   81:     static int compare(T a, T b, int /*nan_direction_hint*/) {
+   82:         return a > b ? 1 : (a < b ? -1 : 0);
+   83:     }
+   84: };
+   85: 
+   86: template <typename T>
+   87: struct FloatCompareHelper {
+   88:     static bool less(T a, T b, int nan_direction_hint) {
+   89:         bool isnan_a = std::isnan(a);
+
+## lines 92-128: matched function symbol compare
+   92:         if (isnan_a && isnan_b) return false;
+   93:         if (isnan_a) return nan_direction_hint < 0;
+   94:         if (isnan_b) return nan_direction_hint > 0;
+   95: 
+   96:         return a < b;
+   97:     }
+   98: 
+   99:     static bool greater(T a, T b, int nan_direction_hint) {
+  100:         bool isnan_a = std::isnan(a);
+  101:         bool isnan_b = std::isnan(b);
+  102: 
+  103:         if (isnan_a && isnan_b) return false;
+  104:         if (isnan_a) return nan_direction_hint > 0;
+  105:         if (isnan_b) return nan_direction_hint < 0;
+  106: 
+  107:         return a > b;
+  108:     }
+  109: 
+  110:     static int compare(T a, T b, int nan_direction_hint) {
+  111:         bool isnan_a = std::isnan(a);
+  112:         bool isnan_b = std::isnan(b);
+  113:         if (UNLIKELY(isnan_a || isnan_b)) {
+  114:             if (isnan_a && isnan_b) return 0;
+  115: 
+  116:             return isnan_a ? nan_direction_hint : -nan_direction_hint;
+  117:         }
+  118: 
+  119:         return (T(0) < (a - b)) - ((a - b) < T(0));
+  120:     }
+  121: };
+  122: 
+  123: template <>
+  124: struct CompareHelper<Float32> : public FloatCompareHelper<Float32> {};
+  125: template <>
+  126: struct CompareHelper<Float64> : public FloatCompareHelper<Float64> {};
+  127: 
+  128: /** A template for columns that use a simple array to store.
+
+## lines 164-200: matched function symbol insert_range_of_integer
+  164:     }
+  165: 
+  166:     void insert_from(const IColumn& src, size_t n) override {
+  167:         data.push_back(assert_cast<const Self&, TypeCheckOnRelease::DISABLE>(src).get_data()[n]);
+  168:     }
+  169: 
+  170:     void insert_data(const char* pos, size_t /*length*/) override {
+  171:         data.push_back(unaligned_load<T>(pos));
+  172:     }
+  173: 
+  174:     void insert_many_vals(T val, size_t n) {
+  175:         auto old_size = data.size();
+  176:         data.resize(old_size + n);
+  177:         std::fill(data.data() + old_size, data.data() + old_size + n, val);
+  178:     }
+  179: 
+  180:     void insert_many_from(const IColumn& src, size_t position, size_t length) override;
+  181: 
+  182:     void insert_range_of_integer(T begin, T end) {
+  183:         if constexpr (std::is_integral_v<T>) {
+  184:             auto old_size = data.size();
+  185:             data.resize(old_size + (end - begin));
+  186:             for (int i = 0; i < end - begin; i++) {
+  187:                 data[old_size + i] = begin + i;
+  188:             }
+  189:         } else {
+  190:             throw doris::Exception(ErrorCode::INTERNAL_ERROR,
+  191:                                    "double column not support insert_range_of_integer");
+  192:             __builtin_unreachable();
+  193:         }
+  194:     }
+  195: 
+  196:     void insert_date_column(const char* data_ptr, size_t num) {
+  197:         data.reserve(data.size() + num);
+  198:         constexpr size_t input_value_size = sizeof(uint24_t);
+  199: 
+  200:         for (int i = 0; i < num; i++) {

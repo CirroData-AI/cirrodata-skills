@@ -1,0 +1,1616 @@
+{
+  "version": "2026-10-20-v1.29-evidence-bounded-context-trimming",
+  "task": {
+    "query": "int_divide of the minimum BIGINT table value by minus one causes the BE to exit with SIGFPE.\nSELECT int_divide(min_bigint_column, -1) FROM boundary_values;\nBE SIGFPE\nexceptional row returns NULL, ordinary rows remain correct, and BE stays healthy",
+    "task_type": "crash_or_memory_bugfix",
+    "classification_reasons": [
+      "explicit task_type=crash_or_memory_bugfix",
+      "default classification"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "SQLCorrectness",
+      "BEExecution",
+      "BEVectorizedFunctions"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "patch_permission": {
+    "status": "investigation_only",
+    "reason": "Crash/memory bug lacks sanitizer/core stack evidence.",
+    "required_before_patch": [
+      "crash_stack_or_sanitizer"
+    ],
+    "required_after_patch": [],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v3/runs/issue-64828-integer-division-boundary/patch-plan.json",
+    "index_dir": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v3/repo-index",
+    "repo_dir": "/private/tmp/cirrodata-v015-doris31-7f5ba43",
+    "changed_files_count": 0,
+    "context_files_count": 11,
+    "tokens_used": [
+      "analysis",
+      "arith",
+      "arith_functions",
+      "arithmetic",
+      "around",
+      "asan",
+      "be_health_check",
+      "be_integer_division",
+      "be_integer_division_boundary",
+      "beexecution",
+      "before",
+      "bevectorized",
+      "bevectorized_functions",
+      "bigint",
+      "boundaries",
+      "boundary",
+      "boundary_sql_regression",
+      "boundary_values",
+      "bugfix",
+      "cancellation",
+      "causes",
+      "changed",
+      "changed_files",
+      "check",
+      "code",
+      "collect",
+      "collect_the_top_user_code_stack_frame_from_asan_tsan_gdb_before_patching",
+      "column",
+      "command",
+      "conservative",
+      "control",
+      "correct",
+      "crash",
+      "crash_or_memory_bugfix",
+      "crash_stack_or_sanitizer",
+      "crash_tasks_require_sanitizer_log_core_stack_or_top_user_frame",
+      "crashing",
+      "divide",
+      "division",
+      "dynamic",
+      "exceptional",
+      "execution",
+      "exit",
+      "expressions",
+      "fe",
+      "fe_fe_core_src_test_java_org_apache_doris_nereids_rules_analysis_generate_function_java",
+      "fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_function_test_java",
+      "files",
+      "frame",
+      "function",
+      "function_test",
+      "functions",
+      "gdb",
+      "generate",
+      "generate_function",
+      "groovy",
+      "guarded",
+      "health",
+      "healthy",
+      "high",
+      "implementation",
+      "inspect",
+      "inspect_lifetime_ownership_cancellation_and_thread_safety_boundaries_around_the_top_frame",
+      "int",
+      "int_divide",
+      "int_divide_of_the_minimum_bigint_table_value_by_minus_one_causes_the_be_to_exit_with_sigfpe_select_int_divide_min_bigint_column_1_from_boundary_values_be_sigfpe_exceptional_row_returns_null_ordinary_rows_remain_correct_and_be_stays_healthy",
+      "integer",
+      "json",
+      "lifetime",
+      "log",
+      "memory",
+      "min",
+      "min_bigint_column",
+      "minimal",
+      "minimal_signed_integer_division_by_minus_one_must_be_guarded_in_the_be_arithmetic_implementation_without_crashing_the_process",
+      "minimum",
+      "minus",
+      "must",
+      "nereids",
+      "nereids_p0"
+    ],
+    "snippets_dir": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v3/runs/issue-64828-integer-division-boundary/context-pack/snippets",
+    "production_expansion_files_count": 12,
+    "context_total_bytes": 70499
+  },
+  "context_files": [
+    {
+      "path": "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+      "score": 380.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic+rule-test-candidate",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from be_integer_division_boundary. | Token overlap: arith, arith_functions, functions, groovy, int_divide, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_sql_functions_test_arith_functions_groovy, sql | Exact identifier overlap: int_divide | Exact identifier overlap: int_divide (file content) | semantic path term:function | semantic path term:nereids | semantic path term:sql | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from be_integer_division_boundary. | Token overlap: arith, arith_functions, functions, groovy, int_divide, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_sql_functions_test_arith_functions_groovy, sql | Exact identifier overlap: int_divide | Exact identifier overlap: int_divide (file content) | semantic path term:function | semantic path term:nereids | semantic path term:sql | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "arith",
+        "arith_functions",
+        "functions",
+        "groovy",
+        "int_divide",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "regression",
+        "regression_test_suites_nereids_p0_sql_functions_test_arith_functions_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_arith_functions"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_arith_functions\") {\n   19:     sql \"SET enable_nereids_planner=true\"\n   20:     sql \"SET enable_fallback_to_original_planner=false\"\n   21:     sql \"use nereids_test_query_db\"\n   22: \n   23:     test {\n   24:         sql 'select add(1, 1), subtract(1, 1), multiply(2, 2), divide(3.0, 2.0), mod(3.0, 1.3)'\n   25:         result([[2, 0, 4, 1.50000, 0.4]])\n   26:     }\n   27:     test {\n   28:         sql 'select int_divide(1, 1), bitand(1, 1), bitor(2, 2), bitxor(3.0, 2.0), bitnot(3.0)'\n   29:         result([[1, 1, 2, 1L, -4L]])\n   30:     }\n   31:     test {\n   32:         sql 'select add(k1, k2) + subtract(k2, k3) + multiply(k3, k4), cast(divide(k4, k3) + mod(k4, k3) as bigint) from test order by k1 limit 1'\n   33:         result([[11022916880, 11902L]])\n   34:     }\n   35: \n   36:     sql \"\"\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2796
+    },
+    {
+      "path": "be/src/vec/functions/int_div.h",
+      "score": 95.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+heuristic",
+      "reason": "Declarative production candidate from be_integer_division_boundary. | BE execution/vectorized module inferred. | Token overlap: bevectorized, bevectorized_functions, divide, function, functions, int | semantic path term:function",
+      "selection_reason": "Declarative production candidate from be_integer_division_boundary. | BE execution/vectorized module inferred. | Token overlap: bevectorized, bevectorized_functions, divide, function, functions, int | semantic path term:function",
+      "rule_ids": [
+        "be_string_split_return_semantics",
+        "be_datetime_scalar_null_semantics",
+        "be_vectorized_function_execution",
+        "memory_lifetime_or_bounds",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "bevectorized",
+        "bevectorized_functions",
+        "divide",
+        "function",
+        "functions",
+        "int"
+      ],
+      "symbols": [
+        {
+          "name": "DivideIntegralImpl",
+          "kind": "struct",
+          "container": null,
+          "line_start": 33,
+          "line_end": 33,
+          "signature": "struct DivideIntegralImpl {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 15,
+          "end_line": 51,
+          "reason": "matched struct symbol DivideIntegralImpl",
+          "text": "   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: // This file is copied from\n   18: // https://github.com/ClickHouse/ClickHouse/blob/master/src/Functions/IntDiv.h\n   19: // and modified by Doris\n   20: \n   21: #pragma once\n   22: \n   23: #include <libdivide.h>\n   24: #include <string.h>\n   25: \n   26: #include \"vec/columns/column_vector.h\"\n   27: #include \"vec/core/types.h\"\n   28: #include \"vec/data_types/number_traits.h\"\n   29: \n   30: namespace doris::vectorized {\n   31: \n   32: template <typename A, typename B>\n   33: struct DivideIntegralImpl {\n   34:     using ResultType = typename NumberTraits::ResultOfIntegerDivision<A, B>::Type;\n   35:     using Traits = NumberTraits::BinaryOperatorTraits<A, B>;\n   36: \n   37:     template <typename Result = ResultType>\n   38:     static void apply(const typename Traits::ArrayA& a, B b,\n   39:                       typename ColumnVector<Result>::Container& c,\n   40:                       typename Traits::ArrayNull& null_map) {\n   41:         size_t size = c.size();\n   42:         UInt8 is_null = b == 0;\n   43:         memset(null_map.data(), is_null, size);\n   44: \n   45:         if (!is_null) {\n   46:             if constexpr (!std::is_floating_point_v<A> && !std::is_same_v<A, Int128> &&\n   47:                           !std::is_same_v<A, Int8> && !std::is_same_v<A, UInt8>) {\n   48:                 const auto divider = libdivide::divider<A>(A(b));\n   49:                 for (size_t i = 0; i < size; i++) {\n   50:                     c[i] = a[i] / divider;\n   51:                 }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2908
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+      "score": 254.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: analysis, arithmetic, code, function, int, int_divide, integer, sql, table | Exact identifier overlap: int_divide | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic symbol term:analyze",
+      "selection_reason": "Token overlap: analysis, arithmetic, code, function, int, int_divide, integer, sql, table | Exact identifier overlap: int_divide | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic symbol term:analyze",
+      "rule_ids": [
+        "expression_type_or_null_semantics",
+        "fe_sql_name_resolution",
+        "create_view_sql_rewrite"
+      ],
+      "matched_terms": [
+        "analysis",
+        "arithmetic",
+        "code",
+        "fe",
+        "function",
+        "int",
+        "int_divide",
+        "integer",
+        "sql",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "ArithmeticExpr",
+          "kind": "class",
+          "container": null,
+          "line_start": 50,
+          "line_end": 50,
+          "signature": "public class ArithmeticExpr extends Expr {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "initBuiltins",
+          "kind": "method",
+          "container": null,
+          "line_start": 110,
+          "line_end": 110,
+          "signature": "public static void initBuiltins(FunctionSet functionSet) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "toSqlImpl",
+          "kind": "method",
+          "container": null,
+          "line_start": 266,
+          "line_end": 266,
+          "signature": "public String toSqlImpl() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "toSqlImpl",
+          "kind": "method",
+          "container": null,
+          "line_start": 275,
+          "line_end": 275,
+          "signature": "public String toSqlImpl(boolean disableTableName, boolean needExternalSql, TableType tableType,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "castIfHaveSameType",
+          "kind": "method",
+          "container": null,
+          "line_start": 337,
+          "line_end": 337,
+          "signature": "private boolean castIfHaveSameType(Type t1, Type t2, Type target) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "castUpperInteger",
+          "kind": "method",
+          "container": null,
+          "line_start": 346,
+          "line_end": 346,
+          "signature": "private void castUpperInteger(Type t1, Type t2) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "analyzeNoneDecimalOp",
+          "kind": "method",
+          "container": null,
+          "line_start": 364,
+          "line_end": 364,
+          "signature": "private void analyzeNoneDecimalOp(Type t1, Type t2) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "convertIntToDecimalV3Type",
+          "kind": "method",
+          "container": null,
+          "line_start": 422,
+          "line_end": 422,
+          "signature": "public static Type convertIntToDecimalV3Type(Type type) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "analyzeDecimalV3Op",
+          "kind": "method",
+          "container": null,
+          "line_start": 440,
+          "line_end": 440,
+          "signature": "private void analyzeDecimalV3Op(Type t1, Type t2) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "analyzeImpl",
+          "kind": "method",
+          "container": null,
+          "line_start": 558,
+          "line_end": 558,
+          "signature": "public void analyzeImpl(Analyzer analyzer) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "analyzeSubqueryInChildren",
+          "kind": "method",
+          "container": null,
+          "line_start": 615,
+          "line_end": 615,
+          "signature": "public void analyzeSubqueryInChildren() throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "hashCode",
+          "kind": "method",
+          "container": null,
+          "line_start": 641,
+          "line_end": 641,
+          "signature": "public int hashCode() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 32,
+          "end_line": 68,
+          "reason": "matched class symbol ArithmeticExpr",
+          "text": "   32: import org.apache.doris.common.AnalysisException;\n   33: import org.apache.doris.common.Config;\n   34: import org.apache.doris.common.io.Text;\n   35: import org.apache.doris.qe.ConnectContext;\n   36: import org.apache.doris.qe.SessionVariable;\n   37: import org.apache.doris.thrift.TExprNode;\n   38: import org.apache.doris.thrift.TExprNodeType;\n   39: import org.apache.doris.thrift.TExprOpcode;\n   40: \n   41: import com.google.common.base.Preconditions;\n   42: import com.google.common.collect.Lists;\n   43: import com.google.gson.annotations.SerializedName;\n   44: \n   45: import java.io.DataInput;\n   46: import java.io.IOException;\n   47: import java.util.List;\n   48: import java.util.Objects;\n   49: \n   50: public class ArithmeticExpr extends Expr {\n   51: \n   52:     enum OperatorPosition {\n   53:         BINARY_INFIX,\n   54:         UNARY_PREFIX,\n   55:         UNARY_POSTFIX,\n   56:     }\n   57: \n   58:     public enum Operator {\n   59:         MULTIPLY(\"*\", \"multiply\", OperatorPosition.BINARY_INFIX, TExprOpcode.MULTIPLY),\n   60:         DIVIDE(\"/\", \"divide\", OperatorPosition.BINARY_INFIX, TExprOpcode.DIVIDE),\n   61:         MOD(\"%\", \"mod\", OperatorPosition.BINARY_INFIX, TExprOpcode.MOD),\n   62:         INT_DIVIDE(\"DIV\", \"int_divide\", OperatorPosition.BINARY_INFIX, TExprOpcode.INT_DIVIDE),\n   63:         ADD(\"+\", \"add\", OperatorPosition.BINARY_INFIX, TExprOpcode.ADD),\n   64:         SUBTRACT(\"-\", \"subtract\", OperatorPosition.BINARY_INFIX, TExprOpcode.SUBTRACT),\n   65:         BITAND(\"&\", \"bitand\", OperatorPosition.BINARY_INFIX, TExprOpcode.BITAND),\n   66:         BITOR(\"|\", \"bitor\", OperatorPosition.BINARY_INFIX, TExprOpcode.BITOR),\n   67:         BITXOR(\"^\", \"bitxor\", OperatorPosition.BINARY_INFIX, TExprOpcode.BITXOR),\n   68:         BITNOT(\"~\", \"bitnot\", OperatorPosition.UNARY_PREFIX, TExprOpcode.BITNOT),"
+        },
+        {
+          "start_line": 92,
+          "end_line": 128,
+          "reason": "matched method symbol initBuiltins",
+          "text": "   92:         public OperatorPosition getPos() {\n   93:             return pos;\n   94:         }\n   95: \n   96:         public TExprOpcode getOpcode() {\n   97:             return opcode;\n   98:         }\n   99: \n  100:         public boolean isUnary() {\n  101:             return pos == OperatorPosition.UNARY_PREFIX\n  102:                     || pos == OperatorPosition.UNARY_POSTFIX;\n  103:         }\n  104: \n  105:         public boolean isBinary() {\n  106:             return pos == OperatorPosition.BINARY_INFIX;\n  107:         }\n  108:     }\n  109: \n  110:     public static void initBuiltins(FunctionSet functionSet) {\n  111:         // init vec build function\n  112:         for (int i = 0; i < Type.getNumericTypes().size(); i++) {\n  113:             Type t1 = Type.getNumericTypes().get(i);\n  114:             for (int j = 0; j < Type.getNumericTypes().size(); j++) {\n  115:                 Type t2 = Type.getNumericTypes().get(j);\n  116: \n  117:                 // For old planner, set enableDecimal256 to false to keep the original behaviour\n  118:                 Type retType = Type.getNextNumType(Type.getAssignmentCompatibleType(t1, t2, false, false));\n  119:                 NullableMode mode = retType.isDecimalV3() ? NullableMode.CUSTOM : NullableMode.DEPEND_ON_ARGUMENT;\n  120:                 functionSet.addBuiltin(ScalarFunction.createBuiltinOperator(\n  121:                         Operator.MULTIPLY.getName(), Lists.newArrayList(t1, t2), retType, mode));\n  122:                 functionSet.addBuiltin(ScalarFunction.createBuiltinOperator(\n  123:                         Operator.ADD.getName(), Lists.newArrayList(t1, t2), retType, mode));\n  124:                 functionSet.addBuiltin(ScalarFunction.createBuiltinOperator(\n  125:                         Operator.SUBTRACT.getName(), Lists.newArrayList(t1, t2), retType, mode));\n  126:             }\n  127:         }\n  128: "
+        },
+        {
+          "start_line": 248,
+          "end_line": 284,
+          "reason": "matched method symbol toSqlImpl",
+          "text": "  248:      * Copy c'tor used in clone().\n  249:      */\n  250:     protected ArithmeticExpr(ArithmeticExpr other) {\n  251:         super(other);\n  252:         this.op = other.op;\n  253:     }\n  254: \n  255:     @Override\n  256:     public String toString() {\n  257:         return toSql();\n  258:     }\n  259: \n  260:     @Override\n  261:     public Expr clone() {\n  262:         return new ArithmeticExpr(this);\n  263:     }\n  264: \n  265:     @Override\n  266:     public String toSqlImpl() {\n  267:         if (children.size() == 1) {\n  268:             return op.toString() + \" \" + getChild(0).toSql();\n  269:         } else {\n  270:             return \"(\" + getChild(0).toSql() + \" \" + op.toString() + \" \" + getChild(1).toSql() + \")\";\n  271:         }\n  272:     }\n  273: \n  274:     @Override\n  275:     public String toSqlImpl(boolean disableTableName, boolean needExternalSql, TableType tableType,\n  276:             TableIf table) {\n  277:         if (children.size() == 1) {\n  278:             return op.toString() + \" \" + getChild(0).toSql(disableTableName, needExternalSql, tableType, table);\n  279:         } else {\n  280:             return \"(\" + getChild(0).toSql(disableTableName, needExternalSql, tableType, table) + \" \" + op.toString()\n  281:                     + \" \" + getChild(1).toSql(disableTableName, needExternalSql, tableType, table) + \")\";\n  282:         }\n  283:     }\n  284: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9167
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+      "score": 199.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "test-to-production-expansion",
+      "reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: analysis | production expansion symbol terms: analysis, expressions, function, generate | matched production symbols: BindExpression, bindGenerate, visitAggregateFunction, visitUnboundFunction, adjustProjectionAggNullable, bindTableValuedFunction | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: analysis, check, expressions, function, generate, nereids, one, plan, process, row | semantic path term:analysis | semantic path term:bind | semantic path term:nereids | semantic symbol term:bind,plan,sink,rewrite,slot,nullable,analyze",
+      "selection_reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: analysis | production expansion symbol terms: analysis, expressions, function, generate | matched production symbols: BindExpression, bindGenerate, visitAggregateFunction, visitUnboundFunction, adjustProjectionAggNullable, bindTableValuedFunction | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: analysis, check, expressions, function, generate, nereids, one, plan, process, row | semantic path term:analysis | semantic path term:bind | semantic path term:nereids | semantic symbol term:bind,plan,sink,rewrite,slot,nullable,analyze",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression",
+        "fe_sql_name_resolution",
+        "create_view_sql_rewrite"
+      ],
+      "matched_terms": [
+        "analysis",
+        "check",
+        "expressions",
+        "fe",
+        "function",
+        "generate",
+        "nereids",
+        "one",
+        "plan",
+        "process",
+        "row",
+        "rules",
+        "sql",
+        "table",
+        "without"
+      ],
+      "symbols": [
+        {
+          "name": "BindExpression",
+          "kind": "class",
+          "container": null,
+          "line_start": 133,
+          "line_end": 133,
+          "signature": "public class BindExpression implements AnalysisRuleFactory {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildRules",
+          "kind": "method",
+          "container": null,
+          "line_start": 137,
+          "line_end": 137,
+          "signature": "public List<Rule> buildRules() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "condition",
+          "kind": "method",
+          "container": null,
+          "line_start": 149,
+          "line_end": 149,
+          "signature": "protected boolean condition(Rule rule, Plan plan) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindResultSink",
+          "kind": "method",
+          "container": null,
+          "line_start": 217,
+          "line_end": 217,
+          "signature": "private LogicalResultSink<Plan> bindResultSink(MatchingContext<UnboundResultSink<Plan>> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindSubqueryAlias",
+          "kind": "method",
+          "container": null,
+          "line_start": 237,
+          "line_end": 237,
+          "signature": "private LogicalSubQueryAlias<Plan> bindSubqueryAlias(MatchingContext<LogicalSubQueryAlias<Plan>> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindGenerate",
+          "kind": "method",
+          "container": null,
+          "line_start": 241,
+          "line_end": 241,
+          "signature": "private LogicalPlan bindGenerate(MatchingContext<LogicalGenerate<Plan>> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindOneRowRelation",
+          "kind": "method",
+          "container": null,
+          "line_start": 339,
+          "line_end": 339,
+          "signature": "private LogicalOneRowRelation bindOneRowRelation(MatchingContext<UnboundOneRowRelation> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindInlineTable",
+          "kind": "method",
+          "container": null,
+          "line_start": 349,
+          "line_end": 349,
+          "signature": "private LogicalPlan bindInlineTable(MatchingContext<InlineTable> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindHaving",
+          "kind": "method",
+          "container": null,
+          "line_start": 369,
+          "line_end": 369,
+          "signature": "private LogicalHaving<Plan> bindHaving(MatchingContext<LogicalHaving<Plan>> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindHavingAggregate",
+          "kind": "method",
+          "container": null,
+          "line_start": 417,
+          "line_end": 417,
+          "signature": "private LogicalHaving<Plan> bindHavingAggregate(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitAggregateFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 464,
+          "line_end": 464,
+          "signature": "public Expression visitAggregateFunction(AggregateFunction aggregateFunction,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitUnboundFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 479,
+          "line_end": 479,
+          "signature": "public Expression visitUnboundFunction(UnboundFunction unboundFunction, ExpressionRewriteContext context) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 115,
+          "end_line": 151,
+          "reason": "matched class symbol BindExpression",
+          "text": "  115: import org.apache.logging.log4j.LogManager;\n  116: import org.apache.logging.log4j.Logger;\n  117: import org.jetbrains.annotations.NotNull;\n  118: \n  119: import java.util.ArrayList;\n  120: import java.util.Collection;\n  121: import java.util.List;\n  122: import java.util.Map;\n  123: import java.util.Optional;\n  124: import java.util.Set;\n  125: import java.util.function.Consumer;\n  126: import java.util.function.Supplier;\n  127: import java.util.stream.Collectors;\n  128: \n  129: /**\n  130:  * BindSlotReference.\n  131:  */\n  132: @SuppressWarnings(\"OptionalUsedAsFieldOrParameterType\")\n  133: public class BindExpression implements AnalysisRuleFactory {\n  134:     public static final Logger LOG = LogManager.getLogger(NereidsPlanner.class);\n  135: \n  136:     @Override\n  137:     public List<Rule> buildRules() {\n  138:         /*\n  139:          * some rules not only depends on the condition Plan::canBind, for example,\n  140:          * BINDING_FILTER_SLOT need transform 'filter(unix_timestamp() > 100)' to\n  141:          * 'filter(unix_timestamp() > cast(100 as int))'. there is no any unbound expression\n  142:          * in the filter, so the Plan::canBind return false.\n  143:          *\n  144:          * we need `isAppliedRule` to judge whether a plan is applied to a rule, so need convert\n  145:          * the normal rule to `AppliedAwareRule` to read and write the mutable state.\n  146:          */\n  147:         AppliedAwareRuleCondition ruleCondition = new AppliedAwareRuleCondition() {\n  148:             @Override\n  149:             protected boolean condition(Rule rule, Plan plan) {\n  150:                 if (!rule.getPattern().matchRoot(plan)) {\n  151:                     return false;"
+        },
+        {
+          "start_line": 199,
+          "end_line": 235,
+          "reason": "matched method symbol bindResultSink",
+          "text": "  199:                 // bind callback if not bound or **not run into bind callback yet**.\n  200:                 logicalSetOperation().when(LogicalSetOperation::canBind).then(this::bindSetOperation)\n  201:             ),\n  202:             RuleType.BINDING_GENERATE_SLOT.build(\n  203:                 logicalGenerate().when(AbstractPlan::canBind).thenApply(this::bindGenerate)\n  204:             ),\n  205:             RuleType.BINDING_UNBOUND_TVF_RELATION_FUNCTION.build(\n  206:                 unboundTVFRelation().thenApply(this::bindTableValuedFunction)\n  207:             ),\n  208:             RuleType.BINDING_SUBQUERY_ALIAS_SLOT.build(\n  209:                 logicalSubQueryAlias().thenApply(this::bindSubqueryAlias)\n  210:             ),\n  211:             RuleType.BINDING_RESULT_SINK.build(\n  212:                 unboundResultSink().thenApply(this::bindResultSink)\n  213:             )\n  214:         ).stream().map(ruleCondition).collect(ImmutableList.toImmutableList());\n  215:     }\n  216: \n  217:     private LogicalResultSink<Plan> bindResultSink(MatchingContext<UnboundResultSink<Plan>> ctx) {\n  218:         LogicalSink<Plan> sink = ctx.root;\n  219:         if (ctx.connectContext.getState().isQuery()) {\n  220:             List<NamedExpression> outputExprs = sink.child().getOutput().stream()\n  221:                     .map(NamedExpression.class::cast)\n  222:                     .collect(ImmutableList.toImmutableList());\n  223:             return new LogicalResultSink<>(outputExprs, sink.child());\n  224:         }\n  225:         // Should infer column name for expression when query command\n  226:         final ImmutableListMultimap.Builder<ExprId, Integer> exprIdToIndexMapBuilder =\n  227:                 ImmutableListMultimap.builder();\n  228:         List<Slot> childOutput = sink.child().getOutput();\n  229:         for (int index = 0; index < childOutput.size(); index++) {\n  230:             exprIdToIndexMapBuilder.put(childOutput.get(index).getExprId(), index);\n  231:         }\n  232:         InferPlanOutputAlias aliasInfer = new InferPlanOutputAlias(childOutput);\n  233:         List<NamedExpression> output = aliasInfer.infer(sink.child(), exprIdToIndexMapBuilder.build());\n  234:         return new LogicalResultSink<>(output, sink.child());\n  235:     }"
+        },
+        {
+          "start_line": 321,
+          "end_line": 357,
+          "reason": "matched method symbol bindOneRowRelation",
+          "text": "  321:         Builder<List<SlotReference>> childrenOutputs = ImmutableList.builderWithExpectedSize(childrenProjectionSize);\n  322:         Builder<Plan> newChildren = ImmutableList.builderWithExpectedSize(childrenProjectionSize);\n  323:         for (int i = 0; i < childrenProjectionSize; i++) {\n  324:             Plan newChild;\n  325:             if (childrenProjections.stream().allMatch(SlotReference.class::isInstance)) {\n  326:                 newChild = setOperation.child(i);\n  327:             } else {\n  328:                 newChild = new LogicalProject<>(childrenProjections.get(i), setOperation.child(i));\n  329:             }\n  330:             newChildren.add(newChild);\n  331:             childrenOutputs.add((List<SlotReference>) (List) newChild.getOutput());\n  332:         }\n  333:         setOperation = setOperation.withChildrenAndTheirOutputs(newChildren.build(), childrenOutputs.build());\n  334:         List<NamedExpression> newOutputs = setOperation.buildNewOutputs();\n  335:         return setOperation.withNewOutputs(newOutputs);\n  336:     }\n  337: \n  338:     @NotNull\n  339:     private LogicalOneRowRelation bindOneRowRelation(MatchingContext<UnboundOneRowRelation> ctx) {\n  340:         UnboundOneRowRelation oneRowRelation = ctx.root;\n  341:         CascadesContext cascadesContext = ctx.cascadesContext;\n  342:         SimpleExprAnalyzer analyzer = buildSimpleExprAnalyzer(\n  343:                 oneRowRelation, cascadesContext, ImmutableList.of(), true, true);\n  344:         List<NamedExpression> projects = analyzer.analyzeToList(oneRowRelation.getProjects());\n  345:         projects = adjustProjectionAggNullable(projects);\n  346:         return new LogicalOneRowRelation(oneRowRelation.getRelationId(), projects);\n  347:     }\n  348: \n  349:     private LogicalPlan bindInlineTable(MatchingContext<InlineTable> ctx) {\n  350:         InlineTable inlineTable = ctx.root;\n  351:         // ensure all expressions are valid.\n  352:         List<List<NamedExpression>> constantExprsList = inlineTable.getConstantExprsList();\n  353:         List<LogicalPlan> relations\n  354:                 = Lists.newArrayListWithCapacity(constantExprsList.size());\n  355:         for (int i = 0; i < constantExprsList.size(); i++) {\n  356:             List<NamedExpression> row = constantExprsList.get(i);\n  357:             for (NamedExpression constantExpr : row) {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 11457
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+      "score": 184.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: analysis, check, code, collect, fe_fe_core_src_test_java_org_apache_doris_nereids_rules_analysis_generate_function_java, function, functions, generate, generate_function, int | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic path term:function | semantic path term:nereids | semantic symbol term:nullable,source",
+      "selection_reason": "Token overlap: analysis, check, code, collect, fe_fe_core_src_test_java_org_apache_doris_nereids_rules_analysis_generate_function_java, function, functions, generate, generate_function, int | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic path term:function | semantic path term:nereids | semantic symbol term:nullable,source",
+      "rule_ids": [
+        "nereids_plan_generation"
+      ],
+      "matched_terms": [
+        "analysis",
+        "check",
+        "code",
+        "collect",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_nereids_rules_analysis_generate_function_java",
+        "function",
+        "functions",
+        "generate",
+        "generate_function",
+        "int",
+        "integer",
+        "nereids",
+        "no",
+        "rules"
+      ],
+      "symbols": [
+        {
+          "name": "GenerateFunction",
+          "kind": "class",
+          "container": null,
+          "line_start": 98,
+          "line_end": 98,
+          "signature": "public class GenerateFunction {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isIdenticalSignature",
+          "kind": "method",
+          "container": null,
+          "line_start": 256,
+          "line_end": 256,
+          "signature": "static boolean isIdenticalSignature(String functionName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isNullOrIdenticalSignature",
+          "kind": "method",
+          "container": null,
+          "line_start": 260,
+          "line_end": 260,
+          "signature": "static boolean isNullOrIdenticalSignature(String functionName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isImplicitlyCastableSignature",
+          "kind": "method",
+          "container": null,
+          "line_start": 264,
+          "line_end": 264,
+          "signature": "static boolean isImplicitlyCastableSignature(String functionName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isArrayFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 268,
+          "line_end": 268,
+          "signature": "static boolean isArrayFunction(Function function) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "generate",
+          "kind": "method",
+          "container": null,
+          "line_start": 275,
+          "line_end": 275,
+          "signature": "public void generate() throws IOException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "generateFunctionsFile",
+          "kind": "method",
+          "container": null,
+          "line_start": 304,
+          "line_end": 304,
+          "signature": "private void generateFunctionsFile(Class catalogFunctionType, List<Pair<String, Pair<String, String>>> codesInfo) throws IOException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "generateBuiltinFunctionsFile",
+          "kind": "method",
+          "container": null,
+          "line_start": 322,
+          "line_end": 322,
+          "signature": "private void generateBuiltinFunctionsFile(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "only",
+          "kind": "class",
+          "container": null,
+          "line_start": 386,
+          "line_end": 386,
+          "signature": "+ \" * Note: Please ensure that this class only has some lists and no procedural code.\\n\"",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "generateFunctionVisitorFile",
+          "kind": "method",
+          "container": null,
+          "line_start": 411,
+          "line_end": 411,
+          "signature": "private void generateFunctionVisitorFile(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "generateVisitMethod",
+          "kind": "method",
+          "container": null,
+          "line_start": 468,
+          "line_end": 468,
+          "signature": "private String generateVisitMethod(String className, Class catalogFunctionType) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "collectFunctionCodes",
+          "kind": "method",
+          "container": null,
+          "line_start": 479,
+          "line_end": 479,
+          "signature": "private Map<String, String> collectFunctionCodes(Class<? extends Function> catalogFunctionType) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 80,
+          "end_line": 116,
+          "reason": "matched class symbol GenerateFunction",
+          "text": "   80: import java.io.IOException;\n   81: import java.lang.reflect.Field;\n   82: import java.lang.reflect.Modifier;\n   83: import java.nio.charset.StandardCharsets;\n   84: import java.util.Arrays;\n   85: import java.util.Collection;\n   86: import java.util.Collections;\n   87: import java.util.Comparator;\n   88: import java.util.Iterator;\n   89: import java.util.List;\n   90: import java.util.Map;\n   91: import java.util.Map.Entry;\n   92: import java.util.Optional;\n   93: import java.util.Set;\n   94: import java.util.TreeMap;\n   95: import java.util.function.Supplier;\n   96: import java.util.stream.Collectors;\n   97: \n   98: public class GenerateFunction {\n   99: \n  100:     static final Set<String> unaryArithmeticOperators = Arrays.stream(ArithmeticExpr.Operator.values())\n  101:             .filter(ArithmeticExpr.Operator::isUnary)\n  102:             .map(Operator::getName)\n  103:             .collect(Collectors.toSet());\n  104: \n  105:     static final Set<String> binaryArithmeticOperators = Arrays.stream(ArithmeticExpr.Operator.values())\n  106:             .filter(ArithmeticExpr.Operator::isBinary)\n  107:             .map(Operator::getName)\n  108:             .collect(Collectors.toSet());\n  109: \n  110:     static final Set<String> binaryComparisonOperators = Arrays.stream(BinaryPredicate.Operator.values())\n  111:             .map(BinaryPredicate.Operator::getName)\n  112:             .collect(Collectors.toSet());\n  113: \n  114:     static final Set<String> binaryCompoundPredicateOperators = ImmutableSet.of(\"and\", \"or\");\n  115: \n  116:     static final Set<String> unaryCompoundPredicateOperators = ImmutableSet.of(\"not\");"
+        },
+        {
+          "start_line": 238,
+          "end_line": 274,
+          "reason": "matched method symbol isIdenticalSignature",
+          "text": "  238:             new ImmutableSortedSet.Builder(String.CASE_INSENSITIVE_ORDER)\n  239:                     .add(\"min\").add(\"max\").add(\"lead\").add(\"lag\")\n  240:                     .add(\"first_value\").add(\"last_value\").add(\"abs\")\n  241:                     .add(\"positive\").add(\"negative\").build();\n  242: \n  243:     private static final ImmutableSet<String> DECIMAL_WIDER_TYPE_SET =\n  244:             new ImmutableSortedSet.Builder(String.CASE_INSENSITIVE_ORDER)\n  245:                     .add(\"sum\").add(\"avg\").add(\"multi_distinct_sum\").build();\n  246: \n  247:     private static final Set<String> onlyUsedInAnalyticFunction = ImmutableSet.of(\n  248:             \"lag\", \"lead\", \"dense_rank\", \"rank\", \"row_number\", \"first_value\", \"last_value\", \"first_value_rewrite\",\n  249:             \"ntile\"\n  250:     );\n  251: \n  252:     private static final Set<String> distinctFunctions = ImmutableSet.of(\n  253:             \"approx_count_distinct\", \"multi_distinct_count\", \"multi_distinct_sum\", \"sum_distinct\"\n  254:     );\n  255: \n  256:     static boolean isIdenticalSignature(String functionName) {\n  257:         return functionName.startsWith(\"castto\") || identicalSignatureFunctions.contains(functionName);\n  258:     }\n  259: \n  260:     static boolean isNullOrIdenticalSignature(String functionName) {\n  261:         return nullOrIdenticalSignatureFunctions.contains(functionName);\n  262:     }\n  263: \n  264:     static boolean isImplicitlyCastableSignature(String functionName) {\n  265:         return implicitlyCastableSignatureFunctions.contains(functionName);\n  266:     }\n  267: \n  268:     static boolean isArrayFunction(Function function) {\n  269:         return function.getReturnType().isArrayType() || Arrays.stream(function.getArgs()).anyMatch(Type::isArrayType);\n  270:     }\n  271: \n  272:     @Test\n  273:     @Disabled\n  274:     @Developing"
+        },
+        {
+          "start_line": 286,
+          "end_line": 322,
+          "reason": "matched method symbol generateFunctionsFile",
+          "text": "  286:                  .collect(ImmutableMap.toImmutableMap(Entry::getKey, Entry::getValue)); */\n  287: \n  288:         // Pair<className, Pair<functionName, code>>\n  289:         List<Pair<String, Pair<String, String>>> codeInfos = functionCodes.entrySet()\n  290:                 .stream()\n  291:                 .map(kv -> Pair.of(getClassName(kv.getKey()), Pair.of(kv.getKey(), kv.getValue())))\n  292:                 .sorted(Comparator.comparing(Pair::key))\n  293:                 .collect(Collectors.toList());\n  294: \n  295:         // System.out.println(codeInfos.stream().map(kv -> kv.second.first).collect(Collectors.joining(\"\\n\")));\n  296: \n  297:         generateFunctionsFile(catalogFunctionType, codeInfos);\n  298: \n  299:         generateFunctionVisitorFile(catalogFunctionType, codeInfos);\n  300: \n  301:         generateBuiltinFunctionsFile(catalogFunctionType, codeInfos);\n  302:     }\n  303: \n  304:     private void generateFunctionsFile(Class catalogFunctionType, List<Pair<String, Pair<String, String>>> codesInfo) throws IOException {\n  305:         File generatedFunPath = new File(getClass().getResource(\"/\").getFile(),\n  306:                 \"../generated-sources/org/apache/doris/nereids/trees/expressions/functions/\" + getPackageType(catalogFunctionType));\n  307:         // File funPath = new File(getClass().getResource(\"/\").getFile(),\n  308:         //         \"../../src/main/java/org/apache/doris/nereids/trees/expressions/functions/\" + getPackageType(catalogFunctionType));\n  309:         generatedFunPath.mkdirs();\n  310:         for (Pair<String, Pair<String, String>> codeInfo : codesInfo) {\n  311:             String className = codeInfo.key();\n  312:             String code = codeInfo.value().value();\n  313:             File generatedFunctionFile = new File(generatedFunPath, className + \".java\");\n  314:             // File functionFile = new File(funPath, className + \".java\");\n  315:             if (!generatedFunctionFile.exists()) {\n  316:                 generatedFunctionFile.createNewFile();\n  317:                 FileUtils.writeStringToFile(generatedFunctionFile, code, StandardCharsets.UTF_8);\n  318:             }\n  319:         }\n  320:     }\n  321: \n  322:     private void generateBuiltinFunctionsFile("
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10235
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+      "score": 182.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "rule-review-context",
+      "reason": "Read-only declarative review context from be_integer_division_boundary. | Token overlap: arithmetic, divide, expressions, nereids, trees | Exact identifier overlap: int_divide (file content) | semantic path term:nereids | semantic symbol term:nullable",
+      "selection_reason": "Read-only declarative review context from be_integer_division_boundary. | Token overlap: arithmetic, divide, expressions, nereids, trees | Exact identifier overlap: int_divide (file content) | semantic path term:nereids | semantic symbol term:nullable",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "expression_type_or_null_semantics",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "arithmetic",
+        "divide",
+        "expressions",
+        "fe",
+        "nereids",
+        "trees"
+      ],
+      "symbols": [
+        {
+          "name": "IntegralDivide",
+          "kind": "class",
+          "container": null,
+          "line_start": 34,
+          "line_end": 34,
+          "signature": "public class IntegralDivide extends BinaryArithmetic implements AlwaysNullable, PropagateNullLiteral {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 16,
+          "end_line": 52,
+          "reason": "matched class symbol IntegralDivide",
+          "text": "   16: // under the License.\n   17: \n   18: package org.apache.doris.nereids.trees.expressions;\n   19: \n   20: import org.apache.doris.analysis.ArithmeticExpr.Operator;\n   21: import org.apache.doris.nereids.exceptions.UnboundException;\n   22: import org.apache.doris.nereids.trees.expressions.functions.AlwaysNullable;\n   23: import org.apache.doris.nereids.trees.expressions.functions.PropagateNullLiteral;\n   24: import org.apache.doris.nereids.trees.expressions.visitor.ExpressionVisitor;\n   25: \n   26: import com.google.common.base.Preconditions;\n   27: import com.google.common.collect.ImmutableList;\n   28: \n   29: import java.util.List;\n   30: \n   31: /**\n   32:  * A DIV B\n   33:  */\n   34: public class IntegralDivide extends BinaryArithmetic implements AlwaysNullable, PropagateNullLiteral {\n   35: \n   36:     public IntegralDivide(Expression left, Expression right) {\n   37:         super(ImmutableList.of(left, right), Operator.INT_DIVIDE);\n   38:     }\n   39: \n   40:     private IntegralDivide(List<Expression> children) {\n   41:         super(children, Operator.INT_DIVIDE);\n   42:     }\n   43: \n   44:     @Override\n   45:     public <R, C> R accept(ExpressionVisitor<R, C> visitor, C context) {\n   46:         return visitor.visitIntegralDivide(this, context);\n   47:     }\n   48: \n   49:     // Divide is implemented as a scalar function which return type is always nullable.\n   50:     @Override\n   51:     public boolean nullable() throws UnboundException {\n   52:         return true;"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2889
+    },
+    {
+      "path": "be/src/vec/functions/int_div.cpp",
+      "score": 178.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "BE execution/vectorized module inferred. | Token overlap: bevectorized, bevectorized_functions, function, functions, int | Exact identifier overlap: int_divide (file content) | semantic path term:function",
+      "selection_reason": "BE execution/vectorized module inferred. | Token overlap: bevectorized, bevectorized_functions, function, functions, int | Exact identifier overlap: int_divide (file content) | semantic path term:function",
+      "rule_ids": [
+        "be_string_split_return_semantics",
+        "be_datetime_scalar_null_semantics",
+        "be_vectorized_function_execution",
+        "memory_lifetime_or_bounds",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "bevectorized",
+        "bevectorized_functions",
+        "function",
+        "functions",
+        "int"
+      ],
+      "symbols": [
+        {
+          "name": "NameIntDiv",
+          "kind": "struct",
+          "container": null,
+          "line_start": 30,
+          "line_end": 30,
+          "signature": "struct NameIntDiv {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "register_function_int_div",
+          "kind": "function",
+          "container": null,
+          "line_start": 35,
+          "line_end": 35,
+          "signature": "void register_function_int_div(SimpleFunctionFactory& factory) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 12,
+          "end_line": 39,
+          "reason": "matched struct symbol NameIntDiv",
+          "text": "   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: // This file is copied from\n   18: // https://github.com/ClickHouse/ClickHouse/blob/master/src/Functions/IntDiv.cpp\n   19: // and modified by Doris\n   20: \n   21: #include \"vec/functions/int_div.h\"\n   22: \n   23: #include <utility>\n   24: \n   25: #include \"vec/functions/function_binary_arithmetic.h\"\n   26: #include \"vec/functions/simple_function_factory.h\"\n   27: \n   28: namespace doris::vectorized {\n   29: \n   30: struct NameIntDiv {\n   31:     static constexpr auto name = \"int_divide\";\n   32: };\n   33: using FunctionIntDiv = FunctionBinaryArithmetic<DivideIntegralImpl, NameIntDiv, true>;\n   34: \n   35: void register_function_int_div(SimpleFunctionFactory& factory) {\n   36:     factory.register_function<FunctionIntDiv>();\n   37: }\n   38: \n   39: } // namespace doris::vectorized"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2534
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/FillUpMissingSlots.java",
+      "score": 177.5,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "test-to-production-expansion",
+      "reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: analysis | production expansion symbol terms: analysis, function, functions, generate | matched production symbols: FillUpMissingSlots, checkWhetherNestedAggregateFunctionsExist, generateAliasForNewOutputSlots | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: analysis, check, function, functions, generate, nereids, plan, process, rules | semantic path term:analysis | semantic path term:nereids | semantic symbol term:slot,source,plan",
+      "selection_reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: analysis | production expansion symbol terms: analysis, function, functions, generate | matched production symbols: FillUpMissingSlots, checkWhetherNestedAggregateFunctionsExist, generateAliasForNewOutputSlots | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: analysis, check, function, functions, generate, nereids, plan, process, rules | semantic path term:analysis | semantic path term:nereids | semantic symbol term:slot,source,plan",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression",
+        "fe_sql_name_resolution"
+      ],
+      "matched_terms": [
+        "analysis",
+        "check",
+        "fe",
+        "function",
+        "functions",
+        "generate",
+        "nereids",
+        "plan",
+        "process",
+        "rules"
+      ],
+      "symbols": [
+        {
+          "name": "FillUpMissingSlots",
+          "kind": "class",
+          "container": null,
+          "line_start": 61,
+          "line_end": 61,
+          "signature": "public class FillUpMissingSlots implements AnalysisRuleFactory {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildRules",
+          "kind": "method",
+          "container": null,
+          "line_start": 63,
+          "line_end": 63,
+          "signature": "public List<Rule> buildRules() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkWhetherNestedAggregateFunctionsExist",
+          "kind": "method",
+          "container": null,
+          "line_start": 378,
+          "line_end": 378,
+          "signature": "private boolean checkWhetherNestedAggregateFunctionsExist(AggregateFunction aggregateFunction) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "generateAliasForNewOutputSlots",
+          "kind": "method",
+          "container": null,
+          "line_start": 384,
+          "line_end": 384,
+          "signature": "private void generateAliasForNewOutputSlots(Expression expression) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "PlanGenerator",
+          "kind": "interface",
+          "container": null,
+          "line_start": 400,
+          "line_end": 400,
+          "signature": "interface PlanGenerator {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "createPlan",
+          "kind": "method",
+          "container": null,
+          "line_start": 404,
+          "line_end": 404,
+          "signature": "private Plan createPlan(Resolver resolver, Aggregate<? extends Plan> aggregate, PlanGenerator planGenerator) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkSort",
+          "kind": "method",
+          "container": null,
+          "line_start": 423,
+          "line_end": 423,
+          "signature": "private boolean checkSort(LogicalSort<? extends Plan> logicalSort) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processDistinctProjectWithAggregate",
+          "kind": "method",
+          "container": null,
+          "line_start": 450,
+          "line_end": 450,
+          "signature": "private Plan processDistinctProjectWithAggregate(LogicalSort<?> sort,",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 43,
+          "end_line": 79,
+          "reason": "matched class symbol FillUpMissingSlots",
+          "text": "   43: import com.google.common.collect.Lists;\n   44: import com.google.common.collect.Maps;\n   45: import com.google.common.collect.Sets;\n   46: import com.google.common.collect.Streams;\n   47: \n   48: import java.util.List;\n   49: import java.util.Map;\n   50: import java.util.Optional;\n   51: import java.util.Set;\n   52: import java.util.stream.Collectors;\n   53: \n   54: /**\n   55:  * Resolve having clause to the aggregation/repeat.\n   56:  * need Top to Down to traverse plan,\n   57:  * because we need to process FILL_UP_SORT_HAVING_AGGREGATE before FILL_UP_HAVING_AGGREGATE.\n   58:  * be aware that when filling up the missing slots, we should exclude outer query's correlated slots.\n   59:  * because these correlated slots belong to outer query, so should not try to find them in child node.\n   60:  */\n   61: public class FillUpMissingSlots implements AnalysisRuleFactory {\n   62:     @Override\n   63:     public List<Rule> buildRules() {\n   64:         return ImmutableList.of(\n   65:             RuleType.FILL_UP_SORT_PROJECT.build(\n   66:                 logicalSort(logicalProject())\n   67:                     .thenApply(ctx -> {\n   68:                         LogicalSort<LogicalProject<Plan>> sort = ctx.root;\n   69:                         Optional<Scope> outerScope = ctx.cascadesContext.getOuterScope();\n   70:                         LogicalProject<Plan> project = sort.child();\n   71:                         Set<Slot> projectOutputSet = project.getOutputSet();\n   72:                         Set<Slot> notExistedInProject = sort.getOrderKeys().stream()\n   73:                                 .map(OrderKey::getExpr)\n   74:                                 .map(Expression::getInputSlots)\n   75:                                 .flatMap(Set::stream)\n   76:                                 .filter(s -> !projectOutputSet.contains(s)\n   77:                                         && (!outerScope.isPresent() || !outerScope.get()\n   78:                                                 .getCorrelatedSlots().contains(s)))\n   79:                                 .collect(Collectors.toSet());"
+        },
+        {
+          "start_line": 360,
+          "end_line": 396,
+          "reason": "matched method symbol checkWhetherNestedAggregateFunctionsExist",
+          "text": "  360:         }\n  361: \n  362:         /**\n  363:          * Check whether the two expressions are equivalent.\n  364:          * @param source The expression in aggregation.\n  365:          * @param expression The expression used to compared to the one in aggregation.\n  366:          * @return true if the expressions are equivalent.\n  367:          */\n  368:         private boolean isEquivalent(Expression source, Expression expression) {\n  369:             if (source.equals(expression)) {\n  370:                 return true;\n  371:             } else if (source instanceof Alias) {\n  372:                 Alias alias = (Alias) source;\n  373:                 return alias.toSlot().equals(expression) || alias.child().equals(expression);\n  374:             }\n  375:             return false;\n  376:         }\n  377: \n  378:         private boolean checkWhetherNestedAggregateFunctionsExist(AggregateFunction aggregateFunction) {\n  379:             return aggregateFunction.children()\n  380:                     .stream()\n  381:                     .anyMatch(child -> child.anyMatch(AggregateFunction.class::isInstance));\n  382:         }\n  383: \n  384:         private void generateAliasForNewOutputSlots(Expression expression) {\n  385:             Expression replacedExpr = ExpressionUtils.replace(expression, outputSubstitutionMap);\n  386:             Alias alias = new Alias(replacedExpr);\n  387:             newOutputSlots.add(alias);\n  388:             substitution.put(expression, alias.toSlot());\n  389:         }\n  390: \n  391:         public Map<Expression, Slot> getSubstitution() {\n  392:             return substitution;\n  393:         }\n  394: \n  395:         public List<NamedExpression> getNewOutputSlots() {\n  396:             return newOutputSlots;"
+        },
+        {
+          "start_line": 405,
+          "end_line": 441,
+          "reason": "matched method symbol checkSort",
+          "text": "  405:         Aggregate<? extends Plan> newAggregate;\n  406:         if (resolver.getNewOutputSlots().isEmpty()) {\n  407:             newAggregate = aggregate;\n  408:         } else {\n  409:             List<NamedExpression> newOutputExpressions = Streams\n  410:                     .concat(aggregate.getOutputExpressions().stream(), resolver.getNewOutputSlots().stream())\n  411:                     .collect(ImmutableList.toImmutableList());\n  412:             newAggregate = aggregate.withAggOutput(newOutputExpressions);\n  413:         }\n  414:         Plan plan = planGenerator.apply(resolver, newAggregate);\n  415:         if (plan == null) {\n  416:             return null;\n  417:         }\n  418:         List<NamedExpression> projections = aggregate.getOutputExpressions().stream()\n  419:                 .map(NamedExpression::toSlot).collect(ImmutableList.toImmutableList());\n  420:         return new LogicalProject<>(projections, plan);\n  421:     }\n  422: \n  423:     private boolean checkSort(LogicalSort<? extends Plan> logicalSort) {\n  424:         Plan child = logicalSort.child();\n  425:         for (OrderKey orderKey : logicalSort.getOrderKeys()) {\n  426:             Expression expr = orderKey.getExpr();\n  427:             if (expr.anyMatch(AggregateFunction.class::isInstance)) {\n  428:                 return true;\n  429:             }\n  430:             for (Slot inputSlot : expr.getInputSlots()) {\n  431:                 if (!child.getOutputSet().contains(inputSlot)) {\n  432:                     return true;\n  433:                 }\n  434:             }\n  435:         }\n  436:         return false;\n  437:     }\n  438: \n  439:     /**\n  440:      * for sql like SELECT DISTINCT a FROM t GROUP BY a HAVING b > 0 ORDER BY a.\n  441:      * there order by need to bind with bottom aggregate's output and bottom aggregate's child's output."
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9635
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+      "score": 172.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: analysis, arithmetic, function, nereids, rules | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic path term:bind | semantic path term:function | semantic path term:nereids | semantic symbol term:bind",
+      "selection_reason": "Token overlap: analysis, arithmetic, function, nereids, rules | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic path term:bind | semantic path term:function | semantic path term:nereids | semantic symbol term:bind",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression",
+        "fe_sql_name_resolution"
+      ],
+      "matched_terms": [
+        "analysis",
+        "arithmetic",
+        "fe",
+        "function",
+        "nereids",
+        "rules"
+      ],
+      "symbols": [
+        {
+          "name": "ArithmeticFunctionBinder",
+          "kind": "class",
+          "container": null,
+          "line_start": 41,
+          "line_end": 41,
+          "signature": "public class ArithmeticFunctionBinder {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isBinaryArithmetic",
+          "kind": "method",
+          "container": null,
+          "line_start": 59,
+          "line_end": 59,
+          "signature": "public boolean isBinaryArithmetic(String functionName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindBinaryArithmetic",
+          "kind": "method",
+          "container": null,
+          "line_start": 63,
+          "line_end": 63,
+          "signature": "public Expression bindBinaryArithmetic(String functionName, List<Expression> children) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 23,
+          "end_line": 59,
+          "reason": "matched class symbol ArithmeticFunctionBinder",
+          "text": "   23: import org.apache.doris.nereids.trees.expressions.BitOr;\n   24: import org.apache.doris.nereids.trees.expressions.BitXor;\n   25: import org.apache.doris.nereids.trees.expressions.Divide;\n   26: import org.apache.doris.nereids.trees.expressions.Expression;\n   27: import org.apache.doris.nereids.trees.expressions.IntegralDivide;\n   28: import org.apache.doris.nereids.trees.expressions.Mod;\n   29: import org.apache.doris.nereids.trees.expressions.Multiply;\n   30: import org.apache.doris.nereids.trees.expressions.Subtract;\n   31: import org.apache.doris.nereids.trees.expressions.literal.NullLiteral;\n   32: \n   33: import com.google.common.collect.ImmutableMap;\n   34: \n   35: import java.util.List;\n   36: import java.util.Map;\n   37: \n   38: /**\n   39:  * bind arithmetic function\n   40:  */\n   41: public class ArithmeticFunctionBinder {\n   42: \n   43:     public static final ArithmeticFunctionBinder INSTANCE = new ArithmeticFunctionBinder();\n   44: \n   45:     private static final NullLiteral DUMMY_EXPRESSION = new NullLiteral();\n   46:     private static final Map<String, Expression> FUNCTION_TO_EXPRESSION = ImmutableMap.<String, Expression>builder()\n   47:             .put(\"add\", new Add(DUMMY_EXPRESSION, DUMMY_EXPRESSION))\n   48:             .put(\"subtract\", new Subtract(DUMMY_EXPRESSION, DUMMY_EXPRESSION))\n   49:             .put(\"multiply\", new Multiply(DUMMY_EXPRESSION, DUMMY_EXPRESSION))\n   50:             .put(\"divide\", new Divide(DUMMY_EXPRESSION, DUMMY_EXPRESSION))\n   51:             .put(\"int_divide\", new IntegralDivide(DUMMY_EXPRESSION, DUMMY_EXPRESSION))\n   52:             .put(\"mod\", new Mod(DUMMY_EXPRESSION, DUMMY_EXPRESSION))\n   53:             .put(\"bitand\", new BitAnd(DUMMY_EXPRESSION, DUMMY_EXPRESSION))\n   54:             .put(\"bitor\", new BitOr(DUMMY_EXPRESSION, DUMMY_EXPRESSION))\n   55:             .put(\"bitxor\", new BitXor(DUMMY_EXPRESSION, DUMMY_EXPRESSION))\n   56:             .put(\"bitnot\", new BitNot(DUMMY_EXPRESSION))\n   57:             .build();\n   58: \n   59:     public boolean isBinaryArithmetic(String functionName) {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 3888
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+      "score": 168.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: analysis, boundary, check, code, function, int, min, sql, table | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic symbol term:rewrite,analyze",
+      "selection_reason": "Token overlap: analysis, boundary, check, code, function, int, min, sql, table | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic symbol term:rewrite,analyze",
+      "rule_ids": [
+        "expression_type_or_null_semantics",
+        "fe_sql_name_resolution",
+        "create_view_sql_rewrite"
+      ],
+      "matched_terms": [
+        "analysis",
+        "boundary",
+        "check",
+        "code",
+        "fe",
+        "function",
+        "int",
+        "min",
+        "sql",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "getFnCall",
+          "kind": "method",
+          "container": null,
+          "line_start": 136,
+          "line_end": 136,
+          "signature": "public FunctionCallExpr getFnCall() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "hashCode",
+          "kind": "method",
+          "container": null,
+          "line_start": 161,
+          "line_end": 161,
+          "signature": "public int hashCode() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isAnalyticFn",
+          "kind": "method",
+          "container": null,
+          "line_start": 216,
+          "line_end": 216,
+          "signature": "public static boolean isAnalyticFn(Function fn) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isAggregateFn",
+          "kind": "method",
+          "container": null,
+          "line_start": 221,
+          "line_end": 221,
+          "signature": "public static boolean isAggregateFn(Function fn) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isOffsetFn",
+          "kind": "method",
+          "container": null,
+          "line_start": 229,
+          "line_end": 229,
+          "signature": "private static boolean isOffsetFn(Function fn) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isMinMax",
+          "kind": "method",
+          "container": null,
+          "line_start": 237,
+          "line_end": 237,
+          "signature": "private static boolean isMinMax(Function fn) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isRankingFn",
+          "kind": "method",
+          "container": null,
+          "line_start": 245,
+          "line_end": 245,
+          "signature": "private static boolean isRankingFn(Function fn) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isHllAggFn",
+          "kind": "method",
+          "container": null,
+          "line_start": 256,
+          "line_end": 256,
+          "signature": "private static boolean isHllAggFn(Function fn) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isNTileFn",
+          "kind": "method",
+          "container": null,
+          "line_start": 264,
+          "line_end": 264,
+          "signature": "private static boolean isNTileFn(Function fn) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkRangeOffsetBoundaryExpr",
+          "kind": "method",
+          "container": null,
+          "line_start": 360,
+          "line_end": 360,
+          "signature": "private void checkRangeOffsetBoundaryExpr(AnalyticWindow.Boundary boundary) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "analyzeImpl",
+          "kind": "method",
+          "container": null,
+          "line_start": 477,
+          "line_end": 477,
+          "signature": "public void analyzeImpl(Analyzer analyzer) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "standardize",
+          "kind": "method",
+          "container": null,
+          "line_start": 613,
+          "line_end": 613,
+          "signature": "private void standardize(Analyzer analyzer) throws AnalysisException {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 118,
+          "end_line": 154,
+          "reason": "matched method symbol getFnCall",
+          "text": "  118:     /**\n  119:      * clone() c'tor\n  120:      */\n  121:     protected AnalyticExpr(AnalyticExpr other) {\n  122:         super(other);\n  123:         fnCall = (FunctionCallExpr) other.fnCall.clone();\n  124: \n  125:         for (OrderByElement e : other.orderByElements) {\n  126:             orderByElements.add(e.clone());\n  127:         }\n  128: \n  129:         partitionExprs = Expr.cloneList(other.partitionExprs);\n  130:         window = (other.window != null ? other.window.clone() : null);\n  131:         resetWindow = other.resetWindow;\n  132:         sqlString = other.sqlString;\n  133:         setChildren();\n  134:     }\n  135: \n  136:     public FunctionCallExpr getFnCall() {\n  137:         return fnCall;\n  138:     }\n  139: \n  140:     public List<Expr> getPartitionExprs() {\n  141:         return partitionExprs;\n  142:     }\n  143: \n  144:     public List<OrderByElement> getOrderByElements() {\n  145:         return orderByElements;\n  146:     }\n  147: \n  148:     public AnalyticWindow getWindow() {\n  149:         return window;\n  150:     }\n  151: \n  152:     @Override\n  153:     public String getExprName() {\n  154:         if (!this.exprName.isPresent()) {"
+        },
+        {
+          "start_line": 198,
+          "end_line": 234,
+          "reason": "matched method symbol isAnalyticFn",
+          "text": "  198:     @Override\n  199:     public Expr clone() {\n  200:         return new AnalyticExpr(this);\n  201:     }\n  202: \n  203:     @Override\n  204:     public String debugString() {\n  205:         return MoreObjects.toStringHelper(this)\n  206:                .add(\"fn\", getFnCall())\n  207:                .add(\"window\", window)\n  208:                .addValue(super.debugString())\n  209:                .toString();\n  210:     }\n  211: \n  212:     @Override\n  213:     protected void toThrift(TExprNode msg) {\n  214:     }\n  215: \n  216:     public static boolean isAnalyticFn(Function fn) {\n  217:         return fn instanceof AggregateFunction\n  218:                 && ((AggregateFunction) fn).isAnalyticFn();\n  219:     }\n  220: \n  221:     public static boolean isAggregateFn(Function fn) {\n  222:         if (fn.functionName().equalsIgnoreCase(SUM) || fn.functionName().equalsIgnoreCase(MIN)\n  223:                 || fn.functionName().equalsIgnoreCase(MAX) || fn.functionName().equalsIgnoreCase(COUNT)) {\n  224:             return true;\n  225:         }\n  226:         return false;\n  227:     }\n  228: \n  229:     private static boolean isOffsetFn(Function fn) {\n  230:         if (!isAnalyticFn(fn)) {\n  231:             return false;\n  232:         }\n  233: \n  234:         return fn.functionName().equalsIgnoreCase(LEAD) || fn.functionName().equalsIgnoreCase(LAG);"
+        },
+        {
+          "start_line": 238,
+          "end_line": 274,
+          "reason": "matched method symbol isHllAggFn",
+          "text": "  238:         if (!isAnalyticFn(fn)) {\n  239:             return false;\n  240:         }\n  241: \n  242:         return fn.functionName().equalsIgnoreCase(MIN) || fn.functionName().equalsIgnoreCase(MAX);\n  243:     }\n  244: \n  245:     private static boolean isRankingFn(Function fn) {\n  246:         if (!isAnalyticFn(fn)) {\n  247:             return false;\n  248:         }\n  249: \n  250:         return fn.functionName().equalsIgnoreCase(RANK)\n  251:                || fn.functionName().equalsIgnoreCase(DENSERANK)\n  252:                || fn.functionName().equalsIgnoreCase(ROWNUMBER)\n  253:                || fn.functionName().equalsIgnoreCase(NTILE);\n  254:     }\n  255: \n  256:     private static boolean isHllAggFn(Function fn) {\n  257:         if (!isAnalyticFn(fn)) {\n  258:             return false;\n  259:         }\n  260: \n  261:         return fn.functionName().equalsIgnoreCase(FunctionSet.HLL_UNION_AGG);\n  262:     }\n  263: \n  264:     private static boolean isNTileFn(Function fn) {\n  265:         if (!isAnalyticFn(fn)) {\n  266:             return false;\n  267:         }\n  268: \n  269:         return fn.functionName().equalsIgnoreCase(NTILE);\n  270:     }\n  271: \n  272:     /**\n  273:      * Rewrite the following analytic functions: ntile().\n  274:      * Returns a new Expr if the analytic expr is rewritten, returns null if it's not one"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7602
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/FunctionTest.java",
+      "score": 159.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: expressions, fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_function_test_java, function, function_test, nereids, trees | Exact identifier overlap: int_divide (file content) | semantic path term:function | semantic path term:nereids",
+      "selection_reason": "Token overlap: expressions, fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_function_test_java, function, function_test, nereids, trees | Exact identifier overlap: int_divide (file content) | semantic path term:function | semantic path term:nereids",
+      "rule_ids": [
+        "nereids_plan_generation"
+      ],
+      "matched_terms": [
+        "expressions",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_function_test_java",
+        "function",
+        "function_test",
+        "nereids",
+        "trees"
+      ],
+      "symbols": [
+        {
+          "name": "FunctionTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 43,
+          "line_end": 43,
+          "signature": "class FunctionTest {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 25,
+          "end_line": 61,
+          "reason": "matched class symbol FunctionTest",
+          "text": "   25: import org.apache.doris.catalog.Type;\n   26: import org.apache.doris.common.Pair;\n   27: import org.apache.doris.nereids.analyzer.UnboundFunction;\n   28: import org.apache.doris.nereids.parser.NereidsParser;\n   29: import org.apache.doris.nereids.trees.expressions.functions.BuiltinFunctionBuilder;\n   30: import org.apache.doris.nereids.trees.expressions.functions.FunctionBuilder;\n   31: \n   32: import com.google.common.collect.ImmutableSet;\n   33: import org.junit.jupiter.api.Disabled;\n   34: import org.junit.jupiter.api.Test;\n   35: \n   36: import java.util.Arrays;\n   37: import java.util.HashSet;\n   38: import java.util.List;\n   39: import java.util.Optional;\n   40: import java.util.Set;\n   41: import java.util.stream.Collectors;\n   42: \n   43: class FunctionTest {\n   44: \n   45:     @Disabled\n   46:     @Test\n   47:     void testCatalog() {\n   48:         FunctionRegistry functionRegistry = new FunctionRegistry();\n   49:         Set<Pair<String, List<String>>> catalogFunc = getAllCatalogFunc();\n   50:         Set<String> unBounded = new HashSet<>();\n   51:         Set<String> notUnBoundedFunc = new HashSet<>();\n   52:         Set<String> unParsed = new HashSet<>();\n   53:         Set<String> unmatchedArg = new HashSet<>();\n   54:         NereidsParser parser = new NereidsParser();\n   55:         for (Pair<String, List<String>> func : catalogFunc) {\n   56:             try {\n   57:                 String funcCall = construncFuncCall(func);\n   58:                 Expression unboundedFunc = parser.parseExpression(funcCall);\n   59:                 if (unboundedFunc instanceof UnboundFunction) {\n   60:                     Optional<List<FunctionBuilder>> builders = functionRegistry.tryGetBuiltinBuilders(func.first);\n   61:                     if (builders.isPresent() && builders.get().stream().allMatch(b -> b instanceof BuiltinFunctionBuilder)) {"
+        },
+        {
+          "start_line": 64,
+          "end_line": 100,
+          "reason": "matched task/root-cause token",
+          "text": "   64:                         } catch (Exception e) {\n   65:                             if (BuiltinWindowFunctions.INSTANCE.windowFunctions.stream()\n   66:                                     .anyMatch(w -> w.names.contains(func.first))) {\n   67:                                 // nereids' window function is different with legacy's\n   68:                                 continue;\n   69:                             }\n   70:                             unmatchedArg.add(String.format(\"%s %s\", func.first, func.second));\n   71:                         }\n   72:                         continue;\n   73:                     }\n   74:                     unBounded.add(func.first);\n   75:                 } else {\n   76:                     notUnBoundedFunc.add(func.first);\n   77:                 }\n   78:             } catch (Exception exception) {\n   79:                 unParsed.add(func.first);\n   80:             }\n   81:         }\n   82:         System.out.println(unmatchedArg.stream().sorted().map(s -> s + \"\\n\").collect(Collectors.toList()));\n   83:         System.out.println(unBounded.stream().sorted().map(s -> s + \"\\n\").collect(Collectors.toList()));\n   84:         System.out.println(notUnBoundedFunc);\n   85:         System.out.println(unParsed);\n   86:     }\n   87: \n   88:     private List<String> constructArg(List<String> argTypes) {\n   89:         return argTypes.stream().map(\n   90:                 typeStr -> \"null\"\n   91:         ).collect(Collectors.toList());\n   92:     }\n   93: \n   94:     private String construncFuncCall(Pair<String, List<String>> func) {\n   95:         List<String> args = constructArg(func.second);\n   96:         ImmutableSet<String> simpleFunc = ImmutableSet.<String>builder()\n   97:                 .add(\"add\")\n   98:                 .add(\"subtract\")\n   99:                 .add(\"divide\")\n  100:                 .add(\"multiply\")"
+        },
+        {
+          "start_line": 119,
+          "end_line": 155,
+          "reason": "matched task/root-cause token",
+          "text": "  119:                 .add(\"n\")\n  120:                 .build();\n  121:         ImmutableSet<String> inPredicate = ImmutableSet.<String>builder()\n  122:                 .add(\"in_set_lookup\")\n  123:                 .add(\"not_in_set_lookup\")\n  124:                 .add(\"in_iterate\")\n  125:                 .add(\"not_in_iterate\")\n  126:                 .build();\n  127:         if (func.first.contains(\"match_\")) {\n  128:             return String.format(\"'a' %s 'abcdefg'\", func.first);\n  129:         } else if (simpleFunc.contains(func.first)) {\n  130:             return \"1 + 1\";\n  131:         } else if (func.first.contains(\"like\")) {\n  132:             return String.format(\"'a' %s '%%a%%'\", func.first);\n  133:         } else if (func.first.contains(\"regexp\")) {\n  134:             return String.format(\"'a' %s '^a'\", func.first);\n  135:         } else if (inPredicate.contains(func.first)) {\n  136:             return String.format(\"continue\");\n  137:         } else if (LambdaFunctionCallExpr.LAMBDA_FUNCTION_SET.contains(func.first)) {\n  138:             return String.format(\"%s(null)\", func.first);\n  139:         }\n  140:         return String.format(\"%s%s\", func.first,\n  141:                 args.stream().collect(Collectors.joining(\", \", \"(\", \")\")));\n  142:     }\n  143: \n  144:     private Set<Pair<String, List<String>>> getAllCatalogFunc() {\n  145:         FunctionSet<Function> functionSet = new FunctionSet<>();\n  146:         functionSet.init();\n  147:         return functionSet.getAllFunctions().stream()\n  148:                 .filter(f -> filterUnvaliedFuncName(f.functionName()))\n  149:                 .map(f -> Pair.of(f.getFunctionName().toString(),\n  150:                         Arrays.stream(f.getArgs()).map(Type::toSql).collect(Collectors.toList())))\n  151:                 .collect(Collectors.toSet());\n  152:     }\n  153: \n  154:     private boolean filterUnvaliedFuncName(String name) {\n  155:         if (name.contains(\"castto\")) {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7388
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    },
+    {
+      "id": "crash_stack_or_sanitizer",
+      "status": "missing",
+      "detail": "Crash tasks require sanitizer log, core stack, or top user frame.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "Do not generate or apply a code patch yet. Use this context to collect missing evidence and narrow the root cause.",
+    "Collect the top user-code stack frame from ASan/TSan/GDB before patching.",
+    "Prefer a minimal unit test or reproduction command that triggers the crash.",
+    "Inspect lifetime, ownership, cancellation, and thread-safety boundaries around the top frame."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "be_integer_division_boundary"
+    ],
+    "domains": [
+      "arithmetic_semantics"
+    ],
+    "production_candidates": [
+      {
+        "path": "be/src/vec/functions/int_div.h",
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+        "executable": true,
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "regression_authoring": [
+      {
+        "rule_id": "be_integer_division_boundary",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "auto"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/FunctionTest.java"
+    ],
+    "sql_hints": [
+      "test_arith_functions"
+    ],
+    "terms": [
+      "analysis",
+      "arith",
+      "arith_functions",
+      "expressions",
+      "fe_fe_core_src_test_java_org_apache_doris_nereids_rules_analysis_generate_function_java",
+      "fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_function_test_java",
+      "function",
+      "function_test",
+      "functions",
+      "generate",
+      "generate_function",
+      "groovy",
+      "nereids_p0",
+      "regression_test_suites_nereids_p0_sql_functions_test_arith_functions_groovy",
+      "sql_functions",
+      "test_arith_functions",
+      "trees"
+    ],
+    "active_profiles": [
+      "sql_correctness",
+      "optimizer_planning",
+      "execution_engine",
+      "crash_memory",
+      "performance",
+      "sql_analysis",
+      "scalar_function_semantics"
+    ],
+    "active_profile_weights": {
+      "sql_correctness": "medium",
+      "optimizer_planning": "medium",
+      "execution_engine": "high",
+      "crash_memory": "high",
+      "performance": "low",
+      "sql_analysis": "high",
+      "scalar_function_semantics": "medium"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+          "score": 111.0,
+          "reason": "production expansion path terms: analysis | production expansion symbol terms: analysis, expressions, function, generate | matched production symbols: BindExpression, bindGenerate, visitAggregateFunction, visitUnboundFunction, adjustProjectionAggNullable, bindTableValuedFunction | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/FillUpMissingSlots.java",
+          "score": 111.0,
+          "reason": "production expansion path terms: analysis | production expansion symbol terms: analysis, function, functions, generate | matched production symbols: FillUpMissingSlots, checkWhetherNestedAggregateFunctionsExist, generateAliasForNewOutputSlots | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalGenerate.java",
+          "score": 109.5,
+          "reason": "production expansion path terms: generate, trees | production expansion symbol terms: expressions, function, generate | matched production symbols: LogicalGenerate, getGenerators, withChildren, getExpressions, withGenerators, withGroupExpression | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalGenerate.java",
+          "score": 109.5,
+          "reason": "production expansion path terms: generate, trees | production expansion symbol terms: expressions, function, generate | matched production symbols: PhysicalGenerate, getGenerators, getExpressions, withChildren, withGroupExpression, withPhysicalPropertiesAndStats | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: trees | production expansion symbol terms: function, functions | matched production symbols: getAggregateFunctions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: trees | production expansion symbol terms: function, functions | matched production symbols: supportedFunctions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindRelation.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: analysis | production expansion symbol terms: analysis, function, generate | matched production symbols: BindRelation, needGenerateLogicalAggForRandomDistAggTable, generateAggFunction | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Repeat.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: trees | production expansion symbol terms: expressions, function, generate | matched production symbols: getGroupByExpressions, generateVirtualGroupingIdSlot, generateVirtualSlotByFunction, getCommonGroupingSetExpressions, generateVirtualSlotName | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/NormalizeGenerate.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: analysis, generate | production expansion symbol terms: analysis, generate | matched production symbols: NormalizeGenerate | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/visitor/NondeterministicFunctionCollector.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: function, trees | production expansion symbol terms: expressions, function | matched production symbols: NondeterministicFunctionCollector, visit | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AdjustAggregateNullableForEmptySet.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: analysis | production expansion symbol terms: function | matched production symbols: FunctionReplacer, visitNullableAggregateFunction | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/EliminateDistinctConstant.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: analysis | production expansion symbol terms: analysis | matched production symbols: EliminateDistinctConstant | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        }
+      ],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+          "score": 66.0,
+          "reason": "production expansion symbol terms: expressions, function, functions, generate | matched production symbols: aggFuncsDiff, extractAggFunctionAndReplaceSlot, replaceAggFuncInput, checkAggregateFunctions, AggregateFunctionChecker, check | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/ExpressionFunctions.java",
+          "score": 62.5,
+          "reason": "production expansion path terms: analysis, functions | production expansion symbol terms: analysis, function, functions | matched production symbols: ExpressionFunctions, getFunction, registerFunctions, invoke, createInvokeArgs, createVariableLengthArgs | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+          "score": 58.5,
+          "reason": "production expansion symbol terms: expressions, function, functions | matched production symbols: normalizeArguments, checkWhetherPushDownMinMax, getHashAggregatePartitionExpressions, tryConvertToMultiDistinct | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/AggregateFunction.java",
+          "score": 57.5,
+          "reason": "production expansion path terms: expressions, function, functions, trees | production expansion symbol terms: function | matched production symbols: AggregateFunction, withChildren, withDistinctAndChildren | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/BitmapFunction.java",
+          "score": 57.5,
+          "reason": "production expansion path terms: expressions, function, functions, trees | production expansion symbol terms: function | matched production symbols: BitmapFunction | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/HllFunction.java",
+          "score": 57.5,
+          "reason": "production expansion path terms: expressions, function, functions, trees | production expansion symbol terms: function | matched production symbols: HllFunction | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NotNullableAggregateFunction.java",
+          "score": 57.5,
+          "reason": "production expansion path terms: expressions, function, functions, trees | production expansion symbol terms: function | matched production symbols: NotNullableAggregateFunction | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NullableAggregateFunction.java",
+          "score": 57.5,
+          "reason": "production expansion path terms: expressions, function, functions, trees | production expansion symbol terms: function | matched production symbols: NullableAggregateFunction, withAlwaysNullable | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/OrthogonalBitmapFunction.java",
+          "score": 57.5,
+          "reason": "production expansion path terms: expressions, function, functions, trees | production expansion symbol terms: function | matched production symbols: OrthogonalBitmapFunction, getSignatures | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/SequenceFunction.java",
+          "score": 57.5,
+          "reason": "production expansion path terms: expressions, function, functions, trees | production expansion symbol terms: function | matched production symbols: SequenceFunction | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/StdDevOrVarianceFunction.java",
+          "score": 57.5,
+          "reason": "production expansion path terms: expressions, function, functions, trees | production expansion symbol terms: function | matched production symbols: StdDevOrVarianceFunction | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/AggregateInfo.java",
+          "score": 57.0,
+          "reason": "production expansion path terms: analysis | production expansion symbol terms: analysis, function | matched production symbols: validateGroupingExprs, isSetUsingSetForDistinct, estimateIfUsingSetForDistinct, estimateIfContainsMultiDistinct, getMaterializedAggregateExprs | semantic supporting candidate"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_approx_count_distinct.cpp",
+          "score": -9.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: register_aggregate_function_approx_count_distinct | approx_count_distinct downgraded because task asks for exact count distinct | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_approx_count_distinct.h",
+          "score": -9.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: AggregateFunctionApproxCountDistinctData, merge, AggregateFunctionApproxCountDistinct | approx_count_distinct downgraded because task asks for exact count distinct | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_approx_top.h",
+          "score": -9.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: AggregateFunctionApproxTop | approx_count_distinct downgraded because task asks for exact count distinct | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_approx_top_k.cpp",
+          "score": -9.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: register_aggregate_function_approx_top_k | approx_count_distinct downgraded because task asks for exact count distinct | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_approx_top_k.h",
+          "score": -9.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: AggregateFunctionTopKGenericData, AggregateFunctionApproxTopK | approx_count_distinct downgraded because task asks for exact count distinct | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_approx_top_sum.cpp",
+          "score": -9.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: register_aggregate_function_approx_top_sum | approx_count_distinct downgraded because task asks for exact count distinct | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_approx_top_sum.h",
+          "score": -9.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: AggregateFunctionTopKGenericData, AggregateFunctionApproxTopSum | approx_count_distinct downgraded because task asks for exact count distinct | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/ApproxTopK.java",
+          "score": -3.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: expressions, functions, trees | production expansion symbol terms: function | matched production symbols: ApproxTopK, withAlwaysNullable, getSignatures | approx_count_distinct downgraded because task asks for exact count distinct | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/ApproxTopSum.java",
+          "score": -3.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: expressions, functions, trees | production expansion symbol terms: function | matched production symbols: ApproxTopSum, withAlwaysNullable, getSignatures | approx_count_distinct downgraded because task asks for exact count distinct | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/PercentileApprox.java",
+          "score": -3.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: expressions, functions, trees | production expansion symbol terms: function | matched production symbols: PercentileApprox, getSignatures | approx_count_distinct downgraded because task asks for exact count distinct | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/PercentileApproxWeighted.java",
+          "score": -3.5,
+          "category": "semantic_supporting",
+          "reason": "production expansion path terms: expressions, functions, trees | production expansion symbol terms: function | matched production symbols: PercentileApproxWeighted, getSignatures | approx_count_distinct downgraded because task asks for exact count distinct | semantic supporting candidate"
+        }
+      ]
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/FillUpMissingSlots.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalGenerate.java",
+      "be/src/vec/aggregate_functions/aggregate_function_corr.cpp",
+      "be/src/vec/aggregate_functions/aggregate_function_min_max.h",
+      "be/src/vec/functions/array/function_array_aggregation.cpp",
+      "be/src/vec/functions/array/function_array_distinct.cpp",
+      "be/src/vec/functions/function_agg_state.h",
+      "be/src/exprs/math_functions.cpp",
+      "be/src/exprs/math_functions.h",
+      "be/src/pipeline/exec/table_function_operator.cpp",
+      "be/src/vec/functions/functions_multi_string_search.cpp"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/FillUpMissingSlots.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalGenerate.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_corr.cpp",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_min_max.h",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "be/src/vec/functions/array/function_array_aggregation.cpp",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "be/src/vec/functions/array/function_array_distinct.cpp",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "be/src/vec/functions/function_agg_state.h",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 70499,
+    "remaining_bytes": 191645,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": true,
+      "scored_files": 18614,
+      "trimmed_files": 18589,
+      "evidence_score_floor": 130.0,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/json_function/test_query_json_array.groovy",
+          "ranking_score": 113.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/json_function/test_query_json_insert.groovy",
+          "ranking_score": 113.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/json_function/test_query_json_object.groovy",
+          "ranking_score": 113.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/json_function/test_query_json_replace.groovy",
+          "ranking_score": 113.0,
+          "reason": "weak_context_below_direct_evidence"
+        }
+      ],
+      "trimmed_sample_truncated": true,
+      "authorization_granted": false,
+      "direct_evidence_files": 8,
+      "protected_files": 6
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-64828-integer-division-boundary",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-10-20T09:05:39Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-20-v1.29-evidence-bounded-context-trimming"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v3/runs/issue-64828-integer-division-boundary/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after-v3/runs/issue-64828-integer-division-boundary/patch-plan.json",
+        "exists": true,
+        "sha256": "8df34cd44eadf83f20055c2913d6aebf86b790dff40a471151372a8e58cb62fe",
+        "size": 8182,
+        "run_id": "issue-64828-integer-division-boundary",
+        "schema_version": "cirrodata.patch-plan/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

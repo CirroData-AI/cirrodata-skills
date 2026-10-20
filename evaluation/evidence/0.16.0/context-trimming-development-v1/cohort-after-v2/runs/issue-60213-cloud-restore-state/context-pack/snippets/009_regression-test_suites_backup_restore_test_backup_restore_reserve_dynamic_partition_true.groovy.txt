@@ -1,0 +1,67 @@
+# regression-test/suites/backup_restore/test_backup_restore_reserve_dynamic_partition_true.groovy
+score=198.0 bucket=supporting priority=high
+reason=Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: backup, backup_restore, backup_restore_reserve_dynamic_partition_true, dynamic, groovy, partition, regression, regression_test_suites_backup_restore_test_backup_restore_reserve_dynamic_partition_true_groovy, reserve, restore | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_backup_restore_dynamic_partition_reserve_true", "backup_restore") {
+   19:     String suiteName = "test_backup_restore_dynamic_partition_reserve_true"
+   20:     String repoName = "${suiteName}_repo_" + UUID.randomUUID().toString().replace("-", "")
+   21:     String dbName = "backup_restore_dynamic_partition_reserve_true_db"
+   22:     String tableName = "dynamic_partition_reserve_true_table"
+   23: 
+   24:     def syncer = getSyncer()
+   25:     syncer.createS3Repository(repoName)
+   26: 
+   27:     sql "CREATE DATABASE IF NOT EXISTS ${dbName}"
+   28:     sql "DROP TABLE IF EXISTS ${dbName}.${tableName}"
+   29:     sql """
+   30:         CREATE TABLE ${dbName}.${tableName}  (
+   31:             `id` LARGEINT NOT NULL,
+   32:             `sdate` DATE
+   33:         )
+   34:         PARTITION BY RANGE(sdate)()
+   35:         DISTRIBUTED BY HASH(`id`) BUCKETS 2
+   36:         PROPERTIES
+
+## lines 57-93: matched task/root-cause token
+   57:         (3,"2023-11-02"),
+   58:         (4,"2023-11-02"),
+   59:         (5,"2023-11-02"),
+   60:         (1,"2024-11-01"),
+   61:         (2,"2024-11-01"),
+   62:         (3,"2024-11-01"),
+   63:         (4,"2024-11-01"),
+   64:         (5,"2024-11-01"),
+   65:         (1,"2024-11-02"),
+   66:         (2,"2024-11-02"),
+   67:         (3,"2024-11-02"),
+   68:         (4,"2024-11-02"),
+   69:         (5,"2024-11-02")
+   70:         """
+   71: 
+   72:     def result = sql "SELECT * FROM ${dbName}.${tableName}"
+   73:     assertEquals(result.size(),20)
+   74: 
+   75:     String snapshotName = "test_backup_restore_dynamic_partition_reserve_true_snapshot"
+   76:     sql """
+   77:         BACKUP SNAPSHOT ${dbName}.${snapshotName}
+   78:         TO `${repoName}`
+   79:         ON (${tableName})
+   80:     """    
+   81: 
+   82:     syncer.waitSnapshotFinish(dbName)
+   83:     def snapshot = syncer.getSnapshotTimestamp(repoName, snapshotName)
+   84:     assertTrue(snapshot != null)
+   85: 
+   86:     sql "DROP TABLE ${dbName}.${tableName} FORCE"
+   87: 
+   88:     sql """
+   89:         RESTORE SNAPSHOT ${dbName}.${snapshotName}
+   90:         FROM `${repoName}`
+   91:         ON (`${tableName}`)
+   92:         PROPERTIES
+   93:         (

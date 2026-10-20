@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java
+score=348.0 bucket=primary priority=high
+reason=Declarative production candidate from fe_schema_change_column_validation. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: alter, change, handler, schema | production expansion symbol terms: alter, change, column, handler, modify, schema, table | matched production symbols: SchemaChangeHandler, processAddColumn, processAddColumns, processDropColumn, processModifyColumn, processReorderColumn | semantic supporting candidate | Token overlap: alter, catalog, change, check, col, column, handler, modify, partition, schema | Exact identifier overlap: varchar (file content) | semantic path token group:change,schema | semantic symbol term:schemaChange,modifyColumn
+
+## lines 118-154: matched class symbol SchemaChangeHandler
+  118: 
+  119: import java.io.IOException;
+  120: import java.util.ArrayList;
+  121: import java.util.HashMap;
+  122: import java.util.HashSet;
+  123: import java.util.Iterator;
+  124: import java.util.LinkedList;
+  125: import java.util.List;
+  126: import java.util.Map;
+  127: import java.util.Objects;
+  128: import java.util.Optional;
+  129: import java.util.Set;
+  130: import java.util.concurrent.ConcurrentMap;
+  131: import java.util.concurrent.ThreadPoolExecutor;
+  132: import java.util.concurrent.TimeUnit;
+  133: import java.util.function.IntSupplier;
+  134: import java.util.stream.Collectors;
+  135: 
+  136: public class SchemaChangeHandler extends AlterHandler {
+  137:     private static final Logger LOG = LogManager.getLogger(SchemaChangeHandler.class);
+  138: 
+  139:     // all shadow indexes should have this prefix in name
+  140:     public static final String SHADOW_NAME_PREFIX = "__doris_shadow_";
+  141: 
+  142:     public static final int MAX_ACTIVE_SCHEMA_CHANGE_JOB_V2_SIZE = 10;
+  143: 
+  144:     public static final int CYCLE_COUNT_TO_CHECK_EXPIRE_SCHEMA_CHANGE_JOB = 20;
+  145: 
+  146:     public final ThreadPoolExecutor schemaChangeThreadPool = ThreadPoolManager.newDaemonCacheThreadPool(
+  147:             MAX_ACTIVE_SCHEMA_CHANGE_JOB_V2_SIZE, "schema-change-pool", true);
+  148: 
+  149:     public final Map<Long, AlterJobV2> activeSchemaChangeJobsV2 = Maps.newConcurrentMap();
+  150: 
+  151:     public final Map<Long, AlterJobV2> runnableSchemaChangeJobV2 = Maps.newConcurrentMap();
+  152: 
+  153:     // queue of inverted index job
+  154:     public ConcurrentMap<Long, IndexChangeJob> indexChangeJobs = Maps.newConcurrentMap();
+
+## lines 156-192: matched method symbol processAddColumn
+  156:     public final Map<Long, IndexChangeJob> activeIndexChangeJob = Maps.newConcurrentMap();
+  157: 
+  158:     public final Map<Long, IndexChangeJob> runnableIndexChangeJob = Maps.newConcurrentMap();
+  159: 
+  160:     public int cycleCount = 0;
+  161: 
+  162:     public SchemaChangeHandler() {
+  163:         super("schema change", Config.default_schema_change_scheduler_interval_millisecond);
+  164:     }
+  165: 
+  166:     /**
+  167:      * @param alterClause
+  168:      * @param olapTable
+  169:      * @param indexSchemaMap
+  170:      * @param colUniqueIdSupplierMap for multi add columns clause, we need stash middle state of maxColUniqueId
+  171:      * @return true: can light schema change, false: cannot light schema change
+  172:      * @throws DdlException
+  173:      */
+  174:     private boolean processAddColumn(AddColumnClause alterClause, OlapTable olapTable,
+  175:                                      Map<Long, LinkedList<Column>> indexSchemaMap,
+  176:                                      Map<Long, IntSupplier> colUniqueIdSupplierMap)
+  177:             throws DdlException {
+  178:         Column column = alterClause.getColumn();
+  179:         ColumnPosition columnPos = alterClause.getColPos();
+  180:         String targetIndexName = alterClause.getRollupName();
+  181:         checkIndexExists(olapTable, targetIndexName);
+  182: 
+  183:         String baseIndexName = olapTable.getName();
+  184:         checkAssignedTargetIndexName(baseIndexName, targetIndexName);
+  185: 
+  186:         long baseIndexId = olapTable.getBaseIndexId();
+  187:         long targetIndexId = -1L;
+  188:         if (targetIndexName != null) {
+  189:             targetIndexId = olapTable.getIndexIdByName(targetIndexName);
+  190:         }
+  191: 
+  192:         Set<String> newColNameSet = Sets.newHashSet(column.getName());
+
+## lines 211-247: matched method symbol processAddColumns
+  211:         for (Column column : alterClause.getColumns()) {
+  212:             newColNameSet.add(column.getName());
+  213:         }
+  214: 
+  215:         for (Column newColumn : columns) {
+  216:             addColumnInternal(newColumn, null, newSchema, newColNameSet);
+  217:         }
+  218:     }
+  219: 
+  220:     /**
+  221:      * @param alterClause
+  222:      * @param olapTable
+  223:      * @param indexSchemaMap
+  224:      * @param ignoreSameColumn
+  225:      * @param colUniqueIdSupplierMap for multi add columns clause, we need stash middle state of maxColUniqueId
+  226:      * @return true: can light schema change, false: cannot light schema change
+  227:      * @throws DdlException
+  228:      */
+  229:     public boolean processAddColumns(AddColumnsClause alterClause, OlapTable olapTable,
+  230:                                      Map<Long, LinkedList<Column>> indexSchemaMap, boolean ignoreSameColumn,
+  231:                                      Map<Long, IntSupplier> colUniqueIdSupplierMap) throws DdlException {
+  232:         List<Column> columns = alterClause.getColumns();
+  233:         String targetIndexName = alterClause.getRollupName();
+  234:         checkIndexExists(olapTable, targetIndexName);
+  235: 
+  236:         Set<String> newColNameSet = Sets.newHashSet();
+  237:         for (Column column : columns) {
+  238:             newColNameSet.add(column.getName());
+  239:         }
+  240: 
+  241:         String baseIndexName = olapTable.getName();
+  242:         checkAssignedTargetIndexName(baseIndexName, targetIndexName);
+  243: 
+  244:         long baseIndexId = olapTable.getBaseIndexId();
+  245:         long targetIndexId = -1L;
+  246:         if (targetIndexName != null) {
+  247:             targetIndexId = olapTable.getIndexIdByName(targetIndexName);

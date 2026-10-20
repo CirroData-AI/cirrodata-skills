@@ -1,0 +1,85 @@
+{
+  "script_version": "2026-07-22-v1.2-task-bound-requirements",
+  "change_id": "2026-10-20-load-data-local-infile-to-a-missing-partition-can-disconnect-the-current-mysql-c",
+  "title": "LOAD DATA LOCAL INFILE to a missing partition can disconnect the current MySQL connection.\nload a 126 MiB local file into missing partition p3 and issue the next command\nconnection disconnects probabilistically\nstable missing-partition error and reusable connection",
+  "query": "LOAD DATA LOCAL INFILE to a missing partition can disconnect the current MySQL connection.\nload a 126 MiB local file into missing partition p3 and issue the next command\nconnection disconnects probabilistically\nstable missing-partition error and reusable connection",
+  "generated_at": "2026-10-20T08:46:06Z",
+  "change_type": "bugfix",
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "candidate_files": [],
+  "tests": [],
+  "requirements": [
+    "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+    "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+    "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+    "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51188-mysql-local-infile/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51188-mysql-local-infile/context-pack/context-pack.json",
+    "evidence": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51188-mysql-local-infile/evidence.yaml",
+    "regression_report_json": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51188-mysql-local-infile/evidence-candidates/regression-batch-execution-report.json"
+  },
+  "regression_summary": {},
+  "schema_version": "cirrodata.spec-change/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51188-mysql-local-infile",
+    "artifact_type": "spec_change",
+    "generated_at": "2026-10-20T08:46:06Z",
+    "producer": {
+      "name": "spec_change.py",
+      "version": "2026-07-22-v1.2-task-bound-requirements"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51188-mysql-local-infile/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51188-mysql-local-infile/patch-plan.json",
+        "exists": true,
+        "sha256": "1f3bcdd1b529b8a02dd72e280a1e32d93a679a6e2235a1f8a375ced3656dd30e",
+        "size": 7887,
+        "run_id": "issue-51188-mysql-local-infile",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51188-mysql-local-infile/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "2ab7dff76632983a22d65227115bfb960d97004514ee79fa069d312d34ca9360",
+        "size": 113098,
+        "run_id": "issue-51188-mysql-local-infile",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51188-mysql-local-infile/evidence.yaml",
+        "exists": true,
+        "sha256": "3dce20a5c005aa3a4f77d5ebb5abc37e8e6bbebea4028787515b410cff0cd801",
+        "size": 1721,
+        "run_id": "issue-51188-mysql-local-infile",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51188-mysql-local-infile/evidence-candidates/regression-batch-execution-report.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

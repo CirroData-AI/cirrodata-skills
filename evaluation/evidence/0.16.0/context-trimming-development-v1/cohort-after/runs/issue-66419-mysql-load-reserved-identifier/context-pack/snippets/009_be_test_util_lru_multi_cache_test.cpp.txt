@@ -1,0 +1,120 @@
+# be/test/util/lru_multi_cache_test.cpp
+score=354.0 bucket=tests priority=high
+reason=Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_util_lru_multi_cache_test_cpp, cache, cpp, explicit, hash, int, key, lru, lru_multi_cache_test, multi | Exact identifier overlap: hash, key | Exact identifier overlap: key, hash (file content)
+
+## lines 12-48: matched struct symbol CollidingKey
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: //
+   18: // This file is copied from
+   19: // https://github.com/apache/impala/blob/master/be/src/util/lru-multi-cache-test.cc
+   20: // and modified by Doris
+   21: 
+   22: #include <gtest/gtest-message.h>
+   23: #include <gtest/gtest-test-part.h>
+   24: 
+   25: #include <memory>
+   26: 
+   27: #include "gtest/gtest_pred_impl.h"
+   28: #include "util/lru_multi_cache.inline.h"
+   29: 
+   30: struct CollidingKey {
+   31:     CollidingKey(const std::string& s) : s(s) {}
+   32:     CollidingKey(const char* s) : s(s) {}
+   33:     std::string s;
+   34: };
+   35: 
+   36: bool operator==(const CollidingKey& k1, const CollidingKey& k2) {
+   37:     return k1.s == k2.s;
+   38: }
+   39: 
+   40: template <>
+   41: struct std::hash<CollidingKey> {
+   42:     size_t operator()(const CollidingKey& k) const noexcept { return 0; }
+   43: };
+   44: 
+   45: namespace doris {
+   46: 
+   47: struct TestType {
+   48:     // Testing emplace_and_get with perfect forwarding
+
+## lines 53-89: matched task/root-cause token
+   53:     TestType(const TestType&) = delete;
+   54:     TestType(TestType&&) = delete;
+   55: 
+   56:     TestType& operator=(const TestType&) = delete;
+   57:     TestType& operator=(const TestType&&) = delete;
+   58: };
+   59: 
+   60: class LruMultiCacheTest : public testing::Test {
+   61: public:
+   62:     void SetUp() override {}
+   63: 
+   64:     void TearDown() override {}
+   65: };
+   66: 
+   67: // Notation for implied state of inner data structure:
+   68: // 108 -> 107 -> .... -> 102 | (19) (18) (109)
+   69: // LRU list has 108 107 106 105 104 103 102 in this order, 7 elements available
+   70: // 19, 18 and 109 are currently in use
+   71: // 7 + 3 = 10 total elements in cache
+   72: 
+   73: TEST(LruMultiCacheTest, BasicTests) {
+   74:     LruMultiCache<std::string, TestType> cache(100);
+   75: 
+   76:     const size_t num_of_parallel_keys = 5;
+   77:     std::string keys[num_of_parallel_keys] = {"a", "b", "c", "d", "e"};
+   78:     int value_bases[num_of_parallel_keys] = {1, 10, 100, 1000, 10000};
+   79: 
+   80:     for (size_t i = 0; i < 5; i++) {
+   81:         std::string& key = keys[i];
+   82:         int& value_base = value_bases[i];
+   83: 
+   84:         // {}
+   85:         ASSERT_EQ(nullptr, cache.get(key).get());
+   86: 
+   87:         auto value = cache.emplace_and_get(key, value_base, 1.0f);
+   88: 
+   89:         ASSERT_EQ(nullptr, cache.get(key).get());
+
+## lines 93-129: matched task/root-cause token
+   93:         // 1
+   94:         value = cache.get(key);
+   95: 
+   96:         ASSERT_NE(nullptr, value.get());
+   97: 
+   98:         value.release();
+   99: 
+  100:         auto value2 = cache.emplace_and_get(key, value_base + 1, 1.0f);
+  101: 
+  102:         value = cache.get(key);
+  103: 
+  104:         ASSERT_EQ(value_base, value.get()->i);
+  105: 
+  106:         value.release();
+  107:         value2.release();
+  108:         // 2 -> 1
+  109:     }
+  110: 
+  111:     ASSERT_EQ(10, cache.size());
+  112:     ASSERT_EQ(10, cache.number_of_available_objects());
+  113: 
+  114:     for (size_t i = 0; i < 5; i++) {
+  115:         std::string& key = keys[i];
+  116:         int& value_base = value_bases[i];
+  117: 
+  118:         // 2 -> 1
+  119:         auto value2 = cache.get(key);
+  120: 
+  121:         ASSERT_EQ(value_base + 1, value2.get()->i);
+  122: 
+  123:         auto value = cache.get(key);
+  124: 
+  125:         ASSERT_EQ(value_base, value.get()->i);
+  126: 
+  127:         value2.release();
+  128:         value.release();
+  129: 

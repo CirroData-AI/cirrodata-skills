@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java
+score=128.0 bucket=tests priority=high
+reason=Read-only declarative review context from backup_restore_state_and_replica_semantics. | Executable declarative test candidate from backup_restore_state_and_replica_semantics. | Token overlap: backup, check, cloud, cloud_restore_job, cloud_restore_job_test, fe_fe_core_src_test_java_org_apache_doris_cloud_backup_cloud_restore_job_test_java, job, restore | semantic path term:backup | semantic path term:restore | test context preferred for active semantic profile | semantic symbol term:restore
+
+## lines 49-85: matched class symbol CloudRestoreJobTest
+   49: import org.apache.doris.qe.ConnectContext;
+   50: import org.apache.doris.system.SystemInfoService;
+   51: import org.apache.doris.thrift.TSortType;
+   52: 
+   53: import com.google.common.collect.Lists;
+   54: import com.google.common.collect.Maps;
+   55: import mockit.Expectations;
+   56: import mockit.Injectable;
+   57: import mockit.Mock;
+   58: import mockit.MockUp;
+   59: import mockit.Mocked;
+   60: import org.junit.Assert;
+   61: import org.junit.Before;
+   62: import org.junit.Test;
+   63: 
+   64: import java.util.List;
+   65: import java.util.Map;
+   66: 
+   67: public class CloudRestoreJobTest {
+   68: 
+   69:     public static final String TEST_DB_NAME = "test_db";
+   70:     public static final long TEST_DB_ID = 10000;
+   71:     public static final String TEST_TBL_NAME = "test_tbl";
+   72:     public static final long TEST_TBL_ID = 20000;
+   73:     public static final long TEST_PARTITION_ID = 30000;
+   74:     public static final long TEST_TABLET_ID = 40000;
+   75:     public static final long TEST_VERSION = 10;
+   76:     public static final String TEST_LABEL = "test_label";
+   77:     private Database db;
+   78:     private BackupJobInfo jobInfo;
+   79:     private CloudRestoreJob job;
+   80:     private OlapTable expectedRestoreTbl;
+   81:     private long repoId = 20000;
+   82: 
+   83:     private static FakeEditLog fakeEditLog;
+   84:     private static FakeEnv fakeEnv;
+   85:     private static Env cloudEnv;
+
+## lines 194-230: matched method symbol testStorageVaultCheck
+  194:                     List<String> files = Lists.newArrayList(tablet.getId() + ".dat",
+  195:                             tablet.getId() + ".idx", tablet.getId() + ".hdr");
+  196:                     BackupTabletInfo tabletInfo = new BackupTabletInfo(tablet.getId(), files);
+  197:                     idxInfo.sortedTabletInfoList.add(tabletInfo);
+  198:                 }
+  199:             }
+  200:         }
+  201: 
+  202:         // drop this table, cause we want to try restoring this table
+  203:         db.unregisterTable(expectedRestoreTbl.getName());
+  204: 
+  205:         job = new CloudRestoreJob(TEST_LABEL, "2025-07-01 01:01:01", db.getId(), db.getFullName(), jobInfo,
+  206:                 false, new ReplicaAllocation((short) 1), 100000, -1, false,
+  207:                 false, false, false, false,
+  208:                 false, false, cloudEnv, repo.getId(), "test_vault");
+  209:     }
+  210: 
+  211:     @Test
+  212:     public void testStorageVaultCheck() throws UserException {
+  213:         // Case 1: Storage vault exists
+  214:         job.checkStorageVault(expectedRestoreTbl);
+  215:         Assert.assertTrue(job.getStatus().ok());
+  216: 
+  217:         // Case 2: Storage vault does not exist
+  218:         Map<String, String> properties = Maps.newHashMap();
+  219:         properties.put("storage_vault_id", "");
+  220:         TableProperty tableProperty = new TableProperty(properties);
+  221:         expectedRestoreTbl.setTableProperty(tableProperty);
+  222:         job.checkStorageVault(expectedRestoreTbl);
+  223:         Assert.assertFalse(job.getStatus().ok());
+  224:     }
+  225: 
+  226:     @Test
+  227:     public void testCloudClusterCheck() throws UserException {
+  228:         // Case 1: Cloud cluster exists
+  229:         new MockUp<CloudSystemInfoService>() {
+  230:             @Mock
+
+## lines 86-122: matched task/root-cause token
+   86:     private SystemInfoService cloudSystemInfoService;
+   87:     private ConnectContext ctx;
+   88:     @Mocked
+   89:     private StorageVaultMgr storageVaultMgr;
+   90: 
+   91:     @Injectable
+   92:     private Repository repo = new Repository(repoId, "repo", false, "bos://my_repo",
+   93:             FileSystemFactory.get(BrokerProperties.of("broker", Maps.newHashMap())));
+   94: 
+   95:     @Before
+   96:     public void setUp() throws Exception {
+   97:         Config.cloud_unique_id = "test_unique_id";
+   98:         Config.meta_service_endpoint = "127.0.0.1:11111";
+   99:         fakeEditLog = new FakeEditLog();
+  100:         fakeEnv = new FakeEnv();
+  101:         EnvFactory envFactory = EnvFactory.getInstance();
+  102:         cloudEnv = envFactory.createEnv(false);
+  103:         Deencapsulation.setField(cloudEnv, "enableStorageVault", true);
+  104:         Deencapsulation.setField(cloudEnv, "storageVaultMgr", storageVaultMgr);
+  105:         FakeEnv.setEnv(cloudEnv);
+  106:         cloudSystemInfoService = cloudEnv.getClusterInfo();
+  107:         FakeEnv.setSystemInfo(cloudSystemInfoService);
+  108:         ctx = new ConnectContext();
+  109:         ctx.setEnv(cloudEnv);
+  110:         ctx.setThreadLocalInfo();
+  111:         ctx.setCloudCluster("test_compute_group");
+  112: 
+  113:         Assert.assertTrue(cloudEnv instanceof CloudEnv);
+  114:         Assert.assertTrue(cloudSystemInfoService instanceof CloudSystemInfoService);
+  115: 
+  116:         new Expectations() {
+  117:             {
+  118:                 storageVaultMgr.getVaultNameById(anyString);
+  119:                 minTimes = 0;
+  120:                 result = "test_vault";
+  121:             }
+  122:         };

@@ -5,7 +5,7 @@ Build a compact Agent context pack from patch-plan.json and a generated repo ind
 This script is an execution-safe context slicer. It does not modify code.
 It reads:
 - patch-plan.json from patch_planner.py
-- .generated/repo-index/files.jsonl / symbols.jsonl / tests.jsonl
+- .generated/repo-index/files.jsonl / symbols.jsonl
 - optional changed files from git diff / changed-files file
 
 It writes:
@@ -52,7 +52,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-10-19-v1.28-bounded-read-only-context"
+VERSION = "2026-10-20-v1.29-evidence-bounded-context-trimming"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -1378,9 +1378,12 @@ def select_candidate_files(
     plan: Dict[str, Any],
     max_files: int,
     max_file_bytes: int,
+    selection_diagnostics: Optional[Dict[str, Any]] = None,
 ) -> List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]]:
     out: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]] = []
     exact_identifiers = query_exact_identifiers(plan)
+    direct_evidence_paths: Set[str] = set()
+    indexed_identifier_paths: Set[str] = set()
     for rec in files:
         p = file_record_path(rec)
         if not p or not is_readable_candidate(p):
@@ -1404,6 +1407,15 @@ def select_candidate_files(
         if score_tuple[0] <= 0:
             continue
         out.append((p, rec, score_tuple))
+        if exact_identifiers.intersection(score_tuple[5]):
+            # Manifest scores exact indexed references too and saturates raw
+            # scores. A large raw gap is not proof of downstream non-ambiguity,
+            # even when the indexed reference came only from a comment.
+            indexed_identifier_paths.add(p)
+        if (content_matches or diagnostic_matches
+                or compound_diagnostic_basename_match(p, plan)
+                or explicit_class_basename_match(p, plan)):
+            direct_evidence_paths.add(p)
     out.sort(key=lambda x: (-x[2][0], bucket_rank(x[2][1]), x[0]))
     mandatory_paths = {
         str(entry.get("path"))
@@ -1424,6 +1436,21 @@ def select_candidate_files(
             "declarative production/test candidates exceed Context Pack max-files: "
             f"{len(mandatory)} > {max_files}"
         )
+    # File-type, generic token and broad directory scores are ranking hints, not
+    # a reason to fill every slot after direct source evidence is available.
+    # Never trim another direct match, an explicit file/test, a diff file, or a
+    # score competitive with even the weakest direct match. In particular, a
+    # weakly grounded top score must survive rather than manufacture certainty.
+    protected_paths = concrete_context_paths(entries) | set(changed_files) | mandatory_paths | indexed_identifier_paths
+    evidence_floor = min((item[2][0] for item in out if item[0] in direct_evidence_paths), default=None)
+    trimmed = []
+    candidates = []
+    for item in out:
+        if (evidence_floor is not None and item[0] not in direct_evidence_paths | protected_paths
+                and item[2][0] < evidence_floor - 10):
+            trimmed.append(item)
+        else:
+            candidates.append(item)
     # Avoid too many files from one huge directory.
     selected: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]] = list(mandatory)
     selected_paths = {item[0] for item in selected}
@@ -1432,7 +1459,9 @@ def select_candidate_files(
         parts = item[0].split("/")
         directory = "/".join(parts[:7]) if len(parts) > 7 else "/".join(parts[:-1])
         dir_counts[directory] = dir_counts.get(directory, 0) + 1
-    for item in out:
+    for item in candidates:
+        if len(selected) >= max_files:
+            break
         p = item[0]
         if p in selected_paths:
             continue
@@ -1447,6 +1476,45 @@ def select_candidate_files(
         dir_counts[d] = dir_counts.get(d, 0) + 1
         if len(selected) >= max_files:
             break
+    if selection_diagnostics is not None:
+        selection_diagnostics.update({
+            "policy": "direct_evidence_weak_context_filter/v1",
+            "active": evidence_floor is not None,
+            "scored_files": len(out),
+            "trimmed_files": len(trimmed),
+            "direct_evidence_paths": [item[0] for item in selected if item[0] in direct_evidence_paths],
+            "protected_selected_paths": [item[0] for item in selected if item[0] in protected_paths],
+            "evidence_score_floor": evidence_floor,
+            "competitive_score_gap": 10,
+            # Not a PATH_KEYS field: audit-only exclusions must not be consumed
+            # by downstream recursive Manifest candidate collection.
+            "trimmed_sample": [{"candidate": item[0], "ranking_score": item[2][0],
+                                "reason": "weak_context_below_direct_evidence"} for item in trimmed[:4]],
+            "trimmed_sample_truncated": len(trimmed) > 4,
+            "authorization_granted": False,
+        })
+    return selected
+
+
+def concrete_context_paths(entries: List[Dict[str, Any]]) -> Set[str]:
+    """Protect explicit files, not every descendant of a broad directory hint."""
+    return {str(entry.get("path")) for entry in entries
+            if str(entry.get("path") or "") and not str(entry["path"]).endswith("/")
+            and not any(marker in str(entry["path"]) for marker in ("*", "?", "["))}
+
+
+def fit_companion_expansion(expanded: list, max_files: int, protected_paths: Set[str]) -> list:
+    """Reserve existing required/evidence slots before admitting companions."""
+    reserved = sum(item[0] in protected_paths for item in expanded)
+    if reserved > max_files:
+        raise ValueError("CONTEXT_PROTECTED_PATHS_EXCEED_BUDGET")
+    selected = []
+    for item in expanded:
+        protected = item[0] in protected_paths
+        if protected or len(selected) + reserved < max_files:
+            selected.append(item)
+        if protected:
+            reserved -= 1
     return selected
 
 
@@ -1490,6 +1558,7 @@ def expand_direct_cpp_include_companions(
     file_records: Dict[str, Dict[str, Any]],
     max_files: int,
     max_file_bytes: int,
+    protected_paths: Optional[Set[str]] = None,
 ) -> Tuple[
     List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]],
     List[Dict[str, str]],
@@ -1556,13 +1625,16 @@ def expand_direct_cpp_include_companions(
             emitted.add(companion)
             companion_metadata.append({"source": source_path, "path": companion})
 
-    return expanded[:max_files], companion_metadata
+    result = fit_companion_expansion(expanded, max_files, protected_paths or set())
+    retained_paths = {item[0] for item in result}
+    return result, [item for item in companion_metadata if item["path"] in retained_paths and item["source"] in retained_paths]
 
 
 def expand_diagnostic_java_test_companions(
     selected: List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]],
     file_records: Dict[str, Dict[str, Any]],
     max_files: int,
+    protected_paths: Optional[Set[str]] = None,
 ) -> Tuple[
     List[Tuple[str, Dict[str, Any], Tuple[float, str, str, str, str, List[str], str]]],
     List[Dict[str, str]],
@@ -1617,7 +1689,9 @@ def expand_diagnostic_java_test_companions(
             ))
             emitted.add(companion)
             metadata.append({"source": source_path, "path": companion})
-    return expanded[:max_files], metadata
+    result = fit_companion_expansion(expanded, max_files, protected_paths or set())
+    retained_paths = {item[0] for item in result}
+    return result, [item for item in metadata if item["path"] in retained_paths and item["source"] in retained_paths]
 
 
 def bucket_rank(bucket: str) -> int:
@@ -1981,6 +2055,7 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         tokens |= tokenize(item)
         tokens |= tokenize(snake_to_phrase(item))
 
+    selection_diagnostics: Dict[str, Any] = {}
     selected = select_candidate_files(
         repo_dir,
         files,
@@ -1991,7 +2066,10 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         plan,
         args.max_files,
         args.max_file_bytes,
+        selection_diagnostics,
     )
+    protected_paths = set(selection_diagnostics.get("direct_evidence_paths", [])) | set(
+        selection_diagnostics.get("protected_selected_paths", []))
     file_records = {
         path: rec
         for rec in files
@@ -2003,12 +2081,14 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         file_records=file_records,
         max_files=args.max_files,
         max_file_bytes=args.max_file_bytes,
+        protected_paths=protected_paths,
     )
     production_expansion["direct_include_companions"] = direct_include_companions
     selected, diagnostic_test_companions = expand_diagnostic_java_test_companions(
         selected=selected,
         file_records=file_records,
         max_files=args.max_files,
+        protected_paths=protected_paths,
     )
     production_expansion["diagnostic_test_companions"] = diagnostic_test_companions
 
@@ -2131,6 +2211,12 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         "files_included": len(context_files),
         "snippet_trimmed_files": budget_trimmed,
         "dropped_files": budget_dropped,
+        # Internal selected-path lists reserve expansion slots; counts suffice
+        # in the pack and avoid duplicating source paths in Agent context.
+        "relevance_filter": {**{key: value for key, value in selection_diagnostics.items()
+                               if key not in {"direct_evidence_paths", "protected_selected_paths"}},
+                             "direct_evidence_files": len(selection_diagnostics["direct_evidence_paths"]),
+                             "protected_files": len(selection_diagnostics["protected_selected_paths"])},
     }
     return ContextPack(
         version=VERSION,
@@ -2189,6 +2275,9 @@ def render_markdown(pack: ContextPack) -> str:
         lines.append(f"- Included files: `{pack.context_budget.get('files_included')}`")
         lines.append(f"- Dropped files: `{len(pack.context_budget.get('dropped_files') or [])}`")
         lines.append(f"- Snippet-trimmed files: `{len(pack.context_budget.get('snippet_trimmed_files') or [])}`")
+        relevance = pack.context_budget.get("relevance_filter") or {}
+        if relevance:
+            lines.append(f"- Direct-evidence filter active: `{relevance.get('active')}`; weak context trimmed: `{relevance.get('trimmed_files')}`")
         lines.append("")
 
     if pack.evidence_gaps:

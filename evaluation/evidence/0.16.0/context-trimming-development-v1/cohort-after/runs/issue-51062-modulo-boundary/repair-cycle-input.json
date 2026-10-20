@@ -1,0 +1,36 @@
+{
+  "schema_version": "cirrodata.repair-cycle-input/v1",
+  "status": "ready",
+  "created_at": "2026-10-20T08:47:31Z",
+  "run_id": "issue-51062-modulo-boundary",
+  "workspace": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after",
+  "run_dir": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51062-modulo-boundary",
+  "input_root": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/inputs/issue-51062-modulo-boundary",
+  "query": "On branch-3.1, vectorized modulo raises INVALID_ARGUMENT for the minimum signed INT value divided by minus one. Modulo should return zero instead of inheriting signed division overflow behavior.\nSELECT MOD(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT));\nDivision of minimal signed number by minus one is an undefined behavior.\n0",
+  "repository": {
+    "path": "/private/tmp/cirrodata-v015-doris31-7f5ba43",
+    "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "base_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537"
+  },
+  "evidence": [
+    {
+      "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/inputs/issue-51062-modulo-boundary/input.yaml",
+      "sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+      "size": 617
+    }
+  ],
+  "allowed_read_roots": [
+    "/private/tmp/cirrodata-v016-trimming.g9HadO/development-control",
+    "/private/tmp/cirrodata-v015-doris31-7f5ba43",
+    "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/inputs/issue-51062-modulo-boundary",
+    "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-after/runs/issue-51062-modulo-boundary"
+  ],
+  "source_policy": {
+    "filesystem_discovery_allowed": false,
+    "prior_run_used": false,
+    "prior_candidate_used": false,
+    "historical_fix_used": false
+  },
+  "binding_sha256": "bee41391e1f16a36b4a1289423ea1ac1bdc6de5cd19f0c654f4bf16aed1694b8"
+}

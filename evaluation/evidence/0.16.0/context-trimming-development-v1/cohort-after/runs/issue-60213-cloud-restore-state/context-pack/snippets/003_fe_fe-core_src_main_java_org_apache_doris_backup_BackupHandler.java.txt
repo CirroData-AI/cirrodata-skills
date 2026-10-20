@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/backup/BackupHandler.java
+score=294.0 bucket=supporting priority=high
+reason=Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: after, backup, catalog, check, cloud_restore_job, job, properties, replay, report, reserve_replica | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic symbol term:backup,restore,replay
+
+## lines 73-109: matched class symbol BackupHandler
+   73: import java.io.DataOutput;
+   74: import java.io.File;
+   75: import java.io.IOException;
+   76: import java.nio.file.Path;
+   77: import java.nio.file.Paths;
+   78: import java.util.Deque;
+   79: import java.util.HashMap;
+   80: import java.util.LinkedList;
+   81: import java.util.List;
+   82: import java.util.Map;
+   83: import java.util.Set;
+   84: import java.util.concurrent.TimeUnit;
+   85: import java.util.concurrent.locks.ReadWriteLock;
+   86: import java.util.concurrent.locks.ReentrantLock;
+   87: import java.util.concurrent.locks.ReentrantReadWriteLock;
+   88: import java.util.function.Predicate;
+   89: import java.util.stream.Collectors;
+   90: 
+   91: public class BackupHandler extends MasterDaemon implements Writable {
+   92:     private static final Logger LOG = LogManager.getLogger(BackupHandler.class);
+   93: 
+   94:     public static final int SIGNATURE_VERSION = 1;
+   95:     public static final Path BACKUP_ROOT_DIR = Paths.get(Config.tmp_dir, "backup").normalize();
+   96:     public static final Path RESTORE_ROOT_DIR = Paths.get(Config.tmp_dir, "restore").normalize();
+   97:     private RepositoryMgr repoMgr = new RepositoryMgr();
+   98: 
+   99:     // this lock is used for updating dbIdToBackupOrRestoreJobs
+  100:     private final ReentrantLock jobLock = new ReentrantLock();
+  101: 
+  102:     // db id ->  last 10(max_backup_restore_job_num_per_db) backup/restore jobs
+  103:     // Newly submitted job will replace the current job, only if current job is finished or cancelled.
+  104:     // If the last job is finished, user can get the job info from repository. If the last job is cancelled,
+  105:     // user can get the error message before submitting the next one.
+  106:     private final Map<Long, Deque<AbstractJob>> dbIdToBackupOrRestoreJobs = new HashMap<>();
+  107: 
+  108:     // this lock is used for handling one backup or restore request at a time.
+  109:     private ReentrantLock seqlock = new ReentrantLock();
+
+## lines 160-196: matched method symbol getJob
+  160:         // Check and create restore dir if necessarily
+  161:         File restoreDir = new File(RESTORE_ROOT_DIR.toString());
+  162:         if (!restoreDir.exists()) {
+  163:             if (!restoreDir.mkdirs()) {
+  164:                 LOG.warn("failed to create restore dir: " + RESTORE_ROOT_DIR);
+  165:                 return false;
+  166:             }
+  167:         } else {
+  168:             if (!restoreDir.isDirectory()) {
+  169:                 LOG.warn("restore dir is not a directory: " + RESTORE_ROOT_DIR);
+  170:                 return false;
+  171:             }
+  172:         }
+  173: 
+  174:         isInit = true;
+  175:         return true;
+  176:     }
+  177: 
+  178:     public AbstractJob getJob(long dbId) {
+  179:         return getCurrentJob(dbId);
+  180:     }
+  181: 
+  182:     public List<AbstractJob> getJobs(long dbId, Predicate<String> predicate) {
+  183:         jobLock.lock();
+  184:         try {
+  185:             return dbIdToBackupOrRestoreJobs.getOrDefault(dbId, new LinkedList<>())
+  186:                     .stream()
+  187:                     .filter(e -> predicate.test(e.getLabel()))
+  188:                     .collect(Collectors.toList());
+  189:         } finally {
+  190:             jobLock.unlock();
+  191:         }
+  192:     }
+  193: 
+  194:     @Override
+  195:     protected void runAfterCatalogReady() {
+  196:         if (!isInit) {
+
+## lines 265-301: matched method symbol mergeProperties
+  265:             Status st = repoMgr.alterRepo(newRepo, false /* not replay */);
+  266:             if (!st.ok()) {
+  267:                 throw new DdlException("Failed to alter repository: " + st.getErrMsg());
+  268:             }
+  269:             // Update all running jobs that are using this repository
+  270:             updateOngoingJobs(oldRepo.getId(), newRepo);
+  271:         } finally {
+  272:             seqlock.unlock();
+  273:         }
+  274:     }
+  275: 
+  276:     /**
+  277:      * Merges new user-provided properties into the existing repository's configuration.
+  278:      *
+  279:      * @param repo        The existing repository.
+  280:      * @param newProps    New user-specified properties.
+  281:      * @return A complete set of merged properties.
+  282:      */
+  283:     private Map<String, String> mergeProperties(Repository repo, Map<String, String> newProps) {
+  284:         // General case: just override old props with new ones
+  285:         Map<String, String> combined = new HashMap<>(repo.getRemoteFileSystem().getProperties());
+  286:         combined.putAll(newProps);
+  287:         return combined;
+  288:     }
+  289: 
+  290:     /**
+  291:      * Updates all currently running jobs associated with the given repository ID.
+  292:      * Used to ensure that all jobs operate on the new repository instance after alteration.
+  293:      *
+  294:      * @param repoId  The ID of the altered repository.
+  295:      * @param newRepo The new repository instance.
+  296:      */
+  297:     private void updateOngoingJobs(long repoId, Repository newRepo) {
+  298:         for (AbstractJob job : getAllCurrentJobs()) {
+  299:             if (!job.isDone() && job.getRepoId() == repoId) {
+  300:                 job.updateRepo(newRepo);
+  301:             }

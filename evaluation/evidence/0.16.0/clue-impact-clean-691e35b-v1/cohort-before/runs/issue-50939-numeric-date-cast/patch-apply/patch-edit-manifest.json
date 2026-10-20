@@ -1,0 +1,294 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-19-v2.4-read-only-context-exclusion",
+  "generated_at": "2026-10-20T08:46:28Z",
+  "mode": "patch_manifest",
+  "blocked_reasons": [],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-1a71fcb0221b",
+        "group_key": "authoritative-root-cause:be/src/vec/functions/function_cast.cpp|be/src/vec/functions/function_cast.h",
+        "score": 150,
+        "files": [
+          "be/src/vec/functions/function_cast.cpp",
+          "be/src/vec/functions/function_cast.h"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=343.5",
+          "high-priority context candidate",
+          "production path",
+          "context relevance score=367"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-1a71fcb0221b",
+    "human_selection_required": false,
+    "decision": "resolved"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "On branch-3.1, casting the fractional numeric value 1.01 to DATE incorrectly returns 2000-01-01. Invalid fractional numeric DATE input should return NULL while valid YYYYMMDD numeric casts remain supported.\nSELECT CAST(1.01 AS DATE);\n2000-01-01\nNULL",
+      "exact_identifiers": [],
+      "active_profiles": [
+        "sql_correctness",
+        "optimizer_planning",
+        "execution_engine",
+        "performance",
+        "scalar_function_semantics",
+        "typed_date_conversion"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "be/src/vec/functions/function_cast.cpp",
+        "symbols": [
+          "register_function_cast"
+        ],
+        "matched_terms": [
+          "cast",
+          "function",
+          "functions"
+        ]
+      },
+      {
+        "path": "be/src/vec/functions/function_cast.h",
+        "symbols": [
+          "DateLUTImpl",
+          "ColumnDecimal",
+          "extract_to_decimal_scale",
+          "TimeCast",
+          "static_cast_set",
+          "constexpr"
+        ],
+        "matched_terms": [
+          "cast",
+          "date",
+          "decimal",
+          "function",
+          "functions",
+          "result"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-1a71fcb0221b"
+    ],
+    "selected_group_id": "localization-1a71fcb0221b",
+    "required_test_mappings": [
+      {
+        "test_path": "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+        "group_ids": [
+          "localization-1a71fcb0221b"
+        ],
+        "source_files": [
+          "be/src/vec/functions/function_cast.cpp",
+          "be/src/vec/functions/function_cast.h"
+        ],
+        "semantic_identifiers": [],
+        "reasons": [
+          "issue-level regression contract",
+          "from context_pack",
+          "context relevance score=235",
+          "high-priority context candidate",
+          "test path"
+        ]
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 49573,
+      "remaining_bytes": 212571,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": []
+    }
+  },
+  "allowed_files": [
+    "be/src/vec/functions/function_cast.cpp",
+    "be/src/vec/functions/function_cast.h"
+  ],
+  "allowed_test_files": [
+    "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+    "regression-test/data/correctness_p0/test_cast_date_decimal.out"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "be/src/vec/functions/simple_function_factory.h",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/DatetimeFunctionBinder.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/DateFunctionRewrite.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyDecimalV3Comparison.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/rollup/ContainDistinctFunctionRollupHandler.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SupportJavaDateFormatter.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/AggScalarSubQueryToWindowFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/CountLiteralRewrite.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/MergePercentileToArray.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SumLiteralRewrite.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/VariableToLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/WindowFunctionChecker.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+    "be/src/vec/aggregate_functions/aggregate_function_group_array_intersect.h",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/ArrayLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/DecimalLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java",
+    "be/src/vec/aggregate_functions/aggregate_function_collect.h",
+    "be/src/vec/aggregate_functions/aggregate_function_min_max.h",
+    "be/src/vec/aggregate_functions/aggregate_function_topn.h",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/DateTimeExtractAndTransform.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+    "be/src/vec/aggregate_functions/aggregate_function_reader.cpp",
+    "be/src/vec/aggregate_functions/aggregate_function_reader.h",
+    "be/src/vec/aggregate_functions/aggregate_function_reader_first_last.h",
+    "be/src/exec/olap_common.h",
+    "be/src/pipeline/common/data_gen_functions/vdata_gen_function_inf.h",
+    "be/src/pipeline/common/data_gen_functions/vnumbers_tvf.cpp",
+    "be/src/pipeline/common/data_gen_functions/vnumbers_tvf.h",
+    "be/src/pipeline/exec/multi_cast_data_stream_sink.cpp",
+    "be/src/pipeline/exec/multi_cast_data_stream_sink.h",
+    "be/src/pipeline/exec/multi_cast_data_stream_source.cpp",
+    "be/src/pipeline/exec/multi_cast_data_stream_source.h",
+    "be/src/pipeline/exec/multi_cast_data_streamer.cpp",
+    "be/src/pipeline/exec/multi_cast_data_streamer.h",
+    "be/src/pipeline/exec/operator.cpp",
+    "be/src/pipeline/exec/table_function_operator.cpp"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+  ],
+  "regression_test_policy": {
+    "action": "modify_existing",
+    "decision_source": "declarative_rule",
+    "rule_ids": [
+      "be_numeric_date_cast_semantics"
+    ],
+    "test_files": [
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+    ],
+    "expected_output_files": [
+      "regression-test/data/correctness_p0/test_cast_date_decimal.out"
+    ],
+    "golden_output": "auto",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "same_test_fail_before_pass_after"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-50939-numeric-date-cast/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-50939-numeric-date-cast/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-50939-numeric-date-cast/spec-change/spec-change.json",
+    "evidence": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-50939-numeric-date-cast/evidence.yaml",
+    "candidate_patch": null
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-50939-numeric-date-cast",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-10-20T08:46:28Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-19-v2.4-read-only-context-exclusion"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-50939-numeric-date-cast/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-50939-numeric-date-cast/patch-plan.json",
+        "exists": true,
+        "sha256": "dbad1b941b29231d7ee40624e42cbbd879adfe34a69d5aa1287eb5831f412202",
+        "size": 8568,
+        "run_id": "issue-50939-numeric-date-cast",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-50939-numeric-date-cast/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "af76d994fe9772e9f9b56adbe3dcdaa1d0affc6dae5e8c22bb57a304474cfbc6",
+        "size": 87324,
+        "run_id": "issue-50939-numeric-date-cast",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-50939-numeric-date-cast/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "f0a9686cca9bbc60592f8bfe7ecd07cafadcc52a9bb16d594315cc6f34d34808",
+        "size": 4885,
+        "run_id": "issue-50939-numeric-date-cast",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-trimming.g9HadO/cohort-before/runs/issue-50939-numeric-date-cast/evidence.yaml",
+        "exists": true,
+        "sha256": "15b9884c9fa9300682a08717be918b07015e1f95b3ee7cc8204549521da41cba",
+        "size": 1598,
+        "run_id": "issue-50939-numeric-date-cast",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

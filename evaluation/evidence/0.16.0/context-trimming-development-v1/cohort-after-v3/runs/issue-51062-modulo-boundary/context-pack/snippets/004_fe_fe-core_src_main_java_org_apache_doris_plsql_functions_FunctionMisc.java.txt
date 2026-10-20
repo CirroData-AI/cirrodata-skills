@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/plsql/functions/FunctionMisc.java
+score=279.5 bucket=supporting priority=high
+reason=Token overlap: function, functions, modulo | Exact identifier overlap: modulo | Exact identifier overlap: modulo, mod (file content) | semantic path term:function | semantic path term:sql | semantic symbol term:modulo,mod
+
+## lines 19-55: matched class symbol FunctionMisc
+   19: // and modified by Doris
+   20: 
+   21: package org.apache.doris.plsql.functions;
+   22: 
+   23: import org.apache.doris.common.AnalysisException;
+   24: import org.apache.doris.nereids.PLParser.Expr_func_paramsContext;
+   25: import org.apache.doris.nereids.PLParser.Expr_spec_funcContext;
+   26: import org.apache.doris.plsql.Conn;
+   27: import org.apache.doris.plsql.Exec;
+   28: import org.apache.doris.plsql.Var;
+   29: import org.apache.doris.plsql.exception.QueryException;
+   30: import org.apache.doris.plsql.executor.QueryExecutor;
+   31: import org.apache.doris.plsql.executor.QueryResult;
+   32: 
+   33: import java.util.ArrayList;
+   34: import java.util.HashMap;
+   35: import java.util.Map;
+   36: 
+   37: public class FunctionMisc extends BuiltinFunctions {
+   38:     public FunctionMisc(Exec e, QueryExecutor queryExecutor) {
+   39:         super(e, queryExecutor);
+   40:     }
+   41: 
+   42:     /**
+   43:      * Register functions
+   44:      */
+   45:     @Override
+   46:     public void register(BuiltinFunctions f) {
+   47:         f.map.put("COALESCE", this::nvl);
+   48:         f.map.put("DECODE", this::decode);
+   49:         f.map.put("NVL", this::nvl);
+   50:         f.map.put("NVL2", this::nvl2);
+   51:         f.map.put("PART_COUNT_BY", this::partCountBy);
+   52:         f.map.put("MOD", this::modulo);
+   53: 
+   54:         f.specMap.put("ACTIVITY_COUNT", this::activityCount);
+   55:         f.specMap.put("CAST", this::cast);
+
+## lines 228-264: matched method symbol modulo
+  228:         QueryResult query = queryExecutor.executeQuery(sql.toString(), ctx);
+  229:         if (query.error()) {
+  230:             evalNullClose(query);
+  231:             return;
+  232:         }
+  233:         int result = 0;
+  234:         try {
+  235:             while (query.next()) {
+  236:                 result++;
+  237:             }
+  238:         } catch (Exception e) {
+  239:             evalNullClose(query);
+  240:             return;
+  241:         }
+  242:         evalInt(result);
+  243:         query.close();
+  244:     }
+  245: 
+  246:     public void modulo(Expr_func_paramsContext ctx) {
+  247:         if (ctx.func_param().size() == 2) {
+  248:             int a = evalPop(ctx.func_param(0).expr()).intValue();
+  249:             int b = evalPop(ctx.func_param(1).expr()).intValue();
+  250:             evalInt(a % b);
+  251:         } else {
+  252:             evalNull();
+  253:         }
+  254:     }
+  255: 
+  256:     /**
+  257:      * PART_COUNT_BY function
+  258:      */
+  259:     public void partCountBy(Expr_func_paramsContext ctx) {
+  260:         int cnt = ctx.func_param().size();
+  261:         if (cnt < 1 || exec.getOffline()) {
+  262:             return;
+  263:         }
+  264:         String tabname = evalPop(ctx.func_param(0).expr()).toString();
+
+## lines 56-92: matched task/root-cause token
+   56:         f.specMap.put("CURRENT", this::current);
+   57:         f.specMap.put("CURRENT_USER", this::currentUser);
+   58:         f.specMap.put("PART_COUNT", this::partCount);
+   59:         f.specMap.put("USER", this::currentUser);
+   60: 
+   61:         f.specSqlMap.put("CURRENT", this::currentSql);
+   62:     }
+   63: 
+   64:     /**
+   65:      * ACTIVITY_COUNT function (built-in variable)
+   66:      */
+   67:     void activityCount(Expr_spec_funcContext ctx) {
+   68:         evalInt(Long.valueOf(exec.getRowCount()));
+   69:     }
+   70: 
+   71:     /**
+   72:      * CAST function
+   73:      */
+   74:     void cast(Expr_spec_funcContext ctx) {
+   75:         if (ctx.expr().size() != 1) {
+   76:             evalNull();
+   77:             return;
+   78:         }
+   79:         String type = ctx.dtype().getText();
+   80:         String len = null;
+   81:         String scale = null;
+   82:         if (ctx.dtype_len() != null) {
+   83:             len = ctx.dtype_len().INTEGER_VALUE(0).getText();
+   84:             if (ctx.dtype_len().INTEGER_VALUE(1) != null) {
+   85:                 scale = ctx.dtype_len().INTEGER_VALUE(1).getText();
+   86:             }
+   87:         }
+   88:         Var var = new Var(null, type, len, scale, null);
+   89:         var.cast(evalPop(ctx.expr(0)));
+   90:         evalVar(var);
+   91:     }
+   92: 

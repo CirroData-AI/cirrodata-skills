@@ -29,7 +29,30 @@
         "ranked_files_considered": {"type": "integer", "minimum": 0},
         "files_included": {"type": "integer", "minimum": 0},
         "snippet_trimmed_files": {"type": "array", "items": {"type": "string"}},
-        "dropped_files": {"type": "array", "items": {"type": "object"}}
+        "dropped_files": {"type": "array", "items": {"type": "object"}},
+        "relevance_filter": {
+          "type": "object",
+          "required": ["policy", "active", "scored_files", "trimmed_files", "direct_evidence_files", "protected_files", "evidence_score_floor", "competitive_score_gap", "trimmed_sample", "trimmed_sample_truncated", "authorization_granted"],
+          "additionalProperties": false,
+          "properties": {
+            "policy": {"const": "direct_evidence_weak_context_filter/v1"},
+            "active": {"type": "boolean"},
+            "scored_files": {"type": "integer", "minimum": 0},
+            "trimmed_files": {"type": "integer", "minimum": 0},
+            "direct_evidence_files": {"type": "integer", "minimum": 0},
+            "protected_files": {"type": "integer", "minimum": 0},
+            "evidence_score_floor": {"type": ["number", "null"]},
+            "competitive_score_gap": {"const": 10},
+            "trimmed_sample": {"type": "array", "maxItems": 4, "items": {
+              "type": "object", "additionalProperties": false,
+              "required": ["candidate", "ranking_score", "reason"],
+              "properties": {"candidate": {"type": "string"}, "ranking_score": {"type": "number"},
+                             "reason": {"const": "weak_context_below_direct_evidence"}}
+            }},
+            "trimmed_sample_truncated": {"type": "boolean"},
+            "authorization_granted": {"const": false}
+          }
+        }
       }
     },
     "read_only_context": {
