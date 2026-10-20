@@ -20,6 +20,51 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 在不修改 Doris worktree 的前提下生成候选补丁；在独立授权后执行补丁、定向验证和本地交付。
 默认不自动部署、提交、推送或创建上游 PR。
 
+## 模块架构
+
+```mermaid
+flowchart TB
+    entry["使用入口<br/>Codex / Hermes / Claude Code + Agent Skills"]
+    cli["CLI · cirrodata_skills/<br/>问题草稿与绑定 · 任务列表与恢复 · 环境诊断"]
+    control["工作流控制面 · Makefile + scripts/<br/>阶段编排 · 状态解析 · 阻断与下一步"]
+    entry --> cli --> control
+
+    subgraph repair["受约束的修复链路"]
+        direction LR
+        locate["定位与范围<br/>Patch Plan · 仓库索引<br/>Context Pack · Spec · Manifest"]
+        candidate["Candidate<br/>候选补丁 + Quality Gate<br/>不修改 Doris 工作树"]
+        executor["Patch Executor<br/>独立人工审批<br/>仅应用 Manifest 允许的文件"]
+        verify["运行验证<br/>环境预检 · 精确回归<br/>同一测试 fail-before / pass-after"]
+        delivery["本地交付<br/>issue_verified 后规划提交<br/>独立人工提交审批"]
+        locate --> candidate --> executor --> verify --> delivery
+    end
+
+    control --> locate
+    rules["声明式知识 · knowledge-map/<br/>语义规则 · 分支映射 · 测试策略"] -. "定位与测试依据" .-> locate
+    contracts["契约校验 · schemas/ + artifact metadata<br/>RUN_ID · 准确基线 · 父产物哈希 · 严格 profiles"] -. "各阶段校验" .-> control
+    workspace[("调用方自有 workspace<br/>冻结输入 · 索引 · 当前 run 产物<br/>审批收据 · 日志与证据包")]
+    control -. "读写运行状态；安装目录只读" .-> workspace
+    doris[("独立 Doris 工作树与运行环境<br/>源码 / 测试 / FE / BE")]
+    doris -. "只读源码与测试证据" .-> locate
+    executor -->|获批后应用补丁| doris
+    doris -. "部署来源与测试观察" .-> verify
+    delivery -->|获批后本地提交| doris
+    replay["分支资格与回放 · cirrodata_skills/<br/>基线检查 · 场景准备 · 恢复 · 资格汇总"] -. "复用既有阶段与门禁" .-> control
+    evaluation["离线评估与工程门禁 · evaluation/ + tests/<br/>冻结预测 · 隔离标签 · cohort / 非回退检查"] -. "独立评估，不向 Candidate 提供标签" .-> control
+
+    classDef gate fill:#fff4db,stroke:#b7791f,color:#553c10
+    classDef storage fill:#edf6ff,stroke:#4676a9,color:#183b56
+    classDef support fill:#f3f4f6,stroke:#7b8492,color:#293241
+    class executor,delivery gate
+    class workspace,doris storage
+    class rules,contracts,replay,evaluation support
+```
+
+实线表示主流程或获批后的写入，虚线表示证据、配置和校验关系；契约校验贯穿各阶段，
+并非只在流程入口执行。Context Pack 和索引线索不能自行扩大 Manifest 编辑权限。
+分支资格按准确基线、领域、平台与已有证据分别报告，不代表整个分支都已验证。
+产品发布另走 `release-package`、`release-readiness` 和双角色审批，不等同于 Doris 本地交付。
+
 ## 快速开始
 
 以下是 0.15.0 推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
