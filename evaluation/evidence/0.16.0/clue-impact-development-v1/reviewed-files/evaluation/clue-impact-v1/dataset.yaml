@@ -1,0 +1,52 @@
+purpose: controlled_clue_impact
+budget: {max_files: 11, max_file_bytes: 65536, max_total_bytes: 262144, max_fixture_files: 64}
+families:
+  - id: fe-scope-binding
+    queries:
+      exact_diagnostic: invalid scope binding state
+      sql_function: select resolve_scope_state(1)
+      generic_terms: wrong result function state
+    background_prefix: fe/src/runtime
+    background_terms: [resolve, scope, state]
+    files:
+      - path: fe/src/analysis/ScopeBinding.java
+        content: |
+          class ScopeBinding {
+            int resolve_scope_state(int x) {
+              if (x < 0) throw new IllegalArgumentException("invalid scope binding state");
+              return x;
+            }
+          }
+      - path: fe/src/comments/Example.java
+        content: |
+          // invalid scope binding state
+          // select resolve_scope_state(1)
+          class Example { int unrelated() { return 1; } }
+  - id: be-nullable-scalar
+    queries:
+      exact_diagnostic: invalid nullable argument state
+      sql_function: select nullable_adjust(1)
+      generic_terms: wrong result function state
+    background_prefix: be/src/runtime
+    background_terms: [nullable, adjust]
+    files:
+      - path: be/src/functions/nullable_kernel.cpp
+        content: |
+          #include "common/operation_policy.h"
+          #include "unindexed_policy.h"
+          #include "../outside_policy.h"
+          #include <system_policy.h>
+          int nullable_adjust(int x) {
+            if (x < 0) throw Error("invalid nullable argument state");
+            return x;
+          }
+      - path: be/src/common/operation_policy.h
+        content: 'enum class OperationPolicy { Propagate, Reject };'
+      - path: be/src/functions/unindexed_policy.h
+        indexed: false
+        content: 'enum class UnindexedPolicy { Never };'
+      - path: be/src/comments/example.cpp
+        content: |
+          // invalid nullable argument state
+          // select nullable_adjust(1)
+          int unrelated() { return 1; }

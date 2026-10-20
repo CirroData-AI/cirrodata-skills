@@ -374,6 +374,7 @@ make validate-skills PYTHON=.venv/bin/python
 make validate-script-versions PYTHON=.venv/bin/python
 make test PYTHON=.venv/bin/python
 make evaluate-localization-baseline PYTHON=.venv/bin/python
+make evaluate-clue-impact PYTHON=.venv/bin/python
 make validate-no-repo PYTHON=.venv/bin/python
 ```
 

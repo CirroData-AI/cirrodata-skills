@@ -306,6 +306,7 @@ help:
 	@echo "  make release-readiness TEAM_TRIAL_PLAN=/path/to/completed-plan.yaml"
 	@echo "  make evaluate-localization-baseline  # source checkout only; labels are never bundled"
 	@echo "  make evaluate-localization-non-regression  # regenerate with current rules and compare"
+	@echo "  make evaluate-clue-impact                 # source-only controlled four-clue comparison"
 	@echo "  make evaluate-localization-repository LOCALIZATION_REPLAY_REPO=/clean/frozen/doris"
 	@echo ""
 	@echo "Routing:"
@@ -535,10 +536,15 @@ collect-changed-files: prepare-run-dir
 test:
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 
-.PHONY: evaluate-index-ranking
+.PHONY: evaluate-index-ranking evaluate-clue-impact
 INDEX_RANKING_REPORT ?= $(if $(CIRRODATA_WORKSPACE),$(CIRRODATA_WORKSPACE)/evaluation/index-ranking-current.json,.generated/evaluation/index-ranking-current.json)
 evaluate-index-ranking:
 	$(PYTHON) -m cirrodata_skills.index_evaluation --dataset evaluation/index-ranking-v1/dataset.yaml --output $(INDEX_RANKING_REPORT)
+
+CLUE_IMPACT_REPORT ?= $(if $(CIRRODATA_WORKSPACE),$(CIRRODATA_WORKSPACE)/evaluation/clue-impact-current.json,.generated/evaluation/clue-impact-current.json)
+evaluate-clue-impact:
+	@test -f evaluation/clue-impact-v1/evaluate.py || (echo "ERROR: clue comparison requires a source checkout; evaluator labels are not installed" && exit 2)
+	$(PYTHON) evaluation/clue-impact-v1/evaluate.py --control-root "$(CURDIR)" --dataset evaluation/clue-impact-v1/dataset.yaml --labels evaluation/clue-impact-v1/labels.yaml --output "$(CLUE_IMPACT_REPORT)"
 
 evaluate-localization-baseline:
 	$(PYTHON) scripts/evaluate_localization.py \
