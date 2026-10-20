@@ -2,7 +2,18 @@
 
 ## Unreleased
 
-### 0.16.0 development
+No further changes scheduled for this candidate.
+
+## 0.16.0 - release candidate (2026-10-20)
+
+Release convergence; not yet published. New pilot-operator and release-owner approvals are pending.
+The bounded original plan is reconciled in `docs/v0.16.0-plan-audit.md`; acceptance and known limits
+are recorded in `docs/v0.16.0-release-acceptance.md` and `docs/v0.16.0-release-notes.md`.
+Identifier/symbol explanation-list ordering is not byte-deterministic across processes; structured
+selection, scope, tests and approval bindings match the clean comparisons. This limitation is disclosed
+for release-owner review, not hidden by rewriting frozen output. No new held-out or whole-branch claim.
+
+### Development history (chronological evidence retained)
 
 - Archive clean 99a172c consumer checks: both 515-test entry points, Python 3.10–3.14 CI, nine-case repository replay and six structured source-selection replays. Preserve failed byte-level explanation comparisons and hash-seed diagnostics: unordered identifier/symbol display lists differ without changing typed selection results. This audit batch does not fix text determinism or claim held-out/runtime/release acceptance.
 - Trim weak lexical/directory-only Context Pack filler only when direct source evidence exists; retain explicit files/tests, changes, competing evidence and bounded read-only companions. Expose compact audit diagnostics without feeding excluded paths back into Manifest collection. Controlled fixtures improve, but real broad queries still fill the existing budget; no new generalization claim. Preserve the committed clean baseline and subsequent uncommitted comparison separately.

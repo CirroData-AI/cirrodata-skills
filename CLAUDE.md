@@ -182,7 +182,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.15.0`) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.16.0`, release candidate) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -199,11 +199,13 @@ product VERSION is 0.15.0, released with both release-role approvals and passing
 scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
 prospective community cases with public solutions are excluded from held-out claims.
 
-0.16.0 development starts from the frozen released 0.15.0 baseline; product VERSION remains
-0.15.0. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
+0.16.0 is in release convergence from the frozen released 0.15.0 baseline; product VERSION is
+0.16.0, with new dual-role approvals pending. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
 Context Pack or Manifest. It must not grant editable files, infer test assertion coverage,
 replace first predictions, or bypass existing planning/Executor gates. See
-`docs/v0.16.0-scope-freeze.md` and `docs/v0.16.0-development-validation.md` for unfinished work.
+`docs/v0.16.0-release-acceptance.md` and `docs/v0.16.0-release-notes.md` for bounded acceptance and known limits.
+Clean comparison found non-deterministic explanation-list ordering, not changes to structured scope,
+scores, tests or authorization. Do not claim byte-identical explanations or new held-out generalization.
 The path-free `knowledge-map/investigation-semantics.yaml` projects bounded SQL features for
 investigation only. Text co-occurrence, dynamically discovered symbols and test-review clues
 must never be copied into an editable Manifest or treated as confirmed required-test coverage.
