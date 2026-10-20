@@ -502,6 +502,8 @@ def command_evaluation(args: argparse.Namespace) -> int:
             result = evaluation_registry.freeze_blocker(root, workspace, args.case_id, Path(args.source_workspace), Path(args.producer_repo))
         elif args.evaluation_command == "mark-development":
             result = evaluation_registry.mark_development(root, workspace, args.case_id, args.reason)
+        elif args.evaluation_command == "review-admission":
+            result = evaluation_registry.review_admission(root, workspace, args.case_id, Path(args.review))
         else:
             result = evaluation_registry.summarize(root, workspace)
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -600,6 +602,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("freeze-prediction", ("case-id", "prediction", "source-workspace", "producer-repo")),
         ("freeze-blocker", ("case-id", "source-workspace", "producer-repo")),
         ("mark-development", ("case-id", "reason")),
+        ("review-admission", ("case-id", "review")),
         ("summary", ()),
     ):
         entry = evaluation_commands.add_parser(name)

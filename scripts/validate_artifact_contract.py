@@ -14,8 +14,9 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-10-19-v3.4-read-only-context-request"
+VERSION = "2026-10-20-v3.5-evaluation-admission-review"
 SCHEMA_FILES = {
+    "cirrodata.evaluation-admission-review/v1": "evaluation-admission-review.schema.json",
     "cirrodata.read-only-context-request/v1": "read-only-context-request.schema.json",
     "cirrodata.localization-review-approval/v1": "localization-review.schema.json",
     "cirrodata.investigation-semantics/v1": "investigation-semantics.schema.json",
@@ -71,6 +72,7 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.evaluation-admission-review/v1": ["case_id", "input_receipt_sha256", "first_result_receipt_sha256", "previous_review_receipt_sha256", "exposure", "reproduction_ready", "version_applicability", "reviewer", "rationale", "evidence"],
     "cirrodata.read-only-context-request/v1": ["baseline_commit", "read_only", "files"],
     "cirrodata.localization-review-approval/v1": ["payload", "approval"],
     "cirrodata.investigation-semantics/v1": ["sql_types", "non_function_calls", "operations"],
@@ -170,6 +172,8 @@ PROFILE_ARTIFACTS = {
 PROFILE_ARTIFACTS["replay-runtime"] = ["repair-cycle-input.json", "replay-runtime-options.json"]
 BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift", "replay-runtime"}
 STANDALONE_CONTRACTS = {
+    "cirrodata.evaluation-admission-review/v1",
+    "cirrodata.evaluation-receipt/v1",
     "cirrodata.read-only-context-request/v1",
     "cirrodata.localization-review-approval/v1",
     "cirrodata.investigation-semantics/v1",
@@ -360,6 +364,10 @@ def fallback_validate(payload: Dict[str, Any]) -> List[str]:
     if version not in FALLBACK_REQUIRED:
         return [f"unsupported schema_version: {version or '(missing)'}"]
     errors = [f"missing required field: {key}" for key in FALLBACK_REQUIRED[version] if key not in payload]
+    if version == "cirrodata.evaluation-admission-review/v1":
+        errors.append("admission review requires jsonschema; fail closed without full schema validation")
+    if version == "cirrodata.evaluation-receipt/v1" and isinstance(payload.get("payload"), dict) and payload["payload"].get("kind") == "admission_review":
+        errors.append("admission review receipt requires jsonschema; fail closed without full schema validation")
     if version == "cirrodata.read-only-context-request/v1":
         if payload.get("read_only") is not True or not isinstance(payload.get("files"), list) or not 1 <= len(payload["files"]) <= 3:
             errors.append("read-only context needs read_only=true and 1..3 files")

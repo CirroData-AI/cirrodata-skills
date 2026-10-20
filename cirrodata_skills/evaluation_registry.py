@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import jsonschema
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +16,8 @@ from .repair_cycle_bootstrap import now_iso, run_git, verify_contract
 
 CASE_PATTERN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}\Z")
 CLAIM = "Local audit receipts only; eligibility is not held-out acceptance or execution authorization."
+REVIEW_SCHEMA = "evaluation-admission-review.schema.json"
+REVIEW_LIMIT = 256 * 1024
 
 
 def digest(data: bytes) -> str:
@@ -48,6 +51,8 @@ def receipt(path: Path, payload: dict) -> dict:
         raise QualificationError(f"frozen record already exists: {path.name}; do not overwrite first evidence") from exc
     with os.fdopen(descriptor, "wb") as stream:
         stream.write(canonical(record))
+        stream.flush()
+        os.fsync(stream.fileno())
     return record
 
 
@@ -216,6 +221,144 @@ def mark_development(root: Path, workspace: Path, case_id: str, reason: str) -> 
                    "input_receipt_sha256": digest((destination / "input.json").read_bytes())})
 
 
+def validate_review(root: Path, review: dict) -> None:
+    try:
+        jsonschema.Draft202012Validator(document(root / "schemas" / REVIEW_SCHEMA)).validate(review)
+    except jsonschema.ValidationError as exc:
+        raise QualificationError(f"invalid admission review: {exc.message}") from exc
+
+
+def review_history(root: Path, destination: Path, frozen: dict) -> list[dict]:
+    """Verify the complete append-only chain before using any final assessment."""
+    directory = destination / "admission-reviews"
+    if directory.is_symlink():
+        raise QualificationError("admission review directory cannot be a symlink")
+    paths = sorted(directory.iterdir()) if directory.exists() else []
+    if len(paths) > 999999:
+        raise QualificationError("admission review sequence limit exceeded")
+    input_hash = digest((destination / "input.json").read_bytes())
+    previous = None
+    first_hash = None
+    previous_time = None
+    history = []
+    public_seen = frozen["payload"]["admission"]["exposure"] == "public_solution"
+    development_seen = frozen["payload"]["admission"]["exposure"] == "used_for_development"
+    for sequence, path in enumerate(paths, 1):
+        if path.name != f"{sequence:06d}.json" or not path.is_file():
+            raise QualificationError("admission review sequence is missing or contains unexpected files")
+        record = read_receipt(path)
+        payload = record["payload"]
+        review = payload.get("review", {})
+        validate_review(root, review)
+        if first_hash is None:
+            result = read_receipt(destination / "prediction.json")
+            if (result["payload"].get("kind") not in {"first_prediction", "first_prediction_blocked"}
+                    or result["payload"].get("input_receipt_sha256") != input_hash
+                    or result["payload"].get("candidate_execution_evaluated") is not False):
+                raise QualificationError("admission review requires a bound first prediction or blocker")
+            first_hash = digest((destination / "prediction.json").read_bytes())
+            previous_time = datetime.fromisoformat(result["recorded_at"].replace("Z", "+00:00"))
+        recorded_time = datetime.fromisoformat(record["recorded_at"].replace("Z", "+00:00"))
+        if recorded_time < previous_time:
+            raise QualificationError("admission review predates its first result or previous review")
+        previous_time = recorded_time
+        if (payload.get("kind") != "admission_review" or payload.get("sequence") != sequence
+                or set(payload) != {"kind", "sequence", "review", "evidence_snapshots", "automatic_mutation_authorized", "held_out_acceptance"}
+                or payload.get("automatic_mutation_authorized") is not False
+                or payload.get("held_out_acceptance") != "not_evaluated"
+                or review["case_id"] != frozen["payload"]["admission"]["case_id"]
+                or review["input_receipt_sha256"] != input_hash
+                or review["first_result_receipt_sha256"] != first_hash
+                or review["previous_review_receipt_sha256"] != previous):
+            raise QualificationError("admission review chain or authority binding mismatch")
+        snapshots = payload.get("evidence_snapshots")
+        if not isinstance(snapshots, list) or len(snapshots) != len(review["evidence"]):
+            raise QualificationError("admission review evidence snapshot mismatch")
+        total = 0
+        seen = set()
+        for reference, snapshot in zip(review["evidence"], snapshots):
+            relative = reference["path"]
+            # Validate the original relative path without requiring the source to remain live.
+            if (relative in seen or Path(relative).is_absolute() or ".." in Path(relative).parts
+                    or "\\" in relative or Path(relative).as_posix() != relative
+                    or not isinstance(snapshot, dict) or set(snapshot) != {"path", "sha256", "content"}
+                    or snapshot.get("path") != relative or snapshot.get("sha256") != reference["sha256"]
+                    or not isinstance(snapshot.get("content"), str)):
+                raise QualificationError("invalid admission review evidence snapshot")
+            seen.add(relative)
+            raw = snapshot["content"].encode("utf-8")
+            total += len(raw)
+            if len(raw) > REVIEW_LIMIT or digest(raw) != reference["sha256"]:
+                raise QualificationError("admission review evidence hash or size mismatch")
+        if total > 4 * REVIEW_LIMIT:
+            raise QualificationError("admission review evidence budget exceeded")
+        exposure = review["exposure"]
+        if development_seen and exposure != "used_for_development":
+            raise QualificationError("development exposure cannot be reversed")
+        if public_seen and exposure not in {"public_solution", "used_for_development"}:
+            raise QualificationError("public solution exposure cannot be reversed")
+        public_seen |= exposure == "public_solution"
+        development_seen |= exposure == "used_for_development"
+        previous = digest(path.read_bytes())
+        history.append({"receipt_sha256": previous, "record": record})
+    return history
+
+
+def review_admission(root: Path, workspace: Path, case_id: str, review_path: Path) -> dict:
+    """Append an explicit human assessment; never alter the frozen input or result."""
+    destination = case_directory(root, workspace, case_id)
+    frozen = read_receipt(destination / "input.json")
+    history = review_history(root, destination, frozen)
+    review = validate_document(root, review_path, REVIEW_SCHEMA)
+    result = read_receipt(destination / "prediction.json")
+    input_hash = digest((destination / "input.json").read_bytes())
+    if (result["payload"].get("kind") not in {"first_prediction", "first_prediction_blocked"}
+            or result["payload"].get("input_receipt_sha256") != input_hash
+            or result["payload"].get("candidate_execution_evaluated") is not False):
+        raise QualificationError("admission review requires a bound first prediction or blocker")
+    parent_time = (history[-1]["record"] if history else result)["recorded_at"]
+    if datetime.fromisoformat(now_iso().replace("Z", "+00:00")) < datetime.fromisoformat(parent_time.replace("Z", "+00:00")):
+        raise QualificationError("admission review predates its first result or previous review")
+    previous = history[-1]["receipt_sha256"] if history else None
+    if (review["case_id"] != case_id or review["input_receipt_sha256"] != input_hash
+            or review["first_result_receipt_sha256"] != digest((destination / "prediction.json").read_bytes())
+            or review["previous_review_receipt_sha256"] != previous):
+        raise QualificationError("admission review parent mismatch; inspect current summary before retrying")
+    exposures = {frozen["payload"]["admission"]["exposure"]}
+    exposures.update(item["record"]["payload"]["review"]["exposure"] for item in history)
+    development = destination / "development.json"
+    if development.exists() or development.is_symlink():
+        marked = read_receipt(development)["payload"]
+        if marked.get("input_receipt_sha256") != input_hash or marked.get("kind") != "development_exposure":
+            raise QualificationError("development receipt parent mismatch")
+        exposures.add("used_for_development")
+    if "used_for_development" in exposures and review["exposure"] != "used_for_development":
+        raise QualificationError("development exposure cannot be reversed")
+    if "public_solution" in exposures and review["exposure"] not in {"public_solution", "used_for_development"}:
+        raise QualificationError("public solution exposure cannot be reversed")
+    snapshots = []
+    seen = set()
+    total = 0
+    for reference in review["evidence"]:
+        path = safe_file(review_path.parent, reference["path"])
+        if reference["path"] in seen or path.stat().st_size > REVIEW_LIMIT:
+            raise QualificationError("duplicate or oversized admission review evidence")
+        seen.add(reference["path"])
+        raw = path.read_bytes()
+        total += len(raw)
+        if len(raw) > REVIEW_LIMIT or total > 4 * REVIEW_LIMIT or digest(raw) != reference["sha256"]:
+            raise QualificationError("admission review evidence hash or size mismatch")
+        snapshots.append({**reference, "content": raw.decode("utf-8")})
+    sequence = len(history) + 1
+    if sequence > 999999:
+        raise QualificationError("admission review sequence limit exceeded")
+    return receipt(destination / "admission-reviews" / f"{sequence:06d}.json", {
+        "kind": "admission_review", "sequence": sequence, "review": review,
+        "evidence_snapshots": snapshots, "automatic_mutation_authorized": False,
+        "held_out_acceptance": "not_evaluated",
+    })
+
+
 def summarize(root: Path, workspace: Path) -> dict:
     parent = case_directory(root, workspace, "summary").parent
     entries = []
@@ -224,10 +367,18 @@ def summarize(root: Path, workspace: Path) -> dict:
         frozen = read_receipt(destination / "input.json")
         payload = frozen["payload"]
         metadata = payload["admission"]
+        history = review_history(root, destination, frozen)
+        effective = dict(metadata)
+        effective["version_applicability"] = "unknown"
+        if history:
+            latest = history[-1]["record"]["payload"]["review"]
+            for key in ("exposure", "reproduction_ready", "version_applicability", "reviewer"):
+                effective[key] = latest[key]
+            effective["review_evidence"] = latest["rationale"]
         input_hash = digest((destination / "input.json").read_bytes())
         prediction = None
         failure = None
-        development = metadata["exposure"] == "used_for_development"
+        development = effective["exposure"] == "used_for_development"
         for name in ("prediction.json", "development.json"):
             path = destination / name
             if path.exists() or path.is_symlink():
@@ -243,11 +394,19 @@ def summarize(root: Path, workspace: Path) -> dict:
                     development = True
         entries.append({"case_id": metadata["case_id"], "family_id": metadata["family_id"],
                         "domain": metadata["domain"], "branch": metadata["branch"],
-                        "metadata": metadata, "development": development, "prediction": prediction, "failure": failure})
+                        "initial_admission": metadata, "effective_admission": effective,
+                        "admission_review": {"count": len(history), "status": "reviewed" if history else "not_reviewed",
+                            "latest_receipt_sha256": history[-1]["receipt_sha256"] if history else None,
+                            "latest_evidence": latest["evidence"] if history else [],
+                            "input_receipt_sha256": input_hash,
+                            "first_result_receipt_sha256": digest((destination / "prediction.json").read_bytes()) if prediction is not None or failure is not None else None},
+                        "metadata": effective, "development": development, "prediction": prediction, "failure": failure})
     contaminated = {entry["family_id"] for entry in entries if entry["development"]}
     exposed = {entry["family_id"] for entry in entries
                if entry["metadata"]["exposure"] == "public_solution"
                or entry["metadata"]["source_kind"] == "historical"}
+    reviewed_exposed = {entry["family_id"] for entry in entries
+                       if entry["admission_review"]["count"] and entry["metadata"]["exposure"] == "public_solution"}
     rows = []
     for entry in entries:
         metadata, prediction = entry.pop("metadata"), entry.pop("prediction")
@@ -256,13 +415,22 @@ def summarize(root: Path, workspace: Path) -> dict:
             role = "development"
         elif metadata["source_kind"] == "controlled":
             role = "controlled"
+        elif metadata["version_applicability"] == "not_applicable":
+            role = "version_inapplicable"
+        elif entry["family_id"] in exposed and (entry["admission_review"]["count"] or entry["family_id"] in reviewed_exposed):
+            role = "historical_qualification"
         elif metadata["exposure"] == "unknown" or not metadata["reproduction_ready"]:
+            role = "admission_pending"
+        elif entry["admission_review"]["count"] and metadata["version_applicability"] != "confirmed":
             role = "admission_pending"
         elif entry["family_id"] in exposed:
             role = "historical_qualification"
         else:
             role = "independent_candidate"
-        rows.append({**entry, "role": role, "prediction_recorded": prediction is not None,
+        decision = {"development": "excluded_development", "controlled": "controlled_only",
+                    "version_inapplicable": "excluded_version", "historical_qualification": "excluded_public_or_historical",
+                    "admission_pending": "pending", "independent_candidate": "eligible_candidate"}[role]
+        rows.append({**entry, "role": role, "admission_decision": decision, "prediction_recorded": prediction is not None,
                      "first_attempt_recorded": prediction is not None or failure is not None,
                      "decision": prediction["manifest"]["decision"] if prediction else "planning_blocked" if failure else "not_predicted",
                      "blocker_category": failure["code"] if failure else prediction.get("outcome", {}).get("blocker_category", "unrecorded") if prediction else "unrecorded"})
@@ -274,4 +442,6 @@ def summarize(root: Path, workspace: Path) -> dict:
             "by_branch": dict(Counter(entry["branch"] for entry in rows)),
             "decisions": dict(Counter(entry["decision"] for entry in rows)),
             "blockers": dict(Counter(entry["blocker_category"] for entry in rows)),
-            "held_out_acceptance": "not_evaluated", "claim": CLAIM}
+            "admission_reviews": {"reviewed_cases": sum(entry["admission_review"]["count"] > 0 for entry in rows),
+                                  "total_records": sum(entry["admission_review"]["count"] for entry in rows)},
+            "held_out_acceptance": "not_evaluated", "automatic_mutation_authorized": False, "claim": CLAIM}
