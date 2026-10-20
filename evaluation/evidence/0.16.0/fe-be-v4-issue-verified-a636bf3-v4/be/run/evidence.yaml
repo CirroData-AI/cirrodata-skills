@@ -1,0 +1,42 @@
+evidence:
+  reproduction:
+    status: imported_from_issue
+    source: issue
+    confidence: medium
+    human_review_required: true
+    imported_at: '2026-10-20T01:14:36Z'
+    imported_by: import_issue_evidence.py
+    script_version: 2026-09-19-v1.3-sql-null-scalar
+  source_artifacts:
+  - label: issue_file
+    path: /private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/inputs/v016-be-modulo-test-review-v4/input.yaml
+    sha256: a0da9135e69f0c0ddbb80af9c98ce86ee4cae1017ac8c3cf14cbfb13b0967d26
+    bytes: 1354
+  minimal_reproduction_sql: CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED
+    BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808,
+    -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k;
+  expected_result: The remainder values are 0 and 1 with no arithmetic error.
+  actual_result: '[INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808
+    % -1.'
+metadata:
+  updated_at: '2026-10-20T01:14:36Z'
+  updated_by: import_issue_evidence.py
+  script_version: 2026-09-19-v1.3-sql-null-scalar
+schema_version: cirrodata.evidence/v1
+artifact_metadata:
+  schema_version: cirrodata.artifact-metadata/v1
+  run_id: v016-be-modulo-test-review-v4
+  artifact_type: evidence
+  generated_at: '2026-10-20T01:14:36Z'
+  producer:
+    name: import_issue_evidence.py
+    version: 2026-09-19-v1.3-sql-null-scalar
+  run_manifest: /private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/run-manifest.json
+  repo_state_sha256: 62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0
+  parent_artifacts:
+  - path: /private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/inputs/v016-be-modulo-test-review-v4/input.yaml
+    exists: true
+    sha256: a0da9135e69f0c0ddbb80af9c98ce86ee4cae1017ac8c3cf14cbfb13b0967d26
+    size: 1354
+    schema_version: cirrodata.localization-input/v1
+  lineage_status: bound

@@ -1,0 +1,127 @@
+diff --git a/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java b/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java
+--- a/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java
++++ b/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java
+@@ -158,7 +158,8 @@
+     protected void createFinalCols(List<Slot> outputs) throws org.apache.doris.common.AnalysisException {
+         if (simpleColumnDefinitions.isEmpty()) {
+             for (Slot output : outputs) {
+-                Column column = new Column(output.getName(), output.getDataType().toCatalogDataType());
++                Column column = new Column(output.getName(), output.getDataType().toCatalogDataType(),
++                        output.nullable());
+                 finalCols.add(column);
+             }
+         } else {
+@@ -167,7 +168,7 @@
+             }
+             for (int i = 0; i < simpleColumnDefinitions.size(); ++i) {
+                 Column column = new Column(simpleColumnDefinitions.get(i).getName(),
+-                        outputs.get(i).getDataType().toCatalogDataType());
++                        outputs.get(i).getDataType().toCatalogDataType(), outputs.get(i).nullable());
+                 column.setComment(simpleColumnDefinitions.get(i).getComment());
+                 finalCols.add(column);
+             }
+diff --git a/regression-test/suites/ddl_p0/test_create_view_nereids.groovy b/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
+--- a/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
++++ b/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
+@@ -18,6 +18,35 @@
+ suite("test_create_view_nereids") {
+     sql "SET enable_nereids_planner=true;"
+     sql "SET enable_fallback_to_original_planner=false;"
++
++    // Persist analyzed nullability for both inferred and explicit view column names.
++    sql "DROP VIEW IF EXISTS test_view_nullable_inferred"
++    sql "DROP VIEW IF EXISTS test_view_nullable_named"
++    try {
++        sql """CREATE VIEW test_view_nullable_inferred AS
++            SELECT CAST(NULL AS VARCHAR(512)) AS name, 1 AS required_id"""
++        sql """CREATE VIEW test_view_nullable_named(renamed, required_alias) AS
++            SELECT CAST(NULL AS VARCHAR(512)) AS name, 1 AS required_id"""
++        def inferredColumns = sql "DESC test_view_nullable_inferred"
++        def namedColumns = sql "DESC test_view_nullable_named"
++        assert inferredColumns.size() == 2
++        assert namedColumns.size() == 2
++        assert inferredColumns[0][0] == "name"
++        assert namedColumns[0][0] == "renamed"
++        assert inferredColumns[1][0] == "required_id"
++        assert namedColumns[1][0] == "required_alias"
++        assert inferredColumns[0][1].toString().equalsIgnoreCase("varchar(512)")
++        assert namedColumns[0][1].toString().equalsIgnoreCase("varchar(512)")
++        assert inferredColumns[0][2].toString().equalsIgnoreCase("YES")
++        assert namedColumns[0][2].toString().equalsIgnoreCase("YES")
++        assert inferredColumns[1][2].toString().equalsIgnoreCase("NO")
++        assert namedColumns[1][2].toString().equalsIgnoreCase("NO")
++        qt_nullable_inferred_values "SELECT name, required_id FROM test_view_nullable_inferred"
++        qt_nullable_named_values "SELECT renamed, required_alias FROM test_view_nullable_named"
++    } finally {
++        sql "DROP VIEW IF EXISTS test_view_nullable_inferred"
++        sql "DROP VIEW IF EXISTS test_view_nullable_named"
++    }
+     sql """DROP TABLE IF EXISTS count_distinct_nereids"""
+     sql """
+         CREATE TABLE IF NOT EXISTS count_distinct_nereids
+diff --git a/regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy b/regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy
+--- a/regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy
++++ b/regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy
+@@ -16,6 +16,38 @@
+ // under the License.
+ 
+ suite("create_view_star_except_and_cast_to_sql") {
++
++    sql "SET enable_nereids_planner=true"
++    sql "SET enable_fallback_to_original_planner=false"
++    sql "DROP VIEW IF EXISTS v_nullable_cast_metadata"
++    sql "DROP VIEW IF EXISTS v_named_cast_metadata"
++    try {
++        sql """CREATE VIEW v_nullable_cast_metadata AS
++            SELECT CAST(CAST(NULL AS VARCHAR(512)) AS VARCHAR(512)) AS name,
++                   1 AS required_id"""
++        sql """CREATE VIEW v_named_cast_metadata(alias_name, required_alias) AS
++            SELECT CAST(CAST(NULL AS VARCHAR(512)) AS VARCHAR(512)) AS name,
++                   1 AS required_id"""
++        def inferredColumns = sql "DESC v_nullable_cast_metadata"
++        def namedColumns = sql "DESC v_named_cast_metadata"
++        assert inferredColumns.size() == 2
++        assert namedColumns.size() == 2
++        assert inferredColumns[0][0] == "name"
++        assert namedColumns[0][0] == "alias_name"
++        assert inferredColumns[1][0] == "required_id"
++        assert namedColumns[1][0] == "required_alias"
++        assert inferredColumns[0][1].toString().equalsIgnoreCase("varchar(512)")
++        assert namedColumns[0][1].toString().equalsIgnoreCase("varchar(512)")
++        assert inferredColumns[0][2].toString().equalsIgnoreCase("YES")
++        assert namedColumns[0][2].toString().equalsIgnoreCase("YES")
++        assert inferredColumns[1][2].toString().equalsIgnoreCase("NO")
++        assert namedColumns[1][2].toString().equalsIgnoreCase("NO")
++        qt_nullable_cast_values "SELECT name, required_id FROM v_nullable_cast_metadata"
++        qt_named_cast_values "SELECT alias_name, required_alias FROM v_named_cast_metadata"
++    } finally {
++        sql "DROP VIEW IF EXISTS v_nullable_cast_metadata"
++        sql "DROP VIEW IF EXISTS v_named_cast_metadata"
++    }
+     sql """
+          DROP TABLE IF EXISTS mal_old_create_view
+         """
+diff --git a/regression-test/data/ddl_p0/test_create_view_nereids.out b/regression-test/data/ddl_p0/test_create_view_nereids.out
+--- a/regression-test/data/ddl_p0/test_create_view_nereids.out
++++ b/regression-test/data/ddl_p0/test_create_view_nereids.out
+@@ -363,3 +363,8 @@
+ -- !complicated_view1_sql --
+ test_view_complicated	CREATE VIEW `test_view_complicated` AS SELECT `internal`.`regression_test_ddl_p0`.`t`.`id`, `internal`.`regression_test_ddl_p0`.`t`.`value3`, `t`.`row_num` FROM (\n        SELECT `internal`.`regression_test_ddl_p0`.`t1`.`id`, `internal`.`regression_test_ddl_p0`.`tt`.`value3`, ROW_NUMBER() OVER (PARTITION BY `internal`.`regression_test_ddl_p0`.`t1`.`id` ORDER BY `internal`.`regression_test_ddl_p0`.`tt`.`value3` DESC) as `row_num`\n    FROM (SELECT `internal`.`regression_test_ddl_p0`.`create_view_table1`.`id` FROM `internal`.`regression_test_ddl_p0`.`create_view_table1` GROUP BY `internal`.`regression_test_ddl_p0`.`create_view_table1`.`id`) `t1`\n    FULL OUTER JOIN (SELECT `internal`.`regression_test_ddl_p0`.`create_view_table2`.`value3`, `internal`.`regression_test_ddl_p0`.`create_view_table2`.`id`, MAX(`internal`.`regression_test_ddl_p0`.`create_view_table2`.`value4`) FROM `internal`.`regression_test_ddl_p0`.`create_view_table2` GROUP BY `internal`.`regression_test_ddl_p0`.`create_view_table2`.`value3`, `internal`.`regression_test_ddl_p0`.`create_view_table2`.`id`) `tt`\n    ON `internal`.`regression_test_ddl_p0`.`tt`.`id` = `internal`.`regression_test_ddl_p0`.`t1`.`id`\n    ORDER BY `internal`.`regression_test_ddl_p0`.`t1`.`id`\n    ) `t`\n    WHERE `internal`.`regression_test_ddl_p0`.`t`.`value3` < 280 AND (`internal`.`regression_test_ddl_p0`.`t`.`id` < 3 or `internal`.`regression_test_ddl_p0`.`t`.`id` >8);	utf8mb4	utf8mb4_0900_bin
+ 
++-- !nullable_inferred_values --
++\N	1
++
++-- !nullable_named_values --
++\N	1
+diff --git a/regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out b/regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out
+--- a/regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out
++++ b/regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out
+@@ -12,3 +12,8 @@
+ -- !test_sql --
+ v_mal_old_create_view2	CREATE VIEW `v_mal_old_create_view2` AS select cast(cast(`internal`.`regression_test_view_p0`.`mal_old_create_view`.`a` as string) as time) from `internal`.`regression_test_view_p0`.`mal_old_create_view`;	utf8mb4	utf8mb4_0900_bin
+ 
++-- !nullable_cast_values --
++\N	1
++
++-- !named_cast_values --
++\N	1

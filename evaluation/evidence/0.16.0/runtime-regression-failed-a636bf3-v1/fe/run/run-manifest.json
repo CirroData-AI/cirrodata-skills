@@ -1,0 +1,75 @@
+{
+  "schema_version": "cirrodata.run-manifest/v1",
+  "run_id": "v016-fe-nullable-review-v3",
+  "workflow": "localization_repository_replay",
+  "query": "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL.",
+  "query_sha256": "36a3de0063777658f5fa2900a9aeef2df4c4356e13ac9016ba7ce3551889efe9",
+  "created_at": "2026-10-19T08:23:21Z",
+  "updated_at": "2026-10-19T08:46:15Z",
+  "repo": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline",
+    "head_sha": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "base_ref": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "base_sha": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "changed_files": {
+      "all": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "regression-test/data/ddl_p0/test_create_view_nereids.out",
+        "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "committed": [],
+      "staged": [],
+      "unstaged": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "regression-test/data/ddl_p0/test_create_view_nereids.out",
+        "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "untracked": []
+    },
+    "status_porcelain": [
+      " M fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      " M regression-test/data/ddl_p0/test_create_view_nereids.out",
+      " M regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+      " M regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      " M regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+    ],
+    "unstaged_diff_sha256": "107a43a34fd5521f8a7d5441ee194b1aa45ba6b5b64894e51bb5c1b769fa2fa1",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_fingerprints": [],
+    "state_sha256": "080294641fae23de47d547c35747d0aad3d448b981348f349d6bdc8015a47667",
+    "captured_at": "2026-10-19T08:46:15Z"
+  },
+  "repo_checkpoints": [
+    {
+      "captured_at": "2026-10-19T08:46:15Z",
+      "previous_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+      "repo": {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline",
+        "head_sha": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+        "base_ref": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+        "base_sha": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+        "changed_files": {
+          "all": [],
+          "committed": [],
+          "staged": [],
+          "unstaged": [],
+          "untracked": []
+        },
+        "status_porcelain": [],
+        "unstaged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_fingerprints": [],
+        "state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+        "captured_at": "2026-10-19T08:23:21Z"
+      }
+    }
+  ],
+  "generator": {
+    "name": "run_manifest.py",
+    "version": "2026-07-15-v1-run-manifest-lineage"
+  }
+}

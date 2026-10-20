@@ -1,0 +1,120 @@
+# regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy
+score=0.0 bucket=supporting priority=high
+reason=Confirm sequential golden output parsing so new operand-shape blocks remain in actual suite execution order. Read only.
+
+## lines 40-76: matched task/root-cause token
+   40:     }
+   41: 
+   42:     static String toCsvString(Object cell) {
+   43:         StringWriter writer = new StringWriter()
+   44:         def printer = new CSVPrinter(new PrintWriter(writer), CSVFormat.MYSQL)
+   45:         printer.print(cell)
+   46:         return writer.toString()
+   47:     }
+   48: 
+   49:     static String toCsvString(List<Object> row) {
+   50:         StringWriter writer = new StringWriter()
+   51:         def printer = new CSVPrinter(new PrintWriter(writer), CSVFormat.MYSQL)
+   52:         for (int i = 0; i < row.size(); ++i) {
+   53:             printer.print(row.get(i))
+   54:         }
+   55:         return writer.toString()
+   56:     }
+   57: 
+   58:     static String checkCell(String info, int line, String expectCell, String realCell, String dataType) {
+   59:         if (dataType == "FLOAT" || dataType == "DOUBLE" || dataType == "DECIMAL") {
+   60:             Boolean expectNull = expectCell.equals("\\\\N")
+   61:             Boolean actualNull = realCell.equals("\\\\N")
+   62:             Boolean expectNan = expectCell.equalsIgnoreCase("nan") || expectCell.equalsIgnoreCase("-nan")
+   63:             Boolean actualNan = realCell.equalsIgnoreCase("nan") || realCell.equalsIgnoreCase("-nan")
+   64:             Boolean expectInf = expectCell.equalsIgnoreCase("inf") || expectCell.equalsIgnoreCase("infinity")
+   65:             Boolean actualInf = realCell.equalsIgnoreCase("inf") || realCell.equalsIgnoreCase("infinity")
+   66:             Boolean expectMinusInf = expectCell.equalsIgnoreCase("-inf") || expectCell.equalsIgnoreCase("-infinity")
+   67:             Boolean actualMinusInf = realCell.equalsIgnoreCase("-inf") || realCell.equalsIgnoreCase("-infinity")
+   68: 
+   69:             if (expectNull != actualNull || expectNan != actualNan || expectInf != actualInf || expectMinusInf != actualMinusInf) {
+   70:                 return "${info}, line ${line}, ${dataType} result mismatch.\nExpect cell: ${expectCell}\nBut real is: ${realCell}"
+   71:             } else if (!expectNull) {
+   72:                 if (expectNull || expectNan || expectInf || expectMinusInf) {
+   73:                     return null
+   74:                 }
+   75:                 // both are not null
+   76:                 double expectDouble = Double.parseDouble(expectCell)
+
+## lines 77-113: matched task/root-cause token
+   77:                 double realDouble = Double.parseDouble(realCell)
+   78: 
+   79:                 double realRelativeError = Math.abs(expectDouble - realDouble) / Math.abs(realDouble)
+   80:                 double expectRelativeError = 1e-8
+   81:                 if (dataType == "FLOAT") {
+   82:                     // For FLOAT, we use 1e-6 as the relative error
+   83:                     expectRelativeError = 1e-6
+   84:                 }
+   85: 
+   86:                 if (expectRelativeError < realRelativeError) {
+   87:                     // Keep the scale of low precision data to solve TPCH cases like:
+   88:                     // "Expect cell is: 0.0395, But real is: 0.039535109"
+   89:                     int expectDecimalPlaces = expectCell.contains(".") ? expectCell.length() - expectCell.lastIndexOf(".") - 1 : 0
+   90:                     int realDecimalPlaces = realCell.contains(".") ? realCell.length() - realCell.lastIndexOf(".") - 1 : 0
+   91:                     if (expectDecimalPlaces != realDecimalPlaces) {
+   92:                         int lowDecimalPlaces = Math.min(expectDecimalPlaces, realDecimalPlaces)
+   93:                         double lowNumber = expectDecimalPlaces < realDecimalPlaces ? expectDouble : realDouble
+   94:                         double highNumber = expectDecimalPlaces < realDecimalPlaces ? realDouble : expectDouble
+   95:                         if (new BigDecimal(highNumber).setScale(lowDecimalPlaces, RoundingMode.HALF_UP).doubleValue() == lowNumber) {
+   96:                             return null
+   97:                         }
+   98:                     }
+   99:                     return "${info}, line ${line}, ${dataType} result mismatch.\nExpect cell is: ${expectCell}\nBut real is   : ${realCell}\nrelative error is: ${realRelativeError}, bigger than ${expectRelativeError}"
+  100:                 }
+  101:             }
+  102:         } else if(dataType == "DATE" || dataType =="DATETIME") {
+  103:             expectCell = expectCell.replace("T", " ")
+  104:             realCell = realCell.replace("T", " ")
+  105: 
+  106:             if(!expectCell.equals(realCell)) {
+  107:                 return "${info}, line ${line}, ${dataType} result mismatch.\nExpect cell is: ${expectCell}\nBut real is   : ${realCell}"
+  108:             }
+  109:         } else {
+  110:             if(!expectCell.equals(realCell)) {
+  111:                 return "${info}, line ${line}, ${dataType} result mismatch.\nExpect cell is: ${expectCell}\nBut real is   : ${realCell}"
+  112:             }
+  113:         }
+
+## lines 122-158: matched task/root-cause token
+  122:         while (true) {
+  123:             if (expect.hasNext() && !real.hasNext()) {
+  124:                 return "${info}, line ${line} mismatch, real line is empty, but expect is ${transform1(expect.next())}"
+  125:             }
+  126:             if (!expect.hasNext() && real.hasNext()) {
+  127:                 return "${info}, line ${line} mismatch, expect line is empty, but real is ${transform2(real.next())}"
+  128:             }
+  129:             if (!expect.hasNext() && !real.hasNext()) {
+  130:                 break
+  131:             }
+  132: 
+  133:             def expectRaw = expect.next()
+  134:             def realRaw = real.next()
+  135: 
+  136:             if (expectRaw instanceof List && meta != null) {
+  137:                 List<String> expectList = castList(expectRaw)
+  138:                 List<String> realList = castList(realRaw)
+  139: 
+  140:                 def columnCount = meta.columnCount
+  141:                 for (int i = 1; i <= columnCount; i++) {
+  142:                     String expectCell = toCsvString(expectList[i - 1])
+  143:                     String realCell = toCsvString(realList[i - 1])
+  144:                     String dataType = meta.getColumnTypeName(i)
+  145: 
+  146:                     def res = checkCell(info, line, expectCell, realCell, dataType)
+  147:                     if(res != null) {
+  148:                         res += "\nline ${line} mismatch\nExpectRow: ${expectRaw}\nRealRow  : ${realRaw}";
+  149:                         return res
+  150:                     }
+  151:                 }
+  152:             } else {
+  153:                 def expectCsvString = transform1.apply(expectRaw)
+  154:                 def realCsvString = transform2.apply(realRaw)
+  155:                 if (!expectCsvString.equals(realCsvString)) {
+  156:                     return "${info}, line ${line} mismatch.\nExpect line is: ${expectCsvString}\nBut real is   : ${realCsvString}"
+  157:                 }
+  158:             }

@@ -1,0 +1,311 @@
+{
+  "schema_version": "cirrodata.loop-state/v3",
+  "artifact_type": "cirrodata_agent_patch_loop_state",
+  "generator": {
+    "name": "agent_patch_loop.py",
+    "version": "2026-08-05-v2-candidate-attempt-contract",
+    "generated_at": "2026-10-20T01:13:33+00:00"
+  },
+  "status": "quality_blocked_terminal",
+  "reasons": [
+    "patch permission, evidence, and file scope gates passed"
+  ],
+  "next_action": "terminal_blocked",
+  "human_review_required": true,
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch"
+  },
+  "reproduction": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "spec_change": {
+    "summary": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths. CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k; [INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. The remainder values are 0 and 1 with no arithmetic error.",
+    "non_goals": [],
+    "requirements": [
+      "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+      "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+      "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+      "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+    ],
+    "validation": []
+  },
+  "scope": {
+    "allowed_files": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "allowed_production_files": [
+      "be/src/exprs/function/modulo.cpp"
+    ],
+    "allowed_test_files": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "forbidden_files": [],
+    "review_context_files": [
+      "be/src/core/column/column_decimal.h",
+      "be/src/core/column/column_vector.h",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/PartitionIncrementMaintainer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/DistinctAggregateRewriter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PruneEmptyPartition.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/AbstractMaterializedViewAggregateRule.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewAggregateOnNoneAggregateRule.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewLimitAggregateRule.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/PhysicalPlanTranslator.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/EagerAggRewriter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalOlapScan.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/IndexDef.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/PartitionExprUtil.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHash.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/ShuffleKeyPruneUtils.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/PushDownAggContext.java",
+      "fe/fe-core/src/main/java/org/apache/doris/planner/HashDistributionPruner.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/DecomposeRepeatWithPreAggregation.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SlotTypeReplacer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateMaterializedViewCommand.java",
+      "be/src/common/cast_set.h",
+      "be/src/common/logging.h",
+      "be/src/exec/common/agg_utils.h",
+      "be/src/exec/common/columns_hashing.h",
+      "be/src/exec/common/columns_hashing_impl.h",
+      "be/src/exec/common/data_gen_functions/vnumbers_tvf.cpp",
+      "be/src/exec/common/distinct_agg_utils.h",
+      "be/src/exec/common/hash_table/hash.h",
+      "be/src/exec/common/hash_table/hash_crc32_return32.h",
+      "be/src/exec/common/hash_table/hash_key_type.h",
+      "be/src/exec/common/hash_table/hash_map.h",
+      "be/src/exec/common/hash_table/hash_map_context.h",
+      "be/src/exec/common/hash_table/hash_map_util.h",
+      "be/src/exec/common/hash_table/hash_table.h",
+      "be/src/exec/operator/aggregation_sink_operator.h",
+      "be/src/exec/operator/streaming_aggregation_operator.h",
+      "be/src/exec/pipeline/dependency.h",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/types/DataType.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+      "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy"
+    ],
+    "file_scope_conflicts": []
+  },
+  "validation": {
+    "required_tests": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "post_patch_command": "make cirrodata-post-patch-check",
+    "case_card_command": "make cirrodata-case-card-full"
+  },
+  "failure_analysis": {
+    "overall_status": "not_available",
+    "dominant_category": null,
+    "recommended_next_action": "No failure analysis was found. Run make failure-log-analyzer after validation failures.",
+    "findings": []
+  },
+  "source_artifacts": {
+    "patch_plan": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/context-pack/context-pack.json",
+    "evidence": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/evidence.yaml",
+    "spec_change": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/spec-change/spec-change.json",
+    "spec_proposal": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/spec-change/proposal.md",
+    "patch_edit_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/patch-apply/patch-edit-manifest.json",
+    "failure_analysis": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/failure-analysis.json"
+  },
+  "loop_policy": {
+    "does_modify_source": false,
+    "does_call_llm": false,
+    "does_create_commit": false,
+    "allowed_to_expand_file_scope": false,
+    "max_iterations": 3
+  },
+  "candidate_generation": {
+    "attempt": {
+      "attempt_id": "0d25b6ff31dbe79510259ef3093252be70349c5242c2a58d04a65bafea034d9f",
+      "attempt_number": 1,
+      "status": "quality_blocked_terminal",
+      "manifest_sha256": "a3362212059d32ea152b3ebf1a1a245bd80e0d692f4de4f6864a98ad764367ed",
+      "input_artifact_hashes": {
+        "patch_plan": "4ee93bdaf61a2d206bccd9935237ac5a97ec346c01eb5d7e2b490021d36c889a",
+        "context_pack": "ce328368317914cc9c4b8da57658944e34957290a1e9075c1d9ef5b1112d14f6",
+        "evidence": "34f1a3819324ab44902c7ecd12544719e390968123db3ff4ab0bcb564169bb36",
+        "spec_change": "0da2d338ddfeeb8697a1043dcfa5a89811967ec77068894b5f8c24b1d1eb45db",
+        "spec_proposal": "209827a869a1e571017c840dd1a32fe2ad1b7ee50bc200a07cf2e942842f23e1",
+        "patch_edit_manifest": "a3362212059d32ea152b3ebf1a1a245bd80e0d692f4de4f6864a98ad764367ed",
+        "failure_analysis": ""
+      },
+      "previous_attempt_sha256": "",
+      "repairs_used": 0,
+      "max_repairs": 1,
+      "manifest_immutable": true,
+      "allowed_transitions": [
+        "generated",
+        "terminal_blocked"
+      ],
+      "generated_outputs": {
+        "candidate_patch_sha256": "",
+        "proposal_input_sha256": "b6603b3332f4e9ce23800505ce0a01c2f9740a61659217d75bdd42e1d49374e0",
+        "patch_proposal_sha256": "b5c69d02653300debb654812a3fc5f7f566816bf3454534c1c9ecbfc50427233",
+        "candidate_quality_sha256": ""
+      },
+      "quality_blockers": [
+        {
+          "code": "candidate_declared_blocker",
+          "failure_category": "contract_or_policy_violation",
+          "classification": "terminal",
+          "message": "Operator preparation used APPLY_PATCH_PLAN_ARGS instead of the supported APPLY_PATCH_ARGS. The human approval receipt exists but is absent from the prepared Manifest inputs. This policy/Manifest preparation error is terminal for this immutable attempt; no Candidate patch was generated. Continue only in separately reviewed v016-be-modulo-test-review-v4."
+        }
+      ],
+      "failure_summary": {
+        "phase": "pre_execution",
+        "dominant_category": "contract_or_policy_violation",
+        "category_counts": {
+          "contract_or_policy_violation": 1
+        },
+        "repair_eligible": false
+      },
+      "repairability": "terminal"
+    },
+    "repository": {
+      "run_id": "v016-be-modulo-test-review-v3",
+      "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/run-manifest.json",
+      "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline",
+      "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+      "check_status": "matched",
+      "current_head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "current_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0"
+    },
+    "editable_files": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "read_only_files": [
+      "be/src/core/column/column_decimal.h",
+      "be/src/core/column/column_vector.h",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/PartitionIncrementMaintainer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/DistinctAggregateRewriter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PruneEmptyPartition.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/AbstractMaterializedViewAggregateRule.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewAggregateOnNoneAggregateRule.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewLimitAggregateRule.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/PhysicalPlanTranslator.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/EagerAggRewriter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalOlapScan.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/IndexDef.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/PartitionExprUtil.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHash.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/ShuffleKeyPruneUtils.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/PushDownAggContext.java",
+      "fe/fe-core/src/main/java/org/apache/doris/planner/HashDistributionPruner.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/DecomposeRepeatWithPreAggregation.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SlotTypeReplacer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateMaterializedViewCommand.java",
+      "be/src/common/cast_set.h",
+      "be/src/common/logging.h",
+      "be/src/exec/common/agg_utils.h",
+      "be/src/exec/common/columns_hashing.h",
+      "be/src/exec/common/columns_hashing_impl.h",
+      "be/src/exec/common/data_gen_functions/vnumbers_tvf.cpp",
+      "be/src/exec/common/distinct_agg_utils.h",
+      "be/src/exec/common/hash_table/hash.h",
+      "be/src/exec/common/hash_table/hash_crc32_return32.h",
+      "be/src/exec/common/hash_table/hash_key_type.h",
+      "be/src/exec/common/hash_table/hash_map.h",
+      "be/src/exec/common/hash_table/hash_map_context.h",
+      "be/src/exec/common/hash_table/hash_map_util.h",
+      "be/src/exec/common/hash_table/hash_table.h",
+      "be/src/exec/operator/aggregation_sink_operator.h",
+      "be/src/exec/operator/streaming_aggregation_operator.h",
+      "be/src/exec/pipeline/dependency.h",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/types/DataType.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+      "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy"
+    ],
+    "outputs": {
+      "candidate_patch": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/candidate/candidate.patch",
+      "proposal_input": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/candidate/patch-proposal-input.json"
+    },
+    "policy": {
+      "target_worktree_mutation_allowed": false,
+      "historical_issue_fix_allowed": false,
+      "prior_run_candidate_allowed": false,
+      "scope_expansion_allowed": false,
+      "max_repairs": 1
+    },
+    "finalize_command": "make candidate-cycle CANDIDATE_CYCLE_ACTION=finalize RUN_ID=v016-be-modulo-test-review-v3 CIRRODATA_REPO=/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline"
+  },
+  "artifact_loaded": {
+    "patch_plan_loaded": true,
+    "context_pack_loaded": true,
+    "evidence_loaded": true,
+    "spec_change_loaded": true,
+    "patch_edit_manifest_loaded": true,
+    "failure_analysis_loaded": false
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-test-review-v3",
+    "artifact_type": "candidate_cycle_state",
+    "generated_at": "2026-10-20T01:18:54Z",
+    "producer": {
+      "name": "candidate_cycle.py",
+      "version": "2026-08-31-v1.1-classified-single-pre-execution-repair"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/agent-patch-loop/loop-state.json",
+        "exists": true,
+        "sha256": "444f1ea32a4664f75085392f2c3a3a1a67586d5214f540b87223cc9b8c5b1d5d",
+        "size": 18216,
+        "run_id": "v016-be-modulo-test-review-v3",
+        "schema_version": "cirrodata.loop-state/v2"
+      }
+    ],
+    "lineage_status": "bound"
+  },
+  "cycle": {
+    "orchestrator": {
+      "name": "candidate_cycle.py",
+      "version": "2026-08-31-v1.1-classified-single-pre-execution-repair"
+    },
+    "current_attempt": 1,
+    "next_action": "terminal_blocked",
+    "executor_allowed": false,
+    "repair_allowed": false,
+    "failure_summary": {
+      "phase": "pre_execution",
+      "dominant_category": "contract_or_policy_violation",
+      "category_counts": {
+        "contract_or_policy_violation": 1
+      },
+      "repair_eligible": false
+    }
+  }
+}

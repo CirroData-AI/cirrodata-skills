@@ -1,0 +1,85 @@
+{
+  "script_version": "2026-07-22-v1.2-task-bound-requirements",
+  "change_id": "2026-10-20-vectorized-modulo-on-a-bigint-column-containing-the-minimal-signed-integer-raise",
+  "title": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths. CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k; [INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. The remainder values are 0 and 1 with no arithmetic error.",
+  "query": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths. CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k; [INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. The remainder values are 0 and 1 with no arithmetic error.",
+  "generated_at": "2026-10-20T01:16:13Z",
+  "change_type": "bugfix",
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "candidate_files": [],
+  "tests": [],
+  "requirements": [
+    "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+    "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+    "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+    "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/context-pack/context-pack.json",
+    "evidence": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/evidence.yaml",
+    "regression_report_json": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/evidence-candidates/regression-batch-execution-report.json"
+  },
+  "regression_summary": {},
+  "schema_version": "cirrodata.spec-change/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-test-review-v4",
+    "artifact_type": "spec_change",
+    "generated_at": "2026-10-20T01:16:13Z",
+    "producer": {
+      "name": "spec_change.py",
+      "version": "2026-07-22-v1.2-task-bound-requirements"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/patch-plan.json",
+        "exists": true,
+        "sha256": "5ccffd02efb56bb9b2a48bf229846c1419851bed65e938fd797676632c42a6a2",
+        "size": 8293,
+        "run_id": "v016-be-modulo-test-review-v4",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "b209e6cfce561cdaa97385d0b186afcab9f675a08590f1e4998d0217ca0cb528",
+        "size": 123072,
+        "run_id": "v016-be-modulo-test-review-v4",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/evidence.yaml",
+        "exists": true,
+        "sha256": "f4cdc11598b0eaf9ac1eb80ab945abe6e526443eb53f8740f303e75834fd3281",
+        "size": 2016,
+        "run_id": "v016-be-modulo-test-review-v4",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/evidence-candidates/regression-batch-execution-report.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

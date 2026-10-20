@@ -1,0 +1,324 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-19-v2.4-read-only-context-exclusion",
+  "generated_at": "2026-10-20T01:14:17Z",
+  "mode": "patch_manifest",
+  "blocked_reasons": [],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-440de98e2505",
+        "group_key": "authoritative-root-cause:fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java|fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java|fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "score": 170,
+        "files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=255",
+          "high-priority context candidate",
+          "production path",
+          "query mentions Nereids",
+          "context relevance score=267",
+          "context relevance score=148"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-440de98e2505",
+    "human_selection_required": false,
+    "decision": "human_selected",
+    "review_receipt_sha256": "f68bea92cf4d343b7148bd424024e2fd98ffea3a600ba284eb82720d72e048f1"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL.",
+      "exact_identifiers": [
+        "v_nullable",
+        "varchar",
+        "v_named"
+      ],
+      "active_profiles": [
+        "sql_analysis",
+        "scalar_function_semantics"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "symbols": [
+          "BaseViewInfo",
+          "analyzeAndFillRewriteSqlMap",
+          "rewriteSql",
+          "rewriteProjectsToUserDefineAlias",
+          "createFinalCols",
+          "visitSelectColumnClause",
+          "getNamedExpressionContexts",
+          "AnalyzerForCreateView",
+          "getJobs",
+          "buildAnalyzeViewJobsForStar",
+          "PlanSlotFinder",
+          "visitLogicalView"
+        ],
+        "matched_terms": [
+          "analysis",
+          "analyzer",
+          "create",
+          "fe",
+          "named",
+          "nereids",
+          "plan",
+          "query",
+          "rewrite",
+          "select",
+          "slot",
+          "sql",
+          "star",
+          "view"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-440de98e2505"
+    ],
+    "selected_group_id": "localization-440de98e2505",
+    "required_test_mappings": [
+      {
+        "test_path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "group_ids": [
+          "localization-440de98e2505"
+        ],
+        "source_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+        ],
+        "semantic_identifiers": [],
+        "reasons": [
+          "issue-level regression contract",
+          "active issue identifier occurrences=8",
+          "from context_pack",
+          "context relevance score=274",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "test path",
+          "explicit approved source/assertion review; not automatic coverage"
+        ],
+        "reviewed_assertion_sha256": "fb9f4f4da8a68f84ea9ae62ccc7ae142cb4e41d54aa80750c31b09f78109e569",
+        "coverage_decision": "authoring_required"
+      },
+      {
+        "test_path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+        "group_ids": [
+          "localization-440de98e2505"
+        ],
+        "source_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+        ],
+        "semantic_identifiers": [],
+        "reasons": [
+          "issue-level regression contract",
+          "from context_pack",
+          "context relevance score=144",
+          "high-priority context candidate",
+          "test path",
+          "explicit approved source/assertion review; not automatic coverage"
+        ],
+        "reviewed_assertion_sha256": "f004b976769edb5680ceed92c2445d78aec2139aba6a72577d24e6e48f89b8eb",
+        "coverage_decision": "authoring_required"
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 66373,
+      "remaining_bytes": 195771,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": []
+    }
+  },
+  "allowed_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+  ],
+  "allowed_test_files": [
+    "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+    "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+    "regression-test/data/ddl_p0/test_create_view_nereids.out",
+    "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateViewCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateViewInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AdjustAggregateNullableForEmptySet.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/AbstractMaterializedViewAggregateRule.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewAggregateOnNoneAggregateRule.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewAggregateRule.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewFilterAggregateRule.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewFilterProjectAggregateRule.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewProjectAggregateRule.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/CastExpr.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/ExpressionFunctions.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateMaterializedViewStmt.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateStorageVaultStmt.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/CompoundPredicate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/SelectStmt.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/BaseViewStmt.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateStageStmt.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/PercentileApprox.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/PercentileApproxWeighted.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+    "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+    "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+  ],
+  "regression_test_policy": {
+    "action": "modify_existing",
+    "decision_source": "declarative_rule",
+    "rule_ids": [
+      "create_view_sql_rewrite"
+    ],
+    "test_files": [
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+    ],
+    "expected_output_files": [
+      "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out"
+    ],
+    "golden_output": "auto",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "same_test_fail_before_pass_after"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/spec-change/spec-change.json",
+    "evidence": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/evidence.yaml",
+    "candidate_patch": null,
+    "localization_review": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/localization-review/approved-review.json",
+    "localization_review_sha256": "f68bea92cf4d343b7148bd424024e2fd98ffea3a600ba284eb82720d72e048f1"
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-fe-nullable-test-review-v4",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-10-20T01:14:17Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-19-v2.4-read-only-context-exclusion"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/run-manifest.json",
+    "repo_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-plan.json",
+        "exists": true,
+        "sha256": "0fb5d28656696af0d37a8df901defa6e5fd219c61f7e64f66d2a8adf32ea27a7",
+        "size": 9141,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "81cb8ee07d1f4cd78827cc0cf2ffd12cc5389d832f4df1a1ae5401b5140ad911",
+        "size": 98171,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "23be941b880015c78386cdfb57494a7058fac54fba59ccad029fa9ac757202ea",
+        "size": 4902,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/evidence.yaml",
+        "exists": true,
+        "sha256": "376f7f4734858aa3da25ca0fa36d62eb1661a265100f5b1d0ef66898e2df28ed",
+        "size": 1880,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/localization-review/approved-review.json",
+        "exists": true,
+        "sha256": "f68bea92cf4d343b7148bd424024e2fd98ffea3a600ba284eb82720d72e048f1",
+        "size": 5698,
+        "schema_version": "cirrodata.localization-review-approval/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

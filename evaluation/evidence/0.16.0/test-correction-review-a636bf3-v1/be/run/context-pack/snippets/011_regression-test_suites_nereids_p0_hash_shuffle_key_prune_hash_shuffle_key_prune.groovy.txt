@@ -1,0 +1,28 @@
+# regression-test/suites/nereids_p0/hash_shuffle_key_prune/hash_shuffle_key_prune.groovy
+score=376.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: groovy, hash, hash_shuffle_key_prune, key, nereids, nereids_p0, prune, regression, regression_test_suites_nereids_p0_hash_shuffle_key_prune_hash_shuffle_key_prune_groovy, shuffle | Exact identifier overlap: hash, key | Exact identifier overlap: hash, replication_num, properties (file content) | semantic path term:nereids | test context preferred for active semantic profile
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("hash_shuffle_key_prune") {
+   19:     multi_sql """
+   20:         drop table if exists t1;
+   21:         create table t1(a int, b int, c int, d int, e int, f int, g int, h int, i int, j int) properties("replication_num"="1");
+   22:         alter table t1 modify column a set stats ('row_count'='204000', 'ndv'='8', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   23:         alter table t1 modify column b set stats ('row_count'='204000', 'ndv'='30', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   24:         alter table t1 modify column c set stats ('row_count'='204000', 'ndv'='100', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   25:         alter table t1 modify column d set stats ('row_count'='204000', 'ndv'='15000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   26:         alter table t1 modify column e set stats ('row_count'='204000', 'ndv'='20000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   27:         alter table t1 modify column f set stats ('row_count'='204000', 'ndv'='8', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   28:         alter table t1 modify column g set stats ('row_count'='204000', 'ndv'='30', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   29:         alter table t1 modify column h set stats ('row_count'='204000', 'ndv'='100', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   30:         alter table t1 modify column i set stats ('row_count'='204000', 'ndv'='15000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   31:         alter table t1 modify column j set stats ('row_count'='204000', 'ndv'='20000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   32:         
+   33:         drop table if exists t2;
+   34:         create table t2(a int, b int, c int, d int, e int, f int, g int, h int, i int, j int) distributed by hash(a) properties("replication_num"="1");
+   35:         alter table t2 modify column a set stats ('row_count'='204000', 'ndv'='8', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );
+   36:         alter table t2 modify column b set stats ('row_count'='204000', 'ndv'='30', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );

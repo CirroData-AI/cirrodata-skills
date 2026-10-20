@@ -1,0 +1,1727 @@
+{
+  "version": "2026-10-19-v1.28-bounded-read-only-context",
+  "task": {
+    "query": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths. CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k; [INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. The remainder values are 0 and 1 with no arithmetic error.",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "SQLCorrectness",
+      "BEVectorizedFunctions",
+      "BEExecution"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-4.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/patch-plan.json",
+    "index_dir": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/repo-index",
+    "repo_dir": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline",
+    "changed_files_count": 0,
+    "context_files_count": 11,
+    "tokens_used": [
+      "9223372036854775808",
+      "aggregate",
+      "an",
+      "argument",
+      "arithmetic",
+      "be_integer_modulo",
+      "be_integer_modulo_boundary",
+      "be_test_testutil_index_storage_test_util_cpp",
+      "beexecution",
+      "before",
+      "behavior",
+      "bevectorized",
+      "bevectorized_functions",
+      "bigint",
+      "boundary",
+      "buckets",
+      "bugfix",
+      "changed",
+      "changed_files",
+      "check",
+      "column",
+      "conservative",
+      "containing",
+      "cpp",
+      "create",
+      "ddl",
+      "ddl_p0",
+      "defined",
+      "distributed",
+      "distribution",
+      "division",
+      "divisor",
+      "duplicate",
+      "dynamic",
+      "dynamic_partition",
+      "dynamic_partition_mod_distribution_key",
+      "dynamic_partition_mod_distribution_key_restart",
+      "error",
+      "executes",
+      "execution",
+      "files",
+      "functions",
+      "generating",
+      "groovy",
+      "hash",
+      "hash_shuffle_key_prune",
+      "high",
+      "host",
+      "index",
+      "index_storage_test_util",
+      "input",
+      "insert",
+      "integer",
+      "invalid",
+      "invalid_argument",
+      "json",
+      "key",
+      "language",
+      "math",
+      "math_functions",
+      "minimal",
+      "minimal_signed_integer_modulo_by_minus_one_must_be_defined_before_the_host_language_remainder_operation_executes",
+      "minus",
+      "mod",
+      "mod_boundary_input",
+      "modulo",
+      "must",
+      "nereids",
+      "nereids_p0",
+      "no",
+      "no_changed_files_were_provided_planning_will_be_conservative",
+      "no_dynamic_selected_tests_plan_was_provided",
+      "no_route_pr_check_json_was_provided",
+      "no_test_execution_report_json_was_provided",
+      "num",
+      "number",
+      "one",
+      "operation",
+      "order",
+      "ordinary"
+    ],
+    "snippets_dir": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/context-pack/snippets",
+    "production_expansion_files_count": 3,
+    "context_total_bytes": 81736
+  },
+  "context_files": [
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "score": 416.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic+rule-test-candidate",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from be_integer_modulo_boundary. | Token overlap: functions, groovy, math, math_functions, mod, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy, sql | Exact identifier overlap: mod | Exact identifier overlap: key, hash, mod, replication_num (file content) | semantic path term:math_functions | semantic path term:mod | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from be_integer_modulo_boundary. | Token overlap: functions, groovy, math, math_functions, mod, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy, sql | Exact identifier overlap: mod | Exact identifier overlap: key, hash, mod, replication_num (file content) | semantic path term:math_functions | semantic path term:mod | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "rule_ids": [
+        "be_integer_modulo_boundary"
+      ],
+      "matched_terms": [
+        "functions",
+        "groovy",
+        "math",
+        "math_functions",
+        "mod",
+        "p0",
+        "query",
+        "query_p0",
+        "regression",
+        "regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_mod"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 4,
+          "end_line": 40,
+          "reason": "matched task/root-cause token",
+          "text": "    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_mod\") {\n   19:     def tableName = \"test_mod\"\n   20:     sql \"set enable_fold_constant_by_be = false;\"\n   21:     sql \"\"\"DROP TABLE IF EXISTS `test_mod`\"\"\"\n   22:     sql \"\"\" CREATE TABLE `test_mod` (\n   23:         `k1` int NULL COMMENT \"用户id\",\n   24:         `k2` bigint COMMENT \"数据灌入日期时间\",\n   25:         `k3` int COMMENT \"数据灌入日期时间\")\n   26:         DUPLICATE KEY(`k1`) DISTRIBUTED BY HASH(`k1`)\n   27:         PROPERTIES ( \"replication_num\" = \"1\" ); \"\"\"\n   28: \n   29:     sql \"\"\" insert into `test_mod` values(1,2,3); \"\"\"\n   30:     sql \"\"\" insert into `test_mod` values(-2147483648,4,-1); \"\"\"\n   31:     sql \"\"\" insert into `test_mod` values(5,-9223372036854775808,-1); \"\"\"\n   32: \n   33:     qt_sql \"\"\"\n   34:         SELECT * from test_mod order by 1;\n   35:     \"\"\"\n   36: \n   37:     test {\n   38:         sql \"select mod(-9223372036854775808,-1); \"\n   39:         exception \"Division of minimal signed number by minus one is an undefined\"\n   40:     }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 3662
+    },
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "score": 374.5,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+heuristic",
+      "reason": "Declarative production candidate from be_integer_modulo_boundary. | BE execution/vectorized module inferred. | Token overlap: argument, check, column, cpp, create, division, mod, modulo, signed | Exact identifier overlap: mod, modulo | Exact identifier overlap: mod (file content) | semantic path term:mod | semantic path term:modulo | semantic symbol term:mod,modulo,pmod,apply",
+      "selection_reason": "Declarative production candidate from be_integer_modulo_boundary. | BE execution/vectorized module inferred. | Token overlap: argument, check, column, cpp, create, division, mod, modulo, signed | Exact identifier overlap: mod, modulo | Exact identifier overlap: mod (file content) | semantic path term:mod | semantic path term:modulo | semantic symbol term:mod,modulo,pmod,apply",
+      "rule_ids": [
+        "be_execution_semantics",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "argument",
+        "check",
+        "column",
+        "cpp",
+        "create",
+        "division",
+        "mod",
+        "modulo",
+        "signed"
+      ],
+      "symbols": [
+        {
+          "name": "throw_if_division_leads_to_FPE",
+          "kind": "function",
+          "container": null,
+          "line_start": 42,
+          "line_end": 42,
+          "signature": "inline void throw_if_division_leads_to_FPE(A a, B b) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 45,
+          "line_end": 45,
+          "signature": "if constexpr (IsSignedV<A> && IsSignedV<B>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "FunctionMod",
+          "kind": "class",
+          "container": null,
+          "line_start": 56,
+          "line_end": 56,
+          "signature": "class FunctionMod : public IFunction {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "create",
+          "kind": "function",
+          "container": null,
+          "line_start": 63,
+          "line_end": 63,
+          "signature": "static FunctionPtr create() { return std::make_shared<FunctionMod>(); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ModNumericImpl",
+          "kind": "struct",
+          "container": null,
+          "line_start": 360,
+          "line_end": 360,
+          "signature": "struct ModNumericImpl {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "get_variadic_argument_types",
+          "kind": "function",
+          "container": null,
+          "line_start": 369,
+          "line_end": 369,
+          "signature": "static DataTypes get_variadic_argument_types() { return Impl::get_variadic_argument_types(); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constant_constant",
+          "kind": "function",
+          "container": null,
+          "line_start": 371,
+          "line_end": 371,
+          "signature": "static ColumnPtr constant_constant(ArgA a, ArgB b) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "vector_constant",
+          "kind": "function",
+          "container": null,
+          "line_start": 379,
+          "line_end": 379,
+          "signature": "static ColumnPtr vector_constant(ColumnPtr column_left, ArgB b) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constant_vector",
+          "kind": "function",
+          "container": null,
+          "line_start": 390,
+          "line_end": 390,
+          "signature": "static ColumnPtr constant_vector(ArgA a, ColumnPtr column_right) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "vector_vector",
+          "kind": "function",
+          "container": null,
+          "line_start": 410,
+          "line_end": 410,
+          "signature": "static ColumnPtr vector_vector(ColumnPtr column_left, ColumnPtr column_right) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ModuloNumericImpl",
+          "kind": "struct",
+          "container": null,
+          "line_start": 435,
+          "line_end": 435,
+          "signature": "struct ModuloNumericImpl {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "get_variadic_argument_types",
+          "kind": "function",
+          "container": null,
+          "line_start": 443,
+          "line_end": 443,
+          "signature": "static DataTypes get_variadic_argument_types() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 24,
+          "end_line": 60,
+          "reason": "matched function symbol throw_if_division_leads_to_FPE",
+          "text": "   24: #include <memory>\n   25: #include <utility>\n   26: \n   27: #include \"core/column/column_decimal.h\"\n   28: #include \"core/column/column_vector.h\"\n   29: #include \"core/data_type/data_type_decimal.h\"\n   30: #include \"core/data_type/data_type_number.h\"\n   31: #include \"core/data_type/number_traits.h\"\n   32: #include \"core/data_type/primitive_type.h\"\n   33: #include \"core/types.h\"\n   34: #include \"core/value/decimalv2_value.h\"\n   35: #include \"exprs/function/cast_type_to_either.h\"\n   36: #include \"exprs/function/fmod_fast.h\"\n   37: #include \"exprs/function/simple_function_factory.h\"\n   38: \n   39: namespace doris {\n   40: \n   41: template <typename A, typename B>\n   42: inline void throw_if_division_leads_to_FPE(A a, B b) {\n   43:     // http://avva.livejournal.com/2548306.html\n   44:     // (-9223372036854775808 % -1) will cause coredump directly, so check this case to throw exception, or maybe could return 0 as result\n   45:     if constexpr (IsSignedV<A> && IsSignedV<B>) {\n   46:         if (b == -1 && a == std::numeric_limits<A>::min()) {\n   47:             throw Exception(ErrorCode::INVALID_ARGUMENT,\n   48:                             \"Division of minimal signed number by minus one is an undefined \"\n   49:                             \"behavior, {} % {}. \",\n   50:                             a, b);\n   51:         }\n   52:     }\n   53: }\n   54: \n   55: template <typename Impl>\n   56: class FunctionMod : public IFunction {\n   57:     static constexpr bool result_is_decimal = Impl::result_is_decimal;\n   58:     mutable bool need_replace_null_data_to_default_ = false;\n   59: \n   60: public:"
+        },
+        {
+          "start_line": 342,
+          "end_line": 378,
+          "reason": "matched struct symbol ModNumericImpl",
+          "text": "  342:                                         type_result, check_overflow_for_decimal);\n  343:                                 return true;\n  344:                             })) {\n  345:                     throw Exception(ErrorCode::INTERNAL_ERROR,\n  346:                                     \"Wrong type. Expected: Decimal, Actually: {}\",\n  347:                                     type_to_string(res_data_type->get_primitive_type()));\n  348:                 }\n  349:             }\n  350:         } else {\n  351:             res = Impl::vector_vector(column_left->get_ptr(), column_right->get_ptr());\n  352:         }\n  353:         return res;\n  354:     }\n  355: };\n  356: \n  357: static const DecimalV2Value one(1, 0);\n  358: \n  359: template <typename Impl>\n  360: struct ModNumericImpl {\n  361:     static constexpr auto name = Impl::name;\n  362:     static constexpr bool result_is_decimal = false;\n  363:     using ArgA = typename Impl::ArgA;\n  364:     using ArgB = typename Impl::ArgB;\n  365:     using ColumnType = typename Impl::ColumnType;\n  366:     using DataTypeA = typename Impl::DataTypeA;\n  367:     using DataTypeB = typename Impl::DataTypeB;\n  368: \n  369:     static DataTypes get_variadic_argument_types() { return Impl::get_variadic_argument_types(); }\n  370: \n  371:     static ColumnPtr constant_constant(ArgA a, ArgB b) {\n  372:         auto column_result = ColumnType ::create(1);\n  373: \n  374:         auto null_map = ColumnUInt8::create(1, 0);\n  375:         column_result->get_element(0) = Impl::apply(a, b, null_map->get_element(0));\n  376:         return ColumnNullable::create(std::move(column_result), std::move(null_map));\n  377:     }\n  378: "
+        },
+        {
+          "start_line": 392,
+          "end_line": 428,
+          "reason": "matched function symbol vector_vector",
+          "text": "  392:         auto column_result = ColumnType::create(column_right->size());\n  393:         DCHECK(column_right_ptr != nullptr);\n  394: \n  395:         auto null_map = ColumnUInt8::create(column_right->size(), 0);\n  396:         auto& b = column_right_ptr->get_data();\n  397:         auto& c = column_result->get_data();\n  398:         auto& n = null_map->get_data();\n  399:         if constexpr (requires { Impl::apply(a, b, c, n); }) {\n  400:             Impl::apply(a, b, c, n);\n  401:         } else {\n  402:             size_t size = b.size();\n  403:             for (size_t i = 0; i < size; ++i) {\n  404:                 c[i] = Impl::apply(a, b[i], n[i]);\n  405:             }\n  406:         }\n  407:         return ColumnNullable::create(std::move(column_result), std::move(null_map));\n  408:     }\n  409: \n  410:     static ColumnPtr vector_vector(ColumnPtr column_left, ColumnPtr column_right) {\n  411:         const auto* column_left_ptr = assert_cast<const ColumnType*>(column_left.get());\n  412:         const auto* column_right_ptr = assert_cast<const ColumnType*>(column_right.get());\n  413: \n  414:         auto column_result = ColumnType::create(column_left->size());\n  415:         DCHECK(column_left_ptr != nullptr && column_right_ptr != nullptr);\n  416: \n  417:         auto null_map = ColumnUInt8::create(column_result->size(), 0);\n  418:         auto& a = column_left_ptr->get_data();\n  419:         auto& b = column_right_ptr->get_data();\n  420:         auto& c = column_result->get_data();\n  421:         auto& n = null_map->get_data();\n  422:         if constexpr (requires { Impl::apply(a, b, c, n); }) {\n  423:             Impl::apply(a, b, c, n);\n  424:         } else {\n  425:             size_t size = a.size();\n  426:             for (size_t i = 0; i < size; ++i) {\n  427:                 c[i] = Impl::apply(a[i], b[i], n[i]);\n  428:             }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9294
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+      "score": 0.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "explicit-read-only-context",
+      "reason": "Confirm arithmetic Mod operand promotion before selecting a SQL control for another physical integer width. This FE code is read only.",
+      "selection_reason": "Confirm arithmetic Mod operand promotion before selecting a SQL control for another physical integer width. This FE code is read only.",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [],
+      "symbols": [
+        {
+          "name": "implicitCast",
+          "kind": "method",
+          "container": null,
+          "line_start": 184,
+          "line_end": 184,
+          "signature": "public static Optional<DataType> implicitCast(DataType input, DataType expected) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "implicitCastPrimitive",
+          "kind": "method",
+          "container": null,
+          "line_start": 233,
+          "line_end": 233,
+          "signature": "public static Optional<DataType> implicitCastPrimitive(DataType input, DataType expected) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "implicitCastPrimitiveInternal",
+          "kind": "method",
+          "container": null,
+          "line_start": 254,
+          "line_end": 254,
+          "signature": "private static Optional<DataType> implicitCastPrimitiveInternal(DataType input, DataType expected) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getNumResultType",
+          "kind": "method",
+          "container": null,
+          "line_start": 417,
+          "line_end": 417,
+          "signature": "public static DataType getNumResultType(DataType type) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "castIfNotMatchType",
+          "kind": "method",
+          "container": null,
+          "line_start": 439,
+          "line_end": 439,
+          "signature": "public static Expression castIfNotMatchType(Expression input, DataType dataType) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "matchesType",
+          "kind": "method",
+          "container": null,
+          "line_start": 447,
+          "line_end": 447,
+          "signature": "private static boolean matchesType(DataType input, DataType target) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "castIfNotSameType",
+          "kind": "method",
+          "container": null,
+          "line_start": 478,
+          "line_end": 478,
+          "signature": "public static Expression castIfNotSameType(Expression input, DataType targetType) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isNoOpCastCompatible",
+          "kind": "method",
+          "container": null,
+          "line_start": 491,
+          "line_end": 491,
+          "signature": "public static boolean isNoOpCastCompatible(DataType left, DataType right) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "castIfNotSameTypeStrict",
+          "kind": "method",
+          "container": null,
+          "line_start": 557,
+          "line_end": 557,
+          "signature": "public static Expression castIfNotSameTypeStrict(Expression input, DataType targetType) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "canCastTo",
+          "kind": "method",
+          "container": null,
+          "line_start": 568,
+          "line_end": 568,
+          "signature": "public static boolean canCastTo(DataType input, DataType target) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkCanCastTo",
+          "kind": "method",
+          "container": null,
+          "line_start": 572,
+          "line_end": 572,
+          "signature": "public static void checkCanCastTo(DataType input, DataType target) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "unSafeCast",
+          "kind": "method",
+          "container": null,
+          "line_start": 579,
+          "line_end": 579,
+          "signature": "private static Expression unSafeCast(Expression input, DataType dataType) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 166,
+          "end_line": 202,
+          "reason": "matched method symbol implicitCast",
+          "text": "  166:             Expression originExpr, Expression result, ExpressionRewriteContext context) {\n  167:         DataType originDataType = originExpr.getDataType();\n  168:         DataType newDataType = result.getDataType();\n  169:         if (originDataType.equals(newDataType)) {\n  170:             return result;\n  171:         }\n  172:         // backend can direct use all string like type without cast\n  173:         if (originDataType.isStringLikeType() && newDataType.isStringLikeType()) {\n  174:             return result;\n  175:         }\n  176:         return FoldConstantRuleOnFE.PATTERN_MATCH_INSTANCE.visitCast(\n  177:                 new Cast(result, originDataType), context\n  178:         );\n  179:     }\n  180: \n  181:     /**\n  182:      * Return Optional.empty() if we cannot do implicit cast.\n  183:      */\n  184:     public static Optional<DataType> implicitCast(DataType input, DataType expected) {\n  185:         if (input instanceof ArrayType && expected instanceof ArrayType) {\n  186:             Optional<DataType> itemType = implicitCast(\n  187:                     ((ArrayType) input).getItemType(), ((ArrayType) expected).getItemType());\n  188:             return itemType.map(ArrayType::of);\n  189:         } else if (input instanceof MapType && expected instanceof MapType) {\n  190:             Optional<DataType> keyType = implicitCast(\n  191:                     ((MapType) input).getKeyType(), ((MapType) expected).getKeyType());\n  192:             Optional<DataType> valueType = implicitCast(\n  193:                     ((MapType) input).getValueType(), ((MapType) expected).getValueType());\n  194:             if (keyType.isPresent() && valueType.isPresent()) {\n  195:                 return Optional.of(MapType.of(keyType.get(), valueType.get()));\n  196:             }\n  197:             return Optional.empty();\n  198:         } else if (input instanceof StructType && expected instanceof StructType) {\n  199:             List<StructField> inputFields = ((StructType) input).getFields();\n  200:             List<StructField> expectedFields = ((StructType) expected).getFields();\n  201:             if (inputFields.size() != expectedFields.size()) {\n  202:                 return Optional.empty();"
+        },
+        {
+          "start_line": 215,
+          "end_line": 251,
+          "reason": "matched method symbol implicitCastPrimitive",
+          "text": "  215:                 }\n  216:             }\n  217:             return Optional.of(new StructType(newFields));\n  218:         } else if (input instanceof VariantType\n  219:                 && ((VariantType) input).isExecutionV2() && expected instanceof JsonType) {\n  220:             // JSON functions require users to make this representation change explicit.\n  221:             return Optional.empty();\n  222:         } else if (input instanceof VariantType && (expected.isNumericType() || expected.isStringLikeType())) {\n  223:             // variant could implicit cast to numric types and string like types\n  224:             return Optional.of(expected);\n  225:         } else {\n  226:             return implicitCastPrimitive(input, expected);\n  227:         }\n  228:     }\n  229: \n  230:     /**\n  231:      * Return Optional.empty() if we cannot do implicit cast.\n  232:      */\n  233:     public static Optional<DataType> implicitCastPrimitive(DataType input, DataType expected) {\n  234:         Optional<DataType> castType = implicitCastPrimitiveInternal(input, expected);\n  235:         // TODO: complete the cast logic like FunctionCallExpr.analyzeImpl\n  236:         boolean legacyCastCompatible = false;\n  237:         try {\n  238:             if (!(expected instanceof AnyDataType) && !(expected instanceof FollowToAnyDataType)) {\n  239:                 legacyCastCompatible = !input.toCatalogDataType().matchesType(expected.toCatalogDataType());\n  240:             }\n  241:         } catch (Throwable t) {\n  242:             // ignore.\n  243:         }\n  244:         if (!castType.isPresent() && legacyCastCompatible) {\n  245:             castType = Optional.of(expected);\n  246:         }\n  247:         return castType;\n  248:     }\n  249: \n  250:     /**\n  251:      * Return Optional.empty() if we cannot do implicit cast."
+        },
+        {
+          "start_line": 399,
+          "end_line": 435,
+          "reason": "matched method symbol getNumResultType",
+          "text": "  399:         } else if (dataType instanceof MapType) {\n  400:             return MapType.of(replaceSpecifiedType(((MapType) dataType).getKeyType(), specifiedType, newType),\n  401:                     replaceSpecifiedType(((MapType) dataType).getValueType(), specifiedType, newType));\n  402:         } else if (dataType instanceof StructType) {\n  403:             List<StructField> newFields = ((StructType) dataType).getFields().stream()\n  404:                     .map(f -> f.withDataType(replaceSpecifiedType(f.getDataType(), specifiedType, newType)))\n  405:                     .collect(ImmutableList.toImmutableList());\n  406:             return new StructType(newFields);\n  407:         } else if (specifiedType.isAssignableFrom(dataType.getClass())) {\n  408:             return newType;\n  409:         } else {\n  410:             return dataType;\n  411:         }\n  412:     }\n  413: \n  414:     /**\n  415:      * The type used for arithmetic operations.\n  416:      */\n  417:     public static DataType getNumResultType(DataType type) {\n  418:         if (type.isNumericType()) {\n  419:             return type;\n  420:         }\n  421:         if (type.isNullType()) {\n  422:             return TinyIntType.INSTANCE;\n  423:         }\n  424:         if (type.isBooleanType()) {\n  425:             return TinyIntType.INSTANCE;\n  426:         }\n  427:         if (type.isDateLikeType()) {\n  428:             return BigIntType.INSTANCE;\n  429:         }\n  430:         if (type.isStringLikeType() || type.isHllType() || type.isTimeType() || type.isJsonType()) {\n  431:             return DoubleType.INSTANCE;\n  432:         }\n  433:         throw new AnalysisException(\"Cannot cast from \" + type + \" to numeric type.\");\n  434:     }\n  435: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9650
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/types/DataType.java",
+      "score": 0.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "explicit-read-only-context",
+      "reason": "Confirm INT promotion resolves to BIGINT so an INT SQL operand is not misreported as native INT execution coverage. Read only.",
+      "selection_reason": "Confirm INT promotion resolves to BIGINT so an INT SQL operand is not misreported as native INT execution coverage. Read only.",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [],
+      "symbols": [
+        {
+          "name": "toSql",
+          "kind": "method",
+          "container": null,
+          "line_start": 515,
+          "line_end": 515,
+          "signature": "public abstract String toSql();",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "acceptsType",
+          "kind": "method",
+          "container": null,
+          "line_start": 530,
+          "line_end": 530,
+          "signature": "public boolean acceptsType(DataType other) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "sameType",
+          "kind": "method",
+          "container": null,
+          "line_start": 537,
+          "line_end": 537,
+          "signature": "private boolean sameType(DataType other) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "hashCode",
+          "kind": "method",
+          "container": null,
+          "line_start": 561,
+          "line_end": 561,
+          "signature": "public int hashCode() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isIntegerLikeType",
+          "kind": "method",
+          "container": null,
+          "line_start": 569,
+          "line_end": 569,
+          "signature": "public boolean isIntegerLikeType() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isIntegerType",
+          "kind": "method",
+          "container": null,
+          "line_start": 585,
+          "line_end": 585,
+          "signature": "public boolean isIntegerType() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isJsonType",
+          "kind": "method",
+          "container": null,
+          "line_start": 665,
+          "line_end": 665,
+          "signature": "public boolean isJsonType() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "rangeLength",
+          "kind": "method",
+          "container": null,
+          "line_start": 869,
+          "line_end": 869,
+          "signature": "public double rangeLength(double high, double low) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 497,
+          "end_line": 533,
+          "reason": "matched method symbol toSql",
+          "text": "  497:                         ((org.apache.doris.catalog.VariantType) type).getEnableNestedGroup(),\n  498:                         ((org.apache.doris.catalog.VariantType) type).isComputeV2());\n  499:             }\n  500:             return VariantType.INSTANCE;\n  501:         } else {\n  502:             return UnsupportedType.INSTANCE;\n  503:         }\n  504:     }\n  505: \n  506:     /**\n  507:      * convert nereids's data type to legacy catalog data type\n  508:      * @return legacy catalog data type\n  509:      */\n  510:     public abstract Type toCatalogDataType();\n  511: \n  512:     /**\n  513:      * sql format of this type\n  514:      */\n  515:     public abstract String toSql();\n  516: \n  517:     @Override\n  518:     public String toString() {\n  519:         return toSql();\n  520:     }\n  521: \n  522:     public String typeName() {\n  523:         return this.getClass().getSimpleName().replace(\"Type\", \"\").toLowerCase(Locale.ROOT);\n  524:     }\n  525: \n  526:     public DataType defaultConcreteType() {\n  527:         return this;\n  528:     }\n  529: \n  530:     public boolean acceptsType(DataType other) {\n  531:         return sameType(other);\n  532:     }\n  533: "
+        },
+        {
+          "start_line": 543,
+          "end_line": 579,
+          "reason": "matched method symbol hashCode",
+          "text": "  543:     }\n  544: \n  545:     @Override\n  546:     public boolean equals(Object o) {\n  547:         if (this == o) {\n  548:             return true;\n  549:         }\n  550:         if (o == null || getClass() != o.getClass()) {\n  551:             return false;\n  552:         }\n  553:         return true;\n  554:     }\n  555: \n  556:     public boolean equalsForRecursiveCte(Object o) {\n  557:         return equals(o);\n  558:     }\n  559: \n  560:     @Override\n  561:     public int hashCode() {\n  562:         return 0;\n  563:     }\n  564: \n  565:     public boolean isBooleanType() {\n  566:         return this instanceof BooleanType;\n  567:     }\n  568: \n  569:     public boolean isIntegerLikeType() {\n  570:         return this instanceof IntegralType && !(this instanceof LargeIntType);\n  571:     }\n  572: \n  573:     public boolean isFloatLikeType() {\n  574:         return this.isFloatType() || isDoubleType();\n  575:     }\n  576: \n  577:     public boolean isTinyIntType() {\n  578:         return this instanceof TinyIntType;\n  579:     }"
+        },
+        {
+          "start_line": 51,
+          "end_line": 87,
+          "reason": "matched task/root-cause token",
+          "text": "   51: /**\n   52:  * Abstract class for all data type in Nereids.\n   53:  */\n   54: public abstract class DataType {\n   55:     public static final int DEFAULT_SCALE = 0;\n   56:     public static final int DEFAULT_PRECISION = 9;\n   57: \n   58:     protected static final NereidsParser PARSER = new NereidsParser();\n   59: \n   60:     private static class TypeMapLoader {\n   61:         static final Map<org.apache.doris.catalog.PrimitiveType, DataType> LEGACY_MAP = initMap();\n   62: \n   63:         private static Map<org.apache.doris.catalog.PrimitiveType, DataType> initMap() {\n   64:             return ImmutableMap.<org.apache.doris.catalog.PrimitiveType, DataType>builder()\n   65:                     .put(Type.BOOLEAN.getPrimitiveType(), BooleanType.INSTANCE)\n   66:                     .put(Type.TINYINT.getPrimitiveType(), TinyIntType.INSTANCE)\n   67:                     .put(Type.SMALLINT.getPrimitiveType(), SmallIntType.INSTANCE)\n   68:                     .put(Type.INT.getPrimitiveType(), IntegerType.INSTANCE)\n   69:                     .put(Type.BIGINT.getPrimitiveType(), BigIntType.INSTANCE)\n   70:                     .put(Type.LARGEINT.getPrimitiveType(), LargeIntType.INSTANCE)\n   71:                     .put(Type.FLOAT.getPrimitiveType(), FloatType.INSTANCE)\n   72:                     .put(Type.DOUBLE.getPrimitiveType(), DoubleType.INSTANCE)\n   73:                     .put(Type.CHAR.getPrimitiveType(), StringType.INSTANCE)\n   74:                     .put(Type.VARCHAR.getPrimitiveType(), StringType.INSTANCE)\n   75:                     .put(Type.STRING.getPrimitiveType(), StringType.INSTANCE)\n   76:                     .put(Type.DATE.getPrimitiveType(), DateType.INSTANCE)\n   77:                     .put(Type.DATEV2.getPrimitiveType(), DateType.INSTANCE)\n   78:                     .put(Type.DATETIME.getPrimitiveType(), DateTimeType.INSTANCE)\n   79:                     .put(Type.DATETIMEV2.getPrimitiveType(), DateTimeV2Type.SYSTEM_DEFAULT)\n   80:                     .put(Type.TIMESTAMPTZ.getPrimitiveType(), TimeStampTzType.SYSTEM_DEFAULT)\n   81:                     .put(Type.DECIMALV2.getPrimitiveType(), DecimalV2Type.SYSTEM_DEFAULT)\n   82:                     .put(Type.DECIMAL32.getPrimitiveType(), DecimalV3Type.SYSTEM_DEFAULT)\n   83:                     .put(Type.DECIMAL64.getPrimitiveType(), DecimalV3Type.SYSTEM_DEFAULT)\n   84:                     .put(Type.DECIMAL128.getPrimitiveType(), DecimalV3Type.SYSTEM_DEFAULT)\n   85:                     .put(Type.DECIMAL256.getPrimitiveType(), DecimalV3Type.SYSTEM_DEFAULT)\n   86:                     .put(Type.IPV4.getPrimitiveType(), IPv4Type.INSTANCE)\n   87:                     .put(Type.IPV6.getPrimitiveType(), IPv6Type.INSTANCE)"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7433
+    },
+    {
+      "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+      "score": 0.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "explicit-read-only-context",
+      "reason": "Confirm sequential golden output parsing so new operand-shape blocks remain in actual suite execution order. Read only.",
+      "selection_reason": "Confirm sequential golden output parsing so new operand-shape blocks remain in actual suite execution order. Read only.",
+      "rule_ids": [],
+      "matched_terms": [],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 40,
+          "end_line": 76,
+          "reason": "matched task/root-cause token",
+          "text": "   40:     }\n   41: \n   42:     static String toCsvString(Object cell) {\n   43:         StringWriter writer = new StringWriter()\n   44:         def printer = new CSVPrinter(new PrintWriter(writer), CSVFormat.MYSQL)\n   45:         printer.print(cell)\n   46:         return writer.toString()\n   47:     }\n   48: \n   49:     static String toCsvString(List<Object> row) {\n   50:         StringWriter writer = new StringWriter()\n   51:         def printer = new CSVPrinter(new PrintWriter(writer), CSVFormat.MYSQL)\n   52:         for (int i = 0; i < row.size(); ++i) {\n   53:             printer.print(row.get(i))\n   54:         }\n   55:         return writer.toString()\n   56:     }\n   57: \n   58:     static String checkCell(String info, int line, String expectCell, String realCell, String dataType) {\n   59:         if (dataType == \"FLOAT\" || dataType == \"DOUBLE\" || dataType == \"DECIMAL\") {\n   60:             Boolean expectNull = expectCell.equals(\"\\\\\\\\N\")\n   61:             Boolean actualNull = realCell.equals(\"\\\\\\\\N\")\n   62:             Boolean expectNan = expectCell.equalsIgnoreCase(\"nan\") || expectCell.equalsIgnoreCase(\"-nan\")\n   63:             Boolean actualNan = realCell.equalsIgnoreCase(\"nan\") || realCell.equalsIgnoreCase(\"-nan\")\n   64:             Boolean expectInf = expectCell.equalsIgnoreCase(\"inf\") || expectCell.equalsIgnoreCase(\"infinity\")\n   65:             Boolean actualInf = realCell.equalsIgnoreCase(\"inf\") || realCell.equalsIgnoreCase(\"infinity\")\n   66:             Boolean expectMinusInf = expectCell.equalsIgnoreCase(\"-inf\") || expectCell.equalsIgnoreCase(\"-infinity\")\n   67:             Boolean actualMinusInf = realCell.equalsIgnoreCase(\"-inf\") || realCell.equalsIgnoreCase(\"-infinity\")\n   68: \n   69:             if (expectNull != actualNull || expectNan != actualNan || expectInf != actualInf || expectMinusInf != actualMinusInf) {\n   70:                 return \"${info}, line ${line}, ${dataType} result mismatch.\\nExpect cell: ${expectCell}\\nBut real is: ${realCell}\"\n   71:             } else if (!expectNull) {\n   72:                 if (expectNull || expectNan || expectInf || expectMinusInf) {\n   73:                     return null\n   74:                 }\n   75:                 // both are not null\n   76:                 double expectDouble = Double.parseDouble(expectCell)"
+        },
+        {
+          "start_line": 77,
+          "end_line": 113,
+          "reason": "matched task/root-cause token",
+          "text": "   77:                 double realDouble = Double.parseDouble(realCell)\n   78: \n   79:                 double realRelativeError = Math.abs(expectDouble - realDouble) / Math.abs(realDouble)\n   80:                 double expectRelativeError = 1e-8\n   81:                 if (dataType == \"FLOAT\") {\n   82:                     // For FLOAT, we use 1e-6 as the relative error\n   83:                     expectRelativeError = 1e-6\n   84:                 }\n   85: \n   86:                 if (expectRelativeError < realRelativeError) {\n   87:                     // Keep the scale of low precision data to solve TPCH cases like:\n   88:                     // \"Expect cell is: 0.0395, But real is: 0.039535109\"\n   89:                     int expectDecimalPlaces = expectCell.contains(\".\") ? expectCell.length() - expectCell.lastIndexOf(\".\") - 1 : 0\n   90:                     int realDecimalPlaces = realCell.contains(\".\") ? realCell.length() - realCell.lastIndexOf(\".\") - 1 : 0\n   91:                     if (expectDecimalPlaces != realDecimalPlaces) {\n   92:                         int lowDecimalPlaces = Math.min(expectDecimalPlaces, realDecimalPlaces)\n   93:                         double lowNumber = expectDecimalPlaces < realDecimalPlaces ? expectDouble : realDouble\n   94:                         double highNumber = expectDecimalPlaces < realDecimalPlaces ? realDouble : expectDouble\n   95:                         if (new BigDecimal(highNumber).setScale(lowDecimalPlaces, RoundingMode.HALF_UP).doubleValue() == lowNumber) {\n   96:                             return null\n   97:                         }\n   98:                     }\n   99:                     return \"${info}, line ${line}, ${dataType} result mismatch.\\nExpect cell is: ${expectCell}\\nBut real is   : ${realCell}\\nrelative error is: ${realRelativeError}, bigger than ${expectRelativeError}\"\n  100:                 }\n  101:             }\n  102:         } else if(dataType == \"DATE\" || dataType ==\"DATETIME\") {\n  103:             expectCell = expectCell.replace(\"T\", \" \")\n  104:             realCell = realCell.replace(\"T\", \" \")\n  105: \n  106:             if(!expectCell.equals(realCell)) {\n  107:                 return \"${info}, line ${line}, ${dataType} result mismatch.\\nExpect cell is: ${expectCell}\\nBut real is   : ${realCell}\"\n  108:             }\n  109:         } else {\n  110:             if(!expectCell.equals(realCell)) {\n  111:                 return \"${info}, line ${line}, ${dataType} result mismatch.\\nExpect cell is: ${expectCell}\\nBut real is   : ${realCell}\"\n  112:             }\n  113:         }"
+        },
+        {
+          "start_line": 122,
+          "end_line": 158,
+          "reason": "matched task/root-cause token",
+          "text": "  122:         while (true) {\n  123:             if (expect.hasNext() && !real.hasNext()) {\n  124:                 return \"${info}, line ${line} mismatch, real line is empty, but expect is ${transform1(expect.next())}\"\n  125:             }\n  126:             if (!expect.hasNext() && real.hasNext()) {\n  127:                 return \"${info}, line ${line} mismatch, expect line is empty, but real is ${transform2(real.next())}\"\n  128:             }\n  129:             if (!expect.hasNext() && !real.hasNext()) {\n  130:                 break\n  131:             }\n  132: \n  133:             def expectRaw = expect.next()\n  134:             def realRaw = real.next()\n  135: \n  136:             if (expectRaw instanceof List && meta != null) {\n  137:                 List<String> expectList = castList(expectRaw)\n  138:                 List<String> realList = castList(realRaw)\n  139: \n  140:                 def columnCount = meta.columnCount\n  141:                 for (int i = 1; i <= columnCount; i++) {\n  142:                     String expectCell = toCsvString(expectList[i - 1])\n  143:                     String realCell = toCsvString(realList[i - 1])\n  144:                     String dataType = meta.getColumnTypeName(i)\n  145: \n  146:                     def res = checkCell(info, line, expectCell, realCell, dataType)\n  147:                     if(res != null) {\n  148:                         res += \"\\nline ${line} mismatch\\nExpectRow: ${expectRaw}\\nRealRow  : ${realRaw}\";\n  149:                         return res\n  150:                     }\n  151:                 }\n  152:             } else {\n  153:                 def expectCsvString = transform1.apply(expectRaw)\n  154:                 def realCsvString = transform2.apply(realRaw)\n  155:                 if (!expectCsvString.equals(realCsvString)) {\n  156:                     return \"${info}, line ${line} mismatch.\\nExpect line is: ${expectCsvString}\\nBut real is   : ${realCsvString}\"\n  157:                 }\n  158:             }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7973
+    },
+    {
+      "path": "be/src/core/column/column_decimal.h",
+      "score": 374.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "direct-include-companion",
+      "reason": "Direct repository header included by be/src/exprs/function/modulo.cpp; companion of a high-confidence C/C++ implementation candidate.",
+      "selection_reason": "Direct repository header included by be/src/exprs/function/modulo.cpp; companion of a high-confidence C/C++ implementation candidate.",
+      "rule_ids": [
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "argument",
+        "check",
+        "column",
+        "cpp",
+        "create",
+        "division",
+        "mod",
+        "modulo",
+        "signed"
+      ],
+      "symbols": [
+        {
+          "name": "SipHash",
+          "kind": "class",
+          "container": null,
+          "line_start": 43,
+          "line_end": 43,
+          "signature": "class SipHash;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ColumnSorter",
+          "kind": "class",
+          "container": null,
+          "line_start": 48,
+          "line_end": 48,
+          "signature": "class ColumnSorter;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "Base",
+          "kind": "function",
+          "container": null,
+          "line_start": 59,
+          "line_end": 59,
+          "signature": ": Base(other.begin(), other.end()), scale(other.scale) {}",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ColumnDecimal",
+          "kind": "class",
+          "container": null,
+          "line_start": 80,
+          "line_end": 80,
+          "signature": "class ColumnDecimal final : public COWHelper<IColumn, ColumnDecimal<T>> {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "insert_value",
+          "kind": "function",
+          "container": null,
+          "line_start": 229,
+          "line_end": 229,
+          "signature": "void insert_value(const value_type value) { data.push_back(value); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "decimalv2_do_crc",
+          "kind": "function",
+          "container": null,
+          "line_start": 311,
+          "line_end": 311,
+          "signature": "void ALWAYS_INLINE decimalv2_do_crc(size_t i, uint32_t& hash) const {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 25,
+          "end_line": 61,
+          "reason": "matched class symbol SipHash",
+          "text": "   25: #include <stdint.h>\n   26: #include <string.h>\n   27: #include <sys/types.h>\n   28: \n   29: #include <algorithm>\n   30: #include <boost/iterator/iterator_facade.hpp>\n   31: #include <vector>\n   32: \n   33: #include \"core/assert_cast.h\"\n   34: #include \"core/column/column.h\"\n   35: #include \"core/cow.h\"\n   36: #include \"core/data_type/primitive_type.h\"\n   37: #include \"core/field.h\"\n   38: #include \"core/pod_array_fwd.h\"\n   39: #include \"core/string_ref.h\"\n   40: #include \"core/typeid_cast.h\"\n   41: #include \"core/types.h\"\n   42: \n   43: class SipHash;\n   44: \n   45: namespace doris {\n   46: #include \"common/compile_check_begin.h\"\n   47: class Arena;\n   48: class ColumnSorter;\n   49: /// PaddedPODArray extended by Decimal scale\n   50: template <typename T>\n   51: class DecimalPaddedPODArray : public PaddedPODArray<T> {\n   52: public:\n   53:     using Base = PaddedPODArray<T>;\n   54:     using Base::operator[];\n   55: \n   56:     DecimalPaddedPODArray(size_t size, UInt32 scale_) : Base(size), scale(scale_) {}\n   57: \n   58:     DecimalPaddedPODArray(const DecimalPaddedPODArray& other)\n   59:             : Base(other.begin(), other.end()), scale(other.scale) {}\n   60: \n   61:     DecimalPaddedPODArray(DecimalPaddedPODArray&& other) {"
+        },
+        {
+          "start_line": 62,
+          "end_line": 98,
+          "reason": "matched class symbol ColumnDecimal",
+          "text": "   62:         this->swap(other);\n   63:         std::swap(scale, other.scale);\n   64:     }\n   65: \n   66:     DecimalPaddedPODArray& operator=(DecimalPaddedPODArray&& other) {\n   67:         this->swap(other);\n   68:         std::swap(scale, other.scale);\n   69:         return *this;\n   70:     }\n   71: \n   72:     UInt32 get_scale() const { return scale; }\n   73: \n   74: private:\n   75:     UInt32 scale;\n   76: };\n   77: \n   78: /// A ColumnVector for Decimals\n   79: template <PrimitiveType T>\n   80: class ColumnDecimal final : public COWHelper<IColumn, ColumnDecimal<T>> {\n   81:     static_assert(is_decimal(T));\n   82: \n   83: private:\n   84:     using Self = ColumnDecimal;\n   85:     friend class COWHelper<IColumn, Self>;\n   86: \n   87: public:\n   88:     // value_type is decimal32/64/128/256 type\n   89:     using value_type = typename PrimitiveTypeTraits<T>::CppType;\n   90:     using CppNativeType = value_type::NativeType;\n   91:     using Container = DecimalPaddedPODArray<value_type>;\n   92: \n   93: private:\n   94:     ColumnDecimal(const size_t n, UInt32 scale_) : data(n, scale_), scale(scale_) {}\n   95: \n   96:     ColumnDecimal(const ColumnDecimal& src) : data(src.data), scale(src.scale) {}\n   97: \n   98: public:"
+        },
+        {
+          "start_line": 211,
+          "end_line": 247,
+          "reason": "matched function symbol insert_value",
+          "text": "  211:         return StringRef(reinterpret_cast<const char*>(&data[n]), sizeof(data[n]));\n  212:     }\n  213:     void get(size_t n, Field& res) const override { res = (*this)[n]; }\n  214: \n  215:     void clear() override { data.clear(); }\n  216: \n  217:     ColumnPtr filter(const IColumn::Filter& filt, ssize_t result_size_hint) const override;\n  218: \n  219:     size_t filter(const IColumn::Filter& filter) override;\n  220: \n  221:     MutableColumnPtr permute(const IColumn::Permutation& perm, size_t limit) const override;\n  222: \n  223:     bool structure_equals(const IColumn& rhs) const override {\n  224:         if (auto rhs_concrete = check_and_get_column<ColumnDecimal<T>>(&rhs))\n  225:             return scale == rhs_concrete->scale;\n  226:         return false;\n  227:     }\n  228: \n  229:     void insert_value(const value_type value) { data.push_back(value); }\n  230:     Container& get_data() { return data; }\n  231:     const Container& get_data() const { return data; }\n  232:     const value_type& get_element(size_t n) const { return data[n]; }\n  233:     value_type& get_element(size_t n) { return data[n]; }\n  234: \n  235:     void replace_column_data(const IColumn& rhs, size_t row, size_t self_row = 0) override {\n  236:         DCHECK(size() > self_row);\n  237:         data[self_row] = assert_cast<const Self&, TypeCheckOnRelease::DISABLE>(rhs).data[row];\n  238:     }\n  239: \n  240:     // Optimized batch version using memcpy for continuous range\n  241:     void replace_column_data_range(const IColumn& src, size_t src_start, size_t count,\n  242:                                    size_t self_start) override {\n  243:         DCHECK(size() >= self_start + count);\n  244:         const auto& src_col = assert_cast<const Self&, TypeCheckOnRelease::DISABLE>(src);\n  245:         DCHECK(src_col.size() >= src_start + count);\n  246:         memcpy(data.data() + self_start, src_col.data.data() + src_start,\n  247:                count * sizeof(value_type));"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 6735
+    },
+    {
+      "path": "be/src/core/column/column_vector.h",
+      "score": 374.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "direct-include-companion",
+      "reason": "Direct repository header included by be/src/exprs/function/modulo.cpp; companion of a high-confidence C/C++ implementation candidate.",
+      "selection_reason": "Direct repository header included by be/src/exprs/function/modulo.cpp; companion of a high-confidence C/C++ implementation candidate.",
+      "rule_ids": [
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "argument",
+        "check",
+        "column",
+        "cpp",
+        "create",
+        "division",
+        "mod",
+        "modulo",
+        "signed"
+      ],
+      "symbols": [
+        {
+          "name": "SipHash",
+          "kind": "class",
+          "container": null,
+          "line_start": 53,
+          "line_end": 53,
+          "signature": "class SipHash;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ProcessHashTableProbe",
+          "kind": "struct",
+          "container": null,
+          "line_start": 57,
+          "line_end": 57,
+          "signature": "struct ProcessHashTableProbe;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ColumnSorter",
+          "kind": "class",
+          "container": null,
+          "line_start": 62,
+          "line_end": 62,
+          "signature": "class ColumnSorter;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ColumnVector",
+          "kind": "class",
+          "container": null,
+          "line_start": 71,
+          "line_end": 71,
+          "signature": "class ColumnVector final : public COWHelper<IColumn, ColumnVector<T>> {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "doris",
+          "kind": "struct",
+          "container": null,
+          "line_start": 81,
+          "line_end": 81,
+          "signature": "friend struct doris::ProcessHashTableProbe;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ColumnVector",
+          "kind": "function",
+          "container": null,
+          "line_start": 92,
+          "line_end": 92,
+          "signature": "explicit ColumnVector(const size_t n) : data(n) {}",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ColumnVector",
+          "kind": "function",
+          "container": null,
+          "line_start": 93,
+          "line_end": 93,
+          "signature": "explicit ColumnVector(const size_t n, const value_type x) : data(n, x) {}",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "insert_many_vals",
+          "kind": "function",
+          "container": null,
+          "line_start": 114,
+          "line_end": 114,
+          "signature": "void insert_many_vals(value_type val, size_t n) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "insert_range_of_integer",
+          "kind": "function",
+          "container": null,
+          "line_start": 122,
+          "line_end": 122,
+          "signature": "void insert_range_of_integer(value_type begin, value_type end) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "insert_date_column",
+          "kind": "function",
+          "container": null,
+          "line_start": 135,
+          "line_end": 135,
+          "signature": "void insert_date_column(const char* data_ptr, size_t num) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "insert_datetime_column",
+          "kind": "function",
+          "container": null,
+          "line_start": 150,
+          "line_end": 150,
+          "signature": "void insert_datetime_column(const char* data_ptr, size_t num) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "update_crc_with_value_without_null",
+          "kind": "function",
+          "container": null,
+          "line_start": 218,
+          "line_end": 218,
+          "signature": "void ALWAYS_INLINE update_crc_with_value_without_null(size_t idx, uint32_t& hash) const {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 35,
+          "end_line": 71,
+          "reason": "matched class symbol SipHash",
+          "text": "   35: #include <vector>\n   36: \n   37: #include \"common/compare.h\"\n   38: #include \"common/compiler_util.h\" // IWYU pragma: keep\n   39: #include \"common/status.h\"\n   40: #include \"core/assert_cast.h\"\n   41: #include \"core/column/column.h\"\n   42: #include \"core/cow.h\"\n   43: #include \"core/data_type/define_primitive_type.h\"\n   44: #include \"core/data_type/primitive_type.h\"\n   45: #include \"core/field.h\"\n   46: #include \"core/pod_array_fwd.h\"\n   47: #include \"core/string_ref.h\"\n   48: #include \"core/types.h\"\n   49: #include \"core/uint24.h\"\n   50: #include \"core/value/vdatetime_value.h\"\n   51: #include \"util/unaligned.h\"\n   52: \n   53: class SipHash;\n   54: \n   55: namespace doris {\n   56: template <int JoinOpType>\n   57: struct ProcessHashTableProbe;\n   58: }\n   59: \n   60: namespace doris {\n   61: class Arena;\n   62: class ColumnSorter;\n   63: } // namespace doris\n   64: \n   65: namespace doris {\n   66: #include \"common/compile_check_begin.h\"\n   67: \n   68: /** A template for columns that use a simple array to store.\n   69:  */\n   70: template <PrimitiveType T>\n   71: class ColumnVector final : public COWHelper<IColumn, ColumnVector<T>> {"
+        },
+        {
+          "start_line": 74,
+          "end_line": 110,
+          "reason": "matched function symbol ColumnVector",
+          "text": "   74:                   T == TYPE_TIMESTAMPTZ);\n   75: \n   76: private:\n   77:     using Self = ColumnVector;\n   78:     friend class COWHelper<IColumn, Self>;\n   79: \n   80:     template <int JoinOpType>\n   81:     friend struct doris::ProcessHashTableProbe;\n   82: \n   83:     struct less;\n   84:     struct greater;\n   85: \n   86: public:\n   87:     using value_type = typename PrimitiveTypeTraits<T>::CppType;\n   88:     using Container = PaddedPODArray<value_type>;\n   89: \n   90: private:\n   91:     ColumnVector() = default;\n   92:     explicit ColumnVector(const size_t n) : data(n) {}\n   93:     explicit ColumnVector(const size_t n, const value_type x) : data(n, x) {}\n   94:     ColumnVector(const ColumnVector& src) : data(src.data.begin(), src.data.end()) {}\n   95: \n   96:     /// Sugar constructor.\n   97:     ColumnVector(std::initializer_list<value_type> il) : data {il} {}\n   98: \n   99: public:\n  100:     size_t size() const override { return data.size(); }\n  101: \n  102:     StringRef get_data_at(size_t n) const override {\n  103:         return {reinterpret_cast<const char*>(&data[n]), sizeof(data[n])};\n  104:     }\n  105: \n  106:     void insert_from(const IColumn& src, size_t n) override {\n  107:         data.push_back(assert_cast<const Self&, TypeCheckOnRelease::DISABLE>(src).get_data()[n]);\n  108:     }\n  109: \n  110:     void insert_data(const char* pos, size_t /*length*/) override {"
+        },
+        {
+          "start_line": 117,
+          "end_line": 153,
+          "reason": "matched function symbol insert_date_column",
+          "text": "  117:         std::fill(data.data() + old_size, data.data() + old_size + n, val);\n  118:     }\n  119: \n  120:     void insert_many_from(const IColumn& src, size_t position, size_t length) override;\n  121: \n  122:     void insert_range_of_integer(value_type begin, value_type end) {\n  123:         if constexpr (!is_float_or_double(T) && T != TYPE_TIME && T != TYPE_TIMEV2 &&\n  124:                       T != TYPE_TIMESTAMPTZ && !is_date_type(T)) {\n  125:             auto old_size = data.size();\n  126:             auto new_size = old_size + static_cast<size_t>(end - begin);\n  127:             data.resize(new_size);\n  128:             std::iota(data.begin() + old_size, data.begin() + new_size, begin);\n  129:         } else {\n  130:             throw doris::Exception(ErrorCode::INTERNAL_ERROR,\n  131:                                    \"double column not support insert_range_of_integer\");\n  132:         }\n  133:     }\n  134: \n  135:     void insert_date_column(const char* data_ptr, size_t num) {\n  136:         data.reserve(data.size() + num);\n  137:         constexpr size_t input_value_size = sizeof(uint24_t);\n  138: \n  139:         for (int i = 0; i < num; i++) {\n  140:             uint24_t val = 0;\n  141:             memcpy((char*)(&val), data_ptr, input_value_size);\n  142:             data_ptr += input_value_size;\n  143: \n  144:             VecDateTimeValue date;\n  145:             date.set_olap_date(val);\n  146:             data.push_back_without_reserve(date);\n  147:         }\n  148:     }\n  149: \n  150:     void insert_datetime_column(const char* data_ptr, size_t num) {\n  151:         data.reserve(data.size() + num);\n  152:         size_t value_size = sizeof(uint64_t);\n  153:         for (int i = 0; i < num; i++) {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7850
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+      "score": 439.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "test-to-production-expansion",
+      "reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: aggregate | production expansion symbol terms: aggregate, hash, index, partition, unique | matched production symbols: LogicalAggregate, getOutputExpression, getPartitionExpressions, withPartitionExpressions, hashCode, withChildren | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, hash, index, nereids, partition, plan, sql, unique | Exact identifier overlap: hash | Exact identifier overlap: hash, properties (file content) | semantic path term:agg | semantic path term:aggregate | semantic path term:nereids | semantic symbol term:aggregate,plan,groupby,source,slot",
+      "selection_reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: aggregate | production expansion symbol terms: aggregate, hash, index, partition, unique | matched production symbols: LogicalAggregate, getOutputExpression, getPartitionExpressions, withPartitionExpressions, hashCode, withChildren | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, hash, index, nereids, partition, plan, sql, unique | Exact identifier overlap: hash | Exact identifier overlap: hash, properties (file content) | semantic path term:agg | semantic path term:aggregate | semantic path term:nereids | semantic symbol term:aggregate,plan,groupby,source,slot",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "aggregate",
+        "hash",
+        "index",
+        "nereids",
+        "partition",
+        "plan",
+        "sql",
+        "unique"
+      ],
+      "symbols": [
+        {
+          "name": "LogicalAggregate",
+          "kind": "class",
+          "container": null,
+          "line_start": 67,
+          "line_end": 67,
+          "signature": "public class LogicalAggregate<CHILD_TYPE extends Plan>",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getOutputExpression",
+          "kind": "method",
+          "container": null,
+          "line_start": 180,
+          "line_end": 180,
+          "signature": "public NamedExpression getOutputExpression(int index) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getOutputExprsSql",
+          "kind": "method",
+          "container": null,
+          "line_start": 184,
+          "line_end": 184,
+          "signature": "public String getOutputExprsSql() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "accept",
+          "kind": "method",
+          "container": null,
+          "line_start": 274,
+          "line_end": 274,
+          "signature": "public <R, C> R accept(PlanVisitor<R, C> visitor, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getPartitionExpressions",
+          "kind": "method",
+          "container": null,
+          "line_start": 286,
+          "line_end": 286,
+          "signature": "public Optional<List<Expression>> getPartitionExpressions() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withPartitionExpressions",
+          "kind": "method",
+          "container": null,
+          "line_start": 290,
+          "line_end": 290,
+          "signature": "public LogicalAggregate<Plan> withPartitionExpressions(Optional<List<Expression>> newPartitionExpressions) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "hashCode",
+          "kind": "method",
+          "container": null,
+          "line_start": 325,
+          "line_end": 325,
+          "signature": "public int hashCode() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withChildren",
+          "kind": "method",
+          "container": null,
+          "line_start": 331,
+          "line_end": 331,
+          "signature": "public LogicalAggregate<Plan> withChildren(List<Plan> children) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withGroupExpression",
+          "kind": "method",
+          "container": null,
+          "line_start": 339,
+          "line_end": 339,
+          "signature": "public LogicalAggregate<Plan> withGroupExpression(Optional<GroupExpression> groupExpression) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withGroupExprLogicalPropChildren",
+          "kind": "method",
+          "container": null,
+          "line_start": 346,
+          "line_end": 346,
+          "signature": "public Plan withGroupExprLogicalPropChildren(Optional<GroupExpression> groupExpression,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withGroupByAndOutput",
+          "kind": "method",
+          "container": null,
+          "line_start": 354,
+          "line_end": 354,
+          "signature": "public LogicalAggregate<Plan> withGroupByAndOutput(List<Expression> groupByExprList,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withGroupBy",
+          "kind": "method",
+          "container": null,
+          "line_start": 361,
+          "line_end": 361,
+          "signature": "public LogicalAggregate<Plan> withGroupBy(List<Expression> groupByExprList) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 49,
+          "end_line": 85,
+          "reason": "matched class symbol LogicalAggregate",
+          "text": "   49: import java.util.Optional;\n   50: import java.util.stream.Collectors;\n   51: \n   52: /**\n   53:  * Logical Aggregate plan.\n   54:  * <p>\n   55:  * For example SQL:\n   56:  * <p>\n   57:  * select a, sum(b), c from table group by a, c;\n   58:  * <p>\n   59:  * groupByExpressions: Column field after group by. eg: a, c;\n   60:  * outputExpressions: Column field after select. eg: a, sum(b), c;\n   61:  * <p>\n   62:  * Each agg node only contains the select statement field of the same layer,\n   63:  * and other agg nodes in the subquery contain.\n   64:  * Note: In general, the output of agg is a subset of the group by column plus aggregate column.\n   65:  * In special cases. this relationship does not hold. for example, select k1+1, sum(v1) from table group by k1.\n   66:  */\n   67: public class LogicalAggregate<CHILD_TYPE extends Plan>\n   68:         extends LogicalUnary<CHILD_TYPE>\n   69:         implements Aggregate<CHILD_TYPE> {\n   70: \n   71:     private final List<Expression> groupByExpressions;\n   72:     private final List<NamedExpression> outputExpressions;\n   73: \n   74:     // When there are grouping sets/rollup/cube, LogicalAgg is generated by LogicalRepeat.\n   75:     private final Optional<LogicalRepeat<?>> sourceRepeat;\n   76: \n   77:     private final boolean normalized;\n   78:     private final boolean ordinalIsResolved;\n   79:     private final boolean generated;\n   80:     private final boolean hasPushed;\n   81:     private final boolean withInProjection;\n   82:     private final Optional<List<Expression>> partitionExpressions;\n   83: \n   84:     /**\n   85:      * Desc: Constructor for LogicalAggregate."
+        },
+        {
+          "start_line": 162,
+          "end_line": 198,
+          "reason": "matched method symbol getOutputExpression",
+          "text": "  162:         this.ordinalIsResolved = ordinalIsResolved;\n  163:         this.generated = generated;\n  164:         this.hasPushed = hasPushed;\n  165:         this.sourceRepeat = Objects.requireNonNull(sourceRepeat, \"sourceRepeat cannot be null\");\n  166:         this.withInProjection = withInProjection;\n  167:         this.partitionExpressions = partitionExpressions;\n  168:     }\n  169: \n  170:     @Override\n  171:     public List<Expression> getGroupByExpressions() {\n  172:         return groupByExpressions;\n  173:     }\n  174: \n  175:     @Override\n  176:     public List<NamedExpression> getOutputExpressions() {\n  177:         return outputExpressions;\n  178:     }\n  179: \n  180:     public NamedExpression getOutputExpression(int index) {\n  181:         return outputExpressions.get(index);\n  182:     }\n  183: \n  184:     public String getOutputExprsSql() {\n  185:         return outputExpressions.stream().map(ExpressionTrait::toSql).collect(Collectors.joining(\", \"));\n  186:     }\n  187: \n  188:     public Optional<LogicalRepeat<?>> getSourceRepeat() {\n  189:         return sourceRepeat;\n  190:     }\n  191: \n  192:     public boolean isGenerated() {\n  193:         return generated;\n  194:     }\n  195: \n  196:     public boolean hasPushed() {\n  197:         return hasPushed;\n  198:     }"
+        },
+        {
+          "start_line": 256,
+          "end_line": 292,
+          "reason": "matched method symbol accept",
+          "text": "  256:             } else {\n  257:                 builder.append(Utils.toStringOrNull(expr));\n  258:             }\n  259:         }\n  260: \n  261:         return builder.toString();\n  262:     }\n  263: \n  264:     @Override\n  265:     public List<Slot> computeOutput() {\n  266:         ImmutableList.Builder<Slot> outputSlots = ImmutableList.builderWithExpectedSize(outputExpressions.size());\n  267:         for (NamedExpression outputExpression : outputExpressions) {\n  268:             outputSlots.add(outputExpression.toSlot());\n  269:         }\n  270:         return outputSlots.build();\n  271:     }\n  272: \n  273:     @Override\n  274:     public <R, C> R accept(PlanVisitor<R, C> visitor, C context) {\n  275:         return visitor.visitLogicalAggregate(this, context);\n  276:     }\n  277: \n  278:     @Override\n  279:     public List<? extends Expression> getExpressions() {\n  280:         return new ImmutableList.Builder<Expression>()\n  281:                 .addAll(groupByExpressions)\n  282:                 .addAll(outputExpressions)\n  283:                 .build();\n  284:     }\n  285: \n  286:     public Optional<List<Expression>> getPartitionExpressions() {\n  287:         return partitionExpressions;\n  288:     }\n  289: \n  290:     public LogicalAggregate<Plan> withPartitionExpressions(Optional<List<Expression>> newPartitionExpressions) {\n  291:         return new LogicalAggregate<>(groupByExpressions, outputExpressions, normalized, ordinalIsResolved, generated,\n  292:                 hasPushed, withInProjection, sourceRepeat, Optional.empty(), Optional.empty(), newPartitionExpressions,"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9522
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+      "score": 429.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "test-to-production-expansion",
+      "reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: key, shuffle | production expansion symbol terms: aggregate, distribution, hash, key, partition, prune, shuffle | matched production symbols: ShuffleKeyPruner, PruneCtx, ShuffleKeyPruneRewriter, visitPhysicalDistribute, visitPhysicalHashJoin, visitPhysicalHashAggregate | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, distribution, hash, key, nereids, num, operation, partition, plan, prune | Exact identifier overlap: hash, key | Exact identifier overlap: properties (file content) | semantic path term:nereids | semantic symbol term:plan,rewrite,aggregate,sink",
+      "selection_reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: key, shuffle | production expansion symbol terms: aggregate, distribution, hash, key, partition, prune, shuffle | matched production symbols: ShuffleKeyPruner, PruneCtx, ShuffleKeyPruneRewriter, visitPhysicalDistribute, visitPhysicalHashJoin, visitPhysicalHashAggregate | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, distribution, hash, key, nereids, num, operation, partition, plan, prune | Exact identifier overlap: hash, key | Exact identifier overlap: properties (file content) | semantic path term:nereids | semantic symbol term:plan,rewrite,aggregate,sink",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "aggregate",
+        "distribution",
+        "hash",
+        "key",
+        "nereids",
+        "num",
+        "operation",
+        "partition",
+        "plan",
+        "prune",
+        "shuffle",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "ShuffleKeyPruner",
+          "kind": "class",
+          "container": null,
+          "line_start": 77,
+          "line_end": 77,
+          "signature": "public class ShuffleKeyPruner extends PlanPostProcessor {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processRoot",
+          "kind": "method",
+          "container": null,
+          "line_start": 80,
+          "line_end": 80,
+          "signature": "public Plan processRoot(Plan plan, CascadesContext ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "PruneCtx",
+          "kind": "class",
+          "container": null,
+          "line_start": 91,
+          "line_end": 91,
+          "signature": "private static final class PruneCtx {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ShuffleKeyPruneRewriter",
+          "kind": "class",
+          "container": null,
+          "line_start": 106,
+          "line_end": 106,
+          "signature": "private static class ShuffleKeyPruneRewriter extends DefaultPlanRewriter<PruneCtx> {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalDistribute",
+          "kind": "method",
+          "container": null,
+          "line_start": 108,
+          "line_end": 108,
+          "signature": "public Plan visitPhysicalDistribute(PhysicalDistribute<? extends Plan> distribute, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalHashJoin",
+          "kind": "method",
+          "container": null,
+          "line_start": 113,
+          "line_end": 113,
+          "signature": "public Plan visitPhysicalHashJoin(PhysicalHashJoin<? extends Plan, ? extends Plan> join, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalHashAggregate",
+          "kind": "method",
+          "container": null,
+          "line_start": 125,
+          "line_end": 125,
+          "signature": "public Plan visitPhysicalHashAggregate(PhysicalHashAggregate<? extends Plan> agg, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalCTEAnchor",
+          "kind": "method",
+          "container": null,
+          "line_start": 139,
+          "line_end": 139,
+          "signature": "public Plan visitPhysicalCTEAnchor(PhysicalCTEAnchor<? extends Plan, ? extends Plan> anchor, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalWindow",
+          "kind": "method",
+          "container": null,
+          "line_start": 144,
+          "line_end": 144,
+          "signature": "public Plan visitPhysicalWindow(PhysicalWindow<? extends Plan> window, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalSetOperation",
+          "kind": "method",
+          "container": null,
+          "line_start": 149,
+          "line_end": 149,
+          "signature": "public Plan visitPhysicalSetOperation(PhysicalSetOperation setOperation, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalAssertNumRows",
+          "kind": "method",
+          "container": null,
+          "line_start": 154,
+          "line_end": 154,
+          "signature": "public Plan visitPhysicalAssertNumRows(PhysicalAssertNumRows<? extends Plan> assertNumRows, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalLimit",
+          "kind": "method",
+          "container": null,
+          "line_start": 159,
+          "line_end": 159,
+          "signature": "public Plan visitPhysicalLimit(PhysicalLimit<? extends Plan> limit, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 59,
+          "end_line": 95,
+          "reason": "matched class symbol ShuffleKeyPruner",
+          "text": "   59: import org.apache.doris.nereids.trees.plans.physical.PhysicalWindow;\n   60: import org.apache.doris.nereids.trees.plans.visitor.DefaultPlanRewriter;\n   61: import org.apache.doris.statistics.Statistics;\n   62: \n   63: import com.google.common.collect.ImmutableList;\n   64: \n   65: import java.util.ArrayList;\n   66: import java.util.HashMap;\n   67: import java.util.List;\n   68: import java.util.Map;\n   69: import java.util.Optional;\n   70: import java.util.stream.Collectors;\n   71: \n   72: /**\n   73:  * Post-process shuffle key pruning on final physical plan. {@link PruneCtx#allowShuffleKeyPrune} marks\n   74:  * subtrees where shuffle key pruning is allowed; when false, pruning is skipped (e.g. join/setop alignment,\n   75:  * sinks).\n   76:  */\n   77: public class ShuffleKeyPruner extends PlanPostProcessor {\n   78: \n   79:     @Override\n   80:     public Plan processRoot(Plan plan, CascadesContext ctx) {\n   81:         if (!ctx.getConnectContext().getSessionVariable().enableShuffleKeyPrune) {\n   82:             return plan;\n   83:         }\n   84:         Plan newPlan = plan.accept(new ShuffleKeyPruneRewriter(), new PruneCtx(true, ctx));\n   85:         if (newPlan == plan) {\n   86:             return plan;\n   87:         }\n   88:         return newPlan.accept(RecomputePhysicalPropertiesPostProcessor.INSTANCE, ctx);\n   89:     }\n   90: \n   91:     private static final class PruneCtx {\n   92:         /** When true, shuffle key pruning may run on descendants; when false, skip pruning. */\n   93:         final boolean allowShuffleKeyPrune;\n   94:         final CascadesContext cascadesContext;\n   95: "
+        },
+        {
+          "start_line": 107,
+          "end_line": 143,
+          "reason": "matched method symbol visitPhysicalHashAggregate",
+          "text": "  107:         @Override\n  108:         public Plan visitPhysicalDistribute(PhysicalDistribute<? extends Plan> distribute, PruneCtx ctx) {\n  109:             return rewriteUnary(distribute, ctx.withAllowShuffleKeyPrune(true));\n  110:         }\n  111: \n  112:         @Override\n  113:         public Plan visitPhysicalHashJoin(PhysicalHashJoin<? extends Plan, ? extends Plan> join, PruneCtx ctx) {\n  114:             Pair<Boolean, Boolean> lr = deriveHashJoinChildAllowShuffleKeyPrune(join, ctx.allowShuffleKeyPrune);\n  115:             PhysicalHashJoin<? extends Plan, ? extends Plan> current = rewriteChildren(join,\n  116:                     ImmutableList.of(ctx.withAllowShuffleKeyPrune(lr.first),\n  117:                             ctx.withAllowShuffleKeyPrune(lr.second)));\n  118:             if (ctx.allowShuffleKeyPrune) {\n  119:                 return maybePruneShuffleJoin(current, ctx.cascadesContext).orElse(current);\n  120:             }\n  121:             return current;\n  122:         }\n  123: \n  124:         @Override\n  125:         public Plan visitPhysicalHashAggregate(PhysicalHashAggregate<? extends Plan> agg, PruneCtx ctx) {\n  126:             PhysicalHashAggregate<? extends Plan> current;\n  127:             if (agg.getAggPhase().isLocal()) {\n  128:                 current = rewriteUnary(agg, ctx.withAllowShuffleKeyPrune(true));\n  129:             } else {\n  130:                 current = rewriteUnary(agg, ctx);\n  131:             }\n  132:             if (ctx.allowShuffleKeyPrune && agg.getAggPhase().isGlobal()) {\n  133:                 return tryPruneGlobalAgg(current, ctx.cascadesContext);\n  134:             }\n  135:             return current;\n  136:         }\n  137: \n  138:         @Override\n  139:         public Plan visitPhysicalCTEAnchor(PhysicalCTEAnchor<? extends Plan, ? extends Plan> anchor, PruneCtx ctx) {\n  140:             return rewriteChildren(anchor, ImmutableList.of(ctx.withAllowShuffleKeyPrune(true), ctx));\n  141:         }\n  142: \n  143:         @Override"
+        },
+        {
+          "start_line": 147,
+          "end_line": 183,
+          "reason": "matched method symbol visitAbstractPhysicalSort",
+          "text": "  147: \n  148:         @Override\n  149:         public Plan visitPhysicalSetOperation(PhysicalSetOperation setOperation, PruneCtx ctx) {\n  150:             return visitChildren(this, setOperation, ctx.withAllowShuffleKeyPrune(false));\n  151:         }\n  152: \n  153:         @Override\n  154:         public Plan visitPhysicalAssertNumRows(PhysicalAssertNumRows<? extends Plan> assertNumRows, PruneCtx ctx) {\n  155:             return rewriteUnary(assertNumRows, ctx.withAllowShuffleKeyPrune(false));\n  156:         }\n  157: \n  158:         @Override\n  159:         public Plan visitPhysicalLimit(PhysicalLimit<? extends Plan> limit, PruneCtx ctx) {\n  160:             boolean childAllowShuffleKeyPrune = !limit.isGlobal();\n  161:             return rewriteUnary(limit, ctx.withAllowShuffleKeyPrune(childAllowShuffleKeyPrune));\n  162:         }\n  163: \n  164:         @Override\n  165:         public Plan visitAbstractPhysicalSort(AbstractPhysicalSort<? extends Plan> sort, PruneCtx ctx) {\n  166:             boolean childAllowShuffleKeyPrune = sort.getSortPhase().isLocal();\n  167:             return rewriteUnary(sort, ctx.withAllowShuffleKeyPrune(childAllowShuffleKeyPrune));\n  168: \n  169:         }\n  170: \n  171:         @Override\n  172:         public Plan visitPhysicalNestedLoopJoin(\n  173:                 PhysicalNestedLoopJoin<? extends Plan, ? extends Plan> nestedLoopJoin, PruneCtx ctx) {\n  174:             boolean leftAllowShuffleKeyPrune;\n  175:             if (nestedLoopJoin.getJoinType().isCrossJoin() || nestedLoopJoin.getJoinType().isInnerJoin()\n  176:                     || nestedLoopJoin.getJoinType().isLeftJoin()) {\n  177:                 leftAllowShuffleKeyPrune = true;\n  178:             } else {\n  179:                 leftAllowShuffleKeyPrune = false;\n  180:             }\n  181:             return rewriteChildren(nestedLoopJoin,\n  182:                     ImmutableList.of(ctx.withAllowShuffleKeyPrune(leftAllowShuffleKeyPrune),\n  183:                     ctx.withAllowShuffleKeyPrune(false)));"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10906
+    },
+    {
+      "path": "regression-test/suites/ddl_p0/unique_aggregate_key_hash_check.groovy",
+      "score": 382.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: aggregate, check, ddl, ddl_p0, groovy, hash, key, regression, regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy, suites | Exact identifier overlap: hash, key | Exact identifier overlap: key, hash, properties (file content) | semantic path term:agg | semantic path term:aggregate | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: aggregate, check, ddl, ddl_p0, groovy, hash, key, regression, regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy, suites | Exact identifier overlap: hash, key | Exact identifier overlap: key, hash, properties (file content) | semantic path term:agg | semantic path term:aggregate | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "aggregate",
+        "check",
+        "ddl",
+        "ddl_p0",
+        "groovy",
+        "hash",
+        "key",
+        "p0",
+        "regression",
+        "regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy",
+        "suites",
+        "unique",
+        "unique_aggregate_key_hash_check"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 13,
+          "end_line": 35,
+          "reason": "matched task/root-cause token",
+          "text": "   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: suite(\"unique_aggregate_key_hash_check\") {\n   18:     sql \"SET enable_nereids_planner=true\"\n   19:     sql \"SET enable_fallback_to_original_planner=false\"\n   20:     sql \"DROP TABLE IF EXISTS example_tbl_agg3\"\n   21:     sql \"DROP TABLE IF EXISTS example_tbl_unique\"\n   22: \n   23:     test {\n   24:         sql \"\"\"CREATE TABLE IF NOT EXISTS example_tbl_agg3\n   25:             (\n   26:                 `user_id` LARGEINT NOT NULL COMMENT \"用户id\",\n   27:                 `date` DATE NOT NULL COMMENT \"数据灌入日期时间\",\n   28:                 `city` VARCHAR(20) COMMENT \"用户所在城市\",\n   29:                 `age` SMALLINT COMMENT \"用户年龄\",\n   30:                 `sex` TINYINT COMMENT \"用户性别\",\n   31:                 `last_visit_date` DATETIME REPLACE DEFAULT \"1970-01-01 00:00:00\" COMMENT \"用户最后一次访问时间\",\n   32:                 `cost` BIGINT SUM DEFAULT \"0\" COMMENT \"用户总消费\",\n   33:                 `max_dwell_time` INT MAX DEFAULT \"0\" COMMENT \"用户最大停留时间\",\n   34:                 `min_dwell_time` INT MIN DEFAULT \"99999\" COMMENT \"用户最小停留时间\"\n   35:             )"
+        },
+        {
+          "start_line": 40,
+          "end_line": 66,
+          "reason": "matched task/root-cause token",
+          "text": "   40:             );\n   41:         \"\"\"\n   42:         exception \"Distribution column[cost] is not key column\"\n   43:     }\n   44:     test {\n   45:         sql \"\"\"\n   46:             CREATE TABLE IF NOT EXISTS example_tbl_unique\n   47:             (\n   48:                 `user_id` LARGEINT NOT NULL COMMENT \"用户id\",\n   49:                 `username` VARCHAR(50) NOT NULL COMMENT \"用户昵称\",\n   50:                 `city` VARCHAR(20) COMMENT \"用户所在城市\",\n   51:                 `age` SMALLINT COMMENT \"用户年龄\",\n   52:                 `sex` TINYINT COMMENT \"用户性别\",\n   53:                 `PHONE` LARGEINT COMMENT \"用户电话\",\n   54:                 `address` VARCHAR(500) COMMENT \"用户地址\",\n   55:                 `register_time` DATETIME COMMENT \"用户注册时间\"\n   56:             )\n   57:             UNIQUE KEY(`user_id`, `username`)\n   58:             DISTRIBUTED BY HASH(`phone`) BUCKETS 1\n   59:             PROPERTIES (\n   60:             \"replication_allocation\" = \"tag.location.default: 1\"\n   61:             );\n   62:         \"\"\"\n   63:         exception \"Distribution column[phone] is not key column\"\n   64:     }\n   65: \n   66: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4247
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/hash_shuffle_key_prune/hash_shuffle_key_prune.groovy",
+      "score": 376.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: groovy, hash, hash_shuffle_key_prune, key, nereids, nereids_p0, prune, regression, regression_test_suites_nereids_p0_hash_shuffle_key_prune_hash_shuffle_key_prune_groovy, shuffle | Exact identifier overlap: hash, key | Exact identifier overlap: hash, replication_num, properties (file content) | semantic path term:nereids | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: groovy, hash, hash_shuffle_key_prune, key, nereids, nereids_p0, prune, regression, regression_test_suites_nereids_p0_hash_shuffle_key_prune_hash_shuffle_key_prune_groovy, shuffle | Exact identifier overlap: hash, key | Exact identifier overlap: hash, replication_num, properties (file content) | semantic path term:nereids | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "groovy",
+        "hash",
+        "hash_shuffle_key_prune",
+        "key",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "prune",
+        "regression",
+        "regression_test_suites_nereids_p0_hash_shuffle_key_prune_hash_shuffle_key_prune_groovy",
+        "shuffle",
+        "suites"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"hash_shuffle_key_prune\") {\n   19:     multi_sql \"\"\"\n   20:         drop table if exists t1;\n   21:         create table t1(a int, b int, c int, d int, e int, f int, g int, h int, i int, j int) properties(\"replication_num\"=\"1\");\n   22:         alter table t1 modify column a set stats ('row_count'='204000', 'ndv'='8', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   23:         alter table t1 modify column b set stats ('row_count'='204000', 'ndv'='30', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   24:         alter table t1 modify column c set stats ('row_count'='204000', 'ndv'='100', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   25:         alter table t1 modify column d set stats ('row_count'='204000', 'ndv'='15000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   26:         alter table t1 modify column e set stats ('row_count'='204000', 'ndv'='20000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   27:         alter table t1 modify column f set stats ('row_count'='204000', 'ndv'='8', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   28:         alter table t1 modify column g set stats ('row_count'='204000', 'ndv'='30', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   29:         alter table t1 modify column h set stats ('row_count'='204000', 'ndv'='100', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   30:         alter table t1 modify column i set stats ('row_count'='204000', 'ndv'='15000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   31:         alter table t1 modify column j set stats ('row_count'='204000', 'ndv'='20000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   32:         \n   33:         drop table if exists t2;\n   34:         create table t2(a int, b int, c int, d int, e int, f int, g int, h int, i int, j int) distributed by hash(a) properties(\"replication_num\"=\"1\");\n   35:         alter table t2 modify column a set stats ('row_count'='204000', 'ndv'='8', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   36:         alter table t2 modify column b set stats ('row_count'='204000', 'ndv'='30', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4464
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Review changed files, selected tests, and risks before generating a patch."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "be_integer_modulo_boundary"
+    ],
+    "domains": [
+      "arithmetic_semantics"
+    ],
+    "production_candidates": [
+      {
+        "path": "be/src/exprs/function/modulo.cpp",
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+        "executable": true,
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "regression_authoring": [
+      {
+        "rule_id": "be_integer_modulo_boundary",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "auto"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key.groovy",
+      "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key_restart.groovy",
+      "regression-test/suites/nereids_p0/hash_shuffle_key_prune/hash_shuffle_key_prune.groovy",
+      "be/test/testutil/index_storage_test_util.cpp",
+      "regression-test/suites/ddl_p0/unique_aggregate_key_hash_check.groovy"
+    ],
+    "sql_hints": [
+      "test_mod",
+      "test_dynamic_partition_mod_distribution_key",
+      "test_dynamic_partition_mod_distribution_key_restart",
+      "hash_shuffle_key_prune",
+      "unique_aggregate_key_hash_check"
+    ],
+    "terms": [
+      "aggregate",
+      "be_test_testutil_index_storage_test_util_cpp",
+      "check",
+      "cpp",
+      "ddl",
+      "ddl_p0",
+      "distribution",
+      "dynamic",
+      "dynamic_partition",
+      "dynamic_partition_mod_distribution_key",
+      "dynamic_partition_mod_distribution_key_restart",
+      "functions",
+      "groovy",
+      "hash",
+      "hash_shuffle_key_prune",
+      "index",
+      "index_storage_test_util",
+      "key",
+      "math",
+      "math_functions",
+      "mod",
+      "nereids_p0",
+      "partition",
+      "partition_p0",
+      "prune",
+      "query_p0",
+      "regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy",
+      "regression_test_suites_nereids_p0_hash_shuffle_key_prune_hash_shuffle_key_prune_groovy",
+      "regression_test_suites_partition_p0_dynamic_partition_test_dynamic_partition_mod_distribution_key_groovy",
+      "regression_test_suites_partition_p0_dynamic_partition_test_dynamic_partition_mod_distribution_key_restart_groovy",
+      "regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy",
+      "restart",
+      "shuffle",
+      "sql_functions",
+      "storage",
+      "test_dynamic_partition_mod_distribution_key",
+      "test_dynamic_partition_mod_distribution_key_restart",
+      "test_mod",
+      "testutil",
+      "unique",
+      "unique_aggregate_key_hash_check",
+      "util"
+    ],
+    "active_profiles": [
+      "sql_correctness",
+      "optimizer_planning",
+      "aggregate_semantics",
+      "arithmetic_semantics",
+      "execution_engine",
+      "performance",
+      "load_ingestion",
+      "sql_analysis"
+    ],
+    "active_profile_weights": {
+      "sql_correctness": "medium",
+      "optimizer_planning": "medium",
+      "aggregate_semantics": "medium",
+      "arithmetic_semantics": "high",
+      "execution_engine": "low",
+      "performance": "low",
+      "load_ingestion": "high",
+      "sql_analysis": "high"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+          "score": 141.5,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, check, functions, index, key, storage, unique | matched production symbols: AggregateStrategies, enablePushDownMinMaxOnUnique, isUniqueKeyTable, enablePushDownCountOnIndex, checkSlotInOrExpression, checkIsNullExpr | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+          "score": 129.5,
+          "reason": "production expansion path terms: key, shuffle | production expansion symbol terms: aggregate, distribution, hash, key, partition, prune, shuffle | matched production symbols: ShuffleKeyPruner, PruneCtx, ShuffleKeyPruneRewriter, visitPhysicalDistribute, visitPhysicalHashJoin, visitPhysicalHashAggregate | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+          "score": 126.5,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, hash, index, partition, unique | matched production symbols: LogicalAggregate, getOutputExpression, getPartitionExpressions, withPartitionExpressions, hashCode, withChildren | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+          "score": 125.0,
+          "reason": "production expansion path terms: aggregate, hash | production expansion symbol terms: aggregate, hash, partition, unique | matched production symbols: PhysicalHashAggregate, getPartitionExpressions, getAggregateParam, hashCode, withChildren, withGroupExpression | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+          "score": 117.5,
+          "reason": "production expansion path terms: aggregate, storage | production expansion symbol terms: aggregate, functions, storage | matched production symbols: PhysicalStorageLayerAggregate, withPhysicalOlapScan, withGroupExpression, supportedFunctions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/DistinctAggregateRewriter.java",
+          "score": 111.5,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, distribution, key | matched production symbols: DistinctAggregateRewriter, isDistinctKeySatisfyDistribution, resolveDistinctDistributionInfo, DistinctDistributionInfo, rewrite, convertToMultiDistinct | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+          "score": 111.5,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, functions, prune | matched production symbols: Aggregate, pruneOutputs, getAggregateFunctions, getAggregateFunctionWithGuardExpr, visitAggregateFunction | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/PartitionIncrementMaintainer.java",
+          "score": 111.0,
+          "reason": "production expansion path terms: partition | production expansion symbol terms: aggregate, check, index, partition | matched production symbols: PartitionIncrementMaintainer, PartitionIncrementChecker, visitLogicalFilter, visitLogicalUnion, visitLogicalCTEConsumer, visitLogicalRelation | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PruneEmptyPartition.java",
+          "score": 109.5,
+          "reason": "production expansion path terms: partition, prune | production expansion symbol terms: index, partition, prune | matched production symbols: PruneEmptyPartition, selectNonEmptyPartitionIdsForTxnLoad | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/AbstractMaterializedViewAggregateRule.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, check | matched production symbols: AbstractMaterializedViewAggregateRule, aggregateRewriteByView, checkCompatibility, isGroupByEquals, rollup, splitToTopPlanAndAggregate | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewAggregateOnNoneAggregateRule.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, check | matched production symbols: MaterializedViewAggregateOnNoneAggregateRule, checkMaterializationPattern | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewLimitAggregateRule.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, check | matched production symbols: MaterializedViewLimitAggregateRule, checkQueryPattern | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        }
+      ],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/EagerAggRewriter.java",
+          "score": 73.5,
+          "reason": "production expansion symbol terms: aggregate, check, functions, index, key | matched production symbols: containsVolatileGroupKeyAfterProject, visitLogicalAggregate, findCountStarAggFunctionIndex, genAggregate, hasAggNeedJoinMultiplicityRecovery, needJoinMultiplicityRecovery | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/PhysicalPlanTranslator.java",
+          "score": 73.0,
+          "reason": "production expansion symbol terms: aggregate, check, distribution, hash, partition, storage | matched production symbols: visitPhysicalHashAggregate, visitPhysicalStorageLayerAggregate, visitPhysicalHashJoin, visitPhysicalPartitionTopN, translatePartitionSortNode, connectJoinNode | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalOlapScan.java",
+          "score": 73.0,
+          "reason": "production expansion symbol terms: hash, index, key, partition, prune, unique | matched production symbols: LogicalOlapScan, getSelectedPartitionIds, getPartitionPrunablePredicates, withPartitionPrunablePredicates, hasPartitionPredicate, hashCode | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/IndexDef.java",
+          "score": 71.5,
+          "reason": "production expansion path terms: index | production expansion symbol terms: check, index, key, partition, unique | matched production symbols: IndexDef, getIndexName, getIndexType, getPartitionNamesInfo, IndexType, isInvertedIndex | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/PartitionExprUtil.java",
+          "score": 70.0,
+          "reason": "production expansion path terms: partition, util | production expansion symbol terms: hash, key, partition, util | matched production symbols: PartitionExprUtil, getFunctionIntervalInfo, getAddPartitionClauseFromPartitionValues, createPartitionKeyDescWithRange, getPartitionFromDate, getFormatPartitionValue | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHash.java",
+          "score": 67.5,
+          "reason": "production expansion path terms: distribution, hash | production expansion symbol terms: distribution, hash, index, partition, shuffle | matched production symbols: DistributionSpecHash, merge, getShuffleType, getSelectedIndexId, getPartitionIds, satisfy | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/planner/HashDistributionPruner.java",
+          "score": 67.5,
+          "reason": "production expansion path terms: distribution, hash | production expansion symbol terms: distribution, hash, key, partition, prune | matched production symbols: HashDistributionPruner, prune | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/ShuffleKeyPruneUtils.java",
+          "score": 66.0,
+          "reason": "production expansion path terms: key, prune, shuffle | production expansion symbol terms: key, partition, prune, shuffle | matched production symbols: ShuffleKeyPruneUtils, selectBestShuffleKeyForAgg, selectOptimalShuffleKeys, sortShuffleKeysByTypePriority, tryFindOptimalShuffleKeyForJoinWithDistributeColumns, selectOptimalJoinShuffleKeysFromPairs | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/PushDownAggContext.java",
+          "score": 66.0,
+          "reason": "production expansion symbol terms: aggregate, functions, hash, key | matched production symbols: aggFuncAndGroupKeyAllEmpty, hasVolatileFunctions, getAliasMap, getAggFunctions, forOneBranch, getAggFunctionsInputSlots | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/DecomposeRepeatWithPreAggregation.java",
+          "score": 65.5,
+          "reason": "production expansion symbol terms: aggregate, index, key, partition, shuffle | matched production symbols: visitLogicalAggregate, getAggFuncSlotMap, constructAgg, constructProject, constructUnion, canOptimize | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SlotTypeReplacer.java",
+          "score": 65.5,
+          "reason": "production expansion symbol terms: aggregate, check, index, key, partition | matched production symbols: visitLogicalPartitionTopN, visitLogicalAggregate, replaceOrderKeys, replaceIcebergAccessPathToId, tryRecordReplaceSlots | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateMaterializedViewCommand.java",
+          "score": 65.5,
+          "reason": "production expansion symbol terms: aggregate, check, ddl, index, key | matched production symbols: getBaseIndexName, getWhereClauseItemColumn, visitLogicalAggregate, setKeyForSelectItems, buildMVColumnItem, getAggFunctionFirstParam | FE Nereids rule/planner semantic supporting surface"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/exec/common/agg_utils.h",
+          "score": -47.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: aggregate, hash, index, key | matched production symbols: init, AggregateDataContainer, _size_of_key, append_data, HashTable, container | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/columns_hashing.h",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: hash, key | matched production symbols: get_key_sizes, HashMethodOneNumber, HashMethodString, columns_hashing_impl, HashMethodSerialized, HashMethodKeysFixed | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/columns_hashing_impl.h",
+          "score": -62.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: check, hash, key | matched production symbols: check, HashMethodBase, find_key_with_hash, find_key_impl | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/data_gen_functions/vnumbers_tvf.cpp",
+          "score": -73.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp, functions | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/distinct_agg_utils.h",
+          "score": -62.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: hash, key | matched production symbols: DistinctHashSetType, DistinctPhase2HashSetType, init | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: hash, key | matched production symbols: int_hash_crc32, default_hash64, DefaultHash, operator, HashCRC32, hash_crc32 | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_crc32_return32.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: hash, key | matched production symbols: HashCRC32Return32, operator | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_key_type.h",
+          "score": -58.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash, key | production expansion symbol terms: hash, key | matched production symbols: HashKeyType, get_hash_key_type_with_phase, get_hash_key_type_with_fixed, get_hash_key_type_fixed, get_hash_key_type | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map.h",
+          "score": -56.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: check, hash, key | matched production symbols: HashMapCell, get_first, get_key, key_equals, set_hash, get_hash | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map_context.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: hash, key | matched production symbols: DataWithNullKey, init_hash_values, lazy_emplace, is_string_hash_map, try_presis_key, constexpr | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map_util.h",
+          "score": -73.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash, util | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_table.h",
+          "score": -41.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: check, hash, key, storage, unique | matched production symbols: HashTableNoState, check, VoidKey, HashTableCell, get_value, get_key | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        }
+      ]
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      }
+    ],
+    "direct_include_companions": [
+      {
+        "source": "be/src/exprs/function/modulo.cpp",
+        "path": "be/src/core/column/column_decimal.h"
+      },
+      {
+        "source": "be/src/exprs/function/modulo.cpp",
+        "path": "be/src/core/column/column_vector.h"
+      },
+      {
+        "source": "be/src/exec/operator/streaming_aggregation_operator.cpp",
+        "path": "be/src/exec/operator/streaming_aggregation_operator.h"
+      },
+      {
+        "source": "be/src/exec/operator/streaming_aggregation_operator.cpp",
+        "path": "be/src/common/cast_set.h"
+      },
+      {
+        "source": "be/src/exec/operator/aggregation_sink_operator.cpp",
+        "path": "be/src/exec/operator/aggregation_sink_operator.h"
+      },
+      {
+        "source": "be/src/exec/pipeline/dependency.cpp",
+        "path": "be/src/exec/pipeline/dependency.h"
+      },
+      {
+        "source": "be/src/exec/pipeline/dependency.cpp",
+        "path": "be/src/common/logging.h"
+      }
+    ],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 81736,
+    "remaining_bytes": 180408,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": []
+  },
+  "read_only_context": {
+    "request_path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/read-only-context-request.json",
+    "request_sha256": "9c971ee46ecfdaaee16a4e097d986f76114d7dbf026cb45d1cb28c237015da9e",
+    "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "files": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+        "reason": "Confirm arithmetic Mod operand promotion before selecting a SQL control for another physical integer width. This FE code is read only.",
+        "blob_id": "a3513820e612c8959d37092418d6a34ee47e0791",
+        "sha256": "8816478f26fac7fae886394740a14216f5421db2a75866c4aaf0ea7a3faaedb4",
+        "read_only": true
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/types/DataType.java",
+        "reason": "Confirm INT promotion resolves to BIGINT so an INT SQL operand is not misreported as native INT execution coverage. Read only.",
+        "blob_id": "35fa06b5d17139767b6dd1408abd3bb9c73be99f",
+        "sha256": "5190b74743bed67d724141c12e2b427c09c78ad6aae40068d041d8a31baedde5",
+        "read_only": true
+      },
+      {
+        "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+        "reason": "Confirm sequential golden output parsing so new operand-shape blocks remain in actual suite execution order. Read only.",
+        "blob_id": "8d42c42194aabcde1f8c06d5e82d566f7ac969ab",
+        "sha256": "420f92b4c447ba7100793ea6f6f70bd4597ec6c376e29b918fd9f8ef6180fce2",
+        "read_only": true
+      }
+    ],
+    "execution_authorized": false
+  },
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-test-review-v3",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-10-19T12:08:18Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-19-v1.28-bounded-read-only-context"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/patch-plan.json",
+        "exists": true,
+        "sha256": "4ee93bdaf61a2d206bccd9935237ac5a97ec346c01eb5d7e2b490021d36c889a",
+        "size": 8269,
+        "run_id": "v016-be-modulo-test-review-v3",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/read-only-context-request.json",
+        "exists": true,
+        "sha256": "9c971ee46ecfdaaee16a4e097d986f76114d7dbf026cb45d1cb28c237015da9e",
+        "size": 936,
+        "schema_version": "cirrodata.read-only-context-request/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

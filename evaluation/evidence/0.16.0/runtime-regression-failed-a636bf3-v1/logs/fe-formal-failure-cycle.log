@@ -1,0 +1,18 @@
+Started isolated fe fe
+Started isolated fe be
+{"phase": "after", "fe_version": "Name\tHost\tEditLogPort\tHttpPort\tQueryPort\tRpcPort\tArrowFlightSqlPort\tRole\tIsMaster\tClusterId\tJoin\tAlive\tReplayedJournalId\tLastStartTime\tLastHeartbeat\tIsHelper\tErrMsg\tVersion\tCurrentConnected\nfe_1197367a_8144_4813_a4df_adb9cb85f7dc\t127.0.0.1\t59310\t58330\t59330\t59320\t-1\tFOLLOWER\ttrue\t190689281\ttrue\ttrue\t121\t2026-10-19 17:14:25\t2026-10-19 17:14:26\ttrue\t\tdoris-0.0.0--f8a40ad9\tYes\n", "backends": [{"BackendId": "10002", "Host": "127.0.0.1", "HeartbeatPort": "59450", "BePort": "59460", "HttpPort": "58440", "BrpcPort": "58460", "ArrowFlightSqlPort": "-1", "LastStartTime": "2026-10-19 17:14:24", "LastHeartbeat": "2026-10-19 17:14:26", "Alive": "true", "SystemDecommissioned": "false", "TabletNum": "42", "DataUsedCapacity": "3.874 KB", "TrashUsedCapacity": "0.000 ", "AvailCapacity": "167.204 GB", "TotalCapacity": "926.352 GB", "UsedPct": "81.95 %", "MaxDiskUsedPct": "81.95 %", "RemoteUsedCapacity": "0.000 ", "Tag": "{\"location\" : \"default\"}", "ErrMsg": "", "Version": "doris-0.0.0--f8a40ad9", "Status": "{\"lastSuccessReportTabletsTime\":\"2026-10-19 17:14:27\",\"lastStreamLoadTime\":-1,\"isQueryDisabled\":false,\"isLoadDisabled\":false,\"isActive\":true,\"currentFragmentNum\":0,\"lastFragmentUpdateTime\":1792401264091}", "HeartbeatFailureCounter": "0", "NodeRole": "mix", "CpuCores": "1", "Memory": "32.00 GB"}], "be_health": "{\"status\": \"OK\",\"msg\": \"To Be Added\"}", "observed_at": 1792401269.154042, "query_port": 59330, "main_services_touched": false}
+Traceback (most recent call last):
+  File "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formalize_runtime_pair.py", line 111, in <module>
+    selection = attach_artifact_metadata(selection, schema_version=selection['schema_version'], artifact_type='runtime_bound_selected_tests',
+                                                                   ~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'schema_version'
+Forced stop after graceful timeout for owned isolated process fe be 56062
+Stopped isolated fe fe
+Traceback (most recent call last):
+  File "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/record_failed_runtime.py", line 15, in <module>
+    subprocess.run([sys.executable, str(temporary / 'formalize_runtime_pair.py'), role], env=environment, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Homebrew/Cellar/python@3.14/3.14.5/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python', '/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formalize_runtime_pair.py', 'fe']' returned non-zero exit status 1.

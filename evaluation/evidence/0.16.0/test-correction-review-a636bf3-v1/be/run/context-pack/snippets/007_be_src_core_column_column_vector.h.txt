@@ -1,0 +1,120 @@
+# be/src/core/column/column_vector.h
+score=374.0 bucket=primary priority=high
+reason=Direct repository header included by be/src/exprs/function/modulo.cpp; companion of a high-confidence C/C++ implementation candidate.
+
+## lines 35-71: matched class symbol SipHash
+   35: #include <vector>
+   36: 
+   37: #include "common/compare.h"
+   38: #include "common/compiler_util.h" // IWYU pragma: keep
+   39: #include "common/status.h"
+   40: #include "core/assert_cast.h"
+   41: #include "core/column/column.h"
+   42: #include "core/cow.h"
+   43: #include "core/data_type/define_primitive_type.h"
+   44: #include "core/data_type/primitive_type.h"
+   45: #include "core/field.h"
+   46: #include "core/pod_array_fwd.h"
+   47: #include "core/string_ref.h"
+   48: #include "core/types.h"
+   49: #include "core/uint24.h"
+   50: #include "core/value/vdatetime_value.h"
+   51: #include "util/unaligned.h"
+   52: 
+   53: class SipHash;
+   54: 
+   55: namespace doris {
+   56: template <int JoinOpType>
+   57: struct ProcessHashTableProbe;
+   58: }
+   59: 
+   60: namespace doris {
+   61: class Arena;
+   62: class ColumnSorter;
+   63: } // namespace doris
+   64: 
+   65: namespace doris {
+   66: #include "common/compile_check_begin.h"
+   67: 
+   68: /** A template for columns that use a simple array to store.
+   69:  */
+   70: template <PrimitiveType T>
+   71: class ColumnVector final : public COWHelper<IColumn, ColumnVector<T>> {
+
+## lines 74-110: matched function symbol ColumnVector
+   74:                   T == TYPE_TIMESTAMPTZ);
+   75: 
+   76: private:
+   77:     using Self = ColumnVector;
+   78:     friend class COWHelper<IColumn, Self>;
+   79: 
+   80:     template <int JoinOpType>
+   81:     friend struct doris::ProcessHashTableProbe;
+   82: 
+   83:     struct less;
+   84:     struct greater;
+   85: 
+   86: public:
+   87:     using value_type = typename PrimitiveTypeTraits<T>::CppType;
+   88:     using Container = PaddedPODArray<value_type>;
+   89: 
+   90: private:
+   91:     ColumnVector() = default;
+   92:     explicit ColumnVector(const size_t n) : data(n) {}
+   93:     explicit ColumnVector(const size_t n, const value_type x) : data(n, x) {}
+   94:     ColumnVector(const ColumnVector& src) : data(src.data.begin(), src.data.end()) {}
+   95: 
+   96:     /// Sugar constructor.
+   97:     ColumnVector(std::initializer_list<value_type> il) : data {il} {}
+   98: 
+   99: public:
+  100:     size_t size() const override { return data.size(); }
+  101: 
+  102:     StringRef get_data_at(size_t n) const override {
+  103:         return {reinterpret_cast<const char*>(&data[n]), sizeof(data[n])};
+  104:     }
+  105: 
+  106:     void insert_from(const IColumn& src, size_t n) override {
+  107:         data.push_back(assert_cast<const Self&, TypeCheckOnRelease::DISABLE>(src).get_data()[n]);
+  108:     }
+  109: 
+  110:     void insert_data(const char* pos, size_t /*length*/) override {
+
+## lines 117-153: matched function symbol insert_date_column
+  117:         std::fill(data.data() + old_size, data.data() + old_size + n, val);
+  118:     }
+  119: 
+  120:     void insert_many_from(const IColumn& src, size_t position, size_t length) override;
+  121: 
+  122:     void insert_range_of_integer(value_type begin, value_type end) {
+  123:         if constexpr (!is_float_or_double(T) && T != TYPE_TIME && T != TYPE_TIMEV2 &&
+  124:                       T != TYPE_TIMESTAMPTZ && !is_date_type(T)) {
+  125:             auto old_size = data.size();
+  126:             auto new_size = old_size + static_cast<size_t>(end - begin);
+  127:             data.resize(new_size);
+  128:             std::iota(data.begin() + old_size, data.begin() + new_size, begin);
+  129:         } else {
+  130:             throw doris::Exception(ErrorCode::INTERNAL_ERROR,
+  131:                                    "double column not support insert_range_of_integer");
+  132:         }
+  133:     }
+  134: 
+  135:     void insert_date_column(const char* data_ptr, size_t num) {
+  136:         data.reserve(data.size() + num);
+  137:         constexpr size_t input_value_size = sizeof(uint24_t);
+  138: 
+  139:         for (int i = 0; i < num; i++) {
+  140:             uint24_t val = 0;
+  141:             memcpy((char*)(&val), data_ptr, input_value_size);
+  142:             data_ptr += input_value_size;
+  143: 
+  144:             VecDateTimeValue date;
+  145:             date.set_olap_date(val);
+  146:             data.push_back_without_reserve(date);
+  147:         }
+  148:     }
+  149: 
+  150:     void insert_datetime_column(const char* data_ptr, size_t num) {
+  151:         data.reserve(data.size() + num);
+  152:         size_t value_size = sizeof(uint64_t);
+  153:         for (int i = 0; i < num; i++) {

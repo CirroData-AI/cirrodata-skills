@@ -1,0 +1,402 @@
+repo_dir: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline
+command: /opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED -DDORIS_HOME=/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline -DLOG_PATH=/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/runner-logs -Dfile.encoding=UTF-8 -Dlogback.configurationFile=/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/conf/logback.xml -jar /Users/kingstar158/workspace/doris/doris_4.0_fe_historical/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar -cf /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/regression-conf.groovy -d ddl_p0 -s test_create_view_nereids
+timeout_sec: 600
+started_at_epoch: 1792401367
+environment: {"env_overrides": {"JAVA_HOME": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home", "PATH": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin:/opt/homebrew/Homebrew/opt/mysql-client/bin:/opt/homebrew/Homebrew/opt/gnu-getopt/bin:/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin:/opt/homebrew/Homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin", "MAKEFLAGS": "", "MAKEOVERRIDES": ""}, "JAVA_HOME": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home", "java": "/usr/bin/java", "mvn": "/opt/homebrew/Homebrew/bin/mvn"}
+--- output ---
+2026-10-19 17:16:08.240 INFO [main] (Config.groovy:324) - Load config file /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/regression-conf.groovy
+2026-10-19 17:16:08.477 INFO [main] (Config.groovy:736) - Set s3Source to 'aliyun' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:753) - Set s3Provider to 'OSS' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:771) - Set s3BucketName to 'doris-regression-hk' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:789) - Set s3Region to 'oss-cn-hongkong' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:807) - Set s3Endpoint to 'oss-cn-hongkong.aliyuncs.com' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:812) - set caseNamePrefix to '' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:817) - set validateBackupPrefix to 'regression/doris_validate_backup' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:858) - Set instanceId to 'instance_xxx' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:863) - Set cloudUniqueId to 'cloud_unique_id_xxx' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:868) - Set metaServiceHttpAddress to '127.0.0.1:5000' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:873) - Set recycleServiceHttpAddress to '127.0.0.1:5001' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:878) - Set recycleBeforeTest to 'false' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:883) - Set feSyncerUser to 'root' because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:888) - Set feSyncerPassword to empty because not specify.
+2026-10-19 17:16:08.478 INFO [main] (Config.groovy:893) - Set syncerAddress to '127.0.0.1:9190' because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:909) - Set feCloudHttpAddress to '127.0.0.1:8876' because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:914) - Set feCloudHttpUser to 'root' because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:919) - Set feCloudHttpPassword to empty because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:939) - Set cacheDataPath to 'regression-test/cacheData' because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:959) - Set dockerEndDeleteFiles to 'false' because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:969) - Set dorisComposePath to 'docker/runtime/doris-compose/doris-compose.py' because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:1008) - Set parallel to 1 because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:1013) - Set suiteParallel to 1 because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:1018) - Set dockerSuiteParallel to 1 because not specify.
+2026-10-19 17:16:08.479 INFO [main] (Config.groovy:1023) - Set actionParallel to 10 because not specify.
+2026-10-19 17:16:08.480 INFO [main] (Config.groovy:362) - runMode: UNKNOWN
+2026-10-19 17:16:08.491 INFO [main] (Config.groovy:446) - feCloudHttpAddress : 127.0.0.1:8876, socketAddr : /127.0.0.1:8876
+2026-10-19 17:16:08.491 INFO [main] (Config.groovy:449) - instanceId : instance_xxx
+2026-10-19 17:16:08.491 INFO [main] (Config.groovy:452) - cloudUniqueId : cloud_unique_id_xxx
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:462) - msAddr : 127.0.0.1:5000, socketAddr : /127.0.0.1:5000
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:465) - multiClusterBes is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:468) - metaServiceToken is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:471) - multiClusterInstance is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:474) - upgradeNewBeIp is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:477) - upgradeNewBeHbPort is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:480) - upgradeNewBeHttpPort is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:483) - upgradeNewBeUniqueId is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:486) - stageIamEndpoint is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:488) - stageIamRegion is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:490) - stageIamBucket is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:492) - stageIamPolicy is null
+2026-10-19 17:16:08.492 INFO [main] (Config.groovy:494) - stageIamRole is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:496) - stageIamArn is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:498) - stageIamAk is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:500) - stageIamSk is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:502) - stageIamUserId is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:504) - cloudVersion is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:507) - tdeAk is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:509) - tdeSk is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:511) - tdeKeyEndpoint is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:513) - tdeKeyRegion is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:515) - tdeKeyProvider is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:517) - tdeAlgorithm is null
+2026-10-19 17:16:08.493 INFO [main] (Config.groovy:519) - tdeKeyId is null
+2026-10-19 17:16:08.494 INFO [main] (Config.groovy:531) - recycleAddr : 127.0.0.1:5001, socketAddr : /127.0.0.1:5001
+2026-10-19 17:16:08.494 INFO [main] (Config.groovy:559) - randomOrder is false
+2026-10-19 17:16:08.494 INFO [main] (Config.groovy:560) - stopWhenFail is false
+2026-10-19 17:16:08.494 INFO [main] (Config.groovy:561) - withOutLoadData is false
+2026-10-19 17:16:08.494 INFO [main] (Config.groovy:562) - runNonConcurrent is true
+2026-10-19 17:16:08.494 INFO [main] (Config.groovy:563) - caseNamePrefix is 
+2026-10-19 17:16:08.494 INFO [main] (Config.groovy:564) - validateBackupPrefix is regression/doris_validate_backup
+2026-10-19 17:16:08.494 INFO [main] (Config.groovy:565) - dryRun is false
+2026-10-19 17:16:08.494 INFO [main] (Config.groovy:568) - s3Source is aliyun
+2026-10-19 17:16:08.495 INFO [main] (Config.groovy:569) - s3Provider is OSS
+2026-10-19 17:16:08.495 INFO [main] (Config.groovy:570) - s3BucketName is doris-regression-hk
+2026-10-19 17:16:08.495 INFO [main] (Config.groovy:571) - s3Region is oss-cn-hongkong
+2026-10-19 17:16:08.495 INFO [main] (Config.groovy:572) - s3Endpoint is oss-cn-hongkong.aliyuncs.com
+2026-10-19 17:16:08.496 INFO [main] (Config.groovy:1086) - Try to create db, sql: CREATE DATABASE IF NOT EXISTS regression_test
+2026-10-19 17:16:08.657 INFO [main] (Config.groovy:1079) - Reset jdbcUrl to jdbc:mysql://127.0.0.1:59330/regression_test?useLocalSessionState=true&allowLoadLocalInfile=true&zeroDateTimeBehavior=round&verifyServerCertificate=false&useSSL=true&requireSSL=false&enabledTLSProtocols=TLSv1.2&connectTimeout=5000&socketTimeout=1800000&tcpKeepAlive=true
+2026-10-19 17:16:08.724 INFO [main] (Config.groovy:1131) - show random_add_cluster_keys_for_mow config: []
+2026-10-19 17:16:08.725 WARN [main] (Config.groovy:1134) - Fetch server config 'random_add_cluster_keys_for_mow' failed, jdbcUrl: jdbc:mysql://127.0.0.1:59330/regression_test?useLocalSessionState=true&allowLoadLocalInfile=true&zeroDateTimeBehavior=round&verifyServerCertificate=false&useSSL=true&requireSSL=false&enabledTLSProtocols=TLSv1.2&connectTimeout=5000&socketTimeout=1800000&tcpKeepAlive=true
+java.lang.NullPointerException: Cannot invoke "java.util.Map.get(Object)" because the return value of "org.codehaus.groovy.runtime.DefaultGroovyMethods.getAt(java.util.List, int)" is null
+	at org.apache.doris.regression.Config.isClusterKeyEnabled(Config.groovy:1132)
+	at org.apache.doris.regression.Config.excludeUnsupportedCase(Config.groovy:1140)
+	at org.apache.doris.regression.Config.fromCommandLine(Config.groovy:589)
+	at org.apache.doris.regression.RegressionTest.main(RegressionTest.groovy:91)
+2026-10-19 17:16:08.725 INFO [main] (Config.groovy:1141) - random_add_cluster_keys_for_mow in fe.conf: false
+2026-10-19 17:16:08.726 INFO [main] (RegressionTest.groovy:133) - parallel = 10, suiteParallel = 10, actionParallel = 10
+2026-10-19 17:16:09.137 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_stage_ram_plugin.groovy
+2026-10-19 17:16:09.150 INFO [main] (cloud_stage_ram_plugin.groovy:41) - Added 'getRoleName' function to Suite
+2026-10-19 17:16:09.151 INFO [main] (cloud_stage_ram_plugin.groovy:46) - Added 'getExternalId' function to Suite
+2026-10-19 17:16:09.151 INFO [main] (cloud_stage_ram_plugin.groovy:98) - Added 'getRole' function to Suite
+2026-10-19 17:16:09.153 INFO [main] (cloud_stage_ram_plugin.groovy:143) - Added 'attachPolicy' function to Suite
+2026-10-19 17:16:09.153 INFO [main] (cloud_stage_ram_plugin.groovy:336) - Added 'createRole' function to Suite
+2026-10-19 17:16:09.154 INFO [main] (cloud_stage_ram_plugin.groovy:371) - Added 'detachPolicy' function to Suite
+2026-10-19 17:16:09.155 INFO [main] (cloud_stage_ram_plugin.groovy:424) - Added 'deleteRole' function to Suite
+2026-10-19 17:16:09.155 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_stage_ram_plugin.groovy
+2026-10-19 17:16:09.185 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_async_job_wait.groovy
+2026-10-19 17:16:09.185 INFO [main] (plugin_async_job_wait.groovy:42) - Added 'getLoadFinalState' function to Suite
+2026-10-19 17:16:09.186 INFO [main] (plugin_async_job_wait.groovy:64) - Added 'getAlterColumnFinalState' function to Suite
+2026-10-19 17:16:09.186 INFO [main] (plugin_async_job_wait.groovy:86) - Added 'getAlterRollupFinalState' function to Suite
+2026-10-19 17:16:09.187 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_async_job_wait.groovy
+2026-10-19 17:16:09.212 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugins_get_ids_from_proc.groovy
+2026-10-19 17:16:09.213 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugins_get_ids_from_proc.groovy
+2026-10-19 17:16:09.240 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_resource_plugin.groovy
+2026-10-19 17:16:09.241 INFO [main] (cloud_resource_plugin.groovy:75) - Added 'getObjStoreInfo' function to Suite
+2026-10-19 17:16:09.241 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_resource_plugin.groovy
+2026-10-19 17:16:09.251 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_get_table_properties.groovy
+2026-10-19 17:16:09.252 INFO [main] (plugin_get_table_properties.groovy:34) - Added 'get_table_replica_num' function to Suite
+2026-10-19 17:16:09.252 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_get_table_properties.groovy
+2026-10-19 17:16:09.330 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_abnormal_plugin.groovy
+2026-10-19 17:16:09.333 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_abnormal_plugin.groovy
+2026-10-19 17:16:09.344 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/test_helper.groovy
+2026-10-19 17:16:09.345 INFO [main] (test_helper.groovy:65) - Added 'createTestTable' function to Suite
+2026-10-19 17:16:09.345 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/test_helper.groovy
+2026-10-19 17:16:09.365 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_example.groovy
+2026-10-19 17:16:09.366 INFO [main] (plugin_example.groovy:34) - Added 'testPlugin' function to Suite
+2026-10-19 17:16:09.366 INFO [main] (plugin_example.groovy:54) - Added 'check2_doris' function to Suite
+2026-10-19 17:16:09.367 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_example.groovy
+2026-10-19 17:16:09.434 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugins_create_table_nested_type.groovy
+2026-10-19 17:16:09.435 INFO [main] (plugins_create_table_nested_type.groovy:109) - Added 'create_table_with_nested_type' function to Suite
+2026-10-19 17:16:09.436 INFO [main] (plugins_create_table_nested_type.groovy:147) - Added 'get_create_table_with_nested_type' function to Suite
+2026-10-19 17:16:09.436 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugins_create_table_nested_type.groovy
+2026-10-19 17:16:09.445 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_check.groovy
+2026-10-19 17:16:09.446 INFO [main] (plugin_check.groovy:40) - Added 'check_sql_equal' function to Suite
+2026-10-19 17:16:09.446 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_check.groovy
+2026-10-19 17:16:09.572 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_curl_requester.groovy
+2026-10-19 17:16:09.573 INFO [main] (plugin_curl_requester.groovy:112) - Added 'http_client' function to Suite
+2026-10-19 17:16:09.574 INFO [main] (plugin_curl_requester.groovy:165) - Added 'curl' function to Suite
+2026-10-19 17:16:09.574 INFO [main] (plugin_curl_requester.groovy:172) - Added 'show_be_config' function to Suite
+2026-10-19 17:16:09.576 INFO [main] (plugin_curl_requester.groovy:186) - Added 'be_get_compaction_status' function to Suite
+2026-10-19 17:16:09.576 INFO [main] (plugin_curl_requester.groovy:197) - Added 'be_run_base_compaction' function to Suite
+2026-10-19 17:16:09.577 INFO [main] (plugin_curl_requester.groovy:203) - Added 'be_run_cumulative_compaction' function to Suite
+2026-10-19 17:16:09.577 INFO [main] (plugin_curl_requester.groovy:213) - Added 'be_run_full_compaction' function to Suite
+2026-10-19 17:16:09.578 INFO [main] (plugin_curl_requester.groovy:219) - Added 'update_be_config' function to Suite
+2026-10-19 17:16:09.578 INFO [main] (plugin_curl_requester.groovy:234) - Added 'update_all_be_config' function to Suite
+2026-10-19 17:16:09.579 INFO [main] (plugin_curl_requester.groovy:248) - Added 'be_report_disk' function to Suite
+2026-10-19 17:16:09.580 INFO [main] (plugin_curl_requester.groovy:255) - Added 'be_report_tablet' function to Suite
+2026-10-19 17:16:09.580 INFO [main] (plugin_curl_requester.groovy:262) - Added 'be_report_task' function to Suite
+2026-10-19 17:16:09.580 INFO [main] (plugin_curl_requester.groovy:302) - Added 'check_nested_index_file' function to Suite
+2026-10-19 17:16:09.580 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_curl_requester.groovy
+2026-10-19 17:16:09.608 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_cluster.groovy
+2026-10-19 17:16:09.609 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_cluster.groovy
+2026-10-19 17:16:09.625 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_check_sql_single_value.groovy
+2026-10-19 17:16:09.626 INFO [main] (plugin_check_sql_single_value.groovy:51) - Added 'isSqlValueEqualToTarget' function to Suite
+2026-10-19 17:16:09.626 INFO [main] (plugin_check_sql_single_value.groovy:79) - Added 'isSqlValueGreaterThanTarget' function to Suite
+2026-10-19 17:16:09.626 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_check_sql_single_value.groovy
+2026-10-19 17:16:09.639 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_smoke_plugin.groovy
+2026-10-19 17:16:09.639 INFO [main] (cloud_smoke_plugin.groovy:47) - Added 'cloud smoke' function to Suite
+2026-10-19 17:16:09.639 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_smoke_plugin.groovy
+2026-10-19 17:16:09.670 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_recycler_plugin.groovy
+2026-10-19 17:16:09.671 INFO [main] (cloud_recycler_plugin.groovy:51) - Added 'triggerRecycle' function to Suite
+2026-10-19 17:16:09.671 INFO [main] (cloud_recycler_plugin.groovy:90) - Added 'checkRecycleTable' function to Suite
+2026-10-19 17:16:09.671 INFO [main] (cloud_recycler_plugin.groovy:124) - Added 'checkRecycleInternalStage' function to Suite
+2026-10-19 17:16:09.672 INFO [main] (cloud_recycler_plugin.groovy:164) - Added 'checkRecycleExpiredStageObjects' function to Suite
+2026-10-19 17:16:09.672 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_recycler_plugin.groovy
+2026-10-19 17:16:09.690 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_cluster_op_plugin.groovy
+2026-10-19 17:16:09.691 INFO [main] (cloud_cluster_op_plugin.groovy:85) - Added 'cloud cluster op' function to Suite
+2026-10-19 17:16:09.692 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_cluster_op_plugin.groovy
+2026-10-19 17:16:09.719 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_compaction_plugin.groovy
+2026-10-19 17:16:09.719 INFO [main] (cloud_compaction_plugin.groovy:110) - Added 'doCloudCompaction' function to Suite
+2026-10-19 17:16:09.720 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_compaction_plugin.groovy
+2026-10-19 17:16:09.727 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_must_contains.groovy
+2026-10-19 17:16:09.727 INFO [main] (plugin_must_contains.groovy:30) - Added 'mustContain' function to Suite
+2026-10-19 17:16:09.728 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/plugin_must_contains.groovy
+2026-10-19 17:16:09.738 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_smooth_upgrade.groovy
+2026-10-19 17:16:09.738 INFO [main] (cloud_smooth_upgrade.groovy:64) - Added 'addNodeForSmoothUpgrade' function to Suite
+2026-10-19 17:16:09.738 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/plugins/cloud_smooth_upgrade.groovy
+2026-10-19 17:16:09.739 INFO [main] (RegressionTest.groovy:101) - === run 0 time ===
+2026-10-19 17:16:09.740 INFO [main] (RegressionTest.groovy:312) - run scripts in directories: [ddl_p0]
+2026-10-19 17:16:09.740 INFO [main] (RegressionTest.groovy:314) - Start to run load scripts
+2026-10-19 17:16:09.742 INFO [main] (RegressionTest.groovy:281) - Start to run single scripts
+2026-10-19 17:16:09.742 INFO [main] (RegressionTest.groovy:320) - Start to run scripts
+2026-10-19 17:16:09.783 INFO [script-thread-1] (SuiteScript.groovy:48) - run /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/frozen-test/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
+2026-10-19 17:16:09.789 INFO [script-thread-1] (SuiteContext.groovy:106) - packageName: ddl_p0/test_create_view_nereids.groovy
+2026-10-19 17:16:09.789 INFO [script-thread-1] (SuiteContext.groovy:117) - scriptFileName: test_create_view_nereids.groovy
+2026-10-19 17:16:09.789 INFO [script-thread-1] (SuiteContext.groovy:101) - flowName: ddl_p0.test_create_view_nereids.test_create_view_nereids, flowId: ddl_p0/test_create_view_nereids.groovy#test_create_view_nereids
+2026-10-19 17:16:09.800 INFO [suite-thread-1] (ScriptContext.groovy:100) - Run test_create_view_nereids in /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/frozen-test/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
+2026-10-19 17:16:09.816 INFO [suite-thread-1] (SuiteContext.groovy:165) - Try to create db, sql: CREATE DATABASE IF NOT EXISTS regression_test_ddl_p0
+2026-10-19 17:16:09.818 INFO [suite-thread-1] (SuiteContext.groovy:173) - connect to jdbc:mysql://127.0.0.1:59330/regression_test_ddl_p0?useLocalSessionState=true&allowLoadLocalInfile=true&zeroDateTimeBehavior=round&verifyServerCertificate=false&useSSL=true&requireSSL=false&enabledTLSProtocols=TLSv1.2&connectTimeout=5000&socketTimeout=1800000&tcpKeepAlive=true
+2026-10-19 17:16:09.830 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: SET enable_nereids_planner=true;
+2026-10-19 17:16:09.834 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: SET enable_fallback_to_original_planner=false;
+2026-10-19 17:16:09.836 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_view_nullable_inferred
+2026-10-19 17:16:09.841 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_view_nullable_named
+2026-10-19 17:16:09.843 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW test_view_nullable_inferred AS
+            SELECT CAST(NULL AS VARCHAR(512)) AS name, 1 AS required_id
+2026-10-19 17:16:09.866 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW test_view_nullable_named(renamed, required_alias) AS
+            SELECT CAST(NULL AS VARCHAR(512)) AS name, 1 AS required_id
+2026-10-19 17:16:09.879 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DESC test_view_nullable_inferred
+2026-10-19 17:16:09.888 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DESC test_view_nullable_named
+2026-10-19 17:16:09.894 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: nullable_inferred_values, sql: SELECT name, required_id FROM test_view_nullable_inferred
+2026-10-19 17:16:09.922 INFO [suite-thread-1] (SuiteContext.groovy:513) - Delete /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/realdata/ddl_p0/test_create_view_nereids.out
+2026-10-19 17:16:09.923 INFO [suite-thread-1] (SuiteContext.groovy:515) - Generate /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/realdata/ddl_p0/test_create_view_nereids.out
+2026-10-19 17:16:09.935 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: nullable_named_values, sql: SELECT renamed, required_alias FROM test_view_nullable_named
+2026-10-19 17:16:09.941 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_view_nullable_inferred
+2026-10-19 17:16:09.949 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_view_nullable_named
+2026-10-19 17:16:09.956 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS count_distinct_nereids
+2026-10-19 17:16:09.958 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+        CREATE TABLE IF NOT EXISTS count_distinct_nereids
+        (
+            RQ DATE NOT NULL  COMMENT "日期",
+            v1 VARCHAR(100) NOT NULL  COMMENT "字段1",
+            v2 VARCHAR(100) NOT NULL  COMMENT "字段2",
+            v3 VARCHAR(100) REPLACE_IF_NOT_NULL  COMMENT "字段3"
+        )
+        AGGREGATE KEY(RQ,v1,v2)
+        PARTITION BY RANGE(RQ)
+        (
+            PARTITION p20220908 VALUES LESS THAN ('2022-09-09')
+        )
+        DISTRIBUTED BY HASH(v1,v2) BUCKETS 3
+        PROPERTIES(
+        "replication_num" = "1",
+        "dynamic_partition.enable" = "true",
+        "dynamic_partition.time_unit" = "DAY",
+        "dynamic_partition.start" = "-3",
+        "dynamic_partition.end" = "3",
+        "dynamic_partition.prefix" = "p",
+        "dynamic_partition.buckets" = "3"
+        );
+    
+2026-10-19 17:16:10.040 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    CREATE VIEW IF NOT EXISTS test_count_distinct_nereids
+    (
+        RQ comment "日期",
+        v1 comment "v1",
+        v2 comment "v2",
+        v3 comment "v3"
+    )
+    AS
+    select aa.RQ as RQ, aa.v1 as v1,aa.v2 as v2 , bb.v3 as v3  from
+    (
+        select RQ, count(distinct v1) as v1 , count(distinct  v2 ) as v2
+        from count_distinct_nereids
+        group by RQ
+    ) aa
+    LEFT JOIN
+    (
+        select RQ, max(v3) as v3
+        from count_distinct_nereids
+        group by RQ
+    ) bb
+    on aa.RQ = bb.RQ;
+    
+2026-10-19 17:16:10.088 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: select * from test_count_distinct_nereids
+2026-10-19 17:16:10.099 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_count_distinct_nereids
+2026-10-19 17:16:10.107 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS count_distinct_nereids
+2026-10-19 17:16:10.115 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS test_view_t1
+2026-10-19 17:16:10.117 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    CREATE TABLE `test_view_t1` (
+        k1 int,
+        k2 date,
+        v1 int
+        ) ENGINE=OLAP
+        UNIQUE KEY(`k1`,`k2`)
+        COMMENT '测试'
+        PARTITION BY RANGE(k2) (
+        PARTITION p1 VALUES [('2023-07-01'), ('2023-07-10')),
+        PARTITION p2 VALUES [('2023-07-11'), ('2023-07-20'))
+        )
+        DISTRIBUTED BY HASH(`k1`) BUCKETS 3
+        PROPERTIES (
+            "replication_allocation" = "tag.location.default: 1"
+        );
+2026-10-19 17:16:10.134 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS test_view_t2
+2026-10-19 17:16:10.136 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    CREATE TABLE `test_view_t2` (
+        k1 int,
+        k2 date,
+        v1 int
+        ) ENGINE=OLAP
+        UNIQUE KEY(`k1`,`k2`)
+        COMMENT '测试'
+        PARTITION BY RANGE(k2) (
+        PARTITION p1 VALUES [('2023-07-01'), ('2023-07-05')),
+        PARTITION p2 VALUES [('2023-07-05'), ('2023-07-15'))
+        )
+        DISTRIBUTED BY HASH(`k1`) BUCKETS 3
+        PROPERTIES (
+            "replication_allocation" = "tag.location.default: 1"
+        ); 
+2026-10-19 17:16:10.148 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+        CREATE VIEW IF NOT EXISTS my_view_nereids AS
+        SELECT test_view_t1.* FROM test_view_t1 PARTITION(p1) JOIN test_view_t2 PARTITION(p2) ON test_view_t1.k1 = test_view_t2.k1; 
+2026-10-19 17:16:10.180 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: SELECT * FROM my_view_nereids
+2026-10-19 17:16:10.187 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS my_view_nereids
+2026-10-19 17:16:10.194 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS test_view_t1
+2026-10-19 17:16:10.201 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS test_view_t2
+2026-10-19 17:16:10.207 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS view_baseall_nereids
+2026-10-19 17:16:10.213 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_view7_nereids
+2026-10-19 17:16:10.215 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_view8
+2026-10-19 17:16:10.216 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+        CREATE TABLE `view_baseall_nereids` (
+            `k1` int(11) NULL,
+            `k3` array<int> NULL
+        ) ENGINE=OLAP
+        DUPLICATE KEY(`k1`)
+        COMMENT 'OLAP'
+        DISTRIBUTED BY HASH(`k1`) BUCKETS 5
+        PROPERTIES (
+        "replication_allocation" = "tag.location.default: 1",
+        "is_being_synced" = "false",
+        "storage_format" = "V2",
+        "light_schema_change" = "true",
+        "disable_auto_compaction" = "false",
+        "enable_single_replica_compaction" = "false"
+        );
+    
+2026-10-19 17:16:10.229 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: insert into view_baseall_nereids values(1,[1,2,3]);
+2026-10-19 17:16:10.318 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: insert into view_baseall_nereids values(2,[10,-2,8]);
+2026-10-19 17:16:10.369 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: insert into view_baseall_nereids values(3,[-1,20,0]);
+2026-10-19 17:16:10.427 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_view_1, sql:  select * from view_baseall_nereids order by k1; 
+2026-10-19 17:16:10.429 ERROR [suite-thread-1] (ScriptContext.groovy:122) - Run test_create_view_nereids in /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/frozen-test/regression-test/suites/ddl_p0/test_create_view_nereids.groovy failed
+java.lang.IllegalStateException: Missing output block for tag 'test_view_1': /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/frozen-test/regression-test/data/ddl_p0/test_create_view_nereids.out
+	at org.codehaus.groovy.vmplugin.v8.IndyInterface.fromCache(IndyInterface.java:321)
+	at org.apache.doris.regression.suite.Suite.quickRunTest(Suite.groovy:1639)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.codehaus.groovy.reflection.CachedMethod.invoke(CachedMethod.java:343)
+	at groovy.lang.MetaMethod.doMethodInvoke(MetaMethod.java:328)
+	at groovy.lang.MetaClassImpl.doInvokeMethod(MetaClassImpl.java:1333)
+	at groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1088)
+	at groovy.lang.ExpandoMetaClass.invokeMethod(ExpandoMetaClass.java:1142)
+	at groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1007)
+	at org.codehaus.groovy.vmplugin.v8.IndyInterface.fromCache(IndyInterface.java:321)
+	at org.apache.doris.regression.suite.Suite.invokeMethod(Suite.groovy:1814)
+	at org.codehaus.groovy.vmplugin.v8.IndyInterface.fromCache(IndyInterface.java:321)
+	at org.apache.doris.regression.suite.Suite.quickTest(Suite.groovy:1769)
+	at org.apache.doris.regression.suite.Suite.quickTest(Suite.groovy)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.codehaus.groovy.reflection.CachedMethod.invoke(CachedMethod.java:343)
+	at groovy.lang.MetaMethod.doMethodInvoke(MetaMethod.java:328)
+	at groovy.lang.MetaClassImpl.doInvokeMethod(MetaClassImpl.java:1333)
+	at groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1088)
+	at groovy.lang.ExpandoMetaClass.invokeMethod(ExpandoMetaClass.java:1142)
+	at groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1007)
+	at org.codehaus.groovy.vmplugin.v8.IndyInterface.fromCache(IndyInterface.java:321)
+	at org.apache.doris.regression.suite.Suite.invokeMethod(Suite.groovy:1814)
+	at org.codehaus.groovy.vmplugin.v8.IndyInterface.fromCache(IndyInterface.java:321)
+	at org.apache.doris.regression.suite.Suite.invokeMethod(Suite.groovy:1794)
+	at jdk.internal.reflect.GeneratedMethodAccessor10.invoke(Unknown Source)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.codehaus.groovy.reflection.CachedMethod.invoke(CachedMethod.java:343)
+	at org.codehaus.groovy.runtime.metaclass.TransformMetaMethod.invoke(TransformMetaMethod.java:59)
+	at org.codehaus.groovy.runtime.metaclass.ClosureMetaClass$1.invoke(ClosureMetaClass.java:218)
+	at org.codehaus.groovy.runtime.metaclass.TransformMetaMethod.doMethodInvoke(TransformMetaMethod.java:66)
+	at org.codehaus.groovy.runtime.metaclass.ClosureMetaClass.invokeMethod(ClosureMetaClass.java:342)
+	at groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1007)
+	at org.codehaus.groovy.vmplugin.v8.IndyInterface.fromCache(IndyInterface.java:321)
+	at test_create_view_nereids$_run_closure1.doCall(test_create_view_nereids.groovy:170)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.codehaus.groovy.reflection.CachedMethod.invoke(CachedMethod.java:343)
+	at groovy.lang.MetaMethod.doMethodInvoke(MetaMethod.java:328)
+	at org.codehaus.groovy.runtime.metaclass.ClosureMetaClass.invokeMethod(ClosureMetaClass.java:279)
+	at groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1007)
+	at groovy.lang.Closure.call(Closure.java:433)
+	at groovy.lang.Closure.call(Closure.java:422)
+	at org.apache.doris.regression.suite.ScriptContext$_createAndRunSuite_closure1$_closure5.doCall(ScriptContext.groovy:108)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.codehaus.groovy.reflection.CachedMethod.invoke(CachedMethod.java:343)
+	at groovy.lang.MetaMethod.doMethodInvoke(MetaMethod.java:328)
+	at org.codehaus.groovy.runtime.metaclass.ClosureMetaClass.invokeMethod(ClosureMetaClass.java:279)
+	at groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1007)
+	at groovy.lang.Closure.call(Closure.java:433)
+	at org.codehaus.groovy.runtime.ConvertedClosure.invokeCustom(ConvertedClosure.java:52)
+	at org.codehaus.groovy.runtime.ConversionHandler.invoke(ConversionHandler.java:113)
+	at jdk.proxy1/jdk.proxy1.$Proxy16.apply(Unknown Source)
+	at org.apache.doris.regression.suite.SuiteContext$_start_closure5.doCall(SuiteContext.groovy:625)
+	at org.apache.doris.regression.suite.SuiteContext$_start_closure5.call(SuiteContext.groovy)
+	at org.codehaus.groovy.runtime.IOGroovyMethods.withCloseable(IOGroovyMethods.java:1616)
+	at org.apache.doris.regression.suite.SuiteContext.start(SuiteContext.groovy:622)
+	at org.apache.doris.regression.suite.ScriptContext$_createAndRunSuite_closure1.doCall(ScriptContext.groovy:99)
+	at org.apache.doris.regression.suite.ScriptContext$_createAndRunSuite_closure1.call(ScriptContext.groovy)
+	at groovy.lang.Closure.run(Closure.java:505)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:539)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+2026-10-19 17:16:10.433 INFO [main] (RegressionTest.groovy:281) - Start to run single scripts
+2026-10-19 17:16:10.451 INFO [main] (RegressionTest.groovy:326) - Start to run check hash bucket table scripts
+2026-10-19 17:16:10.452 INFO [main] (RegressionTest.groovy:281) - Start to run single scripts
+2026-10-19 17:16:10.452 INFO [main] (RegressionTest.groovy:433) - Failure suites:
+/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/frozen-test/regression-test/suites/ddl_p0/test_create_view_nereids.groovy: group=default,p0, name=test_create_view_nereids
+2026-10-19 17:16:10.452 INFO [main] (RegressionTest.groovy:509) - Some suites failed.
+ _____ _    ___ _     _____ ____
+|  ___/ \  |_ _| |   | ____|  _ \
+| |_ / _ \  | || |   |  _| | | | |
+|  _/ ___ \ | || |___| |___| |_| |
+|_|/_/   \_\___|_____|_____|____/
+
+2026-10-19 17:16:10.452 INFO [main] (RegressionTest.groovy:447) - Test 1 suites, failed 1 suites, fatal 0 scripts, skipped 0 scripts
+2026-10-19 17:16:10.453 INFO [main] (RegressionTest.groovy:126) - Test finished

@@ -1,0 +1,128 @@
+diff --git a/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java b/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java
+--- a/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java
++++ b/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java
+@@ -158,7 +158,8 @@
+     protected void createFinalCols(List<Slot> outputs) throws org.apache.doris.common.AnalysisException {
+         if (simpleColumnDefinitions.isEmpty()) {
+             for (Slot output : outputs) {
+-                Column column = new Column(output.getName(), output.getDataType().toCatalogDataType());
++                Column column = new Column(output.getName(), output.getDataType().toCatalogDataType(),
++                        output.nullable());
+                 finalCols.add(column);
+             }
+         } else {
+@@ -167,7 +168,7 @@
+             }
+             for (int i = 0; i < simpleColumnDefinitions.size(); ++i) {
+                 Column column = new Column(simpleColumnDefinitions.get(i).getName(),
+-                        outputs.get(i).getDataType().toCatalogDataType());
++                        outputs.get(i).getDataType().toCatalogDataType(), outputs.get(i).nullable());
+                 column.setComment(simpleColumnDefinitions.get(i).getComment());
+                 finalCols.add(column);
+             }
+diff --git a/regression-test/suites/ddl_p0/test_create_view_nereids.groovy b/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
+--- a/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
++++ b/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
+@@ -16,6 +16,35 @@
+ // under the License.
+ 
+ suite("test_create_view_nereids") {
++    // Check persisted nullability before the original query/golden sequence.
++    sql "SET enable_nereids_planner=true"
++    sql "SET enable_fallback_to_original_planner=false"
++    sql "DROP VIEW IF EXISTS nullable_metadata_inferred"
++    sql "DROP VIEW IF EXISTS nullable_metadata_named"
++    try {
++        sql "CREATE VIEW nullable_metadata_inferred AS SELECT CAST(NULL AS VARCHAR(512)) AS nullable_value, 1 AS fixed_value"
++        sql "CREATE VIEW nullable_metadata_named(named_nullable, named_fixed) AS SELECT CAST(NULL AS VARCHAR(512)) AS nullable_value, 1 AS fixed_value"
++        def inferredDescription = sql "DESC nullable_metadata_inferred"
++        def namedDescription = sql "DESC nullable_metadata_named"
++        assert inferredDescription.size() == 2
++        assert namedDescription.size() == 2
++        assert inferredDescription[0][0].toString() == "nullable_value"
++        assert namedDescription[0][0].toString() == "named_nullable"
++        assert inferredDescription[1][0].toString() == "fixed_value"
++        assert namedDescription[1][0].toString() == "named_fixed"
++        assert inferredDescription[0][1].toString().equalsIgnoreCase("varchar(512)")
++        assert namedDescription[0][1].toString().equalsIgnoreCase("varchar(512)")
++        assert inferredDescription[0][2].toString().equalsIgnoreCase("YES")
++        assert namedDescription[0][2].toString().equalsIgnoreCase("YES")
++        assert inferredDescription[1][2].toString().equalsIgnoreCase("NO")
++        assert namedDescription[1][2].toString().equalsIgnoreCase("NO")
++        qt_nullable_metadata_inferred "SELECT * FROM nullable_metadata_inferred"
++        qt_nullable_metadata_named "SELECT * FROM nullable_metadata_named"
++    } finally {
++        sql "DROP VIEW IF EXISTS nullable_metadata_named"
++        sql "DROP VIEW IF EXISTS nullable_metadata_inferred"
++    }
++
+     sql "SET enable_nereids_planner=true;"
+     sql "SET enable_fallback_to_original_planner=false;"
+     sql """DROP TABLE IF EXISTS count_distinct_nereids"""
+diff --git a/regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy b/regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy
+--- a/regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy
++++ b/regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy
+@@ -16,6 +16,35 @@
+ // under the License.
+ 
+ suite("create_view_star_except_and_cast_to_sql") {
++    // Check persisted nullability before the original query/golden sequence.
++    sql "SET enable_nereids_planner=true"
++    sql "SET enable_fallback_to_original_planner=false"
++    sql "DROP VIEW IF EXISTS nullable_metadata_inferred"
++    sql "DROP VIEW IF EXISTS nullable_metadata_named"
++    try {
++        sql "CREATE VIEW nullable_metadata_inferred AS SELECT CAST(CAST(NULL AS VARCHAR(512)) AS VARCHAR(512)) AS nullable_value, 1 AS fixed_value"
++        sql "CREATE VIEW nullable_metadata_named(named_nullable, named_fixed) AS SELECT CAST(CAST(NULL AS VARCHAR(512)) AS VARCHAR(512)) AS nullable_value, 1 AS fixed_value"
++        def inferredDescription = sql "DESC nullable_metadata_inferred"
++        def namedDescription = sql "DESC nullable_metadata_named"
++        assert inferredDescription.size() == 2
++        assert namedDescription.size() == 2
++        assert inferredDescription[0][0].toString() == "nullable_value"
++        assert namedDescription[0][0].toString() == "named_nullable"
++        assert inferredDescription[1][0].toString() == "fixed_value"
++        assert namedDescription[1][0].toString() == "named_fixed"
++        assert inferredDescription[0][1].toString().equalsIgnoreCase("varchar(512)")
++        assert namedDescription[0][1].toString().equalsIgnoreCase("varchar(512)")
++        assert inferredDescription[0][2].toString().equalsIgnoreCase("YES")
++        assert namedDescription[0][2].toString().equalsIgnoreCase("YES")
++        assert inferredDescription[1][2].toString().equalsIgnoreCase("NO")
++        assert namedDescription[1][2].toString().equalsIgnoreCase("NO")
++        qt_nullable_metadata_inferred "SELECT * FROM nullable_metadata_inferred"
++        qt_nullable_metadata_named "SELECT * FROM nullable_metadata_named"
++    } finally {
++        sql "DROP VIEW IF EXISTS nullable_metadata_named"
++        sql "DROP VIEW IF EXISTS nullable_metadata_inferred"
++    }
++
+     sql """
+          DROP TABLE IF EXISTS mal_old_create_view
+         """
+diff --git a/regression-test/data/ddl_p0/test_create_view_nereids.out b/regression-test/data/ddl_p0/test_create_view_nereids.out
+--- a/regression-test/data/ddl_p0/test_create_view_nereids.out
++++ b/regression-test/data/ddl_p0/test_create_view_nereids.out
+@@ -1,4 +1,10 @@
+ -- This file is automatically generated. You should know what you did if you want to edit this
++-- !nullable_metadata_inferred --
++\N	1
++
++-- !nullable_metadata_named --
++\N	1
++
+ -- !test_view_1 --
+ 1	[1, 2, 3]
+ 2	[10, -2, 8]
+diff --git a/regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out b/regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out
+--- a/regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out
++++ b/regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out
+@@ -1,4 +1,10 @@
+ -- This file is automatically generated. You should know what you did if you want to edit this
++-- !nullable_metadata_inferred --
++\N	1
++
++-- !nullable_metadata_named --
++\N	1
++
+ -- !test_select_star_except --
+ 1	2
+ 2	3

@@ -1,0 +1,52 @@
+930:                 || binaryArithmetic instanceof BitOr
+931:                 || binaryArithmetic instanceof BitXor;
+932: 
+933:         boolean isArithmetic = binaryArithmetic instanceof Add
+934:                 || binaryArithmetic instanceof Subtract
+935:                 || binaryArithmetic instanceof Multiply
+936:                 || binaryArithmetic instanceof Mod;
+937: 
+938:         if (isBitArithmetic || binaryArithmetic instanceof IntegralDivide) {
+939:             // float, double and decimal should cast to bigint
+940:             if (t1 instanceof FractionalType || t2 instanceof FractionalType) {
+941:                 commonType = BigIntType.INSTANCE;
+942:             }
+943:             return castChildren(binaryArithmetic, left, right, commonType);
+944:         }
+945: 
+946:         // mod retain float % float
+947:         if (binaryArithmetic instanceof Mod && t1.isFloatType() && t2.isFloatType()) {
+948:             return binaryArithmetic;
+949:         }
+950: 
+951:         // we treat decimalv2 vs dicimalv3, largeint or bigint as decimalv3 way.
+952:         if ((t1.isDecimalV3Type() || t1.isBigIntType() || t1.isLargeIntType()) && t2.isDecimalV2Type()
+953:                 || t1.isDecimalV2Type() && (t2.isDecimalV3Type() || t2.isBigIntType() || t2.isLargeIntType())) {
+954:             return processDecimalV3BinaryArithmetic(binaryArithmetic, left, right);
+955:         }
+956: 
+957:         // if double as common type, all arithmetic should cast both side to double
+958:         if (isArithmetic && commonType.isDoubleType()) {
+959:             return castChildren(binaryArithmetic, left, right, commonType);
+960:         }
+961: 
+962:         // double and float already process, we only process decimalv3 and fixed point number.
+963:         if (t1 instanceof DecimalV3Type || t2 instanceof DecimalV3Type) {
+964:             return processDecimalV3BinaryArithmetic(binaryArithmetic, left, right);
+965:         }
+966: 
+967:         // double, float and decimalv3 already process, we only process fixed point number
+968:         if (t1 instanceof DecimalV2Type || t2 instanceof DecimalV2Type) {
+969:             return castChildren(binaryArithmetic, left, right, DecimalV2Type.SYSTEM_DEFAULT);
+970:         }
+971: 
+972:         // both side are fixed point number
+973:         if (binaryArithmetic instanceof Divide) {
+974:             return castChildren(binaryArithmetic, left, right, DoubleType.INSTANCE);
+975:         }
+976: 
+977:         // add, subtract and multiply do not need to cast children for fixed point type
+978:         return castChildren(binaryArithmetic, left, right, commonType.promotion());
+979:     }
+980: 
+981:     /**

@@ -1,0 +1,141 @@
+{
+  "proposal_version": "2026-09-16-v3.5-manifest-v2-regression-unit",
+  "decision": "blocked",
+  "status": "blocked",
+  "root_cause": "The exact baseline modulo implementation rejects the BIGINT minimum boundary, but this prepared run cannot safely generate a patch: the approved narrowing receipt was not consumed before the immutable Candidate Manifest was bound.",
+  "evidence_refs": [
+    "context-pack/context-pack.json",
+    "localization-review/approved-review.json",
+    "be/src/exprs/function/modulo.cpp"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "attempt": {
+    "attempt_id": "0d25b6ff31dbe79510259ef3093252be70349c5242c2a58d04a65bafea034d9f",
+    "attempt_number": 1,
+    "manifest_sha256": "a3362212059d32ea152b3ebf1a1a245bd80e0d692f4de4f6864a98ad764367ed",
+    "input_artifact_hashes": {
+      "patch_plan": "4ee93bdaf61a2d206bccd9935237ac5a97ec346c01eb5d7e2b490021d36c889a",
+      "context_pack": "ce328368317914cc9c4b8da57658944e34957290a1e9075c1d9ef5b1112d14f6",
+      "evidence": "34f1a3819324ab44902c7ecd12544719e390968123db3ff4ab0bcb564169bb36",
+      "spec_change": "0da2d338ddfeeb8697a1043dcfa5a89811967ec77068894b5f8c24b1d1eb45db",
+      "spec_proposal": "209827a869a1e571017c840dd1a32fe2ad1b7ee50bc200a07cf2e942842f23e1",
+      "patch_edit_manifest": "a3362212059d32ea152b3ebf1a1a245bd80e0d692f4de4f6864a98ad764367ed",
+      "failure_analysis": ""
+    },
+    "previous_attempt_sha256": "",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "modifications": [],
+  "semantic_change": {
+    "before": "No source or test patch generated; the immutable prepared Manifest does not consume the reviewed narrowing receipt.",
+    "after": "Stop this run without mutating the source, reset, repair or approval migration. A fresh run and new exact review approval are required.",
+    "invariants": [
+      "Preserve the prepared attempt and old failed runs.",
+      "No source worktree mutation or Executor approval."
+    ]
+  },
+  "semantic_items": [],
+  "expected_tests": [],
+  "test_coverage": [],
+  "correspondence": {
+    "patch_paths": [],
+    "manifest_allowed_paths": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "required_tests": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "unauthorized_paths": [],
+    "missing_intents": [],
+    "extra_intents": [],
+    "missing_tests": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "extra_tests": []
+  },
+  "binding": {
+    "run_id": "v016-be-modulo-test-review-v3",
+    "repo_path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "manifest_sha256": "a3362212059d32ea152b3ebf1a1a245bd80e0d692f4de4f6864a98ad764367ed",
+    "candidate_patch_sha256": ""
+  },
+  "candidate_patch": null,
+  "human_review_required": true,
+  "repairability": {
+    "status": "terminal",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "failure_summary": {
+    "phase": "pre_execution",
+    "dominant_category": "contract_or_policy_violation",
+    "category_counts": {
+      "contract_or_policy_violation": 1
+    },
+    "repair_eligible": false
+  },
+  "blocker_details": [
+    {
+      "code": "candidate_declared_blocker",
+      "failure_category": "contract_or_policy_violation",
+      "classification": "terminal",
+      "message": "Operator preparation used APPLY_PATCH_PLAN_ARGS instead of the supported APPLY_PATCH_ARGS. The human approval receipt exists but is absent from the prepared Manifest inputs. This policy/Manifest preparation error is terminal for this immutable attempt; no Candidate patch was generated. Continue only in separately reviewed v016-be-modulo-test-review-v4."
+    }
+  ],
+  "blockers": [
+    "Operator preparation used APPLY_PATCH_PLAN_ARGS instead of the supported APPLY_PATCH_ARGS. The human approval receipt exists but is absent from the prepared Manifest inputs. This policy/Manifest preparation error is terminal for this immutable attempt; no Candidate patch was generated. Continue only in separately reviewed v016-be-modulo-test-review-v4."
+  ],
+  "inputs": {
+    "proposal_input": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/candidate/patch-proposal-input.json",
+    "manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/patch-apply/patch-edit-manifest.json",
+    "candidate_patch": "",
+    "loop_state": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/agent-patch-loop/loop-state.json"
+  },
+  "schema_version": "cirrodata.patch-proposal/v3",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-test-review-v3",
+    "artifact_type": "patch_proposal",
+    "generated_at": "2026-10-20T01:18:54Z",
+    "producer": {
+      "name": "patch_proposal.py",
+      "version": "2026-09-16-v3.5-manifest-v2-regression-unit"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/candidate/patch-proposal-input.json",
+        "exists": true,
+        "sha256": "b6603b3332f4e9ce23800505ce0a01c2f9740a61659217d75bdd42e1d49374e0",
+        "size": 1442
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "a3362212059d32ea152b3ebf1a1a245bd80e0d692f4de4f6864a98ad764367ed",
+        "size": 14099,
+        "run_id": "v016-be-modulo-test-review-v3",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/agent-patch-loop/loop-state.json",
+        "exists": true,
+        "sha256": "444f1ea32a4664f75085392f2c3a3a1a67586d5214f540b87223cc9b8c5b1d5d",
+        "size": 18216,
+        "run_id": "v016-be-modulo-test-review-v3",
+        "schema_version": "cirrodata.loop-state/v2"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

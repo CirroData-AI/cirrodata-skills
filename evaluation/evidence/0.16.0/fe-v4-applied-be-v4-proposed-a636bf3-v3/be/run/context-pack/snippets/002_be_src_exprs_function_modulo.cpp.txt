@@ -1,0 +1,120 @@
+# be/src/exprs/function/modulo.cpp
+score=374.5 bucket=primary priority=high
+reason=Declarative production candidate from be_integer_modulo_boundary. | BE execution/vectorized module inferred. | Token overlap: argument, check, column, cpp, create, division, mod, modulo, signed | Exact identifier overlap: mod, modulo | Exact identifier overlap: mod (file content) | semantic path term:mod | semantic path term:modulo | semantic symbol term:mod,modulo,pmod,apply
+
+## lines 24-60: matched function symbol throw_if_division_leads_to_FPE
+   24: #include <memory>
+   25: #include <utility>
+   26: 
+   27: #include "core/column/column_decimal.h"
+   28: #include "core/column/column_vector.h"
+   29: #include "core/data_type/data_type_decimal.h"
+   30: #include "core/data_type/data_type_number.h"
+   31: #include "core/data_type/number_traits.h"
+   32: #include "core/data_type/primitive_type.h"
+   33: #include "core/types.h"
+   34: #include "core/value/decimalv2_value.h"
+   35: #include "exprs/function/cast_type_to_either.h"
+   36: #include "exprs/function/fmod_fast.h"
+   37: #include "exprs/function/simple_function_factory.h"
+   38: 
+   39: namespace doris {
+   40: 
+   41: template <typename A, typename B>
+   42: inline void throw_if_division_leads_to_FPE(A a, B b) {
+   43:     // http://avva.livejournal.com/2548306.html
+   44:     // (-9223372036854775808 % -1) will cause coredump directly, so check this case to throw exception, or maybe could return 0 as result
+   45:     if constexpr (IsSignedV<A> && IsSignedV<B>) {
+   46:         if (b == -1 && a == std::numeric_limits<A>::min()) {
+   47:             throw Exception(ErrorCode::INVALID_ARGUMENT,
+   48:                             "Division of minimal signed number by minus one is an undefined "
+   49:                             "behavior, {} % {}. ",
+   50:                             a, b);
+   51:         }
+   52:     }
+   53: }
+   54: 
+   55: template <typename Impl>
+   56: class FunctionMod : public IFunction {
+   57:     static constexpr bool result_is_decimal = Impl::result_is_decimal;
+   58:     mutable bool need_replace_null_data_to_default_ = false;
+   59: 
+   60: public:
+
+## lines 342-378: matched struct symbol ModNumericImpl
+  342:                                         type_result, check_overflow_for_decimal);
+  343:                                 return true;
+  344:                             })) {
+  345:                     throw Exception(ErrorCode::INTERNAL_ERROR,
+  346:                                     "Wrong type. Expected: Decimal, Actually: {}",
+  347:                                     type_to_string(res_data_type->get_primitive_type()));
+  348:                 }
+  349:             }
+  350:         } else {
+  351:             res = Impl::vector_vector(column_left->get_ptr(), column_right->get_ptr());
+  352:         }
+  353:         return res;
+  354:     }
+  355: };
+  356: 
+  357: static const DecimalV2Value one(1, 0);
+  358: 
+  359: template <typename Impl>
+  360: struct ModNumericImpl {
+  361:     static constexpr auto name = Impl::name;
+  362:     static constexpr bool result_is_decimal = false;
+  363:     using ArgA = typename Impl::ArgA;
+  364:     using ArgB = typename Impl::ArgB;
+  365:     using ColumnType = typename Impl::ColumnType;
+  366:     using DataTypeA = typename Impl::DataTypeA;
+  367:     using DataTypeB = typename Impl::DataTypeB;
+  368: 
+  369:     static DataTypes get_variadic_argument_types() { return Impl::get_variadic_argument_types(); }
+  370: 
+  371:     static ColumnPtr constant_constant(ArgA a, ArgB b) {
+  372:         auto column_result = ColumnType ::create(1);
+  373: 
+  374:         auto null_map = ColumnUInt8::create(1, 0);
+  375:         column_result->get_element(0) = Impl::apply(a, b, null_map->get_element(0));
+  376:         return ColumnNullable::create(std::move(column_result), std::move(null_map));
+  377:     }
+  378: 
+
+## lines 392-428: matched function symbol vector_vector
+  392:         auto column_result = ColumnType::create(column_right->size());
+  393:         DCHECK(column_right_ptr != nullptr);
+  394: 
+  395:         auto null_map = ColumnUInt8::create(column_right->size(), 0);
+  396:         auto& b = column_right_ptr->get_data();
+  397:         auto& c = column_result->get_data();
+  398:         auto& n = null_map->get_data();
+  399:         if constexpr (requires { Impl::apply(a, b, c, n); }) {
+  400:             Impl::apply(a, b, c, n);
+  401:         } else {
+  402:             size_t size = b.size();
+  403:             for (size_t i = 0; i < size; ++i) {
+  404:                 c[i] = Impl::apply(a, b[i], n[i]);
+  405:             }
+  406:         }
+  407:         return ColumnNullable::create(std::move(column_result), std::move(null_map));
+  408:     }
+  409: 
+  410:     static ColumnPtr vector_vector(ColumnPtr column_left, ColumnPtr column_right) {
+  411:         const auto* column_left_ptr = assert_cast<const ColumnType*>(column_left.get());
+  412:         const auto* column_right_ptr = assert_cast<const ColumnType*>(column_right.get());
+  413: 
+  414:         auto column_result = ColumnType::create(column_left->size());
+  415:         DCHECK(column_left_ptr != nullptr && column_right_ptr != nullptr);
+  416: 
+  417:         auto null_map = ColumnUInt8::create(column_result->size(), 0);
+  418:         auto& a = column_left_ptr->get_data();
+  419:         auto& b = column_right_ptr->get_data();
+  420:         auto& c = column_result->get_data();
+  421:         auto& n = null_map->get_data();
+  422:         if constexpr (requires { Impl::apply(a, b, c, n); }) {
+  423:             Impl::apply(a, b, c, n);
+  424:         } else {
+  425:             size_t size = a.size();
+  426:             for (size_t i = 0; i < size; ++i) {
+  427:                 c[i] = Impl::apply(a[i], b[i], n[i]);
+  428:             }

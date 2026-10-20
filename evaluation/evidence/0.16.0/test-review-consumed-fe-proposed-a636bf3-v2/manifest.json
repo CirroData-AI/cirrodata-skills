@@ -1,0 +1,71 @@
+{
+  "authoritative": false,
+  "purpose": "review_consumption_candidate_preexecution_and_operator_failure_audit",
+  "control_commit": "a636bf3f6f3f51a7df1e861db6ec98e873e4985b",
+  "consumer_control_clean": true,
+  "primary_project_worktree_clean": false,
+  "cases": [
+    {
+      "case": "fe-v4",
+      "run_id": "v016-fe-nullable-test-review-v4",
+      "original_workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe",
+      "baseline": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+      "worktree_unchanged": true,
+      "runtime_executed": false,
+      "status": "review_executor",
+      "executor_token": "05c7e094837da4720bf96e568bb44664ea3c2a57fd30aa41081df7eb4fdd53fb",
+      "review_approved": true,
+      "review_receipt_consumed": true,
+      "candidate_patch_sha256": "029aef4f2b298fb7143836f858bf841750667d07a195f4eb87f1834ae4ad3570",
+      "required_tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "quality": "passed",
+      "candidate_attempt": 1
+    },
+    {
+      "case": "be-v3",
+      "run_id": "v016-be-modulo-test-review-v3",
+      "original_workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/be",
+      "baseline": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "worktree_unchanged": true,
+      "runtime_executed": false,
+      "status": "terminal_blocked",
+      "review_approved": true,
+      "review_receipt_consumed": false,
+      "candidate_patch_generated": false,
+      "cause": "Operator passed an unsupported Make variable, then bound the un-narrowed Manifest in an immutable prepared attempt. No source patch generated; preserved rather than reset."
+    },
+    {
+      "case": "be-v4",
+      "run_id": "v016-be-modulo-test-review-v4",
+      "original_workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4",
+      "baseline": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "worktree_unchanged": true,
+      "runtime_executed": false,
+      "status": "awaiting_human_review",
+      "review_token": "06dbec9ec5ab65fb936e67da7d9c0f3001bed4def654a633d0b1fe213cd4a813",
+      "review_approved": false,
+      "candidate_patch_generated": false
+    }
+  ],
+  "source_worktrees_modified": false,
+  "runtime_executed": false,
+  "doris_commit_created": false,
+  "version_bumped": false,
+  "independent_held_out": false,
+  "notes": [
+    "Both user-approved review receipts were registered with exact tokens and reviewer kingstar158; these are not Executor approvals.",
+    "The temporary helper initially used unsupported APPLY_PATCH_PLAN_ARGS. Make silently ignored it. FE assertion stopped before preparation; BE reached prepared without consuming the receipt.",
+    "FE corrected supported APPLY_PATCH_ARGS before an immutable Candidate attempt existed, then strict patch-ready passed and receipt became a Manifest lineage parent.",
+    "BE v3 was finalized as a blocked decision without any patch. Its policy failure is terminal and cannot be repaired by resetting the prepared attempt or migrating approval.",
+    "BE v4 independently regenerated the same reproduction, evidence, index, read-only dependency context and narrowed-review proposal. It awaits a new exact token.",
+    "FE Candidate was generated independently from current baseline and approved current-run context, never by copying old Candidate or historical patch.",
+    "The first FE finalizer entry rejected plain unified diff before proposal/decision creation because diff --git headers were absent. Original bytes and error log are preserved. Only headers were added; stripping them yields the original draft exactly.",
+    "FE has one persisted finalized Candidate attempt, passed quality and strict patch-proposed, and Executor preflight is ready. No additional semantic Candidate or repair attempt was made.",
+    "Manual static review reconstructs the current patch in memory, checks all 50/5 literal query tags in exact golden order, original test/golden lines preserved and four new static value bindings. Metadata coverage still requires runtime.",
+    "No source patch applied, compile, deploy, restart, regression execution, Doris commit, push, tag or release. Old failed runtime archives are unchanged.",
+    "Archive copies are audit-only; original run paths must be validated before approval or application."
+  ]
+}

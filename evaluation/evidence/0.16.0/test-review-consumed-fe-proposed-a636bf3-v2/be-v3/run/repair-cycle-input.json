@@ -1,0 +1,36 @@
+{
+  "schema_version": "cirrodata.repair-cycle-input/v1",
+  "status": "ready",
+  "created_at": "2026-10-19T12:06:28Z",
+  "run_id": "v016-be-modulo-test-review-v3",
+  "workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/be",
+  "run_dir": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3",
+  "input_root": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/inputs/v016-be-modulo-test-review-v3",
+  "query": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths. CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k; [INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. The remainder values are 0 and 1 with no arithmetic error.",
+  "repository": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416"
+  },
+  "evidence": [
+    {
+      "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/inputs/v016-be-modulo-test-review-v3/input.yaml",
+      "sha256": "de39df0f985a7d7ecaf160dffc1cdd49d0e48953dcc8133c537b685186258b5d",
+      "size": 1354
+    }
+  ],
+  "allowed_read_roots": [
+    "/private/tmp/cirrodata-v016-test-review-riSKvV/control",
+    "/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline",
+    "/private/tmp/cirrodata-v016-test-review-riSKvV/be/inputs/v016-be-modulo-test-review-v3",
+    "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3"
+  ],
+  "source_policy": {
+    "filesystem_discovery_allowed": false,
+    "prior_run_used": false,
+    "prior_candidate_used": false,
+    "historical_fix_used": false
+  },
+  "binding_sha256": "3880bd0829efeb6da29ad3bd6d8556078bf46cd1b15b62305879aacdc443750f"
+}

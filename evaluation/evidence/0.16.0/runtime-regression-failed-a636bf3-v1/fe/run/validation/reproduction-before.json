@@ -1,0 +1,60 @@
+{
+  "schema_version": "cirrodata.issue-observation/v1",
+  "case_id": "v016-fe-nullable-review-v3",
+  "phase": "before",
+  "status": "reproduced",
+  "command": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED -DDORIS_HOME=/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline -DLOG_PATH=/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/runner-logs -Dfile.encoding=UTF-8 -Dlogback.configurationFile=/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline/regression-test/conf/logback.xml -jar /Users/kingstar158/workspace/doris/doris_4.0_fe_historical/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar -cf /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/regression-conf.groovy -d ddl_p0,view_p0 -s test_create_view_nereids,create_view_star_except_and_cast_to_sql",
+  "expected": "Required regression assertions preserve issue-specific semantics and existing controls.",
+  "actual": "Exact 2 suites fail on defect assertions.",
+  "evidence_refs": [
+    "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/before-regression.log",
+    "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/regression-conf.groovy",
+    "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/build/build-proof.json"
+  ],
+  "test_path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+  "base_ref": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+  "candidate_patch_sha256": "33b7f645972185f5897898eba700bc170e1dfc1a76545ef6e9a9cee7abf5684a",
+  "log_path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/before-regression.log",
+  "log_sha256": "e4eded68c96fe56eff5ffb8efc29dd0e9b366375cf46a9a704cb26b1e03c1477",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-fe-nullable-review-v3",
+    "artifact_type": "issue_observation",
+    "generated_at": "2026-10-19T09:14:29Z",
+    "producer": {
+      "name": "observed_runtime_binding",
+      "version": "2026-10-19-v1"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/run-manifest.json",
+    "repo_state_sha256": "080294641fae23de47d547c35747d0aad3d448b981348f349d6bdc8015a47667",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/before-regression.log",
+        "exists": true,
+        "sha256": "e4eded68c96fe56eff5ffb8efc29dd0e9b366375cf46a9a704cb26b1e03c1477",
+        "size": 35892
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/before-execution.json",
+        "exists": true,
+        "sha256": "772a866efe8ab1b46091f74ab803ad3deab14905b04e79c65c9f388e21348deb",
+        "size": 1867
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/runtime-validation/fe/build/build-proof.json",
+        "exists": true,
+        "sha256": "d41b2565fb48d3b633e63e3a2b1bb5d53b7dd76c303b59334efb66a629706b4a",
+        "size": 121503
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/patch-execution/patch-execution-report.json",
+        "exists": true,
+        "sha256": "8a87ec967f55552d714b5fa7b59861924dee5bfdb78e2d3a9723e2109a588870",
+        "size": 11638,
+        "run_id": "v016-fe-nullable-review-v3",
+        "schema_version": "cirrodata.patch-execution/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

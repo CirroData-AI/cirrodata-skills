@@ -1,0 +1,85 @@
+{
+  "script_version": "2026-07-22-v1.2-task-bound-requirements",
+  "change_id": "2026-10-19-nereids-create-view-nullable-cast-null-projection-metadata-is-persisted-as-not-n",
+  "title": "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL.",
+  "query": "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL.",
+  "generated_at": "2026-10-19T12:07:16Z",
+  "change_type": "bugfix",
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "candidate_files": [],
+  "tests": [],
+  "requirements": [
+    "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+    "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+    "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+    "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/context-pack/context-pack.json",
+    "evidence": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/evidence.yaml",
+    "regression_report_json": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/evidence-candidates/regression-batch-execution-report.json"
+  },
+  "regression_summary": {},
+  "schema_version": "cirrodata.spec-change/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-fe-nullable-test-review-v4",
+    "artifact_type": "spec_change",
+    "generated_at": "2026-10-19T12:07:16Z",
+    "producer": {
+      "name": "spec_change.py",
+      "version": "2026-07-22-v1.2-task-bound-requirements"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/run-manifest.json",
+    "repo_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-plan.json",
+        "exists": true,
+        "sha256": "0fb5d28656696af0d37a8df901defa6e5fd219c61f7e64f66d2a8adf32ea27a7",
+        "size": 9141,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "81cb8ee07d1f4cd78827cc0cf2ffd12cc5389d832f4df1a1ae5401b5140ad911",
+        "size": 98171,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/evidence.yaml",
+        "exists": true,
+        "sha256": "376f7f4734858aa3da25ca0fa36d62eb1661a265100f5b1d0ef66898e2df28ed",
+        "size": 1880,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/evidence-candidates/regression-batch-execution-report.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

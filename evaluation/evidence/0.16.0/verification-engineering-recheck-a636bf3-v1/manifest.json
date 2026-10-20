@@ -1,0 +1,33 @@
+{
+  "authoritative": false,
+  "purpose": "source_engineering_recheck_after_verified_historical_pair",
+  "control_commit": "a636bf3f6f3f51a7df1e861db6ec98e873e4985b",
+  "consumer_control_clean": true,
+  "primary_project_worktree_clean": false,
+  "canonical_source_make_gate": {
+    "unit_tests": 477,
+    "status": "passed",
+    "skills": 5,
+    "script_versions": 48,
+    "development_cohort_cases": 9,
+    "localization_non_regression": "passed",
+    "controlled_index_cases": 4,
+    "localization_debt": "passed"
+  },
+  "initial_wrapper_invocation": {
+    "status": "failed",
+    "unit_test_failures": 1,
+    "test": "MakeRunIdTest.test_explicit_run_id_is_preserved",
+    "cause": "CLI caller workspace exports RUNS_ROOT to nested make; this source-only fixture assumes the default ./.skill-runs/runs path. It correctly observes caller workspace behavior but its default-path assertion fails under this invocation.",
+    "canonical_recheck": "Documented source make test entry, without CLI caller workspace override, passes all 477 unchanged tests.",
+    "test_or_product_source_changed": false,
+    "not_reached_argument": "The initial command also listed an unsupported evaluate-index-ranking-baseline target, but execution stopped at test before reaching it. Canonical invocation uses evaluate-index-ranking."
+  },
+  "notes": [
+    "Do not claim every invocation passed; the wrapper-specific fixture failure is retained for engineering review.",
+    "No tests were edited or weakened. Canonical source make targets are the documented unit-test/release-check entry.",
+    "Nine development/non-regression cases and four controlled index cases are not independent held-out evaluation.",
+    "Reports are audit-only outputs, not permitted future Candidate inputs. No evaluator label file is copied.",
+    "This is not release-package/readiness and creates no tag/Release."
+  ]
+}

@@ -1,0 +1,10 @@
+93:     // use class and supplier here to avoid class load deadlock.
+94:     private static final Map<Class<? extends PrimitiveType>, Supplier<DataType>> PROMOTION_MAP
+95:             = ImmutableMap.<Class<? extends PrimitiveType>, Supplier<DataType>>builder()
+96:             .put(TinyIntType.class, () -> SmallIntType.INSTANCE)
+97:             .put(SmallIntType.class, () -> IntegerType.INSTANCE)
+98:             .put(IntegerType.class, () -> BigIntType.INSTANCE)
+99:             .put(FloatType.class, () -> DoubleType.INSTANCE)
+100:             .put(VarcharType.class, () -> StringType.INSTANCE)
+101:             .put(CharType.class, () -> StringType.INSTANCE)
+102:             .build();

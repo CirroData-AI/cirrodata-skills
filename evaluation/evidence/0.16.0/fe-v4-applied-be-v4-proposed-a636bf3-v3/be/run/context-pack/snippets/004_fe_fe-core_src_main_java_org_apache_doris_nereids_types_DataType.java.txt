@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/types/DataType.java
+score=0.0 bucket=supporting priority=high
+reason=Confirm INT promotion resolves to BIGINT so an INT SQL operand is not misreported as native INT execution coverage. Read only.
+
+## lines 497-533: matched method symbol toSql
+  497:                         ((org.apache.doris.catalog.VariantType) type).getEnableNestedGroup(),
+  498:                         ((org.apache.doris.catalog.VariantType) type).isComputeV2());
+  499:             }
+  500:             return VariantType.INSTANCE;
+  501:         } else {
+  502:             return UnsupportedType.INSTANCE;
+  503:         }
+  504:     }
+  505: 
+  506:     /**
+  507:      * convert nereids's data type to legacy catalog data type
+  508:      * @return legacy catalog data type
+  509:      */
+  510:     public abstract Type toCatalogDataType();
+  511: 
+  512:     /**
+  513:      * sql format of this type
+  514:      */
+  515:     public abstract String toSql();
+  516: 
+  517:     @Override
+  518:     public String toString() {
+  519:         return toSql();
+  520:     }
+  521: 
+  522:     public String typeName() {
+  523:         return this.getClass().getSimpleName().replace("Type", "").toLowerCase(Locale.ROOT);
+  524:     }
+  525: 
+  526:     public DataType defaultConcreteType() {
+  527:         return this;
+  528:     }
+  529: 
+  530:     public boolean acceptsType(DataType other) {
+  531:         return sameType(other);
+  532:     }
+  533: 
+
+## lines 543-579: matched method symbol hashCode
+  543:     }
+  544: 
+  545:     @Override
+  546:     public boolean equals(Object o) {
+  547:         if (this == o) {
+  548:             return true;
+  549:         }
+  550:         if (o == null || getClass() != o.getClass()) {
+  551:             return false;
+  552:         }
+  553:         return true;
+  554:     }
+  555: 
+  556:     public boolean equalsForRecursiveCte(Object o) {
+  557:         return equals(o);
+  558:     }
+  559: 
+  560:     @Override
+  561:     public int hashCode() {
+  562:         return 0;
+  563:     }
+  564: 
+  565:     public boolean isBooleanType() {
+  566:         return this instanceof BooleanType;
+  567:     }
+  568: 
+  569:     public boolean isIntegerLikeType() {
+  570:         return this instanceof IntegralType && !(this instanceof LargeIntType);
+  571:     }
+  572: 
+  573:     public boolean isFloatLikeType() {
+  574:         return this.isFloatType() || isDoubleType();
+  575:     }
+  576: 
+  577:     public boolean isTinyIntType() {
+  578:         return this instanceof TinyIntType;
+  579:     }
+
+## lines 51-87: matched task/root-cause token
+   51: /**
+   52:  * Abstract class for all data type in Nereids.
+   53:  */
+   54: public abstract class DataType {
+   55:     public static final int DEFAULT_SCALE = 0;
+   56:     public static final int DEFAULT_PRECISION = 9;
+   57: 
+   58:     protected static final NereidsParser PARSER = new NereidsParser();
+   59: 
+   60:     private static class TypeMapLoader {
+   61:         static final Map<org.apache.doris.catalog.PrimitiveType, DataType> LEGACY_MAP = initMap();
+   62: 
+   63:         private static Map<org.apache.doris.catalog.PrimitiveType, DataType> initMap() {
+   64:             return ImmutableMap.<org.apache.doris.catalog.PrimitiveType, DataType>builder()
+   65:                     .put(Type.BOOLEAN.getPrimitiveType(), BooleanType.INSTANCE)
+   66:                     .put(Type.TINYINT.getPrimitiveType(), TinyIntType.INSTANCE)
+   67:                     .put(Type.SMALLINT.getPrimitiveType(), SmallIntType.INSTANCE)
+   68:                     .put(Type.INT.getPrimitiveType(), IntegerType.INSTANCE)
+   69:                     .put(Type.BIGINT.getPrimitiveType(), BigIntType.INSTANCE)
+   70:                     .put(Type.LARGEINT.getPrimitiveType(), LargeIntType.INSTANCE)
+   71:                     .put(Type.FLOAT.getPrimitiveType(), FloatType.INSTANCE)
+   72:                     .put(Type.DOUBLE.getPrimitiveType(), DoubleType.INSTANCE)
+   73:                     .put(Type.CHAR.getPrimitiveType(), StringType.INSTANCE)
+   74:                     .put(Type.VARCHAR.getPrimitiveType(), StringType.INSTANCE)
+   75:                     .put(Type.STRING.getPrimitiveType(), StringType.INSTANCE)
+   76:                     .put(Type.DATE.getPrimitiveType(), DateType.INSTANCE)
+   77:                     .put(Type.DATEV2.getPrimitiveType(), DateType.INSTANCE)
+   78:                     .put(Type.DATETIME.getPrimitiveType(), DateTimeType.INSTANCE)
+   79:                     .put(Type.DATETIMEV2.getPrimitiveType(), DateTimeV2Type.SYSTEM_DEFAULT)
+   80:                     .put(Type.TIMESTAMPTZ.getPrimitiveType(), TimeStampTzType.SYSTEM_DEFAULT)
+   81:                     .put(Type.DECIMALV2.getPrimitiveType(), DecimalV2Type.SYSTEM_DEFAULT)
+   82:                     .put(Type.DECIMAL32.getPrimitiveType(), DecimalV3Type.SYSTEM_DEFAULT)
+   83:                     .put(Type.DECIMAL64.getPrimitiveType(), DecimalV3Type.SYSTEM_DEFAULT)
+   84:                     .put(Type.DECIMAL128.getPrimitiveType(), DecimalV3Type.SYSTEM_DEFAULT)
+   85:                     .put(Type.DECIMAL256.getPrimitiveType(), DecimalV3Type.SYSTEM_DEFAULT)
+   86:                     .put(Type.IPV4.getPrimitiveType(), IPv4Type.INSTANCE)
+   87:                     .put(Type.IPV6.getPrimitiveType(), IPv6Type.INSTANCE)

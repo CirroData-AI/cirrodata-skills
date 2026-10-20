@@ -1,0 +1,24 @@
+schema_version: cirrodata.localization-input/v1
+case_id: v016-be-modulo-test-review-v3
+issue_ref: internal:historical-int64-modulo-boundary
+task_type: wrong_result_bugfix
+validation_purpose: historical_replay
+description: Vectorized modulo on a BIGINT column containing the minimal signed integer
+  raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL,
+  ordinary modulo and other signed widths.
+reproduction:
+  sql: CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE
+    KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT
+    INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d)
+    FROM mod_boundary_input ORDER BY k;
+  actual: '[INVALID_ARGUMENT]Division of minimal signed number by minus one is an
+    undefined behavior, -9223372036854775808 % -1.'
+  expected: The remainder values are 0 and 1 with no arithmetic error.
+source_policy:
+  historical_patch_available: false
+  labels_available: false
+qualification_boundary: Existing historical development family, not held-out. No historical
+  patch is Candidate input.
+continuation: Explicitly human-authorized new development run after terminal validation_failed.
+  Reproduction unchanged. No old Candidate or approval is imported; new test review
+  and Executor gate required.

@@ -1,0 +1,94 @@
+{
+  "schema_version": "cirrodata.localization-review-approval/v1",
+  "payload": {
+    "schema_version": "cirrodata.localization-review/v1",
+    "run_id": "v016-fe-nullable-review-v3",
+    "workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe",
+    "baseline_commit": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "input_sha256": "8aea90ce29c041c97814a79c9fa6e85cf5e2b600627b7e42847f98052958106f",
+    "investigation": {
+      "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/investigation.json",
+      "sha256": "062326dc2d00a5babd1c66364c3033b0f19a7b49a1ffb0f4b3b5be8d4af2cf97"
+    },
+    "source_manifest": {
+      "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/localization-review/source-manifest.json",
+      "sha256": "3501ccabaa9abab969a821fba8be617c777e4eb905dca9b2b616d0a8ffd91fec"
+    },
+    "inputs": {
+      "patch_plan": {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/patch-plan.json",
+        "sha256": "81e5613e8ec21ff83f959fba0724cd4b9386db0c93837090894dcf7b63b526a6"
+      },
+      "context_pack": {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/context-pack/context-pack.json",
+        "sha256": "fa20f47022f8dc883e4f139b323d790b98a1fe76c80f6613124bc15b9734403b"
+      },
+      "spec_change": {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/spec-change/spec-change.json",
+        "sha256": "6c615f0e5d7292228c688ec02313e107ce3f7392c0985b582bba079e093cf779"
+      },
+      "evidence": {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/evidence.yaml",
+        "sha256": "d7967eca07056d97140c15d7f942be1ff085665e94e3b422430bf29bcde7cbd9"
+      }
+    },
+    "source_reviews": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "blob_id": "591c14a71ce7c11c0742e61a2c046f1bab291870",
+        "line_start": 158,
+        "line_end": 175,
+        "lines_sha256": "deb474d612731ff42b9d9893a401cd84f9c5d007ed8bffe813bc3b33348a749f",
+        "rationale": "createFinalCols constructs persisted view Columns in both inferred-name and explicit-name branches, but passes only name and catalog type. The output Slot nullability is not carried into either Column. This is the shared metadata construction responsibility; binding and SQL text rewriting remain read-only unless new evidence requires a separate scope review.",
+        "investigation_support": "not_retrieved_manual_review"
+      }
+    ],
+    "test_reviews": [
+      {
+        "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "blob_id": "ad3c84f25ece62a095029fde751dfb3646371552",
+        "line_start": 220,
+        "line_end": 228,
+        "lines_sha256": "fb9f4f4da8a68f84ea9ae62ccc7ae142cb4e41d54aa80750c31b09f78109e569",
+        "rationale": "This existing Nereids CREATE VIEW suite is the minimal creation/persistence harness. Its current SHOW CREATE and query assertions do not verify the frozen nullable CAST NULL metadata defect; add DESC nullable and nonnullable controls for both inferred and explicitly named columns rather than claiming existing coverage.",
+        "expected_behavior": "New same-test assertions must show Null=Yes for inferred and named CAST(NULL AS VARCHAR(512)) view columns and retain NOT NULL for nonnullable expressions.",
+        "assertion_kind": "human_semantic_review",
+        "coverage_decision": "authoring_required",
+        "golden": {
+          "path": "regression-test/data/ddl_p0/test_create_view_nereids.out",
+          "blob_id": "8ee98fa70219779763b7227b3d9eb85590f7e4cb",
+          "tag": "test_with_as_sql",
+          "status": "bound_static",
+          "block_line": 49,
+          "block_sha256": "ea32b51dd04a453fb23a4022cb05ce57ecc19e0e330e0ca4f227d2849a93701a"
+        }
+      },
+      {
+        "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+        "blob_id": "ce490063bcf128646b43c44c92e600f5f5c8764f",
+        "line_start": 33,
+        "line_end": 42,
+        "lines_sha256": "f004b976769edb5680ceed92c2445d78aec2139aba6a72577d24e6e48f89b8eb",
+        "rationale": "The second existing suite protects persisted CAST/view SQL semantics adjacent to shared Column metadata construction. Preserve its star-except and cast controls and add the named nullable metadata case. This is required regression authoring, not a claim that the present SHOW CREATE golden covers nullable metadata.",
+        "expected_behavior": "Named view columns from nullable CAST NULL expressions retain nullable metadata while existing CAST serialization and star-except query results remain unchanged.",
+        "assertion_kind": "human_semantic_review",
+        "coverage_decision": "authoring_required",
+        "golden": {
+          "path": "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+          "blob_id": "3b8ebb65805049dab42056a73f1e2961a3af9c45",
+          "tag": "test_sql",
+          "status": "bound_static",
+          "block_line": 12,
+          "block_sha256": "e8106e07ad929f0dd90c1a66a8898904bc02a97f55b6960b0fe62d74809773eb"
+        }
+      }
+    ],
+    "authority": "narrow_existing_manifest_only",
+    "execution_authorized": false
+  },
+  "approval": {
+    "token": "6f88b31841f674d77b4a0afccf33c4b4f2d2be7d40d731505747c490df349c73",
+    "reviewer": "kingstar158",
+    "approved_at": "2026-10-19T08:34:46Z"
+  }
+}

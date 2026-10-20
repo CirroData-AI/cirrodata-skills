@@ -1,0 +1,69 @@
+{
+  "schema_version": "cirrodata.run-manifest/v1",
+  "run_id": "v016-be-modulo-review-v2",
+  "workflow": "localization_repository_replay",
+  "query": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths.\nCREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k;\n[INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1.\nThe remainder values are 0 and 1 with no arithmetic error.",
+  "query_sha256": "5b1d13ef4851781f7b3ae2d283219e5c64d23db33597b0ef59d96d601d5b3709",
+  "created_at": "2026-10-19T07:29:35Z",
+  "updated_at": "2026-10-19T08:35:31Z",
+  "repo": {
+    "path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "changed_files": {
+      "all": [
+        "be/src/exprs/function/modulo.cpp",
+        "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "committed": [],
+      "staged": [],
+      "unstaged": [
+        "be/src/exprs/function/modulo.cpp",
+        "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "untracked": []
+    },
+    "status_porcelain": [
+      " M be/src/exprs/function/modulo.cpp",
+      " M regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+      " M regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "unstaged_diff_sha256": "072e2aae30398c395a61eecfeaa65bfe943744591b8db576deba319ad91164a7",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_fingerprints": [],
+    "state_sha256": "2342c1f48f6a8ad872551751021e2980728108a8d281eb4739cc5fb7de41d1ad",
+    "captured_at": "2026-10-19T08:35:31Z"
+  },
+  "repo_checkpoints": [
+    {
+      "captured_at": "2026-10-19T08:35:31Z",
+      "previous_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+      "repo": {
+        "path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory",
+        "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "base_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "changed_files": {
+          "all": [],
+          "committed": [],
+          "staged": [],
+          "unstaged": [],
+          "untracked": []
+        },
+        "status_porcelain": [],
+        "unstaged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_fingerprints": [],
+        "state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+        "captured_at": "2026-10-19T07:29:35Z"
+      }
+    }
+  ],
+  "generator": {
+    "name": "run_manifest.py",
+    "version": "2026-07-15-v1-run-manifest-lineage"
+  }
+}

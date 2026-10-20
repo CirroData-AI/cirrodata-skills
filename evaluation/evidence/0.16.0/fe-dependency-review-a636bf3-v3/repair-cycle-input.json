@@ -1,0 +1,36 @@
+{
+  "schema_version": "cirrodata.repair-cycle-input/v1",
+  "status": "ready",
+  "created_at": "2026-10-19T08:23:20Z",
+  "run_id": "v016-fe-nullable-review-v3",
+  "workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe",
+  "run_dir": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3",
+  "input_root": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/inputs/v016-fe-nullable-review-v3",
+  "query": "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL.",
+  "repository": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline",
+    "base_ref": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "head_sha": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "base_sha": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53"
+  },
+  "evidence": [
+    {
+      "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/inputs/v016-fe-nullable-review-v3/input.yaml",
+      "sha256": "f2bc8afbdd7a66e8b93e31b19890eaf7d083aa25f8b4f56e77df1e56c5580597",
+      "size": 1177
+    }
+  ],
+  "allowed_read_roots": [
+    "/Users/kingstar158/workspace/llm-agents/cirrodata-skills",
+    "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline",
+    "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/inputs/v016-fe-nullable-review-v3",
+    "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3"
+  ],
+  "source_policy": {
+    "filesystem_discovery_allowed": false,
+    "prior_run_used": false,
+    "prior_candidate_used": false,
+    "historical_fix_used": false
+  },
+  "binding_sha256": "a69a34aa7feb4f8c9ecf876bdf55f76c4edb9e1db4c655e8b9cd147bd9bd01d6"
+}

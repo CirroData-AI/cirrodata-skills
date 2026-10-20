@@ -1,0 +1,113 @@
+{
+  "decision": "propose_patch",
+  "root_cause": "ModuloNumericImpl dispatches scalar and vector-constant BIGINT minimum/-1 to the shared FPE guard before returning the mathematically zero remainder. Constant-vector/vector-vector delegate to scalar apply; the shared guard must remain unchanged for other functions and widths.",
+  "evidence_refs": [
+    "context-pack/context-pack.json",
+    "localization-review/approved-review.json",
+    "be/src/exprs/function/modulo.cpp",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/types/DataType.java"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "modifications": [
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "intent": "Handle BIGINT minus-one divisor in mod scalar/vector-constant implementations without modifying shared guard or pmod.",
+      "semantic_refs": [
+        "int64_boundary",
+        "nullable_zero_ordinary",
+        "promoted_int_sql",
+        "pmod_control"
+      ]
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "intent": "Author shape/NULL/zero/ordinary/promoted-INT expected results while preserving original input dump and pmod control; align golden order.",
+      "semantic_refs": [
+        "int64_boundary",
+        "nullable_zero_ordinary",
+        "promoted_int_sql",
+        "pmod_control"
+      ]
+    },
+    {
+      "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+      "intent": "Author shape/NULL/zero/ordinary/promoted-INT expected results while preserving original input dump and pmod control; align golden order.",
+      "semantic_refs": [
+        "int64_boundary",
+        "nullable_zero_ordinary",
+        "promoted_int_sql",
+        "pmod_control"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "BIGINT minimum modulo minus one raises INVALID_ARGUMENT.",
+    "after": "BIGINT modulo minus one returns zero for every operand shape, with unchanged NULL/zero/ordinary results and pmod exception.",
+    "invariants": [
+      "Shared FPE guard, pmod, decimal and other native width implementation text unchanged.",
+      "INT SQL operands promote to BIGINT on this baseline; no false claim of native INT guard runtime coverage.",
+      "Original input rows and their golden block preserved; all new literal qt/golden blocks ordered identically.",
+      "No historical patch or prior Candidate used; fresh same-test fail-before/pass-after is still required."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "int64_boundary",
+      "kind": "result_semantics",
+      "description": "Return zero for BIGINT minimum modulo minus one in all constant/vector shapes without evaluating undefined C++ arithmetic."
+    },
+    {
+      "id": "nullable_zero_ordinary",
+      "kind": "compatibility",
+      "description": "Keep NULL propagation, NULL on divisor zero, ordinary signed remainders and divisor one behavior."
+    },
+    {
+      "id": "promoted_int_sql",
+      "kind": "type_semantics",
+      "description": "Check actual INT SQL results after Nereids promotes operands to BIGINT; do not claim a native INT overflow test."
+    },
+    {
+      "id": "pmod_control",
+      "kind": "compatibility",
+      "description": "Preserve pmod boundary exception independently of the BIGINT mod correction."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "int64_boundary",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The exact existing suite is extended with an eight-row nullable BIGINT matrix and four operand shapes, ordered goldens, actual promoted INT SQL values and preserved pmod exception. These are authored assertions, not executed coverage."
+    },
+    {
+      "semantic_ref": "nullable_zero_ordinary",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The exact existing suite is extended with an eight-row nullable BIGINT matrix and four operand shapes, ordered goldens, actual promoted INT SQL values and preserved pmod exception. These are authored assertions, not executed coverage."
+    },
+    {
+      "semantic_ref": "promoted_int_sql",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The exact existing suite is extended with an eight-row nullable BIGINT matrix and four operand shapes, ordered goldens, actual promoted INT SQL values and preserved pmod exception. These are authored assertions, not executed coverage."
+    },
+    {
+      "semantic_ref": "pmod_control",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The exact existing suite is extended with an eight-row nullable BIGINT matrix and four operand shapes, ordered goldens, actual promoted INT SQL values and preserved pmod exception. These are authored assertions, not executed coverage."
+    }
+  ],
+  "blockers": []
+}

@@ -1,0 +1,147 @@
+{
+  "executor_version": "2026-09-16-v1.9-manifest-v2-compatibility",
+  "status": "ready",
+  "execute_requested": false,
+  "repository": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline",
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/run-manifest.json",
+    "run_id": "v016-be-modulo-test-review-v4",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "workflow": "localization_repository_replay",
+    "query": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths. CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k; [INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. The remainder values are 0 and 1 with no arithmetic error."
+  },
+  "manifest": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/patch-apply/patch-edit-manifest.json",
+    "approved_sha256": "ea51113afc1df725495dc3e071aa39a5562317ae0f43b0e750e61c06fdbcdd8f",
+    "run_id": "v016-be-modulo-test-review-v4"
+  },
+  "proposal": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/patch-proposal/patch-proposal.json",
+    "sha256": "add77ade956a63febafa5033f5ded32f1055f20fc1e17f7e903ee4294fa8c89d",
+    "schema_version": "cirrodata.patch-proposal/v3",
+    "status": "ready_for_review",
+    "run_id": "v016-be-modulo-test-review-v4",
+    "attempt_id": "95e389a4a6aee20b481350875f70e31d0f3b1179d3452348a0c7edd907618e6a",
+    "approved_sha256": "add77ade956a63febafa5033f5ded32f1055f20fc1e17f7e903ee4294fa8c89d"
+  },
+  "quality_gate": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/candidate-quality/candidate-quality-report.json",
+    "sha256": "8fdebdd389385b041c1bc43f61d3dc8bc1b58bf9561f277ce276096a33d1dc4f",
+    "schema_version": "cirrodata.candidate-quality/v2",
+    "status": "passed",
+    "run_id": "v016-be-modulo-test-review-v4",
+    "approved_sha256": "8fdebdd389385b041c1bc43f61d3dc8bc1b58bf9561f277ce276096a33d1dc4f"
+  },
+  "patch": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/candidate/candidate.patch",
+    "sha256": "991f0485489f5bdbef411b6298006b23f3234acecbf774e32e4d5a025ad5f6aa",
+    "paths": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ]
+  },
+  "approval": {
+    "provided": false,
+    "matched": false,
+    "expected_token": "531c201f892ee9a3a9b3c33ee0c98198d9f638934285b2885619eebdecaa63bb"
+  },
+  "policy": {
+    "target_files_must_be_clean": true,
+    "repo_state_must_match_run_manifest": true,
+    "renames_deletes_binary_and_mode_changes_allowed": false,
+    "symlink_components_allowed": false
+  },
+  "before": [
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "exists": true,
+      "sha256": "a69df442e7b4bc163a041da5f04f03ada48bad6a331f1ebdb31d65df5ff95917",
+      "size": 50704,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "exists": true,
+      "sha256": "43f8f1e1fb2b5eb7c70f399f653d86d19d2e96cfd213fc6a0034d30eee0fb0a7",
+      "size": 1813,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+      "exists": true,
+      "sha256": "3d400076b847a53cfaba238cbbd50307b6e88d238e285d4aed20d590e087cab3",
+      "size": 156,
+      "mode": 420
+    }
+  ],
+  "after": [],
+  "rollback": {},
+  "errors": [],
+  "scope": {
+    "allowed_files": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "allowed_production_files": [
+      "be/src/exprs/function/modulo.cpp"
+    ],
+    "allowed_test_files": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "forbidden_files": [],
+    "run_id": "v016-be-modulo-test-review-v4",
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0"
+  },
+  "schema_version": "cirrodata.patch-execution/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-test-review-v4",
+    "artifact_type": "patch_execution",
+    "generated_at": "2026-10-20T05:03:43Z",
+    "producer": {
+      "name": "patch_executor.py",
+      "version": "2026-09-16-v1.9-manifest-v2-compatibility"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "ea51113afc1df725495dc3e071aa39a5562317ae0f43b0e750e61c06fdbcdd8f",
+        "size": 15092,
+        "run_id": "v016-be-modulo-test-review-v4",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/patch-proposal/patch-proposal.json",
+        "exists": true,
+        "sha256": "add77ade956a63febafa5033f5ded32f1055f20fc1e17f7e903ee4294fa8c89d",
+        "size": 10796,
+        "run_id": "v016-be-modulo-test-review-v4",
+        "schema_version": "cirrodata.patch-proposal/v3"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/candidate-quality/candidate-quality-report.json",
+        "exists": true,
+        "sha256": "8fdebdd389385b041c1bc43f61d3dc8bc1b58bf9561f277ce276096a33d1dc4f",
+        "size": 9555,
+        "run_id": "v016-be-modulo-test-review-v4",
+        "schema_version": "cirrodata.candidate-quality/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "991f0485489f5bdbef411b6298006b23f3234acecbf774e32e4d5a025ad5f6aa",
+        "size": 4033
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

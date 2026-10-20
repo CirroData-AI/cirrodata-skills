@@ -1,0 +1,186 @@
+{
+  "preflight_version": "2026-10-14-v1.4-topology-dependencies",
+  "status": "environment_blocked",
+  "repository": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory",
+  "required_tests": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "patch_scope": {
+    "source": "patch_execution",
+    "paths": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "modules": [
+      "be"
+    ],
+    "deployables": [
+      "be"
+    ],
+    "deployable_paths": {
+      "be": [
+        "be/src/exprs/function/modulo.cpp"
+      ]
+    }
+  },
+  "artifacts": {
+    "be": {
+      "required": true,
+      "source_paths": [
+        "be/src/exprs/function/modulo.cpp"
+      ],
+      "newest_source_mtime_ns": 1792398930290228097,
+      "build": {
+        "path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/be/output/lib/doris_be",
+        "resolved_path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/be/output/lib/doris_be",
+        "exists": true,
+        "symlink": false,
+        "sha256": "e818d6ac5d3a5426a8d2b85a70c3afb26604a83f8b766d6cb737788fadd714b1",
+        "mtime_ns": 1792047956000000000
+      },
+      "deployed": {
+        "path": "",
+        "resolved_path": "",
+        "exists": false,
+        "symlink": false,
+        "sha256": "",
+        "mtime_ns": 0
+      },
+      "hash_match": false,
+      "fresh": false
+    }
+  },
+  "deployment_provenance": {
+    "required": false,
+    "source_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "deployed_source_commit": "",
+    "commit_match": false,
+    "nodes": {
+      "be": {
+        "version": "",
+        "start_time": "",
+        "start_time_valid": false
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "jdk17",
+      "status": "pass",
+      "required": true,
+      "detail": "java=/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin/java, major=17, output=openjdk version \"17.0.18\" 2026-01-20\nOpenJDK Runtime Environment Homebrew (build 17.0.18+0)\nOpenJDK 64-Bit Server VM Homebrew (build 17.0.18+0, mixed mode, sharing)"
+    },
+    {
+      "name": "regression_framework_jar",
+      "status": "pass",
+      "required": true,
+      "detail": "worktree_jars=['/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar']"
+    },
+    {
+      "name": "be_build_artifact",
+      "status": "pass",
+      "required": true,
+      "detail": "path=/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/be/output/lib/doris_be, resolved=/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/be/output/lib/doris_be",
+      "blocker_code": "missing_build_artifact"
+    },
+    {
+      "name": "be_deployed_artifact",
+      "status": "failure",
+      "required": true,
+      "detail": "path=, resolved=",
+      "blocker_code": "missing_deployed_artifact"
+    },
+    {
+      "name": "be_artifact_hash",
+      "status": "failure",
+      "required": true,
+      "detail": "build_sha256=e818d6ac5d3a5426a8d2b85a70c3afb26604a83f8b766d6cb737788fadd714b1, deployed_sha256=",
+      "blocker_code": "deployed_artifact_mismatch"
+    },
+    {
+      "name": "be_build_freshness",
+      "status": "failure",
+      "required": true,
+      "detail": "newest_source_mtime_ns=1792398930290228097, build_mtime_ns=1792047956000000000",
+      "blocker_code": "stale_build"
+    },
+    {
+      "name": "be_health",
+      "status": "failure",
+      "required": true,
+      "detail": "<urlopen error [Errno 1] Operation not permitted>"
+    },
+    {
+      "name": "simple_sql",
+      "status": "failure",
+      "required": true,
+      "detail": "returncode=1, output=ERROR 2003 (HY000): Can't connect to MySQL server on '127.0.0.1:9030' (1)"
+    }
+  ],
+  "environment": {
+    "platform": "macos",
+    "architecture": "arm64",
+    "topology": {
+      "checked": false,
+      "expected_commit": ""
+    },
+    "java_home": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home",
+    "java_major": 17,
+    "be_health_url": "http://127.0.0.1:8040/api/health",
+    "fe_endpoint": "127.0.0.1:9030",
+    "regression_framework_jar": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar"
+  },
+  "decision": {
+    "can_execute_required_tests": false,
+    "next_action": "Resolve failed runtime checks before executing tests; do not change production code."
+  },
+  "errors": [
+    "be_deployed_artifact: path=, resolved=",
+    "be_artifact_hash: build_sha256=e818d6ac5d3a5426a8d2b85a70c3afb26604a83f8b766d6cb737788fadd714b1, deployed_sha256=",
+    "be_build_freshness: newest_source_mtime_ns=1792398930290228097, build_mtime_ns=1792047956000000000",
+    "be_health: <urlopen error [Errno 1] Operation not permitted>",
+    "simple_sql: returncode=1, output=ERROR 2003 (HY000): Can't connect to MySQL server on '127.0.0.1:9030' (1)"
+  ],
+  "blocker_codes": [
+    "missing_deployed_artifact",
+    "deployed_artifact_mismatch",
+    "stale_build"
+  ],
+  "inputs": {
+    "manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-apply/patch-edit-manifest.json",
+    "patch_execution_report": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-execution/patch-execution-report.json"
+  },
+  "schema_version": "cirrodata.test-runtime/v2",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-review-v2",
+    "artifact_type": "test_runtime_preflight",
+    "generated_at": "2026-10-19T08:40:44Z",
+    "producer": {
+      "name": "test_runtime_preflight.py",
+      "version": "2026-10-14-v1.4-topology-dependencies"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/run-manifest.json",
+    "repo_state_sha256": "2342c1f48f6a8ad872551751021e2980728108a8d281eb4739cc5fb7de41d1ad",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+        "size": 15121,
+        "run_id": "v016-be-modulo-review-v2",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-execution/patch-execution-report.json",
+        "exists": true,
+        "sha256": "bead8aa0ed876fec7164ca6e59c76355d8ac34ee38a57c2070998a97b3953afe",
+        "size": 9647,
+        "run_id": "v016-be-modulo-review-v2",
+        "schema_version": "cirrodata.patch-execution/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

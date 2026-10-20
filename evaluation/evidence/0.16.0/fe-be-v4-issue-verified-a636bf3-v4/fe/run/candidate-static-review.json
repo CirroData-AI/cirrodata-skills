@@ -1,0 +1,67 @@
+{
+  "authoritative": false,
+  "purpose": "manual_static_review_of_current_candidate_only",
+  "patch_sha256": "029aef4f2b298fb7143836f858bf841750667d07a195f4eb87f1834ae4ad3570",
+  "checks": [
+    {
+      "suite": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "golden": "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "all_literal_qt_and_golden_order_equal": true,
+      "tag_count": 50,
+      "new_tags": [
+        "nullable_metadata_inferred",
+        "nullable_metadata_named"
+      ],
+      "original_suite_and_golden_lines_preserved": true,
+      "new_bindings": [
+        {
+          "status": "bound_static",
+          "block_line": 2,
+          "block_sha256": "1c7d45e2ffaf551bbd5f2d27bc22862a25a1271bf0a8511f03a13201f3d57235"
+        },
+        {
+          "status": "bound_static",
+          "block_line": 5,
+          "block_sha256": "23f49199603fbc3240c091ac5dd1acbe52d60c09aa5b382f7a014089fab28516"
+        }
+      ],
+      "metadata_checks": "Native Groovy assertions on DESC; golden binding does not certify these assertions."
+    },
+    {
+      "suite": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "golden": "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+      "all_literal_qt_and_golden_order_equal": true,
+      "tag_count": 5,
+      "new_tags": [
+        "nullable_metadata_inferred",
+        "nullable_metadata_named"
+      ],
+      "original_suite_and_golden_lines_preserved": true,
+      "new_bindings": [
+        {
+          "status": "bound_static",
+          "block_line": 2,
+          "block_sha256": "1c7d45e2ffaf551bbd5f2d27bc22862a25a1271bf0a8511f03a13201f3d57235"
+        },
+        {
+          "status": "bound_static",
+          "block_line": 5,
+          "block_sha256": "23f49199603fbc3240c091ac5dd1acbe52d60c09aa5b382f7a014089fab28516"
+        }
+      ],
+      "metadata_checks": "Native Groovy assertions on DESC; golden binding does not certify these assertions."
+    }
+  ],
+  "worktree_unchanged": true,
+  "runtime_executed": false,
+  "format_entry_failure": {
+    "file": "28-candidate-finalize.log",
+    "reason": "Unified diff lacked required diff --git sections; parser rejected before proposal/attempt decision existed.",
+    "correction": "Add file-section headers only; stripped-header bytes exactly equal preserved initial draft.",
+    "candidate_semantics_changed": false
+  },
+  "limitations": [
+    "Static literal-tag order is checked for these exact straight-line suites, not arbitrary Groovy control flow.",
+    "No build, SQL execution or pass-after proof; Executor approval is still required."
+  ]
+}

@@ -1,0 +1,262 @@
+repo_dir: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline
+command: /opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED -DDORIS_HOME=/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline -DLOG_PATH=/private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/be/runner-logs -Dfile.encoding=UTF-8 -Dlogback.configurationFile=/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/conf/logback.xml -jar /Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar -cf /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/be/regression-conf.groovy -d query_p0/sql_functions/math_functions -s test_mod
+timeout_sec: 600
+started_at_epoch: 1792475528
+environment: {"env_overrides": {"JAVA_HOME": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home", "PATH": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin:/opt/homebrew/Homebrew/opt/mysql-client/bin:/opt/homebrew/Homebrew/opt/gnu-getopt/bin:/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin:/opt/homebrew/Homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin", "MAKEFLAGS": "", "MAKEOVERRIDES": ""}, "JAVA_HOME": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home", "java": "/usr/bin/java", "mvn": "/opt/homebrew/Homebrew/bin/mvn"}
+--- output ---
+2026-10-20 13:52:09.001 INFO [main] (Config.groovy:340) - Load config file /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/be/regression-conf.groovy
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:764) - Set s3Source to 'aliyun' because not specify.
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:781) - Set s3Provider to 'OSS' because not specify.
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:799) - Set s3BucketName to 'doris-regression-hk' because not specify.
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:817) - Set s3Region to 'oss-cn-hongkong' because not specify.
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:835) - Set s3Endpoint to 'oss-cn-hongkong.aliyuncs.com' because not specify.
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:840) - set caseNamePrefix to '' because not specify.
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:845) - set validateBackupPrefix to 'regression/doris_validate_backup' because not specify.
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:886) - Set instanceId to 'instance_xxx' because not specify.
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:891) - Set cloudUniqueId to 'cloud_unique_id_xxx' because not specify.
+2026-10-20 13:52:09.253 INFO [main] (Config.groovy:896) - Set metaServiceHttpAddress to '127.0.0.1:5000' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:901) - Set recycleServiceHttpAddress to '127.0.0.1:5001' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:906) - Set recycleBeforeTest to 'false' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:911) - Set feSyncerUser to 'root' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:916) - Set feSyncerPassword to empty because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:921) - Set syncerAddress to '127.0.0.1:9190' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:937) - Set feCloudHttpAddress to '127.0.0.1:8876' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:942) - Set feCloudHttpUser to 'root' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:947) - Set feCloudHttpPassword to empty because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:967) - Set cacheDataPath to 'regression-test/cacheData' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:987) - Set dockerEndDeleteFiles to 'false' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:997) - Set dorisComposePath to 'docker/runtime/doris-compose/doris-compose.py' because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:1036) - Set parallel to 1 because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:1041) - Set suiteParallel to 1 because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:1046) - Set dockerSuiteParallel to 1 because not specify.
+2026-10-20 13:52:09.254 INFO [main] (Config.groovy:1051) - Set actionParallel to 10 because not specify.
+2026-10-20 13:52:09.255 INFO [main] (Config.groovy:378) - runMode: UNKNOWN
+2026-10-20 13:52:09.268 INFO [main] (Config.groovy:462) - feCloudHttpAddress : 127.0.0.1:8876, socketAddr : /127.0.0.1:8876
+2026-10-20 13:52:09.269 INFO [main] (Config.groovy:465) - instanceId : instance_xxx
+2026-10-20 13:52:09.269 INFO [main] (Config.groovy:468) - cloudUniqueId : cloud_unique_id_xxx
+2026-10-20 13:52:09.269 INFO [main] (Config.groovy:478) - msAddr : 127.0.0.1:5000, socketAddr : /127.0.0.1:5000
+2026-10-20 13:52:09.269 INFO [main] (Config.groovy:481) - multiClusterBes is null
+2026-10-20 13:52:09.269 INFO [main] (Config.groovy:484) - metaServiceToken is null
+2026-10-20 13:52:09.269 INFO [main] (Config.groovy:487) - multiClusterInstance is null
+2026-10-20 13:52:09.269 INFO [main] (Config.groovy:490) - upgradeNewBeIp is null
+2026-10-20 13:52:09.269 INFO [main] (Config.groovy:493) - upgradeNewBeHbPort is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:496) - upgradeNewBeHttpPort is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:499) - upgradeNewBeUniqueId is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:502) - stageIamEndpoint is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:504) - stageIamRegion is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:506) - stageIamBucket is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:508) - stageIamPolicy is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:510) - stageIamRole is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:512) - stageIamArn is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:514) - stageIamAk is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:516) - stageIamSk is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:518) - stageIamUserId is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:520) - cloudVersion is null
+2026-10-20 13:52:09.270 INFO [main] (Config.groovy:523) - tdeAk is unset
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:525) - tdeSk is unset
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:527) - tdeAwsAk is unset
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:529) - tdeAwsSk is unset
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:531) - tdeAliyunAk is unset
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:533) - tdeAliyunSk is unset
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:535) - tdeKeyEndpoint is null
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:537) - tdeKeyRegion is null
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:539) - tdeKeyProvider is null
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:541) - tdeAlgorithm is null
+2026-10-20 13:52:09.271 INFO [main] (Config.groovy:543) - tdeKeyId is null
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:555) - recycleAddr : 127.0.0.1:5001, socketAddr : /127.0.0.1:5001
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:583) - randomOrder is false
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:584) - stopWhenFail is false
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:585) - withOutLoadData is false
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:586) - runNonConcurrent is true
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:587) - caseNamePrefix is 
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:588) - validateBackupPrefix is regression/doris_validate_backup
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:589) - dryRun is false
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:592) - s3Source is aliyun
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:593) - s3Provider is OSS
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:594) - s3BucketName is doris-regression-hk
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:595) - s3Region is oss-cn-hongkong
+2026-10-20 13:52:09.272 INFO [main] (Config.groovy:596) - s3Endpoint is oss-cn-hongkong.aliyuncs.com
+2026-10-20 13:52:09.274 INFO [main] (Config.groovy:1114) - Try to create db, sql: CREATE DATABASE IF NOT EXISTS regression_test
+2026-10-20 13:52:09.402 INFO [main] (Config.groovy:1107) - Reset jdbcUrl to jdbc:mysql://127.0.0.1:49330/regression_test?useLocalSessionState=true&allowLoadLocalInfile=true&zeroDateTimeBehavior=round&verifyServerCertificate=false&useSSL=true&requireSSL=false&enabledTLSProtocols=TLSv1.2&connectTimeout=5000&socketTimeout=1800000&tcpKeepAlive=true
+2026-10-20 13:52:09.455 INFO [main] (Config.groovy:1159) - show random_add_order_by_keys_for_mow config: [[Comment:, Type:boolean, Value:false, MasterOnly:true, IsMutable:true, Key:random_add_order_by_keys_for_mow]]
+2026-10-20 13:52:09.455 INFO [main] (Config.groovy:1169) - random_add_order_by_keys_for_mow in fe.conf: false
+2026-10-20 13:52:09.456 INFO [main] (RegressionTest.groovy:133) - parallel = 10, suiteParallel = 10, actionParallel = 10
+2026-10-20 13:52:09.600 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_cluster_version.groovy
+2026-10-20 13:52:09.613 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_cluster_version.groovy
+2026-10-20 13:52:09.901 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_stage_ram_plugin.groovy
+2026-10-20 13:52:09.902 INFO [main] (cloud_stage_ram_plugin.groovy:41) - Added 'getRoleName' function to Suite
+2026-10-20 13:52:09.902 INFO [main] (cloud_stage_ram_plugin.groovy:46) - Added 'getExternalId' function to Suite
+2026-10-20 13:52:09.903 INFO [main] (cloud_stage_ram_plugin.groovy:98) - Added 'getRole' function to Suite
+2026-10-20 13:52:09.904 INFO [main] (cloud_stage_ram_plugin.groovy:143) - Added 'attachPolicy' function to Suite
+2026-10-20 13:52:09.905 INFO [main] (cloud_stage_ram_plugin.groovy:336) - Added 'createRole' function to Suite
+2026-10-20 13:52:09.905 INFO [main] (cloud_stage_ram_plugin.groovy:371) - Added 'detachPolicy' function to Suite
+2026-10-20 13:52:09.906 INFO [main] (cloud_stage_ram_plugin.groovy:424) - Added 'deleteRole' function to Suite
+2026-10-20 13:52:09.906 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_stage_ram_plugin.groovy
+2026-10-20 13:52:09.944 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_async_job_wait.groovy
+2026-10-20 13:52:09.945 INFO [main] (plugin_async_job_wait.groovy:42) - Added 'getLoadFinalState' function to Suite
+2026-10-20 13:52:09.945 INFO [main] (plugin_async_job_wait.groovy:64) - Added 'getAlterColumnFinalState' function to Suite
+2026-10-20 13:52:09.946 INFO [main] (plugin_async_job_wait.groovy:86) - Added 'getAlterRollupFinalState' function to Suite
+2026-10-20 13:52:09.946 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_async_job_wait.groovy
+2026-10-20 13:52:10.027 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/aliyun_oss_sdk.groovy
+2026-10-20 13:52:10.041 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/aliyun_oss_sdk.groovy
+2026-10-20 13:52:10.063 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugins_get_ids_from_proc.groovy
+2026-10-20 13:52:10.064 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugins_get_ids_from_proc.groovy
+2026-10-20 13:52:10.090 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_resource_plugin.groovy
+2026-10-20 13:52:10.090 INFO [main] (cloud_resource_plugin.groovy:75) - Added 'getObjStoreInfo' function to Suite
+2026-10-20 13:52:10.091 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_resource_plugin.groovy
+2026-10-20 13:52:10.101 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_get_table_properties.groovy
+2026-10-20 13:52:10.101 INFO [main] (plugin_get_table_properties.groovy:34) - Added 'get_table_replica_num' function to Suite
+2026-10-20 13:52:10.102 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_get_table_properties.groovy
+2026-10-20 13:52:10.172 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_abnormal_plugin.groovy
+2026-10-20 13:52:10.175 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_abnormal_plugin.groovy
+2026-10-20 13:52:10.186 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/test_helper.groovy
+2026-10-20 13:52:10.186 INFO [main] (test_helper.groovy:65) - Added 'createTestTable' function to Suite
+2026-10-20 13:52:10.187 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/test_helper.groovy
+2026-10-20 13:52:10.206 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_example.groovy
+2026-10-20 13:52:10.207 INFO [main] (plugin_example.groovy:34) - Added 'testPlugin' function to Suite
+2026-10-20 13:52:10.208 INFO [main] (plugin_example.groovy:54) - Added 'check2_doris' function to Suite
+2026-10-20 13:52:10.208 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_example.groovy
+2026-10-20 13:52:10.279 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugins_create_table_nested_type.groovy
+2026-10-20 13:52:10.280 INFO [main] (plugins_create_table_nested_type.groovy:109) - Added 'create_table_with_nested_type' function to Suite
+2026-10-20 13:52:10.281 INFO [main] (plugins_create_table_nested_type.groovy:147) - Added 'get_create_table_with_nested_type' function to Suite
+2026-10-20 13:52:10.281 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugins_create_table_nested_type.groovy
+2026-10-20 13:52:10.307 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_ranger.groovy
+2026-10-20 13:52:10.308 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_ranger.groovy
+2026-10-20 13:52:10.437 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_show_data_plugin.groovy
+2026-10-20 13:52:10.440 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_show_data_plugin.groovy
+2026-10-20 13:52:10.535 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_query_timeout_debugger.groovy
+2026-10-20 13:52:10.552 INFO [main] (plugin_query_timeout_debugger.groovy:120) - worker started with scheduler
+2026-10-20 13:52:10.558 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_query_timeout_debugger.groovy
+2026-10-20 13:52:10.568 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_check.groovy
+2026-10-20 13:52:10.569 INFO [main] (plugin_check.groovy:40) - Added 'check_sql_equal' function to Suite
+2026-10-20 13:52:10.569 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_check.groovy
+2026-10-20 13:52:10.574 INFO [query-timeout-debugger-thread] (plugin_query_timeout_debugger.groovy:171) - backends: [http://127.0.0.1:48440/api/running_pipeline_tasks/180]
+2026-10-20 13:52:10.612 INFO [query-timeout-debugger-thread] (plugin_query_timeout_debugger.groovy:137) - http://127.0.0.1:48440/api/running_pipeline_tasks/180 pipeline tasks: [0, 0 pipeline fragment contexts are still running! duration_limit=180
+, ]
+2026-10-20 13:52:10.730 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_curl_requester.groovy
+2026-10-20 13:52:10.731 INFO [main] (plugin_curl_requester.groovy:147) - Added 'http_client' function to Suite
+2026-10-20 13:52:10.732 INFO [main] (plugin_curl_requester.groovy:217) - Added 'curl' function to Suite
+2026-10-20 13:52:10.733 INFO [main] (plugin_curl_requester.groovy:227) - Added 'show_be_config' function to Suite
+2026-10-20 13:52:10.733 INFO [main] (plugin_curl_requester.groovy:237) - Added 'update_be_config' function to Suite
+2026-10-20 13:52:10.734 INFO [main] (plugin_curl_requester.groovy:256) - Added 'update_all_be_config' function to Suite
+2026-10-20 13:52:10.734 INFO [main] (plugin_curl_requester.groovy:273) - Added 'be_report_disk' function to Suite
+2026-10-20 13:52:10.735 INFO [main] (plugin_curl_requester.groovy:280) - Added 'be_report_tablet' function to Suite
+2026-10-20 13:52:10.735 INFO [main] (plugin_curl_requester.groovy:287) - Added 'be_report_task' function to Suite
+2026-10-20 13:52:10.735 INFO [main] (plugin_curl_requester.groovy:327) - Added 'check_nested_index_file' function to Suite
+2026-10-20 13:52:10.735 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_curl_requester.groovy
+2026-10-20 13:52:10.764 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_cluster.groovy
+2026-10-20 13:52:10.766 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_cluster.groovy
+2026-10-20 13:52:10.781 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_check_sql_single_value.groovy
+2026-10-20 13:52:10.782 INFO [main] (plugin_check_sql_single_value.groovy:51) - Added 'isSqlValueEqualToTarget' function to Suite
+2026-10-20 13:52:10.782 INFO [main] (plugin_check_sql_single_value.groovy:79) - Added 'isSqlValueGreaterThanTarget' function to Suite
+2026-10-20 13:52:10.782 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_check_sql_single_value.groovy
+2026-10-20 13:52:10.793 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_smoke_plugin.groovy
+2026-10-20 13:52:10.793 INFO [main] (cloud_smoke_plugin.groovy:47) - Added 'cloud smoke' function to Suite
+2026-10-20 13:52:10.793 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_smoke_plugin.groovy
+2026-10-20 13:52:10.967 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_recycler_plugin.groovy
+2026-10-20 13:52:10.968 INFO [main] (cloud_recycler_plugin.groovy:72) - Added 'triggerRecycle' function to Suite
+2026-10-20 13:52:10.969 INFO [main] (cloud_recycler_plugin.groovy:199) - Added 'checkRecycleTable' function to Suite
+2026-10-20 13:52:10.969 INFO [main] (cloud_recycler_plugin.groovy:306) - Added 'checkRecycleInternalStage' function to Suite
+2026-10-20 13:52:10.970 INFO [main] (cloud_recycler_plugin.groovy:450) - Added 'checkRecycleExpiredStageObjects' function to Suite
+2026-10-20 13:52:10.970 INFO [main] (cloud_recycler_plugin.groovy:593) - Added 'checkRecycleMetrics' function to Suite
+2026-10-20 13:52:10.970 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_recycler_plugin.groovy
+2026-10-20 13:52:10.984 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_cluster_op_plugin.groovy
+2026-10-20 13:52:10.984 INFO [main] (cloud_cluster_op_plugin.groovy:85) - Added 'cloud cluster op' function to Suite
+2026-10-20 13:52:10.985 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_cluster_op_plugin.groovy
+2026-10-20 13:52:11.017 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_compaction_plugin.groovy
+2026-10-20 13:52:11.018 INFO [main] (cloud_compaction_plugin.groovy:122) - Added 'doCloudCompaction' function to Suite
+2026-10-20 13:52:11.018 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_compaction_plugin.groovy
+2026-10-20 13:52:11.025 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_planner.groovy
+2026-10-20 13:52:11.026 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_planner.groovy
+2026-10-20 13:52:11.051 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_index_change.groovy
+2026-10-20 13:52:11.052 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_index_change.groovy
+2026-10-20 13:52:11.059 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_must_contains.groovy
+2026-10-20 13:52:11.060 INFO [main] (plugin_must_contains.groovy:30) - Added 'mustContain' function to Suite
+2026-10-20 13:52:11.060 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_must_contains.groovy
+2026-10-20 13:52:11.067 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_filecache_plugin.groovy
+2026-10-20 13:52:11.068 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_filecache_plugin.groovy
+2026-10-20 13:52:11.078 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_smooth_upgrade.groovy
+2026-10-20 13:52:11.078 INFO [main] (cloud_smooth_upgrade.groovy:64) - Added 'addNodeForSmoothUpgrade' function to Suite
+2026-10-20 13:52:11.079 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/cloud_smooth_upgrade.groovy
+2026-10-20 13:52:11.200 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_compaction.groovy
+2026-10-20 13:52:11.201 INFO [main] (plugin_compaction.groovy:43) - Added 'be_run_base_compaction' function to Suite
+2026-10-20 13:52:11.202 INFO [main] (plugin_compaction.groovy:49) - Added 'be_run_cumulative_compaction' function to Suite
+2026-10-20 13:52:11.202 INFO [main] (plugin_compaction.groovy:59) - Added 'be_run_full_compaction' function to Suite
+2026-10-20 13:52:11.202 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/plugins/plugin_compaction.groovy
+2026-10-20 13:52:11.203 INFO [main] (RegressionTest.groovy:101) - === run 0 time ===
+2026-10-20 13:52:11.205 INFO [main] (RegressionTest.groovy:312) - run scripts in directories: [query_p0/sql_functions/math_functions]
+2026-10-20 13:52:11.205 INFO [main] (RegressionTest.groovy:314) - Start to run load scripts
+2026-10-20 13:52:11.207 INFO [main] (RegressionTest.groovy:281) - Start to run single scripts
+2026-10-20 13:52:11.207 INFO [main] (RegressionTest.groovy:320) - Start to run scripts
+2026-10-20 13:52:11.226 INFO [script-thread-1] (SuiteScript.groovy:48) - run /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/be/frozen-test/regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy
+2026-10-20 13:52:11.233 INFO [script-thread-1] (SuiteContext.groovy:107) - packageName: query_p0/sql_functions/math_functions/test_mod.groovy
+2026-10-20 13:52:11.233 INFO [script-thread-1] (SuiteContext.groovy:118) - scriptFileName: test_mod.groovy
+2026-10-20 13:52:11.233 INFO [script-thread-1] (SuiteContext.groovy:102) - flowName: query_p0.sql_functions.math_functions.test_mod.test_mod, flowId: query_p0/sql_functions/math_functions/test_mod.groovy#test_mod
+2026-10-20 13:52:11.244 INFO [suite-thread-1] (ScriptContext.groovy:100) - Run test_mod in /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/be/frozen-test/regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy
+2026-10-20 13:52:11.254 INFO [suite-thread-1] (SuiteContext.groovy:166) - Try to create db, sql: CREATE DATABASE IF NOT EXISTS regression_test_query_p0_sql_functions_math_functions
+2026-10-20 13:52:11.256 INFO [suite-thread-1] (SuiteContext.groovy:174) - connect to jdbc:mysql://127.0.0.1:49330/regression_test_query_p0_sql_functions_math_functions?useLocalSessionState=true&allowLoadLocalInfile=true&zeroDateTimeBehavior=round&verifyServerCertificate=false&useSSL=true&requireSSL=false&enabledTLSProtocols=TLSv1.2&connectTimeout=5000&socketTimeout=1800000&tcpKeepAlive=true
+2026-10-20 13:52:11.265 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: set enable_fold_constant_by_be = false;
+2026-10-20 13:52:11.267 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: DROP TABLE IF EXISTS `test_mod`
+2026-10-20 13:52:11.275 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql:  CREATE TABLE `test_mod` (
+        `k1` int NULL COMMENT "用户id",
+        `k2` bigint COMMENT "数据灌入日期时间",
+        `k3` int COMMENT "数据灌入日期时间")
+        DUPLICATE KEY(`k1`) DISTRIBUTED BY HASH(`k1`)
+        PROPERTIES ( "replication_num" = "1" ); 
+2026-10-20 13:52:11.287 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql:  insert into `test_mod` values(1,2,3); 
+2026-10-20 13:52:11.330 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql:  insert into `test_mod` values(-2147483648,4,-1); 
+2026-10-20 13:52:11.365 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql:  insert into `test_mod` values(5,-9223372036854775808,-1); 
+2026-10-20 13:52:11.402 INFO [suite-thread-1] (Suite.groovy:1885) - Execute tag: sql, sql: 
+        SELECT * from test_mod order by 1;
+    
+2026-10-20 13:52:11.433 INFO [suite-thread-1] (SuiteContext.groovy:538) - Delete /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/realdata/query_p0/sql_functions/math_functions/test_mod.out
+2026-10-20 13:52:11.433 INFO [suite-thread-1] (SuiteContext.groovy:540) - Generate /private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline/regression-test/realdata/query_p0/sql_functions/math_functions/test_mod.out
+2026-10-20 13:52:11.442 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: DROP TABLE IF EXISTS mod_int64_boundary
+2026-10-20 13:52:11.443 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: CREATE TABLE mod_int64_boundary (
+        id INT NOT NULL, a BIGINT NULL, b BIGINT NULL
+    ) DUPLICATE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1
+    PROPERTIES ("replication_num" = "1")
+2026-10-20 13:52:11.453 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: INSERT INTO mod_int64_boundary VALUES
+            (1, -9223372036854775808, -1), (2, 5, 2),
+            (3, NULL, -1), (4, 5, 0), (5, 5, NULL),
+            (6, -5, 2), (7, -9223372036854775808, 1), (8, 5, -1)
+2026-10-20 13:52:11.490 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: sync
+2026-10-20 13:52:11.491 INFO [suite-thread-1] (Suite.groovy:1885) - Execute tag: mod_int64_vector_vector, sql: 
+            SELECT id, mod(a, b) FROM mod_int64_boundary ORDER BY id
+        
+2026-10-20 13:52:11.515 INFO [suite-thread-1] (Suite.groovy:1885) - Execute tag: mod_int64_vector_constant, sql: 
+            SELECT id, mod(a, CAST(-1 AS BIGINT)) FROM mod_int64_boundary ORDER BY id
+        
+2026-10-20 13:52:11.531 INFO [suite-thread-1] (Suite.groovy:1885) - Execute tag: mod_int64_constant_vector, sql: 
+            SELECT id, mod(CAST('-9223372036854775808' AS BIGINT), b)
+            FROM mod_int64_boundary ORDER BY id
+        
+2026-10-20 13:52:11.546 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: set enable_fold_constant_by_be = true
+2026-10-20 13:52:11.547 INFO [suite-thread-1] (Suite.groovy:1885) - Execute tag: mod_int64_constant_constant, sql: 
+            SELECT mod(CAST('-9223372036854775808' AS BIGINT), CAST(-1 AS BIGINT))
+        
+2026-10-20 13:52:11.550 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: set enable_fold_constant_by_be = false
+2026-10-20 13:52:11.551 INFO [suite-thread-1] (Suite.groovy:1885) - Execute tag: mod_promoted_int, sql: 
+            SELECT k1, mod(k1, k3) FROM test_mod ORDER BY k1
+        
+2026-10-20 13:52:11.566 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: set enable_fold_constant_by_be = false
+2026-10-20 13:52:11.567 INFO [suite-thread-1] (Suite.groovy:580) - Execute sql: DROP TABLE IF EXISTS mod_int64_boundary
+2026-10-20 13:52:11.578 INFO [suite-thread-1] (TestAction.groovy:181) - Execute sql:
+select pmod(-9223372036854775808,-1); 
+2026-10-20 13:52:11.590 ERROR [suite-thread-1] (TestAction.groovy:71) - Exception: java.sql.SQLException: errCode = 2, detailMessage = (127.0.0.1)[INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. 
+2026-10-20 13:52:11.592 INFO [suite-thread-1] (ScriptContext.groovy:120) - Run test_mod in /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/be/frozen-test/regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy succeed
+2026-10-20 13:52:11.596 INFO [main] (RegressionTest.groovy:281) - Start to run single scripts
+2026-10-20 13:52:11.605 INFO [main] (RegressionTest.groovy:326) - Start to run check hash bucket table scripts
+2026-10-20 13:52:11.606 INFO [main] (RegressionTest.groovy:281) - Start to run single scripts
+2026-10-20 13:52:11.606 INFO [main] (RegressionTest.groovy:417) - Success suites:
+/private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/be/frozen-test/regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy: group=default,p0, name=test_mod
+2026-10-20 13:52:11.606 INFO [main] (RegressionTest.groovy:499) - All suites success.
+ ____   _    ____ ____  _____ ____
+|  _ \ / \  / ___/ ___|| ____|  _ \
+| |_) / _ \ \___ \___ \|  _| | | | |
+|  __/ ___ \ ___) |__) | |___| |_| |
+|_| /_/   \_\____/____/|_____|____/
+
+2026-10-20 13:52:11.606 INFO [main] (RegressionTest.groovy:447) - Test 1 suites, failed 0 suites, fatal 0 scripts, skipped 0 scripts
+2026-10-20 13:52:11.607 INFO [main] (RegressionTest.groovy:126) - Test finished
+2026-10-20 13:52:11.607 INFO [Thread-0] (plugin_query_timeout_debugger.groovy:124) - stop worker

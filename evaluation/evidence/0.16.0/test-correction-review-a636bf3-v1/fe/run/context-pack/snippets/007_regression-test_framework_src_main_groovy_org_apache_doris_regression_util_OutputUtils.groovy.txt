@@ -1,0 +1,120 @@
+# regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy
+score=0.0 bucket=supporting priority=high
+reason=Review sequential golden tag consumption and query/golden order before authoring regression assertions. Framework is read only.
+
+## lines 16-52: matched task/root-cause token
+   16: // under the License.
+   17: 
+   18: package org.apache.doris.regression.util
+   19: 
+   20: import com.google.common.collect.ImmutableList
+   21: import groovy.transform.CompileStatic
+   22: import org.apache.commons.csv.CSVFormat
+   23: import org.apache.commons.csv.CSVPrinter
+   24: import org.apache.commons.csv.CSVRecord
+   25: import org.apache.commons.io.LineIterator
+   26: 
+   27: import java.math.BigDecimal
+   28: import java.math.RoundingMode
+   29: import java.util.function.Function
+   30: import java.sql.ResultSetMetaData
+   31: 
+   32: @CompileStatic
+   33: class OutputUtils {
+   34:     private static List<String> castList(Object obj) {
+   35:         List<String> result = new ArrayList<String>();
+   36:         for (Object o: (List<Object>) obj) {
+   37:             result.add(toCsvString(o));
+   38:         }
+   39:         return result;
+   40:     }
+   41: 
+   42:     static String toCsvString(Object cell) {
+   43:         StringWriter writer = new StringWriter()
+   44:         def printer = new CSVPrinter(new PrintWriter(writer), CSVFormat.MYSQL)
+   45:         printer.print(cell)
+   46:         return writer.toString()
+   47:     }
+   48: 
+   49:     static String toCsvString(List<Object> row) {
+   50:         StringWriter writer = new StringWriter()
+   51:         def printer = new CSVPrinter(new PrintWriter(writer), CSVFormat.MYSQL)
+   52:         for (int i = 0; i < row.size(); ++i) {
+
+## lines 72-108: matched task/root-cause token
+   72:                 if (expectNull || expectNan || expectInf || expectMinusInf) {
+   73:                     return null
+   74:                 }
+   75:                 // both are not null
+   76:                 double expectDouble = Double.parseDouble(expectCell)
+   77:                 double realDouble = Double.parseDouble(realCell)
+   78: 
+   79:                 double realRelativeError = Math.abs(expectDouble - realDouble) / Math.abs(realDouble)
+   80:                 double expectRelativeError = 1e-8
+   81: 
+   82:                 if (expectRelativeError < realRelativeError) {
+   83:                     // Keep the scale of low precision data to solve TPCH cases like:
+   84:                     // "Expect cell is: 0.0395, But real is: 0.039535109"
+   85:                     int expectDecimalPlaces = expectCell.contains(".") ? expectCell.length() - expectCell.lastIndexOf(".") - 1 : 0
+   86:                     int realDecimalPlaces = realCell.contains(".") ? realCell.length() - realCell.lastIndexOf(".") - 1 : 0
+   87:                     if (expectDecimalPlaces != realDecimalPlaces) {
+   88:                         int lowDecimalPlaces = Math.min(expectDecimalPlaces, realDecimalPlaces)
+   89:                         double lowNumber = expectDecimalPlaces < realDecimalPlaces ? expectDouble : realDouble
+   90:                         double highNumber = expectDecimalPlaces < realDecimalPlaces ? realDouble : expectDouble
+   91:                         if (new BigDecimal(highNumber).setScale(lowDecimalPlaces, RoundingMode.HALF_UP).doubleValue() == lowNumber) {
+   92:                             return null
+   93:                         }
+   94:                     }
+   95:                     return "${info}, line ${line}, ${dataType} result mismatch.\nExpect cell is: ${expectCell}\nBut real is   : ${realCell}\nrelative error is: ${realRelativeError}, bigger than ${expectRelativeError}"
+   96:                 }
+   97:             }
+   98:         } else if(dataType == "DATE" || dataType =="DATETIME") {
+   99:             expectCell = expectCell.replace("T", " ")
+  100:             realCell = realCell.replace("T", " ")
+  101: 
+  102:             if(!expectCell.equals(realCell)) {
+  103:                 return "${info}, line ${line}, ${dataType} result mismatch.\nExpect cell is: ${expectCell}\nBut real is   : ${realCell}"
+  104:             }
+  105:         } else {
+  106:             if(!expectCell.equals(realCell)) {
+  107:                 return "${info}, line ${line}, ${dataType} result mismatch.\nExpect cell is: ${expectCell}\nBut real is   : ${realCell}"
+  108:             }
+
+## lines 115-151: matched task/root-cause token
+  115:                                        Function<T1, String> transform1, Function<T2, String> transform2,
+  116:                                        String info, ResultSetMetaData meta) {
+  117:         int line = 1
+  118:         while (true) {
+  119:             if (expect.hasNext() && !real.hasNext()) {
+  120:                 return "${info}, line ${line} mismatch, real line is empty, but expect is ${transform1(expect.next())}"
+  121:             }
+  122:             if (!expect.hasNext() && real.hasNext()) {
+  123:                 return "${info}, line ${line} mismatch, expect line is empty, but real is ${transform2(real.next())}"
+  124:             }
+  125:             if (!expect.hasNext() && !real.hasNext()) {
+  126:                 break
+  127:             }
+  128: 
+  129:             def expectRaw = expect.next()
+  130:             def realRaw = real.next()
+  131: 
+  132:             if (expectRaw instanceof List && meta != null) {
+  133:                 List<String> expectList = castList(expectRaw)
+  134:                 List<String> realList = castList(realRaw)
+  135: 
+  136:                 def columnCount = meta.columnCount
+  137:                 for (int i = 1; i <= columnCount; i++) {
+  138:                     String expectCell = toCsvString(expectList[i - 1])
+  139:                     String realCell = toCsvString(realList[i - 1])
+  140:                     String dataType = meta.getColumnTypeName(i)
+  141: 
+  142:                     def res = checkCell(info, line, expectCell, realCell, dataType)
+  143:                     if(res != null) {
+  144:                         res += "\nline ${line} mismatch\nExpectRow: ${expectRaw}\nRealRow  : ${realRaw}";
+  145:                         return res
+  146:                     }
+  147:                 }
+  148:             } else {
+  149:                 def expectCsvString = transform1.apply(expectRaw)
+  150:                 def realCsvString = transform2.apply(realRaw)
+  151:                 if (!expectCsvString.equals(realCsvString)) {

@@ -1,0 +1,33 @@
+{
+  "schema_version": "cirrodata.run-manifest/v1",
+  "run_id": "v016-be-modulo-test-review-v3",
+  "workflow": "localization_repository_replay",
+  "query": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths. CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k; [INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. The remainder values are 0 and 1 with no arithmetic error.",
+  "query_sha256": "ce4d18fc5ae149aa1cdf68aa730eec7e01dddd2d0077bb3c1717d6e5e9b2c26a",
+  "created_at": "2026-10-19T12:06:29Z",
+  "updated_at": "2026-10-19T12:06:29Z",
+  "repo": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "changed_files": {
+      "all": [],
+      "committed": [],
+      "staged": [],
+      "unstaged": [],
+      "untracked": []
+    },
+    "status_porcelain": [],
+    "unstaged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_fingerprints": [],
+    "state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "captured_at": "2026-10-19T12:06:29Z"
+  },
+  "repo_checkpoints": [],
+  "generator": {
+    "name": "run_manifest.py",
+    "version": "2026-07-15-v1-run-manifest-lineage"
+  }
+}

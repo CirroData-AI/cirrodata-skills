@@ -1,0 +1,67 @@
+# regression-test/suites/query_p0/sql_functions/string_functions/test_code_varchar.groovy
+score=306.0 bucket=tests priority=high
+reason=SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Token overlap: code, code_varchar, functions, groovy, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_string_functions_test_code_varchar_groovy, sql, sql_functions | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:function
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_code_varchar") {
+   19:     sql "drop table if exists code_varchar;"
+   20:     sql """
+   21:         create table code_varchar(rowid int, vc1 varchar(1), vc2 varchar(2),
+   22:         vc3 varchar(3),vc4 varchar(4),vc5 varchar(5),vc6 varchar(6),vc7 varchar(7),
+   23:         vc8 varchar(8),vc9 varchar(9),vc10 varchar(10),vc11 varchar(11),vc12 varchar(12),
+   24:         vc13 varchar(13),vc14 varchar(14),vc15 varchar(15))
+   25:         distributed by hash(rowid) buckets 5 properties('replication_num'='1');
+   26:     """
+   27:     sql """
+   28:         insert into code_varchar values(1,'a','ab','abc','abcd','abcde','abcdef','abcdefg','abcdefgh','abcdefghi','abcdefghij','abcdefghijk','abcdefghijkl','abcdefghijklm','abcdefghijklmn','abcdefghijklmno');
+   29:     """
+   30:     sql """
+   31:         insert into code_varchar values(2,'','','','','','','','','','','','','','','');
+   32:     """
+   33:     sql """
+   34:         insert into code_varchar values(3,'b','b','b','b','b','b','b','b','b','b','b','b','b','b','b');
+   35:     """
+   36:     qt_select_1 """
+
+## lines 37-73: matched task/root-cause token
+   37:         select vc1, encode_as_smallint(vc1), decode_as_varchar(encode_as_smallint(vc1)) = vc1 from code_varchar order by rowid;
+   38:     """
+   39:     qt_select_2 """
+   40:         select vc2, encode_as_int(vc2), decode_as_varchar(encode_as_int(vc2)) = vc2 from code_varchar order by rowid;
+   41:     """
+   42:     qt_select_3 """
+   43:         select vc3, encode_as_int(vc3), decode_as_varchar(encode_as_int(vc3)) = vc3 from code_varchar order by rowid;
+   44:     """
+   45:     qt_select_4 """
+   46:         select vc4, encode_as_bigint(vc4), decode_as_varchar(encode_as_bigint(vc4)) =vc4 from code_varchar order by rowid;
+   47:     """
+   48:     qt_select_5 """
+   49:         select vc5, encode_as_bigint(vc5), decode_as_varchar(encode_as_bigint(vc5)) = vc5 from code_varchar order by rowid;
+   50:     """
+   51:     qt_select_6 """
+   52:         select vc6, encode_as_bigint(vc6), decode_as_varchar(encode_as_bigint(vc6)) = vc6 from code_varchar order by rowid;
+   53:     """
+   54:     qt_select_7 """
+   55:         select vc7, encode_as_bigint(vc7), decode_as_varchar(encode_as_bigint(vc7)) = vc7 from code_varchar order by rowid;
+   56:     """
+   57:     qt_select_8 """
+   58:         select vc8, encode_as_largeint(vc8), decode_as_varchar(encode_as_largeint(vc8)) = vc8 from code_varchar order by rowid;
+   59:     """
+   60:     qt_select_9 """
+   61:         select vc9, encode_as_largeint(vc9), decode_as_varchar(encode_as_largeint(vc9)) = vc9 from code_varchar order by rowid;
+   62:     """
+   63:     qt_select_10 """
+   64:         select vc10, encode_as_largeint(vc10), decode_as_varchar(encode_as_largeint(vc10)) = vc10 from code_varchar order by rowid;
+   65:     """
+   66:     qt_select_11 """
+   67:         select vc11, encode_as_largeint(vc11), decode_as_varchar(encode_as_largeint(vc11)) = vc11 from code_varchar order by rowid;
+   68:     """
+   69:     qt_select_12 """
+   70:         select vc12, encode_as_largeint(vc12), decode_as_varchar(encode_as_largeint(vc12)) = vc12 from code_varchar order by rowid;
+   71:     """
+   72:     qt_select_13 """
+   73:         select vc13, encode_as_largeint(vc13), decode_as_varchar(encode_as_largeint(vc13)) = vc13 from code_varchar order by rowid;

@@ -1,0 +1,50 @@
+{
+  "authoritative": false,
+  "purpose": "approved_review_and_executor_stage_audit",
+  "control_commit": "a636bf3f6f3f51a7df1e861db6ec98e873e4985b",
+  "control_runtime_code_unchanged": true,
+  "control_worktree_clean": false,
+  "control_dirty_scope": "pending documentation and prior acceptance archives",
+  "cases": [
+    {
+      "role": "fe",
+      "run_id": "v016-fe-nullable-review-v3",
+      "original_workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe",
+      "repository_head": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+      "modified_paths": [],
+      "review_approved": true,
+      "executor_status": "ready",
+      "executor_token": "364a4b6c387434a0320ab20b3959c3a74bb2529d847d22e4dbca4055dd63fdc0",
+      "candidate_patch_sha256": "33b7f645972185f5897898eba700bc170e1dfc1a76545ef6e9a9cee7abf5684a",
+      "runtime_executed": false,
+      "issue_verified": false
+    },
+    {
+      "role": "be",
+      "run_id": "v016-be-modulo-review-v2",
+      "original_workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be",
+      "repository_head": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "modified_paths": [
+        "be/src/exprs/function/modulo.cpp",
+        "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "review_approved": true,
+      "executor_status": "applied",
+      "executor_token": "0658f9543ad59e6904343168bfea2a90c2e2f505292564fa06b3b547b9e54844",
+      "candidate_patch_sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5",
+      "runtime_executed": false,
+      "issue_verified": false
+    }
+  ],
+  "independent_held_out": false,
+  "runtime_validation_complete": false,
+  "notes": [
+    "FE review approval was consumed; FE Executor approval has not been granted.",
+    "FE native Groovy DESC assertions are authored runtime checks; four qt/golden static bindings do not prove metadata correctness.",
+    "BE applied exactly the three approved files and passed strict patch-executed contracts.",
+    "BE runtime preflight used JDK17 but found a stale build and no bound deployment. Its default localhost probes were sandbox-denied and are not evidence about isolated service health.",
+    "No build, deployment, service start, regression suite, Doris commit or release was performed.",
+    "Archive copies are non-authoritative; original caller-owned run paths retain the actual execution authority."
+  ]
+}

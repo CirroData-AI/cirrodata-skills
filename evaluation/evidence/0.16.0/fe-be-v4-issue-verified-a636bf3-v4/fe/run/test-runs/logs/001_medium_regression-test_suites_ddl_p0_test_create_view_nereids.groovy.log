@@ -1,0 +1,535 @@
+repo_dir: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline
+command: /opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED -DDORIS_HOME=/private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline -DLOG_PATH=/private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/environment-retry-1/fe/runner-logs -Dfile.encoding=UTF-8 -Dlogback.configurationFile=/private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/conf/logback.xml -jar /Users/kingstar158/workspace/doris/doris_4.0_fe_historical/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar -cf /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/environment-retry-1/fe/regression-conf.groovy -d ddl_p0 -s test_create_view_nereids
+timeout_sec: 600
+started_at_epoch: 1792475678
+environment: {"env_overrides": {"JAVA_HOME": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home", "PATH": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin:/opt/homebrew/Homebrew/opt/mysql-client/bin:/opt/homebrew/Homebrew/opt/gnu-getopt/bin:/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin:/opt/homebrew/Homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin", "MAKEFLAGS": "", "MAKEOVERRIDES": ""}, "JAVA_HOME": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home", "java": "/usr/bin/java", "mvn": "/opt/homebrew/Homebrew/bin/mvn"}
+--- output ---
+2026-10-20 13:54:38.881 INFO [main] (Config.groovy:324) - Load config file /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/environment-retry-1/fe/regression-conf.groovy
+2026-10-20 13:54:39.130 INFO [main] (Config.groovy:736) - Set s3Source to 'aliyun' because not specify.
+2026-10-20 13:54:39.130 INFO [main] (Config.groovy:753) - Set s3Provider to 'OSS' because not specify.
+2026-10-20 13:54:39.130 INFO [main] (Config.groovy:771) - Set s3BucketName to 'doris-regression-hk' because not specify.
+2026-10-20 13:54:39.130 INFO [main] (Config.groovy:789) - Set s3Region to 'oss-cn-hongkong' because not specify.
+2026-10-20 13:54:39.130 INFO [main] (Config.groovy:807) - Set s3Endpoint to 'oss-cn-hongkong.aliyuncs.com' because not specify.
+2026-10-20 13:54:39.130 INFO [main] (Config.groovy:812) - set caseNamePrefix to '' because not specify.
+2026-10-20 13:54:39.130 INFO [main] (Config.groovy:817) - set validateBackupPrefix to 'regression/doris_validate_backup' because not specify.
+2026-10-20 13:54:39.130 INFO [main] (Config.groovy:858) - Set instanceId to 'instance_xxx' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:863) - Set cloudUniqueId to 'cloud_unique_id_xxx' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:868) - Set metaServiceHttpAddress to '127.0.0.1:5000' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:873) - Set recycleServiceHttpAddress to '127.0.0.1:5001' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:878) - Set recycleBeforeTest to 'false' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:883) - Set feSyncerUser to 'root' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:888) - Set feSyncerPassword to empty because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:893) - Set syncerAddress to '127.0.0.1:9190' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:909) - Set feCloudHttpAddress to '127.0.0.1:8876' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:914) - Set feCloudHttpUser to 'root' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:919) - Set feCloudHttpPassword to empty because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:939) - Set cacheDataPath to 'regression-test/cacheData' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:959) - Set dockerEndDeleteFiles to 'false' because not specify.
+2026-10-20 13:54:39.131 INFO [main] (Config.groovy:969) - Set dorisComposePath to 'docker/runtime/doris-compose/doris-compose.py' because not specify.
+2026-10-20 13:54:39.132 INFO [main] (Config.groovy:1008) - Set parallel to 1 because not specify.
+2026-10-20 13:54:39.132 INFO [main] (Config.groovy:1013) - Set suiteParallel to 1 because not specify.
+2026-10-20 13:54:39.132 INFO [main] (Config.groovy:1018) - Set dockerSuiteParallel to 1 because not specify.
+2026-10-20 13:54:39.132 INFO [main] (Config.groovy:1023) - Set actionParallel to 10 because not specify.
+2026-10-20 13:54:39.133 INFO [main] (Config.groovy:362) - runMode: UNKNOWN
+2026-10-20 13:54:39.145 INFO [main] (Config.groovy:446) - feCloudHttpAddress : 127.0.0.1:8876, socketAddr : /127.0.0.1:8876
+2026-10-20 13:54:39.146 INFO [main] (Config.groovy:449) - instanceId : instance_xxx
+2026-10-20 13:54:39.146 INFO [main] (Config.groovy:452) - cloudUniqueId : cloud_unique_id_xxx
+2026-10-20 13:54:39.147 INFO [main] (Config.groovy:462) - msAddr : 127.0.0.1:5000, socketAddr : /127.0.0.1:5000
+2026-10-20 13:54:39.147 INFO [main] (Config.groovy:465) - multiClusterBes is null
+2026-10-20 13:54:39.147 INFO [main] (Config.groovy:468) - metaServiceToken is null
+2026-10-20 13:54:39.147 INFO [main] (Config.groovy:471) - multiClusterInstance is null
+2026-10-20 13:54:39.147 INFO [main] (Config.groovy:474) - upgradeNewBeIp is null
+2026-10-20 13:54:39.147 INFO [main] (Config.groovy:477) - upgradeNewBeHbPort is null
+2026-10-20 13:54:39.147 INFO [main] (Config.groovy:480) - upgradeNewBeHttpPort is null
+2026-10-20 13:54:39.147 INFO [main] (Config.groovy:483) - upgradeNewBeUniqueId is null
+2026-10-20 13:54:39.147 INFO [main] (Config.groovy:486) - stageIamEndpoint is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:488) - stageIamRegion is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:490) - stageIamBucket is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:492) - stageIamPolicy is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:494) - stageIamRole is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:496) - stageIamArn is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:498) - stageIamAk is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:500) - stageIamSk is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:502) - stageIamUserId is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:504) - cloudVersion is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:507) - tdeAk is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:509) - tdeSk is null
+2026-10-20 13:54:39.148 INFO [main] (Config.groovy:511) - tdeKeyEndpoint is null
+2026-10-20 13:54:39.149 INFO [main] (Config.groovy:513) - tdeKeyRegion is null
+2026-10-20 13:54:39.149 INFO [main] (Config.groovy:515) - tdeKeyProvider is null
+2026-10-20 13:54:39.149 INFO [main] (Config.groovy:517) - tdeAlgorithm is null
+2026-10-20 13:54:39.149 INFO [main] (Config.groovy:519) - tdeKeyId is null
+2026-10-20 13:54:39.149 INFO [main] (Config.groovy:531) - recycleAddr : 127.0.0.1:5001, socketAddr : /127.0.0.1:5001
+2026-10-20 13:54:39.149 INFO [main] (Config.groovy:559) - randomOrder is false
+2026-10-20 13:54:39.149 INFO [main] (Config.groovy:560) - stopWhenFail is false
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:561) - withOutLoadData is false
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:562) - runNonConcurrent is true
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:563) - caseNamePrefix is 
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:564) - validateBackupPrefix is regression/doris_validate_backup
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:565) - dryRun is false
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:568) - s3Source is aliyun
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:569) - s3Provider is OSS
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:570) - s3BucketName is doris-regression-hk
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:571) - s3Region is oss-cn-hongkong
+2026-10-20 13:54:39.150 INFO [main] (Config.groovy:572) - s3Endpoint is oss-cn-hongkong.aliyuncs.com
+2026-10-20 13:54:39.152 INFO [main] (Config.groovy:1086) - Try to create db, sql: CREATE DATABASE IF NOT EXISTS regression_test
+2026-10-20 13:54:39.277 INFO [main] (Config.groovy:1079) - Reset jdbcUrl to jdbc:mysql://127.0.0.1:59330/regression_test?useLocalSessionState=true&allowLoadLocalInfile=true&zeroDateTimeBehavior=round&verifyServerCertificate=false&useSSL=true&requireSSL=false&enabledTLSProtocols=TLSv1.2&connectTimeout=5000&socketTimeout=1800000&tcpKeepAlive=true
+2026-10-20 13:54:39.331 INFO [main] (Config.groovy:1131) - show random_add_cluster_keys_for_mow config: []
+2026-10-20 13:54:39.331 WARN [main] (Config.groovy:1134) - Fetch server config 'random_add_cluster_keys_for_mow' failed, jdbcUrl: jdbc:mysql://127.0.0.1:59330/regression_test?useLocalSessionState=true&allowLoadLocalInfile=true&zeroDateTimeBehavior=round&verifyServerCertificate=false&useSSL=true&requireSSL=false&enabledTLSProtocols=TLSv1.2&connectTimeout=5000&socketTimeout=1800000&tcpKeepAlive=true
+java.lang.NullPointerException: Cannot invoke "java.util.Map.get(Object)" because the return value of "org.codehaus.groovy.runtime.DefaultGroovyMethods.getAt(java.util.List, int)" is null
+	at org.apache.doris.regression.Config.isClusterKeyEnabled(Config.groovy:1132)
+	at org.apache.doris.regression.Config.excludeUnsupportedCase(Config.groovy:1140)
+	at org.apache.doris.regression.Config.fromCommandLine(Config.groovy:589)
+	at org.apache.doris.regression.RegressionTest.main(RegressionTest.groovy:91)
+2026-10-20 13:54:39.331 INFO [main] (Config.groovy:1141) - random_add_cluster_keys_for_mow in fe.conf: false
+2026-10-20 13:54:39.332 INFO [main] (RegressionTest.groovy:133) - parallel = 10, suiteParallel = 10, actionParallel = 10
+2026-10-20 13:54:39.760 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_stage_ram_plugin.groovy
+2026-10-20 13:54:39.772 INFO [main] (cloud_stage_ram_plugin.groovy:41) - Added 'getRoleName' function to Suite
+2026-10-20 13:54:39.773 INFO [main] (cloud_stage_ram_plugin.groovy:46) - Added 'getExternalId' function to Suite
+2026-10-20 13:54:39.774 INFO [main] (cloud_stage_ram_plugin.groovy:98) - Added 'getRole' function to Suite
+2026-10-20 13:54:39.776 INFO [main] (cloud_stage_ram_plugin.groovy:143) - Added 'attachPolicy' function to Suite
+2026-10-20 13:54:39.777 INFO [main] (cloud_stage_ram_plugin.groovy:336) - Added 'createRole' function to Suite
+2026-10-20 13:54:39.777 INFO [main] (cloud_stage_ram_plugin.groovy:371) - Added 'detachPolicy' function to Suite
+2026-10-20 13:54:39.778 INFO [main] (cloud_stage_ram_plugin.groovy:424) - Added 'deleteRole' function to Suite
+2026-10-20 13:54:39.778 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_stage_ram_plugin.groovy
+2026-10-20 13:54:39.813 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_async_job_wait.groovy
+2026-10-20 13:54:39.814 INFO [main] (plugin_async_job_wait.groovy:42) - Added 'getLoadFinalState' function to Suite
+2026-10-20 13:54:39.815 INFO [main] (plugin_async_job_wait.groovy:64) - Added 'getAlterColumnFinalState' function to Suite
+2026-10-20 13:54:39.815 INFO [main] (plugin_async_job_wait.groovy:86) - Added 'getAlterRollupFinalState' function to Suite
+2026-10-20 13:54:39.816 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_async_job_wait.groovy
+2026-10-20 13:54:39.849 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugins_get_ids_from_proc.groovy
+2026-10-20 13:54:39.851 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugins_get_ids_from_proc.groovy
+2026-10-20 13:54:39.880 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_resource_plugin.groovy
+2026-10-20 13:54:39.881 INFO [main] (cloud_resource_plugin.groovy:75) - Added 'getObjStoreInfo' function to Suite
+2026-10-20 13:54:39.881 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_resource_plugin.groovy
+2026-10-20 13:54:39.894 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_get_table_properties.groovy
+2026-10-20 13:54:39.894 INFO [main] (plugin_get_table_properties.groovy:34) - Added 'get_table_replica_num' function to Suite
+2026-10-20 13:54:39.894 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_get_table_properties.groovy
+2026-10-20 13:54:39.978 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_abnormal_plugin.groovy
+2026-10-20 13:54:39.983 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_abnormal_plugin.groovy
+2026-10-20 13:54:39.994 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/test_helper.groovy
+2026-10-20 13:54:39.996 INFO [main] (test_helper.groovy:65) - Added 'createTestTable' function to Suite
+2026-10-20 13:54:39.996 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/test_helper.groovy
+2026-10-20 13:54:40.016 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_example.groovy
+2026-10-20 13:54:40.017 INFO [main] (plugin_example.groovy:34) - Added 'testPlugin' function to Suite
+2026-10-20 13:54:40.017 INFO [main] (plugin_example.groovy:54) - Added 'check2_doris' function to Suite
+2026-10-20 13:54:40.018 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_example.groovy
+2026-10-20 13:54:40.095 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugins_create_table_nested_type.groovy
+2026-10-20 13:54:40.096 INFO [main] (plugins_create_table_nested_type.groovy:109) - Added 'create_table_with_nested_type' function to Suite
+2026-10-20 13:54:40.097 INFO [main] (plugins_create_table_nested_type.groovy:147) - Added 'get_create_table_with_nested_type' function to Suite
+2026-10-20 13:54:40.098 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugins_create_table_nested_type.groovy
+2026-10-20 13:54:40.107 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_check.groovy
+2026-10-20 13:54:40.107 INFO [main] (plugin_check.groovy:40) - Added 'check_sql_equal' function to Suite
+2026-10-20 13:54:40.108 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_check.groovy
+2026-10-20 13:54:40.241 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_curl_requester.groovy
+2026-10-20 13:54:40.242 INFO [main] (plugin_curl_requester.groovy:112) - Added 'http_client' function to Suite
+2026-10-20 13:54:40.243 INFO [main] (plugin_curl_requester.groovy:165) - Added 'curl' function to Suite
+2026-10-20 13:54:40.243 INFO [main] (plugin_curl_requester.groovy:172) - Added 'show_be_config' function to Suite
+2026-10-20 13:54:40.245 INFO [main] (plugin_curl_requester.groovy:186) - Added 'be_get_compaction_status' function to Suite
+2026-10-20 13:54:40.246 INFO [main] (plugin_curl_requester.groovy:197) - Added 'be_run_base_compaction' function to Suite
+2026-10-20 13:54:40.246 INFO [main] (plugin_curl_requester.groovy:203) - Added 'be_run_cumulative_compaction' function to Suite
+2026-10-20 13:54:40.247 INFO [main] (plugin_curl_requester.groovy:213) - Added 'be_run_full_compaction' function to Suite
+2026-10-20 13:54:40.247 INFO [main] (plugin_curl_requester.groovy:219) - Added 'update_be_config' function to Suite
+2026-10-20 13:54:40.248 INFO [main] (plugin_curl_requester.groovy:234) - Added 'update_all_be_config' function to Suite
+2026-10-20 13:54:40.248 INFO [main] (plugin_curl_requester.groovy:248) - Added 'be_report_disk' function to Suite
+2026-10-20 13:54:40.249 INFO [main] (plugin_curl_requester.groovy:255) - Added 'be_report_tablet' function to Suite
+2026-10-20 13:54:40.249 INFO [main] (plugin_curl_requester.groovy:262) - Added 'be_report_task' function to Suite
+2026-10-20 13:54:40.250 INFO [main] (plugin_curl_requester.groovy:302) - Added 'check_nested_index_file' function to Suite
+2026-10-20 13:54:40.250 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_curl_requester.groovy
+2026-10-20 13:54:40.281 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_cluster.groovy
+2026-10-20 13:54:40.282 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_cluster.groovy
+2026-10-20 13:54:40.298 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_check_sql_single_value.groovy
+2026-10-20 13:54:40.299 INFO [main] (plugin_check_sql_single_value.groovy:51) - Added 'isSqlValueEqualToTarget' function to Suite
+2026-10-20 13:54:40.299 INFO [main] (plugin_check_sql_single_value.groovy:79) - Added 'isSqlValueGreaterThanTarget' function to Suite
+2026-10-20 13:54:40.299 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_check_sql_single_value.groovy
+2026-10-20 13:54:40.312 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_smoke_plugin.groovy
+2026-10-20 13:54:40.313 INFO [main] (cloud_smoke_plugin.groovy:47) - Added 'cloud smoke' function to Suite
+2026-10-20 13:54:40.314 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_smoke_plugin.groovy
+2026-10-20 13:54:40.352 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_recycler_plugin.groovy
+2026-10-20 13:54:40.352 INFO [main] (cloud_recycler_plugin.groovy:51) - Added 'triggerRecycle' function to Suite
+2026-10-20 13:54:40.353 INFO [main] (cloud_recycler_plugin.groovy:90) - Added 'checkRecycleTable' function to Suite
+2026-10-20 13:54:40.353 INFO [main] (cloud_recycler_plugin.groovy:124) - Added 'checkRecycleInternalStage' function to Suite
+2026-10-20 13:54:40.354 INFO [main] (cloud_recycler_plugin.groovy:164) - Added 'checkRecycleExpiredStageObjects' function to Suite
+2026-10-20 13:54:40.354 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_recycler_plugin.groovy
+2026-10-20 13:54:40.368 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_cluster_op_plugin.groovy
+2026-10-20 13:54:40.369 INFO [main] (cloud_cluster_op_plugin.groovy:85) - Added 'cloud cluster op' function to Suite
+2026-10-20 13:54:40.369 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_cluster_op_plugin.groovy
+2026-10-20 13:54:40.399 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_compaction_plugin.groovy
+2026-10-20 13:54:40.400 INFO [main] (cloud_compaction_plugin.groovy:110) - Added 'doCloudCompaction' function to Suite
+2026-10-20 13:54:40.400 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_compaction_plugin.groovy
+2026-10-20 13:54:40.409 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_must_contains.groovy
+2026-10-20 13:54:40.409 INFO [main] (plugin_must_contains.groovy:30) - Added 'mustContain' function to Suite
+2026-10-20 13:54:40.410 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/plugin_must_contains.groovy
+2026-10-20 13:54:40.421 INFO [main] (RegressionTest.groovy:467) - Begin to load plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_smooth_upgrade.groovy
+2026-10-20 13:54:40.421 INFO [main] (cloud_smooth_upgrade.groovy:64) - Added 'addNodeForSmoothUpgrade' function to Suite
+2026-10-20 13:54:40.422 INFO [main] (RegressionTest.groovy:469) - Loaded plugin: /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/plugins/cloud_smooth_upgrade.groovy
+2026-10-20 13:54:40.422 INFO [main] (RegressionTest.groovy:101) - === run 0 time ===
+2026-10-20 13:54:40.424 INFO [main] (RegressionTest.groovy:312) - run scripts in directories: [ddl_p0]
+2026-10-20 13:54:40.424 INFO [main] (RegressionTest.groovy:314) - Start to run load scripts
+2026-10-20 13:54:40.425 INFO [main] (RegressionTest.groovy:281) - Start to run single scripts
+2026-10-20 13:54:40.425 INFO [main] (RegressionTest.groovy:320) - Start to run scripts
+2026-10-20 13:54:40.477 INFO [script-thread-1] (SuiteScript.groovy:48) - run /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/environment-retry-1/fe/frozen-test/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
+2026-10-20 13:54:40.483 INFO [script-thread-1] (SuiteContext.groovy:106) - packageName: ddl_p0/test_create_view_nereids.groovy
+2026-10-20 13:54:40.483 INFO [script-thread-1] (SuiteContext.groovy:117) - scriptFileName: test_create_view_nereids.groovy
+2026-10-20 13:54:40.484 INFO [script-thread-1] (SuiteContext.groovy:101) - flowName: ddl_p0.test_create_view_nereids.test_create_view_nereids, flowId: ddl_p0/test_create_view_nereids.groovy#test_create_view_nereids
+2026-10-20 13:54:40.497 INFO [suite-thread-1] (ScriptContext.groovy:100) - Run test_create_view_nereids in /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/environment-retry-1/fe/frozen-test/regression-test/suites/ddl_p0/test_create_view_nereids.groovy
+2026-10-20 13:54:40.509 INFO [suite-thread-1] (SuiteContext.groovy:165) - Try to create db, sql: CREATE DATABASE IF NOT EXISTS regression_test_ddl_p0
+2026-10-20 13:54:40.511 INFO [suite-thread-1] (SuiteContext.groovy:173) - connect to jdbc:mysql://127.0.0.1:59330/regression_test_ddl_p0?useLocalSessionState=true&allowLoadLocalInfile=true&zeroDateTimeBehavior=round&verifyServerCertificate=false&useSSL=true&requireSSL=false&enabledTLSProtocols=TLSv1.2&connectTimeout=5000&socketTimeout=1800000&tcpKeepAlive=true
+2026-10-20 13:54:40.519 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: SET enable_nereids_planner=true
+2026-10-20 13:54:40.521 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: SET enable_fallback_to_original_planner=false
+2026-10-20 13:54:40.522 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS nullable_metadata_inferred
+2026-10-20 13:54:40.524 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS nullable_metadata_named
+2026-10-20 13:54:40.525 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW nullable_metadata_inferred AS SELECT CAST(NULL AS VARCHAR(512)) AS nullable_value, 1 AS fixed_value
+2026-10-20 13:54:40.539 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW nullable_metadata_named(named_nullable, named_fixed) AS SELECT CAST(NULL AS VARCHAR(512)) AS nullable_value, 1 AS fixed_value
+2026-10-20 13:54:40.548 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DESC nullable_metadata_inferred
+2026-10-20 13:54:40.552 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DESC nullable_metadata_named
+2026-10-20 13:54:40.559 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: nullable_metadata_inferred, sql: SELECT * FROM nullable_metadata_inferred
+2026-10-20 13:54:40.576 INFO [suite-thread-1] (SuiteContext.groovy:513) - Delete /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/realdata/ddl_p0/test_create_view_nereids.out
+2026-10-20 13:54:40.576 INFO [suite-thread-1] (SuiteContext.groovy:515) - Generate /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline/regression-test/realdata/ddl_p0/test_create_view_nereids.out
+2026-10-20 13:54:40.588 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: nullable_metadata_named, sql: SELECT * FROM nullable_metadata_named
+2026-10-20 13:54:40.592 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS nullable_metadata_named
+2026-10-20 13:54:40.600 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS nullable_metadata_inferred
+2026-10-20 13:54:40.607 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: SET enable_nereids_planner=true;
+2026-10-20 13:54:40.609 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: SET enable_fallback_to_original_planner=false;
+2026-10-20 13:54:40.610 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS count_distinct_nereids
+2026-10-20 13:54:40.612 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+        CREATE TABLE IF NOT EXISTS count_distinct_nereids
+        (
+            RQ DATE NOT NULL  COMMENT "日期",
+            v1 VARCHAR(100) NOT NULL  COMMENT "字段1",
+            v2 VARCHAR(100) NOT NULL  COMMENT "字段2",
+            v3 VARCHAR(100) REPLACE_IF_NOT_NULL  COMMENT "字段3"
+        )
+        AGGREGATE KEY(RQ,v1,v2)
+        PARTITION BY RANGE(RQ)
+        (
+            PARTITION p20220908 VALUES LESS THAN ('2022-09-09')
+        )
+        DISTRIBUTED BY HASH(v1,v2) BUCKETS 3
+        PROPERTIES(
+        "replication_num" = "1",
+        "dynamic_partition.enable" = "true",
+        "dynamic_partition.time_unit" = "DAY",
+        "dynamic_partition.start" = "-3",
+        "dynamic_partition.end" = "3",
+        "dynamic_partition.prefix" = "p",
+        "dynamic_partition.buckets" = "3"
+        );
+    
+2026-10-20 13:54:40.663 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    CREATE VIEW IF NOT EXISTS test_count_distinct_nereids
+    (
+        RQ comment "日期",
+        v1 comment "v1",
+        v2 comment "v2",
+        v3 comment "v3"
+    )
+    AS
+    select aa.RQ as RQ, aa.v1 as v1,aa.v2 as v2 , bb.v3 as v3  from
+    (
+        select RQ, count(distinct v1) as v1 , count(distinct  v2 ) as v2
+        from count_distinct_nereids
+        group by RQ
+    ) aa
+    LEFT JOIN
+    (
+        select RQ, max(v3) as v3
+        from count_distinct_nereids
+        group by RQ
+    ) bb
+    on aa.RQ = bb.RQ;
+    
+2026-10-20 13:54:40.674 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: select * from test_count_distinct_nereids
+2026-10-20 13:54:40.679 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_count_distinct_nereids
+2026-10-20 13:54:40.688 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS count_distinct_nereids
+2026-10-20 13:54:40.695 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS test_view_t1
+2026-10-20 13:54:40.697 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    CREATE TABLE `test_view_t1` (
+        k1 int,
+        k2 date,
+        v1 int
+        ) ENGINE=OLAP
+        UNIQUE KEY(`k1`,`k2`)
+        COMMENT '测试'
+        PARTITION BY RANGE(k2) (
+        PARTITION p1 VALUES [('2023-07-01'), ('2023-07-10')),
+        PARTITION p2 VALUES [('2023-07-11'), ('2023-07-20'))
+        )
+        DISTRIBUTED BY HASH(`k1`) BUCKETS 3
+        PROPERTIES (
+            "replication_allocation" = "tag.location.default: 1"
+        );
+2026-10-20 13:54:40.708 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS test_view_t2
+2026-10-20 13:54:40.710 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    CREATE TABLE `test_view_t2` (
+        k1 int,
+        k2 date,
+        v1 int
+        ) ENGINE=OLAP
+        UNIQUE KEY(`k1`,`k2`)
+        COMMENT '测试'
+        PARTITION BY RANGE(k2) (
+        PARTITION p1 VALUES [('2023-07-01'), ('2023-07-05')),
+        PARTITION p2 VALUES [('2023-07-05'), ('2023-07-15'))
+        )
+        DISTRIBUTED BY HASH(`k1`) BUCKETS 3
+        PROPERTIES (
+            "replication_allocation" = "tag.location.default: 1"
+        ); 
+2026-10-20 13:54:40.721 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+        CREATE VIEW IF NOT EXISTS my_view_nereids AS
+        SELECT test_view_t1.* FROM test_view_t1 PARTITION(p1) JOIN test_view_t2 PARTITION(p2) ON test_view_t1.k1 = test_view_t2.k1; 
+2026-10-20 13:54:40.731 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: SELECT * FROM my_view_nereids
+2026-10-20 13:54:40.735 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS my_view_nereids
+2026-10-20 13:54:40.742 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS test_view_t1
+2026-10-20 13:54:40.749 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS test_view_t2
+2026-10-20 13:54:40.755 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS view_baseall_nereids
+2026-10-20 13:54:40.762 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_view7_nereids
+2026-10-20 13:54:40.769 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW IF EXISTS test_view8
+2026-10-20 13:54:40.770 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+        CREATE TABLE `view_baseall_nereids` (
+            `k1` int(11) NULL,
+            `k3` array<int> NULL
+        ) ENGINE=OLAP
+        DUPLICATE KEY(`k1`)
+        COMMENT 'OLAP'
+        DISTRIBUTED BY HASH(`k1`) BUCKETS 5
+        PROPERTIES (
+        "replication_allocation" = "tag.location.default: 1",
+        "is_being_synced" = "false",
+        "storage_format" = "V2",
+        "light_schema_change" = "true",
+        "disable_auto_compaction" = "false",
+        "enable_single_replica_compaction" = "false"
+        );
+    
+2026-10-20 13:54:40.781 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: insert into view_baseall_nereids values(1,[1,2,3]);
+2026-10-20 13:54:40.833 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: insert into view_baseall_nereids values(2,[10,-2,8]);
+2026-10-20 13:54:40.878 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: insert into view_baseall_nereids values(3,[-1,20,0]);
+2026-10-20 13:54:40.935 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_view_1, sql:  select * from view_baseall_nereids order by k1; 
+2026-10-20 13:54:40.945 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_view_2, sql:  select *, array_map(x->x>0,k3) from view_baseall_nereids order by k1; 
+2026-10-20 13:54:40.956 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_view_3, sql:  select *, array_filter(x->x>0,k3),array_filter(`k3`, array_map(x -> x > 0, `k3`)) from view_baseall_nereids order by k1; 
+2026-10-20 13:54:40.968 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    create view IF NOT EXISTS test_view7_nereids (k1,k2,k3,k4) as
+            select *, array_filter(x->x>0,k3),array_filter(`k3`, array_map(x -> x > 0, `k3`)) from view_baseall_nereids order by k1;
+    
+2026-10-20 13:54:40.981 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_view_4, sql:  select * from test_view7_nereids order by k1; 
+2026-10-20 13:54:40.992 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    create view IF NOT EXISTS test_view8_nereids (k1,k2,k3) as
+            select *, array_map(x->x>0,k3) from view_baseall_nereids order by k1;
+    
+2026-10-20 13:54:40.997 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_view_5, sql:  select * from test_view8_nereids order by k1; 
+2026-10-20 13:54:41.007 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP TABLE IF EXISTS view_column_name_test_nereids
+2026-10-20 13:54:41.018 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+     CREATE TABLE IF NOT EXISTS view_column_name_test_nereids
+    (
+        `timestamp` DATE NOT NULL COMMENT "['0000-01-01', '9999-12-31']",
+        `type` TINYINT NOT NULL COMMENT "[-128, 127]",
+        `error_code` INT COMMENT "[-2147483648, 2147483647]",
+        `error_msg` VARCHAR(300) COMMENT "[1-65533]",
+        `op_id` BIGINT COMMENT "[-9223372036854775808, 9223372036854775807]",
+        `op_time` DATETIME COMMENT "['0000-01-01 00:00:00', '9999-12-31 23:59:59']",
+        `target` float COMMENT "4 字节",
+        `source` double COMMENT "8 字节",
+        `lost_cost` decimal(12,2) COMMENT "",
+        `remark` string COMMENT "1m size",
+        `op_userid` LARGEINT COMMENT "[-2^127 + 1 ~ 2^127 - 1]",
+        `plate` SMALLINT COMMENT "[-32768, 32767]",
+        `iscompleted` boolean COMMENT "true 或者 false"
+    )
+    DISTRIBUTED BY HASH(`type`) BUCKETS 1
+    PROPERTIES ('replication_num' = '1');
+    
+2026-10-20 13:54:41.028 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    DROP VIEW IF EXISTS v1
+    
+2026-10-20 13:54:41.034 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+    CREATE VIEW v1 AS 
+    SELECT
+      error_code, 
+      1, 
+      'string', 
+      now(), 
+      dayofyear(op_time), 
+      cast (source AS BIGINT), 
+      min(`timestamp`) OVER (
+        ORDER BY 
+          op_time DESC ROWS BETWEEN UNBOUNDED PRECEDING
+          AND 1 FOLLOWING
+      ), 
+      1 > 2,
+      2 + 3,
+      1 IN (1, 2, 3, 4), 
+      remark LIKE '%like', 
+      CASE WHEN remark = 's' THEN 1 ELSE 2 END,
+      TRUE | FALSE 
+    FROM 
+      view_column_name_test_nereids
+    
+2026-10-20 13:54:41.047 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_view_6, sql:  SHOW VIEW FROM view_column_name_test_nereids;
+2026-10-20 13:54:41.050 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+          DROP TABLE IF EXISTS mal_test_view
+         
+2026-10-20 13:54:41.057 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+         create table mal_test_view(pk int, a int, b int) distributed by hash(pk) buckets 10
+         properties('replication_num' = '1'); 
+         
+2026-10-20 13:54:41.068 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+         insert into mal_test_view values(2,1,3),(1,1,2),(3,5,6),(6,null,6),(4,5,6),(2,1,4),(2,3,5),(1,1,4)
+        ,(3,5,6),(3,5,null),(6,7,1),(2,1,7),(2,4,2),(2,3,9),(1,3,6),(3,5,8),(3,2,8);
+      
+2026-10-20 13:54:41.136 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW  if exists test_view_with_as
+2026-10-20 13:54:41.143 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW if not exists test_view_with_as AS (
+            with t1 as (select * from mal_test_view),  t2 as (select * from mal_test_view),  
+            t3 as (select * from mal_test_view) SELECT * FROM t1);
+2026-10-20 13:54:41.155 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_with_as, sql: select * from test_view_with_as order by pk, a, b
+2026-10-20 13:54:41.168 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_with_as_sql, sql: show create view test_view_with_as
+2026-10-20 13:54:41.172 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW  if exists test_view_union
+2026-10-20 13:54:41.178 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW test_view_union(c1,c2,c3) AS 
+            (select * from mal_test_view Union all SELECT * FROM mal_test_view);
+2026-10-20 13:54:41.189 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_union, sql: select c1,c2,c3 from test_view_union order by c1,c2,c3
+2026-10-20 13:54:41.207 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_union_sql, sql: show create view test_view_union
+2026-10-20 13:54:41.210 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_count_star;
+2026-10-20 13:54:41.221 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW test_view_count_star(c1) AS (select count(*) from mal_test_view having count(*) > 0);
+2026-10-20 13:54:41.233 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_count_star, sql: select c1 from test_view_count_star order by c1
+2026-10-20 13:54:41.243 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_count_star_sql, sql: show create view test_view_count_star
+2026-10-20 13:54:41.247 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_expression;
+2026-10-20 13:54:41.261 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW test_view_expression(c1,c2,c3) AS (select a+1,abs(a)+2+1 as c2, cast(b as varchar(10)) as c1 from mal_test_view);
+2026-10-20 13:54:41.271 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_expression, sql: select * from test_view_expression order by c1,c2,c3
+2026-10-20 13:54:41.282 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_expression_sql, sql: show create view test_view_expression;
+2026-10-20 13:54:41.285 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_alias;
+2026-10-20 13:54:41.291 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW test_view_alias(c1,c2,c3) AS (
+        select c8 as c9, c2 as c3, c1 as c4 from (select a+1 c8,abs(a)+2+1 as c2, cast(b as varchar(10)) as c1 from mal_test_view) t);
+2026-10-20 13:54:41.300 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_alias, sql: select * from test_view_alias order by c1,c2,c3;
+2026-10-20 13:54:41.311 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_alias_sql, sql: show create view test_view_alias;
+2026-10-20 13:54:41.313 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_star_except;
+2026-10-20 13:54:41.321 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: 
+        create view test_view_star_except as select * except(pk) from mal_test_view;
+        
+2026-10-20 13:54:41.329 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_star_except, sql: select * from test_view_star_except order by a, b;
+2026-10-20 13:54:41.338 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_star_except_sql, sql: show create view test_view_star_except;
+2026-10-20 13:54:41.347 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_from_view
+2026-10-20 13:54:41.354 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_view_from_view(c1,c2,c3) as select * from test_view_with_as
+2026-10-20 13:54:41.363 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_create_view_from_view, sql: select * from test_view_from_view order by c1,c2,c3
+2026-10-20 13:54:41.373 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_create_view_from_view_sql, sql: show create view test_view_from_view
+2026-10-20 13:54:41.375 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_backquote_in_view_define;
+2026-10-20 13:54:41.381 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_backquote_in_view_define(`ab``c`, c2) as select a,b from mal_test_view;
+2026-10-20 13:54:41.389 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_backquote_in_view_define, sql: select * from test_backquote_in_view_define order by `ab``c`, c2;
+2026-10-20 13:54:41.398 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_backquote_in_view_define_sql, sql: show create view test_backquote_in_view_define;
+2026-10-20 13:54:41.400 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_backquote_in_table_alias;
+2026-10-20 13:54:41.406 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_backquote_in_table_alias(c1, c2) as  select * from (select a,b from mal_test_view) `ab``c`;
+2026-10-20 13:54:41.413 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_backquote_in_table_alias, sql: select * from test_backquote_in_table_alias order by c1, c2;
+2026-10-20 13:54:41.424 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_backquote_in_table_alias_sql, sql: show create view test_backquote_in_table_alias;
+2026-10-20 13:54:41.426 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop table if exists create_view_table1
+2026-10-20 13:54:41.436 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE TABLE create_view_table1 (
+            id INT,
+                    value1 INT,
+            value2 VARCHAR(50)
+    ) distributed by hash(id) buckets 10 properties("replication_num"="1");
+2026-10-20 13:54:41.446 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: INSERT INTO create_view_table1 (id, value1, value2) VALUES
+    (1, 10, 'A'),
+    (2, 20, 'B'),
+    (3, 30, 'C'),
+    (4, 40, 'D');
+2026-10-20 13:54:41.512 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop table if exists create_view_table2
+2026-10-20 13:54:41.517 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE TABLE create_view_table2 (
+            id INT,
+            table1_id INT,
+            value3 INT,
+            value4 VARCHAR(50)
+    ) distributed by hash(id) buckets 10 properties("replication_num"="1");
+2026-10-20 13:54:41.527 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: INSERT INTO create_view_table2 (id, table1_id, value3, value4) VALUES
+    (1, 1, 100, 'X'),
+    (2, 2, 200, 'Y'),
+    (3, 2, 300, 'Z'),
+    (4, 3, 400, 'W');
+2026-10-20 13:54:41.587 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_generate
+2026-10-20 13:54:41.593 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_view_generate as select * from create_view_table1 lateral view EXPLODE(ARRAY(30,60)) t1 as age
+2026-10-20 13:54:41.602 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_generate, sql: select * from test_view_generate order by 1,2,3,4;
+2026-10-20 13:54:41.612 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_generate_sql, sql: show create view test_view_generate;
+2026-10-20 13:54:41.613 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_generate_with_column
+2026-10-20 13:54:41.619 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_view_generate_with_column as select * from create_view_table1 lateral view EXPLODE_numbers(id) t1 as age
+2026-10-20 13:54:41.628 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_generate_with_column, sql: select * from test_view_generate_with_column order by 1,2,3,4
+2026-10-20 13:54:41.637 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_generate_with_column_sql, sql: show create view test_view_generate_with_column;
+2026-10-20 13:54:41.639 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_col_alias
+2026-10-20 13:54:41.646 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_view_col_alias as select id as `c1`, value1 as c2 from create_view_table1;
+2026-10-20 13:54:41.655 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_col_alias, sql: select * from test_view_col_alias order by 1,2
+2026-10-20 13:54:41.664 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_col_alias_sql, sql: show create view test_view_col_alias;
+2026-10-20 13:54:41.665 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_col_alias_specific_name
+2026-10-20 13:54:41.671 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_view_col_alias_specific_name(col1,col2) as select id as `c1`, value1 as c2 from create_view_table1;
+2026-10-20 13:54:41.679 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_col_alias_with_specific_name, sql: select * from test_view_col_alias_specific_name order by 1,2
+2026-10-20 13:54:41.687 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_col_alias_with_specific_name_sql, sql: show create view test_view_col_alias_specific_name;
+2026-10-20 13:54:41.688 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_table_alias
+2026-10-20 13:54:41.695 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_view_table_alias as select * from (
+            select id as `c1`, value1 as c2 from create_view_table1 limit 10) as t ;
+2026-10-20 13:54:41.704 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_table_alias, sql: select * from test_view_table_alias order by 1,2
+2026-10-20 13:54:41.712 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_table_alias_sql, sql: show create view test_view_table_alias;
+2026-10-20 13:54:41.713 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_join_table_alias
+2026-10-20 13:54:41.719 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_view_join_table_alias as select * from (
+            select t1.id as `c1`, value1 as c2 from create_view_table1 t1 inner join create_view_table2 t2 on t1.id=t2.id limit 10) as t ;
+2026-10-20 13:54:41.730 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_join_table_alias, sql: select * from test_view_join_table_alias order by 1,2
+2026-10-20 13:54:41.741 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_join_table_alias_sql, sql: show create view test_view_join_table_alias;
+2026-10-20 13:54:41.743 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop function if exists alias_function_create_view_test(INT)
+2026-10-20 13:54:41.750 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE ALIAS FUNCTION alias_function_create_view_test(INT) WITH PARAMETER(id) AS CONCAT(LEFT(id, 3), '****', RIGHT(id, 4));
+2026-10-20 13:54:41.757 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_alias_udf;
+2026-10-20 13:54:41.764 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW if not exists test_view_alias_udf AS (select alias_function_create_view_test(id) as c1,abs(id) from create_view_table1);
+2026-10-20 13:54:41.773 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_alias_udf, sql: select * from test_view_alias_udf order by 1,2
+2026-10-20 13:54:41.781 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_alias_udf_sql, sql: show create view test_view_alias_udf;
+2026-10-20 13:54:41.783 INFO [suite-thread-1] (test_create_view_nereids.groovy:374) - db:regression_test_ddl_p0
+2026-10-20 13:54:41.784 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_alias_udf_with_db;
+2026-10-20 13:54:41.790 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW if not exists test_view_alias_udf_with_db AS (select regression_test_ddl_p0.alias_function_create_view_test(id) as c1,abs(id) from create_view_table1);
+2026-10-20 13:54:41.799 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_alias_with_db_udf, sql: select * from test_view_alias_udf_with_db order by 1,2
+2026-10-20 13:54:41.808 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_alias_with_db_udf_sql, sql: show create view test_view_alias_udf_with_db;
+2026-10-20 13:54:41.811 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: show backends
+2026-10-20 13:54:41.813 INFO [suite-thread-1] (Suite.groovy:1323) - Content of backends: [[10002, 127.0.0.1, 59450, 59460, 58440, 58460, -1, 2026-10-20 13:53:12, 2026-10-20 13:54:41, true, false, 158, 0.000 , 0.000 , 162.645 GB, 926.352 GB, 82.44 %, 82.44 %, 0.000 , {"location" : "default"}, , doris-0.0.0--f8a40ad9, {"lastSuccessReportTabletsTime":"2026-10-20 13:54:39","lastStreamLoadTime":-1,"isQueryDisabled":false,"isLoadDisabled":false,"isActive":true,"currentFragmentNum":0,"lastFragmentUpdateTime":1792475681241}, 0, mix, 1, 32.00 GB]]
+2026-10-20 13:54:41.814 INFO [suite-thread-1] (Suite.groovy:3414) - Only one backend, skip scp udf file
+2026-10-20 13:54:41.814 INFO [suite-thread-1] (test_create_view_nereids.groovy:382) - jarPath:/private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/environment-retry-1/fe/frozen-test/regression-test/suites/javaudf_p0/jars/java-udf-case-jar-with-dependencies.jar
+2026-10-20 13:54:41.814 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop function if exists java_udf_create_view_test(date, date)
+2026-10-20 13:54:41.821 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql:  CREATE FUNCTION java_udf_create_view_test(date, date) RETURNS boolean PROPERTIES (
+            "file"="file:///private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/environment-retry-1/fe/frozen-test/regression-test/suites/javaudf_p0/jars/java-udf-case-jar-with-dependencies.jar",
+            "symbol"="org.apache.doris.udf.DateTest1",
+            "type"="JAVA_UDF"
+        ); 
+2026-10-20 13:54:41.830 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_udf;
+2026-10-20 13:54:41.836 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW if not exists test_view_udf AS (select regression_test_ddl_p0.alias_function_create_view_test(id) as c1, java_udf_create_view_test('2011-01-01','2011-01-02'),
+        regression_test_ddl_p0.java_udf_create_view_test('2011-01-01','2011-01-03') from create_view_table1);
+2026-10-20 13:54:41.845 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_udf_sql, sql: show create view test_view_udf;
+2026-10-20 13:54:41.846 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_udf, sql: select * from test_view_udf order by 1,2,3
+2026-10-20 13:54:41.865 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: DROP VIEW  if exists test_view_with_as_with_columns
+2026-10-20 13:54:41.872 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: CREATE VIEW if not exists test_view_with_as_with_columns AS (
+            with t1(c1,c2,c3) as (select * from mal_test_view),  t2 as (select * from mal_test_view),  
+            t3 as (select * from mal_test_view) SELECT * FROM t1);
+2026-10-20 13:54:41.882 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_with_as_with_columns, sql: select * from test_view_with_as_with_columns order by c1,c2,c3
+2026-10-20 13:54:41.892 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_with_as_with_columns_sql, sql: show create view test_view_with_as_with_columns
+2026-10-20 13:54:41.894 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_having
+2026-10-20 13:54:41.900 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_having as
+    select sum(a) over(partition by a order by pk) as c1 , a from mal_test_view group by grouping sets((a),(b),(pk,a)) having a>1
+2026-10-20 13:54:41.911 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_having, sql: select * from test_having order by 1,2
+2026-10-20 13:54:41.925 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: test_having_sql, sql: show create view test_having
+2026-10-20 13:54:41.926 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: drop view if exists test_view_complicated;
+2026-10-20 13:54:41.934 INFO [suite-thread-1] (Suite.groovy:413) - Execute sql: create view test_view_complicated as
+    SELECT * FROM (
+        SELECT t1.id, tt.value3, ROW_NUMBER() OVER (PARTITION BY t1.id ORDER BY tt.value3 DESC) as row_num
+    FROM (SELECT id FROM create_view_table1 GROUP BY id) t1
+    FULL OUTER JOIN (SELECT value3, id, MAX(value4) FROM create_view_table2 GROUP BY value3, id) tt
+    ON tt.id = t1.id
+    ORDER BY t1.id
+    ) t
+    WHERE value3 < 280 AND (id < 3 or id >8);
+2026-10-20 13:54:41.948 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: complicated_view1, sql: select * from test_view_complicated order by 1,2,3
+2026-10-20 13:54:41.963 INFO [suite-thread-1] (Suite.groovy:1760) - Execute tag: complicated_view1_sql, sql: show create view test_view_complicated;
+2026-10-20 13:54:41.966 INFO [suite-thread-1] (ScriptContext.groovy:120) - Run test_create_view_nereids in /private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/environment-retry-1/fe/frozen-test/regression-test/suites/ddl_p0/test_create_view_nereids.groovy succeed
+2026-10-20 13:54:41.970 INFO [main] (RegressionTest.groovy:281) - Start to run single scripts
+2026-10-20 13:54:41.986 INFO [main] (RegressionTest.groovy:326) - Start to run check hash bucket table scripts
+2026-10-20 13:54:41.987 INFO [main] (RegressionTest.groovy:281) - Start to run single scripts
+2026-10-20 13:54:41.987 INFO [main] (RegressionTest.groovy:417) - Success suites:
+/private/tmp/cirrodata-v016-test-review-riSKvV/runtime-validation/environment-retry-1/fe/frozen-test/regression-test/suites/ddl_p0/test_create_view_nereids.groovy: group=default,p0, name=test_create_view_nereids
+2026-10-20 13:54:41.988 INFO [main] (RegressionTest.groovy:499) - All suites success.
+ ____   _    ____ ____  _____ ____
+|  _ \ / \  / ___/ ___|| ____|  _ \
+| |_) / _ \ \___ \___ \|  _| | | | |
+|  __/ ___ \ ___) |__) | |___| |_| |
+|_| /_/   \_\____/____/|_____|____/
+
+2026-10-20 13:54:41.988 INFO [main] (RegressionTest.groovy:447) - Test 1 suites, failed 0 suites, fatal 0 scripts, skipped 0 scripts
+2026-10-20 13:54:41.988 INFO [main] (RegressionTest.groovy:126) - Test finished

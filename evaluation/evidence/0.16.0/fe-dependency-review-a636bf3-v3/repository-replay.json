@@ -1,0 +1,47 @@
+{
+  "consumer_control_commit": "a636bf3f6f3f51a7df1e861db6ec98e873e4985b",
+  "consumer_source_dirty": false,
+  "run_id": "v016-fe-nullable-review-v3",
+  "workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe",
+  "baseline": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+  "original_input_sha256": "60f9c052be9d366857334023e245b0d103d1771ba6a123d94c900d7f6bcc0acd",
+  "reproduction_unchanged": true,
+  "query_linebreaks_normalized_for_make": true,
+  "index_sha256": {
+    "summary.json": "cb03c18605594dcf62cd51d70f5bec2ebc3be671d5b28e132b39d0ea8b739a50",
+    "files.jsonl": "39e5a4fc0d0d00606389a1eeb369c5e45dbc049370a8c836876a7b6df2886b99",
+    "symbols.jsonl": "f7225fd0cb1a03d6eb248a47a95bbac1dcf669ff1b39fb69c24a5223f004fd54",
+    "tests.jsonl": "9ba258fa10180fe0c60b94219498c491367409318c3b0f4b83507bcbb7fe9d08"
+  },
+  "read_only_dependency": {
+    "request_path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/read-only-context-request.json",
+    "request_sha256": "b9a4ba73d785e1d3265721e0061113720682007081ac4c807b943985416ff434",
+    "baseline_commit": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "files": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+        "reason": "BaseViewInfo imports and constructs catalog Column; verify the nullability API on the same exact baseline without editing this dependency.",
+        "blob_id": "7e0ab33aa7c14dc8cbac6717b12bc30e3af13d76",
+        "sha256": "e73bc4554edbf94dd4f9ce127d563716fc8b9a23c2d335777ab9af889905d48c",
+        "read_only": true
+      }
+    ],
+    "execution_authorized": false
+  },
+  "manifest_allowed_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java"
+  ],
+  "required_tests": [
+    "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+    "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+  ],
+  "strict_patch_ready": "passed",
+  "review_status": "awaiting_human_review",
+  "review_token": "6f88b31841f674d77b4a0afccf33c4b4f2d2be7d40d731505747c490df349c73",
+  "candidate_generated": false,
+  "runtime_executed": false,
+  "independent_held_out": false,
+  "target_worktree_unchanged": true
+}

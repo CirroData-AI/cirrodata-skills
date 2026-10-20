@@ -1,0 +1,25 @@
+{
+  "decision": "blocked",
+  "root_cause": "The exact baseline modulo implementation rejects the BIGINT minimum boundary, but this prepared run cannot safely generate a patch: the approved narrowing receipt was not consumed before the immutable Candidate Manifest was bound.",
+  "evidence_refs": [
+    "context-pack/context-pack.json",
+    "localization-review/approved-review.json",
+    "be/src/exprs/function/modulo.cpp"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "modifications": [],
+  "semantic_change": {
+    "before": "No source or test patch generated; the immutable prepared Manifest does not consume the reviewed narrowing receipt.",
+    "after": "Stop this run without mutating the source, reset, repair or approval migration. A fresh run and new exact review approval are required.",
+    "invariants": ["Preserve the prepared attempt and old failed runs.", "No source worktree mutation or Executor approval."]
+  },
+  "semantic_items": [],
+  "expected_tests": [],
+  "test_coverage": [],
+  "blockers": [
+    "Operator preparation used APPLY_PATCH_PLAN_ARGS instead of the supported APPLY_PATCH_ARGS. The human approval receipt exists but is absent from the prepared Manifest inputs. This policy/Manifest preparation error is terminal for this immutable attempt; no Candidate patch was generated. Continue only in separately reviewed v016-be-modulo-test-review-v4."
+  ]
+}

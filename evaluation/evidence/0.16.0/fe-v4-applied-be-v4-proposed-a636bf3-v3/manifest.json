@@ -1,0 +1,69 @@
+{
+  "authoritative": false,
+  "purpose": "approved_FE_executor_and_BE_review_consumption_audit",
+  "control_commit": "a636bf3f6f3f51a7df1e861db6ec98e873e4985b",
+  "consumer_control_clean": true,
+  "primary_project_worktree_clean": false,
+  "cases": [
+    {
+      "role": "fe",
+      "run_id": "v016-fe-nullable-test-review-v4",
+      "original_workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe",
+      "baseline": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+      "review_receipt_consumed": true,
+      "candidate_quality": "passed",
+      "candidate_attempt": 1,
+      "repairs_used": 0,
+      "executor_status": "applied",
+      "executor_token": "05c7e094837da4720bf96e568bb44664ea3c2a57fd30aa41081df7eb4fdd53fb",
+      "candidate_patch_sha256": "029aef4f2b298fb7143836f858bf841750667d07a195f4eb87f1834ae4ad3570",
+      "modified_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "regression-test/data/ddl_p0/test_create_view_nereids.out",
+        "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "required_tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "runtime_executed": false
+    },
+    {
+      "role": "be",
+      "run_id": "v016-be-modulo-test-review-v4",
+      "original_workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4",
+      "baseline": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "review_receipt_consumed": true,
+      "candidate_quality": "passed",
+      "candidate_attempt": 1,
+      "repairs_used": 0,
+      "executor_status": "ready",
+      "executor_token": "531c201f892ee9a3a9b3c33ee0c98198d9f638934285b2885619eebdecaa63bb",
+      "candidate_patch_sha256": "991f0485489f5bdbef411b6298006b23f3234acecbf774e32e4d5a025ad5f6aa",
+      "modified_paths": [],
+      "required_tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "runtime_executed": false
+    }
+  ],
+  "runtime_executed": false,
+  "main_services_touched": false,
+  "doris_commit_created": false,
+  "product_version_bumped": false,
+  "independent_held_out": false,
+  "release_ready": false,
+  "notes": [
+    "User supplied exact FE v4 Executor and BE v4 review tokens; no old-run approval was migrated.",
+    "FE applied exactly five approved files and passed strict patch-executed. Its current file hashes match Executor after snapshots.",
+    "BE review receipt was consumed with supported APPLY_PATCH_ARGS, then exact receipt/production/test count was asserted before immutable Candidate preparation.",
+    "BE independently generated a three-file Candidate from the current clean baseline and read-only current-run dependencies, without a prior Candidate or historical patch input.",
+    "BE first finalized attempt passed quality, strict patch-proposed and Executor preflight. No repair or second attempt.",
+    "BE static checks verify all six literal qt/golden tags in order, mathematical expected rows for four BIGINT shapes, NULL/zero/ordinary controls and INT SQL results after promotion. No native INT runtime-coverage claim.",
+    "Shared FPE guard, pmod implementation and original pmod SQL exception control are preserved. Other native widths remain source invariants only.",
+    "No build, deploy, restart, regression execution or Doris commit in this stage. Fresh before/after evidence is still required; old failures remain immutable.",
+    "Archive copies are non-authoritative; original run paths retain Executor authority."
+  ]
+}

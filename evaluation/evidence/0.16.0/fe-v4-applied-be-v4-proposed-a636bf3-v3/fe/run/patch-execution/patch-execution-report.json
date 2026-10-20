@@ -1,0 +1,247 @@
+{
+  "executor_version": "2026-09-16-v1.9-manifest-v2-compatibility",
+  "status": "applied",
+  "execute_requested": true,
+  "repository": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline",
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/run-manifest.json",
+    "run_id": "v016-fe-nullable-test-review-v4",
+    "base_ref": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "head_sha": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+    "workflow": "localization_repository_replay",
+    "query": "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL.",
+    "post_state_sha256": "65cc838918f47d337d1adaa444fcc3c4846fca944fbd3437d8bb72efde7b7c64",
+    "post_worktree": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "exists": true,
+        "sha256": "5cc9dd37bd5c9c31511460223f361564cc27ef8b6842f44b7c249010646feebf",
+        "size": 16162,
+        "mode": 420
+      },
+      {
+        "path": "regression-test/data/ddl_p0/test_create_view_nereids.out",
+        "exists": true,
+        "sha256": "f69ed29e7b86b313e2b162a6c36ec5a3d5a581f04cba581a13f5678e0c2025a7",
+        "size": 14833,
+        "mode": 420
+      },
+      {
+        "path": "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+        "exists": true,
+        "sha256": "7cd11fbc2221bf5e2db3f6ba2d2df3d62fda4a5dea54d7e374089758bd43b023",
+        "size": 816,
+        "mode": 420
+      },
+      {
+        "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "exists": true,
+        "sha256": "f46268d919777636a9cf849c12071def5b0d7588d10b53edde6f7e0ac7a2c8f4",
+        "size": 19363,
+        "mode": 420
+      },
+      {
+        "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+        "exists": true,
+        "sha256": "0d68ef19d2ee9a54d00464dce9163f8d30b3e2e91d8766cdb19a89a15eedd77a",
+        "size": 3686,
+        "mode": 420
+      }
+    ]
+  },
+  "manifest": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-apply/patch-edit-manifest.json",
+    "approved_sha256": "d03ea5ee3a67ad81b05ad15fa0fee491ffeb56ebe108b2ea2b1ea5ce821b28d1",
+    "run_id": "v016-fe-nullable-test-review-v4",
+    "current_sha256": "ec88d2e48d12d2a1df18cb48e58e13e8d5d38ba493f56369aea7ed847aca6005"
+  },
+  "proposal": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-proposal/patch-proposal.json",
+    "sha256": "bb2bacc2c14ba9fec94f4cfe0d7e655a702fd916c6453639a9fa3094213e41d7",
+    "schema_version": "cirrodata.patch-proposal/v3",
+    "status": "ready_for_review",
+    "run_id": "v016-fe-nullable-test-review-v4",
+    "attempt_id": "98b0d70fbce5577e14768e4d6385d6a410d2db4faa5c61d75b8bcd7dc5759e6f",
+    "approved_sha256": "bb2bacc2c14ba9fec94f4cfe0d7e655a702fd916c6453639a9fa3094213e41d7"
+  },
+  "quality_gate": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/candidate-quality/candidate-quality-report.json",
+    "sha256": "3e5820a65fd56bb1008267cc791ffbd7642edd61996c5b6f0ee54f3092aba027",
+    "schema_version": "cirrodata.candidate-quality/v2",
+    "status": "passed",
+    "run_id": "v016-fe-nullable-test-review-v4",
+    "approved_sha256": "3e5820a65fd56bb1008267cc791ffbd7642edd61996c5b6f0ee54f3092aba027"
+  },
+  "patch": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/candidate/candidate.patch",
+    "sha256": "029aef4f2b298fb7143836f858bf841750667d07a195f4eb87f1834ae4ad3570",
+    "paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out"
+    ]
+  },
+  "approval": {
+    "provided": true,
+    "matched": true,
+    "expected_token": "05c7e094837da4720bf96e568bb44664ea3c2a57fd30aa41081df7eb4fdd53fb"
+  },
+  "policy": {
+    "target_files_must_be_clean": true,
+    "repo_state_must_match_run_manifest": true,
+    "renames_deletes_binary_and_mode_changes_allowed": false,
+    "symlink_components_allowed": false
+  },
+  "before": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "exists": true,
+      "sha256": "c05396be9ded59139f02981dde55d21cad5af5a2f8c9853191f948224ed17c8f",
+      "size": 16092,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "exists": true,
+      "sha256": "6539ddb48c7d9ee738b6cdc893af310066a9c94b02eb54aa6670c68bed4372f4",
+      "size": 17522,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "exists": true,
+      "sha256": "ff861f9c4781b9765d0dda50869697e3e0fc924fb927a4c184fd30b1b51170db",
+      "size": 1801,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "exists": true,
+      "sha256": "0b62db6a7adaea2c24b8e1168ba9b153002777d6c403ff8a430a7d6f03d426fd",
+      "size": 14756,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+      "exists": true,
+      "sha256": "9bb08392ae5f9ab9ba0ab311d07e97e7afc4783c4e452cb8c7fabf95364c6fa6",
+      "size": 739,
+      "mode": 420
+    }
+  ],
+  "after": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "exists": true,
+      "sha256": "5cc9dd37bd5c9c31511460223f361564cc27ef8b6842f44b7c249010646feebf",
+      "size": 16162,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "exists": true,
+      "sha256": "f46268d919777636a9cf849c12071def5b0d7588d10b53edde6f7e0ac7a2c8f4",
+      "size": 19363,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "exists": true,
+      "sha256": "0d68ef19d2ee9a54d00464dce9163f8d30b3e2e91d8766cdb19a89a15eedd77a",
+      "size": 3686,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "exists": true,
+      "sha256": "f69ed29e7b86b313e2b162a6c36ec5a3d5a581f04cba581a13f5678e0c2025a7",
+      "size": 14833,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+      "exists": true,
+      "sha256": "7cd11fbc2221bf5e2db3f6ba2d2df3d62fda4a5dea54d7e374089758bd43b023",
+      "size": 816,
+      "mode": 420
+    }
+  ],
+  "rollback": {
+    "automatic": false,
+    "patch": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-execution/rollback.patch",
+    "patch_sha256": "029aef4f2b298fb7143836f858bf841750667d07a195f4eb87f1834ae4ad3570",
+    "instruction": "Review current worktree, run: git -C /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline apply -R /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-execution/rollback.patch; then refresh the same run with make init-run."
+  },
+  "errors": [],
+  "scope": {
+    "allowed_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out"
+    ],
+    "allowed_production_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+    ],
+    "allowed_test_files": [
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out"
+    ],
+    "forbidden_files": [],
+    "run_id": "v016-fe-nullable-test-review-v4",
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/run-manifest.json",
+    "repo_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99"
+  },
+  "schema_version": "cirrodata.patch-execution/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-fe-nullable-test-review-v4",
+    "artifact_type": "patch_execution",
+    "generated_at": "2026-10-20T05:01:44Z",
+    "producer": {
+      "name": "patch_executor.py",
+      "version": "2026-09-16-v1.9-manifest-v2-compatibility"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/run-manifest.json",
+    "repo_state_sha256": "65cc838918f47d337d1adaa444fcc3c4846fca944fbd3437d8bb72efde7b7c64",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "d03ea5ee3a67ad81b05ad15fa0fee491ffeb56ebe108b2ea2b1ea5ce821b28d1",
+        "size": 15669,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-proposal/patch-proposal.json",
+        "exists": true,
+        "sha256": "bb2bacc2c14ba9fec94f4cfe0d7e655a702fd916c6453639a9fa3094213e41d7",
+        "size": 10505,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.patch-proposal/v3"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/candidate-quality/candidate-quality-report.json",
+        "exists": true,
+        "sha256": "3e5820a65fd56bb1008267cc791ffbd7642edd61996c5b6f0ee54f3092aba027",
+        "size": 9270,
+        "run_id": "v016-fe-nullable-test-review-v4",
+        "schema_version": "cirrodata.candidate-quality/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "029aef4f2b298fb7143836f858bf841750667d07a195f4eb87f1834ae4ad3570",
+        "size": 7327
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

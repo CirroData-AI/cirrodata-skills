@@ -1,0 +1,30 @@
+{
+  "source_reviews": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "line_start": 158,
+      "line_end": 175,
+      "rationale": "Both createFinalCols branches own persistent view Column metadata and omit output Slot nullability. Limit production editing to this shared construction responsibility. Column.java API and regression framework evidence remain read only."
+    }
+  ],
+  "test_reviews": [
+    {
+      "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "line_start": 220,
+      "line_end": 228,
+      "golden_tag": "test_with_as_sql",
+      "coverage_decision": "authoring_required",
+      "rationale": "Preserve the full original suite and golden sequence. Add native DESC metadata assertions for inferred and explicitly named nullable CAST NULL projections plus a NOT NULL control. If new qt calls execute before old calls, their golden blocks must precede the old blocks because OutputBlocksIterator cannot rewind. Golden presence alone is insufficient.",
+      "expected_behavior": "Both nullable projection columns have Null=YES and VARCHAR(512), nonnullable control stays NO, selected values are NULL and 1. Query tags and paired golden blocks follow identical execution order; all original suite results remain unchanged."
+    },
+    {
+      "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "line_start": 33,
+      "line_end": 42,
+      "golden_tag": "test_sql",
+      "coverage_decision": "authoring_required",
+      "rationale": "This second exact suite protects persisted nested CAST and star-except behavior. Add named and inferred nullable metadata checks while preserving original SQL controls. Review new qt order against golden block order using the current baseline sequential reader, without regenerating expected output from a fixed runtime.",
+      "expected_behavior": "Nested CAST NULL view columns retain nullable VARCHAR(512) metadata, nonnullable controls and existing CAST/star-except results remain intact, and every new golden block is ordered with its qt invocation."
+    }
+  ]
+}

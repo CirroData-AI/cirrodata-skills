@@ -1,0 +1,40 @@
+evidence:
+  reproduction:
+    status: imported_from_issue
+    source: issue
+    confidence: medium
+    human_review_required: true
+    imported_at: '2026-10-19T12:06:36Z'
+    imported_by: import_issue_evidence.py
+    script_version: 2026-09-19-v1.3-sql-null-scalar
+  source_artifacts:
+  - label: issue_file
+    path: /private/tmp/cirrodata-v016-test-review-riSKvV/fe/inputs/v016-fe-nullable-test-review-v4/input.yaml
+    sha256: 3a2eb0f54a0750216b8f0b66b743c88cd91aae4867f9538d42ec40124ad3a8a2
+    bytes: 1269
+  minimal_reproduction_sql: CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW
+    v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named;
+  expected_result: Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL.
+  actual_result: Both name columns have Null=No on the historical failed baseline.
+metadata:
+  updated_at: '2026-10-19T12:06:36Z'
+  updated_by: import_issue_evidence.py
+  script_version: 2026-09-19-v1.3-sql-null-scalar
+schema_version: cirrodata.evidence/v1
+artifact_metadata:
+  schema_version: cirrodata.artifact-metadata/v1
+  run_id: v016-fe-nullable-test-review-v4
+  artifact_type: evidence
+  generated_at: '2026-10-19T12:06:36Z'
+  producer:
+    name: import_issue_evidence.py
+    version: 2026-09-19-v1.3-sql-null-scalar
+  run_manifest: /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/run-manifest.json
+  repo_state_sha256: 6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99
+  parent_artifacts:
+  - path: /private/tmp/cirrodata-v016-test-review-riSKvV/fe/inputs/v016-fe-nullable-test-review-v4/input.yaml
+    exists: true
+    sha256: 3a2eb0f54a0750216b8f0b66b743c88cd91aae4867f9538d42ec40124ad3a8a2
+    size: 1269
+    schema_version: cirrodata.localization-input/v1
+  lineage_status: bound

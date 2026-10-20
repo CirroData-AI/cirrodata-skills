@@ -1,0 +1,18 @@
+Started isolated be fe
+Started isolated be be
+{"phase": "after", "fe_version": "Name\tHost\tEditLogPort\tHttpPort\tQueryPort\tRpcPort\tArrowFlightSqlPort\tRole\tIsMaster\tClusterId\tJoin\tAlive\tReplayedJournalId\tLastStartTime\tLastHeartbeat\tIsHelper\tErrMsg\tVersion\tCurrentConnected\tLiveSince\nfe_16fc8037_a12c_4771_96c0_219f88da152e\t127.0.0.1\t49310\t48330\t49330\t49320\t-1\tFOLLOWER\ttrue\t466829955\ttrue\ttrue\t121\t2026-10-19 17:14:20\t2026-10-19 17:14:20\ttrue\t\tdoris-4.1.4.1-rc02-5dbec55b\tYes\t2026-10-19 17:14:20\n", "backends": [{"BackendId": "1792400422720", "Host": "127.0.0.1", "HeartbeatPort": "49450", "BePort": "49460", "HttpPort": "48440", "BrpcPort": "48460", "ArrowFlightSqlPort": "-1", "LastStartTime": "2026-10-19 17:14:19", "LastHeartbeat": "2026-10-19 17:14:20", "Alive": "true", "SystemDecommissioned": "false", "TabletNum": "44", "DataUsedCapacity": "5.650 KB", "TrashUsedCapacity": "0.000 ", "AvailCapacity": "167.204 GB", "TotalCapacity": "926.352 GB", "UsedPct": "81.95 %", "MaxDiskUsedPct": "81.95 %", "RemoteUsedCapacity": "0.000 ", "Tag": "{\"location\" : \"default\"}", "ErrMsg": "", "Version": "doris-4.1.4.1-rc02-5dbec55b", "Status": "{\"lastSuccessReportTabletsTime\":\"2026-10-19 17:14:21\",\"lastStreamLoadTime\":-1,\"isQueryDisabled\":false,\"isLoadDisabled\":false,\"isActive\":true,\"isShutdown\":false,\"currentFragmentNum\":0,\"lastFragmentUpdateTime\":1792401258888}", "HeartbeatFailureCounter": "0", "CpuCores": "10", "Memory": "32.00 GB", "LiveSince": "2026-10-19 17:14:20", "RunningTasks": "0", "NodeRole": "mix"}], "be_health": "{\"status\": \"OK\",\"msg\": \"OK\"}", "observed_at": 1792401262.948359, "query_port": 49330, "main_services_touched": false}
+Traceback (most recent call last):
+  File "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formalize_runtime_pair.py", line 111, in <module>
+    selection = attach_artifact_metadata(selection, schema_version=selection['schema_version'], artifact_type='runtime_bound_selected_tests',
+                                                                   ~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'schema_version'
+Stopped isolated be be
+Stopped isolated be fe
+Traceback (most recent call last):
+  File "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/record_failed_runtime.py", line 15, in <module>
+    subprocess.run([sys.executable, str(temporary / 'formalize_runtime_pair.py'), role], env=environment, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Homebrew/Cellar/python@3.14/3.14.5/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python', '/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formalize_runtime_pair.py', 'be']' returned non-zero exit status 1.

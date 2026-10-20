@@ -1,0 +1,117 @@
+{
+  "decision": "propose_patch",
+  "root_cause": "BaseViewInfo.createFinalCols uses the two-argument Column(name, type) constructor in both inferred-name and explicit-name branches. The bound Column API defaults that overload to isAllowNull=false, while its three-argument overload propagates the supplied nullability. Consequently nullable analyzed Slots lose their metadata when view columns are persisted.",
+  "evidence_refs": [
+    "evidence.yaml",
+    "localization-review/approved-review.json",
+    "dependency-api-review.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java"
+  ],
+  "modifications": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "intent": "Pass each analyzed output Slot nullable flag to the verified three-argument Column constructor in both view column naming branches.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "column-identity",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "intent": "Add DESC metadata assertions for inferred and explicit names, VARCHAR width and NOT NULL controls; retain all existing view regression checks.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "column-identity",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "intent": "Add nested-CAST view metadata assertions for both naming branches while retaining original star-except and SQL rewrite checks.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "column-identity",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "intent": "Add expected NULL/value rows for the new direct CAST view queries without replacing existing golden sections.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+      "intent": "Add expected NULL/value rows for nested CAST view queries without replacing existing star-except/cast SQL golden sections.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "compatibility"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "Nullable CAST NULL view columns are persisted as NOT NULL in both naming branches.",
+    "after": "Persisted view columns reflect each analyzed Slot nullable flag, including explicitly named view columns.",
+    "invariants": [
+      "Preserve VARCHAR(512) width, output names and explicit aliases.",
+      "Nonnullable literal projections remain NOT NULL.",
+      "Do not alter SQL rewriting, binding, comment assignment or existing star-except/cast behavior."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "nullable-metadata",
+      "kind": "behavior",
+      "description": "Nullable output metadata survives both createFinalCols branches for direct and nested CAST NULL."
+    },
+    {
+      "id": "column-identity",
+      "kind": "invariant",
+      "description": "Persisted inferred/explicit names and VARCHAR width remain correct."
+    },
+    {
+      "id": "compatibility",
+      "kind": "invariant",
+      "description": "Nonnullable outputs remain NOT NULL and existing SQL rewrite/star-except/cast behavior remains intact."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+    "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "nullable-metadata",
+      "tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "rationale": "Native Groovy assertions inspect DESC Null metadata in both naming branches; paired qt/golden rows additionally check NULL values. Metadata coverage is explicit runtime assertions, not inferred from static qt matching."
+    },
+    {
+      "semantic_ref": "column-identity",
+      "tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "rationale": "DESC assertions verify inferred/renamed field names and exact VARCHAR(512) width for direct and nested casts."
+    },
+    {
+      "semantic_ref": "compatibility",
+      "tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "rationale": "Each new view includes an asserted NOT NULL literal control; original SQL rewrite/star-except/cast suites and their golden sections remain unchanged."
+    }
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "blockers": []
+}

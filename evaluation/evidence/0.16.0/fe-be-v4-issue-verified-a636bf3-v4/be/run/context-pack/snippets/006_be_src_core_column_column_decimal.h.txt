@@ -1,0 +1,120 @@
+# be/src/core/column/column_decimal.h
+score=374.0 bucket=primary priority=high
+reason=Direct repository header included by be/src/exprs/function/modulo.cpp; companion of a high-confidence C/C++ implementation candidate.
+
+## lines 25-61: matched class symbol SipHash
+   25: #include <stdint.h>
+   26: #include <string.h>
+   27: #include <sys/types.h>
+   28: 
+   29: #include <algorithm>
+   30: #include <boost/iterator/iterator_facade.hpp>
+   31: #include <vector>
+   32: 
+   33: #include "core/assert_cast.h"
+   34: #include "core/column/column.h"
+   35: #include "core/cow.h"
+   36: #include "core/data_type/primitive_type.h"
+   37: #include "core/field.h"
+   38: #include "core/pod_array_fwd.h"
+   39: #include "core/string_ref.h"
+   40: #include "core/typeid_cast.h"
+   41: #include "core/types.h"
+   42: 
+   43: class SipHash;
+   44: 
+   45: namespace doris {
+   46: #include "common/compile_check_begin.h"
+   47: class Arena;
+   48: class ColumnSorter;
+   49: /// PaddedPODArray extended by Decimal scale
+   50: template <typename T>
+   51: class DecimalPaddedPODArray : public PaddedPODArray<T> {
+   52: public:
+   53:     using Base = PaddedPODArray<T>;
+   54:     using Base::operator[];
+   55: 
+   56:     DecimalPaddedPODArray(size_t size, UInt32 scale_) : Base(size), scale(scale_) {}
+   57: 
+   58:     DecimalPaddedPODArray(const DecimalPaddedPODArray& other)
+   59:             : Base(other.begin(), other.end()), scale(other.scale) {}
+   60: 
+   61:     DecimalPaddedPODArray(DecimalPaddedPODArray&& other) {
+
+## lines 62-98: matched class symbol ColumnDecimal
+   62:         this->swap(other);
+   63:         std::swap(scale, other.scale);
+   64:     }
+   65: 
+   66:     DecimalPaddedPODArray& operator=(DecimalPaddedPODArray&& other) {
+   67:         this->swap(other);
+   68:         std::swap(scale, other.scale);
+   69:         return *this;
+   70:     }
+   71: 
+   72:     UInt32 get_scale() const { return scale; }
+   73: 
+   74: private:
+   75:     UInt32 scale;
+   76: };
+   77: 
+   78: /// A ColumnVector for Decimals
+   79: template <PrimitiveType T>
+   80: class ColumnDecimal final : public COWHelper<IColumn, ColumnDecimal<T>> {
+   81:     static_assert(is_decimal(T));
+   82: 
+   83: private:
+   84:     using Self = ColumnDecimal;
+   85:     friend class COWHelper<IColumn, Self>;
+   86: 
+   87: public:
+   88:     // value_type is decimal32/64/128/256 type
+   89:     using value_type = typename PrimitiveTypeTraits<T>::CppType;
+   90:     using CppNativeType = value_type::NativeType;
+   91:     using Container = DecimalPaddedPODArray<value_type>;
+   92: 
+   93: private:
+   94:     ColumnDecimal(const size_t n, UInt32 scale_) : data(n, scale_), scale(scale_) {}
+   95: 
+   96:     ColumnDecimal(const ColumnDecimal& src) : data(src.data), scale(src.scale) {}
+   97: 
+   98: public:
+
+## lines 211-247: matched function symbol insert_value
+  211:         return StringRef(reinterpret_cast<const char*>(&data[n]), sizeof(data[n]));
+  212:     }
+  213:     void get(size_t n, Field& res) const override { res = (*this)[n]; }
+  214: 
+  215:     void clear() override { data.clear(); }
+  216: 
+  217:     ColumnPtr filter(const IColumn::Filter& filt, ssize_t result_size_hint) const override;
+  218: 
+  219:     size_t filter(const IColumn::Filter& filter) override;
+  220: 
+  221:     MutableColumnPtr permute(const IColumn::Permutation& perm, size_t limit) const override;
+  222: 
+  223:     bool structure_equals(const IColumn& rhs) const override {
+  224:         if (auto rhs_concrete = check_and_get_column<ColumnDecimal<T>>(&rhs))
+  225:             return scale == rhs_concrete->scale;
+  226:         return false;
+  227:     }
+  228: 
+  229:     void insert_value(const value_type value) { data.push_back(value); }
+  230:     Container& get_data() { return data; }
+  231:     const Container& get_data() const { return data; }
+  232:     const value_type& get_element(size_t n) const { return data[n]; }
+  233:     value_type& get_element(size_t n) { return data[n]; }
+  234: 
+  235:     void replace_column_data(const IColumn& rhs, size_t row, size_t self_row = 0) override {
+  236:         DCHECK(size() > self_row);
+  237:         data[self_row] = assert_cast<const Self&, TypeCheckOnRelease::DISABLE>(rhs).data[row];
+  238:     }
+  239: 
+  240:     // Optimized batch version using memcpy for continuous range
+  241:     void replace_column_data_range(const IColumn& src, size_t src_start, size_t count,
+  242:                                    size_t self_start) override {
+  243:         DCHECK(size() >= self_start + count);
+  244:         const auto& src_col = assert_cast<const Self&, TypeCheckOnRelease::DISABLE>(src);
+  245:         DCHECK(src_col.size() >= src_start + count);
+  246:         memcpy(data.data() + self_start, src_col.data.data() + src_start,
+  247:                count * sizeof(value_type));

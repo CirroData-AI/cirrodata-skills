@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java
+score=429.0 bucket=primary priority=high
+reason=test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: key, shuffle | production expansion symbol terms: aggregate, distribution, hash, key, partition, prune, shuffle | matched production symbols: ShuffleKeyPruner, PruneCtx, ShuffleKeyPruneRewriter, visitPhysicalDistribute, visitPhysicalHashJoin, visitPhysicalHashAggregate | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, distribution, hash, key, nereids, num, operation, partition, plan, prune | Exact identifier overlap: hash, key | Exact identifier overlap: properties (file content) | semantic path term:nereids | semantic symbol term:plan,rewrite,aggregate,sink
+
+## lines 59-95: matched class symbol ShuffleKeyPruner
+   59: import org.apache.doris.nereids.trees.plans.physical.PhysicalWindow;
+   60: import org.apache.doris.nereids.trees.plans.visitor.DefaultPlanRewriter;
+   61: import org.apache.doris.statistics.Statistics;
+   62: 
+   63: import com.google.common.collect.ImmutableList;
+   64: 
+   65: import java.util.ArrayList;
+   66: import java.util.HashMap;
+   67: import java.util.List;
+   68: import java.util.Map;
+   69: import java.util.Optional;
+   70: import java.util.stream.Collectors;
+   71: 
+   72: /**
+   73:  * Post-process shuffle key pruning on final physical plan. {@link PruneCtx#allowShuffleKeyPrune} marks
+   74:  * subtrees where shuffle key pruning is allowed; when false, pruning is skipped (e.g. join/setop alignment,
+   75:  * sinks).
+   76:  */
+   77: public class ShuffleKeyPruner extends PlanPostProcessor {
+   78: 
+   79:     @Override
+   80:     public Plan processRoot(Plan plan, CascadesContext ctx) {
+   81:         if (!ctx.getConnectContext().getSessionVariable().enableShuffleKeyPrune) {
+   82:             return plan;
+   83:         }
+   84:         Plan newPlan = plan.accept(new ShuffleKeyPruneRewriter(), new PruneCtx(true, ctx));
+   85:         if (newPlan == plan) {
+   86:             return plan;
+   87:         }
+   88:         return newPlan.accept(RecomputePhysicalPropertiesPostProcessor.INSTANCE, ctx);
+   89:     }
+   90: 
+   91:     private static final class PruneCtx {
+   92:         /** When true, shuffle key pruning may run on descendants; when false, skip pruning. */
+   93:         final boolean allowShuffleKeyPrune;
+   94:         final CascadesContext cascadesContext;
+   95: 
+
+## lines 107-143: matched method symbol visitPhysicalHashAggregate
+  107:         @Override
+  108:         public Plan visitPhysicalDistribute(PhysicalDistribute<? extends Plan> distribute, PruneCtx ctx) {
+  109:             return rewriteUnary(distribute, ctx.withAllowShuffleKeyPrune(true));
+  110:         }
+  111: 
+  112:         @Override
+  113:         public Plan visitPhysicalHashJoin(PhysicalHashJoin<? extends Plan, ? extends Plan> join, PruneCtx ctx) {
+  114:             Pair<Boolean, Boolean> lr = deriveHashJoinChildAllowShuffleKeyPrune(join, ctx.allowShuffleKeyPrune);
+  115:             PhysicalHashJoin<? extends Plan, ? extends Plan> current = rewriteChildren(join,
+  116:                     ImmutableList.of(ctx.withAllowShuffleKeyPrune(lr.first),
+  117:                             ctx.withAllowShuffleKeyPrune(lr.second)));
+  118:             if (ctx.allowShuffleKeyPrune) {
+  119:                 return maybePruneShuffleJoin(current, ctx.cascadesContext).orElse(current);
+  120:             }
+  121:             return current;
+  122:         }
+  123: 
+  124:         @Override
+  125:         public Plan visitPhysicalHashAggregate(PhysicalHashAggregate<? extends Plan> agg, PruneCtx ctx) {
+  126:             PhysicalHashAggregate<? extends Plan> current;
+  127:             if (agg.getAggPhase().isLocal()) {
+  128:                 current = rewriteUnary(agg, ctx.withAllowShuffleKeyPrune(true));
+  129:             } else {
+  130:                 current = rewriteUnary(agg, ctx);
+  131:             }
+  132:             if (ctx.allowShuffleKeyPrune && agg.getAggPhase().isGlobal()) {
+  133:                 return tryPruneGlobalAgg(current, ctx.cascadesContext);
+  134:             }
+  135:             return current;
+  136:         }
+  137: 
+  138:         @Override
+  139:         public Plan visitPhysicalCTEAnchor(PhysicalCTEAnchor<? extends Plan, ? extends Plan> anchor, PruneCtx ctx) {
+  140:             return rewriteChildren(anchor, ImmutableList.of(ctx.withAllowShuffleKeyPrune(true), ctx));
+  141:         }
+  142: 
+  143:         @Override
+
+## lines 147-183: matched method symbol visitAbstractPhysicalSort
+  147: 
+  148:         @Override
+  149:         public Plan visitPhysicalSetOperation(PhysicalSetOperation setOperation, PruneCtx ctx) {
+  150:             return visitChildren(this, setOperation, ctx.withAllowShuffleKeyPrune(false));
+  151:         }
+  152: 
+  153:         @Override
+  154:         public Plan visitPhysicalAssertNumRows(PhysicalAssertNumRows<? extends Plan> assertNumRows, PruneCtx ctx) {
+  155:             return rewriteUnary(assertNumRows, ctx.withAllowShuffleKeyPrune(false));
+  156:         }
+  157: 
+  158:         @Override
+  159:         public Plan visitPhysicalLimit(PhysicalLimit<? extends Plan> limit, PruneCtx ctx) {
+  160:             boolean childAllowShuffleKeyPrune = !limit.isGlobal();
+  161:             return rewriteUnary(limit, ctx.withAllowShuffleKeyPrune(childAllowShuffleKeyPrune));
+  162:         }
+  163: 
+  164:         @Override
+  165:         public Plan visitAbstractPhysicalSort(AbstractPhysicalSort<? extends Plan> sort, PruneCtx ctx) {
+  166:             boolean childAllowShuffleKeyPrune = sort.getSortPhase().isLocal();
+  167:             return rewriteUnary(sort, ctx.withAllowShuffleKeyPrune(childAllowShuffleKeyPrune));
+  168: 
+  169:         }
+  170: 
+  171:         @Override
+  172:         public Plan visitPhysicalNestedLoopJoin(
+  173:                 PhysicalNestedLoopJoin<? extends Plan, ? extends Plan> nestedLoopJoin, PruneCtx ctx) {
+  174:             boolean leftAllowShuffleKeyPrune;
+  175:             if (nestedLoopJoin.getJoinType().isCrossJoin() || nestedLoopJoin.getJoinType().isInnerJoin()
+  176:                     || nestedLoopJoin.getJoinType().isLeftJoin()) {
+  177:                 leftAllowShuffleKeyPrune = true;
+  178:             } else {
+  179:                 leftAllowShuffleKeyPrune = false;
+  180:             }
+  181:             return rewriteChildren(nestedLoopJoin,
+  182:                     ImmutableList.of(ctx.withAllowShuffleKeyPrune(leftAllowShuffleKeyPrune),
+  183:                     ctx.withAllowShuffleKeyPrune(false)));

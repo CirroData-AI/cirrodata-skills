@@ -1,0 +1,74 @@
+{
+  "authoritative": false,
+  "purpose": "fresh_isolated_historical_regression_failure_audit",
+  "control_commit": "a636bf3f6f3f51a7df1e861db6ec98e873e4985b",
+  "control_runtime_code_unchanged": true,
+  "control_worktree_clean": false,
+  "cases": [
+    {
+      "role": "fe",
+      "run_id": "v016-fe-nullable-review-v3",
+      "original_workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe",
+      "repository_head": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+      "modified_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "regression-test/data/ddl_p0/test_create_view_nereids.out",
+        "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "executor_status": "applied",
+      "candidate_patch_sha256": "33b7f645972185f5897898eba700bc170e1dfc1a76545ef6e9a9cee7abf5684a",
+      "before_exit": 1,
+      "after_exit": 1,
+      "same_test_command_and_hashes": true,
+      "verifier_status": "validation_failed",
+      "issue_verified": false,
+      "isolated_nodes_stopped": [
+        "fe",
+        "be"
+      ]
+    },
+    {
+      "role": "be",
+      "run_id": "v016-be-modulo-review-v2",
+      "original_workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be",
+      "repository_head": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "modified_paths": [
+        "be/src/exprs/function/modulo.cpp",
+        "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "executor_status": "applied",
+      "candidate_patch_sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5",
+      "before_exit": 1,
+      "after_exit": 1,
+      "same_test_command_and_hashes": true,
+      "verifier_status": "validation_failed",
+      "issue_verified": false,
+      "isolated_nodes_stopped": [
+        "fe",
+        "be"
+      ]
+    }
+  ],
+  "independent_held_out": false,
+  "runtime_validation_complete": false,
+  "release_ready": false,
+  "main_services_touched": false,
+  "doris_commit_created": false,
+  "post_execution_source_rewrite": false,
+  "diagnosis": {
+    "fe": "New qt queries precede old suite queries, but their golden blocks were appended. The sequential golden iterator cannot rewind to the old tags. Both metadata assertions and new values passed before the original golden lookup failed.",
+    "be": "All four new BIGINT operand-shape golden checks passed. The subsequent expectation that INT operands still throw is invalid: this baseline promotes INT arithmetic operands to BIGINT (TypeCoercionUtils commonType.promotion and DataType PROMOTION_MAP). pmod control was not reached."
+  },
+  "limitations": [
+    "Builds are fresh changed-class/object compilations with hash-verified exact-baseline dependencies and jar/archive replacement, not full clean builds.",
+    "Frozen same tests and commands failed before and after; partial assertion successes are not full regression or issue verification.",
+    "Original bound artifacts remain in caller workspace. These copies carry no execution/commit authority.",
+    "Failed helper invocations and environmental orchestration corrections are preserved. No additional Candidate attempt was made.",
+    "Public run-selected-tests reran the exact required suites with per-suite runtime commands and recorded failures. Failed after observations remain separate; no successful regression_lifecycle was fabricated.",
+    "Formal preflight succeeded for the same binaries and baseline before helper restart. Subsequent topology observations record the restarted isolated nodes.",
+    "Future test corrections require explicit new run/review/Executor gates; this run remains terminal validation_failed."
+  ]
+}

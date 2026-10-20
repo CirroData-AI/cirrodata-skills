@@ -1,0 +1,71 @@
+{
+  "payload": {
+    "schema_version": "cirrodata.localization-review/v1",
+    "run_id": "v016-be-modulo-test-review-v4",
+    "workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4",
+    "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "input_sha256": "8a7a4ba2b10d0943d73667756c92e4c81d5e90b29f2ca8eea3876edbd4d58fb1",
+    "investigation": {
+      "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/investigation.json",
+      "sha256": "e8fbddf9e899c28fb1b3f57831702af193f4af00f2dc1827cef6cc4dd73c79d7"
+    },
+    "source_manifest": {
+      "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/localization-review/source-manifest.json",
+      "sha256": "b0c4895f377a842a48d016971da4a4fad28682b28b18e00af244e7e84cc00841"
+    },
+    "inputs": {
+      "patch_plan": {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/patch-plan.json",
+        "sha256": "5ccffd02efb56bb9b2a48bf229846c1419851bed65e938fd797676632c42a6a2"
+      },
+      "context_pack": {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/context-pack/context-pack.json",
+        "sha256": "b209e6cfce561cdaa97385d0b186afcab9f675a08590f1e4998d0217ca0cb528"
+      },
+      "spec_change": {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/spec-change/spec-change.json",
+        "sha256": "f2a291d4cdf8028bd359ee081ed38c222b38682f27d4ef287695958df6e8d87f"
+      },
+      "evidence": {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/evidence.yaml",
+        "sha256": "f4cdc11598b0eaf9ac1eb80ab945abe6e526443eb53f8740f303e75834fd3281"
+      }
+    },
+    "source_reviews": [
+      {
+        "path": "be/src/exprs/function/modulo.cpp",
+        "blob_id": "8bd3b86cbbdc2db4074705653b57ad511a108318",
+        "line_start": 41,
+        "line_end": 54,
+        "lines_sha256": "338404c97e2bca69ec74b72c92db31dd0dd6b1e931fbdf0a1994b8649fc7454b",
+        "rationale": "The modulo implementation owns the BIGINT minimal signed value guard and execution paths. Limit production changes to BIGINT mod result semantics in this file; keep shared guard, pmod, decimal and other native integer implementations intact. SQL operand type alone does not establish native execution type.",
+        "investigation_support": "retrieved"
+      }
+    ],
+    "test_reviews": [
+      {
+        "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+        "blob_id": "068a6cb982dc6ac397959ce96dba306543ab430c",
+        "line_start": 30,
+        "line_end": 45,
+        "lines_sha256": "fd8ffd7da39996fdf5af45ebdd8d6a0360c1f39a5438b5cb1a367b46fef23419",
+        "rationale": "The table dump and expected-error test do not assert desired BIGINT boundary results. Author four constant/vector operand-shape goldens with NULL, divisor zero, ordinary signs and minus-one cases. On this exact baseline TypeCoercionUtils uses commonType.promotion and DataType maps INT to BIGINT: INT SQL operands must assert zero, not expect an exception or claim native INT guard coverage. Preserve the independent pmod exception and all original input rows; order all golden blocks with actual qt execution.",
+        "expected_behavior": "BIGINT minimum modulo minus one returns 0 for all four shapes, ordinary 5 modulo 2 is 1, NULL and zero divisors return NULL. INT SQL operands promoted to BIGINT also return valid remainders. pmod keeps its existing exception. Other native integer-width guards remain source-review invariants, not falsely claimed SQL coverage.",
+        "assertion_kind": "human_semantic_review",
+        "coverage_decision": "authoring_required",
+        "golden": {
+          "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+          "blob_id": "6e3ce6219debcd17cc6dace17af7418d73b9ea91",
+          "tag": "sql",
+          "status": "bound_static",
+          "block_line": 2,
+          "block_sha256": "33092a497332b795c1b0a549e3ea98ac4e058c6b4493be5d0004dcbf32036dd8"
+        }
+      }
+    ],
+    "authority": "narrow_existing_manifest_only",
+    "execution_authorized": false
+  },
+  "approval_token": "06dbec9ec5ab65fb936e67da7d9c0f3001bed4def654a633d0b1fe213cd4a813",
+  "status": "awaiting_human_review"
+}

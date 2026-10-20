@@ -1,0 +1,237 @@
+{
+  "proposal_version": "2026-09-16-v3.5-manifest-v2-regression-unit",
+  "decision": "propose_patch",
+  "status": "ready_for_review",
+  "root_cause": "BaseViewInfo.createFinalCols uses the two-argument Column(name, type) constructor in both inferred-name and explicit-name branches. The bound Column API defaults that overload to isAllowNull=false, while its three-argument overload propagates the supplied nullability. Consequently nullable analyzed Slots lose their metadata when view columns are persisted.",
+  "evidence_refs": [
+    "evidence.yaml",
+    "localization-review/approved-review.json",
+    "dependency-api-review.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "attempt": {
+    "attempt_id": "83dddf2de3b52a840739805e0da10c4aa9ee8ae6b93f914153d4ba6ec5ebc07b",
+    "attempt_number": 1,
+    "manifest_sha256": "a97bf53467816af15683e428850dc213046009d4ac214f729c90681e4456c277",
+    "input_artifact_hashes": {
+      "patch_plan": "81e5613e8ec21ff83f959fba0724cd4b9386db0c93837090894dcf7b63b526a6",
+      "context_pack": "fa20f47022f8dc883e4f139b323d790b98a1fe76c80f6613124bc15b9734403b",
+      "evidence": "d7967eca07056d97140c15d7f942be1ff085665e94e3b422430bf29bcde7cbd9",
+      "spec_change": "6c615f0e5d7292228c688ec02313e107ce3f7392c0985b582bba079e093cf779",
+      "spec_proposal": "a072f44af2bbaa8afa4e8d0430aed86c3a033930844c8becc79cb18a49f4140c",
+      "patch_edit_manifest": "a97bf53467816af15683e428850dc213046009d4ac214f729c90681e4456c277",
+      "failure_analysis": ""
+    },
+    "previous_attempt_sha256": "",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "modifications": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "intent": "Pass each analyzed output Slot nullable flag to the verified three-argument Column constructor in both view column naming branches.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "column-identity",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "intent": "Add DESC metadata assertions for inferred and explicit names, VARCHAR width and NOT NULL controls; retain all existing view regression checks.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "column-identity",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "intent": "Add nested-CAST view metadata assertions for both naming branches while retaining original star-except and SQL rewrite checks.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "column-identity",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "intent": "Add expected NULL/value rows for the new direct CAST view queries without replacing existing golden sections.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+      "intent": "Add expected NULL/value rows for nested CAST view queries without replacing existing star-except/cast SQL golden sections.",
+      "semantic_refs": [
+        "nullable-metadata",
+        "compatibility"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "Nullable CAST NULL view columns are persisted as NOT NULL in both naming branches.",
+    "after": "Persisted view columns reflect each analyzed Slot nullable flag, including explicitly named view columns.",
+    "invariants": [
+      "Preserve VARCHAR(512) width, output names and explicit aliases.",
+      "Nonnullable literal projections remain NOT NULL.",
+      "Do not alter SQL rewriting, binding, comment assignment or existing star-except/cast behavior."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "nullable-metadata",
+      "kind": "behavior",
+      "description": "Nullable output metadata survives both createFinalCols branches for direct and nested CAST NULL."
+    },
+    {
+      "id": "column-identity",
+      "kind": "invariant",
+      "description": "Persisted inferred/explicit names and VARCHAR width remain correct."
+    },
+    {
+      "id": "compatibility",
+      "kind": "invariant",
+      "description": "Nonnullable outputs remain NOT NULL and existing SQL rewrite/star-except/cast behavior remains intact."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+    "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "nullable-metadata",
+      "tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "rationale": "Native Groovy assertions inspect DESC Null metadata in both naming branches; paired qt/golden rows additionally check NULL values. Metadata coverage is explicit runtime assertions, not inferred from static qt matching."
+    },
+    {
+      "semantic_ref": "column-identity",
+      "tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "rationale": "DESC assertions verify inferred/renamed field names and exact VARCHAR(512) width for direct and nested casts."
+    },
+    {
+      "semantic_ref": "compatibility",
+      "tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "rationale": "Each new view includes an asserted NOT NULL literal control; original SQL rewrite/star-except/cast suites and their golden sections remain unchanged."
+    }
+  ],
+  "correspondence": {
+    "patch_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out"
+    ],
+    "manifest_allowed_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out"
+    ],
+    "required_tests": [
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+    ],
+    "unauthorized_paths": [],
+    "missing_intents": [],
+    "extra_intents": [],
+    "missing_tests": [],
+    "extra_tests": []
+  },
+  "binding": {
+    "run_id": "v016-fe-nullable-review-v3",
+    "repo_path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/fe-baseline",
+    "base_ref": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "head_sha": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "repo_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+    "manifest_sha256": "a97bf53467816af15683e428850dc213046009d4ac214f729c90681e4456c277",
+    "candidate_patch_sha256": "33b7f645972185f5897898eba700bc170e1dfc1a76545ef6e9a9cee7abf5684a"
+  },
+  "candidate_patch": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/candidate/candidate.patch",
+    "sha256": "33b7f645972185f5897898eba700bc170e1dfc1a76545ef6e9a9cee7abf5684a"
+  },
+  "human_review_required": true,
+  "repairability": {
+    "status": "none",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "failure_summary": {
+    "phase": "pre_execution",
+    "dominant_category": "none",
+    "category_counts": {},
+    "repair_eligible": false
+  },
+  "blocker_details": [],
+  "blockers": [],
+  "inputs": {
+    "proposal_input": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/candidate/patch-proposal-input.json",
+    "manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/patch-apply/patch-edit-manifest.json",
+    "candidate_patch": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/candidate/candidate.patch",
+    "loop_state": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/agent-patch-loop/loop-state.json"
+  },
+  "schema_version": "cirrodata.patch-proposal/v3",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-fe-nullable-review-v3",
+    "artifact_type": "patch_proposal",
+    "generated_at": "2026-10-19T08:38:53Z",
+    "producer": {
+      "name": "patch_proposal.py",
+      "version": "2026-09-16-v3.5-manifest-v2-regression-unit"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/run-manifest.json",
+    "repo_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/candidate/patch-proposal-input.json",
+        "exists": true,
+        "sha256": "d32ed0deb17c277df36276a5fc82295389ee28d30717d5cb3c87d2b1b0c0a018",
+        "size": 5161
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "a97bf53467816af15683e428850dc213046009d4ac214f729c90681e4456c277",
+        "size": 15793,
+        "run_id": "v016-fe-nullable-review-v3",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/agent-patch-loop/loop-state.json",
+        "exists": true,
+        "sha256": "440fa9c3d663853ec63d9c270fb12873993930c43cac2c449e43884d1797baff",
+        "size": 17020,
+        "run_id": "v016-fe-nullable-review-v3",
+        "schema_version": "cirrodata.loop-state/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v3/fe/runs/v016-fe-nullable-review-v3/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "33b7f645972185f5897898eba700bc170e1dfc1a76545ef6e9a9cee7abf5684a",
+        "size": 8583
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

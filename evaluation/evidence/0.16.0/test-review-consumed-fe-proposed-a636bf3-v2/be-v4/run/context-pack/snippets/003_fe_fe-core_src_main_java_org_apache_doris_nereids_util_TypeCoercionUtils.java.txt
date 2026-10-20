@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java
+score=0.0 bucket=supporting priority=high
+reason=Confirm arithmetic Mod operand promotion before selecting a SQL control for another physical integer width. This FE code is read only.
+
+## lines 166-202: matched method symbol implicitCast
+  166:             Expression originExpr, Expression result, ExpressionRewriteContext context) {
+  167:         DataType originDataType = originExpr.getDataType();
+  168:         DataType newDataType = result.getDataType();
+  169:         if (originDataType.equals(newDataType)) {
+  170:             return result;
+  171:         }
+  172:         // backend can direct use all string like type without cast
+  173:         if (originDataType.isStringLikeType() && newDataType.isStringLikeType()) {
+  174:             return result;
+  175:         }
+  176:         return FoldConstantRuleOnFE.PATTERN_MATCH_INSTANCE.visitCast(
+  177:                 new Cast(result, originDataType), context
+  178:         );
+  179:     }
+  180: 
+  181:     /**
+  182:      * Return Optional.empty() if we cannot do implicit cast.
+  183:      */
+  184:     public static Optional<DataType> implicitCast(DataType input, DataType expected) {
+  185:         if (input instanceof ArrayType && expected instanceof ArrayType) {
+  186:             Optional<DataType> itemType = implicitCast(
+  187:                     ((ArrayType) input).getItemType(), ((ArrayType) expected).getItemType());
+  188:             return itemType.map(ArrayType::of);
+  189:         } else if (input instanceof MapType && expected instanceof MapType) {
+  190:             Optional<DataType> keyType = implicitCast(
+  191:                     ((MapType) input).getKeyType(), ((MapType) expected).getKeyType());
+  192:             Optional<DataType> valueType = implicitCast(
+  193:                     ((MapType) input).getValueType(), ((MapType) expected).getValueType());
+  194:             if (keyType.isPresent() && valueType.isPresent()) {
+  195:                 return Optional.of(MapType.of(keyType.get(), valueType.get()));
+  196:             }
+  197:             return Optional.empty();
+  198:         } else if (input instanceof StructType && expected instanceof StructType) {
+  199:             List<StructField> inputFields = ((StructType) input).getFields();
+  200:             List<StructField> expectedFields = ((StructType) expected).getFields();
+  201:             if (inputFields.size() != expectedFields.size()) {
+  202:                 return Optional.empty();
+
+## lines 215-251: matched method symbol implicitCastPrimitive
+  215:                 }
+  216:             }
+  217:             return Optional.of(new StructType(newFields));
+  218:         } else if (input instanceof VariantType
+  219:                 && ((VariantType) input).isExecutionV2() && expected instanceof JsonType) {
+  220:             // JSON functions require users to make this representation change explicit.
+  221:             return Optional.empty();
+  222:         } else if (input instanceof VariantType && (expected.isNumericType() || expected.isStringLikeType())) {
+  223:             // variant could implicit cast to numric types and string like types
+  224:             return Optional.of(expected);
+  225:         } else {
+  226:             return implicitCastPrimitive(input, expected);
+  227:         }
+  228:     }
+  229: 
+  230:     /**
+  231:      * Return Optional.empty() if we cannot do implicit cast.
+  232:      */
+  233:     public static Optional<DataType> implicitCastPrimitive(DataType input, DataType expected) {
+  234:         Optional<DataType> castType = implicitCastPrimitiveInternal(input, expected);
+  235:         // TODO: complete the cast logic like FunctionCallExpr.analyzeImpl
+  236:         boolean legacyCastCompatible = false;
+  237:         try {
+  238:             if (!(expected instanceof AnyDataType) && !(expected instanceof FollowToAnyDataType)) {
+  239:                 legacyCastCompatible = !input.toCatalogDataType().matchesType(expected.toCatalogDataType());
+  240:             }
+  241:         } catch (Throwable t) {
+  242:             // ignore.
+  243:         }
+  244:         if (!castType.isPresent() && legacyCastCompatible) {
+  245:             castType = Optional.of(expected);
+  246:         }
+  247:         return castType;
+  248:     }
+  249: 
+  250:     /**
+  251:      * Return Optional.empty() if we cannot do implicit cast.
+
+## lines 399-435: matched method symbol getNumResultType
+  399:         } else if (dataType instanceof MapType) {
+  400:             return MapType.of(replaceSpecifiedType(((MapType) dataType).getKeyType(), specifiedType, newType),
+  401:                     replaceSpecifiedType(((MapType) dataType).getValueType(), specifiedType, newType));
+  402:         } else if (dataType instanceof StructType) {
+  403:             List<StructField> newFields = ((StructType) dataType).getFields().stream()
+  404:                     .map(f -> f.withDataType(replaceSpecifiedType(f.getDataType(), specifiedType, newType)))
+  405:                     .collect(ImmutableList.toImmutableList());
+  406:             return new StructType(newFields);
+  407:         } else if (specifiedType.isAssignableFrom(dataType.getClass())) {
+  408:             return newType;
+  409:         } else {
+  410:             return dataType;
+  411:         }
+  412:     }
+  413: 
+  414:     /**
+  415:      * The type used for arithmetic operations.
+  416:      */
+  417:     public static DataType getNumResultType(DataType type) {
+  418:         if (type.isNumericType()) {
+  419:             return type;
+  420:         }
+  421:         if (type.isNullType()) {
+  422:             return TinyIntType.INSTANCE;
+  423:         }
+  424:         if (type.isBooleanType()) {
+  425:             return TinyIntType.INSTANCE;
+  426:         }
+  427:         if (type.isDateLikeType()) {
+  428:             return BigIntType.INSTANCE;
+  429:         }
+  430:         if (type.isStringLikeType() || type.isHllType() || type.isTimeType() || type.isJsonType()) {
+  431:             return DoubleType.INSTANCE;
+  432:         }
+  433:         throw new AnalysisException("Cannot cast from " + type + " to numeric type.");
+  434:     }
+  435: 

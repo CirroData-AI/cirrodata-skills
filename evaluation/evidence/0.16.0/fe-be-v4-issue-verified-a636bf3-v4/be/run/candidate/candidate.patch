@@ -1,0 +1,121 @@
+diff --git a/be/src/exprs/function/modulo.cpp b/be/src/exprs/function/modulo.cpp
+--- a/be/src/exprs/function/modulo.cpp
++++ b/be/src/exprs/function/modulo.cpp
+@@ -456,6 +456,14 @@
+             if (is_null) {
+                 return;
+             }
++            if constexpr (Type == TYPE_BIGINT) {
++                // Modulo -1 is zero, including INT64_MIN; do not evaluate
++                // the undefined INT64_MIN % -1 expression in C++.
++                if (b == -1) {
++                    memset(c.data(), 0, sizeof(ArgA) * size);
++                    return;
++                }
++            }
+             for (size_t i = 0; i < size; i++) {
+                 throw_if_division_leads_to_FPE(a[i], b);
+                 c[i] = a[i] % b;
+@@ -496,6 +504,11 @@
+         if constexpr (is_float_or_double(Type)) {
+             return fmod_fast::scalar(a, b);
+         } else {
++            if constexpr (Type == TYPE_BIGINT) {
++                if (b == -1) {
++                    return 0;
++                }
++            }
+             throw_if_division_leads_to_FPE(a, b);
+             return a % b;
+         }
+diff --git a/regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy b/regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy
+--- a/regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy
++++ b/regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy
+@@ -34,9 +34,40 @@
+         SELECT * from test_mod order by 1;
+     """
+ 
+-    test {
+-        sql "select mod(-9223372036854775808,-1); "
+-        exception "Division of minimal signed number by minus one is an undefined"
++    sql "DROP TABLE IF EXISTS mod_int64_boundary"
++    sql """CREATE TABLE mod_int64_boundary (
++        id INT NOT NULL, a BIGINT NULL, b BIGINT NULL
++    ) DUPLICATE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1
++    PROPERTIES ("replication_num" = "1")"""
++    try {
++        sql """INSERT INTO mod_int64_boundary VALUES
++            (1, -9223372036854775808, -1), (2, 5, 2),
++            (3, NULL, -1), (4, 5, 0), (5, 5, NULL),
++            (6, -5, 2), (7, -9223372036854775808, 1), (8, 5, -1)"""
++        sql "sync"
++        qt_mod_int64_vector_vector """
++            SELECT id, mod(a, b) FROM mod_int64_boundary ORDER BY id
++        """
++        qt_mod_int64_vector_constant """
++            SELECT id, mod(a, CAST(-1 AS BIGINT)) FROM mod_int64_boundary ORDER BY id
++        """
++        qt_mod_int64_constant_vector """
++            SELECT id, mod(CAST('-9223372036854775808' AS BIGINT), b)
++            FROM mod_int64_boundary ORDER BY id
++        """
++        sql "set enable_fold_constant_by_be = true"
++        qt_mod_int64_constant_constant """
++            SELECT mod(CAST('-9223372036854775808' AS BIGINT), CAST(-1 AS BIGINT))
++        """
++        sql "set enable_fold_constant_by_be = false"
++        // Nereids promotes these INT operands to BIGINT. This checks SQL
++        // results, not the unchanged native INT implementation's overflow guard.
++        qt_mod_promoted_int """
++            SELECT k1, mod(k1, k3) FROM test_mod ORDER BY k1
++        """
++    } finally {
++        sql "set enable_fold_constant_by_be = false"
++        sql "DROP TABLE IF EXISTS mod_int64_boundary"
+     }
+     test {
+         sql "select pmod(-9223372036854775808,-1); "
+diff --git a/regression-test/data/query_p0/sql_functions/math_functions/test_mod.out b/regression-test/data/query_p0/sql_functions/math_functions/test_mod.out
+--- a/regression-test/data/query_p0/sql_functions/math_functions/test_mod.out
++++ b/regression-test/data/query_p0/sql_functions/math_functions/test_mod.out
+@@ -4,3 +4,40 @@
+ 1	2	3
+ 5	-9223372036854775808	-1
+ 
++-- !mod_int64_vector_vector --
++1	0
++2	1
++3	\N
++4	\N
++5	\N
++6	-1
++7	0
++8	0
++
++-- !mod_int64_vector_constant --
++1	0
++2	0
++3	\N
++4	0
++5	0
++6	0
++7	0
++8	0
++
++-- !mod_int64_constant_vector --
++1	0
++2	0
++3	0
++4	\N
++5	\N
++6	0
++7	0
++8	0
++
++-- !mod_int64_constant_constant --
++0
++
++-- !mod_promoted_int --
++-2147483648	0
++1	1
++5	0

@@ -1,0 +1,228 @@
+{
+  "proposal_version": "2026-09-16-v3.5-manifest-v2-regression-unit",
+  "decision": "propose_patch",
+  "status": "ready_for_review",
+  "root_cause": "ModuloNumericImpl dispatches scalar and vector-constant BIGINT minimum/-1 to the shared FPE guard before returning the mathematically zero remainder. Constant-vector/vector-vector delegate to scalar apply; the shared guard must remain unchanged for other functions and widths.",
+  "evidence_refs": [
+    "context-pack/context-pack.json",
+    "localization-review/approved-review.json",
+    "be/src/exprs/function/modulo.cpp",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/types/DataType.java"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "attempt": {
+    "attempt_id": "95e389a4a6aee20b481350875f70e31d0f3b1179d3452348a0c7edd907618e6a",
+    "attempt_number": 1,
+    "manifest_sha256": "ea51113afc1df725495dc3e071aa39a5562317ae0f43b0e750e61c06fdbcdd8f",
+    "input_artifact_hashes": {
+      "patch_plan": "5ccffd02efb56bb9b2a48bf229846c1419851bed65e938fd797676632c42a6a2",
+      "context_pack": "b209e6cfce561cdaa97385d0b186afcab9f675a08590f1e4998d0217ca0cb528",
+      "evidence": "f4cdc11598b0eaf9ac1eb80ab945abe6e526443eb53f8740f303e75834fd3281",
+      "spec_change": "f2a291d4cdf8028bd359ee081ed38c222b38682f27d4ef287695958df6e8d87f",
+      "spec_proposal": "5f5cccfdbf554470feee9ac8a9e1339267fc73a287f0e41a9092c33e08d5f837",
+      "patch_edit_manifest": "ea51113afc1df725495dc3e071aa39a5562317ae0f43b0e750e61c06fdbcdd8f",
+      "failure_analysis": ""
+    },
+    "previous_attempt_sha256": "",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "modifications": [
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "intent": "Handle BIGINT minus-one divisor in mod scalar/vector-constant implementations without modifying shared guard or pmod.",
+      "semantic_refs": [
+        "int64_boundary",
+        "nullable_zero_ordinary",
+        "promoted_int_sql",
+        "pmod_control"
+      ]
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "intent": "Author shape/NULL/zero/ordinary/promoted-INT expected results while preserving original input dump and pmod control; align golden order.",
+      "semantic_refs": [
+        "int64_boundary",
+        "nullable_zero_ordinary",
+        "promoted_int_sql",
+        "pmod_control"
+      ]
+    },
+    {
+      "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+      "intent": "Author shape/NULL/zero/ordinary/promoted-INT expected results while preserving original input dump and pmod control; align golden order.",
+      "semantic_refs": [
+        "int64_boundary",
+        "nullable_zero_ordinary",
+        "promoted_int_sql",
+        "pmod_control"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "BIGINT minimum modulo minus one raises INVALID_ARGUMENT.",
+    "after": "BIGINT modulo minus one returns zero for every operand shape, with unchanged NULL/zero/ordinary results and pmod exception.",
+    "invariants": [
+      "Shared FPE guard, pmod, decimal and other native width implementation text unchanged.",
+      "INT SQL operands promote to BIGINT on this baseline; no false claim of native INT guard runtime coverage.",
+      "Original input rows and their golden block preserved; all new literal qt/golden blocks ordered identically.",
+      "No historical patch or prior Candidate used; fresh same-test fail-before/pass-after is still required."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "int64_boundary",
+      "kind": "result_semantics",
+      "description": "Return zero for BIGINT minimum modulo minus one in all constant/vector shapes without evaluating undefined C++ arithmetic."
+    },
+    {
+      "id": "nullable_zero_ordinary",
+      "kind": "compatibility",
+      "description": "Keep NULL propagation, NULL on divisor zero, ordinary signed remainders and divisor one behavior."
+    },
+    {
+      "id": "promoted_int_sql",
+      "kind": "type_semantics",
+      "description": "Check actual INT SQL results after Nereids promotes operands to BIGINT; do not claim a native INT overflow test."
+    },
+    {
+      "id": "pmod_control",
+      "kind": "compatibility",
+      "description": "Preserve pmod boundary exception independently of the BIGINT mod correction."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "int64_boundary",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The exact existing suite is extended with an eight-row nullable BIGINT matrix and four operand shapes, ordered goldens, actual promoted INT SQL values and preserved pmod exception. These are authored assertions, not executed coverage."
+    },
+    {
+      "semantic_ref": "nullable_zero_ordinary",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The exact existing suite is extended with an eight-row nullable BIGINT matrix and four operand shapes, ordered goldens, actual promoted INT SQL values and preserved pmod exception. These are authored assertions, not executed coverage."
+    },
+    {
+      "semantic_ref": "promoted_int_sql",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The exact existing suite is extended with an eight-row nullable BIGINT matrix and four operand shapes, ordered goldens, actual promoted INT SQL values and preserved pmod exception. These are authored assertions, not executed coverage."
+    },
+    {
+      "semantic_ref": "pmod_control",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The exact existing suite is extended with an eight-row nullable BIGINT matrix and four operand shapes, ordered goldens, actual promoted INT SQL values and preserved pmod exception. These are authored assertions, not executed coverage."
+    }
+  ],
+  "correspondence": {
+    "patch_paths": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "manifest_allowed_paths": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "required_tests": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "unauthorized_paths": [],
+    "missing_intents": [],
+    "extra_intents": [],
+    "missing_tests": [],
+    "extra_tests": []
+  },
+  "binding": {
+    "run_id": "v016-be-modulo-test-review-v4",
+    "repo_path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-baseline",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "manifest_sha256": "ea51113afc1df725495dc3e071aa39a5562317ae0f43b0e750e61c06fdbcdd8f",
+    "candidate_patch_sha256": "991f0485489f5bdbef411b6298006b23f3234acecbf774e32e4d5a025ad5f6aa"
+  },
+  "candidate_patch": {
+    "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/candidate/candidate.patch",
+    "sha256": "991f0485489f5bdbef411b6298006b23f3234acecbf774e32e4d5a025ad5f6aa"
+  },
+  "human_review_required": true,
+  "repairability": {
+    "status": "none",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "failure_summary": {
+    "phase": "pre_execution",
+    "dominant_category": "none",
+    "category_counts": {},
+    "repair_eligible": false
+  },
+  "blocker_details": [],
+  "blockers": [],
+  "inputs": {
+    "proposal_input": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/candidate/patch-proposal-input.json",
+    "manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/patch-apply/patch-edit-manifest.json",
+    "candidate_patch": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/candidate/candidate.patch",
+    "loop_state": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/agent-patch-loop/loop-state.json"
+  },
+  "schema_version": "cirrodata.patch-proposal/v3",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-test-review-v4",
+    "artifact_type": "patch_proposal",
+    "generated_at": "2026-10-20T05:03:42Z",
+    "producer": {
+      "name": "patch_proposal.py",
+      "version": "2026-09-16-v3.5-manifest-v2-regression-unit"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/candidate/patch-proposal-input.json",
+        "exists": true,
+        "sha256": "6807f9d054d410929747d83dd3e3d2f74c6e1b2ab759cba5ffcd619554f016c9",
+        "size": 5311
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "ea51113afc1df725495dc3e071aa39a5562317ae0f43b0e750e61c06fdbcdd8f",
+        "size": 15092,
+        "run_id": "v016-be-modulo-test-review-v4",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/agent-patch-loop/loop-state.json",
+        "exists": true,
+        "sha256": "d2378a3000c76c5d89e0876e17c999eeb45e89ab1e1023254ef645ee030a29bc",
+        "size": 18270,
+        "run_id": "v016-be-modulo-test-review-v4",
+        "schema_version": "cirrodata.loop-state/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "991f0485489f5bdbef411b6298006b23f3234acecbf774e32e4d5a025ad5f6aa",
+        "size": 4033
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

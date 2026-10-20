@@ -1,0 +1,17 @@
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/patch_planner.py \
+		--query "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL." \
+		--task-type bugfix \
+		--repo-dir /private/tmp/cirrodata-v016-test-review-riSKvV/fe-baseline \
+		--base-ref f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53 \
+		--target-branch branch-4.0 \
+		--patch-phase pre_patch \
+		--changed-files-file /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/changed-files.txt \
+		 \
+		--selected-tests-file /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/selected-tests.json \
+		--test-execution-report /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/test-runs/test-execution-report.json \
+		--evidence-file /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/evidence.yaml \
+		--output-json /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-plan.json \
+		--output-md /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-plan.md
+Patch permission: patch_allowed
+JSON plan written to: /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-plan.json
+Markdown plan written to: /private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/patch-plan.md

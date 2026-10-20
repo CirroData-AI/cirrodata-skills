@@ -1,0 +1,217 @@
+{
+  "gate_version": "2026-10-04-v2.5-evidence-ref-repair",
+  "status": "passed",
+  "run_id": "v016-be-modulo-review-v2",
+  "repository": {
+    "path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416"
+  },
+  "proposal": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-proposal/patch-proposal.json",
+    "sha256": "a2ffae04ed0bdb1f857fa7ce8ddaeeb44125f5a5dda4802a882ee49ebf300ae8",
+    "status": "ready_for_review"
+  },
+  "manifest": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-apply/patch-edit-manifest.json",
+    "sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63"
+  },
+  "candidate_patch": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/candidate.patch",
+    "sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5",
+    "paths": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ]
+  },
+  "checks": [
+    {
+      "name": "proposal_ready",
+      "status": "pass",
+      "detail": "ready_for_review"
+    },
+    {
+      "name": "proposal_lineage",
+      "status": "pass",
+      "detail": "bound"
+    },
+    {
+      "name": "manifest_scope",
+      "status": "pass",
+      "detail": "exact patch paths are manifest-authorized"
+    },
+    {
+      "name": "proposal_patch_correspondence",
+      "status": "pass",
+      "detail": "proposal=['be/src/exprs/function/modulo.cpp', 'regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy', 'regression-test/data/query_p0/sql_functions/math_functions/test_mod.out'], patch=['be/src/exprs/function/modulo.cpp', 'regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy', 'regression-test/data/query_p0/sql_functions/math_functions/test_mod.out']"
+    },
+    {
+      "name": "root_cause_specificity",
+      "status": "pass",
+      "detail": "characters=323"
+    },
+    {
+      "name": "root_cause_evidence",
+      "status": "pass",
+      "detail": "current_run=2, repository=2"
+    },
+    {
+      "name": "per_file_intent",
+      "status": "pass",
+      "detail": "all patch paths have concrete intent"
+    },
+    {
+      "name": "semantic_contract",
+      "status": "pass",
+      "detail": "before=65, after=122, invariants=3"
+    },
+    {
+      "name": "regression_test_authoring",
+      "status": "pass",
+      "detail": "action=modify_existing, targets=1, modified=1"
+    },
+    {
+      "name": "semantic_test_coverage",
+      "status": "pass",
+      "detail": "required=1, coverage=2, modified_tests=2"
+    },
+    {
+      "name": "modification_semantic_correspondence",
+      "status": "pass",
+      "detail": "all modifications map to declared semantic items"
+    },
+    {
+      "name": "candidate_source_policy",
+      "status": "pass",
+      "detail": "{\"historical_fix_used\": false, \"prior_run_candidate_used\": false}"
+    },
+    {
+      "name": "artifact_hash_binding",
+      "status": "pass",
+      "detail": "proposal binds current manifest and patch"
+    },
+    {
+      "name": "candidate_attempt",
+      "status": "pass",
+      "detail": "attempt identity and budget are valid"
+    }
+  ],
+  "evidence": [
+    {
+      "ref": "evidence.yaml",
+      "kind": "current_run",
+      "exists": true,
+      "error": ""
+    },
+    {
+      "ref": "localization-review/approved-review.json",
+      "kind": "current_run",
+      "exists": true,
+      "error": ""
+    },
+    {
+      "ref": "be/src/exprs/function/modulo.cpp",
+      "kind": "repository",
+      "exists": true,
+      "error": ""
+    },
+    {
+      "ref": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "kind": "repository",
+      "exists": true,
+      "error": ""
+    }
+  ],
+  "semantic_test_coverage": [
+    {
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "Four named qt queries cover vector/vector, vector/constant, constant/vector and BE constant folding with explicit golden expectations.",
+      "source": "declared",
+      "semantic_ref": "bigint-boundary"
+    },
+    {
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The nullable input matrix checks NULL/zero and ordinary signed rows; explicit INT and retained pmod exception assertions protect non-target behavior.",
+      "source": "declared",
+      "semantic_ref": "compatibility"
+    }
+  ],
+  "attempt": {
+    "attempt_id": "8d9db2c0f74643874c97e46989ff9099b09013d7c9ad4823fc3116183b7a6a0b",
+    "attempt_number": 2,
+    "manifest_sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+    "input_artifact_hashes": {
+      "patch_plan": "e480468dcea9dd5595a322a2f3c0459885f58b0cd598fbdf15f1f33ec7c9bc27",
+      "context_pack": "43ffbbe3d77d2225ad113ab10b906cdb5e04eb83a10629288ca2f696b3974b1f",
+      "evidence": "0109a45a02eb543038014794529c717165b4ba7e74fdac531db0d1ba65c671aa",
+      "spec_change": "18a1c01bd91672b26acf010d2b8f9573398b02742075ed1d2793cca6a4fd6dd6",
+      "spec_proposal": "a69ba181fb87a709ca124bd9ef9be9dcb725b71d1ac5b6f8adfd5ae0708d7090",
+      "patch_edit_manifest": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+      "failure_analysis": ""
+    },
+    "previous_attempt_sha256": "0bf29ccaebadac60c552e1ce88d009b5d8bb843dd97f578fed936130ce0889b9",
+    "repairs_used": 1,
+    "max_repairs": 1
+  },
+  "decision": {
+    "executor_allowed": true,
+    "human_review_required": true,
+    "repairability": "none"
+  },
+  "failure_summary": {
+    "phase": "pre_execution",
+    "dominant_category": "none",
+    "category_counts": {},
+    "repair_eligible": false
+  },
+  "blocker_details": [],
+  "blockers": [],
+  "inputs": {
+    "proposal": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-proposal/patch-proposal.json",
+    "manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-apply/patch-edit-manifest.json",
+    "candidate_patch": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/candidate.patch"
+  },
+  "schema_version": "cirrodata.candidate-quality/v2",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-review-v2",
+    "artifact_type": "candidate_quality_report",
+    "generated_at": "2026-10-19T08:01:11Z",
+    "producer": {
+      "name": "candidate_quality_gate.py",
+      "version": "2026-10-04-v2.5-evidence-ref-repair"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-proposal/patch-proposal.json",
+        "exists": true,
+        "sha256": "a2ffae04ed0bdb1f857fa7ce8ddaeeb44125f5a5dda4802a882ee49ebf300ae8",
+        "size": 9108,
+        "run_id": "v016-be-modulo-review-v2",
+        "schema_version": "cirrodata.patch-proposal/v3"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+        "size": 15121,
+        "run_id": "v016-be-modulo-review-v2",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5",
+        "size": 3863
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "proposal_version": "2026-09-16-v3.5-manifest-v2-regression-unit",
+  "decision": "propose_patch",
+  "status": "ready_for_review",
+  "root_cause": "ModuloNumericImpl evaluates signed BIGINT remainder after a shared guard rejects INT64_MIN/-1. Both vector/constant and scalar kernels need a BIGINT-only minus-one fast path to return zero without executing undefined C++ remainder. The guard is shared with pmod and decimal implementations and must not be changed globally.",
+  "evidence_refs": [
+    "evidence.yaml",
+    "localization-review/approved-review.json",
+    "be/src/exprs/function/modulo.cpp",
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "attempt": {
+    "attempt_id": "8d9db2c0f74643874c97e46989ff9099b09013d7c9ad4823fc3116183b7a6a0b",
+    "attempt_number": 2,
+    "manifest_sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+    "input_artifact_hashes": {
+      "patch_plan": "e480468dcea9dd5595a322a2f3c0459885f58b0cd598fbdf15f1f33ec7c9bc27",
+      "context_pack": "43ffbbe3d77d2225ad113ab10b906cdb5e04eb83a10629288ca2f696b3974b1f",
+      "evidence": "0109a45a02eb543038014794529c717165b4ba7e74fdac531db0d1ba65c671aa",
+      "spec_change": "18a1c01bd91672b26acf010d2b8f9573398b02742075ed1d2793cca6a4fd6dd6",
+      "spec_proposal": "a69ba181fb87a709ca124bd9ef9be9dcb725b71d1ac5b6f8adfd5ae0708d7090",
+      "patch_edit_manifest": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+      "failure_analysis": ""
+    },
+    "previous_attempt_sha256": "0bf29ccaebadac60c552e1ce88d009b5d8bb843dd97f578fed936130ce0889b9",
+    "repairs_used": 1,
+    "max_repairs": 1
+  },
+  "modifications": [
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "intent": "Return zero for BIGINT mod divisor -1 in vector/constant and scalar kernels; leave shared guard and other implementations unchanged.",
+      "semantic_refs": [
+        "bigint-boundary",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "intent": "Replace obsolete BIGINT mod exception expectation and exercise four operand shapes, NULL/zero/ordinary controls, INT and pmod guards.",
+      "semantic_refs": [
+        "bigint-boundary",
+        "compatibility"
+      ]
+    },
+    {
+      "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+      "intent": "Add reviewed expected remainder and NULL outputs for the new named regression assertions; these are authored expectations, not recorded runtime results.",
+      "semantic_refs": [
+        "bigint-boundary",
+        "compatibility"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "BIGINT minimum modulo minus one throws instead of returning zero.",
+    "after": "BIGINT mod by minus one returns zero for valid non-NULL rows in all operand shapes without evaluating undefined remainder.",
+    "invariants": [
+      "NULL inputs and zero divisor remain NULL.",
+      "Ordinary signed remainder behavior remains unchanged.",
+      "INT, pmod, decimal and floating implementations retain their existing guards and behavior."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "bigint-boundary",
+      "kind": "behavior",
+      "description": "Safe zero remainder for BIGINT minimum/-1 in all four operand shapes."
+    },
+    {
+      "id": "compatibility",
+      "kind": "invariant",
+      "description": "Preserve NULL, zero divisor, ordinary signed remainders, INT and pmod boundary guards."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "bigint-boundary",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "Four named qt queries cover vector/vector, vector/constant, constant/vector and BE constant folding with explicit golden expectations."
+    },
+    {
+      "semantic_ref": "compatibility",
+      "tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "rationale": "The nullable input matrix checks NULL/zero and ordinary signed rows; explicit INT and retained pmod exception assertions protect non-target behavior."
+    }
+  ],
+  "correspondence": {
+    "patch_paths": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "manifest_allowed_paths": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "required_tests": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "unauthorized_paths": [],
+    "missing_intents": [],
+    "extra_intents": [],
+    "missing_tests": [],
+    "extra_tests": []
+  },
+  "binding": {
+    "run_id": "v016-be-modulo-review-v2",
+    "repo_path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "manifest_sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+    "candidate_patch_sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5"
+  },
+  "candidate_patch": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/candidate.patch",
+    "sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5"
+  },
+  "human_review_required": true,
+  "repairability": {
+    "status": "none",
+    "repairs_used": 1,
+    "max_repairs": 1
+  },
+  "failure_summary": {
+    "phase": "pre_execution",
+    "dominant_category": "none",
+    "category_counts": {},
+    "repair_eligible": false
+  },
+  "blocker_details": [],
+  "blockers": [],
+  "inputs": {
+    "proposal_input": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/patch-proposal-input.json",
+    "manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-apply/patch-edit-manifest.json",
+    "candidate_patch": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/candidate.patch",
+    "loop_state": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/agent-patch-loop/attempts/attempt-02-prepared.json"
+  },
+  "schema_version": "cirrodata.patch-proposal/v3",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-review-v2",
+    "artifact_type": "patch_proposal",
+    "generated_at": "2026-10-19T08:01:11Z",
+    "producer": {
+      "name": "patch_proposal.py",
+      "version": "2026-09-16-v3.5-manifest-v2-regression-unit"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/patch-proposal-input.json",
+        "exists": true,
+        "sha256": "88dfae5cbcced8fe84e97ed48a86a6021b6df69f6e7a0406c119fe0cec4f8c10",
+        "size": 3388
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+        "size": 15121,
+        "run_id": "v016-be-modulo-review-v2",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/agent-patch-loop/attempts/attempt-02-prepared.json",
+        "exists": true,
+        "sha256": "662c5b9adc315a34f424131012b3ce2de5a2d844ccdca8212063fd36e896b5f0",
+        "size": 19102,
+        "run_id": "v016-be-modulo-review-v2",
+        "schema_version": "cirrodata.loop-state/v3"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5",
+        "size": 3863
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

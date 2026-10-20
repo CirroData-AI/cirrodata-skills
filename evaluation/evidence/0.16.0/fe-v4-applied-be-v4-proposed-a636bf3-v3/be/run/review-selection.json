@@ -1,0 +1,21 @@
+{
+  "source_reviews": [
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "line_start": 41,
+      "line_end": 54,
+      "rationale": "The modulo implementation owns the BIGINT minimal signed value guard and execution paths. Limit production changes to BIGINT mod result semantics in this file; keep shared guard, pmod, decimal and other native integer implementations intact. SQL operand type alone does not establish native execution type."
+    }
+  ],
+  "test_reviews": [
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "line_start": 30,
+      "line_end": 45,
+      "golden_tag": "sql",
+      "coverage_decision": "authoring_required",
+      "rationale": "The table dump and expected-error test do not assert desired BIGINT boundary results. Author four constant/vector operand-shape goldens with NULL, divisor zero, ordinary signs and minus-one cases. On this exact baseline TypeCoercionUtils uses commonType.promotion and DataType maps INT to BIGINT: INT SQL operands must assert zero, not expect an exception or claim native INT guard coverage. Preserve the independent pmod exception and all original input rows; order all golden blocks with actual qt execution.",
+      "expected_behavior": "BIGINT minimum modulo minus one returns 0 for all four shapes, ordinary 5 modulo 2 is 1, NULL and zero divisors return NULL. INT SQL operands promoted to BIGINT also return valid remainders. pmod keeps its existing exception. Other native integer-width guards remain source-review invariants, not falsely claimed SQL coverage."
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "decision": "propose_patch",
+  "root_cause": "createFinalCols constructs catalog Column with a two-argument constructor that defaults isAllowNull=false; neither output Slot nullability is propagated. Same-baseline Column exposes a constructor taking isAllowNull.",
+  "evidence_refs": [
+    "context-pack/context-pack.json",
+    "localization-review/approved-review.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "modifications": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "intent": "Propagate existing output nullable metadata without altering binding or serialization.",
+      "semantic_refs": [
+        "view_nullable_metadata",
+        "metadata_controls"
+      ]
+    },
+    {
+      "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "intent": "Author native metadata assertions and ordered expected-value blocks while preserving every original test and golden block.",
+      "semantic_refs": [
+        "view_nullable_metadata",
+        "metadata_controls"
+      ]
+    },
+    {
+      "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "intent": "Author native metadata assertions and ordered expected-value blocks while preserving every original test and golden block.",
+      "semantic_refs": [
+        "view_nullable_metadata",
+        "metadata_controls"
+      ]
+    },
+    {
+      "path": "regression-test/data/ddl_p0/test_create_view_nereids.out",
+      "intent": "Author native metadata assertions and ordered expected-value blocks while preserving every original test and golden block.",
+      "semantic_refs": [
+        "view_nullable_metadata",
+        "metadata_controls"
+      ]
+    },
+    {
+      "path": "regression-test/data/view_p0/create_view_star_except_and_cast_to_sql.out",
+      "intent": "Author native metadata assertions and ordered expected-value blocks while preserving every original test and golden block.",
+      "semantic_refs": [
+        "view_nullable_metadata",
+        "metadata_controls"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "Both inferred and explicitly named nullable view outputs are persisted as NOT NULL.",
+    "after": "Nullable CAST NULL outputs retain nullable VARCHAR(512) metadata and NULL values; nonnullable literal controls remain NOT NULL.",
+    "invariants": [
+      "No SQL text rewrite, parser or binding change.",
+      "Original suites and golden payloads remain intact.",
+      "Golden blocks match actual sequential qt invocation order; static binding is not runtime proof."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "view_nullable_metadata",
+      "kind": "result_semantics",
+      "description": "Persist output Slot nullability in both inferred and explicitly named view Column construction branches."
+    },
+    {
+      "id": "metadata_controls",
+      "kind": "compatibility",
+      "description": "Retain VARCHAR(512), explicit names, NOT NULL literal controls, original suite content and exact query/golden order."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+    "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "view_nullable_metadata",
+      "tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "rationale": "Both exact suites assert inferred/explicit DESC names, width and nullability plus literal control, and select NULL/1 using preceding, order-matched golden blocks. Original tests remain unchanged. Fresh fail-before/pass-after still required."
+    },
+    {
+      "semantic_ref": "metadata_controls",
+      "tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "rationale": "Both exact suites assert inferred/explicit DESC names, width and nullability plus literal control, and select NULL/1 using preceding, order-matched golden blocks. Original tests remain unchanged. Fresh fail-before/pass-after still required."
+    }
+  ],
+  "blockers": []
+}

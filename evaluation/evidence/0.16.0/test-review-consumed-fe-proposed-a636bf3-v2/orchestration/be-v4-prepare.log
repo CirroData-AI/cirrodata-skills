@@ -1,0 +1,68 @@
+{
+  "role": "be",
+  "run_id": "v016-be-modulo-test-review-v4",
+  "workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4",
+  "baseline": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "consumer_control_commit": "a636bf3f6f3f51a7df1e861db6ec98e873e4985b",
+  "consumer_control_clean": true,
+  "primary_project_has_pending_docs_and_archives": true,
+  "reproduction_unchanged": true,
+  "query_linebreaks_normalized_for_make": true,
+  "previous_validation_failed": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-verification/patch-verification-report.json",
+    "sha256": "5cf37f80dc7be25428b54d12d36dfdd55cfb698f5eac612805babd2ba56a9835"
+  },
+  "read_only_dependencies": {
+    "request_path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be-v4/runs/v016-be-modulo-test-review-v4/read-only-context-request.json",
+    "request_sha256": "9c971ee46ecfdaaee16a4e097d986f76114d7dbf026cb45d1cb28c237015da9e",
+    "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "files": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+        "reason": "Confirm arithmetic Mod operand promotion before selecting a SQL control for another physical integer width. This FE code is read only.",
+        "blob_id": "a3513820e612c8959d37092418d6a34ee47e0791",
+        "sha256": "8816478f26fac7fae886394740a14216f5421db2a75866c4aaf0ea7a3faaedb4",
+        "read_only": true
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/types/DataType.java",
+        "reason": "Confirm INT promotion resolves to BIGINT so an INT SQL operand is not misreported as native INT execution coverage. Read only.",
+        "blob_id": "35fa06b5d17139767b6dd1408abd3bb9c73be99f",
+        "sha256": "5190b74743bed67d724141c12e2b427c09c78ad6aae40068d041d8a31baedde5",
+        "read_only": true
+      },
+      {
+        "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+        "reason": "Confirm sequential golden output parsing so new operand-shape blocks remain in actual suite execution order. Read only.",
+        "blob_id": "8d42c42194aabcde1f8c06d5e82d566f7ac969ab",
+        "sha256": "420f92b4c447ba7100793ea6f6f70bd4597ec6c376e29b918fd9f8ef6180fce2",
+        "read_only": true
+      }
+    ],
+    "execution_authorized": false
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 81750,
+    "remaining_bytes": 180394,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": []
+  },
+  "strict_patch_ready": "passed",
+  "review_status": "awaiting_human_review",
+  "review_token": "06dbec9ec5ab65fb936e67da7d9c0f3001bed4def654a633d0b1fe213cd4a813",
+  "target_worktree_unchanged": true,
+  "candidate_generated": false,
+  "executor_approved": false,
+  "runtime_executed": false,
+  "independent_held_out": false,
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false,
+    "note": "Operator test re-review uses authorized failed-run diagnosis, not a blind evaluation."
+  }
+}

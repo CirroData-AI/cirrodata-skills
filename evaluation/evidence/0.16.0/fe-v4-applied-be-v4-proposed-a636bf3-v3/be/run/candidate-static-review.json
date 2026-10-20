@@ -1,0 +1,70 @@
+{
+  "authoritative": false,
+  "purpose": "manual_static_review_of_current_candidate_only",
+  "patch_sha256": "991f0485489f5bdbef411b6298006b23f3234acecbf774e32e4d5a025ad5f6aa",
+  "scope": [
+    "be/src/exprs/function/modulo.cpp",
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+    "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+  ],
+  "literal_qt_and_golden_order_equal": true,
+  "tags": [
+    "sql",
+    "mod_int64_vector_vector",
+    "mod_int64_vector_constant",
+    "mod_int64_constant_vector",
+    "mod_int64_constant_constant",
+    "mod_promoted_int"
+  ],
+  "model": "Unbounded integer quotient truncated toward zero; NULL input or zero divisor yields NULL. Mathematical expected values only, not an executed SQL oracle.",
+  "expected_blocks_checked": {
+    "mod_int64_vector_vector": [
+      "1\t0",
+      "2\t1",
+      "3\t\\N",
+      "4\t\\N",
+      "5\t\\N",
+      "6\t-1",
+      "7\t0",
+      "8\t0"
+    ],
+    "mod_int64_vector_constant": [
+      "1\t0",
+      "2\t0",
+      "3\t\\N",
+      "4\t0",
+      "5\t0",
+      "6\t0",
+      "7\t0",
+      "8\t0"
+    ],
+    "mod_int64_constant_vector": [
+      "1\t0",
+      "2\t0",
+      "3\t0",
+      "4\t\\N",
+      "5\t\\N",
+      "6\t0",
+      "7\t0",
+      "8\t0"
+    ],
+    "mod_int64_constant_constant": [
+      "0"
+    ],
+    "mod_promoted_int": [
+      "-2147483648\t0",
+      "1\t1",
+      "5\t0"
+    ]
+  },
+  "original_input_golden_preserved": true,
+  "shared_guard_and_pmod_implementation_unchanged": true,
+  "pmod_sql_control_preserved": true,
+  "int_sql_claim": "Correct SQL values after INT to BIGINT promotion, not native INT guard execution coverage.",
+  "worktree_unchanged": true,
+  "runtime_executed": false,
+  "limitations": [
+    "No build or SQL execution. Fresh fail-before/pass-after and entire-suite pmod control execution are required.",
+    "Source text preservation is not runtime coverage of other native integer-width paths."
+  ]
+}

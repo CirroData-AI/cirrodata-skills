@@ -1,0 +1,125 @@
+{
+  "authoritative": false,
+  "purpose": "human_authorized_new_run_test_re_review_only",
+  "control_commit": "a636bf3f6f3f51a7df1e861db6ec98e873e4985b",
+  "consumer_control_clean": true,
+  "primary_project_worktree_clean": false,
+  "reproduction_unchanged": true,
+  "cases": [
+    {
+      "role": "fe",
+      "run_id": "v016-fe-nullable-test-review-v4",
+      "original_workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe",
+      "baseline": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+      "review_token": "866191f08b844fcd354301907df0f782704fb9026a2d6c0f44039009413c4801",
+      "status": "awaiting_human_review",
+      "proposed_production_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+      ],
+      "required_tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "read_only_dependencies": {
+        "request_path": "/private/tmp/cirrodata-v016-test-review-riSKvV/fe/runs/v016-fe-nullable-test-review-v4/read-only-context-request.json",
+        "request_sha256": "bf6531f800279a392ce5675bd0720d812e1364c184d6327c7bdc694035d9227c",
+        "baseline_commit": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+        "files": [
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+            "reason": "Verify explicit nullable constructor on the exact clean FE baseline. Read only; not an editable dependency.",
+            "blob_id": "7e0ab33aa7c14dc8cbac6717b12bc30e3af13d76",
+            "sha256": "e73bc4554edbf94dd4f9ce127d563716fc8b9a23c2d335777ab9af889905d48c",
+            "read_only": true
+          },
+          {
+            "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+            "reason": "Review sequential golden tag consumption and query/golden order before authoring regression assertions. Framework is read only.",
+            "blob_id": "d051a9dc654973ac4048778248aa25d7b8d26050",
+            "sha256": "76d6118c3f59bd238780cb80373c1bf00a6896b2d80787c895ff69ceddbcc5bf",
+            "read_only": true
+          }
+        ],
+        "execution_authorized": false
+      },
+      "prior_failure_sha256": "778427ba8d0a852edcf4e51e69fad2e9be210025ceb7fde3a2fa51d12fe94212",
+      "index_sha256": {
+        "files.jsonl": "5eeabbe6cf6cc9e2b7d1ac7f694ded03b21cde26cd210ab2db8f6c35ea41b0fc",
+        "summary.json": "5091910931d52a75f6bf89023f73aa502e204f42f5b2b3ca82f9d43d89af44f5",
+        "symbols.jsonl": "4fb9ca056af47c721db1f26fd660a5fe879342a9a79774745b6e5294bcbb0888",
+        "tests.jsonl": "ed03ab245963eb07ec03d4cedf075e62a132f35dc000bd6081a1d5d97703b5f3"
+      }
+    },
+    {
+      "role": "be",
+      "run_id": "v016-be-modulo-test-review-v3",
+      "original_workspace": "/private/tmp/cirrodata-v016-test-review-riSKvV/be",
+      "baseline": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "review_token": "81ce05fc1841a5a2158ca4a9ee61745c2d7966e35a1446bdd9196ce3c2fc1ccc",
+      "status": "awaiting_human_review",
+      "proposed_production_files": [
+        "be/src/exprs/function/modulo.cpp"
+      ],
+      "required_tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "read_only_dependencies": {
+        "request_path": "/private/tmp/cirrodata-v016-test-review-riSKvV/be/runs/v016-be-modulo-test-review-v3/read-only-context-request.json",
+        "request_sha256": "9c971ee46ecfdaaee16a4e097d986f76114d7dbf026cb45d1cb28c237015da9e",
+        "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "files": [
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+            "reason": "Confirm arithmetic Mod operand promotion before selecting a SQL control for another physical integer width. This FE code is read only.",
+            "blob_id": "a3513820e612c8959d37092418d6a34ee47e0791",
+            "sha256": "8816478f26fac7fae886394740a14216f5421db2a75866c4aaf0ea7a3faaedb4",
+            "read_only": true
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/types/DataType.java",
+            "reason": "Confirm INT promotion resolves to BIGINT so an INT SQL operand is not misreported as native INT execution coverage. Read only.",
+            "blob_id": "35fa06b5d17139767b6dd1408abd3bb9c73be99f",
+            "sha256": "5190b74743bed67d724141c12e2b427c09c78ad6aae40068d041d8a31baedde5",
+            "read_only": true
+          },
+          {
+            "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+            "reason": "Confirm sequential golden output parsing so new operand-shape blocks remain in actual suite execution order. Read only.",
+            "blob_id": "8d42c42194aabcde1f8c06d5e82d566f7ac969ab",
+            "sha256": "420f92b4c447ba7100793ea6f6f70bd4597ec6c376e29b918fd9f8ef6180fce2",
+            "read_only": true
+          }
+        ],
+        "execution_authorized": false
+      },
+      "prior_failure_sha256": "5cf37f80dc7be25428b54d12d36dfdd55cfb698f5eac612805babd2ba56a9835",
+      "index_sha256": {
+        "files.jsonl": "2f504acc8aba44cb30e812d9ff239a286c7ef58750c2ea66293b217a8c831ab7",
+        "summary.json": "035f90ebcd369db8bfd48c42b28ec8be4b845b39dfbc4507a0852024c7b41b26",
+        "symbols.jsonl": "ce551369541b50494aae64942c4c4059beacab7f84c129445f1d1d6748ead715",
+        "tests.jsonl": "720b35a66aa4863c509b7983a155cee41a4f0f7f5cea041fb0f875770db187af"
+      }
+    }
+  ],
+  "authorization": {
+    "new_runs_and_test_re_review_authorized": true,
+    "review_tokens_approved": false,
+    "executor_apply_authorized": false,
+    "doris_commit_authorized": false
+  },
+  "candidate_generated": false,
+  "runtime_executed": false,
+  "independent_held_out": false,
+  "release_ready": false,
+  "notes": [
+    "Original validation_failed artifacts and archives are unchanged; hashes match the archived failure phase.",
+    "Clean local shared checkouts at exact baseline commits were created in a new caller-owned temporary root. Old patched worktrees were not reset or edited.",
+    "New index, Context Pack, Manifest and review proposals were generated through the public CLI from an isolated clean a636bf3 control checkout.",
+    "FE review requires qt/golden sequential-order consistency and all original results preserved, not just tag existence.",
+    "BE review corrects the INT SQL expectation according to exact-baseline promotion evidence, preserves pmod controls and does not claim native INT execution coverage.",
+    "Dependency requests fit existing three-file, eleven-context-file and 262144-byte bounds; none grants source or test editing rights.",
+    "Review proposals require fresh exact-token approval before narrowing Manifest. Candidate and application gates have not been bypassed.",
+    "No prior Candidate or historical patch was used as new-run input. Known failure diagnosis makes these development corrections, not blind evaluation.",
+    "These copies are non-authoritative; approval must validate the original caller-owned run."
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "executor_version": "2026-09-16-v1.9-manifest-v2-compatibility",
+  "status": "applied",
+  "execute_requested": true,
+  "repository": {
+    "path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory",
+    "run_manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/run-manifest.json",
+    "run_id": "v016-be-modulo-review-v2",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "workflow": "localization_repository_replay",
+    "query": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths.\nCREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k;\n[INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1.\nThe remainder values are 0 and 1 with no arithmetic error.",
+    "post_state_sha256": "2342c1f48f6a8ad872551751021e2980728108a8d281eb4739cc5fb7de41d1ad",
+    "post_worktree": [
+      {
+        "path": "be/src/exprs/function/modulo.cpp",
+        "exists": true,
+        "sha256": "c60be72f71684a2c1101dbf707c6ef86af889864ae397636712dead25e73dd0e",
+        "size": 51189,
+        "mode": 420
+      },
+      {
+        "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+        "exists": true,
+        "sha256": "d6c6e39988b3f985955a058c4cb5379fcb92aa554d362ad66e4d41baf2fe2252",
+        "size": 400,
+        "mode": 420
+      },
+      {
+        "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+        "exists": true,
+        "sha256": "b965e9b3c1b142fc296158c74b933b8a0e6d00c9bf75d19a022e4c165c89f889",
+        "size": 3124,
+        "mode": 420
+      }
+    ]
+  },
+  "manifest": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-apply/patch-edit-manifest.json",
+    "approved_sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+    "run_id": "v016-be-modulo-review-v2",
+    "current_sha256": "af817060c653eaa90ba08a96ad2ed82f6be2bdbe016280fa217eabbbbc6b8c93"
+  },
+  "proposal": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-proposal/patch-proposal.json",
+    "sha256": "a2ffae04ed0bdb1f857fa7ce8ddaeeb44125f5a5dda4802a882ee49ebf300ae8",
+    "schema_version": "cirrodata.patch-proposal/v3",
+    "status": "ready_for_review",
+    "run_id": "v016-be-modulo-review-v2",
+    "attempt_id": "8d9db2c0f74643874c97e46989ff9099b09013d7c9ad4823fc3116183b7a6a0b",
+    "approved_sha256": "a2ffae04ed0bdb1f857fa7ce8ddaeeb44125f5a5dda4802a882ee49ebf300ae8"
+  },
+  "quality_gate": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate-quality/candidate-quality-report.json",
+    "sha256": "a3fca1c0e73f78175969c67335b578c7331f51f0cfc0d31ed997b024a381aa54",
+    "schema_version": "cirrodata.candidate-quality/v2",
+    "status": "passed",
+    "run_id": "v016-be-modulo-review-v2",
+    "approved_sha256": "a3fca1c0e73f78175969c67335b578c7331f51f0cfc0d31ed997b024a381aa54"
+  },
+  "patch": {
+    "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/candidate.patch",
+    "sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5",
+    "paths": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ]
+  },
+  "approval": {
+    "provided": true,
+    "matched": true,
+    "expected_token": "0658f9543ad59e6904343168bfea2a90c2e2f505292564fa06b3b547b9e54844"
+  },
+  "policy": {
+    "target_files_must_be_clean": true,
+    "repo_state_must_match_run_manifest": true,
+    "renames_deletes_binary_and_mode_changes_allowed": false,
+    "symlink_components_allowed": false
+  },
+  "before": [
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "exists": true,
+      "sha256": "a69df442e7b4bc163a041da5f04f03ada48bad6a331f1ebdb31d65df5ff95917",
+      "size": 50704,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "exists": true,
+      "sha256": "43f8f1e1fb2b5eb7c70f399f653d86d19d2e96cfd213fc6a0034d30eee0fb0a7",
+      "size": 1813,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+      "exists": true,
+      "sha256": "3d400076b847a53cfaba238cbbd50307b6e88d238e285d4aed20d590e087cab3",
+      "size": 156,
+      "mode": 420
+    }
+  ],
+  "after": [
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "exists": true,
+      "sha256": "c60be72f71684a2c1101dbf707c6ef86af889864ae397636712dead25e73dd0e",
+      "size": 51189,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "exists": true,
+      "sha256": "b965e9b3c1b142fc296158c74b933b8a0e6d00c9bf75d19a022e4c165c89f889",
+      "size": 3124,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+      "exists": true,
+      "sha256": "d6c6e39988b3f985955a058c4cb5379fcb92aa554d362ad66e4d41baf2fe2252",
+      "size": 400,
+      "mode": 420
+    }
+  ],
+  "rollback": {
+    "automatic": false,
+    "patch": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-execution/rollback.patch",
+    "patch_sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5",
+    "instruction": "Review current worktree, run: git -C /Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory apply -R /private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-execution/rollback.patch; then refresh the same run with make init-run."
+  },
+  "errors": [],
+  "scope": {
+    "allowed_files": [
+      "be/src/exprs/function/modulo.cpp",
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "allowed_production_files": [
+      "be/src/exprs/function/modulo.cpp"
+    ],
+    "allowed_test_files": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "forbidden_files": [],
+    "run_id": "v016-be-modulo-review-v2",
+    "run_manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0"
+  },
+  "schema_version": "cirrodata.patch-execution/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v016-be-modulo-review-v2",
+    "artifact_type": "patch_execution",
+    "generated_at": "2026-10-19T08:35:31Z",
+    "producer": {
+      "name": "patch_executor.py",
+      "version": "2026-09-16-v1.9-manifest-v2-compatibility"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/run-manifest.json",
+    "repo_state_sha256": "2342c1f48f6a8ad872551751021e2980728108a8d281eb4739cc5fb7de41d1ad",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "ba6514f0ec3c1eb41dc15f1deacc6994a346ea99452dddf27ebf086241157b63",
+        "size": 15121,
+        "run_id": "v016-be-modulo-review-v2",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-proposal/patch-proposal.json",
+        "exists": true,
+        "sha256": "a2ffae04ed0bdb1f857fa7ce8ddaeeb44125f5a5dda4802a882ee49ebf300ae8",
+        "size": 9108,
+        "run_id": "v016-be-modulo-review-v2",
+        "schema_version": "cirrodata.patch-proposal/v3"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate-quality/candidate-quality-report.json",
+        "exists": true,
+        "sha256": "a3fca1c0e73f78175969c67335b578c7331f51f0cfc0d31ed997b024a381aa54",
+        "size": 8475,
+        "run_id": "v016-be-modulo-review-v2",
+        "schema_version": "cirrodata.candidate-quality/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "1ed54d88344b8e4237aeb7116b441ba5c7d94fcce904d5e716a964dbf8242ca5",
+        "size": 3863
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "payload": {
+    "schema_version": "cirrodata.localization-review/v1",
+    "run_id": "v016-be-modulo-review-v2",
+    "workspace": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be",
+    "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "input_sha256": "d1fbf037a2cb532a0fc9c5e07118bdd74c475e0886dde3f4cfca514df277052c",
+    "investigation": {
+      "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/investigation.json",
+      "sha256": "18cc8526ffc7b801b0ceb3fc3b910dc82e3d7006a284bc68873b7b4162be1701"
+    },
+    "source_manifest": {
+      "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/localization-review/source-manifest.json",
+      "sha256": "9fd102f4f77eed4b411b8eb737b9d393b792d0fee6ad6f4e53d835f244c1832f"
+    },
+    "inputs": {
+      "patch_plan": {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/patch-plan.json",
+        "sha256": "e480468dcea9dd5595a322a2f3c0459885f58b0cd598fbdf15f1f33ec7c9bc27"
+      },
+      "context_pack": {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/context-pack/context-pack.json",
+        "sha256": "43ffbbe3d77d2225ad113ab10b906cdb5e04eb83a10629288ca2f696b3974b1f"
+      },
+      "spec_change": {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/spec-change/spec-change.json",
+        "sha256": "18a1c01bd91672b26acf010d2b8f9573398b02742075ed1d2793cca6a4fd6dd6"
+      },
+      "evidence": {
+        "path": "/private/tmp/cirrodata-v016-clean-50a7f03-ASszQV/formal-review-v2/be/runs/v016-be-modulo-review-v2/evidence.yaml",
+        "sha256": "0109a45a02eb543038014794529c717165b4ba7e74fdac531db0d1ba65c671aa"
+      }
+    },
+    "source_reviews": [
+      {
+        "path": "be/src/exprs/function/modulo.cpp",
+        "blob_id": "8bd3b86cbbdc2db4074705653b57ad511a108318",
+        "line_start": 41,
+        "line_end": 54,
+        "lines_sha256": "338404c97e2bca69ec74b72c92db31dd0dd6b1e931fbdf0a1994b8649fc7454b",
+        "rationale": "The signed arithmetic guard in the modulo implementation rejects min(Int64) with divisor minus one before a mathematically zero remainder can be returned. This is the common implementation responsibility for the frozen BIGINT expression; constrain the repair to this file and preserve division-by-zero, NULL, ordinary inputs and other integer widths.",
+        "investigation_support": "retrieved"
+      }
+    ],
+    "test_reviews": [
+      {
+        "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+        "blob_id": "068a6cb982dc6ac397959ce96dba306543ab430c",
+        "line_start": 30,
+        "line_end": 45,
+        "lines_sha256": "fd8ffd7da39996fdf5af45ebdd8d6a0360c1f39a5438b5cb1a367b46fef23419",
+        "rationale": "The existing suite already contains BIGINT minimum input but its modulo test currently expects the arithmetic exception, while the only qt result dumps table inputs. It therefore does not cover the desired zero result. Modify this suite and its paired golden to assert constant and column Int64 boundary remainders, retaining the other-width and NULL/division-by-zero controls rather than treating existing execution as coverage.",
+        "expected_behavior": "The frozen BIGINT column rows produce remainders 0 and 1 without INVALID_ARGUMENT; constant and column boundary forms agree while NULL, divisor zero and unrelated integer-width behavior stay unchanged.",
+        "assertion_kind": "human_semantic_review",
+        "coverage_decision": "authoring_required",
+        "golden": {
+          "path": "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out",
+          "blob_id": "6e3ce6219debcd17cc6dace17af7418d73b9ea91",
+          "tag": "sql",
+          "status": "bound_static",
+          "block_line": 2,
+          "block_sha256": "33092a497332b795c1b0a549e3ea98ac4e058c6b4493be5d0004dcbf32036dd8"
+        }
+      }
+    ],
+    "authority": "narrow_existing_manifest_only",
+    "execution_authorized": false
+  },
+  "approval_token": "4fbfeb443ae4e60f46bdc8363252fde6eae065eed595aa4bfb2b0f92e6d41d06",
+  "status": "awaiting_human_review"
+}
