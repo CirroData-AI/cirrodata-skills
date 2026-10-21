@@ -6,7 +6,7 @@ No further changes scheduled for this candidate.
 
 ## 0.16.0 - release candidate (2026-10-20)
 
-Release convergence; not yet published. New pilot-operator and release-owner approvals are pending.
+Release approved on 2026-10-21 by pilot_operator kingstar158 and release_owner jijiawei; final clean-commit gates precede publication.
 The bounded original plan is reconciled in `docs/v0.16.0-plan-audit.md`; acceptance and known limits
 are recorded in `docs/v0.16.0-release-acceptance.md` and `docs/v0.16.0-release-notes.md`.
 Identifier/symbol explanation-list ordering is not byte-deterministic across processes; structured

@@ -200,7 +200,7 @@ scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-appr
 prospective community cases with public solutions are excluded from held-out claims.
 
 0.16.0 is in release convergence from the frozen released 0.15.0 baseline; product VERSION is
-0.16.0, with new dual-role approvals pending. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
+0.16.0, with explicit dual-role approval on 2026-10-21 and final clean-commit gates required before publication. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
 Context Pack or Manifest. It must not grant editable files, infer test assertion coverage,
 replace first predictions, or bypass existing planning/Executor gates. See
 `docs/v0.16.0-release-acceptance.md` and `docs/v0.16.0-release-notes.md` for bounded acceptance and known limits.
