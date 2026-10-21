@@ -291,6 +291,14 @@ class ReleaseGovernanceTest(unittest.TestCase):
             subprocess.run(["git", "-C", str(root), "config", "user.name", "Test"], check=True)
             subprocess.run(["git", "-C", str(root), "add", "."], check=True)
             subprocess.run(["git", "-C", str(root), "commit", "-qm", "release source"], check=True)
+            from cirrodata_skills.release_binding import candidate_binding, binding_digest
+            trial = yaml.safe_load(team_plan.read_text())
+            trial['candidate_binding'] = candidate_binding(root, team_plan)
+            for approval in trial['approvals']:
+                approval['candidate_binding_sha256'] = binding_digest(trial['candidate_binding'])
+            team_plan.write_text(yaml.safe_dump(trial))
+            subprocess.run(['git', '-C', str(root), 'add', '.'], check=True)
+            subprocess.run(['git', '-C', str(root), 'commit', '-qm', 'record candidate-bound approvals'], check=True)
             wheel = artifacts / "test.whl"
             self.write_wheel(wheel, "1.2.3")
             manifest = artifacts / "release-manifest.json"
@@ -311,6 +319,15 @@ class ReleaseGovernanceTest(unittest.TestCase):
             )
             self.assertEqual("ready_for_human_release", report["status"])
             self.assertFalse(report["automatic_release_authorized"])
+            (root / 'product.py').write_text('behavior_changed_after_approval = True\n')
+            subprocess.run(['git', '-C', str(root), 'add', '.'], check=True)
+            subprocess.run(['git', '-C', str(root), 'commit', '-qm', 'product changed without new approval'], check=True)
+            manifest.write_text(json.dumps(build_release_manifest.build_manifest(wheel, root / 'VERSION', root)))
+            release_archive.build_archive(wheel, manifest, root, archive, checksums)
+            drifted = release_readiness.evaluate(root=root, wheel=wheel, manifest_path=manifest,
+                archive_path=archive, checksums=checksums, team_trial_plan=team_plan)
+            self.assertEqual('blocked', drifted['status'])
+            self.assertTrue(any('content changed' in error for error in drifted['errors']))
 
     def test_readiness_cli_writes_derived_team_trial_report(self):
         with tempfile.TemporaryDirectory() as tmp:

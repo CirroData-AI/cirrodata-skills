@@ -11,9 +11,10 @@ from pathlib import Path
 from typing import Any
 
 
-VERSION = "2026-09-19-v1.3-cohort-identity-gate"
+VERSION = "2026-10-21-v1.4-tests-and-immutability-gate"
 REPORT_SCHEMA = "cirrodata.localization-evaluation-report/v1"
 COMPARISON_SCHEMA = "cirrodata.localization-non-regression/v1"
+REQUIREMENTS = Path(__file__).resolve().parents[1] / 'evaluation/baselines/0.16.1/non-regression-requirements.json'
 
 
 def read_report(path: Path) -> dict[str, Any]:
@@ -49,6 +50,8 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
         errors.append("current report is missing the repository project or base ref")
     baseline_cases = by_case(baseline)
     current_cases = by_case(current)
+    if len(current_cases) != len(current.get('case_results') or []):
+        errors.append('current report contains duplicate or invalid case identities')
     missing = sorted(set(baseline_cases) - set(current_cases))
     if missing:
         errors.append(f"current report is missing baseline cases: {', '.join(missing)}")
@@ -58,6 +61,9 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
     for case_id in sorted(set(baseline_cases) & set(current_cases)):
         before = baseline_cases[case_id]
         after = current_cases[case_id]
+        for field in ('required_tests_exact', 'worktree_unchanged_before_executor'):
+            if before.get(field) is True and after.get(field) is not True:
+                errors.append(f'{case_id}: {field} regressed or is unobserved')
         if before.get("root_cause_group_recalled") is True and after.get("root_cause_group_recalled") is not True:
             errors.append(f"{case_id}: root-cause group recall regressed")
         before_unrelated = len(before.get("unrelated_allowed_files") or [])
@@ -68,6 +74,25 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
             )
     before_metrics = baseline.get("metrics") or {}
     after_metrics = current.get("metrics") or {}
+    for metric in ('required_tests_exact_rate', 'pre_executor_immutability_rate'):
+        if metric in before_metrics and (
+                not isinstance(after_metrics.get(metric), (int, float))
+                or after_metrics[metric] < before_metrics[metric]):
+            errors.append(f'cohort {metric} regressed or is unobserved')
+    # Older frozen baselines did not contain these metrics. The current
+    # development contract requires them explicitly without rewriting history.
+    requirements = json.loads(REQUIREMENTS.read_text())
+    if requirements.get('schema_version') != 'cirrodata.non-regression-requirements/v1':
+        raise ValueError('unsupported supplemental non-regression requirements')
+    if current.get('dataset_id') == requirements['dataset_id']:
+        for metric, minimum in requirements['minimum_metrics'].items():
+            observed = after_metrics.get(metric)
+            if type(observed) not in (int, float) or observed < minimum:
+                errors.append(f'development cohort requires {metric}>={minimum}')
+        for case in current_cases.values():
+            for field in requirements['required_case_flags']:
+                if case.get(field) is not True:
+                    errors.append(f'{case.get("case_id")}: development cohort requires {field}=true')
     if float(after_metrics.get("root_cause_group_recall") or 0) < float(
         before_metrics.get("root_cause_group_recall") or 0
     ):
@@ -110,6 +135,7 @@ def comparison_report(
         "baseline_report_sha256": file_sha256(baseline_path),
         "current_report_sha256": file_sha256(current_path),
         "current_provenance": current.get("provenance") or {},
+        "supplemental_requirements_sha256": file_sha256(REQUIREMENTS),
         "cases": cases,
         "errors": errors,
     }

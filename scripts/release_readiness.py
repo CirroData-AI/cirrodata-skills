@@ -17,7 +17,7 @@ except ImportError:
     from validate_team_trial import validate as validate_team_trial
 
 
-VERSION = "2026-09-11-v2-team-trial-report"
+VERSION = "2026-10-21-v3-candidate-bound-approvals"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -46,6 +46,13 @@ def evaluate(
     errors = validate_archive(wheel, manifest_path, archive_path, checksums, root)
     trial_errors, trial = validate_team_trial(team_trial_plan, root / "VERSION", require_passed=True)
     errors.extend(trial_errors)
+    try:
+        from cirrodata_skills.release_binding import validate_binding
+    except ModuleNotFoundError:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from cirrodata_skills.release_binding import validate_binding
+    errors.extend(validate_binding(root, team_trial_plan))
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:

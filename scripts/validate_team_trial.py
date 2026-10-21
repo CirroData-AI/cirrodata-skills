@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 
 
-VERSION = "2026-08-14-v1-team-trial-gate"
+VERSION = "2026-10-21-v2-exact-roles-and-scenarios"
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_SCENARIOS = {
     "fresh_install_and_skill_discovery",
@@ -127,18 +127,27 @@ def validate(plan_path: Path, version_file: Path, *, require_passed: bool) -> tu
     if plan.get("product_version") != expected_version:
         errors.append("team trial product_version does not match VERSION")
     scenarios = plan.get("scenarios")
+    if not isinstance(scenarios, list) or any(not isinstance(item, dict) for item in scenarios):
+        return ['scenarios must be a list of mappings'], {}
+    scenario_ids = [item.get('id') for item in scenarios]
+    if any(not isinstance(item, str) or not item for item in scenario_ids):
+        errors.append('team trial scenario IDs must be nonempty strings')
+    if len(scenario_ids) != len(set(str(item) for item in scenario_ids)):
+        errors.append('duplicate team trial scenario IDs are forbidden')
     scenario_map = {
         item.get("id"): item
         for item in scenarios or []
         if isinstance(item, dict) and isinstance(item.get("id"), str)
     }
     missing = REQUIRED_SCENARIOS - set(scenario_map)
+    if set(scenario_map) - REQUIRED_SCENARIOS:
+        errors.append('unknown team trial scenario IDs are forbidden')
     if missing:
         errors.append("missing team trial scenarios: " + ", ".join(sorted(missing)))
     required_evidence = [
         evidence
         for scenario in scenario_map.values()
-        for evidence in scenario.get("evidence", [])
+        for evidence in (scenario.get("evidence") if isinstance(scenario.get("evidence"), list) else [])
         if isinstance(evidence, str)
     ]
     archive_errors, archive_verified = validate_evidence_archive(
@@ -160,12 +169,21 @@ def validate(plan_path: Path, version_file: Path, *, require_passed: bool) -> tu
         if require_passed and status != "passed":
             errors.append(f"scenario {scenario_id} is not passed")
     approvals = plan.get("approvals")
+    if not isinstance(approvals, list) or any(not isinstance(item, dict) for item in approvals):
+        return [*errors, 'approvals must be a list of mappings'], {}
+    roles = [item.get('role') for item in approvals]
+    if any(not isinstance(item, str) or not item for item in roles):
+        errors.append('release approval roles must be nonempty strings')
+    if len(roles) != len(set(str(item) for item in roles)):
+        errors.append('duplicate release approval roles are forbidden')
     approval_map = {
         item.get("role"): item
         for item in approvals or []
         if isinstance(item, dict) and isinstance(item.get("role"), str)
     }
     missing_approvals = REQUIRED_APPROVALS - set(approval_map)
+    if set(approval_map) - REQUIRED_APPROVALS:
+        errors.append('unknown release approval roles are forbidden')
     if missing_approvals:
         errors.append("missing team trial approvals: " + ", ".join(sorted(missing_approvals)))
     for role, approval in approval_map.items():
@@ -180,7 +198,7 @@ def validate(plan_path: Path, version_file: Path, *, require_passed: bool) -> tu
             errors.append(f"approval {role} is not approved")
     approved_reviewers = [
         approval.get("reviewer")
-        for approval in approval_map.values()
+        for role, approval in approval_map.items() if role in REQUIRED_APPROVALS
         if approval.get("status") == "approved"
     ]
     if len(approved_reviewers) == len(REQUIRED_APPROVALS) and len(set(approved_reviewers)) != len(approved_reviewers):

@@ -5,11 +5,11 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | Script | Version | Status |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | Stable |
-| `apply_patch_plan.py` | `2026-10-19-v2.4-read-only-context-exclusion` | Stable |
+| `apply_patch_plan.py` | `2026-10-21-v2.5-full-pool-ambiguity` | Stable |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
-| `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | Stable |
-| `build_repo_index.py` | `2026-07-17-v2.11-call-identifier-index` | Stable |
+| `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | Stable |
+| `build_repo_index.py` | `2026-10-21-v2.12-exact-index-binding` | Stable |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Stable |
 | `candidate_failure_contract.py` | `2026-10-04-v1.2-evidence-ref-repair` | Stable |
 | `candidate_quality_gate.py` | `2026-10-04-v2.5-evidence-ref-repair` | Stable |
@@ -17,8 +17,8 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | Stable |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Stable |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | Stable |
-| `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | Stable |
-| `context_pack.py` | `2026-10-20-v1.29-evidence-bounded-context-trimming` | Stable |
+| `compare_localization_reports.py` | `2026-10-21-v1.4-tests-and-immutability-gate` | Stable |
+| `context_pack.py` | `2026-10-21-v1.30-bound-index-and-stable-reasons` | Stable |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | Stable |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Stable |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | Stable |
@@ -35,7 +35,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | Stable |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | Stable |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | Stable |
-| `release_readiness.py` | `2026-09-11-v2-team-trial-report` | Stable |
+| `release_readiness.py` | `2026-10-21-v3-candidate-bound-approvals` | Stable |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | Stable |
 | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | Stable |
 | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | Stable |
@@ -47,10 +47,10 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | Stable |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | Stable |
 | `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | Stable |
-| `validate_release_state.py` | `2026-09-14-v1-post-release-consistency` | Stable |
+| `validate_release_state.py` | `2026-10-21-v2-current-document-inventory` | Stable |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | Stable |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | Stable |
-| `validate_team_trial.py` | `2026-08-14-v1-team-trial-gate` | Stable |
+| `validate_team_trial.py` | `2026-10-21-v2-exact-roles-and-scenarios` | Stable |
 | `workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | Stable |
 
 ## Supported regression commands

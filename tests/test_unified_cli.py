@@ -186,6 +186,20 @@ class RunStatusTest(unittest.TestCase):
                 (index_dir / name).write_text("", encoding="utf-8")
             write_json(index_dir / "summary.json", {"repo_dir": "/tmp/doris"})
             report = run_status.build_status(workspace, run_id)
+            self.assertEqual('repo_index', report['authoritative_stage'])  # Legacy same-path data is insufficient.
+            from scripts import build_repo_index
+            repo = Path(tmp) / 'real-repo'
+            repo.mkdir()
+            (repo / 'fixture.cpp').write_text('int fixture() { return 1; }')
+            for command in (['init', '-q'], ['add', '.'], ['-c', 'user.name=Fixture', '-c',
+                    'user.email=fixture@example.invalid', 'commit', '-qm', 'baseline']):
+                subprocess.run(['git', '-C', str(repo), *command], check=True, capture_output=True)
+            head = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
+            contract = json.loads((run_dir / 'repair-cycle-input.json').read_text())
+            contract['repository'].update(path=str(repo.resolve()), base_ref=head, base_sha=head)
+            write_json(run_dir / 'repair-cycle-input.json', contract)
+            build_repo_index.build_index(repo, index_dir, 512, False, ['cpp'], True)
+            report = run_status.build_status(workspace, run_id)
             self.assertEqual("context_pack", report["authoritative_stage"])
             self.assertIn("cirrodata-context-pack", report["next_command"])
             self.assertNotIn("apply-patch-plan", report["next_command"])

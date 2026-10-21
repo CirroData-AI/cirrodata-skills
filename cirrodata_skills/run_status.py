@@ -85,18 +85,17 @@ def runtime_make_values(report: dict[str, Any]) -> list[str]:
     return values
 
 
-def repo_index_matches(workspace: Path, repo: str) -> bool:
+def repo_index_matches(workspace: Path, repo: str, baseline: str | None = None) -> bool:
     index_dir = workspace / "repo-index"
     required = ("files.jsonl", "symbols.jsonl", "tests.jsonl", "summary.json")
     if not all((index_dir / name).is_file() for name in required):
         return False
-    summary = read_json(index_dir / "summary.json")
-    if summary is None:
+    from .index_binding import validate_index, IndexBindingError
+    try:
+        validate_index(Path(repo).expanduser().resolve(), index_dir, baseline)
+        return True
+    except IndexBindingError:
         return False
-    recorded_repo = str(summary.get("repo_dir") or "")
-    if not recorded_repo or not repo:
-        return False
-    return Path(recorded_repo).expanduser().resolve() == Path(repo).expanduser().resolve()
 
 
 def patch_permission_status(report: dict[str, Any] | None) -> str:
@@ -378,7 +377,7 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
             command = make_command(workspace, run_id, repo, base_ref, "cirrodata-patch-plan", f"QUERY={query}")
             stage, action = "patch_planning", "Generate the conservative patch plan."
         elif reports["context"] is None:
-            if repo_index_matches(workspace, repo):
+            if repo_index_matches(workspace, repo, repository.get('base_sha')):
                 command = make_command(workspace, run_id, repo, base_ref, "cirrodata-context-pack", f"QUERY={query}")
                 stage, action = "context_pack", "Generate the bounded context pack."
             else:

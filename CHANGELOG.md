@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-No changes yet.
+### 0.16.1 development
+
+- Freeze contract/consistency patch scope in `docs/v0.16.1-scope-freeze.md`; preserve released 0.16.0 artifacts and product VERSION during development. No new routing or authority.
+- Resolve ambiguity on the complete eligible pool before enforcing file budgets; block incomplete source context and over-budget companion groups without a force bypass.
+- Bind public repository-index consumption/resume to clean exact commit/tree and JSONL hashes, record extraction configuration, and reject stale or legacy debug indexes. Index only tracked regular files for bound output.
+- Bind each release-role receipt to the candidate/content fingerprint, reject stale approvals after product/scenario changes, and reject unknown/duplicate roles or scenarios. Preserve a narrow finalization allowlist and reject ignored product files that would enter the bundle.
+- Add explicit supplemental required-tests/immutability non-regression requirements without rewriting the old baseline; canonicalize explanation lists across hash seeds. Inventory current operator documents separately from historical plans and synchronize producer/Skill references.
 
 ## 0.16.0 - 2026-10-21
 

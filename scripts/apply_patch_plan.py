@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-10-19-v2.4-read-only-context-exclusion"
+SCRIPT_VERSION = "2026-10-21-v2.5-full-pool-ambiguity"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v2"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -968,6 +968,7 @@ def collect_prod_from_ranked(
     *,
     exact_identifiers: Sequence[str] = (),
     query_hint: str = "",
+    truncate: bool = True,
 ) -> Tuple[List[str], List[str], List[Dict[str, Any]]]:
     prod: List[PathHit] = []
     review: List[PathHit] = []
@@ -1048,8 +1049,8 @@ def collect_prod_from_ranked(
         prod = exact_or_companion
     prod.sort(key=lambda h: (-h.score, h.path))
     review.sort(key=lambda h: (-h.score, h.path))
-    allowed = [h.path for h in prod[:max_items]]
-    review_context = [h.path for h in prod[max_items:]] + [h.path for h in review]
+    allowed = [h.path for h in (prod[:max_items] if truncate else prod)]
+    review_context = ([h.path for h in prod[max_items:]] if truncate else []) + [h.path for h in review]
     return allowed, unique_preserve(review_context), rejected
 
 
@@ -1336,6 +1337,7 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         min_score=args.min_allowed_file_score,
         exact_identifiers=exact_identifiers,
         query_hint=query_hint_original,
+        truncate=False,
     )
     query_hint = query_hint_original.lower()
     if (
@@ -1432,6 +1434,27 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     if not evidence_ok:
         mode = "investigation_only"
         blocked_reasons.append(f"evidence.reproduction.status={ev.get('status')}")
+    # A budget is not evidence that a competing implementation disappeared.
+    # Resolve groups using the full eligible pool, then refuse partial groups.
+    omitted = (context_pack.get("context_budget") or {}).get("relevance_filter", {}).get(
+        "omitted_source_candidates", 0)
+    authoritative = any(group.get("authoritative_root_cause") for group in localization.get("candidate_groups", []))
+    if (not authoritative and context_pack.get('artifact_metadata', {}).get('lineage_status') == 'bound'
+            and 'omitted_source_candidates' not in (context_pack.get('context_budget') or {}).get('relevance_filter', {})):
+        mode = 'investigation_only'
+        blocked_reasons.append('localization_search_unverified: legacy context cannot prove candidate-pool completeness; regenerate context')
+        review_context_files = unique_preserve([*allowed_prod, *review_context_files])
+        allowed_prod = []
+    if omitted and not authoritative:
+        mode = "investigation_only"
+        blocked_reasons.append("localization_search_incomplete: Context Pack omitted source candidates; rebuild with sufficient bounded context")
+        review_context_files = unique_preserve([*allowed_prod, *review_context_files])
+        allowed_prod = []
+    if len(allowed_prod) > args.max_allowed_files:
+        mode = "investigation_only"
+        blocked_reasons.append("localization_scope_budget_exceeded: selected group exceeds max-allowed-files; do not truncate companion scope")
+        review_context_files = unique_preserve([*allowed_prod, *review_context_files])
+        allowed_prod = []
     if localization.get("decision") == "ambiguous":
         mode = "investigation_only"
         group_ids = ", ".join(localization.get("ambiguous_group_ids") or [])
@@ -1443,7 +1466,9 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         mode = "investigation_only"
         blocked_reasons.append("no high-confidence allowed production files were found")
 
-    if args.force_allow_manifest and localization.get("decision") != "ambiguous":
+    if args.force_allow_manifest and localization.get("decision") != "ambiguous" and not any(
+        reason.startswith(("localization_search_incomplete:", "localization_search_unverified:", "localization_scope_budget_exceeded:")) for reason in blocked_reasons
+    ):
         mode = "patch_manifest_for_human_review"
         blocked_reasons.append("force_allow_manifest=true; human review required")
 

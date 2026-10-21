@@ -27,6 +27,11 @@ class ReadOnlyContextTest(unittest.TestCase):
         baseline = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
         records = [{"path": path, "tokens": ["nullable"]} for path in (owner, dependency)]
         (index / "files.jsonl").write_text("".join(json.dumps(item) + "\n" for item in records))
+        from cirrodata_skills.index_binding import bind_index, repository_identity
+        for name in ('symbols.jsonl', 'tests.jsonl'):
+            (index / name).write_text('')
+        (index / 'summary.json').write_text(json.dumps({'repo_dir': str(repo),
+            'repository_binding': bind_index(repo, index, repository_identity(repo), config={'fixture': True}, producer='fixture')}))
         plan = root / "plan.json"
         plan.write_text(json.dumps({"inputs": {"repo_dir": str(repo)}, "task": {"query": "nullable metadata"},
             "patch_permission": {"status": "patch_allowed"}, "context_to_read": {"primary": [
@@ -104,11 +109,11 @@ class ReadOnlyContextTest(unittest.TestCase):
             data = source.read_bytes()
             source.write_text("modified source\n")
             with self.assertRaisesRegex(ValueError, "SOURCE_DRIFT"):
-                context_pack.build_context_pack(args)
+                context_pack.load_read_only_context(args, repo, {item['path']: item for item in records})
             source.unlink()
             source.symlink_to(repo / owner)
             with self.assertRaisesRegex(ValueError, "NOT_REGULAR_SOURCE"):
-                context_pack.build_context_pack(args)
+                context_pack.load_read_only_context(args, repo, {item['path']: item for item in records})
             source.unlink()
             source.write_bytes(data)
             args.max_file_bytes = 8

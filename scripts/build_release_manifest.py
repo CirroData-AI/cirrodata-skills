@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
-VERSION = "2026-08-14-v1-product-release-manifest"
+VERSION = "2026-10-21-v2-candidate-fingerprint"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -45,6 +45,16 @@ def source_dirty(root: Path) -> bool | None:
 
 def build_manifest(wheel: Path, version_file: Path, root: Path) -> dict:
     product_version = version_file.read_text(encoding="utf-8").strip()
+    try:
+        from cirrodata_skills.release_binding import candidate_binding, binding_digest
+    except ModuleNotFoundError:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from cirrodata_skills.release_binding import candidate_binding, binding_digest
+    try:
+        approval_candidate = candidate_binding(root, root / 'release/team-trial-plan.yaml')
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        approval_candidate = {'status': 'unavailable', 'action': 'freeze a tracked release plan in a clean candidate'}
     return {
         "schema_version": "cirrodata.product-release/v1",
         "generator_version": VERSION,
@@ -54,6 +64,8 @@ def build_manifest(wheel: Path, version_file: Path, root: Path) -> dict:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_commit": source_commit(root),
         "source_dirty": source_dirty(root),
+        "approval_candidate": approval_candidate,
+        "approval_candidate_sha256": binding_digest(approval_candidate) if 'candidate_commit' in approval_candidate else '',
         "compatibility": "docs/compatibility-matrix.md",
         "release_checklist": "docs/release-checklist.md",
         "artifacts": [

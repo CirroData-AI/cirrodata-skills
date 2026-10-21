@@ -1,0 +1,51 @@
+test_companion_group_budget_blocks_without_partial_authorization (test_v0161_contracts.AmbiguityBudgetTest.test_companion_group_budget_blocks_without_partial_authorization) ... ok
+test_context_truncation_is_visible_and_cannot_be_forced (test_v0161_contracts.AmbiguityBudgetTest.test_context_truncation_is_visible_and_cannot_be_forced) ... ok
+test_file_cap_cannot_hide_cpp_or_java_competitors (test_v0161_contracts.AmbiguityBudgetTest.test_file_cap_cannot_hide_cpp_or_java_competitors) ... ok
+test_product_changes_invalidate_old_approval_but_finalization_does_not (test_v0161_contracts.ReleaseApprovalBindingTest.test_product_changes_invalidate_old_approval_but_finalization_does_not) ... ok
+test_scenario_changes_or_missing_binding_require_new_approval (test_v0161_contracts.ReleaseApprovalBindingTest.test_scenario_changes_or_missing_binding_require_new_approval) ... ok
+test_unknown_duplicate_roles_and_scenarios_fail_closed (test_v0161_contracts.ReleaseApprovalBindingTest.test_unknown_duplicate_roles_and_scenarios_fail_closed) ... ok
+test_bound_context_consumes_binding_and_rejects_legacy (test_v0161_contracts.RepositoryIndexBindingTest.test_bound_context_consumes_binding_and_rejects_legacy) ... ERROR
+test_index_binds_exact_tree_configuration_and_records (test_v0161_contracts.RepositoryIndexBindingTest.test_index_binds_exact_tree_configuration_and_records) ... ERROR
+test_legacy_tampered_and_symlinked_index_are_rejected (test_v0161_contracts.RepositoryIndexBindingTest.test_legacy_tampered_and_symlinked_index_are_rejected) ... FAIL
+test_reasons_are_stable_across_hash_seeds (test_v0161_contracts.StableReasonsAndComparisonTest.test_reasons_are_stable_across_hash_seeds) ... ok
+test_test_and_immutability_regressions_are_gated_without_changing_baseline (test_v0161_contracts.StableReasonsAndComparisonTest.test_test_and_immutability_regressions_are_gated_without_changing_baseline) ... ok
+
+======================================================================
+ERROR: test_bound_context_consumes_binding_and_rejects_legacy (test_v0161_contracts.RepositoryIndexBindingTest.test_bound_context_consumes_binding_and_rejects_legacy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_v0161_contracts.py", line 171, in test_bound_context_consumes_binding_and_rejects_legacy
+    report = context_pack.build_context_pack(args)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/scripts/context_pack.py", line 2015, in build_context_pack
+    index_binding = validate_index(repo_dir, index_dir, baseline)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/index_binding.py", line 68, in validate_index
+    raise IndexBindingError('INDEX_BASELINE_MISMATCH: index summary repository differs')
+cirrodata_skills.index_binding.IndexBindingError: INDEX_BASELINE_MISMATCH: index summary repository differs
+
+======================================================================
+ERROR: test_index_binds_exact_tree_configuration_and_records (test_v0161_contracts.RepositoryIndexBindingTest.test_index_binds_exact_tree_configuration_and_records)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_v0161_contracts.py", line 130, in test_index_binds_exact_tree_configuration_and_records
+    binding = index_binding.validate_index(repo, index, head)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/index_binding.py", line 68, in validate_index
+    raise IndexBindingError('INDEX_BASELINE_MISMATCH: index summary repository differs')
+cirrodata_skills.index_binding.IndexBindingError: INDEX_BASELINE_MISMATCH: index summary repository differs
+
+======================================================================
+FAIL: test_legacy_tampered_and_symlinked_index_are_rejected (test_v0161_contracts.RepositoryIndexBindingTest.test_legacy_tampered_and_symlinked_index_are_rejected)
+----------------------------------------------------------------------
+cirrodata_skills.index_binding.IndexBindingError: INDEX_BASELINE_MISMATCH: index summary repository differs
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_v0161_contracts.py", line 149, in test_legacy_tampered_and_symlinked_index_are_rejected
+    with self.assertRaisesRegex(index_binding.IndexBindingError, 'CONTENT_MISMATCH'):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "CONTENT_MISMATCH" does not match "INDEX_BASELINE_MISMATCH: index summary repository differs"
+
+----------------------------------------------------------------------
+Ran 11 tests in 3.392s
+
+FAILED (failures=1, errors=2)

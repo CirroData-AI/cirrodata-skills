@@ -63,7 +63,8 @@ class EvidenceGitAttributesTest(unittest.TestCase):
                 self.assertEqual(0, result.returncode, path)
 
     def test_frozen_source_evidence_inventory_members_exist_match_and_are_not_ignored(self) -> None:
-        inventories = sorted((ROOT / "evaluation/evidence/0.16.0").glob("*/SHA256SUMS"))
+        inventories = sorted(path for version in ("0.16.0", "0.16.1")
+                             for path in (ROOT / "evaluation/evidence" / version).glob("*/SHA256SUMS"))
         self.assertTrue(inventories)
         self.assertEqual([], inventory_errors(ROOT, inventories))
 

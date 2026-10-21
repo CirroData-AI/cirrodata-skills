@@ -219,7 +219,11 @@ look better; the known misses are recorded in `CHANGELOG.md` instead.
 
 ## Tests
 
-`tests/` holds 33 modules with no `__init__.py` and no `conftest.py`. The prevailing style:
+0.16.1 contract patch development is scoped in `docs/v0.16.1-scope-freeze.md`; product VERSION stays
+0.16.0 until release convergence. Bound workflows reject legacy/stale indexes, and new release readiness
+requires candidate-bound role receipts. Do not rewrite 0.16.0 archives to retrofit these new contracts.
+
+`tests/` uses standalone unittest modules with no `__init__.py` and no `conftest.py`. The prevailing style:
 
 ```python
 from scripts import patch_planner            # producer imported as a module

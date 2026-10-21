@@ -52,7 +52,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-10-20-v1.29-evidence-bounded-context-trimming"
+VERSION = "2026-10-21-v1.30-bound-index-and-stable-reasons"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -1096,10 +1096,10 @@ def semantic_symbol_bonus(symbols: List[Dict[str, Any]], tokens: Set[str], plan:
     matched: List[str] = []
     for s in symbols[:120]:
         hay = " ".join(str(s.get(k) or "") for k in ("name", "signature", "container", "kind")).lower()
-        for term in symbol_terms:
+        for term in sorted(symbol_terms):
             if term.lower() in hay:
                 matched.append(term)
-    matched = unique(matched)[:8]
+    matched = sorted(set(matched))[:8]
     if not matched:
         return 0.0, []
     return min(24.0, len(matched) * 4.0), ["semantic symbol term:" + ",".join(matched)]
@@ -1107,7 +1107,7 @@ def semantic_symbol_bonus(symbols: List[Dict[str, Any]], tokens: Set[str], plan:
 def exact_identifier_patterns(identifiers: Iterable[str]) -> Dict[str, re.Pattern[str]]:
     """Build boundary-aware patterns for snake_case and camelCase occurrences."""
     patterns: Dict[str, re.Pattern[str]] = {}
-    for identifier in identifiers:
+    for identifier in sorted(set(identifiers)):
         parts = [part for part in identifier.split("_") if part]
         if not parts:
             continue
@@ -1492,6 +1492,10 @@ def select_candidate_files(
                                 "reason": "weak_context_below_direct_evidence"} for item in trimmed[:4]],
             "trimmed_sample_truncated": len(trimmed) > 4,
             "authorization_granted": False,
+            "omitted_source_candidates": sum(
+                1 for item in candidates if item[0] not in selected_paths
+                and not item[1].get("is_test")
+                and Path(item[0]).suffix in {".java", ".cpp", ".cc", ".c", ".h", ".hpp"}),
         })
     return selected
 
@@ -1996,6 +2000,15 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
     patch_plan_path = Path(args.patch_plan).expanduser().resolve()
     index_dir = Path(args.index_dir).expanduser().resolve()
     plan = read_json(patch_plan_path)
+    index_binding = {}
+    if getattr(args, 'base_ref', None) or plan.get('artifact_metadata', {}).get('lineage_status') == 'bound':
+        try:
+            from cirrodata_skills.index_binding import validate_index
+        except ModuleNotFoundError:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+            from cirrodata_skills.index_binding import validate_index
+        baseline = run_git(repo_dir, ['rev-parse', '--verify', f'{args.base_ref}^{{commit}}']).strip() if args.base_ref else None
+        index_binding = validate_index(repo_dir, index_dir, baseline)
     files = read_jsonl(index_dir / "files.jsonl", required=True)
     if not files:
         raise ValueError("CONTEXT_INDEX_EMPTY: files.jsonl has no records; rebuild the bound repository index")
@@ -2188,6 +2201,17 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
 
     if not requested_paths <= {item.path for item in context_files}:
         raise ValueError("READ_ONLY_CONTEXT_PAYLOAD_BUDGET_EXCEEDED")
+    included_paths = {item.path for item in context_files}
+    mandatory_paths = {str(item['path']) for item in entries
+                       if item.get('source') in {'root-cause', 'rule-test-candidate'}
+                       and item.get('path') and not str(item['path']).endswith('/')}
+    if not mandatory_paths <= included_paths:
+        raise ValueError('CONTEXT_MANDATORY_PAYLOAD_BUDGET_EXCEEDED: preserve required source/tests or increase the bounded budget')
+    selection_diagnostics['omitted_source_candidates'] += sum(
+        1 for path, record, _score in selected if path not in included_paths and not record.get('is_test')
+        and Path(path).suffix in {'.java', '.cpp', '.cc', '.c', '.h', '.hpp'})
+    if index_binding and validate_index(repo_dir, index_dir, index_binding['head_sha']) != index_binding:
+        raise ValueError('INDEX_CHANGED_DURING_CONTEXT: rebuild and retry in a new output')
     selected_tests = selected_tests_from_plan(plan)
     task = plan.get("task") or {}
     summary = {
@@ -2195,6 +2219,8 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
         "index_dir": str(index_dir),
         "repo_dir": str(repo_dir),
         "changed_files_count": len(changed_files),
+        "index_source_commit": index_binding.get('head_sha', ''),
+        "index_provenance": 'bound' if index_binding else 'legacy_debug_only',
         "context_files_count": len(context_files),
         "tokens_used": sorted(tokens)[:80],
         "snippets_dir": str(snippets_dir),
@@ -2242,7 +2268,9 @@ def context_to_dict(pack: ContextPack, args: argparse.Namespace, output_path: Pa
         producer_name="context_pack.py",
         producer_version=VERSION,
         output_path=output_path,
-        parent_paths=[args.patch_plan, args.changed_files_file, getattr(args, "read_only_context_request", None)],
+        parent_paths=[args.patch_plan, args.changed_files_file, getattr(args, "read_only_context_request", None),
+                      *[str(Path(args.index_dir) / name) for name in ('summary.json', 'files.jsonl', 'symbols.jsonl', 'tests.jsonl')
+                        if (Path(args.index_dir) / name).is_file()]],
     )
 
 

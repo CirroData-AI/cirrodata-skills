@@ -3,7 +3,7 @@ name: doris-context-pack
 description: Generate or inspect bounded source and test context for an existing CirroData Doris run; use only for this isolated stage.
 metadata:
   script_versions:
-    context_pack.py: 2026-10-20-v1.29-evidence-bounded-context-trimming
+    context_pack.py: 2026-10-21-v1.30-bound-index-and-stable-reasons
 ---
 
 # Doris Context Pack
@@ -20,7 +20,7 @@ cirrodata-skills bootstrap-check \
   --repo /path/to/doris --base-ref origin/branch-3.1
 ```
 
-Require a bound current-run patch plan and repository index. Stop if the contract, repository state, run ID,
+Require a bound current-run plan and commit/tree/content-bound index; rebuild legacy indexes. Stop if the contract, repository state, run ID,
 or parent lineage differs.
 
 ```bash

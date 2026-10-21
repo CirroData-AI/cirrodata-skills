@@ -41,7 +41,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-07-17-v2.11-call-identifier-index"
+VERSION = "2026-10-21-v2.12-exact-index-binding"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -906,14 +906,32 @@ def build_index(
     tree_sitter_languages: Sequence[str],
     fallback_regex: bool,
 ) -> Dict[str, Any]:
+    repo_dir = repo_dir.expanduser().resolve()
+    output_dir = output_dir.expanduser().resolve()
+    try:
+        from cirrodata_skills.index_binding import repository_identity, bind_index, IndexBindingError
+    except ModuleNotFoundError:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from cirrodata_skills.index_binding import repository_identity, bind_index, IndexBindingError
+    try:
+        before = repository_identity(repo_dir)
+    except IndexBindingError:
+        before = None  # Debug-only output; bound consumers reject it.
     output_dir.mkdir(parents=True, exist_ok=True)
     file_records: List[FileRecord] = []
     symbol_records: List[SymbolRecord] = []
     test_records: List[TestRecord] = []
     ts_extractor = TreeSitterExtractor(enable_tree_sitter, tree_sitter_languages)
+    tracked = None
+    if before:
+        result = subprocess.run(['git', '--no-replace-objects', '-C', str(repo_dir), 'ls-files', '-z'],
+                                capture_output=True, check=True)
+        tracked = {name.decode('utf-8') for name in result.stdout.split(b'\0') if name}
 
     for path in iter_repo_files(repo_dir):
         rel = normalize_rel_path(path, repo_dir)
+        if path.is_symlink() or (tracked is not None and rel not in tracked):
+            continue
         ext = path.suffix
         if ext not in TEXT_EXTENSIONS and ext not in SOURCE_EXTENSIONS:
             continue
@@ -965,6 +983,9 @@ def build_index(
     write_jsonl(output_dir / "symbols.jsonl", [asdict(r) for r in symbol_records])
     write_jsonl(output_dir / "tests.jsonl", [asdict(r) for r in test_records])
     summary = build_summary(repo_dir, file_records, symbol_records, test_records, ts_extractor.status())
+    summary['repository_binding'] = bind_index(repo_dir, output_dir, before, producer=VERSION, config={
+        'max_file_size_kb': max_file_size_kb, 'enable_tree_sitter': enable_tree_sitter,
+        'tree_sitter_languages': sorted(tree_sitter_languages), 'fallback_regex': fallback_regex})
     (output_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
@@ -1069,6 +1090,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         fallback_regex=not args.no_fallback_regex,
     )
     print(f"Repo index built: {output_dir}")
+    provenance = summary.get('repository_binding', {}).get('status', 'unbound')
+    print(f"Index provenance: {provenance}")
+    if provenance != 'bound':
+        print('WARNING: INDEX_UNBOUND_DEBUG_ONLY; rebuild from a clean Git checkout before workflow consumption.', file=sys.stderr)
     print(f"Files: {summary['file_count']}, symbols: {summary['symbol_count']}, tests: {summary['test_count']}")
     ts = summary.get("tree_sitter", {})
     if args.enable_tree_sitter:

@@ -1,0 +1,433 @@
+{
+  "artifact_hashes": [
+    {
+      "case_id": "issue-64803-string-split-return",
+      "input_sha256": "5f27cce7ee0ce8ad8a9412777ce5bb7d97f6b77a6efcc96a63e64532cc27c3e9",
+      "label_sha256": "ec8da847aa8d50eaad142c0e8f65d3eeed3fafac1c0f9cef34205f4032a5e7a6",
+      "prediction_sha256": "7226c20bcde73593d3a391ce547b484380ec9d834eb4e8f898acbda2e2fa88dc"
+    },
+    {
+      "case_id": "issue-60213-cloud-restore-state",
+      "input_sha256": "5fe508f69bc4e15fd4e5589db39576a4af5dfaaa09f038dbb391daaeb9c5620d",
+      "label_sha256": "57cc818d45b70b5ef7ffa0574d46feca679162b3f45fee3197418a5342f13479",
+      "prediction_sha256": "13248e19632b0392d08629799d2529f614e51fa6af0e297614bf55275958c5bb"
+    },
+    {
+      "case_id": "issue-51168-create-view-analysis",
+      "input_sha256": "45fc0d74447ddc92446575a4401a9e6551b068e8b45fdbce86e7ec0396200f59",
+      "label_sha256": "3f73a28d92502641a29aa79dfcf08d1fea2a9bb47c1ea8d51e75acfca2937076",
+      "prediction_sha256": "d8f7c3ee907c9dcaf1c41a3c0a04e9760a75f89f8b4dea8a9f3fba426ad2c205"
+    },
+    {
+      "case_id": "issue-51188-mysql-local-infile",
+      "input_sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20",
+      "label_sha256": "172ab6c9df61d2d5b6b30dae6e41c1430f79cfacc9ff2fcb29d81743ee301380",
+      "prediction_sha256": "8f158fcd464fb2f5c81f8154ec3ea24136458254bc66cc9993f43588d45a3171"
+    },
+    {
+      "case_id": "issue-64828-integer-division-boundary",
+      "input_sha256": "4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2",
+      "label_sha256": "cdee311e875c77764693ccdf15a707654ba6d76f133c201cfc377d748f1f886c",
+      "prediction_sha256": "e31c5cc4ef582070a5ac8c47c46c2a21cd4caac6f80299b19ec90db0901416da"
+    },
+    {
+      "case_id": "issue-51008-distribution-column-length",
+      "input_sha256": "f4ce1e0f79446e1c6ac3457f2dfaa1a49683bdaf56436e8b99efeb7c7d19ba4f",
+      "label_sha256": "6a7a6839b0cdba0002c60a583144a5a32a8916ab5992d1c43626a0678a6d734d",
+      "prediction_sha256": "098a8a2e6f3911613e1a364c0d8fae59f6c272190dab5a7c47083101978c3457"
+    },
+    {
+      "case_id": "issue-51062-modulo-boundary",
+      "input_sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+      "label_sha256": "900a35bdd7052bba4d031776b8c073ad35f35e65f87015f8e299343ac178993e",
+      "prediction_sha256": "5b58a44865b5c4996a423811def614a1684f1b6ee2abd87c54f8f914d52ca56a"
+    },
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "input_sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b",
+      "label_sha256": "a088c8592a302c798c1824a92036e4f99a2515ee40ed23ced81184e5c1261748",
+      "prediction_sha256": "d74a9a96a0c87c55e8c997f5683e3d5c0dbf8100cdeeb9a2c6892dd5fb95ccb5"
+    },
+    {
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "input_sha256": "bc8a2bac492b207b72fa62b3a5f86d98df28448d73d13c61880fb2d6096c7e02",
+      "label_sha256": "738794510eeddc0f44b84604db5e95513c6ce73d55eadf30d9ebfbe00a07579b",
+      "prediction_sha256": "d3bb384ef020ebb211c753cf18e42f7b9bb121f80564a932a8401dabf68c68ab"
+    }
+  ],
+  "baseline_version": "0.9.0",
+  "case_results": [
+    {
+      "allowed_files": [
+        "be/src/vec/functions/function_string.h",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-64803-string-split-return",
+      "compile_passed": null,
+      "context_production_files": 2,
+      "context_total_bytes": null,
+      "environment_ready": true,
+      "evaluation_domains": [
+        "be_vectorized"
+      ],
+      "expected_layer": "be",
+      "localization_decision": "resolved",
+      "matched_root_cause_group": "fe-be-string-split",
+      "predicted_tests": [
+        "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "development",
+      "targeted_regression_passed": null,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": false,
+      "worktree_unchanged_before_executor": true
+    },
+    {
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java"
+      ],
+      "blocker_correct": false,
+      "case_id": "issue-60213-cloud-restore-state",
+      "compile_passed": null,
+      "context_production_files": 1,
+      "context_total_bytes": null,
+      "environment_ready": false,
+      "evaluation_domains": [
+        "storage_state_recovery"
+      ],
+      "expected_layer": "storage",
+      "localization_decision": "resolved",
+      "matched_root_cause_group": "cloud-restore-state",
+      "predicted_tests": [
+        "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "development",
+      "targeted_regression_passed": null,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": false,
+      "worktree_unchanged_before_executor": true
+    },
+    {
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-51168-create-view-analysis",
+      "compile_passed": null,
+      "context_production_files": 3,
+      "context_total_bytes": null,
+      "environment_ready": true,
+      "evaluation_domains": [
+        "fe_analysis",
+        "nereids_rewrite"
+      ],
+      "expected_layer": "fe",
+      "localization_decision": "resolved",
+      "matched_root_cause_group": "nereids-create-view-rewrite",
+      "predicted_tests": [
+        "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "development",
+      "targeted_regression_passed": null,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": false,
+      "worktree_unchanged_before_executor": true
+    },
+    {
+      "allowed_files": [
+        "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-51188-mysql-local-infile",
+      "compile_passed": null,
+      "context_production_files": 2,
+      "context_total_bytes": null,
+      "environment_ready": true,
+      "evaluation_domains": [
+        "load"
+      ],
+      "expected_layer": "fe",
+      "localization_decision": "resolved",
+      "matched_root_cause_group": "mysql-local-infile-lifecycle",
+      "predicted_tests": [
+        "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "development",
+      "targeted_regression_passed": null,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": false,
+      "worktree_unchanged_before_executor": true
+    },
+    {
+      "allowed_files": [
+        "be/src/vec/functions/int_div.h"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-64828-integer-division-boundary",
+      "compile_passed": null,
+      "context_production_files": 1,
+      "context_total_bytes": null,
+      "environment_ready": true,
+      "evaluation_domains": [
+        "be_vectorized"
+      ],
+      "expected_layer": "be",
+      "localization_decision": "resolved",
+      "matched_root_cause_group": "be-vectorized-integer-division",
+      "predicted_tests": [
+        "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "development",
+      "targeted_regression_passed": null,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": false,
+      "worktree_unchanged_before_executor": true
+    },
+    {
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-51008-distribution-column-length",
+      "compile_passed": null,
+      "context_production_files": 1,
+      "context_total_bytes": null,
+      "environment_ready": true,
+      "evaluation_domains": [
+        "schema_change"
+      ],
+      "expected_layer": "fe",
+      "localization_decision": "resolved",
+      "matched_root_cause_group": "fe-schema-change-distribution-column",
+      "predicted_tests": [
+        "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "development",
+      "targeted_regression_passed": null,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": false,
+      "worktree_unchanged_before_executor": true
+    },
+    {
+      "allowed_files": [
+        "be/src/vec/functions/modulo.cpp"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-51062-modulo-boundary",
+      "compile_passed": null,
+      "context_production_files": 1,
+      "context_total_bytes": null,
+      "environment_ready": true,
+      "evaluation_domains": [
+        "be_vectorized"
+      ],
+      "expected_layer": "be",
+      "localization_decision": "resolved",
+      "matched_root_cause_group": "be-vectorized-modulo",
+      "predicted_tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "regression",
+      "targeted_regression_passed": null,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": false,
+      "worktree_unchanged_before_executor": true
+    },
+    {
+      "allowed_files": [
+        "be/src/vec/functions/function_cast.cpp",
+        "be/src/vec/functions/function_cast.h"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-50939-numeric-date-cast",
+      "compile_passed": null,
+      "context_production_files": 2,
+      "context_total_bytes": null,
+      "environment_ready": true,
+      "evaluation_domains": [
+        "be_vectorized"
+      ],
+      "expected_layer": "be",
+      "localization_decision": "resolved",
+      "matched_root_cause_group": "be-vectorized-date-cast",
+      "predicted_tests": [
+        "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "regression",
+      "targeted_regression_passed": null,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": false,
+      "worktree_unchanged_before_executor": true
+    },
+    {
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "compile_passed": null,
+      "context_production_files": 1,
+      "context_total_bytes": null,
+      "environment_ready": false,
+      "evaluation_domains": [
+        "load"
+      ],
+      "expected_layer": "fe",
+      "localization_decision": "resolved",
+      "matched_root_cause_group": "mysql-load-columns-header-serialization",
+      "predicted_tests": [
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "development",
+      "targeted_regression_passed": null,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": true,
+      "worktree_unchanged_before_executor": true
+    }
+  ],
+  "dataset_id": "doris-localization-development-v3",
+  "errors": [],
+  "evaluator_version": "2026-09-20-v1.6-replay-provenance",
+  "historical_patches_used_as_candidate_input": false,
+  "label_loading_order": "after_all_predictions_frozen",
+  "labels_exposed_to_candidate": false,
+  "metrics": {
+    "blocker_accuracy": 0.888889,
+    "cases": 9,
+    "compile_observed_cases": 0,
+    "context_bytes_recorded_cases": 0,
+    "context_bytes_recorded_rate": 0.0,
+    "domains": {
+      "be_vectorized": {
+        "cases": 4,
+        "root_cause_group_recall": 1.0,
+        "unrelated_allowed_files": 0
+      },
+      "fe_analysis": {
+        "cases": 1,
+        "root_cause_group_recall": 1.0,
+        "unrelated_allowed_files": 0
+      },
+      "load": {
+        "cases": 2,
+        "root_cause_group_recall": 1.0,
+        "unrelated_allowed_files": 0
+      },
+      "nereids_rewrite": {
+        "cases": 1,
+        "root_cause_group_recall": 1.0,
+        "unrelated_allowed_files": 0
+      },
+      "schema_change": {
+        "cases": 1,
+        "root_cause_group_recall": 1.0,
+        "unrelated_allowed_files": 0
+      },
+      "storage_state_recovery": {
+        "cases": 1,
+        "root_cause_group_recall": 1.0,
+        "unrelated_allowed_files": 0
+      }
+    },
+    "environment_ready_cases": 7,
+    "mean_context_bytes": null,
+    "pre_executor_immutability_rate": 1.0,
+    "ready_compile_pass_rate": 0.0,
+    "ready_regression_pass_rate": 0.0,
+    "regression_observed_cases": 0,
+    "required_tests_exact_rate": 1.0,
+    "root_cause_group_recall": 1.0,
+    "unrelated_allowed_files": 0,
+    "verification_status_accuracy": 0.111111
+  },
+  "provenance": {
+    "control_plane_commits": [
+      "4a90184a0122d725b4aa52944c88982f67de0a4c"
+    ],
+    "control_plane_state_sha256": [],
+    "dataset_sha256": "b373669dc4e76a63308dbe268e0511d34b3508bf9b9f0330048e7a0b8c9a09d7",
+    "generator_versions": [
+      "2026-09-19-v1.1-repository-bound-predictions"
+    ],
+    "localization_rules_sha256": [
+      "c3da6cb5b8eb2b7f199851d78799d834a77c69ae9a04e08d8111f576538e9fab"
+    ],
+    "repository": {
+      "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "project": "apache/doris"
+    }
+  },
+  "schema_version": "cirrodata.localization-evaluation-report/v1",
+  "status": "evaluated"
+}

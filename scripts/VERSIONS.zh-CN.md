@@ -5,11 +5,11 @@
 | 脚本 | 版本 | 状态 |
 |---|---|---|
 | `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | 稳定 |
-| `apply_patch_plan.py` | `2026-10-19-v2.4-read-only-context-exclusion` | 稳定 |
+| `apply_patch_plan.py` | `2026-10-21-v2.5-full-pool-ambiguity` | 稳定 |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
-| `build_release_manifest.py` | `2026-08-14-v1-product-release-manifest` | 稳定 |
-| `build_repo_index.py` | `2026-07-17-v2.11-call-identifier-index` | 稳定 |
+| `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
+| `build_repo_index.py` | `2026-10-21-v2.12-exact-index-binding` | 稳定 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
 | `candidate_failure_contract.py` | `2026-10-04-v1.2-evidence-ref-repair` | 稳定 |
 | `candidate_quality_gate.py` | `2026-10-04-v2.5-evidence-ref-repair` | 稳定 |
@@ -17,8 +17,8 @@
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 稳定 |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
-| `compare_localization_reports.py` | `2026-09-19-v1.3-cohort-identity-gate` | 稳定 |
-| `context_pack.py` | `2026-10-20-v1.29-evidence-bounded-context-trimming` | 稳定 |
+| `compare_localization_reports.py` | `2026-10-21-v1.4-tests-and-immutability-gate` | 稳定 |
+| `context_pack.py` | `2026-10-21-v1.30-bound-index-and-stable-reasons` | 稳定 |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | 稳定 |
@@ -35,7 +35,7 @@
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | 稳定 |
-| `release_readiness.py` | `2026-09-11-v2-team-trial-report` | 稳定 |
+| `release_readiness.py` | `2026-10-21-v3-candidate-bound-approvals` | 稳定 |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 稳定 |
 | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 稳定 |
 | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | 稳定 |
@@ -47,10 +47,10 @@
 | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | 稳定 |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
 | `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | 稳定 |
-| `validate_release_state.py` | `2026-09-14-v1-post-release-consistency` | 稳定 |
+| `validate_release_state.py` | `2026-10-21-v2-current-document-inventory` | 稳定 |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | 稳定 |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | 稳定 |
-| `validate_team_trial.py` | `2026-08-14-v1-team-trial-gate` | 稳定 |
+| `validate_team_trial.py` | `2026-10-21-v2-exact-roles-and-scenarios` | 稳定 |
 | `workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 稳定 |
 
 ## 支持的回归命令
