@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-### 0.16.1 development
+No changes yet.
+
+## 0.16.1 - release convergence (2026-10-21)
+
+Candidate only: package/readiness and new candidate-bound dual-role approvals are required before publication.
 
 - Freeze contract/consistency patch scope in `docs/v0.16.1-scope-freeze.md`; preserve released 0.16.0 artifacts and product VERSION during development. No new routing or authority.
 - Resolve ambiguity on the complete eligible pool before enforcing file budgets; block incomplete source context and over-budget companion groups without a force bypass.

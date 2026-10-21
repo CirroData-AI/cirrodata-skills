@@ -1,6 +1,6 @@
-# v0.16.0 发布检查清单
+# v0.16.1 发布检查清单
 
-本页是操作模板；0.16.0 实际通过结果与准确 tag 绑定见[发布验收](v0.16.0-release-acceptance.md)。
+本页是操作模板；0.16.1 当前收敛进度见[发布验收](v0.16.1-release-acceptance.md)，尚未发布。
 
 ## 自动门禁
 
@@ -31,12 +31,13 @@ make release-check
 - [ ] 正式发布前从干净提交重建，确认 release manifest 的 `source_dirty=false`。
 - [ ] 确认本次没有扩大自动 commit、push 或 upstream 权限。
 - [ ] 确认兼容入口仍为 explicit-only，且修复契约语义未变化。
-- [ ] 由发布负责人核对 tag `v0.16.0` 与 `VERSION=0.16.0` 的映射。
+- [ ] 由发布负责人核对建议 tag `v0.16.1` 与 `VERSION=0.16.1` 的映射，审批前不创建。
 - [ ] 保存 wheel 和 `release-manifest.json`，确认存在可回滚的上一版本产物。
-- [ ] 原计划 P0/P1 逐项核销，九案例静态回放、六组源码选择、追加准入审查和 a636bf3 FE/BE 历史闭环均保留原提交与哈希；不冒称本轮新运行。
-- [ ] 披露并由 release owner 审阅说明列表顺序不稳定的非行为性限制；不声称严格字节复现或真实宽查询普遍降噪。
+- [ ] F1–F6/F8 冻结补丁逐项核销，clean 1671c70 FE/BE Manifest 及原 a636bf3 历史闭环分别保留绑定；F7/完整评估器仍延期，不冒称本轮新运行。
+- [ ] 核对解释列表跨 seed 修复正反例，保留旧失败，不声称所有元数据字节确定或真实宽查询普遍降噪。
 - [ ] 确认发布声明不声称多人易用性、新的 held-out、整分支或未观察平台资格。
-- [ ] 四项 0.16.0 场景均有精确 validation_kind、operator 和仓库内 evidence，并取得本版本双角色审批。
+- [ ] 四项 0.16.1 场景均有精确 validation_kind、operator 和仓库内 evidence，并取得本版本双角色审批。
+- [ ] trial plan 的 candidate_binding、逐角色 candidate_binding_sha256 与获批候选一致；冻结场景证据摘要不变。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
 - [ ] 确认 3.1/4.0/4.1 的既有观察 run 资格不因本版评估工具扩展；不声明整分支支持或定位精度提升。
 - [ ] 确认项目配置与问题草稿 Schema 包含在 wheel 中，README 和操作指南的 `project`、`issue`、`tasks`、bootstrap/status 示例符合当前 CLI。

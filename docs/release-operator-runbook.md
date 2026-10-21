@@ -1,4 +1,4 @@
-# v0.16.0 人工发布操作手册
+# v0.16.1 人工发布操作手册
 
 本流程只准备发布，不授权自动打 tag、推送 Release 或提交社区 PR。
 
@@ -16,14 +16,14 @@ team-trial report。这样可以先得到可试用产物，再完成审批；它
 确认 `dist/release-manifest.json` 中：
 
 ```text
-product_version = 0.16.0
+product_version = 0.16.1
 source_dirty = false
 source_commit = 当前 HEAD
 ```
 
 ## 2. 执行团队试用
 
-本次计划核对 0.16.0 隔离安装、clean 99a172c 静态回放和追加审查证据、受控环境/审批
+本次计划核对 0.16.1 隔离安装、clean 1671c70 FE/BE Manifest 静态回放、受控环境/审批
 阻断与既有 a636bf3 FE/BE 历史闭环的只读审计及持久证据。旧闭环不算本轮新修复；不声明通用定位精度、
 独立 held-out、整分支或更广平台运行资格。Candidate 次数及人工权限语义保持不变。
 本版双角色审批必须重新取得，不能复用历史版本审批。
@@ -34,9 +34,9 @@ source_commit = 当前 HEAD
 只允许追加审批记录、当前版本发布证据及明确列出的发布状态文档；源码、规则、Schema、
 构建/执行契约或 trial 场景声明变化均须重新冻结候选并重批。旧无绑定审批仍可作历史审计，
 不能进入新的 readiness。不要修改旧 release/evidence 来追认绑定。
-审批时显式披露说明列表跨进程顺序不稳定：原始字节比较失败保留，结构化范围/分数/测试和
-权限绑定一致。详见 `docs/v0.16.0-release-notes.md`。不要以新结果覆盖旧失败。
-使用独立 `RELEASE_DIST_DIR=dist/0.16.0-candidate` 与新建的专用 `RELEASE_SMOKE_DIR`，
+本版修复已观察的说明列表排序，原 0.16.0 字节失败仍保留；不能将此项外推成所有元数据
+字节确定或泛化改善。详见 `docs/v0.16.1-release-notes.md`。不要以新结果覆盖旧失败。
+使用独立 `RELEASE_DIST_DIR=dist/0.16.1-candidate` 与新建的专用 `RELEASE_SMOKE_DIR`，
 保留旧稳定包；smoke 会清理该专用目录，不得指向真实服务或用户 workspace。
 
 ```bash
@@ -58,7 +58,7 @@ readiness 与派生报告都明确返回 `blocked`。只有报告为 `ready_for_
 发布负责人核对 wheel、archive、checksums、Changelog 和兼容矩阵后，人工创建建议 tag：
 
 ```text
-v0.16.0
+v0.16.1
 ```
 
 随后由具有仓库权限的人员按团队制度推送 tag、创建 Release 并上传 `dist/` 中的发布产物。

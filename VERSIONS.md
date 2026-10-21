@@ -1,6 +1,6 @@
 # CirroData Skills version inventory
 
-`VERSION` is the sole product-version source. Version `0.16.0` is released stable on 2026-10-21 with explicit dual-role approvals and passing final clean-commit packaging/readiness and CI. Tag `v0.16.0` binds `d27839c0547369c9dbcbc314eac76338aaa23a0f`. Previous stable `0.15.0` remains available for rollback; its tag binds `00bda8a0f42626f4ec3ef06bbc4bbae7df71dfe5`.
+`VERSION` is the sole product-version source. Version `0.16.1` is in release convergence, not published; clean packaging/readiness, Python 3.10–3.14 CI and fresh candidate-bound role approvals remain required. Current released stable `0.16.0` and its original assets remain available for rollback; tag `v0.16.0` binds `d27839c0547369c9dbcbc314eac76338aaa23a0f`.
 Wheel metadata, CLI output, release manifests, the case catalog, and the team-trial plan must agree with it.
 
 Script producer versions are independent artifact-contract identifiers. Their one canonical, machine-checked
@@ -18,6 +18,7 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
+| 0.16.1 | release convergence | Contract/consistency fixes, clean commit-bound FE/BE Manifest replay; no new runtime, held-out or whole-branch claim. Approval must bind the new candidate. |
 | 0.16.0 | released stable | Bounded source/assertion review, narrowing-only Manifest handoff, append-only admission reviews and audited context trimming; development/static replay plus historical post-correction qualification, not new held-out or whole-branch qualification. Explanation-list ordering is a disclosed non-behavioral limitation. |
 | 0.15.0 | released stable | Evaluation receipts and read-only diagnosis; 11 frozen outcomes revalidated; no independent held-out, precision or new runtime/repair claim. |
 | 0.14.0 | released stable | Exact 4.1 FE/BE/basic LOAD observed execution, BE historical closure and two commit-bound controlled recovery handoffs; no whole-branch or held-out claim. |

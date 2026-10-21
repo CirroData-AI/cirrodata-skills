@@ -182,7 +182,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.16.0`, released stable) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.16.1`, release convergence, not published) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -195,11 +195,11 @@ row must land in the same commit. Product-level changes go in root `CHANGELOG.md
 ### Offline localization evaluation
 
 0.15.0 evaluation intake and read-only `replay diagnose` development acceptance is complete;
-product VERSION is 0.15.0, released with both release-role approvals and passing final clean-commit gates. The authoritative
+that version was released with both release-role approvals and passing final clean-commit gates. The authoritative
 scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
 prospective community cases with public solutions are excluded from held-out claims.
 
-0.16.0 is released from the frozen 0.15.0 baseline; product VERSION is 0.16.0, with explicit
+0.16.0 was released from the frozen 0.15.0 baseline, with explicit
 dual-role approval and passing final clean-commit gates on 2026-10-21. Tag `v0.16.0` binds
 `d27839c0547369c9dbcbc314eac76338aaa23a0f`. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
 Context Pack or Manifest. It must not grant editable files, infer test assertion coverage,
@@ -219,8 +219,9 @@ look better; the known misses are recorded in `CHANGELOG.md` instead.
 
 ## Tests
 
-0.16.1 contract patch development is scoped in `docs/v0.16.1-scope-freeze.md`; product VERSION stays
-0.16.0 until release convergence. Bound workflows reject legacy/stale indexes, and new release readiness
+0.16.1 contract patch development is scoped in `docs/v0.16.1-scope-freeze.md`; product VERSION is
+0.16.1 in release convergence, not published. Clean 1671c70 FE/BE Manifest replay passed; no new runtime or held-out claim.
+Bound workflows reject legacy/stale indexes, and new release readiness
 requires candidate-bound role receipts. Do not rewrite 0.16.0 archives to retrofit these new contracts.
 
 `tests/` uses standalone unittest modules with no `__init__.py` and no `conftest.py`. The prevailing style:
