@@ -1,0 +1,11 @@
+{
+  "original_sha256": "3a8d233e3922114c56ed6beba812f95b4fcdd5b3dab40dd18068bbe7b9dd182f",
+  "adaptations": {
+    "workspace = base / role": "workspace = base / (role + '-v2')",
+    "'-manifest-v1'": "'-manifest-v2'",
+    "inputs = workspace / 'inputs'": "inputs = workspace / 'inputs' / run_id",
+    "inputs.mkdir()": "inputs.mkdir(parents=True)"
+  },
+  "adapted_sha256": "ac1940323c5f7db684cb708e852e1c6fb2bd783351ef96d81a5298443a80cba5",
+  "reason": "v1 operator input path was outside the required inputs/RUN_ID directory; bootstrap correctly refused it."
+}

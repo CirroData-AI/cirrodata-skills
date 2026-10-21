@@ -1,0 +1,120 @@
+# be/src/exec/operator/aggregation_sink_operator.cpp
+score=366.0 bucket=supporting priority=high
+reason=BE execution/vectorized module inferred. | Token overlap: aggregate, beexecution, check, cpp, create, hash, key, table | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | semantic path term:agg | semantic path term:exec | semantic symbol term:aggregate,close,execute,open,plan,sink
+
+## lines 144-180: matched function symbol AggSinkLocalState::_create_agg_status
+  144:     }
+  145:     for (auto& evaluator : p._aggregate_evaluators) {
+  146:         Base::_shared_state->aggregate_evaluators.push_back(evaluator->clone(state, p._pool));
+  147:     }
+  148:     for (auto& evaluator : Base::_shared_state->aggregate_evaluators) {
+  149:         evaluator->set_timer(_merge_timer, _expr_timer);
+  150:     }
+  151:     // move _create_agg_status to open not in during prepare,
+  152:     // because during prepare and open thread is not the same one,
+  153:     // this could cause unable to get JVM
+  154:     if (Base::_shared_state->probe_expr_ctxs.empty()) {
+  155:         // _create_agg_status may acquire a lot of memory, may allocate failed when memory is very few
+  156:         RETURN_IF_ERROR(_create_agg_status(_agg_data->without_key));
+  157:         _shared_state->agg_data_created_without_key = true;
+  158:     }
+  159:     return Status::OK();
+  160: }
+  161: 
+  162: Status AggSinkLocalState::_create_agg_status(AggregateDataPtr data) {
+  163:     auto& shared_state = *Base::_shared_state;
+  164:     for (int i = 0; i < shared_state.aggregate_evaluators.size(); ++i) {
+  165:         try {
+  166:             shared_state.aggregate_evaluators[i]->create(
+  167:                     data + shared_state.offsets_of_aggregate_states[i]);
+  168:         } catch (...) {
+  169:             for (int j = 0; j < i; ++j) {
+  170:                 shared_state.aggregate_evaluators[j]->destroy(
+  171:                         data + shared_state.offsets_of_aggregate_states[j]);
+  172:             }
+  173:             throw;
+  174:         }
+  175:     }
+  176:     return Status::OK();
+  177: }
+  178: 
+  179: Status AggSinkLocalState::_execute_without_key(Block* block) {
+  180:     DCHECK(_agg_data->without_key != nullptr);
+
+## lines 216-252: matched function symbol AggSinkLocalState::_update_memusage_with_serialized_key
+  216:                              throw doris::Exception(ErrorCode::INTERNAL_ERROR,
+  217:                                                     "uninited hash table");
+  218:                          },
+  219:                          [&](auto& agg_method) -> void {
+  220:                              auto data = agg_method.hash_table;
+  221:                              usage += data->get_buffer_size_in_bytes();
+  222:                          }},
+  223:                _agg_data->method_variant);
+  224: 
+  225:     return usage;
+  226: }
+  227: 
+  228: bool AggSinkLocalState::is_blockable() const {
+  229:     return std::any_of(Base::_shared_state->aggregate_evaluators.begin(),
+  230:                        Base::_shared_state->aggregate_evaluators.end(),
+  231:                        [](const AggFnEvaluator* evaluator) { return evaluator->is_blockable(); });
+  232: }
+  233: 
+  234: void AggSinkLocalState::_update_memusage_with_serialized_key() {
+  235:     std::visit(
+  236:             Overload {[&](std::monostate& arg) -> void {
+  237:                           throw doris::Exception(ErrorCode::INTERNAL_ERROR, "uninited hash table");
+  238:                       },
+  239:                       [&](auto& agg_method) -> void {
+  240:                           auto& data = *agg_method.hash_table;
+  241:                           int64_t memory_usage_arena = Base::_shared_state->agg_arena_pool.size();
+  242:                           int64_t memory_usage_container =
+  243:                                   _shared_state->aggregate_data_container->memory_usage();
+  244:                           int64_t hash_table_memory_usage = data.get_buffer_size_in_bytes();
+  245: 
+  246:                           COUNTER_SET(_memory_usage_arena, memory_usage_arena);
+  247:                           COUNTER_SET(_memory_usage_container, memory_usage_container);
+  248:                           COUNTER_SET(_hash_table_memory_usage, hash_table_memory_usage);
+  249:                           COUNTER_SET(_serialize_key_arena_memory_usage,
+  250:                                       memory_usage_arena + memory_usage_container);
+  251: 
+  252:                           COUNTER_SET(_memory_used_counter, memory_usage_arena +
+
+## lines 381-417: matched function symbol AggSinkLocalState::_merge_without_key
+  381:                             _places.data(), Base::_shared_state->agg_arena_pool));
+  382:                 }
+  383:             }
+  384:         }
+  385: 
+  386:         if (!limit && _should_limit_output) {
+  387:             const size_t hash_table_size = get_hash_table_size();
+  388:             _shared_state->reach_limit =
+  389:                     hash_table_size >= Base::_parent->template cast<AggSinkOperatorX>()._limit;
+  390:             if (_shared_state->do_sort_limit && _shared_state->reach_limit) {
+  391:                 _shared_state->build_limit_heap(hash_table_size);
+  392:             }
+  393:         }
+  394:     }
+  395: 
+  396:     return Status::OK();
+  397: }
+  398: 
+  399: Status AggSinkLocalState::_merge_without_key(Block* block) {
+  400:     SCOPED_TIMER(_merge_timer);
+  401:     DCHECK(_agg_data->without_key != nullptr);
+  402: 
+  403:     _memory_usage_last_executing = 0;
+  404:     SCOPED_PEAK_MEM(&_memory_usage_last_executing);
+  405:     for (int i = 0; i < Base::_shared_state->aggregate_evaluators.size(); ++i) {
+  406:         if (Base::_shared_state->aggregate_evaluators[i]->is_merge()) {
+  407:             int col_id = AggSharedState::get_slot_column_id(
+  408:                     Base::_shared_state->aggregate_evaluators[i]);
+  409:             auto column = block->get_by_position(col_id).column;
+  410: 
+  411:             SCOPED_TIMER(_deserialize_data_timer);
+  412:             Base::_shared_state->aggregate_evaluators[i]
+  413:                     ->function()
+  414:                     ->deserialize_and_merge_from_column(
+  415:                             _agg_data->without_key +
+  416:                                     Base::_parent->template cast<AggSinkOperatorX>()
+  417:                                             ._offsets_of_aggregate_states[i],

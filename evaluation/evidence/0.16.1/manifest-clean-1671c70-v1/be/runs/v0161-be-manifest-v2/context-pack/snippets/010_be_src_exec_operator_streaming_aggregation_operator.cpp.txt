@@ -1,0 +1,120 @@
+# be/src/exec/operator/streaming_aggregation_operator.cpp
+score=368.0 bucket=supporting priority=high
+reason=BE execution/vectorized module inferred. | Token overlap: add, aggregate, beexecution, column, cpp, create, hash, input, invalid_argument, key | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | semantic path term:agg | semantic path term:exec | semantic symbol term:aggregate,close,nullable,open,plan
+
+## lines 107-143: matched function symbol StreamingAggLocalState::_get_hash_table_size
+  107: 
+  108:                              /// some aggregate functions (like AVG for decimal) have align issues.
+  109:                              _aggregate_data_container = std::make_unique<AggregateDataContainer>(
+  110:                                      sizeof(KeyType), ((p._total_size_of_aggregate_states +
+  111:                                                         p._align_aggregate_states - 1) /
+  112:                                                        p._align_aggregate_states) *
+  113:                                                               p._align_aggregate_states);
+  114:                          }},
+  115:                _agg_data->method_variant);
+  116: 
+  117:     limit = p._sort_limit;
+  118:     do_sort_limit = p._do_sort_limit;
+  119:     null_directions = p._null_directions;
+  120:     order_directions = p._order_directions;
+  121: 
+  122:     return Status::OK();
+  123: }
+  124: 
+  125: size_t StreamingAggLocalState::_get_hash_table_size() {
+  126:     return std::visit(Overload {[&](std::monostate& arg) -> size_t {
+  127:                                     throw doris::Exception(ErrorCode::INTERNAL_ERROR,
+  128:                                                            "uninited hash table");
+  129:                                     return 0;
+  130:                                 },
+  131:                                 [&](auto& agg_method) { return agg_method.hash_table->size(); }},
+  132:                       _agg_data->method_variant);
+  133: }
+  134: 
+  135: void StreamingAggLocalState::_update_memusage_with_serialized_key() {
+  136:     std::visit(Overload {[&](std::monostate& arg) -> void {
+  137:                              throw doris::Exception(ErrorCode::INTERNAL_ERROR,
+  138:                                                     "uninited hash table");
+  139:                          },
+  140:                          [&](auto& agg_method) -> void {
+  141:                              auto& data = *agg_method.hash_table;
+  142:                              int64_t arena_memory_usage = _agg_arena_pool.size() +
+  143:                                                           _aggregate_data_container->memory_usage();
+
+## lines 159-195: matched function symbol StreamingAggLocalState::_should_expand_preagg_hash_tables
+  159:     return Status::OK();
+  160: }
+  161: 
+  162: Status StreamingAggLocalState::do_pre_agg(RuntimeState* state, Block* input_block,
+  163:                                           Block* output_block) {
+  164:     if (low_memory_mode()) {
+  165:         auto& p = Base::_parent->template cast<StreamingAggOperatorX>();
+  166:         p.set_low_memory_mode(state);
+  167:     }
+  168:     RETURN_IF_ERROR(_pre_agg_with_serialized_key(input_block, output_block));
+  169: 
+  170:     // pre stream agg need use _num_row_return to decide whether to do pre stream agg
+  171:     _cur_num_rows_returned += output_block->rows();
+  172:     make_nullable_output_key(output_block);
+  173:     _update_memusage_with_serialized_key();
+  174:     return Status::OK();
+  175: }
+  176: 
+  177: bool StreamingAggLocalState::_should_expand_preagg_hash_tables() {
+  178:     if (!_should_expand_hash_table) {
+  179:         return false;
+  180:     }
+  181: 
+  182:     return std::visit(
+  183:             Overload {
+  184:                     [&](std::monostate& arg) -> bool {
+  185:                         throw doris::Exception(ErrorCode::INTERNAL_ERROR, "uninited hash table");
+  186:                         return false;
+  187:                     },
+  188:                     [&](auto& agg_method) -> bool {
+  189:                         auto& hash_tbl = *agg_method.hash_table;
+  190:                         auto [ht_mem, ht_rows] =
+  191:                                 std::pair {hash_tbl.get_buffer_size_in_bytes(), hash_tbl.size()};
+  192: 
+  193:                         // Need some rows in tables to have valid statistics.
+  194:                         if (ht_rows == 0) {
+  195:                             return true;
+
+## lines 398-434: matched function symbol StreamingAggLocalState::_create_agg_status
+  398:         }
+  399: 
+  400:         if (need_agg) {
+  401:             for (int i = 0; i < _aggregate_evaluators.size(); ++i) {
+  402:                 RETURN_IF_ERROR(_aggregate_evaluators[i]->execute_batch_add(
+  403:                         in_block, p._offsets_of_aggregate_states[i], _places.data(),
+  404:                         _agg_arena_pool, _should_expand_hash_table));
+  405:             }
+  406:             if (limit > 0 && need_do_sort_limit == -1 && _get_hash_table_size() >= limit) {
+  407:                 need_do_sort_limit = 1;
+  408:                 build_limit_heap(_get_hash_table_size());
+  409:             }
+  410:         }
+  411:     }
+  412: 
+  413:     return Status::OK();
+  414: }
+  415: 
+  416: Status StreamingAggLocalState::_create_agg_status(AggregateDataPtr data) {
+  417:     auto& p = Base::_parent->template cast<StreamingAggOperatorX>();
+  418:     for (int i = 0; i < _aggregate_evaluators.size(); ++i) {
+  419:         try {
+  420:             _aggregate_evaluators[i]->create(data + p._offsets_of_aggregate_states[i]);
+  421:         } catch (...) {
+  422:             for (int j = 0; j < i; ++j) {
+  423:                 _aggregate_evaluators[j]->destroy(data + p._offsets_of_aggregate_states[j]);
+  424:             }
+  425:             throw;
+  426:         }
+  427:     }
+  428:     return Status::OK();
+  429: }
+  430: 
+  431: Status StreamingAggLocalState::_get_results_with_serialized_key(RuntimeState* state, Block* block,
+  432:                                                                 bool* eos) {
+  433:     SCOPED_TIMER(_get_results_timer);
+  434:     auto& p = _parent->cast<StreamingAggOperatorX>();

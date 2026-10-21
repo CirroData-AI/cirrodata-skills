@@ -1,0 +1,16 @@
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/spec_change.py \
+		--query "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL." \
+		 \
+		 \
+		--patch-plan /private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/patch-plan.json \
+		--context-pack /private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/context-pack/context-pack.json \
+		--evidence /private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/evidence.yaml \
+		--regression-report-json /private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/evidence-candidates/regression-batch-execution-report.json \
+		--output-dir /private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/spec-change \
+		--force
+Spec change written to: /private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/spec-change
+Change ID: 2026-10-21-nereids-create-view-nullable-cast-null-projection-metadata-is-persisted-as-not-n
+Patch permission: patch_allowed
+Evidence status: imported_from_issue
+Spec change dir:  /private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/spec-change
+Spec change JSON: /private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/spec-change/spec-change.json

@@ -1,0 +1,120 @@
+# be/src/exec/pipeline/dependency.cpp
+score=368.5 bucket=supporting priority=high
+reason=BE execution/vectorized module inferred. | Token overlap: add, aggregate, beexecution, check, column, cpp, hash, key, table | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | semantic path term:exec | semantic path term:pipeline | semantic symbol term:aggregate,close,count,finish,read,sink,slot,source
+
+## lines 40-76: matched function symbol Dependency::_add_block_task
+   40: }
+   41: 
+   42: void BasicSharedState::create_source_dependencies(int num_sources, int operator_id, int node_id,
+   43:                                                   const std::string& name) {
+   44:     source_deps.resize(num_sources, nullptr);
+   45:     for (auto& source_dep : source_deps) {
+   46:         source_dep = std::make_shared<Dependency>(operator_id, node_id, name + "_DEPENDENCY");
+   47:         source_dep->set_shared_state(this);
+   48:     }
+   49: }
+   50: 
+   51: Dependency* BasicSharedState::create_sink_dependency(int dest_id, int node_id,
+   52:                                                      const std::string& name) {
+   53:     sink_deps.push_back(std::make_shared<Dependency>(dest_id, node_id, name + "_DEPENDENCY", true));
+   54:     sink_deps.back()->set_shared_state(this);
+   55:     return sink_deps.back().get();
+   56: }
+   57: 
+   58: void Dependency::_add_block_task(std::shared_ptr<PipelineTask> task) {
+   59:     DCHECK(_blocked_task.empty() || _blocked_task[_blocked_task.size() - 1].lock() == nullptr ||
+   60:            _blocked_task[_blocked_task.size() - 1].lock().get() != task.get())
+   61:             << "Duplicate task: " << task->debug_string();
+   62:     _blocked_task.push_back(task);
+   63: }
+   64: 
+   65: void Dependency::set_ready() {
+   66:     if (_ready) {
+   67:         return;
+   68:     }
+   69:     std::vector<std::weak_ptr<PipelineTask>> local_block_task {};
+   70:     {
+   71:         std::unique_lock<std::mutex> lc(_task_lock);
+   72:         if (_ready) {
+   73:             return;
+   74:         }
+   75:         _watcher.stop();
+   76:         _ready = true;
+
+## lines 108-144: matched function symbol RuntimeFilterTimer::should_be_check_timeout
+  108:     fmt::format_to(debug_string_buffer,
+  109:                    "{}{}: id={}, block_task={}, ready={}, _always_ready={}, count={}",
+  110:                    std::string(indentation_level * 2, ' '), _name, _node_id, _blocked_task.size(),
+  111:                    _ready, _always_ready, _counter);
+  112:     return fmt::to_string(debug_string_buffer);
+  113: }
+  114: 
+  115: void RuntimeFilterTimer::call_timeout() {
+  116:     _parent->set_ready();
+  117: }
+  118: 
+  119: void RuntimeFilterTimer::call_ready() {
+  120:     _parent->set_ready();
+  121: }
+  122: 
+  123: // should check rf timeout in two case:
+  124: // 1. the rf is ready just remove the wait queue
+  125: // 2. if the rf have local dependency, the rf should start wait when all local dependency is ready
+  126: bool RuntimeFilterTimer::should_be_check_timeout() {
+  127:     if (!_parent->ready() && !_local_runtime_filter_dependencies.empty()) {
+  128:         bool all_ready = true;
+  129:         for (auto& dep : _local_runtime_filter_dependencies) {
+  130:             if (!dep->ready()) {
+  131:                 all_ready = false;
+  132:                 break;
+  133:             }
+  134:         }
+  135:         if (all_ready) {
+  136:             _local_runtime_filter_dependencies.clear();
+  137:             _registration_time = MonotonicMillis();
+  138:         }
+  139:         return all_ready;
+  140:     }
+  141:     return true;
+  142: }
+  143: 
+  144: void RuntimeFilterTimerQueue::start() {
+
+## lines 183-219: matched function symbol AggSharedState::_get_keys_hash_table
+  183:     if (exchanger->_running_sink_operators.fetch_sub(1) == 1) {
+  184:         _set_always_ready();
+  185:     }
+  186: }
+  187: 
+  188: void LocalExchangeSharedState::sub_running_source_operators() {
+  189:     std::unique_lock<std::mutex> lc(le_lock);
+  190:     if (exchanger->_running_source_operators.fetch_sub(1) == 1) {
+  191:         _set_always_ready();
+  192:         exchanger->finalize();
+  193:     }
+  194: }
+  195: 
+  196: LocalExchangeSharedState::LocalExchangeSharedState(int num_instances) {
+  197:     source_deps.resize(num_instances, nullptr);
+  198:     mem_counters.resize(num_instances, nullptr);
+  199: }
+  200: 
+  201: MutableColumns AggSharedState::_get_keys_hash_table() {
+  202:     return std::visit(
+  203:             Overload {[&](std::monostate& arg) {
+  204:                           throw doris::Exception(ErrorCode::INTERNAL_ERROR, "uninited hash table");
+  205:                           return MutableColumns();
+  206:                       },
+  207:                       [&](auto&& agg_method) -> MutableColumns {
+  208:                           MutableColumns key_columns;
+  209:                           for (int i = 0; i < probe_expr_ctxs.size(); ++i) {
+  210:                               key_columns.emplace_back(
+  211:                                       probe_expr_ctxs[i]->root()->data_type()->create_column());
+  212:                           }
+  213:                           auto& data = *agg_method.hash_table;
+  214:                           bool has_null_key = data.has_null_key_data();
+  215:                           const auto size = data.size() - has_null_key;
+  216:                           using KeyType = std::decay_t<decltype(agg_method)>::Key;
+  217:                           std::vector<KeyType> keys(size);
+  218: 
+  219:                           uint32_t num_rows = 0;

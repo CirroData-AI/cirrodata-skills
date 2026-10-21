@@ -1,0 +1,81 @@
+# regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key_restart.groovy
+score=376.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: distribution, dynamic, dynamic_partition, dynamic_partition_mod_distribution_key_restart, groovy, key, mod, partition, partition_p0, regression | Exact identifier overlap: key, mod | Exact identifier overlap: hash, key, properties (file content) | semantic path term:mod | test context preferred for active semantic profile
+
+## lines 3-39: matched task/root-cause token
+    3: // distributed with this work for additional information
+    4: // regarding copyright ownership.  The ASF licenses this file
+    5: // to you under the Apache License, Version 2.0 (the
+    6: // "License"); you may not use this file except in compliance
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: 
+   19: import org.apache.doris.regression.suite.ClusterOptions
+   20: 
+   21: suite("test_dynamic_partition_mod_distribution_key_restart", "docker") {
+   22:     def options = new ClusterOptions()
+   23:     options.setFeNum(2)
+   24:     docker(options) {
+   25:         // FIXME: for historical bugs, this case will fail if adding k2 as dup key or unique key
+   26:         // see in https://github.com/apache/doris/issues/39798
+   27:         //
+   28:         // do not add "UNIQUE KEY (k1)" case here because for unique table hash column must be key column
+   29:         // but for that historical bugs, this case will fail if adding k2 unique key
+   30:         def keys = ["DUPLICATE KEY (k1)", "AGGREGATE KEY (k1, k2)"]
+   31:         def aggTypes = ["", "REPLACE"]
+   32:         for (i in 0..<2) {
+   33:             def key = keys.get(i)
+   34:             def aggType = aggTypes.get(i)
+   35:             def tableName = "test_dynamic_partition_mod_distribution_key"
+   36:             sql """ DROP TABLE IF EXISTS ${tableName} """
+   37: 
+   38:             sql """
+   39:             CREATE TABLE IF NOT EXISTS ${tableName} (
+
+## lines 40-76: matched task/root-cause token
+   40:                 k1 DATE NOT NULL,
+   41:                 k2 VARCHAR(20) NOT NULL,
+   42:                 v INT ${aggType}
+   43:             ) ${key} 
+   44:             PARTITION BY RANGE(k1) ()
+   45:             DISTRIBUTED BY HASH(k1, k2) BUCKETS 1
+   46:             PROPERTIES (
+   47:                 "dynamic_partition.enable"="true",
+   48:                 "dynamic_partition.end"="3",
+   49:                 "dynamic_partition.buckets"="1",
+   50:                 "dynamic_partition.start"="-3",
+   51:                 "dynamic_partition.prefix"="p",
+   52:                 "dynamic_partition.time_unit"="DAY",
+   53:                 "dynamic_partition.create_history_partition"="true",
+   54:                 "dynamic_partition.replication_allocation" = "tag.location.default: 1")
+   55:             """
+   56: 
+   57:             sql """ alter table ${tableName} modify column k1 comment 'new_comment_for_k1' """
+   58:             sql """ alter table ${tableName} modify column k2 varchar(255) """
+   59: 
+   60:             cluster.restartFrontends()
+   61:             sleep(30000)
+   62:             context.reconnectFe()
+   63: 
+   64:             sql """ ADMIN SET FRONTEND CONFIG ('dynamic_partition_check_interval_seconds' = '1') """
+   65:             sql """ alter table ${tableName} set('dynamic_partition.end'='5') """
+   66:             def result = sql "show partitions from ${tableName}"
+   67:             for (def retry = 0; retry < 10; retry++) { // at most wait 120s
+   68:                 if (result.size() == 9) {
+   69:                     break;
+   70:                 }
+   71:                 logger.info("wait dynamic partition scheduler, sleep 1s")
+   72:                 sleep(1000)  // sleep 1s
+   73:                 result = sql "show partitions from ${tableName}"
+   74:             }
+   75:             assertEquals(9, result.size())
+   76:         }

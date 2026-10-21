@@ -1,0 +1,20 @@
+schema_version: cirrodata.localization-input/v1
+case_id: v016-fe-nullable-review-v2
+issue_ref: internal:historical-create-view-nullability
+task_type: bugfix
+validation_purpose: historical_replay
+description: Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted
+  as NOT NULL for both inferred and explicitly named columns.
+reproduction:
+  sql: CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable;
+    CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named;
+  actual: Both name columns have Null=No on the historical failed baseline.
+  expected: Both name columns must have Null=Yes and type varchar(512); nonnullable
+    expressions remain NOT NULL.
+source_policy:
+  historical_patch_available: false
+  labels_available: false
+qualification_boundary: Existing historical development family, not held-out. No historical
+  patch is Candidate input.
+input_metadata_correction: v1 used wrong_result_bugfix instead of the reviewed historical
+  bugfix task class; SQL unchanged

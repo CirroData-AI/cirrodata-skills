@@ -1,0 +1,1776 @@
+{
+  "version": "2026-10-21-v1.30-bound-index-and-stable-reasons",
+  "task": {
+    "query": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths. CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k; [INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. The remainder values are 0 and 1 with no arithmetic error.",
+    "task_type": "wrong_result_bugfix",
+    "classification_reasons": [
+      "explicit task_type=wrong_result_bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "SQLCorrectness",
+      "BEVectorizedFunctions",
+      "BEExecution"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-4.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/patch-plan.json",
+    "index_dir": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/repo-index",
+    "repo_dir": "/private/tmp/cirrodata-v016-trimming.g9HadO/doris41",
+    "changed_files_count": 0,
+    "index_source_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "index_provenance": "bound",
+    "context_files_count": 11,
+    "tokens_used": [
+      "9223372036854775808",
+      "add",
+      "add_a_sql_regression_case_under_regression_test_suites_that_fails_before_the_fix_and_passes_after_it",
+      "after",
+      "aggregate",
+      "an",
+      "argument",
+      "arithmetic",
+      "be_integer_modulo",
+      "be_integer_modulo_boundary",
+      "be_test_format_v2_parquet_parquet_scan_test_cpp",
+      "be_test_testutil_index_storage_test_util_cpp",
+      "beexecution",
+      "before",
+      "behavior",
+      "bevectorized",
+      "bevectorized_functions",
+      "bigint",
+      "boundary",
+      "buckets",
+      "bugfix",
+      "case",
+      "caused",
+      "changed",
+      "changed_files",
+      "check",
+      "column",
+      "compare",
+      "compare_explain_plans_and_identify_whether_the_wrong_result_is_caused_by_fe_planning_or_be_execution",
+      "compare_results_with_nereids_enabled_and_disabled",
+      "comparison",
+      "confirmed",
+      "conservative",
+      "containing",
+      "cpp",
+      "create",
+      "create_or_locate_a_minimal_sql_reproduction_before_selecting_a_patch_location",
+      "ddl",
+      "ddl_p0",
+      "defined",
+      "disabled",
+      "distributed",
+      "distribution",
+      "division",
+      "divisor",
+      "do_not_modify_optimizer_rules_until_the_wrong_plan_shape_is_confirmed",
+      "duplicate",
+      "dynamic",
+      "dynamic_partition",
+      "dynamic_partition_mod_distribution_key",
+      "dynamic_partition_mod_distribution_key_restart",
+      "enabled",
+      "error",
+      "executes",
+      "execution",
+      "explain",
+      "explain_nereids_off",
+      "explain_nereids_on",
+      "explain_with_nereids_enabled_is_required",
+      "fails",
+      "fe",
+      "files",
+      "fix",
+      "format",
+      "format_v2",
+      "functions",
+      "groovy",
+      "hash",
+      "hash_shuffle_key_prune",
+      "high",
+      "host",
+      "identify",
+      "index",
+      "index_storage_test_util",
+      "input",
+      "insert",
+      "integer",
+      "invalid",
+      "invalid_argument",
+      "it"
+    ],
+    "snippets_dir": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/context-pack/snippets",
+    "production_expansion_files_count": 5,
+    "context_total_bytes": 85832
+  },
+  "context_files": [
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "score": 416.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic+rule-test-candidate",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from be_integer_modulo_boundary. | Token overlap: functions, groovy, math, math_functions, mod, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy, sql | Exact identifier overlap: mod | Exact identifier overlap: hash, key, mod, properties (file content) | semantic path term:math_functions | semantic path term:mod | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from be_integer_modulo_boundary. | Token overlap: functions, groovy, math, math_functions, mod, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy, sql | Exact identifier overlap: mod | Exact identifier overlap: hash, key, mod, properties (file content) | semantic path term:math_functions | semantic path term:mod | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "rule_ids": [
+        "be_integer_modulo_boundary"
+      ],
+      "matched_terms": [
+        "functions",
+        "groovy",
+        "math",
+        "math_functions",
+        "mod",
+        "p0",
+        "query",
+        "query_p0",
+        "regression",
+        "regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_mod"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 4,
+          "end_line": 40,
+          "reason": "matched task/root-cause token",
+          "text": "    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_mod\") {\n   19:     def tableName = \"test_mod\"\n   20:     sql \"set enable_fold_constant_by_be = false;\"\n   21:     sql \"\"\"DROP TABLE IF EXISTS `test_mod`\"\"\"\n   22:     sql \"\"\" CREATE TABLE `test_mod` (\n   23:         `k1` int NULL COMMENT \"用户id\",\n   24:         `k2` bigint COMMENT \"数据灌入日期时间\",\n   25:         `k3` int COMMENT \"数据灌入日期时间\")\n   26:         DUPLICATE KEY(`k1`) DISTRIBUTED BY HASH(`k1`)\n   27:         PROPERTIES ( \"replication_num\" = \"1\" ); \"\"\"\n   28: \n   29:     sql \"\"\" insert into `test_mod` values(1,2,3); \"\"\"\n   30:     sql \"\"\" insert into `test_mod` values(-2147483648,4,-1); \"\"\"\n   31:     sql \"\"\" insert into `test_mod` values(5,-9223372036854775808,-1); \"\"\"\n   32: \n   33:     qt_sql \"\"\"\n   34:         SELECT * from test_mod order by 1;\n   35:     \"\"\"\n   36: \n   37:     test {\n   38:         sql \"select mod(-9223372036854775808,-1); \"\n   39:         exception \"Division of minimal signed number by minus one is an undefined\"\n   40:     }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 3652
+    },
+    {
+      "path": "be/src/exprs/function/modulo.cpp",
+      "score": 377.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+heuristic",
+      "reason": "Declarative production candidate from be_integer_modulo_boundary. | BE execution/vectorized module inferred. | Token overlap: argument, check, column, cpp, create, division, mod, modulo, result, signed | Exact identifier overlap: mod, modulo | Exact identifier overlap: mod (file content) | semantic path term:mod | semantic path term:modulo | semantic symbol term:apply,mod,modulo,pmod",
+      "selection_reason": "Declarative production candidate from be_integer_modulo_boundary. | BE execution/vectorized module inferred. | Token overlap: argument, check, column, cpp, create, division, mod, modulo, result, signed | Exact identifier overlap: mod, modulo | Exact identifier overlap: mod (file content) | semantic path term:mod | semantic path term:modulo | semantic symbol term:apply,mod,modulo,pmod",
+      "rule_ids": [
+        "be_execution_semantics",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "argument",
+        "check",
+        "column",
+        "cpp",
+        "create",
+        "division",
+        "mod",
+        "modulo",
+        "result",
+        "signed",
+        "v2"
+      ],
+      "symbols": [
+        {
+          "name": "throw_if_division_leads_to_FPE",
+          "kind": "function",
+          "container": null,
+          "line_start": 42,
+          "line_end": 42,
+          "signature": "inline void throw_if_division_leads_to_FPE(A a, B b) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 45,
+          "line_end": 45,
+          "signature": "if constexpr (IsSignedV<A> && IsSignedV<B>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "FunctionMod",
+          "kind": "class",
+          "container": null,
+          "line_start": 56,
+          "line_end": 56,
+          "signature": "class FunctionMod : public IFunction {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "create",
+          "kind": "function",
+          "container": null,
+          "line_start": 63,
+          "line_end": 63,
+          "signature": "static FunctionPtr create() { return std::make_shared<FunctionMod>(); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 125,
+          "line_end": 125,
+          "signature": "if constexpr (result_is_decimal) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 204,
+          "line_end": 204,
+          "signature": "if constexpr (result_is_decimal) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 262,
+          "line_end": 262,
+          "signature": "if constexpr (result_is_decimal) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 317,
+          "line_end": 317,
+          "signature": "if constexpr (result_is_decimal) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ModNumericImpl",
+          "kind": "struct",
+          "container": null,
+          "line_start": 360,
+          "line_end": 360,
+          "signature": "struct ModNumericImpl {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "get_variadic_argument_types",
+          "kind": "function",
+          "container": null,
+          "line_start": 369,
+          "line_end": 369,
+          "signature": "static DataTypes get_variadic_argument_types() { return Impl::get_variadic_argument_types(); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constant_constant",
+          "kind": "function",
+          "container": null,
+          "line_start": 371,
+          "line_end": 371,
+          "signature": "static ColumnPtr constant_constant(ArgA a, ArgB b) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "vector_constant",
+          "kind": "function",
+          "container": null,
+          "line_start": 379,
+          "line_end": 379,
+          "signature": "static ColumnPtr vector_constant(ColumnPtr column_left, ArgB b) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 24,
+          "end_line": 60,
+          "reason": "matched function symbol throw_if_division_leads_to_FPE",
+          "text": "   24: #include <memory>\n   25: #include <utility>\n   26: \n   27: #include \"core/column/column_decimal.h\"\n   28: #include \"core/column/column_vector.h\"\n   29: #include \"core/data_type/data_type_decimal.h\"\n   30: #include \"core/data_type/data_type_number.h\"\n   31: #include \"core/data_type/number_traits.h\"\n   32: #include \"core/data_type/primitive_type.h\"\n   33: #include \"core/types.h\"\n   34: #include \"core/value/decimalv2_value.h\"\n   35: #include \"exprs/function/cast_type_to_either.h\"\n   36: #include \"exprs/function/fmod_fast.h\"\n   37: #include \"exprs/function/simple_function_factory.h\"\n   38: \n   39: namespace doris {\n   40: \n   41: template <typename A, typename B>\n   42: inline void throw_if_division_leads_to_FPE(A a, B b) {\n   43:     // http://avva.livejournal.com/2548306.html\n   44:     // (-9223372036854775808 % -1) will cause coredump directly, so check this case to throw exception, or maybe could return 0 as result\n   45:     if constexpr (IsSignedV<A> && IsSignedV<B>) {\n   46:         if (b == -1 && a == std::numeric_limits<A>::min()) {\n   47:             throw Exception(ErrorCode::INVALID_ARGUMENT,\n   48:                             \"Division of minimal signed number by minus one is an undefined \"\n   49:                             \"behavior, {} % {}. \",\n   50:                             a, b);\n   51:         }\n   52:     }\n   53: }\n   54: \n   55: template <typename Impl>\n   56: class FunctionMod : public IFunction {\n   57:     static constexpr bool result_is_decimal = Impl::result_is_decimal;\n   58:     mutable bool need_replace_null_data_to_default_ = false;\n   59: \n   60: public:"
+        },
+        {
+          "start_line": 107,
+          "end_line": 143,
+          "reason": "matched function symbol constexpr",
+          "text": "  107:             column_result = vector_vector(column_left, column_right, type_left, type_right,\n  108:                                           res_data_type, context->check_overflow_for_decimal());\n  109:         }\n  110:         block.replace_by_position(result, std::move(column_result));\n  111:         return Status::OK();\n  112:     }\n  113: \n  114: private:\n  115:     ColumnPtr constant_constant(ColumnPtr column_left, ColumnPtr column_right,\n  116:                                 const typename Impl::DataTypeA* type_left,\n  117:                                 const typename Impl::DataTypeB* type_right,\n  118:                                 DataTypePtr res_data_type, bool check_overflow_for_decimal) const {\n  119:         const auto* column_left_ptr = assert_cast<const ColumnConst*>(column_left.get());\n  120:         const auto* column_right_ptr = assert_cast<const ColumnConst*>(column_right.get());\n  121:         DCHECK(column_left_ptr != nullptr && column_right_ptr != nullptr);\n  122: \n  123:         ColumnPtr column_result = nullptr;\n  124: \n  125:         if constexpr (result_is_decimal) {\n  126:             if constexpr (Impl::DataTypeA::PType == TYPE_DECIMALV2) {\n  127:                 if (!cast_type_to_either<DataTypeDecimalV2>(\n  128:                             remove_nullable(res_data_type).get(), [&](const auto& type_result) {\n  129:                                 auto max_and_multiplier = Impl::get_max_and_multiplier(\n  130:                                         type_left, type_right, type_result);\n  131: \n  132:                                 typename PrimitiveTypeTraits<Impl::DataTypeA::PType>::CppType\n  133:                                         left_tmp;\n  134:                                 auto left_src =\n  135:                                         column_left_ptr\n  136:                                                 ->template get_value<Impl::DataTypeA::PType>();\n  137:                                 std::memcpy(&left_tmp, &left_src, sizeof(left_src));\n  138:                                 typename PrimitiveTypeTraits<Impl::DataTypeB::PType>::CppType\n  139:                                         right_tmp;\n  140:                                 auto right_src =\n  141:                                         column_right_ptr\n  142:                                                 ->template get_value<Impl::DataTypeB::PType>();\n  143:                                 std::memcpy(&right_tmp, &right_src, sizeof(right_src));"
+        },
+        {
+          "start_line": 186,
+          "end_line": 222,
+          "reason": "matched function symbol constexpr",
+          "text": "  186:             std::memcpy(&left_tmp, &left_src, sizeof(left_src));\n  187:             typename PrimitiveTypeTraits<Impl::DataTypeB::PType>::CppType right_tmp;\n  188:             auto right_src = column_right_ptr->template get_value<Impl::DataTypeB::PType>();\n  189:             std::memcpy(&right_tmp, &right_src, sizeof(right_src));\n  190:             column_result = Impl::constant_constant(left_tmp, right_tmp);\n  191:         }\n  192: \n  193:         return ColumnConst::create(std::move(column_result), column_left->size());\n  194:     }\n  195: \n  196:     ColumnPtr vector_constant(ColumnPtr column_left, ColumnPtr column_right,\n  197:                               const typename Impl::DataTypeA* type_left,\n  198:                               const typename Impl::DataTypeB* type_right, DataTypePtr res_data_type,\n  199:                               bool check_overflow_for_decimal) const {\n  200:         const auto* column_right_ptr = assert_cast<const ColumnConst*>(column_right.get());\n  201:         DCHECK(column_right_ptr != nullptr);\n  202: \n  203:         ColumnPtr res = nullptr;\n  204:         if constexpr (result_is_decimal) {\n  205:             if constexpr (Impl::DataTypeA::PType == TYPE_DECIMALV2) {\n  206:                 if (!cast_type_to_either<DataTypeDecimalV2>(\n  207:                             remove_nullable(res_data_type).get(), [&](const auto& type_result) {\n  208:                                 auto max_and_multiplier = Impl::get_max_and_multiplier(\n  209:                                         type_left, type_right, type_result);\n  210:                                 typename PrimitiveTypeTraits<Impl::DataTypeB::PType>::CppType tmp;\n  211:                                 auto src = column_right_ptr\n  212:                                                    ->template get_value<Impl::DataTypeB::PType>();\n  213:                                 std::memcpy(&tmp, &src, sizeof(src));\n  214:                                 res = Impl::vector_constant(column_left->get_ptr(), tmp,\n  215:                                                             max_and_multiplier.first,\n  216:                                                             max_and_multiplier.second, type_result,\n  217:                                                             check_overflow_for_decimal);\n  218:                                 return true;\n  219:                             })) {\n  220:                     throw Exception(ErrorCode::INTERNAL_ERROR,\n  221:                                     \"Wrong type. Expected: Decimal, Actually: {}\",\n  222:                                     type_to_string(res_data_type->get_primitive_type()));"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10827
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalOlapScan.java",
+      "score": 455.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "test-to-production-expansion",
+      "reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: scan | production expansion symbol terms: hash, index, key, partition, prune, scan, unique | matched production symbols: LogicalOlapScan, getSelectedPartitionIds, getPartitionPrunablePredicates, withPartitionPrunablePredicates, hasPartitionPredicate, hashCode | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: column, create, hash, index, json, key, nereids, order, other, partition | Exact identifier overlap: hash, key | Exact identifier overlap: key, properties (file content) | semantic path term:nereids | semantic symbol term:plan,qualifier,slot",
+      "selection_reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: scan | production expansion symbol terms: hash, index, key, partition, prune, scan, unique | matched production symbols: LogicalOlapScan, getSelectedPartitionIds, getPartitionPrunablePredicates, withPartitionPrunablePredicates, hasPartitionPredicate, hashCode | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: column, create, hash, index, json, key, nereids, order, other, partition | Exact identifier overlap: hash, key | Exact identifier overlap: key, properties (file content) | semantic path term:nereids | semantic symbol term:plan,qualifier,slot",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "column",
+        "create",
+        "fe",
+        "hash",
+        "index",
+        "json",
+        "key",
+        "nereids",
+        "order",
+        "other",
+        "partition",
+        "plan",
+        "plans",
+        "prune",
+        "scan",
+        "selected",
+        "table",
+        "unique",
+        "vectorized"
+      ],
+      "symbols": [
+        {
+          "name": "LogicalOlapScan",
+          "kind": "class",
+          "container": null,
+          "line_start": 79,
+          "line_end": 79,
+          "signature": "public class LogicalOlapScan extends LogicalCatalogRelation implements OlapScan, SupportPruneNestedColumn {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getSelectedPartitionIds",
+          "kind": "method",
+          "container": null,
+          "line_start": 315,
+          "line_end": 315,
+          "signature": "public List<Long> getSelectedPartitionIds() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getPartitionPrunablePredicates",
+          "kind": "method",
+          "container": null,
+          "line_start": 319,
+          "line_end": 319,
+          "signature": "public Optional<PartitionPrunablePredicate> getPartitionPrunablePredicates() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withPartitionPrunablePredicates",
+          "kind": "method",
+          "container": null,
+          "line_start": 329,
+          "line_end": 329,
+          "signature": "public LogicalOlapScan withPartitionPrunablePredicates(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "hasPartitionPredicate",
+          "kind": "method",
+          "container": null,
+          "line_start": 341,
+          "line_end": 341,
+          "signature": "public boolean hasPartitionPredicate() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getTable",
+          "kind": "method",
+          "container": null,
+          "line_start": 368,
+          "line_end": 368,
+          "signature": "public OlapTable getTable() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "hashCode",
+          "kind": "method",
+          "container": null,
+          "line_start": 416,
+          "line_end": 416,
+          "signature": "public int hashCode() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withGroupExpression",
+          "kind": "method",
+          "container": null,
+          "line_start": 421,
+          "line_end": 421,
+          "signature": "public LogicalOlapScan withGroupExpression(Optional<GroupExpression> groupExpression) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withGroupExprLogicalPropChildren",
+          "kind": "method",
+          "container": null,
+          "line_start": 432,
+          "line_end": 432,
+          "signature": "public Plan withGroupExprLogicalPropChildren(Optional<GroupExpression> groupExpression,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withSelectedPartitionIds",
+          "kind": "method",
+          "container": null,
+          "line_start": 445,
+          "line_end": 445,
+          "signature": "public LogicalOlapScan withSelectedPartitionIds(List<Long> selectedPartitionIds) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withSelectedPartitionIds",
+          "kind": "method",
+          "container": null,
+          "line_start": 452,
+          "line_end": 452,
+          "signature": "public LogicalOlapScan withSelectedPartitionIds(List<Long> selectedPartitionIds,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withMaterializedIndexSelected",
+          "kind": "method",
+          "container": null,
+          "line_start": 468,
+          "line_end": 468,
+          "signature": "public LogicalOlapScan withMaterializedIndexSelected(long indexId) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 61,
+          "end_line": 97,
+          "reason": "matched class symbol LogicalOlapScan",
+          "text": "   61: import org.json.JSONObject;\n   62: \n   63: import java.util.ArrayList;\n   64: import java.util.Arrays;\n   65: import java.util.Collection;\n   66: import java.util.Collections;\n   67: import java.util.HashMap;\n   68: import java.util.List;\n   69: import java.util.Locale;\n   70: import java.util.Map;\n   71: import java.util.Objects;\n   72: import java.util.Optional;\n   73: import java.util.Set;\n   74: import java.util.stream.Collectors;\n   75: \n   76: /**\n   77:  * Logical OlapScan.\n   78:  */\n   79: public class LogicalOlapScan extends LogicalCatalogRelation implements OlapScan, SupportPruneNestedColumn {\n   80: \n   81:     private static final Logger LOG = LogManager.getLogger(LogicalOlapScan.class);\n   82: \n   83:     ///////////////////////////////////////////////////////////////////////////\n   84:     // Members for materialized index.\n   85:     ///////////////////////////////////////////////////////////////////////////\n   86: \n   87:     /**\n   88:      * /**\n   89:      * The select materialized index id to read data from.\n   90:      */\n   91:     private final long selectedIndexId;\n   92: \n   93:     /**\n   94:      * Status to indicate materialized index id is selected or not.\n   95:      */\n   96:     private final boolean indexSelected;\n   97: "
+        },
+        {
+          "start_line": 297,
+          "end_line": 333,
+          "reason": "matched method symbol getSelectedPartitionIds",
+          "text": "  297:         this.hints = Objects.requireNonNull(hints, \"hints can not be null\");\n  298:         this.cacheSlotWithSlotName = Objects.requireNonNull(cacheSlotWithSlotName,\n  299:                 \"mvNameToSlot can not be null\");\n  300:         this.cachedOutput = Objects.requireNonNull(cachedOutput, \"cachedOutput can not be null\");\n  301:         this.tableSample = tableSample;\n  302:         this.directMvScan = directMvScan;\n  303:         this.colToSubPathsMap = colToSubPathsMap;\n  304:         this.subPathToSlotMap = Maps.newHashMap();\n  305:         this.scoreOrderKeys = Utils.fastToImmutableList(scoreOrderKeys);\n  306:         this.scoreLimit = scoreLimit;\n  307:         this.scoreRangeInfo = scoreRangeInfo;\n  308:         this.annOrderKeys = Utils.fastToImmutableList(annOrderKeys);\n  309:         this.annLimit = annLimit;\n  310:         this.partitionPrunablePredicates = partitionPrunablePredicates == null\n  311:                 ? Optional.empty()\n  312:                 : partitionPrunablePredicates;\n  313:     }\n  314: \n  315:     public List<Long> getSelectedPartitionIds() {\n  316:         return selectedPartitionIds;\n  317:     }\n  318: \n  319:     public Optional<PartitionPrunablePredicate> getPartitionPrunablePredicates() {\n  320:         return partitionPrunablePredicates;\n  321:     }\n  322: \n  323:     /**\n  324:      * Returns a new {@code LogicalOlapScan} carrying the supplied\n  325:      * {@link PartitionPrunablePredicate}. It is preserved across all other\n  326:      * {@code with*} builders so partition-derived conjuncts can be removed\n  327:      * safely after MV rewrite has had a chance to match the plan.\n  328:      */\n  329:     public LogicalOlapScan withPartitionPrunablePredicates(\n  330:             Optional<PartitionPrunablePredicate> partitionPrunablePredicates) {\n  331:         return new LogicalOlapScan(relationId, (Table) table, qualifier,\n  332:                 groupExpression, Optional.of(getLogicalProperties()),\n  333:                 selectedPartitionIds, partitionPruned, hasPartitionPredicate, selectedTabletIds,"
+        },
+        {
+          "start_line": 350,
+          "end_line": 386,
+          "reason": "matched method symbol getTable",
+          "text": "  350:             partitions = \" partitions(\" + selectedPartitionIds.size() + \"/\" + partitionCount + \")\";\n  351:         }\n  352:         // NOTE: embed version info avoid mismatching under data maintaining\n  353:         // TODO: more efficient way to ignore the ignorable data maintaining\n  354:         long version = 0;\n  355:         try {\n  356:             version = getTable().getVisibleVersion();\n  357:         } catch (RpcException e) {\n  358:             String errMsg = \"table \" + getTable().getName() + \"in cloud getTableVisibleVersion error\";\n  359:             LOG.warn(errMsg, e);\n  360:             throw new IllegalStateException(errMsg);\n  361:         }\n  362:         return Utils.toSqlString(\"OlapScan[\" + table.getNameWithFullQualifiers() + partitions + \"]\"\n  363:                 + \"#\" + getRelationId() + \"@\" + version\n  364:                 + \"@\" + getTable().getVisibleVersionTime());\n  365:     }\n  366: \n  367:     @Override\n  368:     public OlapTable getTable() {\n  369:         Preconditions.checkArgument(table instanceof OlapTable);\n  370:         return (OlapTable) table;\n  371:     }\n  372: \n  373:     @Override\n  374:     public String toString() {\n  375:         return Utils.toSqlStringSkipNull(\"LogicalOlapScan\",\n  376:                 \"qualified\", qualifiedName(),\n  377:                 \"indexName\", getSelectedMaterializedIndexName().orElse(\"<index_not_selected>\"),\n  378:                 \"selectedIndexId\", selectedIndexId,\n  379:                 \"preAgg\", preAggStatus,\n  380:                 \"operativeCol\", operativeSlots,\n  381:                 \"stats\", statistics,\n  382:                 \"virtualColumns\", virtualColumns);\n  383:     }\n  384: \n  385:     @Override\n  386:     public boolean equals(Object o) {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10209
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+      "score": 429.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "test-to-production-expansion",
+      "reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: key, shuffle | production expansion symbol terms: aggregate, distribution, hash, key, partition, prune, shuffle | matched production symbols: ShuffleKeyPruner, PruneCtx, ShuffleKeyPruneRewriter, visitPhysicalDistribute, visitPhysicalHashJoin, visitPhysicalHashAggregate | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, distribution, hash, key, nereids, num, operation, partition, plan, prune | Exact identifier overlap: hash, key | Exact identifier overlap: properties (file content) | semantic path term:nereids | semantic symbol term:aggregate,plan,rewrite,sink",
+      "selection_reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: key, shuffle | production expansion symbol terms: aggregate, distribution, hash, key, partition, prune, shuffle | matched production symbols: ShuffleKeyPruner, PruneCtx, ShuffleKeyPruneRewriter, visitPhysicalDistribute, visitPhysicalHashJoin, visitPhysicalHashAggregate | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, distribution, hash, key, nereids, num, operation, partition, plan, prune | Exact identifier overlap: hash, key | Exact identifier overlap: properties (file content) | semantic path term:nereids | semantic symbol term:aggregate,plan,rewrite,sink",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "aggregate",
+        "distribution",
+        "fe",
+        "hash",
+        "key",
+        "nereids",
+        "num",
+        "operation",
+        "partition",
+        "plan",
+        "prune",
+        "result",
+        "shuffle",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "ShuffleKeyPruner",
+          "kind": "class",
+          "container": null,
+          "line_start": 77,
+          "line_end": 77,
+          "signature": "public class ShuffleKeyPruner extends PlanPostProcessor {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processRoot",
+          "kind": "method",
+          "container": null,
+          "line_start": 80,
+          "line_end": 80,
+          "signature": "public Plan processRoot(Plan plan, CascadesContext ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "PruneCtx",
+          "kind": "class",
+          "container": null,
+          "line_start": 91,
+          "line_end": 91,
+          "signature": "private static final class PruneCtx {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ShuffleKeyPruneRewriter",
+          "kind": "class",
+          "container": null,
+          "line_start": 106,
+          "line_end": 106,
+          "signature": "private static class ShuffleKeyPruneRewriter extends DefaultPlanRewriter<PruneCtx> {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalDistribute",
+          "kind": "method",
+          "container": null,
+          "line_start": 108,
+          "line_end": 108,
+          "signature": "public Plan visitPhysicalDistribute(PhysicalDistribute<? extends Plan> distribute, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalHashJoin",
+          "kind": "method",
+          "container": null,
+          "line_start": 113,
+          "line_end": 113,
+          "signature": "public Plan visitPhysicalHashJoin(PhysicalHashJoin<? extends Plan, ? extends Plan> join, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalHashAggregate",
+          "kind": "method",
+          "container": null,
+          "line_start": 125,
+          "line_end": 125,
+          "signature": "public Plan visitPhysicalHashAggregate(PhysicalHashAggregate<? extends Plan> agg, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalCTEAnchor",
+          "kind": "method",
+          "container": null,
+          "line_start": 139,
+          "line_end": 139,
+          "signature": "public Plan visitPhysicalCTEAnchor(PhysicalCTEAnchor<? extends Plan, ? extends Plan> anchor, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalWindow",
+          "kind": "method",
+          "container": null,
+          "line_start": 144,
+          "line_end": 144,
+          "signature": "public Plan visitPhysicalWindow(PhysicalWindow<? extends Plan> window, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalSetOperation",
+          "kind": "method",
+          "container": null,
+          "line_start": 149,
+          "line_end": 149,
+          "signature": "public Plan visitPhysicalSetOperation(PhysicalSetOperation setOperation, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalAssertNumRows",
+          "kind": "method",
+          "container": null,
+          "line_start": 154,
+          "line_end": 154,
+          "signature": "public Plan visitPhysicalAssertNumRows(PhysicalAssertNumRows<? extends Plan> assertNumRows, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitPhysicalLimit",
+          "kind": "method",
+          "container": null,
+          "line_start": 159,
+          "line_end": 159,
+          "signature": "public Plan visitPhysicalLimit(PhysicalLimit<? extends Plan> limit, PruneCtx ctx) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 59,
+          "end_line": 95,
+          "reason": "matched class symbol ShuffleKeyPruner",
+          "text": "   59: import org.apache.doris.nereids.trees.plans.physical.PhysicalWindow;\n   60: import org.apache.doris.nereids.trees.plans.visitor.DefaultPlanRewriter;\n   61: import org.apache.doris.statistics.Statistics;\n   62: \n   63: import com.google.common.collect.ImmutableList;\n   64: \n   65: import java.util.ArrayList;\n   66: import java.util.HashMap;\n   67: import java.util.List;\n   68: import java.util.Map;\n   69: import java.util.Optional;\n   70: import java.util.stream.Collectors;\n   71: \n   72: /**\n   73:  * Post-process shuffle key pruning on final physical plan. {@link PruneCtx#allowShuffleKeyPrune} marks\n   74:  * subtrees where shuffle key pruning is allowed; when false, pruning is skipped (e.g. join/setop alignment,\n   75:  * sinks).\n   76:  */\n   77: public class ShuffleKeyPruner extends PlanPostProcessor {\n   78: \n   79:     @Override\n   80:     public Plan processRoot(Plan plan, CascadesContext ctx) {\n   81:         if (!ctx.getConnectContext().getSessionVariable().enableShuffleKeyPrune) {\n   82:             return plan;\n   83:         }\n   84:         Plan newPlan = plan.accept(new ShuffleKeyPruneRewriter(), new PruneCtx(true, ctx));\n   85:         if (newPlan == plan) {\n   86:             return plan;\n   87:         }\n   88:         return newPlan.accept(RecomputePhysicalPropertiesPostProcessor.INSTANCE, ctx);\n   89:     }\n   90: \n   91:     private static final class PruneCtx {\n   92:         /** When true, shuffle key pruning may run on descendants; when false, skip pruning. */\n   93:         final boolean allowShuffleKeyPrune;\n   94:         final CascadesContext cascadesContext;\n   95: "
+        },
+        {
+          "start_line": 107,
+          "end_line": 143,
+          "reason": "matched method symbol visitPhysicalHashAggregate",
+          "text": "  107:         @Override\n  108:         public Plan visitPhysicalDistribute(PhysicalDistribute<? extends Plan> distribute, PruneCtx ctx) {\n  109:             return rewriteUnary(distribute, ctx.withAllowShuffleKeyPrune(true));\n  110:         }\n  111: \n  112:         @Override\n  113:         public Plan visitPhysicalHashJoin(PhysicalHashJoin<? extends Plan, ? extends Plan> join, PruneCtx ctx) {\n  114:             Pair<Boolean, Boolean> lr = deriveHashJoinChildAllowShuffleKeyPrune(join, ctx.allowShuffleKeyPrune);\n  115:             PhysicalHashJoin<? extends Plan, ? extends Plan> current = rewriteChildren(join,\n  116:                     ImmutableList.of(ctx.withAllowShuffleKeyPrune(lr.first),\n  117:                             ctx.withAllowShuffleKeyPrune(lr.second)));\n  118:             if (ctx.allowShuffleKeyPrune) {\n  119:                 return maybePruneShuffleJoin(current, ctx.cascadesContext).orElse(current);\n  120:             }\n  121:             return current;\n  122:         }\n  123: \n  124:         @Override\n  125:         public Plan visitPhysicalHashAggregate(PhysicalHashAggregate<? extends Plan> agg, PruneCtx ctx) {\n  126:             PhysicalHashAggregate<? extends Plan> current;\n  127:             if (agg.getAggPhase().isLocal()) {\n  128:                 current = rewriteUnary(agg, ctx.withAllowShuffleKeyPrune(true));\n  129:             } else {\n  130:                 current = rewriteUnary(agg, ctx);\n  131:             }\n  132:             if (ctx.allowShuffleKeyPrune && agg.getAggPhase().isGlobal()) {\n  133:                 return tryPruneGlobalAgg(current, ctx.cascadesContext);\n  134:             }\n  135:             return current;\n  136:         }\n  137: \n  138:         @Override\n  139:         public Plan visitPhysicalCTEAnchor(PhysicalCTEAnchor<? extends Plan, ? extends Plan> anchor, PruneCtx ctx) {\n  140:             return rewriteChildren(anchor, ImmutableList.of(ctx.withAllowShuffleKeyPrune(true), ctx));\n  141:         }\n  142: \n  143:         @Override"
+        },
+        {
+          "start_line": 147,
+          "end_line": 183,
+          "reason": "matched method symbol visitAbstractPhysicalSort",
+          "text": "  147: \n  148:         @Override\n  149:         public Plan visitPhysicalSetOperation(PhysicalSetOperation setOperation, PruneCtx ctx) {\n  150:             return visitChildren(this, setOperation, ctx.withAllowShuffleKeyPrune(false));\n  151:         }\n  152: \n  153:         @Override\n  154:         public Plan visitPhysicalAssertNumRows(PhysicalAssertNumRows<? extends Plan> assertNumRows, PruneCtx ctx) {\n  155:             return rewriteUnary(assertNumRows, ctx.withAllowShuffleKeyPrune(false));\n  156:         }\n  157: \n  158:         @Override\n  159:         public Plan visitPhysicalLimit(PhysicalLimit<? extends Plan> limit, PruneCtx ctx) {\n  160:             boolean childAllowShuffleKeyPrune = !limit.isGlobal();\n  161:             return rewriteUnary(limit, ctx.withAllowShuffleKeyPrune(childAllowShuffleKeyPrune));\n  162:         }\n  163: \n  164:         @Override\n  165:         public Plan visitAbstractPhysicalSort(AbstractPhysicalSort<? extends Plan> sort, PruneCtx ctx) {\n  166:             boolean childAllowShuffleKeyPrune = sort.getSortPhase().isLocal();\n  167:             return rewriteUnary(sort, ctx.withAllowShuffleKeyPrune(childAllowShuffleKeyPrune));\n  168: \n  169:         }\n  170: \n  171:         @Override\n  172:         public Plan visitPhysicalNestedLoopJoin(\n  173:                 PhysicalNestedLoopJoin<? extends Plan, ? extends Plan> nestedLoopJoin, PruneCtx ctx) {\n  174:             boolean leftAllowShuffleKeyPrune;\n  175:             if (nestedLoopJoin.getJoinType().isCrossJoin() || nestedLoopJoin.getJoinType().isInnerJoin()\n  176:                     || nestedLoopJoin.getJoinType().isLeftJoin()) {\n  177:                 leftAllowShuffleKeyPrune = true;\n  178:             } else {\n  179:                 leftAllowShuffleKeyPrune = false;\n  180:             }\n  181:             return rewriteChildren(nestedLoopJoin,\n  182:                     ImmutableList.of(ctx.withAllowShuffleKeyPrune(leftAllowShuffleKeyPrune),\n  183:                     ctx.withAllowShuffleKeyPrune(false)));"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10922
+    },
+    {
+      "path": "regression-test/suites/ddl_p0/unique_aggregate_key_hash_check.groovy",
+      "score": 382.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: aggregate, check, ddl, ddl_p0, groovy, hash, key, regression, regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy, suites | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key, properties (file content) | semantic path term:agg | semantic path term:aggregate | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: aggregate, check, ddl, ddl_p0, groovy, hash, key, regression, regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy, suites | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key, properties (file content) | semantic path term:agg | semantic path term:aggregate | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "aggregate",
+        "check",
+        "ddl",
+        "ddl_p0",
+        "groovy",
+        "hash",
+        "key",
+        "p0",
+        "regression",
+        "regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy",
+        "suites",
+        "unique",
+        "unique_aggregate_key_hash_check"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 13,
+          "end_line": 35,
+          "reason": "matched task/root-cause token",
+          "text": "   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: suite(\"unique_aggregate_key_hash_check\") {\n   18:     sql \"SET enable_nereids_planner=true\"\n   19:     sql \"SET enable_fallback_to_original_planner=false\"\n   20:     sql \"DROP TABLE IF EXISTS example_tbl_agg3\"\n   21:     sql \"DROP TABLE IF EXISTS example_tbl_unique\"\n   22: \n   23:     test {\n   24:         sql \"\"\"CREATE TABLE IF NOT EXISTS example_tbl_agg3\n   25:             (\n   26:                 `user_id` LARGEINT NOT NULL COMMENT \"用户id\",\n   27:                 `date` DATE NOT NULL COMMENT \"数据灌入日期时间\",\n   28:                 `city` VARCHAR(20) COMMENT \"用户所在城市\",\n   29:                 `age` SMALLINT COMMENT \"用户年龄\",\n   30:                 `sex` TINYINT COMMENT \"用户性别\",\n   31:                 `last_visit_date` DATETIME REPLACE DEFAULT \"1970-01-01 00:00:00\" COMMENT \"用户最后一次访问时间\",\n   32:                 `cost` BIGINT SUM DEFAULT \"0\" COMMENT \"用户总消费\",\n   33:                 `max_dwell_time` INT MAX DEFAULT \"0\" COMMENT \"用户最大停留时间\",\n   34:                 `min_dwell_time` INT MIN DEFAULT \"99999\" COMMENT \"用户最小停留时间\"\n   35:             )"
+        },
+        {
+          "start_line": 36,
+          "end_line": 66,
+          "reason": "matched task/root-cause token",
+          "text": "   36:             AGGREGATE KEY(`user_id`, `date`, `city`, `age`, `sex`)\n   37:             DISTRIBUTED BY HASH(`cost`) BUCKETS 1\n   38:             PROPERTIES (\n   39:             \"replication_allocation\" = \"tag.location.default: 1\"\n   40:             );\n   41:         \"\"\"\n   42:         exception \"Distribution column[cost] is not key column\"\n   43:     }\n   44:     test {\n   45:         sql \"\"\"\n   46:             CREATE TABLE IF NOT EXISTS example_tbl_unique\n   47:             (\n   48:                 `user_id` LARGEINT NOT NULL COMMENT \"用户id\",\n   49:                 `username` VARCHAR(50) NOT NULL COMMENT \"用户昵称\",\n   50:                 `city` VARCHAR(20) COMMENT \"用户所在城市\",\n   51:                 `age` SMALLINT COMMENT \"用户年龄\",\n   52:                 `sex` TINYINT COMMENT \"用户性别\",\n   53:                 `PHONE` LARGEINT COMMENT \"用户电话\",\n   54:                 `address` VARCHAR(500) COMMENT \"用户地址\",\n   55:                 `register_time` DATETIME COMMENT \"用户注册时间\"\n   56:             )\n   57:             UNIQUE KEY(`user_id`, `username`)\n   58:             DISTRIBUTED BY HASH(`phone`) BUCKETS 1\n   59:             PROPERTIES (\n   60:             \"replication_allocation\" = \"tag.location.default: 1\"\n   61:             );\n   62:         \"\"\"\n   63:         exception \"Distribution column[phone] is not key column\"\n   64:     }\n   65: \n   66: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4490
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/hash_shuffle_key_prune/hash_shuffle_key_prune.groovy",
+      "score": 376.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: groovy, hash, hash_shuffle_key_prune, key, nereids, nereids_p0, prune, regression, regression_test_suites_nereids_p0_hash_shuffle_key_prune_hash_shuffle_key_prune_groovy, shuffle | Exact identifier overlap: hash, key | Exact identifier overlap: hash, properties, replication_num (file content) | semantic path term:nereids | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: groovy, hash, hash_shuffle_key_prune, key, nereids, nereids_p0, prune, regression, regression_test_suites_nereids_p0_hash_shuffle_key_prune_hash_shuffle_key_prune_groovy, shuffle | Exact identifier overlap: hash, key | Exact identifier overlap: hash, properties, replication_num (file content) | semantic path term:nereids | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "groovy",
+        "hash",
+        "hash_shuffle_key_prune",
+        "key",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "prune",
+        "regression",
+        "regression_test_suites_nereids_p0_hash_shuffle_key_prune_hash_shuffle_key_prune_groovy",
+        "shuffle",
+        "suites"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 3,
+          "end_line": 39,
+          "reason": "matched task/root-cause token",
+          "text": "    3: // distributed with this work for additional information\n    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"hash_shuffle_key_prune\") {\n   19:     multi_sql \"\"\"\n   20:         drop table if exists t1;\n   21:         create table t1(a int, b int, c int, d int, e int, f int, g int, h int, i int, j int) properties(\"replication_num\"=\"1\");\n   22:         alter table t1 modify column a set stats ('row_count'='204000', 'ndv'='8', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   23:         alter table t1 modify column b set stats ('row_count'='204000', 'ndv'='30', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   24:         alter table t1 modify column c set stats ('row_count'='204000', 'ndv'='100', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   25:         alter table t1 modify column d set stats ('row_count'='204000', 'ndv'='15000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   26:         alter table t1 modify column e set stats ('row_count'='204000', 'ndv'='20000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   27:         alter table t1 modify column f set stats ('row_count'='204000', 'ndv'='8', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   28:         alter table t1 modify column g set stats ('row_count'='204000', 'ndv'='30', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   29:         alter table t1 modify column h set stats ('row_count'='204000', 'ndv'='100', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   30:         alter table t1 modify column i set stats ('row_count'='204000', 'ndv'='15000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   31:         alter table t1 modify column j set stats ('row_count'='204000', 'ndv'='20000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   32:         \n   33:         drop table if exists t2;\n   34:         create table t2(a int, b int, c int, d int, e int, f int, g int, h int, i int, j int) distributed by hash(a) properties(\"replication_num\"=\"1\");\n   35:         alter table t2 modify column a set stats ('row_count'='204000', 'ndv'='8', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   36:         alter table t2 modify column b set stats ('row_count'='204000', 'ndv'='30', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   37:         alter table t2 modify column c set stats ('row_count'='204000', 'ndv'='100', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   38:         alter table t2 modify column d set stats ('row_count'='204000', 'ndv'='15000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );\n   39:         alter table t2 modify column e set stats ('row_count'='204000', 'ndv'='20000', 'min_value'='0', 'max_value'='1000', 'avg_size'='880961', 'max_size'='880961','hot_values'='' );"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5662
+    },
+    {
+      "path": "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key.groovy",
+      "score": 376.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: distribution, dynamic, dynamic_partition, dynamic_partition_mod_distribution_key, groovy, key, mod, partition, partition_p0, regression | Exact identifier overlap: key, mod | Exact identifier overlap: hash, key, properties (file content) | semantic path term:mod | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: distribution, dynamic, dynamic_partition, dynamic_partition_mod_distribution_key, groovy, key, mod, partition, partition_p0, regression | Exact identifier overlap: key, mod | Exact identifier overlap: hash, key, properties (file content) | semantic path term:mod | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "distribution",
+        "dynamic",
+        "dynamic_partition",
+        "dynamic_partition_mod_distribution_key",
+        "groovy",
+        "key",
+        "mod",
+        "p0",
+        "partition",
+        "partition_p0",
+        "regression",
+        "regression_test_suites_partition_p0_dynamic_partition_test_dynamic_partition_mod_distribution_key_groovy",
+        "suites",
+        "test_dynamic_partition_mod_distribution_key"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_dynamic_partition_mod_distribution_key\") {\n   19:     // FIXME: for historical bugs, this case will fail if adding k2 as dup key or unique key\n   20:     // see in https://github.com/apache/doris/issues/39798\n   21:     //\n   22:     // do not add \"UNIQUE KEY (k1)\" case here because for unique table hash column must be key column\n   23:     // but for that historical bugs, this case will fail if adding k2 unique key\n   24:     def keys = [\"DUPLICATE KEY (k1)\", \"AGGREGATE KEY (k1, k2)\"]\n   25:     def aggTypes = [\"\", \"REPLACE\"]\n   26:     for (i in 0..<2) {\n   27:         def key = keys.get(i)\n   28:         def aggType = aggTypes.get(i)\n   29:         def tableName = \"test_dynamic_partition_mod_distribution_key\"\n   30:         sql \"\"\" DROP TABLE IF EXISTS ${tableName} \"\"\"\n   31: \n   32:         sql \"\"\"\n   33:         CREATE TABLE IF NOT EXISTS ${tableName} (\n   34:             k1 DATE NOT NULL,\n   35:             k2 VARCHAR(20) NOT NULL,\n   36:             v INT ${aggType}"
+        },
+        {
+          "start_line": 37,
+          "end_line": 67,
+          "reason": "matched task/root-cause token",
+          "text": "   37:         ) ${key} \n   38:         PARTITION BY RANGE(k1) ()\n   39:         DISTRIBUTED BY HASH(k1, k2) BUCKETS 1\n   40:         PROPERTIES (\n   41:             \"dynamic_partition.enable\"=\"true\",\n   42:             \"dynamic_partition.end\"=\"3\",\n   43:             \"dynamic_partition.buckets\"=\"1\",\n   44:             \"dynamic_partition.start\"=\"-3\",\n   45:             \"dynamic_partition.prefix\"=\"p\",\n   46:             \"dynamic_partition.time_unit\"=\"DAY\",\n   47:             \"dynamic_partition.create_history_partition\"=\"true\",\n   48:             \"dynamic_partition.replication_allocation\" = \"tag.location.default: 1\")\n   49:         \"\"\"\n   50: \n   51:         sql \"\"\" alter table ${tableName} modify column k1 comment 'new_comment_for_k1' \"\"\"\n   52:         sql \"\"\" alter table ${tableName} modify column k2 varchar(255) \"\"\"\n   53: \n   54:         sql \"\"\" ADMIN SET FRONTEND CONFIG ('dynamic_partition_check_interval_seconds' = '1') \"\"\"\n   55:         sql \"\"\" alter table ${tableName} set('dynamic_partition.end'='5') \"\"\"\n   56:         def result = sql \"show partitions from ${tableName}\"\n   57:         for (def retry = 0; retry < 10; retry++) { // at most wait 120s\n   58:             if (result.size() == 9) {\n   59:                 break;\n   60:             }\n   61:             logger.info(\"wait dynamic partition scheduler, sleep 1s\")\n   62:             sleep(1000)  // sleep 1s\n   63:             result = sql \"show partitions from ${tableName}\"\n   64:         }\n   65:         assertEquals(9, result.size())\n   66:     }\n   67: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4495
+    },
+    {
+      "path": "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key_restart.groovy",
+      "score": 376.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: distribution, dynamic, dynamic_partition, dynamic_partition_mod_distribution_key_restart, groovy, key, mod, partition, partition_p0, regression | Exact identifier overlap: key, mod | Exact identifier overlap: hash, key, properties (file content) | semantic path term:mod | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: distribution, dynamic, dynamic_partition, dynamic_partition_mod_distribution_key_restart, groovy, key, mod, partition, partition_p0, regression | Exact identifier overlap: key, mod | Exact identifier overlap: hash, key, properties (file content) | semantic path term:mod | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "distribution",
+        "dynamic",
+        "dynamic_partition",
+        "dynamic_partition_mod_distribution_key_restart",
+        "groovy",
+        "key",
+        "mod",
+        "p0",
+        "partition",
+        "partition_p0",
+        "regression",
+        "regression_test_suites_partition_p0_dynamic_partition_test_dynamic_partition_mod_distribution_key_restart_groovy",
+        "restart",
+        "suites",
+        "test_dynamic_partition_mod_distribution_key_restart"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 3,
+          "end_line": 39,
+          "reason": "matched task/root-cause token",
+          "text": "    3: // distributed with this work for additional information\n    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: \n   19: import org.apache.doris.regression.suite.ClusterOptions\n   20: \n   21: suite(\"test_dynamic_partition_mod_distribution_key_restart\", \"docker\") {\n   22:     def options = new ClusterOptions()\n   23:     options.setFeNum(2)\n   24:     docker(options) {\n   25:         // FIXME: for historical bugs, this case will fail if adding k2 as dup key or unique key\n   26:         // see in https://github.com/apache/doris/issues/39798\n   27:         //\n   28:         // do not add \"UNIQUE KEY (k1)\" case here because for unique table hash column must be key column\n   29:         // but for that historical bugs, this case will fail if adding k2 unique key\n   30:         def keys = [\"DUPLICATE KEY (k1)\", \"AGGREGATE KEY (k1, k2)\"]\n   31:         def aggTypes = [\"\", \"REPLACE\"]\n   32:         for (i in 0..<2) {\n   33:             def key = keys.get(i)\n   34:             def aggType = aggTypes.get(i)\n   35:             def tableName = \"test_dynamic_partition_mod_distribution_key\"\n   36:             sql \"\"\" DROP TABLE IF EXISTS ${tableName} \"\"\"\n   37: \n   38:             sql \"\"\"\n   39:             CREATE TABLE IF NOT EXISTS ${tableName} ("
+        },
+        {
+          "start_line": 40,
+          "end_line": 76,
+          "reason": "matched task/root-cause token",
+          "text": "   40:                 k1 DATE NOT NULL,\n   41:                 k2 VARCHAR(20) NOT NULL,\n   42:                 v INT ${aggType}\n   43:             ) ${key} \n   44:             PARTITION BY RANGE(k1) ()\n   45:             DISTRIBUTED BY HASH(k1, k2) BUCKETS 1\n   46:             PROPERTIES (\n   47:                 \"dynamic_partition.enable\"=\"true\",\n   48:                 \"dynamic_partition.end\"=\"3\",\n   49:                 \"dynamic_partition.buckets\"=\"1\",\n   50:                 \"dynamic_partition.start\"=\"-3\",\n   51:                 \"dynamic_partition.prefix\"=\"p\",\n   52:                 \"dynamic_partition.time_unit\"=\"DAY\",\n   53:                 \"dynamic_partition.create_history_partition\"=\"true\",\n   54:                 \"dynamic_partition.replication_allocation\" = \"tag.location.default: 1\")\n   55:             \"\"\"\n   56: \n   57:             sql \"\"\" alter table ${tableName} modify column k1 comment 'new_comment_for_k1' \"\"\"\n   58:             sql \"\"\" alter table ${tableName} modify column k2 varchar(255) \"\"\"\n   59: \n   60:             cluster.restartFrontends()\n   61:             sleep(30000)\n   62:             context.reconnectFe()\n   63: \n   64:             sql \"\"\" ADMIN SET FRONTEND CONFIG ('dynamic_partition_check_interval_seconds' = '1') \"\"\"\n   65:             sql \"\"\" alter table ${tableName} set('dynamic_partition.end'='5') \"\"\"\n   66:             def result = sql \"show partitions from ${tableName}\"\n   67:             for (def retry = 0; retry < 10; retry++) { // at most wait 120s\n   68:                 if (result.size() == 9) {\n   69:                     break;\n   70:                 }\n   71:                 logger.info(\"wait dynamic partition scheduler, sleep 1s\")\n   72:                 sleep(1000)  // sleep 1s\n   73:                 result = sql \"show partitions from ${tableName}\"\n   74:             }\n   75:             assertEquals(9, result.size())\n   76:         }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5690
+    },
+    {
+      "path": "be/src/exec/pipeline/dependency.cpp",
+      "score": 368.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "BE execution/vectorized module inferred. | Token overlap: add, aggregate, beexecution, check, column, cpp, hash, key, table | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | semantic path term:exec | semantic path term:pipeline | semantic symbol term:aggregate,close,count,finish,read,sink,slot,source",
+      "selection_reason": "BE execution/vectorized module inferred. | Token overlap: add, aggregate, beexecution, check, column, cpp, hash, key, table | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | semantic path term:exec | semantic path term:pipeline | semantic symbol term:aggregate,close,count,finish,read,sink,slot,source",
+      "rule_ids": [
+        "be_execution_or_aggregation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "add",
+        "aggregate",
+        "beexecution",
+        "check",
+        "column",
+        "cpp",
+        "hash",
+        "key",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "Dependency::_add_block_task",
+          "kind": "function",
+          "container": null,
+          "line_start": 58,
+          "line_end": 58,
+          "signature": "void Dependency::_add_block_task(std::shared_ptr<PipelineTask> task) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "RuntimeFilterTimer::should_be_check_timeout",
+          "kind": "function",
+          "container": null,
+          "line_start": 126,
+          "line_end": 126,
+          "signature": "bool RuntimeFilterTimer::should_be_check_timeout() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSharedState::_get_keys_hash_table",
+          "kind": "function",
+          "container": null,
+          "line_start": 201,
+          "line_end": 201,
+          "signature": "MutableColumns AggSharedState::_get_keys_hash_table() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSharedState::build_limit_heap",
+          "kind": "function",
+          "container": null,
+          "line_start": 237,
+          "line_end": 237,
+          "signature": "void AggSharedState::build_limit_heap(size_t hash_table_size) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSharedState::reset_hash_table",
+          "kind": "function",
+          "container": null,
+          "line_start": 278,
+          "line_end": 278,
+          "signature": "Status AggSharedState::reset_hash_table() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSharedState::get_slot_column_id",
+          "kind": "function",
+          "container": null,
+          "line_start": 343,
+          "line_end": 343,
+          "signature": "int AggSharedState::get_slot_column_id(const AggFnEvaluator* evaluator) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSharedState::_destroy_agg_status",
+          "kind": "function",
+          "container": null,
+          "line_start": 351,
+          "line_end": 351,
+          "signature": "Status AggSharedState::_destroy_agg_status(AggregateDataPtr data) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "SetSharedState::get_hash_table_size",
+          "kind": "function",
+          "container": null,
+          "line_start": 372,
+          "line_end": 372,
+          "signature": "size_t SetSharedState::get_hash_table_size() const {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 377,
+          "line_end": 377,
+          "signature": "if constexpr (!std::is_same_v<HashTableCtxType, std::monostate>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "SetSharedState::hash_table_init",
+          "kind": "function",
+          "container": null,
+          "line_start": 385,
+          "line_end": 385,
+          "signature": "Status SetSharedState::hash_table_init() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSharedState::refresh_top_limit",
+          "kind": "function",
+          "container": null,
+          "line_start": 398,
+          "line_end": 398,
+          "signature": "void AggSharedState::refresh_top_limit(size_t row_id, const ColumnRawPtrs& key_columns) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 40,
+          "end_line": 76,
+          "reason": "matched function symbol Dependency::_add_block_task",
+          "text": "   40: }\n   41: \n   42: void BasicSharedState::create_source_dependencies(int num_sources, int operator_id, int node_id,\n   43:                                                   const std::string& name) {\n   44:     source_deps.resize(num_sources, nullptr);\n   45:     for (auto& source_dep : source_deps) {\n   46:         source_dep = std::make_shared<Dependency>(operator_id, node_id, name + \"_DEPENDENCY\");\n   47:         source_dep->set_shared_state(this);\n   48:     }\n   49: }\n   50: \n   51: Dependency* BasicSharedState::create_sink_dependency(int dest_id, int node_id,\n   52:                                                      const std::string& name) {\n   53:     sink_deps.push_back(std::make_shared<Dependency>(dest_id, node_id, name + \"_DEPENDENCY\", true));\n   54:     sink_deps.back()->set_shared_state(this);\n   55:     return sink_deps.back().get();\n   56: }\n   57: \n   58: void Dependency::_add_block_task(std::shared_ptr<PipelineTask> task) {\n   59:     DCHECK(_blocked_task.empty() || _blocked_task[_blocked_task.size() - 1].lock() == nullptr ||\n   60:            _blocked_task[_blocked_task.size() - 1].lock().get() != task.get())\n   61:             << \"Duplicate task: \" << task->debug_string();\n   62:     _blocked_task.push_back(task);\n   63: }\n   64: \n   65: void Dependency::set_ready() {\n   66:     if (_ready) {\n   67:         return;\n   68:     }\n   69:     std::vector<std::weak_ptr<PipelineTask>> local_block_task {};\n   70:     {\n   71:         std::unique_lock<std::mutex> lc(_task_lock);\n   72:         if (_ready) {\n   73:             return;\n   74:         }\n   75:         _watcher.stop();\n   76:         _ready = true;"
+        },
+        {
+          "start_line": 108,
+          "end_line": 144,
+          "reason": "matched function symbol RuntimeFilterTimer::should_be_check_timeout",
+          "text": "  108:     fmt::format_to(debug_string_buffer,\n  109:                    \"{}{}: id={}, block_task={}, ready={}, _always_ready={}, count={}\",\n  110:                    std::string(indentation_level * 2, ' '), _name, _node_id, _blocked_task.size(),\n  111:                    _ready, _always_ready, _counter);\n  112:     return fmt::to_string(debug_string_buffer);\n  113: }\n  114: \n  115: void RuntimeFilterTimer::call_timeout() {\n  116:     _parent->set_ready();\n  117: }\n  118: \n  119: void RuntimeFilterTimer::call_ready() {\n  120:     _parent->set_ready();\n  121: }\n  122: \n  123: // should check rf timeout in two case:\n  124: // 1. the rf is ready just remove the wait queue\n  125: // 2. if the rf have local dependency, the rf should start wait when all local dependency is ready\n  126: bool RuntimeFilterTimer::should_be_check_timeout() {\n  127:     if (!_parent->ready() && !_local_runtime_filter_dependencies.empty()) {\n  128:         bool all_ready = true;\n  129:         for (auto& dep : _local_runtime_filter_dependencies) {\n  130:             if (!dep->ready()) {\n  131:                 all_ready = false;\n  132:                 break;\n  133:             }\n  134:         }\n  135:         if (all_ready) {\n  136:             _local_runtime_filter_dependencies.clear();\n  137:             _registration_time = MonotonicMillis();\n  138:         }\n  139:         return all_ready;\n  140:     }\n  141:     return true;\n  142: }\n  143: \n  144: void RuntimeFilterTimerQueue::start() {"
+        },
+        {
+          "start_line": 183,
+          "end_line": 219,
+          "reason": "matched function symbol AggSharedState::_get_keys_hash_table",
+          "text": "  183:     if (exchanger->_running_sink_operators.fetch_sub(1) == 1) {\n  184:         _set_always_ready();\n  185:     }\n  186: }\n  187: \n  188: void LocalExchangeSharedState::sub_running_source_operators() {\n  189:     std::unique_lock<std::mutex> lc(le_lock);\n  190:     if (exchanger->_running_source_operators.fetch_sub(1) == 1) {\n  191:         _set_always_ready();\n  192:         exchanger->finalize();\n  193:     }\n  194: }\n  195: \n  196: LocalExchangeSharedState::LocalExchangeSharedState(int num_instances) {\n  197:     source_deps.resize(num_instances, nullptr);\n  198:     mem_counters.resize(num_instances, nullptr);\n  199: }\n  200: \n  201: MutableColumns AggSharedState::_get_keys_hash_table() {\n  202:     return std::visit(\n  203:             Overload {[&](std::monostate& arg) {\n  204:                           throw doris::Exception(ErrorCode::INTERNAL_ERROR, \"uninited hash table\");\n  205:                           return MutableColumns();\n  206:                       },\n  207:                       [&](auto&& agg_method) -> MutableColumns {\n  208:                           MutableColumns key_columns;\n  209:                           for (int i = 0; i < probe_expr_ctxs.size(); ++i) {\n  210:                               key_columns.emplace_back(\n  211:                                       probe_expr_ctxs[i]->root()->data_type()->create_column());\n  212:                           }\n  213:                           auto& data = *agg_method.hash_table;\n  214:                           bool has_null_key = data.has_null_key_data();\n  215:                           const auto size = data.size() - has_null_key;\n  216:                           using KeyType = std::decay_t<decltype(agg_method)>::Key;\n  217:                           std::vector<KeyType> keys(size);\n  218: \n  219:                           uint32_t num_rows = 0;"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9113
+    },
+    {
+      "path": "be/src/exec/operator/streaming_aggregation_operator.cpp",
+      "score": 368.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "BE execution/vectorized module inferred. | Token overlap: add, aggregate, beexecution, column, cpp, create, hash, input, invalid_argument, key | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | semantic path term:agg | semantic path term:exec | semantic symbol term:aggregate,close,nullable,open,plan",
+      "selection_reason": "BE execution/vectorized module inferred. | Token overlap: add, aggregate, beexecution, column, cpp, create, hash, input, invalid_argument, key | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | semantic path term:agg | semantic path term:exec | semantic symbol term:aggregate,close,nullable,open,plan",
+      "rule_ids": [
+        "be_execution_or_aggregation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "add",
+        "aggregate",
+        "beexecution",
+        "column",
+        "cpp",
+        "create",
+        "hash",
+        "input",
+        "invalid_argument",
+        "key",
+        "num",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "StreamingAggLocalState::_get_hash_table_size",
+          "kind": "function",
+          "container": null,
+          "line_start": 125,
+          "line_end": 125,
+          "signature": "size_t StreamingAggLocalState::_get_hash_table_size() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::_update_memusage_with_serialized_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 135,
+          "line_end": 135,
+          "signature": "void StreamingAggLocalState::_update_memusage_with_serialized_key() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::_init_hash_method",
+          "kind": "function",
+          "container": null,
+          "line_start": 155,
+          "line_end": 155,
+          "signature": "Status StreamingAggLocalState::_init_hash_method(const VExprContextSPtrs& probe_exprs) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::_should_expand_preagg_hash_tables",
+          "kind": "function",
+          "container": null,
+          "line_start": 177,
+          "line_end": 177,
+          "signature": "bool StreamingAggLocalState::_should_expand_preagg_hash_tables() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::_create_agg_status",
+          "kind": "function",
+          "container": null,
+          "line_start": 416,
+          "line_end": 416,
+          "signature": "Status StreamingAggLocalState::_create_agg_status(AggregateDataPtr data) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::make_nullable_output_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 552,
+          "line_end": 552,
+          "signature": "void StreamingAggLocalState::make_nullable_output_key(Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::_destroy_agg_status",
+          "kind": "function",
+          "container": null,
+          "line_start": 561,
+          "line_end": 561,
+          "signature": "void StreamingAggLocalState::_destroy_agg_status(AggregateDataPtr data) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::_get_keys_hash_table",
+          "kind": "function",
+          "container": null,
+          "line_start": 568,
+          "line_end": 568,
+          "signature": "MutableColumns StreamingAggLocalState::_get_keys_hash_table() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::build_limit_heap",
+          "kind": "function",
+          "container": null,
+          "line_start": 604,
+          "line_end": 604,
+          "signature": "void StreamingAggLocalState::build_limit_heap(size_t hash_table_size) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::_add_limit_heap_top",
+          "kind": "function",
+          "container": null,
+          "line_start": 616,
+          "line_end": 616,
+          "signature": "void StreamingAggLocalState::_add_limit_heap_top(ColumnRawPtrs& key_columns, size_t rows) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::_refresh_limit_heap",
+          "kind": "function",
+          "container": null,
+          "line_start": 631,
+          "line_end": 631,
+          "signature": "void StreamingAggLocalState::_refresh_limit_heap(size_t i, ColumnRawPtrs& key_columns) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StreamingAggLocalState::_do_limit_filter",
+          "kind": "function",
+          "container": null,
+          "line_start": 715,
+          "line_end": 715,
+          "signature": "bool StreamingAggLocalState::_do_limit_filter(size_t num_rows, ColumnRawPtrs& key_columns) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 107,
+          "end_line": 143,
+          "reason": "matched function symbol StreamingAggLocalState::_get_hash_table_size",
+          "text": "  107: \n  108:                              /// some aggregate functions (like AVG for decimal) have align issues.\n  109:                              _aggregate_data_container = std::make_unique<AggregateDataContainer>(\n  110:                                      sizeof(KeyType), ((p._total_size_of_aggregate_states +\n  111:                                                         p._align_aggregate_states - 1) /\n  112:                                                        p._align_aggregate_states) *\n  113:                                                               p._align_aggregate_states);\n  114:                          }},\n  115:                _agg_data->method_variant);\n  116: \n  117:     limit = p._sort_limit;\n  118:     do_sort_limit = p._do_sort_limit;\n  119:     null_directions = p._null_directions;\n  120:     order_directions = p._order_directions;\n  121: \n  122:     return Status::OK();\n  123: }\n  124: \n  125: size_t StreamingAggLocalState::_get_hash_table_size() {\n  126:     return std::visit(Overload {[&](std::monostate& arg) -> size_t {\n  127:                                     throw doris::Exception(ErrorCode::INTERNAL_ERROR,\n  128:                                                            \"uninited hash table\");\n  129:                                     return 0;\n  130:                                 },\n  131:                                 [&](auto& agg_method) { return agg_method.hash_table->size(); }},\n  132:                       _agg_data->method_variant);\n  133: }\n  134: \n  135: void StreamingAggLocalState::_update_memusage_with_serialized_key() {\n  136:     std::visit(Overload {[&](std::monostate& arg) -> void {\n  137:                              throw doris::Exception(ErrorCode::INTERNAL_ERROR,\n  138:                                                     \"uninited hash table\");\n  139:                          },\n  140:                          [&](auto& agg_method) -> void {\n  141:                              auto& data = *agg_method.hash_table;\n  142:                              int64_t arena_memory_usage = _agg_arena_pool.size() +\n  143:                                                           _aggregate_data_container->memory_usage();"
+        },
+        {
+          "start_line": 159,
+          "end_line": 195,
+          "reason": "matched function symbol StreamingAggLocalState::_should_expand_preagg_hash_tables",
+          "text": "  159:     return Status::OK();\n  160: }\n  161: \n  162: Status StreamingAggLocalState::do_pre_agg(RuntimeState* state, Block* input_block,\n  163:                                           Block* output_block) {\n  164:     if (low_memory_mode()) {\n  165:         auto& p = Base::_parent->template cast<StreamingAggOperatorX>();\n  166:         p.set_low_memory_mode(state);\n  167:     }\n  168:     RETURN_IF_ERROR(_pre_agg_with_serialized_key(input_block, output_block));\n  169: \n  170:     // pre stream agg need use _num_row_return to decide whether to do pre stream agg\n  171:     _cur_num_rows_returned += output_block->rows();\n  172:     make_nullable_output_key(output_block);\n  173:     _update_memusage_with_serialized_key();\n  174:     return Status::OK();\n  175: }\n  176: \n  177: bool StreamingAggLocalState::_should_expand_preagg_hash_tables() {\n  178:     if (!_should_expand_hash_table) {\n  179:         return false;\n  180:     }\n  181: \n  182:     return std::visit(\n  183:             Overload {\n  184:                     [&](std::monostate& arg) -> bool {\n  185:                         throw doris::Exception(ErrorCode::INTERNAL_ERROR, \"uninited hash table\");\n  186:                         return false;\n  187:                     },\n  188:                     [&](auto& agg_method) -> bool {\n  189:                         auto& hash_tbl = *agg_method.hash_table;\n  190:                         auto [ht_mem, ht_rows] =\n  191:                                 std::pair {hash_tbl.get_buffer_size_in_bytes(), hash_tbl.size()};\n  192: \n  193:                         // Need some rows in tables to have valid statistics.\n  194:                         if (ht_rows == 0) {\n  195:                             return true;"
+        },
+        {
+          "start_line": 398,
+          "end_line": 434,
+          "reason": "matched function symbol StreamingAggLocalState::_create_agg_status",
+          "text": "  398:         }\n  399: \n  400:         if (need_agg) {\n  401:             for (int i = 0; i < _aggregate_evaluators.size(); ++i) {\n  402:                 RETURN_IF_ERROR(_aggregate_evaluators[i]->execute_batch_add(\n  403:                         in_block, p._offsets_of_aggregate_states[i], _places.data(),\n  404:                         _agg_arena_pool, _should_expand_hash_table));\n  405:             }\n  406:             if (limit > 0 && need_do_sort_limit == -1 && _get_hash_table_size() >= limit) {\n  407:                 need_do_sort_limit = 1;\n  408:                 build_limit_heap(_get_hash_table_size());\n  409:             }\n  410:         }\n  411:     }\n  412: \n  413:     return Status::OK();\n  414: }\n  415: \n  416: Status StreamingAggLocalState::_create_agg_status(AggregateDataPtr data) {\n  417:     auto& p = Base::_parent->template cast<StreamingAggOperatorX>();\n  418:     for (int i = 0; i < _aggregate_evaluators.size(); ++i) {\n  419:         try {\n  420:             _aggregate_evaluators[i]->create(data + p._offsets_of_aggregate_states[i]);\n  421:         } catch (...) {\n  422:             for (int j = 0; j < i; ++j) {\n  423:                 _aggregate_evaluators[j]->destroy(data + p._offsets_of_aggregate_states[j]);\n  424:             }\n  425:             throw;\n  426:         }\n  427:     }\n  428:     return Status::OK();\n  429: }\n  430: \n  431: Status StreamingAggLocalState::_get_results_with_serialized_key(RuntimeState* state, Block* block,\n  432:                                                                 bool* eos) {\n  433:     SCOPED_TIMER(_get_results_timer);\n  434:     auto& p = _parent->cast<StreamingAggOperatorX>();"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10378
+    },
+    {
+      "path": "be/src/exec/operator/aggregation_sink_operator.cpp",
+      "score": 366.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "BE execution/vectorized module inferred. | Token overlap: aggregate, beexecution, check, cpp, create, hash, key, table | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | semantic path term:agg | semantic path term:exec | semantic symbol term:aggregate,close,execute,open,plan,sink",
+      "selection_reason": "BE execution/vectorized module inferred. | Token overlap: aggregate, beexecution, check, cpp, create, hash, key, table | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | semantic path term:agg | semantic path term:exec | semantic symbol term:aggregate,close,execute,open,plan,sink",
+      "rule_ids": [
+        "be_execution_or_aggregation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "aggregate",
+        "beexecution",
+        "check",
+        "cpp",
+        "create",
+        "hash",
+        "key",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "AggSinkLocalState::_create_agg_status",
+          "kind": "function",
+          "container": null,
+          "line_start": 162,
+          "line_end": 162,
+          "signature": "Status AggSinkLocalState::_create_agg_status(AggregateDataPtr data) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_execute_without_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 179,
+          "line_end": 179,
+          "signature": "Status AggSinkLocalState::_execute_without_key(Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_merge_with_serialized_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 194,
+          "line_end": 194,
+          "signature": "Status AggSinkLocalState::_merge_with_serialized_key(Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_update_memusage_with_serialized_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 234,
+          "line_end": 234,
+          "signature": "void AggSinkLocalState::_update_memusage_with_serialized_key() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_destroy_agg_status",
+          "kind": "function",
+          "container": null,
+          "line_start": 259,
+          "line_end": 259,
+          "signature": "Status AggSinkLocalState::_destroy_agg_status(AggregateDataPtr data) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_merge_with_serialized_key_helper",
+          "kind": "function",
+          "container": null,
+          "line_start": 269,
+          "line_end": 269,
+          "signature": "Status AggSinkLocalState::_merge_with_serialized_key_helper(Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_merge_without_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 399,
+          "line_end": 399,
+          "signature": "Status AggSinkLocalState::_merge_without_key(Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_update_memusage_without_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 430,
+          "line_end": 430,
+          "signature": "void AggSinkLocalState::_update_memusage_without_key() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_execute_with_serialized_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 436,
+          "line_end": 436,
+          "signature": "Status AggSinkLocalState::_execute_with_serialized_key(Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_execute_with_serialized_key_helper",
+          "kind": "function",
+          "container": null,
+          "line_start": 447,
+          "line_end": 447,
+          "signature": "Status AggSinkLocalState::_execute_with_serialized_key_helper(Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::get_hash_table_size",
+          "kind": "function",
+          "container": null,
+          "line_start": 528,
+          "line_end": 528,
+          "signature": "size_t AggSinkLocalState::get_hash_table_size() const {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_init_hash_method",
+          "kind": "function",
+          "container": null,
+          "line_start": 698,
+          "line_end": 698,
+          "signature": "Status AggSinkLocalState::_init_hash_method(const VExprContextSPtrs& probe_exprs) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 144,
+          "end_line": 180,
+          "reason": "matched function symbol AggSinkLocalState::_create_agg_status",
+          "text": "  144:     }\n  145:     for (auto& evaluator : p._aggregate_evaluators) {\n  146:         Base::_shared_state->aggregate_evaluators.push_back(evaluator->clone(state, p._pool));\n  147:     }\n  148:     for (auto& evaluator : Base::_shared_state->aggregate_evaluators) {\n  149:         evaluator->set_timer(_merge_timer, _expr_timer);\n  150:     }\n  151:     // move _create_agg_status to open not in during prepare,\n  152:     // because during prepare and open thread is not the same one,\n  153:     // this could cause unable to get JVM\n  154:     if (Base::_shared_state->probe_expr_ctxs.empty()) {\n  155:         // _create_agg_status may acquire a lot of memory, may allocate failed when memory is very few\n  156:         RETURN_IF_ERROR(_create_agg_status(_agg_data->without_key));\n  157:         _shared_state->agg_data_created_without_key = true;\n  158:     }\n  159:     return Status::OK();\n  160: }\n  161: \n  162: Status AggSinkLocalState::_create_agg_status(AggregateDataPtr data) {\n  163:     auto& shared_state = *Base::_shared_state;\n  164:     for (int i = 0; i < shared_state.aggregate_evaluators.size(); ++i) {\n  165:         try {\n  166:             shared_state.aggregate_evaluators[i]->create(\n  167:                     data + shared_state.offsets_of_aggregate_states[i]);\n  168:         } catch (...) {\n  169:             for (int j = 0; j < i; ++j) {\n  170:                 shared_state.aggregate_evaluators[j]->destroy(\n  171:                         data + shared_state.offsets_of_aggregate_states[j]);\n  172:             }\n  173:             throw;\n  174:         }\n  175:     }\n  176:     return Status::OK();\n  177: }\n  178: \n  179: Status AggSinkLocalState::_execute_without_key(Block* block) {\n  180:     DCHECK(_agg_data->without_key != nullptr);"
+        },
+        {
+          "start_line": 216,
+          "end_line": 252,
+          "reason": "matched function symbol AggSinkLocalState::_update_memusage_with_serialized_key",
+          "text": "  216:                              throw doris::Exception(ErrorCode::INTERNAL_ERROR,\n  217:                                                     \"uninited hash table\");\n  218:                          },\n  219:                          [&](auto& agg_method) -> void {\n  220:                              auto data = agg_method.hash_table;\n  221:                              usage += data->get_buffer_size_in_bytes();\n  222:                          }},\n  223:                _agg_data->method_variant);\n  224: \n  225:     return usage;\n  226: }\n  227: \n  228: bool AggSinkLocalState::is_blockable() const {\n  229:     return std::any_of(Base::_shared_state->aggregate_evaluators.begin(),\n  230:                        Base::_shared_state->aggregate_evaluators.end(),\n  231:                        [](const AggFnEvaluator* evaluator) { return evaluator->is_blockable(); });\n  232: }\n  233: \n  234: void AggSinkLocalState::_update_memusage_with_serialized_key() {\n  235:     std::visit(\n  236:             Overload {[&](std::monostate& arg) -> void {\n  237:                           throw doris::Exception(ErrorCode::INTERNAL_ERROR, \"uninited hash table\");\n  238:                       },\n  239:                       [&](auto& agg_method) -> void {\n  240:                           auto& data = *agg_method.hash_table;\n  241:                           int64_t memory_usage_arena = Base::_shared_state->agg_arena_pool.size();\n  242:                           int64_t memory_usage_container =\n  243:                                   _shared_state->aggregate_data_container->memory_usage();\n  244:                           int64_t hash_table_memory_usage = data.get_buffer_size_in_bytes();\n  245: \n  246:                           COUNTER_SET(_memory_usage_arena, memory_usage_arena);\n  247:                           COUNTER_SET(_memory_usage_container, memory_usage_container);\n  248:                           COUNTER_SET(_hash_table_memory_usage, hash_table_memory_usage);\n  249:                           COUNTER_SET(_serialize_key_arena_memory_usage,\n  250:                                       memory_usage_arena + memory_usage_container);\n  251: \n  252:                           COUNTER_SET(_memory_used_counter, memory_usage_arena +"
+        },
+        {
+          "start_line": 381,
+          "end_line": 417,
+          "reason": "matched function symbol AggSinkLocalState::_merge_without_key",
+          "text": "  381:                             _places.data(), Base::_shared_state->agg_arena_pool));\n  382:                 }\n  383:             }\n  384:         }\n  385: \n  386:         if (!limit && _should_limit_output) {\n  387:             const size_t hash_table_size = get_hash_table_size();\n  388:             _shared_state->reach_limit =\n  389:                     hash_table_size >= Base::_parent->template cast<AggSinkOperatorX>()._limit;\n  390:             if (_shared_state->do_sort_limit && _shared_state->reach_limit) {\n  391:                 _shared_state->build_limit_heap(hash_table_size);\n  392:             }\n  393:         }\n  394:     }\n  395: \n  396:     return Status::OK();\n  397: }\n  398: \n  399: Status AggSinkLocalState::_merge_without_key(Block* block) {\n  400:     SCOPED_TIMER(_merge_timer);\n  401:     DCHECK(_agg_data->without_key != nullptr);\n  402: \n  403:     _memory_usage_last_executing = 0;\n  404:     SCOPED_PEAK_MEM(&_memory_usage_last_executing);\n  405:     for (int i = 0; i < Base::_shared_state->aggregate_evaluators.size(); ++i) {\n  406:         if (Base::_shared_state->aggregate_evaluators[i]->is_merge()) {\n  407:             int col_id = AggSharedState::get_slot_column_id(\n  408:                     Base::_shared_state->aggregate_evaluators[i]);\n  409:             auto column = block->get_by_position(col_id).column;\n  410: \n  411:             SCOPED_TIMER(_deserialize_data_timer);\n  412:             Base::_shared_state->aggregate_evaluators[i]\n  413:                     ->function()\n  414:                     ->deserialize_and_merge_from_column(\n  415:                             _agg_data->without_key +\n  416:                                     Base::_parent->template cast<AggSinkOperatorX>()\n  417:                                             ._offsets_of_aggregate_states[i],"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10394
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_on",
+      "status": "missing",
+      "detail": "EXPLAIN with Nereids enabled is required.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_off",
+      "status": "missing",
+      "detail": "Result/plan comparison with Nereids disabled is required.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Create or locate a minimal SQL reproduction before selecting a patch location.",
+    "Compare results with Nereids enabled and disabled.",
+    "Compare EXPLAIN plans and identify whether the wrong result is caused by FE planning or BE execution.",
+    "Do not modify optimizer rules until the wrong plan shape is confirmed.",
+    "Add a SQL regression case under regression-test/suites/ that fails before the fix and passes after it."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "be_integer_modulo_boundary"
+    ],
+    "domains": [
+      "arithmetic_semantics"
+    ],
+    "production_candidates": [
+      {
+        "path": "be/src/exprs/function/modulo.cpp",
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+        "executable": true,
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "regression_authoring": [
+      {
+        "rule_id": "be_integer_modulo_boundary",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "auto"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "regression-test/suites/nereids_p0/hash_shuffle_key_prune/hash_shuffle_key_prune.groovy",
+      "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key.groovy",
+      "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key_restart.groovy",
+      "be/test/testutil/index_storage_test_util.cpp",
+      "regression-test/suites/ddl_p0/unique_aggregate_key_hash_check.groovy",
+      "be/test/format_v2/parquet/parquet_scan_test.cpp"
+    ],
+    "sql_hints": [
+      "test_mod",
+      "hash_shuffle_key_prune",
+      "test_dynamic_partition_mod_distribution_key",
+      "test_dynamic_partition_mod_distribution_key_restart",
+      "unique_aggregate_key_hash_check"
+    ],
+    "terms": [
+      "aggregate",
+      "be_test_format_v2_parquet_parquet_scan_test_cpp",
+      "be_test_testutil_index_storage_test_util_cpp",
+      "check",
+      "cpp",
+      "ddl",
+      "ddl_p0",
+      "distribution",
+      "dynamic",
+      "dynamic_partition",
+      "dynamic_partition_mod_distribution_key",
+      "dynamic_partition_mod_distribution_key_restart",
+      "format",
+      "format_v2",
+      "functions",
+      "groovy",
+      "hash",
+      "hash_shuffle_key_prune",
+      "index",
+      "index_storage_test_util",
+      "key",
+      "math",
+      "math_functions",
+      "mod",
+      "nereids_p0",
+      "parquet",
+      "parquet_scan_test",
+      "partition",
+      "partition_p0",
+      "prune",
+      "query_p0",
+      "regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy",
+      "regression_test_suites_nereids_p0_hash_shuffle_key_prune_hash_shuffle_key_prune_groovy",
+      "regression_test_suites_partition_p0_dynamic_partition_test_dynamic_partition_mod_distribution_key_groovy",
+      "regression_test_suites_partition_p0_dynamic_partition_test_dynamic_partition_mod_distribution_key_restart_groovy",
+      "regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy",
+      "restart",
+      "scan",
+      "shuffle",
+      "sql_functions",
+      "storage",
+      "test_dynamic_partition_mod_distribution_key",
+      "test_dynamic_partition_mod_distribution_key_restart",
+      "test_mod",
+      "testutil",
+      "unique",
+      "unique_aggregate_key_hash_check",
+      "util"
+    ],
+    "active_profiles": [
+      "sql_correctness",
+      "optimizer_planning",
+      "aggregate_semantics",
+      "arithmetic_semantics",
+      "execution_engine",
+      "performance",
+      "load_ingestion",
+      "sql_analysis"
+    ],
+    "active_profile_weights": {
+      "sql_correctness": "high",
+      "optimizer_planning": "medium",
+      "aggregate_semantics": "medium",
+      "arithmetic_semantics": "high",
+      "execution_engine": "low",
+      "performance": "low",
+      "load_ingestion": "high",
+      "sql_analysis": "high"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+          "score": 149.0,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, check, functions, index, key, scan, storage, unique | matched production symbols: AggregateStrategies, enablePushDownMinMaxOnUnique, isUniqueKeyTable, enablePushDownCountOnIndex, checkSlotInOrExpression, checkIsNullExpr | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalOlapScan.java",
+          "score": 133.5,
+          "reason": "production expansion path terms: scan | production expansion symbol terms: hash, index, key, partition, prune, scan, unique | matched production symbols: LogicalOlapScan, getSelectedPartitionIds, getPartitionPrunablePredicates, withPartitionPrunablePredicates, hasPartitionPredicate, hashCode | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+          "score": 129.5,
+          "reason": "production expansion path terms: key, shuffle | production expansion symbol terms: aggregate, distribution, hash, key, partition, prune, shuffle | matched production symbols: ShuffleKeyPruner, PruneCtx, ShuffleKeyPruneRewriter, visitPhysicalDistribute, visitPhysicalHashJoin, visitPhysicalHashAggregate | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+          "score": 126.5,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, hash, index, partition, unique | matched production symbols: LogicalAggregate, getOutputExpression, getPartitionExpressions, withPartitionExpressions, hashCode, withChildren | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalOlapScan.java",
+          "score": 126.0,
+          "reason": "production expansion path terms: scan | production expansion symbol terms: distribution, hash, index, key, partition, scan | matched production symbols: PhysicalOlapScan, getSelectedIndexId, getSelectedPartitionIds, getPartitionPrunablePredicates, hasPartitionPredicate, getDistributionSpec | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+          "score": 125.0,
+          "reason": "production expansion path terms: aggregate, hash | production expansion symbol terms: aggregate, hash, partition, unique | matched production symbols: PhysicalHashAggregate, getPartitionExpressions, getAggregateParam, hashCode, withChildren, withGroupExpression | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+          "score": 125.0,
+          "reason": "production expansion path terms: aggregate, storage | production expansion symbol terms: aggregate, functions, scan, storage | matched production symbols: PhysicalStorageLayerAggregate, withPhysicalOlapScan, withGroupExpression, supportedFunctions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanBucketOlapTableJob.java",
+          "score": 118.5,
+          "reason": "production expansion path terms: scan | production expansion symbol terms: hash, index, partition, scan, shuffle | matched production symbols: UnassignedScanBucketOlapTableJob, getOlapScanNodes, multipleMachinesParallelization, assignLocalShuffleJobs, splitSerialScanSource, collectScanRanges | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowTabletStorageFormatCommand.java",
+          "score": 117.0,
+          "reason": "production expansion path terms: format, storage | production expansion symbol terms: check, ddl, format, storage | matched production symbols: ShowTabletStorageFormatCommand, checkSupportedInCloudMode | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PruneFileScanPartition.java",
+          "score": 115.5,
+          "reason": "production expansion path terms: partition, prune, scan | production expansion symbol terms: partition, prune, scan | matched production symbols: PruneFileScanPartition, pruneExternalPartitions, getPartitionColumnsForScan | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PruneOlapScanPartition.java",
+          "score": 115.5,
+          "reason": "production expansion path terms: partition, prune, scan | production expansion symbol terms: partition, prune, scan | matched production symbols: PruneOlapScanPartition, prunePartition, prunePartitionByFilters, getPartitionSlots, prunePartitionByTabletIds | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/AbstractMaterializedViewAggregateRule.java",
+          "score": 111.5,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, check, scan | matched production symbols: AbstractMaterializedViewAggregateRule, aggregateRewriteByView, checkCompatibility, isGroupByEquals, rollup, splitToTopPlanAndAggregate | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        }
+      ],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/PhysicalPlanTranslator.java",
+          "score": 80.5,
+          "reason": "production expansion symbol terms: aggregate, check, distribution, hash, partition, scan, storage | matched production symbols: visitPhysicalFileScan, visitPhysicalEsScan, visitPhysicalHudiScan, getPlanFragmentForPhysicalFileScan, visitPhysicalJdbcScan, visitPhysicalOdbcScan | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/PartitionExprUtil.java",
+          "score": 77.5,
+          "reason": "production expansion path terms: partition, util | production expansion symbol terms: format, hash, key, partition, util | matched production symbols: PartitionExprUtil, getFunctionIntervalInfo, getAddPartitionClauseFromPartitionValues, createPartitionKeyDescWithRange, getPartitionFromDate, getFormatPartitionValue | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/EagerAggRewriter.java",
+          "score": 73.5,
+          "reason": "production expansion symbol terms: aggregate, check, functions, index, key | matched production symbols: containsVolatileGroupKeyAfterProject, visitLogicalAggregate, findCountStarAggFunctionIndex, genAggregate, hasAggNeedJoinMultiplicityRecovery, needJoinMultiplicityRecovery | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SlotTypeReplacer.java",
+          "score": 73.0,
+          "reason": "production expansion symbol terms: aggregate, check, index, key, partition, scan | matched production symbols: visitLogicalPartitionTopN, visitLogicalAggregate, visitLogicalDeferMaterializeOlapScan, visitLogicalFileScan, visitLogicalOlapScan, replaceOrderKeys | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateMaterializedViewCommand.java",
+          "score": 73.0,
+          "reason": "production expansion symbol terms: aggregate, check, ddl, index, key, scan | matched production symbols: getBaseIndexName, getWhereClauseItemColumn, visitLogicalOlapScan, visitLogicalAggregate, setKeyForSelectItems, buildMVColumnItem | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+          "score": 73.0,
+          "reason": "production expansion symbol terms: check, distribution, format, index, key, partition | matched production symbols: setIndexes, setPartitionTableInfo, checkEngineWithCatalog, checkEngineName, validateKeyColumns, validateIcebergRowLineageColumns | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/visitor/PlanVisitor.java",
+          "score": 73.0,
+          "reason": "production expansion symbol terms: aggregate, check, hash, partition, scan, storage | matched production symbols: visitLogicalAggregate, visitLogicalCheckPolicy, visitLogicalPartitionTopN, visitPhysicalLazyMaterializeFileScan, visitPhysicalLazyMaterializeTVFScan, visitPhysicalLazyMaterializeOlapScan | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/IndexDef.java",
+          "score": 71.5,
+          "reason": "production expansion path terms: index | production expansion symbol terms: check, index, key, partition, unique | matched production symbols: IndexDef, getIndexName, getIndexType, getPartitionNamesInfo, IndexType, isInvertedIndex | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/ChildrenPropertiesRegulator.java",
+          "score": 70.5,
+          "reason": "production expansion symbol terms: aggregate, distribution, hash, index, partition, scan, shuffle | matched production symbols: visitPhysicalHashAggregate, shouldBanOnePhaseAgg, skewOnShuffleExpr, excludeElement, onePhaseAggWithDistribute, banAggUnionAll | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/StatsCalculator.java",
+          "score": 70.5,
+          "reason": "production expansion symbol terms: aggregate, check, hash, key, partition, scan, storage | matched production symbols: visitLogicalAggregate, computeDeltaRowCount, getSelectedPartitionRowCount, checkIfUnknownStatsUsedAsKey, getTableRowCount, isRegisteredRowCount | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/planner/OlapScanNode.java",
+          "score": 69.0,
+          "reason": "production expansion path terms: scan | production expansion symbol terms: distribution, hash, index, partition, prune, scan | matched production symbols: OlapScanNode, getScanBackendIds, getScanTabletIds, getSelectedPartitionIds, setSelectedPartitionIds, setSelectedIndexInfo | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHash.java",
+          "score": 67.5,
+          "reason": "production expansion path terms: distribution, hash | production expansion symbol terms: distribution, hash, index, partition, shuffle | matched production symbols: DistributionSpecHash, merge, getShuffleType, getSelectedIndexId, getPartitionIds, satisfy | semantic supporting candidate"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/exec/common/agg_utils.h",
+          "score": -47.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: aggregate, hash, index, key | matched production symbols: init, AggregateDataContainer, _size_of_key, append_data, HashTable, container | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/columns_hashing.h",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: hash, key | matched production symbols: get_key_sizes, HashMethodOneNumber, HashMethodString, columns_hashing_impl, HashMethodSerialized, HashMethodKeysFixed | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/columns_hashing_impl.h",
+          "score": -62.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: check, hash, key | matched production symbols: check, HashMethodBase, find_key_with_hash, find_key_impl | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/data_gen_functions/vnumbers_tvf.cpp",
+          "score": -65.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp, functions | production expansion symbol terms: scan | matched production symbols: VNumbersTVF::set_scan_ranges | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/distinct_agg_utils.h",
+          "score": -62.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: hash, key | matched production symbols: DistinctHashSetType, DistinctPhase2HashSetType, init | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/format_ip.cpp",
+          "score": -73.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp, format | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/format_ip.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: format | production expansion symbol terms: format | matched production symbols: format_ipv6 | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: hash, key | matched production symbols: int_hash_crc32, default_hash64, DefaultHash, operator, HashCRC32, hash_crc32 | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_crc32_return32.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: hash, key | matched production symbols: HashCRC32Return32, operator | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_key_type.h",
+          "score": -58.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash, key | production expansion symbol terms: hash, key | matched production symbols: HashKeyType, get_hash_key_type_with_phase, get_hash_key_type_with_fixed, get_hash_key_type_fixed, get_hash_key_type | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map.h",
+          "score": -56.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: check, hash, key | matched production symbols: HashMapCell, get_first, get_key, key_equals, set_hash, get_hash | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map_context.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: hash, key | matched production symbols: DataWithNullKey, init_hash_values, lazy_emplace, is_string_hash_map, try_presis_key, constexpr | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        }
+      ]
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalOlapScan.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+      "fe/fe-common/src/main/java/org/apache/doris/common/io/Roaring64Map.java",
+      "fe/fe-common/src/main/java/org/apache/doris/common/io/Hll.java"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalOlapScan.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/Roaring64Map.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/Hll.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 85832,
+    "remaining_bytes": 176312,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": true,
+      "scored_files": 25321,
+      "trimmed_files": 14771,
+      "evidence_score_floor": 130.0,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/math_functions/test_round_overflow.groovy",
+          "ranking_score": 107.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "be/test/exec/scan/file_scanner_v2_test.cpp",
+          "ranking_score": 106.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_between.groovy",
+          "ranking_score": 104.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_like.groovy",
+          "ranking_score": 104.5,
+          "reason": "weak_context_below_direct_evidence"
+        }
+      ],
+      "trimmed_sample_truncated": true,
+      "authorization_granted": false,
+      "omitted_source_candidates": 2427,
+      "direct_evidence_files": 11,
+      "protected_files": 11
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v0161-be-manifest-v2",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-10-21T11:55:15Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-21-v1.30-bound-index-and-stable-reasons"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/patch-plan.json",
+        "exists": true,
+        "sha256": "2cf453ffb9d58e76ef909fa64cdc6425def20aa63ad0b2d76e77693c5257eae1",
+        "size": 9609,
+        "run_id": "v0161-be-manifest-v2",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/repo-index/summary.json",
+        "exists": true,
+        "sha256": "ed2c84e5fd8424c0ab3999722394e95a8c7a285be9ecbe084a8b450766b365ad",
+        "size": 3409
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/repo-index/files.jsonl",
+        "exists": true,
+        "sha256": "7f1df770ae7f3ba1e1baa685e72b822e5882967aa9770a7f5a8e49b44314961b",
+        "size": 23412976
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/repo-index/symbols.jsonl",
+        "exists": true,
+        "sha256": "01707a8ced50e4c16f4035a549d0b0a6d4e5fc950c73f9ac962dc9eb22910ce6",
+        "size": 38349729
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/repo-index/tests.jsonl",
+        "exists": true,
+        "sha256": "9449db6c2fa53d7add020efcd7b22881376666cc9ae21860ddba7973187dd720",
+        "size": 12295271
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

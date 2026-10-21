@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java
+score=0.0 bucket=supporting priority=high
+reason=BaseViewInfo imports and constructs catalog Column; verify the nullability API on the same exact baseline without editing this dependency.
+
+## lines 303-339: matched method symbol createChildrenColumn
+  303:         this.isAllowNull = column.isAllowNull();
+  304:         this.isAutoInc = column.isAutoInc();
+  305:         this.defaultValue = column.getDefaultValue();
+  306:         this.realDefaultValue = column.realDefaultValue;
+  307:         this.defaultValueExprDef = column.defaultValueExprDef;
+  308:         this.comment = column.getComment();
+  309:         this.stats = column.getStats();
+  310:         this.visible = column.visible;
+  311:         this.children = column.getChildren();
+  312:         this.uniqueId = column.getUniqueId();
+  313:         this.defineExpr = column.getDefineExpr();
+  314:         this.defineName = column.getRealDefineName();
+  315:         this.hasOnUpdateDefaultValue = column.hasOnUpdateDefaultValue;
+  316:         this.onUpdateDefaultValueExprDef = column.onUpdateDefaultValueExprDef;
+  317:         this.clusterKeyId = column.getClusterKeyId();
+  318:         this.generatedColumnInfo = column.generatedColumnInfo;
+  319:     }
+  320: 
+  321:     public void createChildrenColumn(Type type, Column column) {
+  322:         if (type.isArrayType()) {
+  323:             Column c = new Column(COLUMN_ARRAY_CHILDREN, ((ArrayType) type).getItemType());
+  324:             c.setIsAllowNull(((ArrayType) type).getContainsNull());
+  325:             column.addChildrenColumn(c);
+  326:         } else if (type.isMapType()) {
+  327:             Column k = new Column(COLUMN_MAP_KEY, ((MapType) type).getKeyType());
+  328:             Column v = new Column(COLUMN_MAP_VALUE, ((MapType) type).getValueType());
+  329:             k.setIsAllowNull(((MapType) type).getIsKeyContainsNull());
+  330:             v.setIsAllowNull(((MapType) type).getIsValueContainsNull());
+  331:             column.addChildrenColumn(k);
+  332:             column.addChildrenColumn(v);
+  333:         } else if (type.isStructType()) {
+  334:             ArrayList<StructField> fields = ((StructType) type).getFields();
+  335:             for (StructField field : fields) {
+  336:                 Column c = new Column(field.getName(), field.getType());
+  337:                 c.setIsAllowNull(field.getContainsNull());
+  338:                 column.addChildrenColumn(c);
+  339:             }
+
+## lines 346-382: matched method symbol getRealDefineName
+  346: 
+  347:     private void addChildrenColumn(Column column) {
+  348:         this.children.add(column);
+  349:     }
+  350: 
+  351:     public void setDefineName(String defineName) {
+  352:         this.defineName = defineName;
+  353:     }
+  354: 
+  355:     public String getDefineName() {
+  356:         if (defineName != null) {
+  357:             return defineName;
+  358:         }
+  359:         return name;
+  360:     }
+  361: 
+  362:     // In order for the copy constructor to get the real defineName value.
+  363:     // getDefineName() cannot meet this requirement
+  364:     public String getRealDefineName() {
+  365:         return defineName;
+  366:     }
+  367: 
+  368:     public void setName(String newName) {
+  369:         this.name = newName;
+  370:     }
+  371: 
+  372:     public String getName() {
+  373:         return this.name;
+  374:     }
+  375: 
+  376:     public String getNonShadowName() {
+  377:         return removeNamePrefix(name);
+  378:     }
+  379: 
+  380:     public String getNameWithoutMvPrefix() {
+  381:         return CreateMaterializedViewStmt.mvColumnBreaker(name);
+  382:     }
+
+## lines 385-421: matched method symbol isNameWithPrefix
+  385:         return CreateMaterializedViewStmt.mvColumnBreaker(originalName);
+  386:     }
+  387: 
+  388:     public String getDisplayName() {
+  389:         if (defineExpr == null) {
+  390:             return getNameWithoutMvPrefix();
+  391:         } else {
+  392:             return MaterializedIndexMeta.normalizeName(defineExpr.toSql());
+  393:         }
+  394:     }
+  395: 
+  396:     public String getNameWithoutPrefix(String prefix) {
+  397:         if (isNameWithPrefix(prefix)) {
+  398:             return name.substring(prefix.length());
+  399:         }
+  400:         return name;
+  401:     }
+  402: 
+  403:     public boolean isNameWithPrefix(String prefix) {
+  404:         return this.name.startsWith(prefix);
+  405:     }
+  406: 
+  407:     public void setIsKey(boolean isKey) {
+  408:         // column is key, aggregationType is always null, isAggregationTypeImplicit is always false.
+  409:         if (isKey) {
+  410:             setAggregationType(null, false);
+  411:         }
+  412:         this.isKey = isKey;
+  413:     }
+  414: 
+  415:     public boolean isKey() {
+  416:         return this.isKey;
+  417:     }
+  418: 
+  419:     public boolean isVisible() {
+  420:         return visible;
+  421:     }

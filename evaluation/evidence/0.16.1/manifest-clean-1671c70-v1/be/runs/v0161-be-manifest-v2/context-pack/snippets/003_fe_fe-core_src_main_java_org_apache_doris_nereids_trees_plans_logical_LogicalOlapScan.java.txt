@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalOlapScan.java
+score=455.0 bucket=primary priority=high
+reason=test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: scan | production expansion symbol terms: hash, index, key, partition, prune, scan, unique | matched production symbols: LogicalOlapScan, getSelectedPartitionIds, getPartitionPrunablePredicates, withPartitionPrunablePredicates, hasPartitionPredicate, hashCode | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: column, create, hash, index, json, key, nereids, order, other, partition | Exact identifier overlap: hash, key | Exact identifier overlap: key, properties (file content) | semantic path term:nereids | semantic symbol term:plan,qualifier,slot
+
+## lines 61-97: matched class symbol LogicalOlapScan
+   61: import org.json.JSONObject;
+   62: 
+   63: import java.util.ArrayList;
+   64: import java.util.Arrays;
+   65: import java.util.Collection;
+   66: import java.util.Collections;
+   67: import java.util.HashMap;
+   68: import java.util.List;
+   69: import java.util.Locale;
+   70: import java.util.Map;
+   71: import java.util.Objects;
+   72: import java.util.Optional;
+   73: import java.util.Set;
+   74: import java.util.stream.Collectors;
+   75: 
+   76: /**
+   77:  * Logical OlapScan.
+   78:  */
+   79: public class LogicalOlapScan extends LogicalCatalogRelation implements OlapScan, SupportPruneNestedColumn {
+   80: 
+   81:     private static final Logger LOG = LogManager.getLogger(LogicalOlapScan.class);
+   82: 
+   83:     ///////////////////////////////////////////////////////////////////////////
+   84:     // Members for materialized index.
+   85:     ///////////////////////////////////////////////////////////////////////////
+   86: 
+   87:     /**
+   88:      * /**
+   89:      * The select materialized index id to read data from.
+   90:      */
+   91:     private final long selectedIndexId;
+   92: 
+   93:     /**
+   94:      * Status to indicate materialized index id is selected or not.
+   95:      */
+   96:     private final boolean indexSelected;
+   97: 
+
+## lines 297-333: matched method symbol getSelectedPartitionIds
+  297:         this.hints = Objects.requireNonNull(hints, "hints can not be null");
+  298:         this.cacheSlotWithSlotName = Objects.requireNonNull(cacheSlotWithSlotName,
+  299:                 "mvNameToSlot can not be null");
+  300:         this.cachedOutput = Objects.requireNonNull(cachedOutput, "cachedOutput can not be null");
+  301:         this.tableSample = tableSample;
+  302:         this.directMvScan = directMvScan;
+  303:         this.colToSubPathsMap = colToSubPathsMap;
+  304:         this.subPathToSlotMap = Maps.newHashMap();
+  305:         this.scoreOrderKeys = Utils.fastToImmutableList(scoreOrderKeys);
+  306:         this.scoreLimit = scoreLimit;
+  307:         this.scoreRangeInfo = scoreRangeInfo;
+  308:         this.annOrderKeys = Utils.fastToImmutableList(annOrderKeys);
+  309:         this.annLimit = annLimit;
+  310:         this.partitionPrunablePredicates = partitionPrunablePredicates == null
+  311:                 ? Optional.empty()
+  312:                 : partitionPrunablePredicates;
+  313:     }
+  314: 
+  315:     public List<Long> getSelectedPartitionIds() {
+  316:         return selectedPartitionIds;
+  317:     }
+  318: 
+  319:     public Optional<PartitionPrunablePredicate> getPartitionPrunablePredicates() {
+  320:         return partitionPrunablePredicates;
+  321:     }
+  322: 
+  323:     /**
+  324:      * Returns a new {@code LogicalOlapScan} carrying the supplied
+  325:      * {@link PartitionPrunablePredicate}. It is preserved across all other
+  326:      * {@code with*} builders so partition-derived conjuncts can be removed
+  327:      * safely after MV rewrite has had a chance to match the plan.
+  328:      */
+  329:     public LogicalOlapScan withPartitionPrunablePredicates(
+  330:             Optional<PartitionPrunablePredicate> partitionPrunablePredicates) {
+  331:         return new LogicalOlapScan(relationId, (Table) table, qualifier,
+  332:                 groupExpression, Optional.of(getLogicalProperties()),
+  333:                 selectedPartitionIds, partitionPruned, hasPartitionPredicate, selectedTabletIds,
+
+## lines 350-386: matched method symbol getTable
+  350:             partitions = " partitions(" + selectedPartitionIds.size() + "/" + partitionCount + ")";
+  351:         }
+  352:         // NOTE: embed version info avoid mismatching under data maintaining
+  353:         // TODO: more efficient way to ignore the ignorable data maintaining
+  354:         long version = 0;
+  355:         try {
+  356:             version = getTable().getVisibleVersion();
+  357:         } catch (RpcException e) {
+  358:             String errMsg = "table " + getTable().getName() + "in cloud getTableVisibleVersion error";
+  359:             LOG.warn(errMsg, e);
+  360:             throw new IllegalStateException(errMsg);
+  361:         }
+  362:         return Utils.toSqlString("OlapScan[" + table.getNameWithFullQualifiers() + partitions + "]"
+  363:                 + "#" + getRelationId() + "@" + version
+  364:                 + "@" + getTable().getVisibleVersionTime());
+  365:     }
+  366: 
+  367:     @Override
+  368:     public OlapTable getTable() {
+  369:         Preconditions.checkArgument(table instanceof OlapTable);
+  370:         return (OlapTable) table;
+  371:     }
+  372: 
+  373:     @Override
+  374:     public String toString() {
+  375:         return Utils.toSqlStringSkipNull("LogicalOlapScan",
+  376:                 "qualified", qualifiedName(),
+  377:                 "indexName", getSelectedMaterializedIndexName().orElse("<index_not_selected>"),
+  378:                 "selectedIndexId", selectedIndexId,
+  379:                 "preAgg", preAggStatus,
+  380:                 "operativeCol", operativeSlots,
+  381:                 "stats", statistics,
+  382:                 "virtualColumns", virtualColumns);
+  383:     }
+  384: 
+  385:     @Override
+  386:     public boolean equals(Object o) {

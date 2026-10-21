@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java
+score=292.5 bucket=primary priority=high
+reason=Nereids module inferred. | Token overlap: analysis, cast, code, expressions, name, nereids, nullable, sql, varchar | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic symbol term:nullable
+
+## lines 120-156: matched method symbol toSql
+  120:     public double getDouble() {
+  121:         try {
+  122:             return Double.parseDouble(getValue().toString());
+  123:         } catch (Exception e) {
+  124:             return 0.0;
+  125:         }
+  126:     }
+  127: 
+  128:     public String getStringValue() {
+  129:         return String.valueOf(getValue());
+  130:     }
+  131: 
+  132:     @Override
+  133:     public DataType getDataType() throws UnboundException {
+  134:         return dataType;
+  135:     }
+  136: 
+  137:     @Override
+  138:     public String toSql() {
+  139:         return toString();
+  140:     }
+  141: 
+  142:     @Override
+  143:     public String getExpressionName() {
+  144:         if (!this.exprName.isPresent()) {
+  145:             this.exprName = Optional.of("literal");
+  146:         }
+  147:         return this.exprName.get();
+  148:     }
+  149: 
+  150:     @Override
+  151:     public boolean nullable() throws UnboundException {
+  152:         return this instanceof NullLiteral;
+  153:     }
+  154: 
+  155:     @Override
+  156:     public <R, C> R accept(ExpressionVisitor<R, C> visitor, C context) {
+
+## lines 192-228: matched method symbol uncheckedCastTo
+  192:                 minVal = new BigDecimal(LargeIntType.MIN_VALUE);
+  193:             } else if (targetType.isFloatType()) {
+  194:                 maxVal = new BigDecimal(Float.MAX_VALUE);
+  195:                 minVal = BigDecimal.valueOf(-Float.MAX_VALUE);
+  196:             } else if (targetType.isDoubleType()) {
+  197:                 maxVal = new BigDecimal(Double.MAX_VALUE);
+  198:                 minVal = BigDecimal.valueOf(-Double.MAX_VALUE);
+  199:             }
+  200: 
+  201:             if (val.compareTo(maxVal) > 0 || val.compareTo(minVal) < 0) {
+  202:                 throw new AnalysisException(
+  203:                         String.format("%s can't cast to %s", desc, targetType));
+  204:             }
+  205:         }
+  206:         return uncheckedCastTo(targetType);
+  207:     }
+  208: 
+  209:     @Override
+  210:     protected Expression uncheckedCastTo(DataType targetType) throws AnalysisException {
+  211:         if (this.dataType.equals(targetType)) {
+  212:             return this;
+  213:         }
+  214:         if (this instanceof NullLiteral) {
+  215:             return new NullLiteral(targetType);
+  216:         }
+  217:         // TODO support string to complex
+  218:         String desc = getStringValue();
+  219:         // convert boolean to byte string value to support cast boolean to numeric in FE.
+  220:         if (this.equals(BooleanLiteral.TRUE)) {
+  221:             desc = "1";
+  222:         } else if (this.equals(BooleanLiteral.FALSE)) {
+  223:             desc = "0";
+  224:         }
+  225:         if (targetType.isBooleanType()) {
+  226:             try {
+  227:                 // convert any non-zero numeric literal to true if target type is boolean
+  228:                 long value = Long.parseLong(desc);
+
+## lines 346-382: matched method symbol hashCode
+  346:         }
+  347:         throw new AnalysisException("Unsupported convert the " + literalExpr.getType()
+  348:                 + " of legacy literal to nereids literal");
+  349:     }
+  350: 
+  351:     @Override
+  352:     public boolean equals(Object o) {
+  353:         if (this == o) {
+  354:             return true;
+  355:         }
+  356:         if (o == null || getClass() != o.getClass()) {
+  357:             return false;
+  358:         }
+  359:         Literal other = (Literal) o;
+  360:         return Objects.equals(getValue(), other.getValue());
+  361:     }
+  362: 
+  363:     @Override
+  364:     public int hashCode() {
+  365:         return Objects.hashCode(getValue());
+  366:     }
+  367: 
+  368:     @Override
+  369:     public int fastChildrenHashCode() {
+  370:         return Objects.hashCode(getValue());
+  371:     }
+  372: 
+  373:     @Override
+  374:     public String toString() {
+  375:         return String.valueOf(getValue());
+  376:     }
+  377: 
+  378:     public abstract LiteralExpr toLegacyLiteral();
+  379: 
+  380:     public boolean isStringLikeLiteral() {
+  381:         return dataType.isStringLikeType();
+  382:     }

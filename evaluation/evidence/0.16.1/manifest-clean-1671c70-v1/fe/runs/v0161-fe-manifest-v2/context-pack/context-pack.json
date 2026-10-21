@@ -1,0 +1,1557 @@
+{
+  "version": "2026-10-21-v1.30-bound-index-and-stable-reasons",
+  "task": {
+    "query": "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL.",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "medium_high",
+    "inferred_modules": [
+      "Nereids",
+      "SQLAnalysis",
+      "SQLCorrectness",
+      "Catalog"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-4.0"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/patch-plan.json",
+    "index_dir": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/repo-index",
+    "repo_dir": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-baseline",
+    "changed_files_count": 0,
+    "index_source_commit": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "index_provenance": "bound",
+    "context_files_count": 11,
+    "tokens_used": [
+      "512",
+      "analysis",
+      "analyzer",
+      "analyzing",
+      "baseline",
+      "basic",
+      "before",
+      "binding",
+      "both",
+      "bugfix",
+      "cast",
+      "catalog",
+      "changed",
+      "changed_files",
+      "check",
+      "code",
+      "code_varchar",
+      "columns",
+      "comparison",
+      "conservative",
+      "control",
+      "correctness",
+      "create",
+      "create_view_nereids",
+      "create_view_sql_rewrite",
+      "create_view_star_except_and_cast_to_sql",
+      "data_model_p0",
+      "ddl",
+      "ddl_p0",
+      "desc",
+      "dup",
+      "dup_tab_basic_varchar",
+      "dup_tab_basic_varchar_nullable",
+      "duplicate",
+      "dynamic",
+      "except",
+      "execution",
+      "expansion",
+      "explicit",
+      "explicit_projection_control",
+      "explicitly",
+      "expressions",
+      "failed",
+      "fe",
+      "fe_sql_analysis",
+      "files",
+      "functions",
+      "generating",
+      "groovy",
+      "have",
+      "high",
+      "historical",
+      "inferred",
+      "json",
+      "length",
+      "medium",
+      "medium_high",
+      "metadata",
+      "minimal",
+      "minimal_sql_reproduction",
+      "model",
+      "must",
+      "name",
+      "named",
+      "nereids",
+      "nereids_create_view_nullable_cast_null_projection_metadata_is_persisted_as_not_null_for_both_inferred_and_explicitly_named_columns_create_view_v_nullable_as_select_cast_null_as_varchar_512_as_name_desc_v_nullable_create_view_v_named_name_as_select_cast_null_as_varchar_512_as_name_desc_v_named_both_name_columns_have_null_no_on_the_historical_failed_baseline_both_name_columns_must_have_null_yes_and_type_varchar_512_nonnullable_expressions_remain_not_null",
+      "no",
+      "no_changed_files_were_provided_planning_will_be_conservative",
+      "no_dynamic_selected_tests_plan_was_provided",
+      "no_route_pr_check_json_was_provided",
+      "no_test_execution_report_json_was_provided",
+      "nonnullable",
+      "nullable",
+      "p0",
+      "patch",
+      "persisted",
+      "persisting",
+      "persisting_or_re_analyzing_a_nereids_view_requires_create_view_rewriting_star_expansion_and_scoped_slot_binding",
+      "plan",
+      "planning"
+    ],
+    "snippets_dir": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/context-pack/snippets",
+    "production_expansion_files_count": 3,
+    "context_total_bytes": 66535
+  },
+  "context_files": [
+    {
+      "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "score": 274.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic+rule-test-candidate",
+      "reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from create_view_sql_rewrite. | Token overlap: create, create_view_nereids, ddl, ddl_p0, groovy, nereids, regression, regression_test_suites_ddl_p0_test_create_view_nereids_groovy, suites, test_create_view_nereids | Exact identifier overlap: varchar (file content) | semantic path term:create_view | semantic path term:view",
+      "selection_reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from create_view_sql_rewrite. | Token overlap: create, create_view_nereids, ddl, ddl_p0, groovy, nereids, regression, regression_test_suites_ddl_p0_test_create_view_nereids_groovy, suites, test_create_view_nereids | Exact identifier overlap: varchar (file content) | semantic path term:create_view | semantic path term:view",
+      "rule_ids": [],
+      "matched_terms": [
+        "create",
+        "create_view_nereids",
+        "ddl",
+        "ddl_p0",
+        "groovy",
+        "nereids",
+        "p0",
+        "regression",
+        "regression_test_suites_ddl_p0_test_create_view_nereids_groovy",
+        "suites",
+        "test_create_view_nereids",
+        "view"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_create_view_nereids\") {\n   19:     sql \"SET enable_nereids_planner=true;\"\n   20:     sql \"SET enable_fallback_to_original_planner=false;\"\n   21:     sql \"\"\"DROP TABLE IF EXISTS count_distinct_nereids\"\"\"\n   22:     sql \"\"\"\n   23:         CREATE TABLE IF NOT EXISTS count_distinct_nereids\n   24:         (\n   25:             RQ DATE NOT NULL  COMMENT \"日期\",\n   26:             v1 VARCHAR(100) NOT NULL  COMMENT \"字段1\",\n   27:             v2 VARCHAR(100) NOT NULL  COMMENT \"字段2\",\n   28:             v3 VARCHAR(100) REPLACE_IF_NOT_NULL  COMMENT \"字段3\"\n   29:         )\n   30:         AGGREGATE KEY(RQ,v1,v2)\n   31:         PARTITION BY RANGE(RQ)\n   32:         (\n   33:             PARTITION p20220908 VALUES LESS THAN ('2022-09-09')\n   34:         )\n   35:         DISTRIBUTED BY HASH(v1,v2) BUCKETS 3\n   36:         PROPERTIES("
+        },
+        {
+          "start_line": 58,
+          "end_line": 94,
+          "reason": "matched task/root-cause token",
+          "text": "   58:         from count_distinct_nereids\n   59:         group by RQ\n   60:     ) aa\n   61:     LEFT JOIN\n   62:     (\n   63:         select RQ, max(v3) as v3\n   64:         from count_distinct_nereids\n   65:         group by RQ\n   66:     ) bb\n   67:     on aa.RQ = bb.RQ;\n   68:     \"\"\"\n   69: \n   70:     sql \"\"\"select * from test_count_distinct_nereids\"\"\"\n   71:     sql \"\"\"DROP VIEW IF EXISTS test_count_distinct_nereids\"\"\"\n   72:     sql \"\"\"DROP TABLE IF EXISTS count_distinct_nereids\"\"\"\n   73: \n   74:     sql \"\"\"DROP TABLE IF EXISTS test_view_t1\"\"\"\n   75:     sql \"\"\"\n   76:     CREATE TABLE `test_view_t1` (\n   77:         k1 int,\n   78:         k2 date,\n   79:         v1 int\n   80:         ) ENGINE=OLAP\n   81:         UNIQUE KEY(`k1`,`k2`)\n   82:         COMMENT '测试'\n   83:         PARTITION BY RANGE(k2) (\n   84:         PARTITION p1 VALUES [('2023-07-01'), ('2023-07-10')),\n   85:         PARTITION p2 VALUES [('2023-07-11'), ('2023-07-20'))\n   86:         )\n   87:         DISTRIBUTED BY HASH(`k1`) BUCKETS 3\n   88:         PROPERTIES (\n   89:             \"replication_allocation\" = \"tag.location.default: 1\"\n   90:         );\"\"\"\n   91:     sql \"\"\"DROP TABLE IF EXISTS test_view_t2\"\"\"\n   92:     sql \"\"\"\n   93:     CREATE TABLE `test_view_t2` (\n   94:         k1 int,"
+        },
+        {
+          "start_line": 103,
+          "end_line": 139,
+          "reason": "matched task/root-cause token",
+          "text": "  103:         )\n  104:         DISTRIBUTED BY HASH(`k1`) BUCKETS 3\n  105:         PROPERTIES (\n  106:             \"replication_allocation\" = \"tag.location.default: 1\"\n  107:         ); \"\"\"\n  108:     sql \"\"\"\n  109:         CREATE VIEW IF NOT EXISTS my_view_nereids AS\n  110:         SELECT test_view_t1.* FROM test_view_t1 PARTITION(p1) JOIN test_view_t2 PARTITION(p2) ON test_view_t1.k1 = test_view_t2.k1; \"\"\"\n  111:     sql \"\"\"SELECT * FROM my_view_nereids\"\"\"\n  112:     sql \"\"\"DROP VIEW IF EXISTS my_view_nereids\"\"\"\n  113:     sql \"\"\"DROP TABLE IF EXISTS test_view_t1\"\"\"\n  114:     sql \"\"\"DROP TABLE IF EXISTS test_view_t2\"\"\"\n  115: \n  116: \n  117:     sql \"\"\"DROP TABLE IF EXISTS view_baseall_nereids\"\"\"\n  118:     sql \"\"\"DROP VIEW IF EXISTS test_view7_nereids\"\"\"\n  119:     sql \"\"\"DROP VIEW IF EXISTS test_view8\"\"\"\n  120:     sql \"\"\"\n  121:         CREATE TABLE `view_baseall_nereids` (\n  122:             `k1` int(11) NULL,\n  123:             `k3` array<int> NULL\n  124:         ) ENGINE=OLAP\n  125:         DUPLICATE KEY(`k1`)\n  126:         COMMENT 'OLAP'\n  127:         DISTRIBUTED BY HASH(`k1`) BUCKETS 5\n  128:         PROPERTIES (\n  129:         \"replication_allocation\" = \"tag.location.default: 1\",\n  130:         \"is_being_synced\" = \"false\",\n  131:         \"storage_format\" = \"V2\",\n  132:         \"light_schema_change\" = \"true\",\n  133:         \"disable_auto_compaction\" = \"false\",\n  134:         \"enable_single_replica_compaction\" = \"false\"\n  135:         );\n  136:     \"\"\"\n  137:     sql \"\"\"insert into view_baseall_nereids values(1,[1,2,3]);\"\"\"\n  138:     sql \"\"\"insert into view_baseall_nereids values(2,[10,-2,8]);\"\"\"\n  139:     sql \"\"\"insert into view_baseall_nereids values(3,[-1,20,0]);\"\"\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 6081
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "score": 267.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "heuristic+root-cause+test-to-production-expansion",
+      "reason": "Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: view | production expansion symbol terms: create, star, view | matched production symbols: BaseViewInfo, createFinalCols, AnalyzerForCreateView, buildAnalyzeViewJobsForStar, visitLogicalView | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: analysis, analyzer, create, named, nereids, plan, query, rewrite, select, slot | semantic path term:view | semantic symbol term:analyze,rewrite,slot,star",
+      "selection_reason": "Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: view | production expansion symbol terms: create, star, view | matched production symbols: BaseViewInfo, createFinalCols, AnalyzerForCreateView, buildAnalyzeViewJobsForStar, visitLogicalView | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: analysis, analyzer, create, named, nereids, plan, query, rewrite, select, slot | semantic path term:view | semantic symbol term:analyze,rewrite,slot,star",
+      "rule_ids": [
+        "plan_or_execution_regression",
+        "create_view_sql_rewrite"
+      ],
+      "matched_terms": [
+        "analysis",
+        "analyzer",
+        "create",
+        "fe",
+        "named",
+        "nereids",
+        "plan",
+        "query",
+        "rewrite",
+        "select",
+        "slot",
+        "sql",
+        "star",
+        "view"
+      ],
+      "symbols": [
+        {
+          "name": "BaseViewInfo",
+          "kind": "class",
+          "container": null,
+          "line_start": 75,
+          "line_end": 75,
+          "signature": "public class BaseViewInfo {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "analyzeAndFillRewriteSqlMap",
+          "kind": "method",
+          "container": null,
+          "line_start": 90,
+          "line_end": 90,
+          "signature": "protected void analyzeAndFillRewriteSqlMap(String sql, ConnectContext ctx) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "rewriteSql",
+          "kind": "method",
+          "container": null,
+          "line_start": 118,
+          "line_end": 118,
+          "signature": "public static String rewriteSql(TreeMap<Pair<Integer, Integer>, String> indexStringSqlMap, String querySql) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "rewriteProjectsToUserDefineAlias",
+          "kind": "method",
+          "container": null,
+          "line_start": 131,
+          "line_end": 131,
+          "signature": "protected String rewriteProjectsToUserDefineAlias(String resSql) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "createFinalCols",
+          "kind": "method",
+          "container": null,
+          "line_start": 158,
+          "line_end": 158,
+          "signature": "protected void createFinalCols(List<Slot> outputs) throws org.apache.doris.common.AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitSelectColumnClause",
+          "kind": "method",
+          "container": null,
+          "line_start": 203,
+          "line_end": 203,
+          "signature": "public Void visitSelectColumnClause(DorisParser.SelectColumnClauseContext ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getNamedExpressionContexts",
+          "kind": "method",
+          "container": null,
+          "line_start": 220,
+          "line_end": 220,
+          "signature": "public List<NamedExpressionContext> getNamedExpressionContexts() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AnalyzerForCreateView",
+          "kind": "class",
+          "container": null,
+          "line_start": 226,
+          "line_end": 226,
+          "signature": "protected static class AnalyzerForCreateView extends AbstractBatchJobExecutor {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getJobs",
+          "kind": "method",
+          "container": null,
+          "line_start": 239,
+          "line_end": 239,
+          "signature": "public List<RewriteJob> getJobs() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildAnalyzeViewJobsForStar",
+          "kind": "method",
+          "container": null,
+          "line_start": 243,
+          "line_end": 243,
+          "signature": "private static List<RewriteJob> buildAnalyzeViewJobsForStar() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "PlanSlotFinder",
+          "kind": "class",
+          "container": null,
+          "line_start": 259,
+          "line_end": 259,
+          "signature": "public static class PlanSlotFinder extends DefaultPlanVisitor<Void, StatementContext> {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitLogicalView",
+          "kind": "method",
+          "container": null,
+          "line_start": 263,
+          "line_end": 263,
+          "signature": "public Void visitLogicalView(LogicalView<? extends Plan> alias, StatementContext context) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 57,
+          "end_line": 93,
+          "reason": "matched class symbol BaseViewInfo",
+          "text": "   57: import org.apache.doris.nereids.trees.plans.logical.LogicalTopN;\n   58: import org.apache.doris.nereids.trees.plans.logical.LogicalView;\n   59: import org.apache.doris.nereids.trees.plans.logical.LogicalWindow;\n   60: import org.apache.doris.nereids.trees.plans.visitor.DefaultPlanVisitor;\n   61: import org.apache.doris.nereids.util.Utils;\n   62: import org.apache.doris.qe.ConnectContext;\n   63: \n   64: import com.google.common.collect.Lists;\n   65: import org.antlr.v4.runtime.ParserRuleContext;\n   66: import org.antlr.v4.runtime.tree.ParseTree;\n   67: import org.antlr.v4.runtime.tree.RuleNode;\n   68: import org.apache.commons.lang3.StringUtils;\n   69: \n   70: import java.util.List;\n   71: import java.util.Map;\n   72: import java.util.TreeMap;\n   73: \n   74: /** BaseViewInfo */\n   75: public class BaseViewInfo {\n   76:     protected final TableNameInfo viewName;\n   77:     protected LogicalPlan logicalQuery;\n   78:     protected final String querySql;\n   79:     protected final List<SimpleColumnDefinition> simpleColumnDefinitions;\n   80:     protected final List<Column> finalCols = Lists.newArrayList();\n   81:     protected Plan analyzedPlan;\n   82: \n   83:     public BaseViewInfo(TableNameInfo viewName,\n   84:             String querySql, List<SimpleColumnDefinition> simpleColumnDefinitions) {\n   85:         this.viewName = viewName;\n   86:         this.querySql = querySql;\n   87:         this.simpleColumnDefinitions = simpleColumnDefinitions;\n   88:     }\n   89: \n   90:     protected void analyzeAndFillRewriteSqlMap(String sql, ConnectContext ctx) throws AnalysisException {\n   91:         StatementContext stmtCtx = ctx.getStatementContext();\n   92:         LogicalPlan parsedViewPlan = new NereidsParser().parseForCreateView(sql);\n   93:         logicalQuery = parsedViewPlan;"
+        },
+        {
+          "start_line": 100,
+          "end_line": 136,
+          "reason": "matched method symbol rewriteSql",
+          "text": "  100:         CascadesContext viewContextForStar = CascadesContext.initContext(\n  101:                 stmtCtx, parsedViewPlan, PhysicalProperties.ANY);\n  102:         AnalyzerForCreateView analyzerForStar = new AnalyzerForCreateView(viewContextForStar);\n  103:         analyzerForStar.analyze();\n  104:         analyzedPlan = viewContextForStar.getRewritePlan();\n  105:         // Traverse all slots in the plan, and add the slot's location information\n  106:         // and the fully qualified replacement string to the indexInSqlToString of the StatementContext.\n  107:         analyzedPlan.accept(PlanSlotFinder.INSTANCE, ctx.getStatementContext());\n  108:     }\n  109: \n  110:     /**\n  111:      * Add the full path to the field\n  112:      *\n  113:      * @param indexStringSqlMap key is the start and end position of the sql substring that needs to be replaced,\n  114:      *         and value is the new string used for replacement.\n  115:      * @param querySql origin query sql\n  116:      * @return sql rewritten sql\n  117:      */\n  118:     public static String rewriteSql(TreeMap<Pair<Integer, Integer>, String> indexStringSqlMap, String querySql) {\n  119:         StringBuilder builder = new StringBuilder();\n  120:         int beg = 0;\n  121:         for (Map.Entry<Pair<Integer, Integer>, String> entry : indexStringSqlMap.entrySet()) {\n  122:             Pair<Integer, Integer> index = entry.getKey();\n  123:             builder.append(querySql, beg, index.first);\n  124:             builder.append(entry.getValue());\n  125:             beg = index.second + 1;\n  126:         }\n  127:         builder.append(querySql, beg, querySql.length());\n  128:         return builder.toString();\n  129:     }\n  130: \n  131:     protected String rewriteProjectsToUserDefineAlias(String resSql) {\n  132:         IndexFinder finder = new IndexFinder();\n  133:         ParserRuleContext tree = NereidsParser.toAst(resSql, DorisParser::singleStatement);\n  134:         finder.visit(tree);\n  135:         if (simpleColumnDefinitions.isEmpty()) {\n  136:             return resSql;"
+        },
+        {
+          "start_line": 140,
+          "end_line": 176,
+          "reason": "matched method symbol createFinalCols",
+          "text": "  140:         for (int i = 0; i < namedExpressionContexts.size(); ++i) {\n  141:             NamedExpressionContext namedExpressionContext = namedExpressionContexts.get(i);\n  142:             int start = namedExpressionContext.expression().start.getStartIndex();\n  143:             int stop = namedExpressionContext.expression().stop.getStopIndex();\n  144:             replaceWithColsBuilder.append(resSql, start, stop + 1);\n  145:             replaceWithColsBuilder.append(\" AS `\");\n  146:             String escapeBacktick = finalCols.get(i).getName().replace(\"`\", \"``\");\n  147:             replaceWithColsBuilder.append(escapeBacktick);\n  148:             replaceWithColsBuilder.append('`');\n  149:             if (i != namedExpressionContexts.size() - 1) {\n  150:                 replaceWithColsBuilder.append(\", \");\n  151:             }\n  152:         }\n  153:         String replaceWithCols = replaceWithColsBuilder.toString();\n  154:         return StringUtils.overlay(resSql, replaceWithCols, finder.getIndex().first,\n  155:                 finder.getIndex().second + 1);\n  156:     }\n  157: \n  158:     protected void createFinalCols(List<Slot> outputs) throws org.apache.doris.common.AnalysisException {\n  159:         if (simpleColumnDefinitions.isEmpty()) {\n  160:             for (Slot output : outputs) {\n  161:                 Column column = new Column(output.getName(), output.getDataType().toCatalogDataType());\n  162:                 finalCols.add(column);\n  163:             }\n  164:         } else {\n  165:             if (outputs.size() != simpleColumnDefinitions.size()) {\n  166:                 ErrorReport.reportAnalysisException(ErrorCode.ERR_VIEW_WRONG_LIST);\n  167:             }\n  168:             for (int i = 0; i < simpleColumnDefinitions.size(); ++i) {\n  169:                 Column column = new Column(simpleColumnDefinitions.get(i).getName(),\n  170:                         outputs.get(i).getDataType().toCatalogDataType());\n  171:                 column.setComment(simpleColumnDefinitions.get(i).getComment());\n  172:                 finalCols.add(column);\n  173:             }\n  174:         }\n  175:     }\n  176: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 11009
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+      "score": 255.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "heuristic+root-cause+test-to-production-expansion",
+      "reason": "Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: create, view | production expansion symbol terms: create, star, view | matched production symbols: LogicalPlanBuilderForCreateView, withGenerate, visitStar | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: create, name, named, nereids, plan, query, star, view | semantic path term:parser | semantic path term:view | semantic symbol term:star",
+      "selection_reason": "Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: create, view | production expansion symbol terms: create, star, view | matched production symbols: LogicalPlanBuilderForCreateView, withGenerate, visitStar | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: create, name, named, nereids, plan, query, star, view | semantic path term:parser | semantic path term:view | semantic symbol term:star",
+      "rule_ids": [
+        "plan_or_execution_regression",
+        "create_view_sql_rewrite"
+      ],
+      "matched_terms": [
+        "create",
+        "fe",
+        "name",
+        "named",
+        "nereids",
+        "plan",
+        "query",
+        "star",
+        "view"
+      ],
+      "symbols": [
+        {
+          "name": "LogicalPlanBuilderForCreateView",
+          "kind": "class",
+          "container": null,
+          "line_start": 52,
+          "line_end": 52,
+          "signature": "public class LogicalPlanBuilderForCreateView extends LogicalPlanBuilder {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withGenerate",
+          "kind": "method",
+          "container": null,
+          "line_start": 58,
+          "line_end": 58,
+          "signature": "protected LogicalPlan withGenerate(LogicalPlan plan, LateralViewContext ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitAliasQuery",
+          "kind": "method",
+          "container": null,
+          "line_start": 73,
+          "line_end": 73,
+          "signature": "public LogicalSubQueryAlias<Plan> visitAliasQuery(AliasQueryContext ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withTableAlias",
+          "kind": "method",
+          "container": null,
+          "line_start": 90,
+          "line_end": 90,
+          "signature": "protected LogicalPlan withTableAlias(LogicalPlan plan, TableAliasContext ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitTableName",
+          "kind": "method",
+          "container": null,
+          "line_start": 103,
+          "line_end": 103,
+          "signature": "public LogicalPlan visitTableName(TableNameContext ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitStar",
+          "kind": "method",
+          "container": null,
+          "line_start": 117,
+          "line_end": 117,
+          "signature": "public Expression visitStar(StarContext ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitNamedExpression",
+          "kind": "method",
+          "container": null,
+          "line_start": 124,
+          "line_end": 124,
+          "signature": "public NamedExpression visitNamedExpression(NamedExpressionContext ctx) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 34,
+          "end_line": 70,
+          "reason": "matched class symbol LogicalPlanBuilderForCreateView",
+          "text": "   34: import org.apache.doris.nereids.analyzer.UnboundFunction;\n   35: import org.apache.doris.nereids.analyzer.UnboundRelation;\n   36: import org.apache.doris.nereids.analyzer.UnboundSlot;\n   37: import org.apache.doris.nereids.analyzer.UnboundStar;\n   38: import org.apache.doris.nereids.trees.expressions.Expression;\n   39: import org.apache.doris.nereids.trees.expressions.NamedExpression;\n   40: import org.apache.doris.nereids.trees.plans.Plan;\n   41: import org.apache.doris.nereids.trees.plans.logical.LogicalPlan;\n   42: import org.apache.doris.nereids.trees.plans.logical.LogicalSubQueryAlias;\n   43: import org.apache.doris.nereids.util.Utils;\n   44: import org.apache.doris.qe.ConnectContext;\n   45: \n   46: import com.google.common.collect.ImmutableList;\n   47: import org.antlr.v4.runtime.ParserRuleContext;\n   48: \n   49: import java.util.Map;\n   50: \n   51: /**LogicalPlanBuilderForCreateView*/\n   52: public class LogicalPlanBuilderForCreateView extends LogicalPlanBuilder {\n   53:     public LogicalPlanBuilderForCreateView(Map<Integer, ParserRuleContext> selectHintMap) {\n   54:         super(selectHintMap);\n   55:     }\n   56: \n   57:     @Override\n   58:     protected LogicalPlan withGenerate(LogicalPlan plan, LateralViewContext ctx) {\n   59:         ConnectContext.get().getStatementContext().addIndexInSqlToString(\n   60:                 Pair.of(ctx.tableName.start.getStartIndex(),\n   61:                         ctx.tableName.stop.getStopIndex()),\n   62:                 Utils.qualifiedNameWithBackquote(ImmutableList.of(ctx.tableName.getText())));\n   63:         for (IdentifierContext colCtx : ctx.columnNames) {\n   64:             ConnectContext.get().getStatementContext().addIndexInSqlToString(\n   65:                     Pair.of(colCtx.start.getStartIndex(),\n   66:                             colCtx.stop.getStopIndex()),\n   67:                     Utils.qualifiedNameWithBackquote(ImmutableList.of(colCtx.getText())));\n   68:         }\n   69:         return super.withGenerate(plan, ctx);\n   70:     }"
+        },
+        {
+          "start_line": 72,
+          "end_line": 108,
+          "reason": "matched method symbol withTableAlias",
+          "text": "   72:     @Override\n   73:     public LogicalSubQueryAlias<Plan> visitAliasQuery(AliasQueryContext ctx) {\n   74:         ConnectContext.get().getStatementContext().addIndexInSqlToString(\n   75:                 Pair.of(ctx.identifier().start.getStartIndex(),\n   76:                         ctx.identifier().stop.getStopIndex()),\n   77:                 Utils.qualifiedNameWithBackquote(ImmutableList.of(ctx.identifier().getText())));\n   78:         if (ctx.columnAliases() != null) {\n   79:             for (IdentifierContext colCtx : ctx.columnAliases().identifier()) {\n   80:                 ConnectContext.get().getStatementContext().addIndexInSqlToString(\n   81:                         Pair.of(colCtx.start.getStartIndex(),\n   82:                                 colCtx.stop.getStopIndex()),\n   83:                         Utils.qualifiedNameWithBackquote(ImmutableList.of(colCtx.getText())));\n   84:             }\n   85:         }\n   86:         return super.visitAliasQuery(ctx);\n   87:     }\n   88: \n   89:     @Override\n   90:     protected LogicalPlan withTableAlias(LogicalPlan plan, TableAliasContext ctx) {\n   91:         if (ctx.strictIdentifier() == null) {\n   92:             return plan;\n   93:         }\n   94:         String alias = ctx.strictIdentifier().getText();\n   95:         ConnectContext.get().getStatementContext().addIndexInSqlToString(\n   96:                 Pair.of(ctx.strictIdentifier().start.getStartIndex(),\n   97:                         ctx.strictIdentifier().stop.getStopIndex()),\n   98:                 Utils.qualifiedNameWithBackquote(ImmutableList.of(alias)));\n   99:         return super.withTableAlias(plan, ctx);\n  100:     }\n  101: \n  102:     @Override\n  103:     public LogicalPlan visitTableName(TableNameContext ctx) {\n  104:         LogicalPlan plan = super.visitTableName(ctx);\n  105:         MultipartIdentifierContext identifier = ctx.multipartIdentifier();\n  106:         return (LogicalPlan) plan.rewriteDownShortCircuit(node -> {\n  107:             if (node instanceof UnboundRelation) {\n  108:                 UnboundRelation relation = (UnboundRelation) node;"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7625
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+      "score": 148.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "heuristic+root-cause",
+      "reason": "Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | Token overlap: analysis, analyzer, check, except, expressions, name, named, nereids, plan, query | semantic path term:analysis | semantic path term:bind | semantic symbol term:analyze,bind,rewrite,slot,star",
+      "selection_reason": "Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | Token overlap: analysis, analyzer, check, except, expressions, name, named, nereids, plan, query | semantic path term:analysis | semantic path term:bind | semantic symbol term:analyze,bind,rewrite,slot,star",
+      "rule_ids": [
+        "plan_or_execution_regression",
+        "fe_sql_name_resolution",
+        "create_view_sql_rewrite"
+      ],
+      "matched_terms": [
+        "analysis",
+        "analyzer",
+        "check",
+        "except",
+        "expressions",
+        "fe",
+        "name",
+        "named",
+        "nereids",
+        "plan",
+        "query",
+        "rewrite",
+        "slot",
+        "sql",
+        "star"
+      ],
+      "symbols": [
+        {
+          "name": "BindExpression",
+          "kind": "class",
+          "container": null,
+          "line_start": 131,
+          "line_end": 131,
+          "signature": "public class BindExpression implements AnalysisRuleFactory {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "condition",
+          "kind": "method",
+          "container": null,
+          "line_start": 147,
+          "line_end": 147,
+          "signature": "protected boolean condition(Rule rule, Plan plan) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindResultSink",
+          "kind": "method",
+          "container": null,
+          "line_start": 215,
+          "line_end": 215,
+          "signature": "private LogicalResultSink<Plan> bindResultSink(MatchingContext<UnboundResultSink<Plan>> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindSubqueryAlias",
+          "kind": "method",
+          "container": null,
+          "line_start": 235,
+          "line_end": 235,
+          "signature": "private LogicalSubQueryAlias<Plan> bindSubqueryAlias(MatchingContext<LogicalSubQueryAlias<Plan>> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindGenerate",
+          "kind": "method",
+          "container": null,
+          "line_start": 241,
+          "line_end": 241,
+          "signature": "private LogicalPlan bindGenerate(MatchingContext<LogicalGenerate<Plan>> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindInlineTable",
+          "kind": "method",
+          "container": null,
+          "line_start": 342,
+          "line_end": 342,
+          "signature": "private LogicalPlan bindInlineTable(MatchingContext<LogicalInlineTable> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindHaving",
+          "kind": "method",
+          "container": null,
+          "line_start": 362,
+          "line_end": 362,
+          "signature": "private LogicalHaving<Plan> bindHaving(MatchingContext<LogicalHaving<Plan>> ctx) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindHavingAggregate",
+          "kind": "method",
+          "container": null,
+          "line_start": 376,
+          "line_end": 376,
+          "signature": "private LogicalHaving<Plan> bindHavingAggregate(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitUnboundFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 438,
+          "line_end": 438,
+          "signature": "public Expression visitUnboundFunction(UnboundFunction unboundFunction, ExpressionRewriteContext context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindSlotByThisScope",
+          "kind": "method",
+          "container": null,
+          "line_start": 452,
+          "line_end": 452,
+          "signature": "protected List<? extends Expression> bindSlotByThisScope(UnboundSlot unboundSlot) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindHavingByScopes",
+          "kind": "method",
+          "container": null,
+          "line_start": 471,
+          "line_end": 471,
+          "signature": "private LogicalHaving<Plan> bindHavingByScopes(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindJoin",
+          "kind": "method",
+          "container": null,
+          "line_start": 513,
+          "line_end": 513,
+          "signature": "private LogicalJoin<Plan, Plan> bindJoin(MatchingContext<LogicalJoin<Plan, Plan>> ctx) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 113,
+          "end_line": 149,
+          "reason": "matched class symbol BindExpression",
+          "text": "  113: import org.jetbrains.annotations.NotNull;\n  114: \n  115: import java.util.ArrayList;\n  116: import java.util.Collection;\n  117: import java.util.HashMap;\n  118: import java.util.HashSet;\n  119: import java.util.List;\n  120: import java.util.Map;\n  121: import java.util.Optional;\n  122: import java.util.Set;\n  123: import java.util.function.Consumer;\n  124: import java.util.function.Supplier;\n  125: import java.util.stream.Collectors;\n  126: \n  127: /**\n  128:  * BindSlotReference.\n  129:  */\n  130: @SuppressWarnings(\"OptionalUsedAsFieldOrParameterType\")\n  131: public class BindExpression implements AnalysisRuleFactory {\n  132:     public static final Logger LOG = LogManager.getLogger(NereidsPlanner.class);\n  133: \n  134:     @Override\n  135:     public List<Rule> buildRules() {\n  136:         /*\n  137:          * some rules not only depends on the condition Plan::canBind, for example,\n  138:          * BINDING_FILTER_SLOT need transform 'filter(unix_timestamp() > 100)' to\n  139:          * 'filter(unix_timestamp() > cast(100 as int))'. there is no any unbound expression\n  140:          * in the filter, so the Plan::canBind return false.\n  141:          *\n  142:          * we need `isAppliedRule` to judge whether a plan is applied to a rule, so need convert\n  143:          * the normal rule to `AppliedAwareRule` to read and write the mutable state.\n  144:          */\n  145:         AppliedAwareRuleCondition ruleCondition = new AppliedAwareRuleCondition() {\n  146:             @Override\n  147:             protected boolean condition(Rule rule, Plan plan) {\n  148:                 if (!rule.getPattern().matchRoot(plan)) {\n  149:                     return false;"
+        },
+        {
+          "start_line": 197,
+          "end_line": 233,
+          "reason": "matched method symbol bindResultSink",
+          "text": "  197:                 // bind callback if not bound or **not run into bind callback yet**.\n  198:                 logicalSetOperation().when(LogicalSetOperation::canBind).then(this::bindSetOperation)\n  199:             ),\n  200:             RuleType.BINDING_GENERATE_SLOT.build(\n  201:                 logicalGenerate().when(AbstractPlan::canBind).thenApply(this::bindGenerate)\n  202:             ),\n  203:             RuleType.BINDING_UNBOUND_TVF_RELATION_FUNCTION.build(\n  204:                 unboundTVFRelation().thenApply(this::bindTableValuedFunction)\n  205:             ),\n  206:             RuleType.BINDING_SUBQUERY_ALIAS_SLOT.build(\n  207:                 logicalSubQueryAlias().thenApply(this::bindSubqueryAlias)\n  208:             ),\n  209:             RuleType.BINDING_RESULT_SINK.build(\n  210:                 unboundResultSink().thenApply(this::bindResultSink)\n  211:             )\n  212:         ).stream().map(ruleCondition).collect(ImmutableList.toImmutableList());\n  213:     }\n  214: \n  215:     private LogicalResultSink<Plan> bindResultSink(MatchingContext<UnboundResultSink<Plan>> ctx) {\n  216:         LogicalSink<Plan> sink = ctx.root;\n  217:         if (ctx.connectContext.getState().isQuery()) {\n  218:             List<NamedExpression> outputExprs = sink.child().getOutput().stream()\n  219:                     .map(NamedExpression.class::cast)\n  220:                     .collect(ImmutableList.toImmutableList());\n  221:             return new LogicalResultSink<>(outputExprs, sink.child());\n  222:         }\n  223:         // Should infer column name for expression when query command\n  224:         final ImmutableListMultimap.Builder<ExprId, Integer> exprIdToIndexMapBuilder =\n  225:                 ImmutableListMultimap.builder();\n  226:         List<Slot> childOutput = sink.child().getOutput();\n  227:         for (int index = 0; index < childOutput.size(); index++) {\n  228:             exprIdToIndexMapBuilder.put(childOutput.get(index).getExprId(), index);\n  229:         }\n  230:         InferPlanOutputAlias aliasInfer = new InferPlanOutputAlias(childOutput);\n  231:         List<NamedExpression> output = aliasInfer.infer(sink.child(), exprIdToIndexMapBuilder.build());\n  232:         return new LogicalResultSink<>(output, sink.child());\n  233:     }"
+        },
+        {
+          "start_line": 324,
+          "end_line": 360,
+          "reason": "matched method symbol bindInlineTable",
+          "text": "  324:             newChildren.add(newChild);\n  325:             childrenOutputs.add((List<SlotReference>) (List) newChild.getOutput());\n  326:         }\n  327:         setOperation = setOperation.withChildrenAndTheirOutputs(newChildren.build(), childrenOutputs.build());\n  328:         List<NamedExpression> newOutputs = setOperation.buildNewOutputs();\n  329:         return setOperation.withNewOutputs(newOutputs);\n  330:     }\n  331: \n  332:     @NotNull\n  333:     private LogicalOneRowRelation bindOneRowRelation(MatchingContext<UnboundOneRowRelation> ctx) {\n  334:         UnboundOneRowRelation oneRowRelation = ctx.root;\n  335:         CascadesContext cascadesContext = ctx.cascadesContext;\n  336:         SimpleExprAnalyzer analyzer = buildSimpleExprAnalyzer(\n  337:                 oneRowRelation, cascadesContext, ImmutableList.of(), true, true);\n  338:         List<NamedExpression> projects = analyzer.analyzeToList(oneRowRelation.getProjects());\n  339:         return new LogicalOneRowRelation(oneRowRelation.getRelationId(), projects);\n  340:     }\n  341: \n  342:     private LogicalPlan bindInlineTable(MatchingContext<LogicalInlineTable> ctx) {\n  343:         LogicalInlineTable logicalInlineTable = ctx.root;\n  344:         // ensure all expressions are valid.\n  345:         List<LogicalPlan> relations\n  346:                 = Lists.newArrayListWithCapacity(logicalInlineTable.getConstantExprsList().size());\n  347:         for (int i = 0; i < logicalInlineTable.getConstantExprsList().size(); i++) {\n  348:             for (NamedExpression constantExpr : logicalInlineTable.getConstantExprsList().get(i)) {\n  349:                 if (constantExpr instanceof DefaultValueSlot) {\n  350:                     throw new AnalysisException(\"Default expression\"\n  351:                             + \" can't exist in SELECT statement at row \" + (i + 1));\n  352:                 }\n  353:             }\n  354:             relations.add(new UnboundOneRowRelation(StatementScopeIdGenerator.newRelationId(),\n  355:                     logicalInlineTable.getConstantExprsList().get(i)));\n  356:         }\n  357:         // construct union all tree\n  358:         return LogicalPlanBuilder.reduceToLogicalPlanTree(0, relations.size() - 1,\n  359:                 relations, Qualifier.ALL);\n  360:     }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10564
+    },
+    {
+      "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "score": 144.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic+rule-test-candidate",
+      "reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from create_view_sql_rewrite. | Token overlap: cast, create, create_view_star_except_and_cast_to_sql, except, groovy, regression, regression_test_suites_view_p0_create_view_star_except_and_cast_to_sql_groovy, sql, star, suites | semantic path term:create_view | semantic path term:view",
+      "selection_reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from create_view_sql_rewrite. | Token overlap: cast, create, create_view_star_except_and_cast_to_sql, except, groovy, regression, regression_test_suites_view_p0_create_view_star_except_and_cast_to_sql_groovy, sql, star, suites | semantic path term:create_view | semantic path term:view",
+      "rule_ids": [
+        "create_view_sql_rewrite"
+      ],
+      "matched_terms": [
+        "cast",
+        "create",
+        "create_view_star_except_and_cast_to_sql",
+        "except",
+        "groovy",
+        "p0",
+        "regression",
+        "regression_test_suites_view_p0_create_view_star_except_and_cast_to_sql_groovy",
+        "sql",
+        "star",
+        "suites",
+        "view",
+        "view_p0"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"create_view_star_except_and_cast_to_sql\") {\n   19:     sql \"\"\"\n   20:          DROP TABLE IF EXISTS mal_old_create_view\n   21:         \"\"\"\n   22:     sql \"\"\"\n   23:         create table mal_old_create_view(pk int, a int, b int) distributed by hash(pk) buckets 10\n   24:         properties('replication_num' = '1'); \n   25:         \"\"\"\n   26: \n   27:     sql \"\"\"\n   28:         insert into mal_old_create_view values(2,1,3),(1,1,2),(3,5,6),(6,null,6),(4,5,6);\n   29:      \"\"\"\n   30:     sql \"sync\"\n   31:     sql \"drop view if EXISTS v_mal_old_create_view\"\n   32: \n   33:     sql \"create view v_mal_old_create_view as select * except(a) from mal_old_create_view\"\n   34: \n   35:     qt_test_select_star_except \"select * from v_mal_old_create_view order by pk,b\"\n   36:     qt_test_select_star_except_sql \"show create view v_mal_old_create_view\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2672
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+      "score": 0.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "explicit-read-only-context",
+      "reason": "BaseViewInfo imports and constructs catalog Column; verify the nullability API on the same exact baseline without editing this dependency.",
+      "selection_reason": "BaseViewInfo imports and constructs catalog Column; verify the nullability API on the same exact baseline without editing this dependency.",
+      "rule_ids": [],
+      "matched_terms": [],
+      "symbols": [
+        {
+          "name": "createChildrenColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 321,
+          "line_end": 321,
+          "signature": "public void createChildrenColumn(Type type, Column column) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setDefineName",
+          "kind": "method",
+          "container": null,
+          "line_start": 351,
+          "line_end": 351,
+          "signature": "public void setDefineName(String defineName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getDefineName",
+          "kind": "method",
+          "container": null,
+          "line_start": 355,
+          "line_end": 355,
+          "signature": "public String getDefineName() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getRealDefineName",
+          "kind": "method",
+          "container": null,
+          "line_start": 364,
+          "line_end": 364,
+          "signature": "public String getRealDefineName() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setName",
+          "kind": "method",
+          "container": null,
+          "line_start": 368,
+          "line_end": 368,
+          "signature": "public void setName(String newName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getName",
+          "kind": "method",
+          "container": null,
+          "line_start": 372,
+          "line_end": 372,
+          "signature": "public String getName() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getNonShadowName",
+          "kind": "method",
+          "container": null,
+          "line_start": 376,
+          "line_end": 376,
+          "signature": "public String getNonShadowName() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getNameWithoutMvPrefix",
+          "kind": "method",
+          "container": null,
+          "line_start": 380,
+          "line_end": 380,
+          "signature": "public String getNameWithoutMvPrefix() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getNameWithoutMvPrefix",
+          "kind": "method",
+          "container": null,
+          "line_start": 384,
+          "line_end": 384,
+          "signature": "public static String getNameWithoutMvPrefix(String originalName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getDisplayName",
+          "kind": "method",
+          "container": null,
+          "line_start": 388,
+          "line_end": 388,
+          "signature": "public String getDisplayName() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getNameWithoutPrefix",
+          "kind": "method",
+          "container": null,
+          "line_start": 396,
+          "line_end": 396,
+          "signature": "public String getNameWithoutPrefix(String prefix) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isNameWithPrefix",
+          "kind": "method",
+          "container": null,
+          "line_start": 403,
+          "line_end": 403,
+          "signature": "public boolean isNameWithPrefix(String prefix) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 303,
+          "end_line": 339,
+          "reason": "matched method symbol createChildrenColumn",
+          "text": "  303:         this.isAllowNull = column.isAllowNull();\n  304:         this.isAutoInc = column.isAutoInc();\n  305:         this.defaultValue = column.getDefaultValue();\n  306:         this.realDefaultValue = column.realDefaultValue;\n  307:         this.defaultValueExprDef = column.defaultValueExprDef;\n  308:         this.comment = column.getComment();\n  309:         this.stats = column.getStats();\n  310:         this.visible = column.visible;\n  311:         this.children = column.getChildren();\n  312:         this.uniqueId = column.getUniqueId();\n  313:         this.defineExpr = column.getDefineExpr();\n  314:         this.defineName = column.getRealDefineName();\n  315:         this.hasOnUpdateDefaultValue = column.hasOnUpdateDefaultValue;\n  316:         this.onUpdateDefaultValueExprDef = column.onUpdateDefaultValueExprDef;\n  317:         this.clusterKeyId = column.getClusterKeyId();\n  318:         this.generatedColumnInfo = column.generatedColumnInfo;\n  319:     }\n  320: \n  321:     public void createChildrenColumn(Type type, Column column) {\n  322:         if (type.isArrayType()) {\n  323:             Column c = new Column(COLUMN_ARRAY_CHILDREN, ((ArrayType) type).getItemType());\n  324:             c.setIsAllowNull(((ArrayType) type).getContainsNull());\n  325:             column.addChildrenColumn(c);\n  326:         } else if (type.isMapType()) {\n  327:             Column k = new Column(COLUMN_MAP_KEY, ((MapType) type).getKeyType());\n  328:             Column v = new Column(COLUMN_MAP_VALUE, ((MapType) type).getValueType());\n  329:             k.setIsAllowNull(((MapType) type).getIsKeyContainsNull());\n  330:             v.setIsAllowNull(((MapType) type).getIsValueContainsNull());\n  331:             column.addChildrenColumn(k);\n  332:             column.addChildrenColumn(v);\n  333:         } else if (type.isStructType()) {\n  334:             ArrayList<StructField> fields = ((StructType) type).getFields();\n  335:             for (StructField field : fields) {\n  336:                 Column c = new Column(field.getName(), field.getType());\n  337:                 c.setIsAllowNull(field.getContainsNull());\n  338:                 column.addChildrenColumn(c);\n  339:             }"
+        },
+        {
+          "start_line": 346,
+          "end_line": 382,
+          "reason": "matched method symbol getRealDefineName",
+          "text": "  346: \n  347:     private void addChildrenColumn(Column column) {\n  348:         this.children.add(column);\n  349:     }\n  350: \n  351:     public void setDefineName(String defineName) {\n  352:         this.defineName = defineName;\n  353:     }\n  354: \n  355:     public String getDefineName() {\n  356:         if (defineName != null) {\n  357:             return defineName;\n  358:         }\n  359:         return name;\n  360:     }\n  361: \n  362:     // In order for the copy constructor to get the real defineName value.\n  363:     // getDefineName() cannot meet this requirement\n  364:     public String getRealDefineName() {\n  365:         return defineName;\n  366:     }\n  367: \n  368:     public void setName(String newName) {\n  369:         this.name = newName;\n  370:     }\n  371: \n  372:     public String getName() {\n  373:         return this.name;\n  374:     }\n  375: \n  376:     public String getNonShadowName() {\n  377:         return removeNamePrefix(name);\n  378:     }\n  379: \n  380:     public String getNameWithoutMvPrefix() {\n  381:         return CreateMaterializedViewStmt.mvColumnBreaker(name);\n  382:     }"
+        },
+        {
+          "start_line": 385,
+          "end_line": 421,
+          "reason": "matched method symbol isNameWithPrefix",
+          "text": "  385:         return CreateMaterializedViewStmt.mvColumnBreaker(originalName);\n  386:     }\n  387: \n  388:     public String getDisplayName() {\n  389:         if (defineExpr == null) {\n  390:             return getNameWithoutMvPrefix();\n  391:         } else {\n  392:             return MaterializedIndexMeta.normalizeName(defineExpr.toSql());\n  393:         }\n  394:     }\n  395: \n  396:     public String getNameWithoutPrefix(String prefix) {\n  397:         if (isNameWithPrefix(prefix)) {\n  398:             return name.substring(prefix.length());\n  399:         }\n  400:         return name;\n  401:     }\n  402: \n  403:     public boolean isNameWithPrefix(String prefix) {\n  404:         return this.name.startsWith(prefix);\n  405:     }\n  406: \n  407:     public void setIsKey(boolean isKey) {\n  408:         // column is key, aggregationType is always null, isAggregationTypeImplicit is always false.\n  409:         if (isKey) {\n  410:             setAggregationType(null, false);\n  411:         }\n  412:         this.isKey = isKey;\n  413:     }\n  414: \n  415:     public boolean isKey() {\n  416:         return this.isKey;\n  417:     }\n  418: \n  419:     public boolean isVisible() {\n  420:         return visible;\n  421:     }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7891
+    },
+    {
+      "path": "regression-test/suites/data_model_p0/duplicate/storage/test_dup_tab_basic_varchar_nullable.groovy",
+      "score": 306.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Token overlap: basic, data_model_p0, dup, dup_tab_basic_varchar_nullable, duplicate, groovy, model, nullable, regression, regression_test_suites_data_model_p0_duplicate_storage_test_dup_tab_basic_varchar_nullable_groovy | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:nullable",
+      "selection_reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Token overlap: basic, data_model_p0, dup, dup_tab_basic_varchar_nullable, duplicate, groovy, model, nullable, regression, regression_test_suites_data_model_p0_duplicate_storage_test_dup_tab_basic_varchar_nullable_groovy | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:nullable",
+      "rule_ids": [],
+      "matched_terms": [
+        "basic",
+        "data_model_p0",
+        "dup",
+        "dup_tab_basic_varchar_nullable",
+        "duplicate",
+        "groovy",
+        "model",
+        "nullable",
+        "p0",
+        "regression",
+        "regression_test_suites_data_model_p0_duplicate_storage_test_dup_tab_basic_varchar_nullable_groovy",
+        "storage",
+        "suites",
+        "tab",
+        "test_dup_tab_basic_varchar_nullable",
+        "varchar"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_dup_tab_basic_varchar_nullable\") {\n   19: \n   20:     def table1 = \"test_dup_tab_basic_varchar_nullable_tab\"\n   21: \n   22:     sql \"drop table if exists ${table1}\"\n   23: \n   24:     sql \"\"\"\n   25:        CREATE TABLE IF NOT EXISTS `${table1}` (\n   26:       `city` varchar(20) NULL COMMENT \"\",\n   27:       `name` varchar(20) NULL COMMENT \"\",\n   28:       `addr` varchar(20) NULL COMMENT \"\",\n   29:       `compy` varchar(20) NULL COMMENT \"\"\n   30:     ) ENGINE=OLAP\n   31:     DUPLICATE KEY(`city`)\n   32:     COMMENT \"OLAP\"\n   33:     DISTRIBUTED BY HASH(`city`) BUCKETS 1\n   34:     PROPERTIES (\n   35:     \"replication_allocation\" = \"tag.location.default: 1\",\n   36:     \"in_memory\" = \"false\","
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2615
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/string_functions/test_code_varchar.groovy",
+      "score": 306.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Token overlap: code, code_varchar, functions, groovy, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_string_functions_test_code_varchar_groovy, sql, sql_functions | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:function",
+      "selection_reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Token overlap: code, code_varchar, functions, groovy, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_string_functions_test_code_varchar_groovy, sql, sql_functions | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:function",
+      "rule_ids": [],
+      "matched_terms": [
+        "code",
+        "code_varchar",
+        "functions",
+        "groovy",
+        "p0",
+        "query",
+        "query_p0",
+        "regression",
+        "regression_test_suites_query_p0_sql_functions_string_functions_test_code_varchar_groovy",
+        "sql",
+        "sql_functions",
+        "string_functions",
+        "suites",
+        "test_code_varchar",
+        "varchar"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_code_varchar\") {\n   19:     sql \"drop table if exists code_varchar;\"\n   20:     sql \"\"\"\n   21:         create table code_varchar(rowid int, vc1 varchar(1), vc2 varchar(2),\n   22:         vc3 varchar(3),vc4 varchar(4),vc5 varchar(5),vc6 varchar(6),vc7 varchar(7),\n   23:         vc8 varchar(8),vc9 varchar(9),vc10 varchar(10),vc11 varchar(11),vc12 varchar(12),\n   24:         vc13 varchar(13),vc14 varchar(14),vc15 varchar(15))\n   25:         distributed by hash(rowid) buckets 5 properties('replication_num'='1');\n   26:     \"\"\"\n   27:     sql \"\"\"\n   28:         insert into code_varchar values(1,'a','ab','abc','abcd','abcde','abcdef','abcdefg','abcdefgh','abcdefghi','abcdefghij','abcdefghijk','abcdefghijkl','abcdefghijklm','abcdefghijklmn','abcdefghijklmno');\n   29:     \"\"\"\n   30:     sql \"\"\"\n   31:         insert into code_varchar values(2,'','','','','','','','','','','','','','','');\n   32:     \"\"\"\n   33:     sql \"\"\"\n   34:         insert into code_varchar values(3,'b','b','b','b','b','b','b','b','b','b','b','b','b','b','b');\n   35:     \"\"\"\n   36:     qt_select_1 \"\"\""
+        },
+        {
+          "start_line": 37,
+          "end_line": 73,
+          "reason": "matched task/root-cause token",
+          "text": "   37:         select vc1, encode_as_smallint(vc1), decode_as_varchar(encode_as_smallint(vc1)) = vc1 from code_varchar order by rowid;\n   38:     \"\"\"\n   39:     qt_select_2 \"\"\"\n   40:         select vc2, encode_as_int(vc2), decode_as_varchar(encode_as_int(vc2)) = vc2 from code_varchar order by rowid;\n   41:     \"\"\"\n   42:     qt_select_3 \"\"\"\n   43:         select vc3, encode_as_int(vc3), decode_as_varchar(encode_as_int(vc3)) = vc3 from code_varchar order by rowid;\n   44:     \"\"\"\n   45:     qt_select_4 \"\"\"\n   46:         select vc4, encode_as_bigint(vc4), decode_as_varchar(encode_as_bigint(vc4)) =vc4 from code_varchar order by rowid;\n   47:     \"\"\"\n   48:     qt_select_5 \"\"\"\n   49:         select vc5, encode_as_bigint(vc5), decode_as_varchar(encode_as_bigint(vc5)) = vc5 from code_varchar order by rowid;\n   50:     \"\"\"\n   51:     qt_select_6 \"\"\"\n   52:         select vc6, encode_as_bigint(vc6), decode_as_varchar(encode_as_bigint(vc6)) = vc6 from code_varchar order by rowid;\n   53:     \"\"\"\n   54:     qt_select_7 \"\"\"\n   55:         select vc7, encode_as_bigint(vc7), decode_as_varchar(encode_as_bigint(vc7)) = vc7 from code_varchar order by rowid;\n   56:     \"\"\"\n   57:     qt_select_8 \"\"\"\n   58:         select vc8, encode_as_largeint(vc8), decode_as_varchar(encode_as_largeint(vc8)) = vc8 from code_varchar order by rowid;\n   59:     \"\"\"\n   60:     qt_select_9 \"\"\"\n   61:         select vc9, encode_as_largeint(vc9), decode_as_varchar(encode_as_largeint(vc9)) = vc9 from code_varchar order by rowid;\n   62:     \"\"\"\n   63:     qt_select_10 \"\"\"\n   64:         select vc10, encode_as_largeint(vc10), decode_as_varchar(encode_as_largeint(vc10)) = vc10 from code_varchar order by rowid;\n   65:     \"\"\"\n   66:     qt_select_11 \"\"\"\n   67:         select vc11, encode_as_largeint(vc11), decode_as_varchar(encode_as_largeint(vc11)) = vc11 from code_varchar order by rowid;\n   68:     \"\"\"\n   69:     qt_select_12 \"\"\"\n   70:         select vc12, encode_as_largeint(vc12), decode_as_varchar(encode_as_largeint(vc12)) = vc12 from code_varchar order by rowid;\n   71:     \"\"\"\n   72:     qt_select_13 \"\"\"\n   73:         select vc13, encode_as_largeint(vc13), decode_as_varchar(encode_as_largeint(vc13)) = vc13 from code_varchar order by rowid;"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5328
+    },
+    {
+      "path": "regression-test/suites/correctness/test_view_varchar_length.groovy",
+      "score": 305.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Token overlap: correctness, groovy, length, regression, regression_test_suites_correctness_test_view_varchar_length_groovy, suites, test_view_varchar_length, varchar, view, view_varchar_length | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:view",
+      "selection_reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Token overlap: correctness, groovy, length, regression, regression_test_suites_correctness_test_view_varchar_length_groovy, suites, test_view_varchar_length, varchar, view, view_varchar_length | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:view",
+      "rule_ids": [],
+      "matched_terms": [
+        "correctness",
+        "groovy",
+        "length",
+        "regression",
+        "regression_test_suites_correctness_test_view_varchar_length_groovy",
+        "suites",
+        "test_view_varchar_length",
+        "varchar",
+        "view",
+        "view_varchar_length"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 4,
+          "end_line": 40,
+          "reason": "matched task/root-cause token",
+          "text": "    4:  // regarding copyright ownership.  The ASF licenses this file\n    5:  // to you under the Apache License, Version 2.0 (the\n    6:  // \"License\"); you may not use this file except in compliance\n    7:  // with the License.  You may obtain a copy of the License at\n    8:  //\n    9:  //   http://www.apache.org/licenses/LICENSE-2.0\n   10:  //\n   11:  // Unless required by applicable law or agreed to in writing,\n   12:  // software distributed under the License is distributed on an\n   13:  // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14:  // KIND, either express or implied.  See the License for the\n   15:  // specific language governing permissions and limitations\n   16:  // under the License.\n   17: \n   18: \n   19: /*\n   20: The varchar column type of the view needs to be a specific number, not an asterisk\n   21: Expect: varchar(32)\n   22: Type before bug fix: varchar(*)\n   23: */\n   24:  suite(\"test_view_varchar_length\") {\n   25:      def tableName = \"t_view_varchar_length\";\n   26:      def viewName = \"v_test_view_varchar_length\";\n   27: \n   28:      sql \"\"\" DROP TABLE IF EXISTS ${tableName} \"\"\"\n   29:      sql \"\"\"\n   30:          CREATE TABLE IF NOT EXISTS ${tableName} (\n   31:              `id` int,\n   32:              `name` varchar(32) \n   33:          ) ENGINE=OLAP\n   34:          COMMENT \"OLAP\"\n   35:          DISTRIBUTED BY HASH(`id`) BUCKETS 1\n   36:          PROPERTIES (\n   37:              \"replication_allocation\" = \"tag.location.default: 1\",\n   38:              \"in_memory\" = \"false\",\n   39:              \"storage_format\" = \"V2\"\n   40:          );"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 3145
+    },
+    {
+      "path": "regression-test/suites/data_model_p0/duplicate/storage/test_dup_tab_basic_varchar.groovy",
+      "score": 300.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Token overlap: basic, data_model_p0, dup, dup_tab_basic_varchar, duplicate, groovy, model, regression, regression_test_suites_data_model_p0_duplicate_storage_test_dup_tab_basic_varchar_groovy, storage | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content)",
+      "selection_reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case. | Token overlap: basic, data_model_p0, dup, dup_tab_basic_varchar, duplicate, groovy, model, regression, regression_test_suites_data_model_p0_duplicate_storage_test_dup_tab_basic_varchar_groovy, storage | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content)",
+      "rule_ids": [],
+      "matched_terms": [
+        "basic",
+        "data_model_p0",
+        "dup",
+        "dup_tab_basic_varchar",
+        "duplicate",
+        "groovy",
+        "model",
+        "p0",
+        "regression",
+        "regression_test_suites_data_model_p0_duplicate_storage_test_dup_tab_basic_varchar_groovy",
+        "storage",
+        "suites",
+        "tab",
+        "test_dup_tab_basic_varchar",
+        "varchar"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 15,
+          "end_line": 37,
+          "reason": "matched task/root-cause token",
+          "text": "   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: \n   19: suite(\"test_dup_tab_basic_varchar\") {\n   20: \n   21:     def table1 = \"test_dup_tab_basic_varchar_tab\"\n   22: \n   23:     sql \"drop table if exists ${table1}\"\n   24: \n   25:     sql \"\"\"\n   26:     CREATE TABLE IF NOT EXISTS `${table1}` (\n   27:   `city` varchar(20) NOT NULL COMMENT \"\",\n   28:   `name` varchar(20) NOT NULL COMMENT \"\",\n   29:   `addr` varchar(20) NOT NULL COMMENT \"\",\n   30:   `compy` varchar(20) NOT NULL COMMENT \"\"\n   31: ) ENGINE=OLAP\n   32: DUPLICATE KEY(`city`)\n   33: COMMENT \"OLAP\"\n   34: DISTRIBUTED BY HASH(`city`) BUCKETS 1\n   35: PROPERTIES (\n   36: \"replication_allocation\" = \"tag.location.default: 1\",\n   37: \"in_memory\" = \"false\","
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2360
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+      "score": 292.5,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "Nereids module inferred. | Token overlap: analysis, cast, code, expressions, name, nereids, nullable, sql, varchar | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic symbol term:nullable",
+      "selection_reason": "Nereids module inferred. | Token overlap: analysis, cast, code, expressions, name, nereids, nullable, sql, varchar | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic symbol term:nullable",
+      "rule_ids": [
+        "expression_type_or_null_semantics",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "analysis",
+        "cast",
+        "code",
+        "expressions",
+        "fe",
+        "name",
+        "nereids",
+        "nullable",
+        "sql",
+        "varchar"
+      ],
+      "symbols": [
+        {
+          "name": "toSql",
+          "kind": "method",
+          "container": null,
+          "line_start": 138,
+          "line_end": 138,
+          "signature": "public String toSql() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getExpressionName",
+          "kind": "method",
+          "container": null,
+          "line_start": 143,
+          "line_end": 143,
+          "signature": "public String getExpressionName() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "nullable",
+          "kind": "method",
+          "container": null,
+          "line_start": 151,
+          "line_end": 151,
+          "signature": "public boolean nullable() throws UnboundException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkedCastTo",
+          "kind": "method",
+          "container": null,
+          "line_start": 172,
+          "line_end": 172,
+          "signature": "public Expression checkedCastTo(DataType targetType) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "uncheckedCastTo",
+          "kind": "method",
+          "container": null,
+          "line_start": 210,
+          "line_end": 210,
+          "signature": "protected Expression uncheckedCastTo(DataType targetType) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "hashCode",
+          "kind": "method",
+          "container": null,
+          "line_start": 364,
+          "line_end": 364,
+          "signature": "public int hashCode() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "fastChildrenHashCode",
+          "kind": "method",
+          "container": null,
+          "line_start": 369,
+          "line_end": 369,
+          "signature": "public int fastChildrenHashCode() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "handleDecimalLiteral",
+          "kind": "method",
+          "container": null,
+          "line_start": 522,
+          "line_end": 522,
+          "signature": "private static Literal handleDecimalLiteral(ByteBuffer data) throws AnalysisException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "handleVarcharLiteral",
+          "kind": "method",
+          "container": null,
+          "line_start": 596,
+          "line_end": 596,
+          "signature": "private static Literal handleVarcharLiteral(ByteBuffer data) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 120,
+          "end_line": 156,
+          "reason": "matched method symbol toSql",
+          "text": "  120:     public double getDouble() {\n  121:         try {\n  122:             return Double.parseDouble(getValue().toString());\n  123:         } catch (Exception e) {\n  124:             return 0.0;\n  125:         }\n  126:     }\n  127: \n  128:     public String getStringValue() {\n  129:         return String.valueOf(getValue());\n  130:     }\n  131: \n  132:     @Override\n  133:     public DataType getDataType() throws UnboundException {\n  134:         return dataType;\n  135:     }\n  136: \n  137:     @Override\n  138:     public String toSql() {\n  139:         return toString();\n  140:     }\n  141: \n  142:     @Override\n  143:     public String getExpressionName() {\n  144:         if (!this.exprName.isPresent()) {\n  145:             this.exprName = Optional.of(\"literal\");\n  146:         }\n  147:         return this.exprName.get();\n  148:     }\n  149: \n  150:     @Override\n  151:     public boolean nullable() throws UnboundException {\n  152:         return this instanceof NullLiteral;\n  153:     }\n  154: \n  155:     @Override\n  156:     public <R, C> R accept(ExpressionVisitor<R, C> visitor, C context) {"
+        },
+        {
+          "start_line": 192,
+          "end_line": 228,
+          "reason": "matched method symbol uncheckedCastTo",
+          "text": "  192:                 minVal = new BigDecimal(LargeIntType.MIN_VALUE);\n  193:             } else if (targetType.isFloatType()) {\n  194:                 maxVal = new BigDecimal(Float.MAX_VALUE);\n  195:                 minVal = BigDecimal.valueOf(-Float.MAX_VALUE);\n  196:             } else if (targetType.isDoubleType()) {\n  197:                 maxVal = new BigDecimal(Double.MAX_VALUE);\n  198:                 minVal = BigDecimal.valueOf(-Double.MAX_VALUE);\n  199:             }\n  200: \n  201:             if (val.compareTo(maxVal) > 0 || val.compareTo(minVal) < 0) {\n  202:                 throw new AnalysisException(\n  203:                         String.format(\"%s can't cast to %s\", desc, targetType));\n  204:             }\n  205:         }\n  206:         return uncheckedCastTo(targetType);\n  207:     }\n  208: \n  209:     @Override\n  210:     protected Expression uncheckedCastTo(DataType targetType) throws AnalysisException {\n  211:         if (this.dataType.equals(targetType)) {\n  212:             return this;\n  213:         }\n  214:         if (this instanceof NullLiteral) {\n  215:             return new NullLiteral(targetType);\n  216:         }\n  217:         // TODO support string to complex\n  218:         String desc = getStringValue();\n  219:         // convert boolean to byte string value to support cast boolean to numeric in FE.\n  220:         if (this.equals(BooleanLiteral.TRUE)) {\n  221:             desc = \"1\";\n  222:         } else if (this.equals(BooleanLiteral.FALSE)) {\n  223:             desc = \"0\";\n  224:         }\n  225:         if (targetType.isBooleanType()) {\n  226:             try {\n  227:                 // convert any non-zero numeric literal to true if target type is boolean\n  228:                 long value = Long.parseLong(desc);"
+        },
+        {
+          "start_line": 346,
+          "end_line": 382,
+          "reason": "matched method symbol hashCode",
+          "text": "  346:         }\n  347:         throw new AnalysisException(\"Unsupported convert the \" + literalExpr.getType()\n  348:                 + \" of legacy literal to nereids literal\");\n  349:     }\n  350: \n  351:     @Override\n  352:     public boolean equals(Object o) {\n  353:         if (this == o) {\n  354:             return true;\n  355:         }\n  356:         if (o == null || getClass() != o.getClass()) {\n  357:             return false;\n  358:         }\n  359:         Literal other = (Literal) o;\n  360:         return Objects.equals(getValue(), other.getValue());\n  361:     }\n  362: \n  363:     @Override\n  364:     public int hashCode() {\n  365:         return Objects.hashCode(getValue());\n  366:     }\n  367: \n  368:     @Override\n  369:     public int fastChildrenHashCode() {\n  370:         return Objects.hashCode(getValue());\n  371:     }\n  372: \n  373:     @Override\n  374:     public String toString() {\n  375:         return String.valueOf(getValue());\n  376:     }\n  377: \n  378:     public abstract LiteralExpr toLegacyLiteral();\n  379: \n  380:     public boolean isStringLikeLiteral() {\n  381:         return dataType.isStringLikeType();\n  382:     }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7245
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Review changed files, selected tests, and risks before generating a patch."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "create_view_sql_rewrite"
+    ],
+    "domains": [
+      "sql_analysis"
+    ],
+    "production_candidates": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "build_cost_class": "fe_incremental"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "build_cost_class": "fe_incremental"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "build_cost_class": "fe_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "executable": true,
+        "build_cost_class": "fe_incremental"
+      },
+      {
+        "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+        "executable": true,
+        "build_cost_class": "fe_incremental"
+      }
+    ],
+    "regression_authoring": [
+      {
+        "rule_id": "create_view_sql_rewrite",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "auto"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+      "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+      "regression-test/suites/correctness/test_view_varchar_length.groovy",
+      "regression-test/suites/data_model_p0/duplicate/storage/test_dup_tab_basic_varchar_nullable.groovy",
+      "regression-test/suites/query_p0/sql_functions/string_functions/test_code_varchar.groovy",
+      "regression-test/suites/data_model_p0/duplicate/storage/test_dup_tab_basic_varchar.groovy"
+    ],
+    "sql_hints": [
+      "test_create_view_nereids",
+      "create_view_star_except_and_cast_to_sql",
+      "test_view_varchar_length",
+      "test_dup_tab_basic_varchar_nullable",
+      "test_code_varchar",
+      "test_dup_tab_basic_varchar"
+    ],
+    "terms": [
+      "basic",
+      "cast",
+      "code",
+      "code_varchar",
+      "correctness",
+      "create",
+      "create_view_nereids",
+      "create_view_star_except_and_cast_to_sql",
+      "data_model_p0",
+      "ddl",
+      "ddl_p0",
+      "dup",
+      "dup_tab_basic_varchar",
+      "dup_tab_basic_varchar_nullable",
+      "duplicate",
+      "except",
+      "functions",
+      "groovy",
+      "length",
+      "model",
+      "nullable",
+      "query_p0",
+      "regression_test_suites_correctness_test_view_varchar_length_groovy",
+      "regression_test_suites_data_model_p0_duplicate_storage_test_dup_tab_basic_varchar_groovy",
+      "regression_test_suites_data_model_p0_duplicate_storage_test_dup_tab_basic_varchar_nullable_groovy",
+      "regression_test_suites_ddl_p0_test_create_view_nereids_groovy",
+      "regression_test_suites_query_p0_sql_functions_string_functions_test_code_varchar_groovy",
+      "regression_test_suites_view_p0_create_view_star_except_and_cast_to_sql_groovy",
+      "sql_functions",
+      "star",
+      "storage",
+      "string_functions",
+      "tab",
+      "test_code_varchar",
+      "test_create_view_nereids",
+      "test_dup_tab_basic_varchar",
+      "test_dup_tab_basic_varchar_nullable",
+      "test_view_varchar_length",
+      "varchar",
+      "view",
+      "view_p0",
+      "view_varchar_length"
+    ],
+    "active_profiles": [
+      "sql_analysis",
+      "scalar_function_semantics"
+    ],
+    "active_profile_weights": {
+      "sql_analysis": "high",
+      "scalar_function_semantics": "medium"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+          "score": 109.5,
+          "reason": "production expansion path terms: create, view | production expansion symbol terms: create, star, view | matched production symbols: LogicalPlanBuilderForCreateView, withGenerate, visitStar | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: storage | production expansion symbol terms: functions, storage | matched production symbols: PhysicalStorageLayerAggregate, withPhysicalOlapScan, withGroupExpression, supportedFunctions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: view | production expansion symbol terms: create, star, view | matched production symbols: BaseViewInfo, createFinalCols, AnalyzerForCreateView, buildAnalyzeViewJobsForStar, visitLogicalView | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateViewCommand.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: create, view | production expansion symbol terms: create, view | matched production symbols: CreateViewCommand | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateViewInfo.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: create, view | production expansion symbol terms: create, view | matched production symbols: CreateViewInfo, translateToLegacyStmt | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AdjustAggregateNullableForEmptySet.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: nullable | production expansion symbol terms: nullable | matched production symbols: AdjustAggregateNullableForEmptySet, replace, visitWindow, visitNullableAggregateFunction | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/AbstractMaterializedViewAggregateRule.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: view | production expansion symbol terms: view | matched production symbols: AbstractMaterializedViewAggregateRule, rewriteQueryByView, doRewriteQueryByView | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewAggregateOnNoneAggregateRule.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: view | production expansion symbol terms: view | matched production symbols: MaterializedViewAggregateOnNoneAggregateRule, rewriteQueryByView | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewAggregateRule.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: view | production expansion symbol terms: view | matched production symbols: MaterializedViewAggregateRule | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewFilterAggregateRule.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: view | production expansion symbol terms: view | matched production symbols: MaterializedViewFilterAggregateRule | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewFilterProjectAggregateRule.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: view | production expansion symbol terms: view | matched production symbols: MaterializedViewFilterProjectAggregateRule | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewProjectAggregateRule.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: view | production expansion symbol terms: view | matched production symbols: MaterializedViewProjectAggregateRule | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        }
+      ],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CastExpr.java",
+          "score": 71.5,
+          "reason": "production expansion path terms: cast | production expansion symbol terms: cast, code, create, nullable, view | matched production symbols: CastExpr, createComplexTypeCastFunction, hashCode, ignoreImplicitCast, getResultValue, castTo | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+          "score": 65.5,
+          "reason": "production expansion symbol terms: cast, code, create, length, nullable | matched production symbols: createMinValue, init, fillPaddedValue, uncheckedCastTo, castToDate, hashCode | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "score": 65.5,
+          "reason": "production expansion symbol terms: cast, create, star, storage, view | matched production symbols: visitCreateMTMV, visitShowCreateMTMV, visitAlterView, visitAlterStorageVault, visitWithRemoteStorageSystem, withGenerate | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/ExpressionFunctions.java",
+          "score": 64.0,
+          "reason": "production expansion path terms: functions | production expansion symbol terms: code, create, functions, length | matched production symbols: ExpressionFunctions, registerFunctions, createInvokeArgs, createVariableLengthArgs, hashCode | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateMaterializedViewStmt.java",
+          "score": 62.5,
+          "reason": "production expansion path terms: create, view | production expansion symbol terms: create, ddl, view | matched production symbols: CreateMaterializedViewStmt, getWhereClauseItemExpr | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateStorageVaultStmt.java",
+          "score": 62.5,
+          "reason": "production expansion path terms: create, storage | production expansion symbol terms: create, ddl, storage | matched production symbols: CreateStorageVaultStmt, getStorageVaultName, setStorageVaultType | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+          "score": 58.5,
+          "reason": "production expansion symbol terms: dup, functions, storage | matched production symbols: isDupOrMowKeyTable, checkWhetherPushDownMinMax, storageLayerAggregate | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+          "score": 58.5,
+          "reason": "production expansion symbol terms: cast, create, functions | matched production symbols: createLogicalOlapScan, aggFuncsDiff, checkAggregateFunctions, castIfNeed | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CompoundPredicate.java",
+          "score": 58.0,
+          "reason": "production expansion symbol terms: code, create, nullable, view | matched production symbols: createConjunction, createConjunctivePredicate, createDisjunctivePredicate, getResultValue, hashCode, isNullable | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/SelectStmt.java",
+          "score": 58.0,
+          "reason": "production expansion symbol terms: code, create, star, view | matched production symbols: haveStar, getTables, getTableRefs, isViewTableRef, getTableRefIdsWithoutInlineView, hasInlineView | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/BaseViewStmt.java",
+          "score": 56.5,
+          "reason": "production expansion path terms: view | production expansion symbol terms: create, ddl, view | matched production symbols: BaseViewStmt, getViewDefStmt, getInlineViewDef, createColumnAndViewDefs | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateStageStmt.java",
+          "score": 56.5,
+          "reason": "production expansion path terms: create | production expansion symbol terms: create, ddl, storage | matched production symbols: CreateStageStmt, checkObjectStorageInfo, toStageProto | semantic supporting candidate"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/vec/functions/array/function_array_aggregation.cpp",
+          "score": -71.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_apply.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_binary.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_compact.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_concat.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_constructor.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_contains_all.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_count.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_cum_sum.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_difference.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_distance.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: create | matched production symbols: create | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_array_distinct.cpp",
+          "score": -71.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        }
+      ]
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 66535,
+    "remaining_bytes": 195609,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": true,
+      "scored_files": 16078,
+      "trimmed_files": 13940,
+      "evidence_score_floor": 132.0,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ExpressionAnalyzer.java",
+          "ranking_score": 108.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindSink.java",
+          "ranking_score": 96.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindRelation.java",
+          "ranking_score": 94.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/data_model_p0/duplicate/storage/test_dup_tab_datetime_nullable.groovy",
+          "ranking_score": 91.0,
+          "reason": "weak_context_below_direct_evidence"
+        }
+      ],
+      "trimmed_sample_truncated": true,
+      "authorization_granted": false,
+      "omitted_source_candidates": 113,
+      "direct_evidence_files": 7,
+      "protected_files": 11
+    }
+  },
+  "read_only_context": {
+    "request_path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/read-only-context-request.json",
+    "request_sha256": "b9a4ba73d785e1d3265721e0061113720682007081ac4c807b943985416ff434",
+    "baseline_commit": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "files": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+        "reason": "BaseViewInfo imports and constructs catalog Column; verify the nullability API on the same exact baseline without editing this dependency.",
+        "blob_id": "7e0ab33aa7c14dc8cbac6717b12bc30e3af13d76",
+        "sha256": "e73bc4554edbf94dd4f9ce127d563716fc8b9a23c2d335777ab9af889905d48c",
+        "read_only": true
+      }
+    ],
+    "execution_authorized": false
+  },
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v0161-fe-manifest-v2",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-10-21T11:53:46Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-21-v1.30-bound-index-and-stable-reasons"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/run-manifest.json",
+    "repo_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/patch-plan.json",
+        "exists": true,
+        "sha256": "681a96b4295a92f04910653a158f89a2b9b64eb7524cf9b1d6db59dec09dff94",
+        "size": 9019,
+        "run_id": "v0161-fe-manifest-v2",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/read-only-context-request.json",
+        "exists": true,
+        "sha256": "b9a4ba73d785e1d3265721e0061113720682007081ac4c807b943985416ff434",
+        "size": 417,
+        "schema_version": "cirrodata.read-only-context-request/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/repo-index/summary.json",
+        "exists": true,
+        "sha256": "9d99974261d0ee629ba957d6839550238a6bc21a96ca1685ae4d190533128b89",
+        "size": 2738
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/repo-index/files.jsonl",
+        "exists": true,
+        "sha256": "3eea7eb3c9f46758f7b7ab0f29dbfba5fd3fb74a3afcb198cf7d50d2e8b71d92",
+        "size": 13121650
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/repo-index/symbols.jsonl",
+        "exists": true,
+        "sha256": "bb29f797077797ae60a48230226953593dcc21289a01673e5074fc5a22c5b0b8",
+        "size": 24677103
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/repo-index/tests.jsonl",
+        "exists": true,
+        "sha256": "a43261e6e1386ab8e8033bb02dcc29bb356ea3654089a35fa89aae467fd369af",
+        "size": 5851746
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "version": "2026-10-13-v1.24-rule-path-validation",
+  "task": {
+    "query": "Nereids CREATE VIEW nullable CAST NULL projection metadata is persisted as NOT NULL for both inferred and explicitly named columns. CREATE VIEW v_nullable AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_nullable; CREATE VIEW v_named(name) AS SELECT CAST(NULL AS VARCHAR(512)) AS name; DESC v_named; Both name columns have Null=No on the historical failed baseline. Both name columns must have Null=Yes and type varchar(512); nonnullable expressions remain NOT NULL.",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "medium_high",
+    "inferred_modules": [
+      "Nereids",
+      "SQLAnalysis",
+      "SQLCorrectness",
+      "Catalog"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-4.0"
+  },
+  "evidence": {
+    "available": [
+      {
+        "id": "task_description",
+        "status": "available",
+        "detail": "Task description or issue text is available.",
+        "source": "query/issue"
+      },
+      {
+        "id": "evidence_file",
+        "status": "available",
+        "detail": "Structured evidence file is available.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "reproduction_status",
+        "status": "available",
+        "detail": "reproduction.status=imported_from_issue",
+        "source": "evidence-file"
+      }
+    ],
+    "missing": [
+      {
+        "id": "changed_files",
+        "status": "missing",
+        "detail": "No changed files were provided. Planning will be conservative.",
+        "source": ""
+      },
+      {
+        "id": "route_or_pr_check",
+        "status": "missing",
+        "detail": "No route/pr-check JSON was provided.",
+        "source": ""
+      },
+      {
+        "id": "selected_tests",
+        "status": "missing",
+        "detail": "No dynamic selected-tests plan was provided.",
+        "source": ""
+      },
+      {
+        "id": "test_execution",
+        "status": "missing",
+        "detail": "No test-execution-report.json was provided.",
+        "source": ""
+      }
+    ]
+  },
+  "candidate_root_causes": [
+    {
+      "id": "create_view_sql_rewrite",
+      "layer": "FE SQL Analysis",
+      "confidence": "medium",
+      "reason": "Persisting or re-analyzing a Nereids view requires create-view rewriting, star expansion, and scoped slot binding.",
+      "required_next_evidence": [
+        "minimal SQL reproduction",
+        "SHOW CREATE VIEW or analyzer comparison",
+        "explicit-projection control"
+      ],
+      "suggested_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "production_candidates": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java"
+      ],
+      "review_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/"
+      ],
+      "test_candidates": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ]
+    }
+  ],
+  "context_to_read": {
+    "primary": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/",
+        "reason": "Nereids module inferred.",
+        "priority": "high",
+        "source": "heuristic"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "reason": "Declarative production candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "root-cause"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "reason": "Declarative production candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "root-cause"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "reason": "Declarative production candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "root-cause"
+      }
+    ],
+    "supporting": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+        "reason": "Read-only declarative review context from create_view_sql_rewrite.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      }
+    ],
+    "tests": [
+      {
+        "path": "regression-test/suites/",
+        "reason": "SQL regression validation is required for optimizer/query correctness. | SQL correctness tasks require minimal SQL regression case.",
+        "priority": "high",
+        "source": "heuristic"
+      },
+      {
+        "path": "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "reason": "Executable declarative test candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      },
+      {
+        "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+        "reason": "Executable declarative test candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      }
+    ]
+  },
+  "recommended_actions": [
+    "Review changed files, selected tests, and risks before generating a patch."
+  ],
+  "validation_plan": {
+    "fast": [],
+    "medium": [],
+    "heavy": [],
+    "knowledge_map_recommended_tests": [],
+    "last_execution_summary": {}
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "warnings": [
+    "No selected-tests JSON was available; run select_tests.py before patch planning.",
+    "No test-execution-report JSON was available; run selected tests before patching when possible."
+  ],
+  "inputs": {
+    "route_report": "",
+    "pr_check_report": "",
+    "selected_tests_file": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/selected-tests.json",
+    "test_execution_report": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/test-runs/test-execution-report.json",
+    "evidence_file": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/evidence.yaml",
+    "repo_dir": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-baseline",
+    "base_ref": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "source_commit": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+    "target_branch": "branch-4.0"
+  },
+  "schema_version": "cirrodata.patch-plan/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v0161-fe-manifest-v2",
+    "artifact_type": "patch_plan",
+    "generated_at": "2026-10-21T11:52:46Z",
+    "producer": {
+      "name": "patch_planner.py",
+      "version": "2026-10-13-v1.24-rule-path-validation"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/run-manifest.json",
+    "repo_state_sha256": "6df2b13b0bbc7f691bb401d43a6cfdddd697383fcf32918de5df7dec436ace99",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/selected-tests.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/test-runs/test-execution-report.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/evidence.yaml",
+        "exists": true,
+        "sha256": "3b30db9c967be2ef69373a2630a21839c635572b1323c5d07fa2e7a53f7601b0",
+        "size": 1833,
+        "run_id": "v0161-fe-manifest-v2",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/fe-v2/runs/v0161-fe-manifest-v2/changed-files.txt",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

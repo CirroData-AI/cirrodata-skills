@@ -1,0 +1,341 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-21-v2.5-full-pool-ambiguity",
+  "generated_at": "2026-10-21T11:55:16Z",
+  "mode": "patch_manifest",
+  "blocked_reasons": [],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-89c198fb58b8",
+        "group_key": "authoritative-root-cause:be/src/exprs/function/modulo.cpp",
+        "score": 260,
+        "files": [
+          "be/src/exprs/function/modulo.cpp"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=377",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "production path",
+          "query mentions BE"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-89c198fb58b8",
+    "human_selection_required": false,
+    "decision": "resolved"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "Vectorized modulo on a BIGINT column containing the minimal signed integer raises INVALID_ARGUMENT for divisor minus one. Preserve division-by-zero, NULL, ordinary modulo and other signed widths. CREATE TABLE mod_boundary_input (k BIGINT NOT NULL, d BIGINT NOT NULL) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1'); INSERT INTO mod_boundary_input VALUES (-9223372036854775808, -1), (5, 2); SELECT k,d,mod(k,d) FROM mod_boundary_input ORDER BY k; [INVALID_ARGUMENT]Division of minimal signed number by minus one is an undefined behavior, -9223372036854775808 % -1. The remainder values are 0 and 1 with no arithmetic error.",
+      "exact_identifiers": [
+        "mod_boundary_input",
+        "replication_num",
+        "key",
+        "hash",
+        "properties",
+        "mod",
+        "modulo",
+        "remainder"
+      ],
+      "active_profiles": [
+        "sql_correctness",
+        "optimizer_planning",
+        "aggregate_semantics",
+        "arithmetic_semantics",
+        "execution_engine",
+        "performance",
+        "load_ingestion",
+        "sql_analysis"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "be/src/exprs/function/modulo.cpp",
+        "symbols": [
+          "throw_if_division_leads_to_FPE",
+          "constexpr",
+          "FunctionMod",
+          "create",
+          "ModNumericImpl",
+          "get_variadic_argument_types",
+          "constant_constant",
+          "vector_constant"
+        ],
+        "matched_terms": [
+          "argument",
+          "check",
+          "column",
+          "cpp",
+          "create",
+          "division",
+          "mod",
+          "modulo",
+          "result",
+          "signed",
+          "v2"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-89c198fb58b8"
+    ],
+    "selected_group_id": "localization-89c198fb58b8",
+    "required_test_mappings": [
+      {
+        "test_path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+        "group_ids": [
+          "localization-89c198fb58b8"
+        ],
+        "source_files": [
+          "be/src/exprs/function/modulo.cpp"
+        ],
+        "semantic_identifiers": [
+          "mod"
+        ],
+        "reasons": [
+          "issue-level regression contract",
+          "test path names issue identifier: mod",
+          "active issue identifier occurrences=5",
+          "from context_pack",
+          "context relevance score=416",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "test path"
+        ]
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 85832,
+      "remaining_bytes": 176312,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": [],
+      "relevance_filter": {
+        "policy": "direct_evidence_weak_context_filter/v1",
+        "active": true,
+        "scored_files": 25321,
+        "trimmed_files": 14771,
+        "evidence_score_floor": 130.0,
+        "competitive_score_gap": 10,
+        "trimmed_sample": [
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/math_functions/test_round_overflow.groovy",
+            "ranking_score": 107.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "be/test/exec/scan/file_scanner_v2_test.cpp",
+            "ranking_score": 106.5,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_between.groovy",
+            "ranking_score": 104.5,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_like.groovy",
+            "ranking_score": 104.5,
+            "reason": "weak_context_below_direct_evidence"
+          }
+        ],
+        "trimmed_sample_truncated": true,
+        "authorization_granted": false,
+        "omitted_source_candidates": 2427,
+        "direct_evidence_files": 11,
+        "protected_files": 11
+      }
+    }
+  },
+  "allowed_files": [
+    "be/src/exprs/function/modulo.cpp"
+  ],
+  "allowed_test_files": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+    "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "be/src/exec/operator/aggregation_sink_operator.cpp",
+    "be/src/exec/operator/streaming_aggregation_operator.cpp",
+    "be/src/exec/pipeline/dependency.cpp",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/post/ShuffleKeyPruner.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalOlapScan.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalOlapScan.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanBucketOlapTableJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowTabletStorageFormatCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PruneFileScanPartition.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PruneOlapScanPartition.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/AbstractMaterializedViewAggregateRule.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/PhysicalPlanTranslator.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/PartitionExprUtil.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SlotTypeReplacer.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/EagerAggRewriter.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateMaterializedViewCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/visitor/PlanVisitor.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/IndexDef.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/ChildrenPropertiesRegulator.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/StatsCalculator.java",
+    "fe/fe-core/src/main/java/org/apache/doris/planner/OlapScanNode.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHash.java",
+    "fe/fe-common/src/main/java/org/apache/doris/common/io/Hll.java",
+    "fe/fe-common/src/main/java/org/apache/doris/common/io/Roaring64Map.java",
+    "be/src/exec/common/agg_utils.h",
+    "be/src/exec/common/columns_hashing.h",
+    "be/src/exec/common/columns_hashing_impl.h",
+    "be/src/exec/common/data_gen_functions/vnumbers_tvf.cpp",
+    "be/src/exec/common/distinct_agg_utils.h",
+    "be/src/exec/common/format_ip.cpp",
+    "be/src/exec/common/format_ip.h",
+    "be/src/exec/common/hash_table/hash.h",
+    "be/src/exec/common/hash_table/hash_crc32_return32.h",
+    "be/src/exec/common/hash_table/hash_key_type.h",
+    "be/src/exec/common/hash_table/hash_map.h",
+    "be/src/exec/common/hash_table/hash_map_context.h",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+  ],
+  "regression_test_policy": {
+    "action": "modify_existing",
+    "decision_source": "declarative_rule",
+    "rule_ids": [
+      "be_integer_modulo_boundary"
+    ],
+    "test_files": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "expected_output_files": [
+      "regression-test/data/query_p0/sql_functions/math_functions/test_mod.out"
+    ],
+    "golden_output": "auto",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "same_test_fail_before_pass_after"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/spec-change/spec-change.json",
+    "evidence": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/evidence.yaml",
+    "candidate_patch": null
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v0161-be-manifest-v2",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-10-21T11:55:16Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-21-v2.5-full-pool-ambiguity"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/patch-plan.json",
+        "exists": true,
+        "sha256": "2cf453ffb9d58e76ef909fa64cdc6425def20aa63ad0b2d76e77693c5257eae1",
+        "size": 9609,
+        "run_id": "v0161-be-manifest-v2",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "0a74b5d15e29b75469ace6abcf97429e90d9e310d8cde75901bb912f3804cb1b",
+        "size": 128602,
+        "run_id": "v0161-be-manifest-v2",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "14181735a2879357777dfdb69c9e38da7b5a4a4d671bf27d2d7b932d81dc9cdd",
+        "size": 5502,
+        "run_id": "v0161-be-manifest-v2",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v0161-formal.78PV6p/be-v2/runs/v0161-be-manifest-v2/evidence.yaml",
+        "exists": true,
+        "sha256": "4ec822b906a7fbbad11a22f870d449f904443352d1d1ec81482bec4cc684267c",
+        "size": 1968,
+        "run_id": "v0161-be-manifest-v2",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

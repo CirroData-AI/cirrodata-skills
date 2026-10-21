@@ -1,0 +1,65 @@
+{
+  "schema_version": "cirrodata.commit-bound-manifest-validation/v1",
+  "status": "passed",
+  "consumer_commit": "1671c70d7e570018d92d4f579341045f4073d140",
+  "source_dirty_during_replay": false,
+  "control_clean_before_after": true,
+  "target_worktrees_unchanged": true,
+  "formal_context_pack_manifest_cases": 2,
+  "strict_patch_ready_passed": 2,
+  "engineering_tests_passed": 530,
+  "development_cohort_cases": 9,
+  "index_controlled_cases": 4,
+  "clue_controlled_families": 2,
+  "input_bytes_unchanged": true,
+  "indexes_regenerated_and_commit_tree_content_bound": true,
+  "failed_v1_operator_path_error_preserved": true,
+  "old_approvals_reused": false,
+  "candidate_generated": false,
+  "patch_applied": false,
+  "doris_runtime_executed": false,
+  "independent_held_out": false,
+  "version_bumped": false,
+  "published": false,
+  "cases": [
+    {
+      "role": "fe",
+      "run_id": "v0161-fe-manifest-v2",
+      "baseline": "f8a40ad95cc9314d133f9ab50dc6e9d93bba7f53",
+      "allowed_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java"
+      ],
+      "required_tests": [
+        "regression-test/suites/ddl_p0/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "strict_patch_ready": "passed",
+      "same_default_scope_and_required_tests_as_previous": true,
+      "scope_boundary": "Default declarative Manifest replay; previous human narrowing is not automatically authorized in this new run."
+    },
+    {
+      "role": "be",
+      "run_id": "v0161-be-manifest-v2",
+      "baseline": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "allowed_files": [
+        "be/src/exprs/function/modulo.cpp"
+      ],
+      "required_tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "strict_patch_ready": "passed",
+      "same_default_scope_and_required_tests_as_previous": true,
+      "scope_boundary": "Default declarative Manifest replay; previous human narrowing is not automatically authorized in this new run."
+    }
+  ],
+  "limitations": [
+    "Default rule-selected scope is compared separately from historical human-approved narrowing.",
+    "FE default scope has three implementation candidates; the previous one-file approval is not transferred.",
+    "No new runtime/fail-before/pass-after execution, Candidate or Executor approval is claimed.",
+    "Nine-case development evaluator is not a full Context Pack/Manifest evaluator.",
+    "Index JSONL hashes and summaries are retained; large indexes can be rebuilt from the exact source baseline.",
+    "Release convergence, version bump, packaging/readiness and fresh dual-role approval remain separate steps."
+  ]
+}

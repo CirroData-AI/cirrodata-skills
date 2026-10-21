@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java
+score=148.0 bucket=primary priority=high
+reason=Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | Token overlap: analysis, analyzer, check, except, expressions, name, named, nereids, plan, query | semantic path term:analysis | semantic path term:bind | semantic symbol term:analyze,bind,rewrite,slot,star
+
+## lines 113-149: matched class symbol BindExpression
+  113: import org.jetbrains.annotations.NotNull;
+  114: 
+  115: import java.util.ArrayList;
+  116: import java.util.Collection;
+  117: import java.util.HashMap;
+  118: import java.util.HashSet;
+  119: import java.util.List;
+  120: import java.util.Map;
+  121: import java.util.Optional;
+  122: import java.util.Set;
+  123: import java.util.function.Consumer;
+  124: import java.util.function.Supplier;
+  125: import java.util.stream.Collectors;
+  126: 
+  127: /**
+  128:  * BindSlotReference.
+  129:  */
+  130: @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
+  131: public class BindExpression implements AnalysisRuleFactory {
+  132:     public static final Logger LOG = LogManager.getLogger(NereidsPlanner.class);
+  133: 
+  134:     @Override
+  135:     public List<Rule> buildRules() {
+  136:         /*
+  137:          * some rules not only depends on the condition Plan::canBind, for example,
+  138:          * BINDING_FILTER_SLOT need transform 'filter(unix_timestamp() > 100)' to
+  139:          * 'filter(unix_timestamp() > cast(100 as int))'. there is no any unbound expression
+  140:          * in the filter, so the Plan::canBind return false.
+  141:          *
+  142:          * we need `isAppliedRule` to judge whether a plan is applied to a rule, so need convert
+  143:          * the normal rule to `AppliedAwareRule` to read and write the mutable state.
+  144:          */
+  145:         AppliedAwareRuleCondition ruleCondition = new AppliedAwareRuleCondition() {
+  146:             @Override
+  147:             protected boolean condition(Rule rule, Plan plan) {
+  148:                 if (!rule.getPattern().matchRoot(plan)) {
+  149:                     return false;
+
+## lines 197-233: matched method symbol bindResultSink
+  197:                 // bind callback if not bound or **not run into bind callback yet**.
+  198:                 logicalSetOperation().when(LogicalSetOperation::canBind).then(this::bindSetOperation)
+  199:             ),
+  200:             RuleType.BINDING_GENERATE_SLOT.build(
+  201:                 logicalGenerate().when(AbstractPlan::canBind).thenApply(this::bindGenerate)
+  202:             ),
+  203:             RuleType.BINDING_UNBOUND_TVF_RELATION_FUNCTION.build(
+  204:                 unboundTVFRelation().thenApply(this::bindTableValuedFunction)
+  205:             ),
+  206:             RuleType.BINDING_SUBQUERY_ALIAS_SLOT.build(
+  207:                 logicalSubQueryAlias().thenApply(this::bindSubqueryAlias)
+  208:             ),
+  209:             RuleType.BINDING_RESULT_SINK.build(
+  210:                 unboundResultSink().thenApply(this::bindResultSink)
+  211:             )
+  212:         ).stream().map(ruleCondition).collect(ImmutableList.toImmutableList());
+  213:     }
+  214: 
+  215:     private LogicalResultSink<Plan> bindResultSink(MatchingContext<UnboundResultSink<Plan>> ctx) {
+  216:         LogicalSink<Plan> sink = ctx.root;
+  217:         if (ctx.connectContext.getState().isQuery()) {
+  218:             List<NamedExpression> outputExprs = sink.child().getOutput().stream()
+  219:                     .map(NamedExpression.class::cast)
+  220:                     .collect(ImmutableList.toImmutableList());
+  221:             return new LogicalResultSink<>(outputExprs, sink.child());
+  222:         }
+  223:         // Should infer column name for expression when query command
+  224:         final ImmutableListMultimap.Builder<ExprId, Integer> exprIdToIndexMapBuilder =
+  225:                 ImmutableListMultimap.builder();
+  226:         List<Slot> childOutput = sink.child().getOutput();
+  227:         for (int index = 0; index < childOutput.size(); index++) {
+  228:             exprIdToIndexMapBuilder.put(childOutput.get(index).getExprId(), index);
+  229:         }
+  230:         InferPlanOutputAlias aliasInfer = new InferPlanOutputAlias(childOutput);
+  231:         List<NamedExpression> output = aliasInfer.infer(sink.child(), exprIdToIndexMapBuilder.build());
+  232:         return new LogicalResultSink<>(output, sink.child());
+  233:     }
+
+## lines 324-360: matched method symbol bindInlineTable
+  324:             newChildren.add(newChild);
+  325:             childrenOutputs.add((List<SlotReference>) (List) newChild.getOutput());
+  326:         }
+  327:         setOperation = setOperation.withChildrenAndTheirOutputs(newChildren.build(), childrenOutputs.build());
+  328:         List<NamedExpression> newOutputs = setOperation.buildNewOutputs();
+  329:         return setOperation.withNewOutputs(newOutputs);
+  330:     }
+  331: 
+  332:     @NotNull
+  333:     private LogicalOneRowRelation bindOneRowRelation(MatchingContext<UnboundOneRowRelation> ctx) {
+  334:         UnboundOneRowRelation oneRowRelation = ctx.root;
+  335:         CascadesContext cascadesContext = ctx.cascadesContext;
+  336:         SimpleExprAnalyzer analyzer = buildSimpleExprAnalyzer(
+  337:                 oneRowRelation, cascadesContext, ImmutableList.of(), true, true);
+  338:         List<NamedExpression> projects = analyzer.analyzeToList(oneRowRelation.getProjects());
+  339:         return new LogicalOneRowRelation(oneRowRelation.getRelationId(), projects);
+  340:     }
+  341: 
+  342:     private LogicalPlan bindInlineTable(MatchingContext<LogicalInlineTable> ctx) {
+  343:         LogicalInlineTable logicalInlineTable = ctx.root;
+  344:         // ensure all expressions are valid.
+  345:         List<LogicalPlan> relations
+  346:                 = Lists.newArrayListWithCapacity(logicalInlineTable.getConstantExprsList().size());
+  347:         for (int i = 0; i < logicalInlineTable.getConstantExprsList().size(); i++) {
+  348:             for (NamedExpression constantExpr : logicalInlineTable.getConstantExprsList().get(i)) {
+  349:                 if (constantExpr instanceof DefaultValueSlot) {
+  350:                     throw new AnalysisException("Default expression"
+  351:                             + " can't exist in SELECT statement at row " + (i + 1));
+  352:                 }
+  353:             }
+  354:             relations.add(new UnboundOneRowRelation(StatementScopeIdGenerator.newRelationId(),
+  355:                     logicalInlineTable.getConstantExprsList().get(i)));
+  356:         }
+  357:         // construct union all tree
+  358:         return LogicalPlanBuilder.reduceToLogicalPlanTree(0, relations.size() - 1,
+  359:                 relations, Qualifier.ALL);
+  360:     }
