@@ -1,5 +1,7 @@
 # v0.16.0 发布检查清单
 
+本页是操作模板；0.16.0 实际通过结果与准确 tag 绑定见[发布验收](v0.16.0-release-acceptance.md)。
+
 ## 自动门禁
 
 - [ ] `VERSION`、wheel metadata、CLI `--version` 和 release manifest 版本一致。

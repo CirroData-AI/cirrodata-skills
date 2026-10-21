@@ -182,7 +182,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.16.0`, release candidate) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.16.0`, released stable) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -199,8 +199,9 @@ product VERSION is 0.15.0, released with both release-role approvals and passing
 scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
 prospective community cases with public solutions are excluded from held-out claims.
 
-0.16.0 is in release convergence from the frozen released 0.15.0 baseline; product VERSION is
-0.16.0, with explicit dual-role approval on 2026-10-21 and final clean-commit gates required before publication. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
+0.16.0 is released from the frozen 0.15.0 baseline; product VERSION is 0.16.0, with explicit
+dual-role approval and passing final clean-commit gates on 2026-10-21. Tag `v0.16.0` binds
+`d27839c0547369c9dbcbc314eac76338aaa23a0f`. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
 Context Pack or Manifest. It must not grant editable files, infer test assertion coverage,
 replace first predictions, or bypass existing planning/Executor gates. See
 `docs/v0.16.0-release-acceptance.md` and `docs/v0.16.0-release-notes.md` for bounded acceptance and known limits.

@@ -7,20 +7,16 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前稳定版本为 **0.15.0**：多分支评估治理与未知问题只读定位诊断。
-本版冻结首次输入和预测/阻断，保留问题族与污染记录，并解释已有定位证据；不扩大编辑权限，
-不声明独立 held-out 泛化、定位精度、新修复闭环或更广分支运行资格。
-两位发布角色已明确审批，最终门禁及 Python 3.10–3.14 CI 通过，2026-10-17 正式发布。
-新增入口见[评估操作说明](docs/evaluation-intake.md)，修复主流程沿用 [0.14.0 操作入口](docs/v0.14.0-operator-guide.md)。
-详见[发布说明](docs/v0.15.0-release-notes.md)、[验收边界](docs/v0.15.0-acceptance-review.md)和[发布验收](docs/v0.15.0-release-acceptance.md)。
+当前稳定版本为 **0.16.0**：证据驱动的定位改进。
+新增准确源码调查、SQL/golden 与实现职责审查、收窄式 Manifest 衔接、追加准入审查和通用
+上下文裁剪；保留独立 Executor 审批，不扩大编辑或部署权限。
+两位发布角色已明确审批，最终门禁及 Python 3.10–3.14 CI 通过，2026-10-21 正式发布。
+验收限于开发集、静态回放及历史修正后资格，不宣称新的 held-out 泛化、普遍定位精度或整分支资格。
+说明列表顺序存在已披露的跨进程不稳定性，不影响已核对的结构化范围、测试与权限绑定。
+详见[发布说明](docs/v0.16.0-release-notes.md)和[发布验收](docs/v0.16.0-release-acceptance.md)。
+使用入口见[评估操作说明](docs/evaluation-intake.md)，修复主流程沿用 [0.14.0 操作入口](docs/v0.14.0-operator-guide.md)。
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
-
-**0.16.0 已取得本版双角色审批，最终门禁通过后发布。** 新增准确源码调查、SQL/golden 与实现职责审查、
-受控范围收敛、追加准入审查和通用上下文裁剪。验收限于开发集、静态回放及历史修正后资格，
-不宣称新的 held-out 泛化或整分支资格；说明列表顺序存在已披露的跨进程不稳定性。
-见 [0.16.0 发布说明](docs/v0.16.0-release-notes.md)和[发布验收](docs/v0.16.0-release-acceptance.md)。
-以下安装链接继续指向已发布稳定版；候选包不能替代本版本双角色审批。
 
 它主要解决四件事：把人工确认的问题材料冻结为输入；将问题语义定位到有限源码和测试范围；
 在不修改 Doris worktree 的前提下生成候选补丁；在独立授权后执行补丁、定向验证和本地交付。
@@ -73,7 +69,7 @@ flowchart TB
 
 ## 快速开始
 
-以下是 0.15.0 推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
+以下是 0.16.0 推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
 最后让 Agent 从已绑定任务继续。已有自动化仍可直接使用 `bootstrap`，见第 4 步的兼容入口。
 
 ### 1. 安装控制面
@@ -84,7 +80,7 @@ flowchart TB
 
 ```bash
 python3 -m pip install \
-  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.15.0/cirrodata_skills-0.15.0-py3-none-any.whl
+  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.16.0/cirrodata_skills-0.16.0-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate

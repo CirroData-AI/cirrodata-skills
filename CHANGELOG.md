@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-No further changes scheduled for this candidate.
+No changes yet.
 
-## 0.16.0 - release candidate (2026-10-20)
+## 0.16.0 - 2026-10-21
 
-Release approved on 2026-10-21 by pilot_operator kingstar158 and release_owner jijiawei; final clean-commit gates precede publication.
+Released on 2026-10-21 with explicit approval from pilot_operator kingstar158 and release_owner jijiawei.
+Tag `v0.16.0` binds `d27839c0547369c9dbcbc314eac76338aaa23a0f`; final clean-commit gates and Python 3.10–3.14 CI passed. Six release attachments were downloaded and hash-verified.
 The bounded original plan is reconciled in `docs/v0.16.0-plan-audit.md`; acceptance and known limits
 are recorded in `docs/v0.16.0-release-acceptance.md` and `docs/v0.16.0-release-notes.md`.
 Identifier/symbol explanation-list ordering is not byte-deterministic across processes; structured
