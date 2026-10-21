@@ -38,6 +38,7 @@ make release-check
 - [ ] 确认发布声明不声称多人易用性、新的 held-out、整分支或未观察平台资格。
 - [ ] 四项 0.16.1 场景均有精确 validation_kind、operator 和仓库内 evidence，并取得本版本双角色审批。
 - [ ] trial plan 的 candidate_binding、逐角色 candidate_binding_sha256 与获批候选一致；冻结场景证据摘要不变。
+- [ ] 独立重算 scenario-SHA256SUMS 的实际摘要，与 trial plan checksums_sha256 和获批记录比较；不把声明字段冒充 readiness 自动校验。
 - [ ] 若声明 Hermes runtime validated，至少完成一个独立 worktree 的真实 issue 试用；仅通过安装态 smoke 时保持 `packaging-supported`。
 - [ ] 确认 3.1/4.0/4.1 的既有观察 run 资格不因本版评估工具扩展；不声明整分支支持或定位精度提升。
 - [ ] 确认项目配置与问题草稿 Schema 包含在 wheel 中，README 和操作指南的 `project`、`issue`、`tasks`、bootstrap/status 示例符合当前 CLI。

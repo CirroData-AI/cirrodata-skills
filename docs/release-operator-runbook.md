@@ -31,6 +31,9 @@ source_commit = 当前 HEAD
 `approval_candidate`，原样记录到 trial plan 的 `candidate_binding`，再请求本版双角色审批。
 每个批准条目的 `candidate_binding_sha256` 必须等于 manifest 的 `approval_candidate_sha256`；
 不得为沿用的旧 `approved` 状态自动补填新摘要。
+pending 条目中的摘要只标识本次请求对象，不等于审批。发布前独立重算 `scenario-SHA256SUMS`
+的 SHA-256，核对 trial plan 的 `evidence_archive.checksums_sha256` 及获批记录；readiness 会验清单
+成员，但当前不会自动消费这个额外摘要字段。不能跳过操作者的独立摘要复核。
 只允许追加审批记录、当前版本发布证据及明确列出的发布状态文档；源码、规则、Schema、
 构建/执行契约或 trial 场景声明变化均须重新冻结候选并重批。旧无绑定审批仍可作历史审计，
 不能进入新的 readiness。不要修改旧 release/evidence 来追认绑定。
