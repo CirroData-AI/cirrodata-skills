@@ -31,6 +31,9 @@ source_commit = 当前 HEAD
 `approval_candidate`，原样记录到 trial plan 的 `candidate_binding`，再请求本版双角色审批。
 每个批准条目的 `candidate_binding_sha256` 必须等于 manifest 的 `approval_candidate_sha256`；
 不得为沿用的旧 `approved` 状态自动补填新摘要。
+此处的 manifest 指首次冻结请求审批的候选 manifest。仅有允许的发布状态/审批增量时，
+后续重建 manifest 的 source_commit 绑定新 HEAD，但 trial plan 保持原冻结 candidate_binding，
+通过相同产品/场景指纹验证允许的后继提交；不要随每次文档重建自动移动批准对象或摘要。
 pending 条目中的摘要只标识本次请求对象，不等于审批。发布前独立重算 `scenario-SHA256SUMS`
 的 SHA-256，核对 trial plan 的 `evidence_archive.checksums_sha256` 及获批记录；readiness 会验清单
 成员，但当前不会自动消费这个额外摘要字段。不能跳过操作者的独立摘要复核。
