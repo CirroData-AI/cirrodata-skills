@@ -20,7 +20,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 源码 VERSION 已进入 **0.16.1 发布收敛**，开发及提交绑定的 FE/BE Manifest 回放已完成；见
 [补丁冻结说明](docs/v0.16.1-scope-freeze.md)与[正式回放](docs/v0.16.1-formal-replay.md)。
-尚未发布，仍需 package/readiness、CI 和绑定候选的本版双角色新审批。下方安装链接仍是
+尚未发布，本版双角色已于 2026-10-22 审批冻结候选，等待最终干净提交 package/readiness 与 CI。下方安装链接仍是
 已发布的 0.16.0；本轮不构成新 held-out 或运行资格声明。
 
 它主要解决四件事：把人工确认的问题材料冻结为输入；将问题语义定位到有限源码和测试范围；
