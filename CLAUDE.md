@@ -182,7 +182,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.16.1`, release convergence, not published) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.16.1`, released stable) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -220,7 +220,9 @@ look better; the known misses are recorded in `CHANGELOG.md` instead.
 ## Tests
 
 0.16.1 contract patch development is scoped in `docs/v0.16.1-scope-freeze.md`; product VERSION is
-0.16.1 in release convergence, not published. Clean 1671c70 FE/BE Manifest replay passed; no new runtime or held-out claim.
+0.16.1, released on 2026-10-23 from `v0.16.1@3b9e8329e7d408e5cf77e5445ae97c7ad81c7d53`.
+Fresh a42f617 candidate approvals, 532 tests, Python 3.10–3.14/JDK 17 CI and final clean package/readiness passed.
+Clean 1671c70 FE/BE Manifest replay passed; no new runtime or held-out claim.
 Bound workflows reject legacy/stale indexes, and new release readiness
 requires candidate-bound role receipts. Do not rewrite 0.16.0 archives to retrofit these new contracts.
 

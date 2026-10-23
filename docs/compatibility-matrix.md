@@ -1,7 +1,8 @@
-# CirroData v0.16.1 候选兼容矩阵
+# CirroData v0.16.1 兼容矩阵
 
-本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。VERSION=0.16.1，处于发布收敛，
-尚无本版双角色审批或正式 Release。当前稳定版仍为 0.16.0。候选进度见[本版验收](v0.16.1-release-acceptance.md)。
+本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。VERSION 与当前稳定版均为 0.16.1，
+2026-10-23 经新候选双角色审批及最终门禁发布，tag 绑定 `3b9e8329e7d408e5cf77e5445ae97c7ad81c7d53`。
+532 项测试、Python 3.10–3.14 与 JDK 17 发布 smoke 通过；见[本版验收](v0.16.1-release-acceptance.md)。
 
 0.16.1 只修复契约与一致性：clean 1671c70 FE/BE Context Pack/Manifest、530 项测试和既有
 非回退门禁通过；不新增运行、平台或分支资格，不将静态回放写成新的定向数据库回归。
@@ -36,7 +37,7 @@ clean 99a172c 的九案例静态回放和三分支六组结构化源码选择通
 | 自动 commit/push/upstream PR | unsupported by design | 始终保留独立人工授权 |
 
 兼容入口 `doris-patch-plan`、`doris-context-pack`、`doris-regression-evidence` 保留原阶段语义，
-但不允许隐式触发。升级到 v0.16.0 不得绕过 manifest、approval token、exact tests、runtime
+但不允许隐式触发。升级到 v0.16.1 不得绕过 manifest、approval token、exact tests、runtime
 provenance 或 before/after reproduction 契约。
 
 `--base-ref` 指定仓库中可解析的 Git 基线，并不授予该分支兼容资格。`doctor` 的安装和仓库检查

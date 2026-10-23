@@ -4,9 +4,11 @@
 
 No changes yet.
 
-## 0.16.1 - release convergence (2026-10-21)
+## 0.16.1 - 2026-10-23
 
-Candidate only: package/readiness and new candidate-bound dual-role approvals are required before publication.
+Released with fresh a42f617 candidate-bound approval from pilot_operator kingstar158 and release_owner jijiawei.
+Tag `v0.16.1` binds `3b9e8329e7d408e5cf77e5445ae97c7ad81c7d53`; 532 tests, Python 3.10–3.14 CI,
+four-profile installation smoke and final clean package/readiness passed. Original JDK 25 failure and old approvals remain unchanged.
 
 - Explicitly select Temurin JDK 17 in release-package CI after the updated ubuntu-latest runner defaulted to JDK 25; preserve the blocked run and refreeze a new candidate without transferring old approvals. Add missing/wrong/late/nondefault JDK configuration regression checks; do not weaken doctor.
 

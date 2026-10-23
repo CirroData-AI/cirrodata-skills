@@ -1,6 +1,6 @@
 # CirroData Skills version inventory
 
-`VERSION` is the sole product-version source. Version `0.16.1` is in release convergence, not published; clean packaging/readiness, Python 3.10–3.14 CI and fresh candidate-bound role approvals remain required. Current released stable `0.16.0` and its original assets remain available for rollback; tag `v0.16.0` binds `d27839c0547369c9dbcbc314eac76338aaa23a0f`.
+`VERSION` is the sole product-version source. Version `0.16.1` was released on 2026-10-23 after clean packaging/readiness, Python 3.10–3.14 CI and fresh candidate-bound role approvals. Tag `v0.16.1` binds `3b9e8329e7d408e5cf77e5445ae97c7ad81c7d53`. Original `0.16.0` assets remain available for rollback; its tag binds `d27839c0547369c9dbcbc314eac76338aaa23a0f`.
 Wheel metadata, CLI output, release manifests, the case catalog, and the team-trial plan must agree with it.
 
 Script producer versions are independent artifact-contract identifiers. Their one canonical, machine-checked
@@ -18,7 +18,7 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
-| 0.16.1 | release convergence | Contract/consistency fixes, clean commit-bound FE/BE Manifest replay; no new runtime, held-out or whole-branch claim. Approval must bind the new candidate. |
+| 0.16.1 | released stable | Contract/consistency fixes, clean commit-bound FE/BE Manifest replay; 532 tests, JDK 17 release CI, fresh candidate-bound approvals and final gates passed. No new runtime, held-out or whole-branch claim. |
 | 0.16.0 | released stable | Bounded source/assertion review, narrowing-only Manifest handoff, append-only admission reviews and audited context trimming; development/static replay plus historical post-correction qualification, not new held-out or whole-branch qualification. Explanation-list ordering is a disclosed non-behavioral limitation. |
 | 0.15.0 | released stable | Evaluation receipts and read-only diagnosis; 11 frozen outcomes revalidated; no independent held-out, precision or new runtime/repair claim. |
 | 0.14.0 | released stable | Exact 4.1 FE/BE/basic LOAD observed execution, BE historical closure and two commit-bound controlled recovery handoffs; no whole-branch or held-out claim. |
