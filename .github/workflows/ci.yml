@@ -61,6 +61,11 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
+      - name: Set up JDK 17 for release smoke
+        uses: actions/setup-java@v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Install release dependencies
         run: python -m pip install -e '.[dev]'
       - name: Build and validate candidate release package

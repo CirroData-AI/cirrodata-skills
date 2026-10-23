@@ -8,6 +8,8 @@ No changes yet.
 
 Candidate only: package/readiness and new candidate-bound dual-role approvals are required before publication.
 
+- Explicitly select Temurin JDK 17 in release-package CI after the updated ubuntu-latest runner defaulted to JDK 25; preserve the blocked run and refreeze a new candidate without transferring old approvals. Add missing/wrong/late/nondefault JDK configuration regression checks; do not weaken doctor.
+
 - Freeze contract/consistency patch scope in `docs/v0.16.1-scope-freeze.md`; preserve released 0.16.0 artifacts and product VERSION during development. No new routing or authority.
 - Resolve ambiguity on the complete eligible pool before enforcing file budgets; block incomplete source context and over-budget companion groups without a force bypass.
 - Bind public repository-index consumption/resume to clean exact commit/tree and JSONL hashes, record extraction configuration, and reject stale or legacy debug indexes. Index only tracked regular files for bound output.

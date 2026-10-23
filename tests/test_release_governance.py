@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import json
 import subprocess
@@ -13,7 +14,46 @@ from scripts import build_release_manifest, release_archive, release_readiness, 
 from scripts import validate_knowledge_map, validate_script_versions, validate_team_trial
 
 
+def release_jdk_errors(workflow: dict) -> list[str]:
+    steps = workflow['jobs']['release-package']['steps']
+    installers = [(index, step) for index, step in enumerate(steps)
+                  if str(step.get('uses', '')).startswith('actions/setup-java@')]
+    builds = [index for index, step in enumerate(steps) if step.get('run') == 'make release-package']
+    if len(installers) != 1 or len(builds) != 1:
+        return ['release package requires one explicit JDK setup before its build']
+    index, step = installers[0]
+    settings = step.get('with') or {}
+    if (index >= builds[0] or str(settings.get('java-version')) != '17'
+            or settings.get('distribution') != 'temurin' or settings.get('set-default', True) is not True):
+        return ['release package must select Temurin 17 for JAVA_HOME and PATH before smoke']
+    return []
+
+
 class ReleaseGovernanceTest(unittest.TestCase):
+    def test_release_ci_selects_jdk_17_before_installed_smoke(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = yaml.safe_load((root / '.github/workflows/ci.yml').read_text())
+        self.assertEqual([], release_jdk_errors(workflow))
+
+    def test_release_ci_rejects_missing_wrong_late_or_nondefault_jdk(self):
+        root = Path(__file__).resolve().parents[1]
+        original = yaml.safe_load((root / '.github/workflows/ci.yml').read_text())
+        for kind in ('missing', 'wrong_version', 'late', 'not_default'):
+            with self.subTest(kind=kind):
+                workflow = copy.deepcopy(original)
+                steps = workflow['jobs']['release-package']['steps']
+                setup = next(step for step in steps if str(step.get('uses', '')).startswith('actions/setup-java@'))
+                if kind == 'missing':
+                    steps.remove(setup)
+                elif kind == 'wrong_version':
+                    setup['with']['java-version'] = '25'
+                elif kind == 'late':
+                    steps.remove(setup)
+                    steps.append(setup)
+                else:
+                    setup['with']['set-default'] = False
+                self.assertTrue(release_jdk_errors(workflow))
+
     def test_release_package_is_independent_from_human_approval_gate(self):
         root = Path(__file__).resolve().parents[1]
         makefile = (root / "Makefile").read_text(encoding="utf-8")

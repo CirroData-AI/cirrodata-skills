@@ -89,17 +89,18 @@ class EvidenceGitAttributesTest(unittest.TestCase):
     def test_frozen_evidence_preserves_crlf_and_original_whitespace(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             repo = self.fixture(temporary)
-            path = "evaluation/evidence/example/trace.log"
-            target = repo / path
-            target.parent.mkdir(parents=True)
             original = b"original log with trailing space \r\n\r\n"
-            target.write_bytes(original)
-            subprocess.run(
-                ["git", "-C", str(repo), "-c", "core.autocrlf=true", "add", "--", path],
-                check=True, capture_output=True,
-            )
-            indexed = subprocess.check_output(["git", "-C", str(repo), "show", ":" + path])
-            self.assertEqual(original, indexed)
+            for path in ("evaluation/evidence/example/trace.log", "release/evidence/example/trace.log"):
+                with self.subTest(path=path):
+                    target = repo / path
+                    target.parent.mkdir(parents=True)
+                    target.write_bytes(original)
+                    subprocess.run(
+                        ["git", "-C", str(repo), "-c", "core.autocrlf=true", "add", "--", path],
+                        check=True, capture_output=True,
+                    )
+                    indexed = subprocess.check_output(["git", "-C", str(repo), "show", ":" + path])
+                    self.assertEqual(original, indexed)
             result = subprocess.run(
                 ["git", "-C", str(repo), "-c", "core.whitespace=blank-at-eol", "diff", "--cached", "--check"],
                 capture_output=True, text=True,

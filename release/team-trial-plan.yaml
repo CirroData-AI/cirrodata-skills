@@ -5,14 +5,12 @@ policy: >-
   Context Pack/Manifest replay, controlled blocking/approval tests, and read-only audit of
   the original FE/BE historical post-correction closures. No new live repair, held-out or
   whole-branch claim. Fresh candidate/content-bound dual-role approval is mandatory.
+  CI environment refreeze v2 explicitly selects Temurin 17; the previous candidate approvals
+  remain historical records only and must not be transferred to the changed workflow.
 evidence_archive:
   root: evidence/0.16.1
   checksums: evidence/0.16.1/scenario-SHA256SUMS
   checksums_sha256: 4bd17e9e0f6b6f50e7f3422e68df20d02d4ce0995374cce71ee9a958888e1e42
-candidate_binding:
-  schema_version: cirrodata.release-candidate-binding/v1
-  candidate_commit: b5d2c98a072a7d03b64662deaac8cae231f6d50a
-  product_fingerprint: bf6c3e551873d548db115b7252d6b01e35997d23d1883c9fa9ba9b1b7d791f05
 scenarios:
   - id: fresh_install_and_skill_discovery
     description: Isolated 0.16.1 clean candidate wheel and four-runtime five-Skill installation smoke.
@@ -40,12 +38,8 @@ scenarios:
     evidence: [evidence/0.16.1/scenario-04/evidence.json, evidence/0.16.1/historical-closure-assessment.json]
 approvals:
   - role: release_owner
-    status: approved
+    status: pending
     reviewer: jijiawei
-    reviewed_at: "2026-10-22T01:18:24+00:00"
-    candidate_binding_sha256: 7c7cee3b5075a0ce8eb0390d109be1c7f80e9efb636284fbb85169681a6686ec
   - role: pilot_operator
-    status: approved
+    status: pending
     reviewer: kingstar158
-    reviewed_at: "2026-10-22T01:18:24+00:00"
-    candidate_binding_sha256: 7c7cee3b5075a0ce8eb0390d109be1c7f80e9efb636284fbb85169681a6686ec
