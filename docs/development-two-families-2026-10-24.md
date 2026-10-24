@@ -1,6 +1,6 @@
 # 两问题族 development 补充：68716 / 69490
 
-状态：`first_attempts_frozen_not_passed`，2026-10-24。
+状态：`clean_commit_recheck_completed_still_blocked`，2026-10-24。
 这是一批开发评估资产，不是新版本发布、独立 held-out 或修复通过声明。
 v1 控制面：干净 `113fd2bb328d5b15ca92be8211630aec6a3798ec`，产品 0.16.1。
 Doris：隔离干净 `5dbec55b399c2c4323f565bb2c6745cacb574416` / 4.1.4.1。
@@ -107,3 +107,27 @@ Context Pack/Manifest、allowed_files 或 required-tests，调查报告仍为 `e
 四项受控索引、两族八项线索观察、定位债务、48 producer、五 Skill 及发布状态门禁通过。
 [v2 工程验证收据](../evaluation/evidence/development-2026-10-24-v2-validation/manifest.json)明确标记
 开发树未提交；不等于 Python 多版本 CI、真实定向回归或定位验收通过。该阶段尚未提交、推送或升版。
+
+## 审查提交与干净控制面复核
+
+通用修正、测试及原始 v1/v2 证据审查后提交为
+`e82022d0a161a0eb28d89b61c0820973e6103158`，未推送、未升版。
+审查核对 4 份完整清单、130 个成员及已测实现哈希；无 issue 专用路由或编辑权限扩张。
+
+从该干净提交另建 `development-68716-41-v3`、`development-69490-41-v3`，通过公开控制面重建
+绑定索引，再执行相同冻结输入、相同 query、准确 4.1 基线的规划与只读调查。控制面和目标
+工作树前后不变，原 v1/v2、输入收据及首份阻断均保持原哈希且已 Git 纳管。
+
+两例 v3 与 v2 的完整结构化调查载荷一致，**仅排除 run_id 和契约 input_sha256**；没有丢弃
+文件、评分、预算、范围审查、SQL/golden、说明或问题特征字段来制造一致。归一化载荷哈希
+保存在[正式复核报告](../evaluation/evidence/development-2026-10-24-clean-e82022d-v1/formal-report.json)。
+
+干净提交的全量 **545 项测试**、旧九案例、四项受控索引、两族八项线索观察、定位债务、
+48 producer、五 Skill 和发布状态门禁通过。完整日志、两组新 bound blocker、重建索引摘要与
+哈希、输入及操作配方由[归档清单](../evaluation/evidence/development-2026-10-24-clean-e82022d-v1/manifest.json)
+和同目录 `SHA256SUMS` 绑定。大型索引 JSONL 仍按准确源码和记录的配置重建，不随证据复制。
+
+本次通过的是**提交绑定的调查与阻断非回退复核**：两例仍为 `BRANCH_MAPPING_PENDING`，
+零完整 Manifest、零编辑许可、零运行或修复验收。分支映射、真实职责、最小测试断言及候选池
+噪声仍待后续审查，不能把 clean replay 或测试通过解释为定位/held-out 通过。
+未生成 Candidate、复用 Executor 审批或触碰 Doris 服务；未推送、升版、创建 tag 或 Release。

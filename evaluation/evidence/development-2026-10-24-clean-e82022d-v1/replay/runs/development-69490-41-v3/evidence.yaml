@@ -1,0 +1,67 @@
+evidence:
+  reproduction:
+    status: imported_from_issue
+    source: issue
+    confidence: medium
+    human_review_required: true
+    imported_at: '2026-10-24T09:32:37Z'
+    imported_by: import_issue_evidence.py
+    script_version: 2026-09-19-v1.3-sql-null-scalar
+  source_artifacts:
+  - label: issue_file
+    path: /private/tmp/cirrodata-development-clean-e82022d.4C8R1v/replay/inputs/development-69490-41-v3/input.yaml
+    sha256: d5d60cec0383fd2bbabc788582513f941005cad6a2724a6f4fa641ff5a1467b8
+    bytes: 1465
+  minimal_reproduction_sql: 'CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1;
+
+    CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1;
+
+    INSERT INTO a VALUES (1, 100), (2, 300);
+
+    INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);
+
+
+    -- (1) EXISTS with OFFSET: requires at least 2 matching rows
+
+    SELECT a.k FROM a
+
+    WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);
+
+
+    -- (2) EXISTS with LIMIT 0: always false
+
+    SELECT a.k FROM a
+
+    WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);
+
+
+    -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared
+
+    SELECT a.k FROM a
+
+    WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1);'
+  expected_result: EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns
+    key 2 only.
+  actual_result: All three queries return keys 1 and 2.
+metadata:
+  updated_at: '2026-10-24T09:32:37Z'
+  updated_by: import_issue_evidence.py
+  script_version: 2026-09-19-v1.3-sql-null-scalar
+schema_version: cirrodata.evidence/v1
+artifact_metadata:
+  schema_version: cirrodata.artifact-metadata/v1
+  run_id: development-69490-41-v3
+  artifact_type: evidence
+  generated_at: '2026-10-24T09:32:37Z'
+  producer:
+    name: import_issue_evidence.py
+    version: 2026-09-19-v1.3-sql-null-scalar
+  run_manifest: /private/tmp/cirrodata-development-clean-e82022d.4C8R1v/replay/runs/development-69490-41-v3/run-manifest.json
+  repo_state_sha256: 62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0
+  parent_artifacts:
+  - path: /private/tmp/cirrodata-development-clean-e82022d.4C8R1v/replay/inputs/development-69490-41-v3/input.yaml
+    exists: true
+    sha256: d5d60cec0383fd2bbabc788582513f941005cad6a2724a6f4fa641ff5a1467b8
+    size: 1465
+    schema_version: cirrodata.localization-input/v1
+  lineage_status: bound

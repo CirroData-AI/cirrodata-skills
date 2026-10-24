@@ -1,0 +1,18 @@
+{
+  "source": "evaluation/evidence/development-2026-10-24-two-families-v2/replay_v2.py",
+  "original_sha256": "c4d543a5bb2ff096299a367a028f29d99b97da0152ff51c42058949087cd61f7",
+  "adapted_sha256": "a61153b919582e25f270f70c3ccb3df5e5fa3c8572de0768dfabbea9028e1768",
+  "adaptations": {
+    "assert control['head'] == '113fd2bb328d5b15ca92be8211630aec6a3798ec' and not control['worktree_clean']": "assert control['head'] == 'e82022d0a161a0eb28d89b61c0820973e6103158' and control['worktree_clean']",
+    "shutil.copytree(old / 'replay/repo-index', workspace / 'repo-index')\nindex = validate_index(repo, workspace / 'repo-index', before['head'])": "index = None",
+    "    code = make('cirrodata-patch-plan', '05-plan', allow_failure=True)": "    if number == 68716:\n        make('repo-index', '04b-fresh-index')\n        index = validate_index(repo, workspace / 'repo-index', before['head'])\n    code = make('cirrodata-patch-plan', '05-plan', allow_failure=True)",
+    "f'development-{number}-41-v2'": "f'development-{number}-41-v3'",
+    "'development_comparison_uncommitted'": "'clean_commit_replay_passed'",
+    "Read-only retrieval/diagnosis development comparison, not localization/Manifest or runtime acceptance.": "Clean-commit read-only retrieval/diagnosis replay, not localization/Manifest or runtime acceptance."
+  },
+  "additional_key_renames": [
+    "v2_ -> clean_",
+    "_v2 -> _clean"
+  ],
+  "purpose": "New v3 runs on clean reviewed commit, fresh index, no input/query or product changes."
+}
