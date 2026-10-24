@@ -72,6 +72,72 @@ class LocalizationInvestigationTest(unittest.TestCase):
             self.assertEqual("evidence_required", report["status"])
             self.assertEqual([], report["files"])
 
+    def structured_fixture(self, temporary: str, values: list[dict]) -> tuple[Path, Path]:
+        root = Path(temporary)
+        repo = root / 'repo'
+        repo.mkdir()
+        subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+        for key, value in (('user.name', 'Test'), ('user.email', 'test@example.com')):
+            subprocess.run(['git', '-C', str(repo), 'config', key, value], check=True)
+        (repo / 'LimitUnderApply.java').write_text('class LimitUnderApply { Plan build() { return logicalApply(logicalLimit()); } }\n')
+        (repo / 'Noise.java').write_text('class Noise { void master(int reported) {} }\n')
+        subprocess.run(['git', '-C', str(repo), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(repo), 'commit', '-qm', 'baseline'], check=True)
+        workspace = root / 'workspace'
+        inputs = workspace / 'inputs/test-run'
+        inputs.mkdir(parents=True)
+        paths = []
+        for index, value in enumerate(values):
+            path = inputs / f'input-{index}.json'
+            path.write_text(json.dumps(value))
+            paths.append(str(path))
+        create_contract(workspace_value=str(workspace), run_id='test-run', repo_value=str(repo), base_ref='HEAD',
+                        query='master (reported); -- flattened comment SELECT hidden(x)',
+                        evidence_values=paths, control_root_value=str(ROOT))
+        return workspace, repo
+
+    def structured_input(self) -> dict:
+        return {'schema_version': 'cirrodata.localization-input/v1', 'case_id': 'example',
+                'description': 'Correlated subquery returns extra rows',
+                'reproduction': {'version': 'master (reported)', 'sql': '-- comment\nSELECT k FROM a WHERE EXISTS (SELECT 1 FROM b LIMIT 0);'},
+                'source_policy': {'labels_available': False, 'historical_patch_available': False}}
+
+    def test_bound_structured_sql_preserves_lines_and_does_not_consume_version_prose(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, repo = self.structured_fixture(temporary, [self.structured_input()])
+            before = {str(p): p.read_bytes() for p in workspace.rglob('*') if p.is_file()}
+            report = investigate_run(workspace, 'test-run')
+            self.assertEqual('bound_localization_input', report['problem_features']['query_source']['kind'])
+            self.assertNotIn('master', report['search_terms'])
+            self.assertIn('LimitUnderApply.java', [f['path'] for f in report['files']])
+            self.assertNotIn('Noise.java', [f['path'] for f in report['files']])
+            self.assertEqual([], report['allowed_files'])
+            self.assertEqual([], report['required_tests'])
+            self.assertEqual(before, {str(p): p.read_bytes() for p in workspace.rglob('*') if p.is_file()})
+            self.assertEqual(b'', subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain']))
+
+    def test_ambiguous_or_label_bearing_structured_inputs_are_rejected(self):
+        for kind in ('multiple', 'labels', 'missing_sql'):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temporary:
+                value = self.structured_input()
+                if kind == 'labels':
+                    value['root_cause_files'] = ['LimitUnderApply.java']
+                if kind == 'missing_sql':
+                    del value['reproduction']['sql']
+                workspace, _ = self.structured_fixture(temporary, [value, value] if kind == 'multiple' else [value])
+                with self.assertRaises(QualificationError):
+                    investigate_run(workspace, 'test-run')
+
+    def test_sql_callable_alias_discovery_is_case_and_separator_neutral_not_a_fixed_symbol(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, _ = self.fixture(Path(temporary), 'SELECT example_operation(1)', {
+                'src/Callable.java': 'class Callable {\n  @Name("example_operation")\n  int exampleOperation(int n) { return n; }\n}\n'})
+            report = investigate_run(workspace, 'test-run')
+            item = next(f for f in report['files'] if f['path'] == 'src/Callable.java')
+            self.assertIn('exampleOperation', item['native_symbol_candidates'])
+            self.assertTrue(any(c['kind'] == 'function_definition' for c in item['symbol_evidence']))
+            self.assertEqual([], report['allowed_files'])
+
     def test_assessment_uses_pool_before_display_truncation(self):
         with tempfile.TemporaryDirectory() as temporary:
             workspace, _ = self.fixture(Path(temporary), "decimal_shift(1)", {

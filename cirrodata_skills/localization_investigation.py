@@ -5,6 +5,8 @@ import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
+import yaml
+
 from .qualification import QualificationError, document, validate_document
 from .repair_cycle_bootstrap import verify_contract, sha256_file
 from .replay_workflow import run_directory
@@ -43,6 +45,47 @@ def is_test(path: str) -> bool:
     return "test" in parts or "tests" in parts or path.endswith((".groovy", ".sql"))
 
 
+def bound_problem(contract: dict) -> tuple[str, str | None, dict]:
+    """Use only an explicitly bound, label-free localization input, if present.
+
+    Keep original SQL newlines: flattening the command query would turn a SQL
+    line comment into a comment over all subsequent statements. No discovery,
+    linked documents, prior run files or evaluator records are consumed.
+    """
+    inputs = []
+    for item in contract['evidence']:
+        path = Path(item['path'])
+        if path.suffix.lower() not in {'.json', '.yaml', '.yml'}:
+            continue
+        if path.stat().st_size > 262144:
+            raise QualificationError('structured investigation evidence exceeds 256 KiB; no scope authorized')
+        if sha256_file(path) != item['sha256']:
+            raise QualificationError('bound investigation evidence changed before projection')
+        try:
+            value = yaml.safe_load(path.read_text(encoding='utf-8'))
+        except (UnicodeError, yaml.YAMLError) as exc:
+            raise QualificationError('cannot project bound structured evidence') from exc
+        if not isinstance(value, dict) or value.get('schema_version') != 'cirrodata.localization-input/v1':
+            continue
+        allowed = {'schema_version', 'case_id', 'issue_ref', 'task_type', 'description', 'reproduction', 'source_policy'}
+        source_policy = value.get('source_policy', {})
+        if (set(value) - allowed or not isinstance(source_policy, dict)
+                or source_policy.get('labels_available') is not False
+                or source_policy.get('historical_patch_available') is not False):
+            raise QualificationError('structured investigation input must exclude labels and historical patches')
+        reproduction = value.get('reproduction', {})
+        sql = reproduction.get('sql') if isinstance(reproduction, dict) else None
+        if not isinstance(sql, str) or not sql.strip():
+            raise QualificationError('structured investigation input requires explicit reproduction.sql')
+        description = value.get('description')
+        if not isinstance(description, str):
+            raise QualificationError('structured investigation input requires a description')
+        inputs.append((description + '\n' + sql, sql, {'kind': 'bound_localization_input', 'sha256': item['sha256']}))
+    if len(inputs) > 1:
+        raise QualificationError('multiple structured SQL inputs are ambiguous; no scope authorized')
+    return inputs[0] if inputs else (contract['query'], None, {'kind': 'frozen_query'})
+
+
 def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_terms: int = 12,
                     control_root: Path | None = None) -> dict:
     if not 1 <= max_files <= 32 or not 1 <= max_terms <= 12:
@@ -58,14 +101,16 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                     base_ref=binding["base_ref"])
     repo = Path(binding["path"])
     baseline = binding["base_sha"]
-    # Only the frozen query is consumed; no caller-injected terms, labels or history.
+    # Only the frozen query or its explicitly hash-bound issue SQL is consumed.
     root = control_root or Path(__file__).resolve().parents[1]
     policy_path = root / "knowledge-map/investigation-semantics.yaml"
     if policy_path.is_symlink():
         raise QualificationError("investigation semantics policy cannot be a symlink")
     policy_hash = sha256_file(policy_path)
     policy = validate_document(root, policy_path, "investigation-semantics.schema.json")
-    features = project_problem(contract["query"], policy, identifier_terms(contract["query"]))
+    problem, sql, query_source = bound_problem(contract)
+    features = project_problem(problem, policy, identifier_terms(problem), sql_text=sql)
+    features['query_source'] = query_source
     all_terms = features["direct_terms"]
     terms = all_terms[:max_terms]
     candidates: dict[str, set[str]] = {}
@@ -163,8 +208,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             inspected_files += 1
             text = content.decode("utf-8", errors="replace")
             native_symbols = operation_symbols(text, proposals[path]["operation_tokens"]) if path in proposals else []
+            call_keys = {word.replace('_', '').lower() for word in features['function_calls']}
             actual_spellings = {word for word in re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", text)
-                                if word.lower() in features["function_calls"]}
+                                if word.replace('_', '').lower() in call_keys}
             native_symbols = sorted(set(native_symbols) | actual_spellings)[:16]
             clues = source_clues(text, sorted(candidates[path] | set(native_symbols)),
                                  test=is_test(path), sql=path.endswith(".sql"))

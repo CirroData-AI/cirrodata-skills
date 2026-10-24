@@ -36,7 +36,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-10-13-v1.24-rule-path-validation"
+VERSION = "2026-10-24-v1.25-semantic-branch-diagnostics"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -736,6 +736,37 @@ def normalize_target_branch(base_ref: Optional[str]) -> str:
     return normalized.rsplit("/", 1)[-1]
 
 
+def matching_semantic_rules(payload: Dict[str, Any], task_type: str, modules: List[str], query_text: str) -> List[Dict[str, Any]]:
+    """Shared semantic match, without conferring any branch or file authority."""
+    rules = payload.get('rules')
+    if not isinstance(rules, list):
+        raise ValueError(f'invalid localization rule map: {LOCALIZATION_RULES}')
+    query_lower = query_text.lower()
+    module_set = set(modules)
+    matches = []
+    for rule in sorted(rules, key=lambda item: int(item.get('priority', 0)), reverse=True):
+        match = rule.get('match') if isinstance(rule, dict) else {}
+        if not isinstance(match, dict) or not isinstance(rule.get('hypothesis'), dict):
+            continue
+        if match.get('task_types') and task_type not in match['task_types']:
+            continue
+        if not set(match.get('modules_all') or []).issubset(module_set):
+            continue
+        if match.get('modules_any') and not set(match['modules_any']).intersection(module_set):
+            continue
+        if any(str(word).lower() not in query_lower for word in match.get('keywords_all') or []):
+            continue
+        if match.get('keywords_any') and not any(str(word).lower() in query_lower for word in match['keywords_any']):
+            continue
+        if any(str(word).lower() in query_lower for word in (match.get('exclusions') or {}).get('keywords_any') or []):
+            continue
+        if str(match.get('planner_path') or 'either') == 'nereids' and any(
+                word in query_lower for word in ('legacy planner', 'nereids off', 'disable nereids')):
+            continue
+        matches.append(rule)
+    return matches
+
+
 def knowledge_map_root_cause(
     task_type: str,
     modules: List[str],
@@ -747,35 +778,8 @@ def knowledge_map_root_cause(
     if yaml is None:
         raise RuntimeError("PyYAML is required to load localization rules")
     payload = load_rule_map(LOCALIZATION_RULES, target_branch=target_branch, source_commit=source_commit)
-    rules = payload.get("rules") if isinstance(payload, dict) else None
-    if not isinstance(rules, list):
-        raise ValueError(f"invalid localization rule map: {LOCALIZATION_RULES}")
-    query_lower = query_text.lower()
-    module_set = set(modules)
-    for rule in sorted(rules, key=lambda item: int(item.get("priority", 0)), reverse=True):
-        match = rule.get("match") if isinstance(rule, dict) else {}
-        hypothesis = rule.get("hypothesis") if isinstance(rule, dict) else {}
-        if not isinstance(match, dict) or not isinstance(hypothesis, dict):
-            continue
+    for rule in matching_semantic_rules(payload, task_type, modules, query_text):
         if target_branch not in set(rule.get("applies_to_branches") or []):
-            continue
-        if match.get("task_types") and task_type not in match["task_types"]:
-            continue
-        if not set(match.get("modules_all") or []).issubset(module_set):
-            continue
-        modules_any = set(match.get("modules_any") or [])
-        if modules_any and not modules_any.intersection(module_set):
-            continue
-        if any(str(word).lower() not in query_lower for word in match.get("keywords_all") or []):
-            continue
-        keywords_any = [str(word).lower() for word in match.get("keywords_any") or []]
-        if keywords_any and not any(word in query_lower for word in keywords_any):
-            continue
-        excluded = [str(word).lower() for word in ((match.get("exclusions") or {}).get("keywords_any") or [])]
-        if any(word in query_lower for word in excluded):
-            continue
-        planner_path = str(match.get("planner_path") or "either")
-        if planner_path == "nereids" and any(word in query_lower for word in ("legacy planner", "nereids off", "disable nereids")):
             continue
         return RootCauseHypothesis.from_rule(rule)
     return None
@@ -808,9 +812,15 @@ def build_root_causes(
     """Build exactly one bounded hypothesis from the declarative rule map."""
     mapped = knowledge_map_root_cause(task_type, modules, query_text, target_branch, source_commit)
     if mapped is None:
+        payload = load_rule_map(LOCALIZATION_RULES, target_branch=target_branch, source_commit=source_commit)
+        shared = matching_semantic_rules(payload, task_type, modules, query_text)
+        semantic = [rule['id'] for rule in shared if not rule.get('match', {}).get('fallback')]
+        code = 'BRANCH_MAPPING_PENDING' if semantic else 'BRANCH_SEMANTICS_UNMATCHED'
         raise ValueError(
-            "localization rule map has no matching rule or fallback for branch "
-            f"{target_branch}"
+            f"{code}: no authorized semantic mapping for branch {target_branch}; "
+            f"shared semantic candidates={semantic}; exact baseline={source_commit or 'unspecified'}. "
+            "Use read-only replay investigate and review this branch's mapping/source/test evidence; "
+            "do not inherit another branch's editable paths or expand scope."
         )
     return [mapped]
 

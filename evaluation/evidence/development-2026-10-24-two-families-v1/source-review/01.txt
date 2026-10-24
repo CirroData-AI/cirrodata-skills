@@ -1,0 +1,35 @@
+797: 
+798:     /**
+799:      * Executable arithmetic functions substring_index
+800:      */
+801:     @ExecFunction(name = "substring_index")
+802:     public static Expression substringIndex(StringLikeLiteral first, StringLikeLiteral chr, IntegerLiteral number) {
+803:         if (chr.getValue().isEmpty()) {
+804:             return chr;
+805:         }
+806:         String[] parts = first.getValue().split(Pattern.quote(chr.getValue()), -1);
+807:         if (Math.abs(number.getValue()) >= parts.length) {
+808:             return first;
+809:         }
+810:         int leftIndex;
+811:         int rightIndex;
+812:         if (parts.length < number.getValue() || number.getValue() < (- parts.length) || number.getValue() == 0) {
+813:             return castStringLikeLiteral(first, "");
+814:         } else if (number.getValue() < 0) {
+815:             leftIndex = parts.length + number.getValue();
+816:             rightIndex = parts.length;
+817:         } else {
+818:             leftIndex = 0;
+819:             rightIndex = number.getValue();
+820:         }
+821:         StringBuilder sb = new StringBuilder();
+822:         for (int i = leftIndex; i < rightIndex - 1; i++) {
+823:             sb.append(parts[i]);
+824:             sb.append(chr.getValue());
+825:         }
+826:         sb.append(parts[rightIndex - 1]);
+827:         return castStringLikeLiteral(first, sb.toString());
+828:     }
+829: 
+830:     /**
+831:      * Executable arithmetic functions strcmp

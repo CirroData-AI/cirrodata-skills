@@ -17,9 +17,9 @@ def operation_candidates(features: dict, lookup: Callable[[str], set[str]], *, b
         return cache.get(term, set())
 
     for operation in features["operations"]:
-        operation_paths: set[str] = set()
-        for token in operation["symbol_tokens"]:
-            operation_paths.update(search(token))
+        token_paths = [search(token) for token in operation['symbol_tokens']]
+        operation_paths = (set.intersection(*token_paths) if operation.get('require_all_symbols') and token_paths
+                           else set.union(set(), *token_paths))
         type_paths = {token: search(token) for token in features["conversion_target_types"][:4]}
         for path in sorted(operation_paths):
             types = sorted(token for token, paths in type_paths.items() if path in paths)
@@ -28,7 +28,7 @@ def operation_candidates(features: dict, lookup: Callable[[str], set[str]], *, b
             context = sorted(stem_tokens & set(operation["context_tokens"]))
             if not types and not path_operation:
                 continue
-            score = 2 * len(types) + 4 * len(context) + 2 * bool(path_operation)
+            score = 2 * len(types) + 4 * len(context) + 2 * (len(path_operation) if operation.get('require_all_symbols') else bool(path_operation))
             proposal = {"operation_id": operation["id"], "operation_tokens": operation["symbol_tokens"],
                         "type_references": types, "filename_context": context,
                         "filename_operation": path_operation, "score": score,

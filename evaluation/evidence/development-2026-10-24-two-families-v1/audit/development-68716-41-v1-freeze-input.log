@@ -1,0 +1,38 @@
+{
+  "schema_version": "cirrodata.evaluation-receipt/v1",
+  "recorded_at": "2026-10-24T09:11:13Z",
+  "payload": {
+    "kind": "input",
+    "admission": {
+      "schema_version": "cirrodata.evaluation-admission/v1",
+      "case_id": "development-68716-41-v1",
+      "family_id": "substring-index-overlap-fe-be",
+      "domain": "be_vectorized",
+      "branch": "branch-4.1",
+      "repository_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "source_kind": "community",
+      "exposure": "public_solution",
+      "reviewer": "codex-public-source-screening",
+      "review_evidence": "Issue body already discloses implementation/root-cause analysis. User explicitly selected development supplementation. Raw issue-68716.json retained outside producer input; no historical patch supplied. Source replay is not proof of runtime reproduction.",
+      "reproduction_ready": true
+    },
+    "baseline": {
+      "schema_version": "cirrodata.evaluation-baseline/v1",
+      "product_version": "0.16.1",
+      "control_commit": "113fd2bb328d5b15ca92be8211630aec6a3798ec",
+      "localization_rules_sha256": "c3da6cb5b8eb2b7f199851d78799d834a77c69ae9a04e08d8111f576538e9fab",
+      "branch_overlays_sha256": "159688f590a7685e75a294b471d52dd21120a710988ab7090ff48d7a5b7a6190",
+      "budget": {
+        "max_context_files": 11,
+        "max_context_bytes": 262144,
+        "max_candidate_attempts": 2,
+        "max_pre_execution_repairs": 1
+      },
+      "claim": "Development-only source-limited first replay of two publicly analyzed problem families. No held-out or runtime claim, no Candidate execution."
+    },
+    "input_text": "schema_version: cirrodata.localization-input/v1\ncase_id: development-68716-41-v1\nissue_ref: apache/doris#68716\ntask_type: wrong_result_bugfix\ndescription: substring_index with negative count and a self-overlapping delimiter\n  returns different values for literal and column arguments in FE constant folding\n  versus BE execution.\nreproduction:\n  version: 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime\n    applicability unconfirmed\n  sql: \"CREATE TABLE t(id INT, s1 STRING, s2 STRING)\\n  DISTRIBUTED BY HASH(id) BUCKETS\\\n    \\ 1 PROPERTIES('replication_num' = '1');\\nINSERT INTO t VALUES (1, 'aaa', 'aa');\\n\\\n    \\nSET enable_sql_cache = false;\\nSELECT substring_index('aaa', 'aa', -1) AS fe,\\\n    \\ substring_index(s1, s2, -1) AS be FROM t;\\nSET debug_skip_fold_constant = true;\\n\\\n    SELECT substring_index('aaa', 'aa', -1);\"\n  actual: FE literal call returns 'a'; column call and debug_skip_fold_constant=true\n    return the empty string.\n  expected: Same function arguments should have consistent results for literal folding\n    and column execution; intended delimiter semantics require review.\nsource_policy:\n  historical_patch_available: false\n  labels_available: false\n",
+    "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda"
+  },
+  "payload_sha256": "2c6936eb0b32b369bd8b7c5fffd44aed3fa6698b71b52d390b4e52f8919af296",
+  "claim": "Local audit receipts only; eligibility is not held-out acceptance or execution authorization."
+}

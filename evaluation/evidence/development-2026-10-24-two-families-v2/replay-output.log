@@ -1,0 +1,95 @@
+[
+  {
+    "issue": 68716,
+    "run_id": "development-68716-41-v2",
+    "v1_case_id": "development-68716-41-v1",
+    "input_bytes_equal_v1": true,
+    "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+    "query_equal_v1": true,
+    "v1_planning_code": "PLANNING_FAILED",
+    "v2_planning_code": "BRANCH_MAPPING_PENDING",
+    "v2_planning_message": "BRANCH_MAPPING_PENDING: no authorized semantic mapping for branch branch-4.1; shared semantic candidates=['be_vectorized_function_execution', 'be_execution_semantics']; exact baseline=5dbec55b399c2c4323f565bb2c6745cacb574416. Use read-only replay investigate and review this branch's mapping/source/test evidence; do not inherit another branch's editable paths or expand scope.",
+    "full_manifest_generated": false,
+    "v1_investigation_status": "clues_found",
+    "v2_investigation_status": "clues_found",
+    "v1_search_terms": [
+      "substring_index"
+    ],
+    "v2_search_terms": [
+      "substring_index"
+    ],
+    "v1_operations": [],
+    "v2_operations": [],
+    "v1_files": [
+      "be/src/exprs/function/function_string_search.cpp",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+      "regression-test/suites/function_p0/test_substring_index.groovy",
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "regression-test/suites/function_p0/test_substring_index_simple.groovy",
+      "regression-test/suites/nereids_function_p0/scalar_function/S.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+      "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy"
+    ],
+    "v2_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+      "be/src/exprs/function/function_string_search.cpp",
+      "regression-test/suites/function_p0/test_substring_index.groovy",
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "regression-test/suites/function_p0/test_substring_index_simple.groovy",
+      "regression-test/suites/nereids_function_p0/scalar_function/S.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+      "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy"
+    ],
+    "v2_scope_review": "evidence_required",
+    "v2_search_probes": 1,
+    "v2_max_probes": 12,
+    "edit_authority_unchanged": true
+  },
+  {
+    "issue": 69490,
+    "run_id": "development-69490-41-v2",
+    "v1_case_id": "development-69490-41-v1",
+    "input_bytes_equal_v1": true,
+    "input_sha256": "d5d60cec0383fd2bbabc788582513f941005cad6a2724a6f4fa641ff5a1467b8",
+    "query_equal_v1": true,
+    "v1_planning_code": "PLANNING_FAILED",
+    "v2_planning_code": "BRANCH_MAPPING_PENDING",
+    "v2_planning_message": "BRANCH_MAPPING_PENDING: no authorized semantic mapping for branch branch-4.1; shared semantic candidates=['nereids_plan_generation', 'expression_type_or_null_semantics', 'be_execution_semantics']; exact baseline=5dbec55b399c2c4323f565bb2c6745cacb574416. Use read-only replay investigate and review this branch's mapping/source/test evidence; do not inherit another branch's editable paths or expand scope.",
+    "full_manifest_generated": false,
+    "v1_investigation_status": "evidence_required",
+    "v2_investigation_status": "clues_found",
+    "v1_search_terms": [
+      "master"
+    ],
+    "v2_search_terms": [],
+    "v1_operations": [],
+    "v2_operations": [
+      "subquery_limit",
+      "subquery_order"
+    ],
+    "v1_files": [],
+    "v2_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/SubqueryToApply.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PullUpCorrelatedFilterUnderApplyAggregateProject.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyAggregateFilter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyFilter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyProjectFilter.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/SubqueryToApplyTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyFilterTest.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+      "be/src/exprs/function/array/function_array_apply.cpp",
+      "cloud/src/meta-service/meta_service_rate_limit_helper.cpp"
+    ],
+    "v2_scope_review": "evidence_required",
+    "v2_search_probes": 3,
+    "v2_max_probes": 12,
+    "edit_authority_unchanged": true
+  }
+]

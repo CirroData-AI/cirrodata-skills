@@ -1,0 +1,34 @@
+{
+  "review_status": "proposed_not_human_approved",
+  "created_after_first_result": true,
+  "runtime_verification": "not_executed",
+  "version_applicability": "unknown",
+  "cases": [
+    {
+      "case_id": "development-68716-41-v1",
+      "responsibility_candidates": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "be/src/exprs/function/function_string_search.cpp"
+      ],
+      "edit_scope_status": "unresolved_which_layer_should_change",
+      "required_test_proposals": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "assertion_status": "new_overlap_and_fold_vs_column_assertions_required",
+      "exact_required_tests_approved": false
+    },
+    {
+      "case_id": "development-69490-41-v1",
+      "responsibility_candidates": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java"
+      ],
+      "edit_scope_status": "limit_rule_primary_sort_rule_companion_requires_review",
+      "required_test_proposals": [
+        "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+      ],
+      "assertion_status": "new_limit_zero_offset_in_top1_and_adjacent_controls_required",
+      "exact_required_tests_approved": false
+    }
+  ]
+}

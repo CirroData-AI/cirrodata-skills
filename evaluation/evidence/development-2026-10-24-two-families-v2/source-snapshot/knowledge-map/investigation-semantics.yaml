@@ -1,0 +1,24 @@
+schema_version: cirrodata.investigation-semantics/v1
+sql_types: [boolean, tinyint, smallint, int, integer, bigint, largeint, float, double, decimal, decimalv2, decimalv3, char, varchar, string, date, datev2, datetime, datetimev2, json, jsonb, array, map, struct]
+non_function_calls: [values, select, as, from, where, in, exists, key, properties, partition, while, for, table, index]
+operations:
+  - id: type_conversion
+    sql_calls: [cast, try_cast, convert]
+    symbol_tokens: [cast, convert]
+    context_tokens: [literal, fold]
+  - id: subquery_limit
+    sql_calls: []
+    sql_keywords_all: [limit]
+    sql_keywords_any: [exists, in]
+    min_selects: 2
+    symbol_tokens: [limit, apply]
+    context_tokens: [subquery, correlated]
+    require_all_symbols: true
+  - id: subquery_order
+    sql_calls: []
+    sql_keywords_all: [order, by]
+    sql_keywords_any: [exists, in]
+    min_selects: 2
+    symbol_tokens: [sort, apply]
+    context_tokens: [subquery, correlated]
+    require_all_symbols: true

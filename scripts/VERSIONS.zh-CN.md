@@ -30,7 +30,7 @@
 | `localization_rules.py` | `2026-10-13-v1.2-exact-baseline-overlays` | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 稳定 |
 | `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | 稳定 |
-| `patch_planner.py` | `2026-10-13-v1.24-rule-path-validation` | 稳定 |
+| `patch_planner.py` | `2026-10-24-v1.25-semantic-branch-diagnostics` | 稳定 |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | 稳定 |
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |

@@ -1,0 +1,29 @@
+18: package org.apache.doris.nereids.rules.rewrite;
+19: 
+20: import org.apache.doris.nereids.rules.Rule;
+21: import org.apache.doris.nereids.rules.RuleType;
+22: import org.apache.doris.nereids.trees.plans.Plan;
+23: 
+24: import com.google.common.collect.ImmutableList;
+25: 
+26: import java.util.List;
+27: 
+28: /**
+29:  * EliminateLimitUnderApply.
+30:  */
+31: public class EliminateLimitUnderApply extends OneRewriteRuleFactory {
+32:     @Override
+33:     public Rule build() {
+34:         return logicalApply(any(), logicalLimit()).then(apply -> {
+35:             if (!apply.isCorrelated()) {
+36:                 // must keep the limit if it's an uncorrelated because the return number of rows is affected by limit
+37:                 return null;
+38:             }
+39:             List<Plan> children = new ImmutableList.Builder<Plan>()
+40:                     .add(apply.left())
+41:                     .add(apply.right().child())
+42:                     .build();
+43:             return apply.withChildren(children);
+44:         }).toRule(RuleType.ELIMINATE_LIMIT_UNDER_APPLY);
+45:     }
+46: }

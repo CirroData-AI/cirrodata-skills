@@ -1,0 +1,114 @@
+1: // Licensed to the Apache Software Foundation (ASF) under one
+2: // or more contributor license agreements.  See the NOTICE file
+3: // distributed with this work for additional information
+4: // regarding copyright ownership.  The ASF licenses this file
+5: // to you under the Apache License, Version 2.0 (the
+6: // "License"); you may not use this file except in compliance
+7: // with the License.  You may obtain a copy of the License at
+8: //
+9: //   http://www.apache.org/licenses/LICENSE-2.0
+10: //
+11: // Unless required by applicable law or agreed to in writing,
+12: // software distributed under the License is distributed on an
+13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+14: // KIND, either express or implied.  See the License for the
+15: // specific language governing permissions and limitations
+16: // under the License.
+17: 
+18: suite("test_substring_index_columns") {
+19:     sql "set enable_nereids_planner=true"
+20:     sql "set enable_fallback_to_original_planner=false"
+21: 
+22:     sql "DROP TABLE IF EXISTS test_substring_index_compat"
+23:     sql """
+24:     CREATE TABLE test_substring_index_compat (
+25:         no INT,
+26:         sub_str VARCHAR(50),
+27:         str VARCHAR(100)
+28:     ) ENGINE=OLAP
+29:     DUPLICATE KEY(no)
+30:     DISTRIBUTED BY HASH(no) BUCKETS 1
+31:     PROPERTIES (
+32:         "replication_allocation" = "tag.location.default: 1"
+33:     )
+34:     """
+35: 
+36:     sql """
+37:     INSERT INTO test_substring_index_compat VALUES
+38:         (1, 'BBB', 'AAA_01|BBB_02|CCC_03|DDD_04|EEE_05|FFF_06'),
+39:         (2, 'ccc', 'zyz_01|zyz_02|CCC_03|qwe_04|qwe_05|qwe_06'),
+40:         (3, 'DDD', 'AAA_01|BBB_02|CCC_03|DDD_04|EEE_05|FFF_06'),
+41:         (4, 'DDD', 'sgr_01|wsc_02|CCC_03|DDD_04|rfv_05|rgb_06'),
+42:         (5, 'eee', 'cdr_01|vfr_02|dfc_03|DDD_04|EEE_05|FFF_06'),
+43:         (6, 'A_01', 'AAA_01|dsd_02|ert_03|bgt_04|fgh_05|hyb_06')
+44:     """
+45: 
+46:     qt_sql """
+47:     SELECT
+48:         no,
+49:         sub_str AS '分隔符字符串',
+50:         str AS '需要截取的字符串',
+51:         substring_index(str, sub_str, -1) AS '动态分隔符结果'
+52:     FROM test_substring_index_compat
+53:     ORDER BY no
+54:     """
+55: 
+56:     sql """
+57:     INSERT INTO test_substring_index_compat VALUES
+58:         (7, '市', '北京市|上海市|广州市|深圳市'),
+59:         (8, '人民', '中华人民共和国'),
+60:         (9, '分隔符', '中文分隔符测试分隔符数据'),
+61:         (10, '你好', '你好，世界！你好，朋友！')
+62:     """
+63: 
+64:     qt_sql """
+65:     SELECT
+66:         no,
+67:         sub_str AS '分隔符字符串',
+68:         str AS '需要截取的字符串',
+69:         substring_index(str, sub_str, 1) AS '正向截取',
+70:         substring_index(str, sub_str, -1) AS '反向截取'
+71:     FROM test_substring_index_compat
+72:     WHERE no > 6
+73:     ORDER BY no
+74:     """
+75: 
+76:     sql "DROP TABLE IF EXISTS test_dynamic_params"
+77:     sql """
+78:     CREATE TABLE test_dynamic_params (
+79:         id INT,
+80:         source_str VARCHAR(100),
+81:         delimiter VARCHAR(20),
+82:         count_val INT
+83:     ) ENGINE=OLAP
+84:     DUPLICATE KEY(id)
+85:     DISTRIBUTED BY HASH(id) BUCKETS 1
+86:     PROPERTIES (
+87:         "replication_allocation" = "tag.location.default: 1"
+88:     )
+89:     """
+90: 
+91:     sql """
+92:     INSERT INTO test_dynamic_params VALUES
+93:         (1, 'field1,field2,field3,field4', ',', 2),
+94:         (2, 'field1,field2,field3,field4', ',', -1),
+95:         (3, 'AAA_01|BBB_02|CCC_03', '|', 2),
+96:         (4, 'AAA_01|BBB_02|CCC_03', '|', -2),
+97:         (5, '中文分隔符测试分隔符数据', '分隔符', 1),
+98:         (6, '中文分隔符测试分隔符数据', '分隔符', -1)
+99:     """
+100: 
+101:     qt_sql """
+102:     SELECT
+103:         id,
+104:         source_str,
+105:         delimiter,
+106:         count_val,
+107:         substring_index(source_str, delimiter, count_val) AS result
+108:     FROM test_dynamic_params
+109:     ORDER BY id
+110:     """
+111: 
+112:     sql "DROP TABLE IF EXISTS test_substring_index_compat"
+113:     sql "DROP TABLE IF EXISTS test_dynamic_params"
+114: }

@@ -88,3 +88,42 @@ class SqlProblemFeaturesTest(unittest.TestCase):
         self.assertEqual([], ddl["function_calls"])
         scalar = self.features("SELECT HASH(k), IF(k>0,1,0), f(k), RANGE(k) FROM t")
         self.assertEqual(["f", "hash", "if", "range"], scalar["function_calls"])
+
+    def test_version_prose_outside_statements_is_not_a_callable(self):
+        features = self.features('Version master (reported); SELECT custom_value(x) FROM t; expected consistent (reported)')
+        self.assertEqual(['custom_value'], features['function_calls'])
+        self.assertNotIn('master', features['direct_terms'])
+        self.assertNotIn('consistent', features['direct_terms'])
+        self.assertEqual(['master'], self.features('SELECT master(x) FROM t')['function_calls'])
+
+    def test_explicit_sql_ignores_description_calls_but_keeps_sql_comments_separate(self):
+        sql = '-- note(ignored)\nSELECT substring_index(s, d, -1) FROM t;'
+        features = project_problem('Version release(candidate) has a mismatch', POLICY, [], sql_text=sql)
+        self.assertEqual(['substring_index'], features['function_calls'])
+        self.assertNotIn('release', features['function_calls'])
+        self.assertEqual([], project_problem('Version release(candidate)', POLICY, [], sql_text='SELECT 1')['function_calls'])
+
+    def test_subquery_operator_projection_and_adjacent_non_subquery_controls(self):
+        query = 'SELECT k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE a.k=b.k LIMIT 1 OFFSET 1);'
+        features = self.features(query)
+        self.assertEqual(['subquery_limit'], [o['id'] for o in features['operations']])
+        self.assertEqual([], features['function_calls'])
+        self.assertEqual([], self.features('SELECT (SELECT k FROM b LIMIT 1) FROM a')['function_calls'])
+        ordered = self.features('SELECT k FROM a WHERE x IN (SELECT v FROM b WHERE a.k=b.k ORDER BY v LIMIT 1)')
+        self.assertEqual(['subquery_limit', 'subquery_order'], [o['id'] for o in ordered['operations']])
+        for control in ('SELECT x FROM t WHERE x IN (1,2) LIMIT 1',
+                        'SELECT x FROM t ORDER BY x LIMIT 1',
+                        'SELECT 1; SELECT x FROM t WHERE x IN (1,2) LIMIT 1',
+                        "SELECT 'SELECT EXISTS LIMIT ORDER BY' FROM t",
+                        '-- SELECT EXISTS (SELECT 1 LIMIT 0)\nSELECT 1'):
+            with self.subTest(control=control):
+                self.assertEqual([], self.features(control)['operations'])
+
+    def test_relational_retrieval_requires_all_operation_tokens_and_respects_budget(self):
+        features = self.features('SELECT k FROM a WHERE EXISTS (SELECT 1 FROM b LIMIT 0)')
+        lookup = {'limit': {'src/LimitUnderApply.java', 'src/LimitOnly.java'},
+                  'apply': {'src/LimitUnderApply.java', 'src/ApplyOnly.java'}}
+        proposals, probes = operation_candidates(features, lambda term: lookup[term], budget=2)
+        self.assertEqual({'src/LimitUnderApply.java'}, set(proposals))
+        self.assertEqual(['limit', 'apply'], probes)
+        self.assertEqual(({}, ['limit']), operation_candidates(features, lambda term: lookup[term], budget=1))

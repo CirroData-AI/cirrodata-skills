@@ -30,7 +30,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `localization_rules.py` | `2026-10-13-v1.2-exact-baseline-overlays` | Stable |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | Stable |
 | `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | Stable |
-| `patch_planner.py` | `2026-10-13-v1.24-rule-path-validation` | Stable |
+| `patch_planner.py` | `2026-10-24-v1.25-semantic-branch-diagnostics` | Stable |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | Stable |
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | Stable |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | Stable |

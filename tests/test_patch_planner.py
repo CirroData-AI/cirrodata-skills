@@ -47,6 +47,20 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
                 "bugfix", [], [], [], "localized code change", "branch-2.1"
             )
 
+    def test_unmapped_semantics_are_diagnosed_without_inheriting_editable_paths(self) -> None:
+        query = 'json_extract returns JSON text null instead of SQL NULL for a nullable scalar function argument'
+        modules = patch_planner.infer_modules(query, [])
+        with self.assertRaisesRegex(ValueError, 'BRANCH_MAPPING_PENDING:.*branch-4.1.*be_vectorized_function_execution'):
+            patch_planner.build_root_causes('wrong_result_bugfix', modules, [], [], query, 'branch-4.1')
+        self.assertIsNone(patch_planner.knowledge_map_root_cause('wrong_result_bugfix', modules, query, 'branch-4.1'))
+        # Existing explicitly mapped neighboring family stays authorized as before.
+        mapped = patch_planner.build_root_causes('wrong_result_bugfix', ['BE'], [], [], 'mod(-3,-1) wrong result', 'branch-4.1')
+        self.assertEqual('be_integer_modulo_boundary', mapped[0].id)
+
+    def test_no_semantic_match_is_distinct_from_a_missing_mapping(self) -> None:
+        with self.assertRaisesRegex(ValueError, 'BRANCH_SEMANTICS_UNMATCHED:.*branch-4.1'):
+            patch_planner.build_root_causes('bugfix', [], [], [], 'unclassified metadata issue', 'branch-4.1')
+
     def test_target_branch_normalizes_remote_ref(self) -> None:
         self.assertEqual(
             "branch-3.1",

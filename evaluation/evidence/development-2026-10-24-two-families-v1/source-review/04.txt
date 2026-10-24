@@ -1,0 +1,38 @@
+18: package org.apache.doris.nereids.rules.rewrite;
+19: 
+20: import org.apache.doris.nereids.rules.Rule;
+21: import org.apache.doris.nereids.rules.RuleType;
+22: import org.apache.doris.nereids.trees.plans.Plan;
+23: 
+24: import com.google.common.collect.ImmutableList;
+25: 
+26: import java.util.List;
+27: 
+28: /**
+29:  * EliminateSortUnderApply.
+30:  */
+31: public class EliminateSortUnderApply implements RewriteRuleFactory {
+32:     @Override
+33:     public List<Rule> buildRules() {
+34:         return ImmutableList.of(
+35:             RuleType.ELIMINATE_SORT_UNDER_APPLY.build(
+36:                 logicalApply(any(), logicalSort()).then(apply -> {
+37:                     List<Plan> children = new ImmutableList.Builder<Plan>()
+38:                             .add(apply.left())
+39:                             .add(apply.right().child())
+40:                             .build();
+41:                     return apply.withChildren(children);
+42:                 })
+43:             ),
+44:             RuleType.ELIMINATE_SORT_UNDER_APPLY_PROJECT.build(
+45:                 logicalApply(any(), logicalProject(logicalSort())).then(apply -> {
+46:                     List<Plan> children = new ImmutableList.Builder<Plan>()
+47:                             .add(apply.left())
+48:                             .add(apply.right().withChildren(apply.right().child().child()))
+49:                             .build();
+50:                     return apply.withChildren(children);
+51:                 })
+52:             )
+53:         );
+54:     }
+55: }

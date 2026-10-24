@@ -1,0 +1,170 @@
+379: class FunctionSubstringIndex : public IFunction {
+380: public:
+381:     static constexpr auto name = "substring_index";
+382:     static FunctionPtr create() { return std::make_shared<FunctionSubstringIndex>(); }
+383:     String get_name() const override { return name; }
+384:     size_t get_number_of_arguments() const override { return 3; }
+385: 
+386:     DataTypePtr get_return_type_impl(const DataTypes& arguments) const override {
+387:         return std::make_shared<DataTypeString>();
+388:     }
+389: 
+390:     Status execute_impl(FunctionContext* context, Block& block, const ColumnNumbers& arguments,
+391:                         uint32_t result, size_t input_rows_count) const override {
+392:         DCHECK_EQ(arguments.size(), 3);
+393: 
+394:         // Create a zero column to simply implement
+395:         auto res = ColumnString::create();
+396: 
+397:         auto& res_offsets = res->get_offsets();
+398:         auto& res_chars = res->get_chars();
+399:         res_offsets.resize(input_rows_count);
+400:         ColumnPtr content_column;
+401:         bool content_const = false;
+402:         std::tie(content_column, content_const) =
+403:                 unpack_if_const(block.get_by_position(arguments[0]).column);
+404: 
+405:         const auto* str_col = assert_cast<const ColumnString*>(content_column.get());
+406: 
+407:         // Handle both constant and non-constant delimiter parameters
+408:         ColumnPtr delimiter_column_ptr;
+409:         bool delimiter_const = false;
+410:         std::tie(delimiter_column_ptr, delimiter_const) =
+411:                 unpack_if_const(block.get_by_position(arguments[1]).column);
+412:         const auto* delimiter_col = assert_cast<const ColumnString*>(delimiter_column_ptr.get());
+413: 
+414:         ColumnPtr part_num_column_ptr;
+415:         bool part_num_const = false;
+416:         std::tie(part_num_column_ptr, part_num_const) =
+417:                 unpack_if_const(block.get_by_position(arguments[2]).column);
+418:         const ColumnInt32* part_num_col =
+419:                 assert_cast<const ColumnInt32*>(part_num_column_ptr.get());
+420: 
+421:         // For constant multi-character delimiters, create StringRef and StringSearch only once
+422:         std::optional<StringRef> const_delimiter_ref;
+423:         std::optional<StringSearch> const_search;
+424:         if (delimiter_const && delimiter_col->get_data_at(0).size > 1) {
+425:             const_delimiter_ref.emplace(delimiter_col->get_data_at(0));
+426:             const_search.emplace(&const_delimiter_ref.value());
+427:         }
+428: 
+429:         for (size_t i = 0; i < input_rows_count; ++i) {
+430:             auto str = str_col->get_data_at(content_const ? 0 : i);
+431:             auto delimiter = delimiter_col->get_data_at(delimiter_const ? 0 : i);
+432:             int32_t delimiter_size = delimiter.size;
+433: 
+434:             auto part_number = part_num_col->get_element(part_num_const ? 0 : i);
+435: 
+436:             if (part_number == 0 || delimiter_size == 0) {
+437:                 StringOP::push_empty_string(i, res_chars, res_offsets);
+438:                 continue;
+439:             }
+440: 
+441:             if (part_number > 0) {
+442:                 if (delimiter_size == 1) {
+443:                     int32_t offset = -1;
+444:                     int32_t num = 0;
+445:                     while (num < part_number) {
+446:                         size_t n = str.size - offset - 1;
+447:                         const char* pos = reinterpret_cast<const char*>(
+448:                                 memchr(str.data + offset + 1, delimiter.data[0], n));
+449:                         if (pos != nullptr) {
+450:                             offset = pos - str.data;
+451:                             num++;
+452:                         } else {
+453:                             offset = str.size;
+454:                             num = (num == 0) ? 0 : num + 1;
+455:                             break;
+456:                         }
+457:                     }
+458: 
+459:                     if (num == part_number) {
+460:                         StringOP::push_value_string(
+461:                                 std::string_view {reinterpret_cast<const char*>(str.data),
+462:                                                   (size_t)offset},
+463:                                 i, res_chars, res_offsets);
+464:                     } else {
+465:                         StringOP::push_value_string(std::string_view(str.data, str.size), i,
+466:                                                     res_chars, res_offsets);
+467:                     }
+468:                 } else {
+469:                     // For multi-character delimiters
+470:                     // Use pre-created StringRef and StringSearch for constant delimiters
+471:                     StringRef delimiter_ref = const_delimiter_ref ? const_delimiter_ref.value()
+472:                                                                   : StringRef(delimiter);
+473:                     const StringSearch* search_ptr = const_search ? &const_search.value() : nullptr;
+474:                     StringSearch local_search(&delimiter_ref);
+475:                     if (!search_ptr) {
+476:                         search_ptr = &local_search;
+477:                     }
+478: 
+479:                     int32_t offset = -delimiter_size;
+480:                     int32_t num = 0;
+481:                     while (num < part_number) {
+482:                         size_t n = str.size - offset - delimiter_size;
+483:                         // search first match delimter_ref index from src string among str_offset to end
+484:                         const char* pos = search_ptr->search(str.data + offset + delimiter_size, n);
+485:                         if (pos < str.data + str.size) {
+486:                             offset = pos - str.data;
+487:                             num++;
+488:                         } else {
+489:                             offset = str.size;
+490:                             num = (num == 0) ? 0 : num + 1;
+491:                             break;
+492:                         }
+493:                     }
+494: 
+495:                     if (num == part_number) {
+496:                         StringOP::push_value_string(
+497:                                 std::string_view {reinterpret_cast<const char*>(str.data),
+498:                                                   (size_t)offset},
+499:                                 i, res_chars, res_offsets);
+500:                     } else {
+501:                         StringOP::push_value_string(std::string_view(str.data, str.size), i,
+502:                                                     res_chars, res_offsets);
+503:                     }
+504:                 }
+505:             } else {
+506:                 int neg_part_number = -part_number;
+507:                 auto str_str = str.to_string();
+508:                 int32_t offset = str.size;
+509:                 int32_t pre_offset = offset;
+510:                 int32_t num = 0;
+511:                 auto substr = str_str;
+512: 
+513:                 // Use pre-created StringRef for constant delimiters
+514:                 StringRef delimiter_str =
+515:                         const_delimiter_ref
+516:                                 ? const_delimiter_ref.value()
+517:                                 : StringRef(reinterpret_cast<const char*>(delimiter.data),
+518:                                             delimiter.size);
+519: 
+520:                 while (num <= neg_part_number && offset >= 0) {
+521:                     offset = (int)substr.rfind(delimiter_str, offset);
+522:                     if (offset != -1) {
+523:                         if (++num == neg_part_number) {
+524:                             break;
+525:                         }
+526:                         pre_offset = offset;
+527:                         offset = offset - 1;
+528:                         substr = str_str.substr(0, pre_offset);
+529:                     } else {
+530:                         break;
+531:                     }
+532:                 }
+533:                 num = (offset == -1 && num != 0) ? num + 1 : num;
+534: 
+535:                 if (num == neg_part_number) {
+536:                     if (offset == -1) {
+537:                         StringOP::push_value_string(std::string_view(str.data, str.size), i,
+538:                                                     res_chars, res_offsets);
+539:                     } else {
+540:                         StringOP::push_value_string(
+541:                                 std::string_view {str.data + offset + delimiter_size,
+542:                                                   str.size - offset - delimiter_size},
+543:                                 i, res_chars, res_offsets);
+544:                     }
+545:                 } else {
+546:                     StringOP::push_value_string(std::string_view(str.data, str.size), i, res_chars,
+547:                                                 res_offsets);
+548:                 }
