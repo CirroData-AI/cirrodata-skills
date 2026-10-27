@@ -650,7 +650,7 @@ def build_parser() -> argparse.ArgumentParser:
     configure.add_argument("--replace", action="store_true")
     configure.set_defaults(handler=command_replay_configure)
     for name in ('review-prepare', 'review-approve'):
-        review = replay_commands.add_parser(name, help='Explicitly review a narrowed existing Manifest; never apply source edits')
+        review = replay_commands.add_parser(name, help='Review declared candidates or narrow an existing Manifest; never apply source edits')
         add_environment_argument(review, '--workspace', 'CIRRODATA_WORKSPACE')
         add_environment_argument(review, '--run-id', 'RUN_ID')
         if name == 'review-prepare':

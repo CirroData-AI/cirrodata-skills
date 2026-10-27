@@ -14,7 +14,7 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-10-20-v3.5-evaluation-admission-review"
+VERSION = "2026-10-27-v3.6-mapped-semantic-review"
 SCHEMA_FILES = {
     "cirrodata.evaluation-admission-review/v1": "evaluation-admission-review.schema.json",
     "cirrodata.read-only-context-request/v1": "read-only-context-request.schema.json",
@@ -373,6 +373,8 @@ def fallback_validate(payload: Dict[str, Any]) -> List[str]:
             errors.append("read-only context needs read_only=true and 1..3 files")
     if version == "cirrodata.localization-review-approval/v1":
         review = payload.get("payload") or {}
+        if review.get('authority') == 'approve_declared_candidates_only':
+            errors.append('mapped semantic review requires jsonschema; fail closed without full schema validation')
         if review.get("authority") != "narrow_existing_manifest_only" or review.get("execution_authorized") is not False:
             errors.append("localization review cannot grant execution or wider scope")
     if version == "cirrodata.localization-investigation/v1":

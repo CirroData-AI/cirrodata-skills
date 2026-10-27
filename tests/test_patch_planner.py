@@ -105,7 +105,8 @@ class PatchPlannerRootCauseTest(unittest.TestCase):
         for case in fixture["cases"]:
             modules = patch_planner.infer_modules(case["query"], [])
             actual = [cause.id for cause in patch_planner.build_root_causes(
-                case["task_type"], modules, [], [], case["query"]
+                case["task_type"], modules, [], [], case["query"],
+                case.get('target_branch', 'branch-3.1'), case.get('source_commit')
             )]
             self.assertEqual(case["expected_hypotheses"], actual, case["id"])
             covered.update(actual)

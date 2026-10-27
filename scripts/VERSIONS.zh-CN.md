@@ -4,21 +4,21 @@
 
 | 脚本 | 版本 | 状态 |
 |---|---|---|
-| `agent_patch_loop.py` | `2026-08-05-v2-candidate-attempt-contract` | 稳定 |
-| `apply_patch_plan.py` | `2026-10-21-v2.5-full-pool-ambiguity` | 稳定 |
+| `agent_patch_loop.py` | `2026-10-27-v2.1-reviewed-assertion-handoff` | 稳定 |
+| `apply_patch_plan.py` | `2026-10-27-v2.6-reviewed-mapped-scope` | 稳定 |
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
 | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
 | `build_repo_index.py` | `2026-10-21-v2.12-exact-index-binding` | 稳定 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
-| `candidate_failure_contract.py` | `2026-10-04-v1.2-evidence-ref-repair` | 稳定 |
-| `candidate_quality_gate.py` | `2026-10-04-v2.5-evidence-ref-repair` | 稳定 |
+| `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
+| `candidate_quality_gate.py` | `2026-10-27-v2.6-reviewed-assertion-consumption` | 稳定 |
 | `case_card.py` | `2026-07-15-v1.4-patch-execution-lineage` | 稳定 |
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 稳定 |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
 | `compare_localization_reports.py` | `2026-10-21-v1.4-tests-and-immutability-gate` | 稳定 |
-| `context_pack.py` | `2026-10-21-v1.30-bound-index-and-stable-reasons` | 稳定 |
+| `context_pack.py` | `2026-10-27-v1.31-semantic-review-contract` | 稳定 |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | 稳定 |
@@ -27,10 +27,10 @@
 | `generate_localization_predictions.py` | `2026-09-19-v1.1-repository-bound-predictions` | 稳定 |
 | `replay_localization_cohort.py` | `2026-09-20-v1.3-stable-control-plane` | 稳定 |
 | `import_issue_evidence.py` | `2026-09-19-v1.3-sql-null-scalar` | 稳定 |
-| `localization_rules.py` | `2026-10-13-v1.2-exact-baseline-overlays` | 稳定 |
+| `localization_rules.py` | `2026-10-27-v1.3-reviewed-exact-mappings` | 稳定 |
 | `investigation_note.py` | `2026-07-02-v1.1-investigation-note-autofill` | 稳定 |
-| `patch_executor.py` | `2026-09-16-v1.9-manifest-v2-compatibility` | 稳定 |
-| `patch_planner.py` | `2026-10-24-v1.25-semantic-branch-diagnostics` | 稳定 |
+| `patch_executor.py` | `2026-10-27-v1.10-consumed-semantic-review` | 稳定 |
+| `patch_planner.py` | `2026-10-27-v1.26-reviewed-semantic-families` | 稳定 |
 | `patch_proposal.py` | `2026-09-16-v3.5-manifest-v2-regression-unit` | 稳定 |
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
@@ -43,7 +43,7 @@
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-10-14-v1.4-topology-dependencies` | 稳定 |
-| `validate_artifact_contract.py` | `2026-10-20-v3.5-evaluation-admission-review` | 稳定 |
+| `validate_artifact_contract.py` | `2026-10-27-v3.6-mapped-semantic-review` | 稳定 |
 | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | 稳定 |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
 | `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | 稳定 |

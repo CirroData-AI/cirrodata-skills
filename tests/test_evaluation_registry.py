@@ -38,8 +38,21 @@ class EvaluationRegistryTests(unittest.TestCase):
             "description": "reproducible load failure", "reproduction": {"sql": "select 1"},
             "source_policy": {"historical_patch_available": False, "labels_available": False},
         }))
-        return registry.freeze_input(ROOT, self.workspace, admission, source,
-                                     ROOT / "evaluation/baselines/0.15.0/control.json")
+        # Unit receipts bind the current fixture producer, not a historical
+        # cohort's immutable rule hashes. Historical baseline files stay intact.
+        baseline = json.loads((ROOT / 'evaluation/baselines/0.15.0/control.json').read_text())
+        baseline['localization_rules_sha256'] = registry.digest((ROOT / 'knowledge-map/localization-rules.yaml').read_bytes())
+        baseline['branch_overlays_sha256'] = registry.digest((ROOT / 'knowledge-map/branch-overlays.yaml').read_bytes())
+        baseline_path = self.workspace / f'{case}-fixture-control.json'
+        baseline_path.write_text(json.dumps(baseline))
+        return registry.freeze_input(ROOT, self.workspace, admission, source, baseline_path)
+
+    def test_changed_rules_still_reject_a_frozen_producer(self):
+        record = self.freeze()
+        baseline = {**record['payload']['baseline'], 'localization_rules_sha256': '0' * 64}
+        with patch.object(registry, 'run_git', side_effect=[baseline['control_commit'], '']):
+            with self.assertRaisesRegex(QualificationError, 'differ from frozen baseline'):
+                registry.require_producer(ROOT, baseline)
 
     def test_first_input_cannot_be_overwritten(self):
         self.freeze()

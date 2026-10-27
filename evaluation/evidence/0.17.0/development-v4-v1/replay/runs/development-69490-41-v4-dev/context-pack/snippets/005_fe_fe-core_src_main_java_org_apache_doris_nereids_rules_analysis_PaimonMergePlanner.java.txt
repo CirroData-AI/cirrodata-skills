@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/PaimonMergePlanner.java
+score=732.0 bucket=primary priority=high
+reason=Nereids module inferred. | Token overlap: add, branch, check, index, insert, int, key, keys, nereids, row | Exact identifier overlap: key | Exact identifier overlap: key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic path term:nereids | semantic path term:planner | semantic symbol term:plan,validate
+
+## lines 77-113: matched method symbol build
+   77:     private static final String INSERT_MARKER = "__DORIS_PAIMON_MERGE_INSERT_MARKER__";
+   78: 
+   79:     private final PaimonWriteTarget target;
+   80:     private final PaimonRowChangeSpec.Merge merge;
+   81:     private final LogicalPlan child;
+   82:     private final ExpressionAnalyzer analyzer;
+   83:     private final RowChangeOutputLayout outputLayout;
+   84: 
+   85:     private PaimonMergePlanner(PaimonWriteTarget target, PaimonRowChangeSpec.Merge merge,
+   86:             LogicalPlan child, CascadesContext cascadesContext) {
+   87:         this.target = target;
+   88:         this.merge = merge;
+   89:         this.child = child;
+   90:         this.analyzer = new ExpressionAnalyzer(
+   91:                 child, new Scope(child.getOutput()), cascadesContext, true, false);
+   92:         this.outputLayout = RowChangeOutputLayout.from(target);
+   93:     }
+   94: 
+   95:     static LogicalProject<?> build(PaimonWriteTarget target, PaimonRowChangeSpec.Merge merge,
+   96:             LogicalPlan child, CascadesContext cascadesContext) {
+   97:         return new PaimonMergePlanner(target, merge, child, cascadesContext).build();
+   98:     }
+   99: 
+  100:     private LogicalProject<?> build() {
+  101:         Alias branchLabel = bindBranchLabel();
+  102:         Slot branchLabelSlot = branchLabel.toSlot();
+  103:         List<NamedExpression> branchOutputs = new ArrayList<>(child.getOutput());
+  104:         branchOutputs.add(branchLabel);
+  105:         LogicalPlan selectedBranches = new LogicalProject<>(branchOutputs, child);
+  106:         selectedBranches = new LogicalFilter<>(
+  107:                 ImmutableSet.of(new Not(new IsNull(branchLabelSlot))), selectedBranches);
+  108: 
+  109:         List<List<Expression>> branchProjections = buildBranchProjections();
+  110:         if (!merge.getNotMatchedClauses().isEmpty()) {
+  111:             validateNotMatchedPrimaryKeys(branchProjections);
+  112:         }
+  113:         LogicalProject<?> rowChanges = new LogicalProject<>(
+
+## lines 128-164: matched method symbol validateNotMatchedPrimaryKeys
+  128:         for (MergeMatchedClause clause : merge.getMatchedClauses()) {
+  129:             branches.add(clause.isDelete()
+  130:                     ? buildDeleteProjection() : buildUpdateProjection(clause));
+  131:         }
+  132:         for (MergeNotMatchedClause clause : merge.getNotMatchedClauses()) {
+  133:             branches.add(buildInsertProjection(clause));
+  134:         }
+  135:         if (branches.isEmpty()) {
+  136:             throw new AnalysisException("Paimon MERGE requires at least one WHEN clause");
+  137:         }
+  138:         for (List<Expression> branch : branches) {
+  139:             for (int i = 0; i < branch.size(); i++) {
+  140:                 branch.set(i, analyzer.analyze(branch.get(i)));
+  141:             }
+  142:         }
+  143:         return branches;
+  144:     }
+  145: 
+  146:     private void validateNotMatchedPrimaryKeys(List<List<Expression>> branchProjections) {
+  147:         Map<String, Slot> targetPrimaryKeys = Maps.newTreeMap(String.CASE_INSENSITIVE_ORDER);
+  148:         for (String primaryKey : target.getTable().primaryKeys()) {
+  149:             targetPrimaryKeys.put(primaryKey, findTargetSlot(primaryKey));
+  150:         }
+  151:         Set<Slot> targetSlots = child.getOutput().stream()
+  152:                 .filter(slot -> qualifierEndsWith(
+  153:                         slot.getQualifier(), merge.getTargetNameInPlan()))
+  154:                 .collect(ImmutableSet.toImmutableSet());
+  155:         if (!(child instanceof LogicalJoin)) {
+  156:             throw new AnalysisException("Paimon MERGE input must be a logical join");
+  157:         }
+  158:         Expression onClause = ((LogicalJoin<?, ?>) child).getOnClauseCondition()
+  159:                 .orElseThrow(() -> new AnalysisException("Paimon MERGE requires an ON condition"));
+  160:         Map<String, Expression> sourceKeys = Maps.newTreeMap(String.CASE_INSENSITIVE_ORDER);
+  161:         for (Expression conjunct : ExpressionUtils.extractConjunction(onClause)) {
+  162:             if (!(conjunct instanceof EqualTo)) {
+  163:                 throw invalidNotMatchedKeyCondition();
+  164:             }
+
+## lines 180-216: matched method symbol addCardinalityChecks
+  180:         if (sourceKeys.size() != targetPrimaryKeys.size()) {
+  181:             throw invalidNotMatchedKeyCondition();
+  182:         }
+  183: 
+  184:         int firstInsertBranch = merge.getMatchedClauses().size();
+  185:         for (int branch = firstInsertBranch; branch < branchProjections.size(); branch++) {
+  186:             for (Map.Entry<String, Expression> sourceKey : sourceKeys.entrySet()) {
+  187:                 int column = outputLayout.columnIndex(sourceKey.getKey());
+  188:                 Expression insertKey = branchProjections.get(branch).get(column);
+  189:                 DataType keyType = outputLayout.dataType(column);
+  190:                 if (!normalizeKeyExpression(insertKey, keyType)
+  191:                         .equals(normalizeKeyExpression(sourceKey.getValue(), keyType))) {
+  192:                     throw invalidNotMatchedKeyCondition();
+  193:                 }
+  194:             }
+  195:         }
+  196:     }
+  197: 
+  198:     private LogicalProject<?> addCardinalityChecks(LogicalProject<?> rowChanges) {
+  199:         List<Slot> rowChangeOutputs = rowChanges.getOutput();
+  200:         Slot operation = rowChangeOutputs.get(outputLayout.operationIndex());
+  201:         List<Expression> partitionKeys = new ArrayList<>();
+  202:         for (String primaryKey : target.getTable().primaryKeys()) {
+  203:             partitionKeys.add(rowChangeOutputs.get(outputLayout.columnIndex(primaryKey)));
+  204:         }
+  205: 
+  206:         Expression isInsert = new EqualTo(
+  207:                 operation, new TinyIntLiteral(PaimonRowChangeOperation.INSERT));
+  208:         List<CardinalityCheck> checks = new ArrayList<>();
+  209:         if (!merge.getMatchedClauses().isEmpty()) {
+  210:             checks.add(CardinalityCheck.matched(isInsert));
+  211:         }
+  212:         if (!merge.getNotMatchedClauses().isEmpty()) {
+  213:             checks.add(CardinalityCheck.inserted(isInsert));
+  214:         }
+  215: 
+  216:         List<NamedExpression> markerOutputs = new ArrayList<>(rowChangeOutputs);

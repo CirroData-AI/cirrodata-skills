@@ -36,7 +36,7 @@ try:
 except Exception:  # pragma: no cover
     yaml = None
 
-VERSION = "2026-10-24-v1.25-semantic-branch-diagnostics"
+VERSION = "2026-10-27-v1.26-reviewed-semantic-families"
 SCHEMA_VERSION = "cirrodata.patch-plan/v1"
 DEFAULT_RUN_DIR = ".skill-runs"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -736,7 +736,8 @@ def normalize_target_branch(base_ref: Optional[str]) -> str:
     return normalized.rsplit("/", 1)[-1]
 
 
-def matching_semantic_rules(payload: Dict[str, Any], task_type: str, modules: List[str], query_text: str) -> List[Dict[str, Any]]:
+def matching_semantic_rules(payload: Dict[str, Any], task_type: str, modules: List[str], query_text: str,
+                            semantic_sql: str | None = None) -> List[Dict[str, Any]]:
     """Shared semantic match, without conferring any branch or file authority."""
     rules = payload.get('rules')
     if not isinstance(rules, list):
@@ -744,6 +745,7 @@ def matching_semantic_rules(payload: Dict[str, Any], task_type: str, modules: Li
     query_lower = query_text.lower()
     module_set = set(modules)
     matches = []
+    features = None
     for rule in sorted(rules, key=lambda item: int(item.get('priority', 0)), reverse=True):
         match = rule.get('match') if isinstance(rule, dict) else {}
         if not isinstance(match, dict) or not isinstance(rule.get('hypothesis'), dict):
@@ -758,11 +760,29 @@ def matching_semantic_rules(payload: Dict[str, Any], task_type: str, modules: Li
             continue
         if match.get('keywords_any') and not any(str(word).lower() in query_lower for word in match['keywords_any']):
             continue
+        if any(not any(str(word).lower() in query_lower for word in group)
+               for group in match.get('text_groups_all', [])):
+            continue
+        if match.get('sql_functions_any') or match.get('sql_operations_all'):
+            if features is None:
+                if str(Path(__file__).resolve().parents[1]) not in sys.path:
+                    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+                from cirrodata_skills.sql_problem_features import project_problem
+                policy = yaml.safe_load((Path(__file__).resolve().parents[1] / 'knowledge-map/investigation-semantics.yaml').read_text())
+                features = project_problem(query_text, policy, [], sql_text=semantic_sql)
+            if (match.get('sql_functions_any') and not set(match['sql_functions_any']) & set(features['function_calls'])):
+                continue
+            if not set(match.get('sql_operations_all', [])) <= {item['id'] for item in features['operations']}:
+                continue
         if any(str(word).lower() in query_lower for word in (match.get('exclusions') or {}).get('keywords_any') or []):
             continue
         if str(match.get('planner_path') or 'either') == 'nereids' and any(
                 word in query_lower for word in ('legacy planner', 'nereids off', 'disable nereids')):
             continue
+        if any(item.get('when_sql_functions_any') for item in rule.get('test_candidates', [])):
+            calls = set((features or {}).get('function_calls', []))
+            rule = {**rule, 'test_candidates': [item for item in rule['test_candidates']
+                    if not item.get('when_sql_functions_any') or calls & set(item['when_sql_functions_any'])]}
         matches.append(rule)
     return matches
 
@@ -773,12 +793,13 @@ def knowledge_map_root_cause(
     query_text: str,
     target_branch: str = "branch-3.1",
     source_commit: str | None = None,
+    semantic_sql: str | None = None,
 ) -> Optional[RootCauseHypothesis]:
     """Return the highest-priority declarative localization rule, if one matches."""
     if yaml is None:
         raise RuntimeError("PyYAML is required to load localization rules")
     payload = load_rule_map(LOCALIZATION_RULES, target_branch=target_branch, source_commit=source_commit)
-    for rule in matching_semantic_rules(payload, task_type, modules, query_text):
+    for rule in matching_semantic_rules(payload, task_type, modules, query_text, semantic_sql):
         if target_branch not in set(rule.get("applies_to_branches") or []):
             continue
         return RootCauseHypothesis.from_rule(rule)
@@ -808,12 +829,13 @@ def build_root_causes(
     query_text: str = "",
     target_branch: str = "branch-3.1",
     source_commit: str | None = None,
+    semantic_sql: str | None = None,
 ) -> List[RootCauseHypothesis]:
     """Build exactly one bounded hypothesis from the declarative rule map."""
-    mapped = knowledge_map_root_cause(task_type, modules, query_text, target_branch, source_commit)
+    mapped = knowledge_map_root_cause(task_type, modules, query_text, target_branch, source_commit, semantic_sql)
     if mapped is None:
         payload = load_rule_map(LOCALIZATION_RULES, target_branch=target_branch, source_commit=source_commit)
-        shared = matching_semantic_rules(payload, task_type, modules, query_text)
+        shared = matching_semantic_rules(payload, task_type, modules, query_text, semantic_sql)
         semantic = [rule['id'] for rule in shared if not rule.get('match', {}).get('fallback')]
         code = 'BRANCH_MAPPING_PENDING' if semantic else 'BRANCH_SEMANTICS_UNMATCHED'
         raise ValueError(
@@ -1116,6 +1138,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
         query + "\n" + issue_text + "\n" + pr_desc_text,
         target_branch,
         source_commit,
+        (evidence_data.get('evidence', {}).get('minimal_reproduction_sql') or None),
     )
     if args.repo_dir or target_branch != "branch-3.1" or any(
         cause.production_candidates or cause.test_candidates for cause in root_causes

@@ -15,7 +15,7 @@ TOKENS = re.compile(r'(?P<comment>//[^\n]*|/\*[\s\S]*?\*/)|(?P<string>' + LITERA
 MARKER = re.compile(r'^-- !([^\r\n]+?) --\r?$', re.M)
 
 
-def literal_queries(text: str) -> dict:
+def literal_queries(text: str, *, max_queries: int = 8) -> dict:
     """Only direct, standalone literal calls. Dynamic/escaped SQL is unresolved."""
     tokens = list(TOKENS.finditer(text))
     calls = [token for token in tokens if token.lastgroup == 'qt']
@@ -54,8 +54,8 @@ def literal_queries(text: str) -> dict:
         queries.append({'tag': tag, 'line': text.count('\n', 0, call.start()) + 1,
                         'query': payload, 'query_sha256': hashlib.sha256(payload.encode()).hexdigest(),
                         'tag_unique_in_source': tags[tag] == 1})
-    return {'queries': queries[:8], 'unresolved_calls': unresolved,
-            'queries_truncated': len(queries) > 8}
+    return {'queries': queries[:max_queries], 'unresolved_calls': unresolved,
+            'queries_truncated': len(queries) > max_queries}
 
 
 def relevant_query(query: str, features: dict, policy: dict) -> bool:

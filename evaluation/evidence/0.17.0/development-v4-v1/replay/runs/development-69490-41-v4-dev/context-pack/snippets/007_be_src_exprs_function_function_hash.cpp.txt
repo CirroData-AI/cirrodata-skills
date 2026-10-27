@@ -1,0 +1,120 @@
+# be/src/exprs/function/function_hash.cpp
+score=687.5 bucket=supporting priority=high
+reason=BE execution/vectorized module inferred. | Token overlap: cpp, create, hash, int, return, rows, static | Exact identifier overlap: hash | Exact identifier overlap: hash (file content) | Exact diagnostic phrase overlap: requires at least (active file content)
+
+## lines 104-140: matched function symbol get_name
+  104:             if constexpr (first) {
+  105:                 init_murmur_hash3_128(state[i], value.data(), value.size());
+  106:             } else {
+  107:                 update_murmur_hash3_128(state[i], value.data(), value.size());
+  108:             }
+  109:         }
+  110:     } else {
+  111:         DCHECK(false);
+  112:         return Status::NotSupported("Illegal column {} of argument of function {}",
+  113:                                     column->get_name(), function_name);
+  114:     }
+  115:     return Status::OK();
+  116: }
+  117: 
+  118: } // namespace
+  119: 
+  120: template <PrimitiveType ReturnType, bool is_mmh64_v2 = false>
+  121: struct MurmurHash3Impl {
+  122:     static constexpr auto get_name() {
+  123:         if constexpr (ReturnType == TYPE_INT) {
+  124:             return "murmur_hash3_32";
+  125:         } else if constexpr (ReturnType == TYPE_LARGEINT) {
+  126:             return "murmur_hash3_u64_v2";
+  127:         } else if constexpr (is_mmh64_v2) {
+  128:             return "murmur_hash3_64_v2";
+  129:         } else {
+  130:             return "murmur_hash3_64";
+  131:         }
+  132:     }
+  133:     static constexpr auto name = get_name();
+  134: 
+  135:     static Status empty_apply(IColumn& icolumn, size_t input_rows_count) {
+  136:         ColumnVector<ReturnType>& vec_to = assert_cast<ColumnVector<ReturnType>&>(icolumn);
+  137:         vec_to.get_data().assign(
+  138:                 input_rows_count,
+  139:                 static_cast<typename PrimitiveTypeTraits<ReturnType>::CppType>(emtpy_value));
+  140:         return Status::OK();
+
+## lines 154-190: matched function symbol constexpr
+  154:     static Status execute(const IDataType* type, const IColumn* column, size_t input_rows_count,
+  155:                           IColumn& col_to) {
+  156:         auto& to_column = assert_cast<ColumnVector<ReturnType>&>(col_to);
+  157:         if constexpr (first) {
+  158:             if constexpr (ReturnType == TYPE_INT) {
+  159:                 to_column.insert_many_vals(static_cast<Int32>(HashUtil::MURMUR3_32_SEED),
+  160:                                            input_rows_count);
+  161:             } else {
+  162:                 to_column.insert_many_defaults(input_rows_count);
+  163:             }
+  164:         }
+  165:         auto& col_to_data = to_column.get_data();
+  166:         if (const auto* col_from = check_and_get_column<ColumnString>(column)) {
+  167:             const typename ColumnString::Chars& data = col_from->get_chars();
+  168:             const typename ColumnString::Offsets& offsets = col_from->get_offsets();
+  169:             size_t size = offsets.size();
+  170:             ColumnString::Offset current_offset = 0;
+  171:             for (size_t i = 0; i < size; ++i) {
+  172:                 if constexpr (ReturnType == TYPE_INT) {
+  173:                     col_to_data[i] = HashUtil::murmur_hash3_32(
+  174:                             reinterpret_cast<const char*>(&data[current_offset]),
+  175:                             offsets[i] - current_offset, col_to_data[i]);
+  176:                 } else {
+  177:                     col_to_data[i] = HashUtil::murmur_hash3_64<is_mmh64_v2>(
+  178:                             reinterpret_cast<const char*>(&data[current_offset]),
+  179:                             offsets[i] - current_offset, static_cast<uint64_t>(col_to_data[i]));
+  180:                 }
+  181:                 current_offset = offsets[i];
+  182:             }
+  183:         } else if (const ColumnConst* col_from_const =
+  184:                            check_and_get_column_const_string_or_fixedstring(column)) {
+  185:             auto value = col_from_const->get_value<TYPE_STRING>();
+  186:             for (size_t i = 0; i < input_rows_count; ++i) {
+  187:                 if constexpr (ReturnType == TYPE_INT) {
+  188:                     col_to_data[i] =
+  189:                             HashUtil::murmur_hash3_32(value.data(), value.size(), col_to_data[i]);
+  190:                 } else {
+
+## lines 198-234: matched function symbol empty_apply
+  198:                                         column->get_name(), name);
+  199:         }
+  200:         return Status::OK();
+  201:     }
+  202: };
+  203: 
+  204: using FunctionMurmurHash3_32 =
+  205:         FunctionVariadicArgumentsBase<DataTypeInt32, MurmurHash3Impl<TYPE_INT>>;
+  206: using FunctionMurmurHash3_64 =
+  207:         FunctionVariadicArgumentsBase<DataTypeInt64, MurmurHash3Impl<TYPE_BIGINT>>;
+  208: using FunctionMurmurHash3_64_V2 =
+  209:         FunctionVariadicArgumentsBase<DataTypeInt64, MurmurHash3Impl<TYPE_BIGINT, true>>;
+  210: using FunctionMurmurHash3U64V2 =
+  211:         FunctionVariadicArgumentsBase<DataTypeInt128, MurmurHash3Impl<TYPE_LARGEINT, true>>;
+  212: 
+  213: struct MurmurHash3128Impl {
+  214:     static constexpr auto name = "murmur_hash3_128";
+  215: 
+  216:     static Status empty_apply(IColumn& /*icolumn*/, size_t /*input_rows_count*/) {
+  217:         return Status::InvalidArgument("Function {} requires at least one argument", name);
+  218:     }
+  219: 
+  220:     static Status first_apply(const IDataType* type, const IColumn* column, size_t input_rows_count,
+  221:                               IColumn& icolumn) {
+  222:         return execute<true>(type, column, input_rows_count, icolumn);
+  223:     }
+  224: 
+  225:     static Status combine_apply(const IDataType* type, const IColumn* column,
+  226:                                 size_t input_rows_count, IColumn& icolumn) {
+  227:         return execute<false>(type, column, input_rows_count, icolumn);
+  228:     }
+  229: 
+  230:     template <bool first>
+  231:     static Status execute(const IDataType* type, const IColumn* column, size_t input_rows_count,
+  232:                           IColumn& col_to) {
+  233:         auto& to_column = assert_cast<ColumnVector<TYPE_LARGEINT>&>(col_to);
+  234:         if constexpr (first) {

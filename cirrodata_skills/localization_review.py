@@ -116,6 +116,24 @@ def bind_planned_assertions(repo: Path, baseline: str, item: dict) -> list[dict]
     return records
 
 
+def review_scope(manifest: dict) -> tuple[list[str], str]:
+    """Only the dedicated pending state can be released by a scope review.
+
+    Other evidence, ambiguity, search or budget blockers remain non-reviewable.
+    The consumer must also regenerate and compare the declared scope.
+    """
+    if manifest.get('mode') == 'patch_manifest':
+        return manifest['allowed_files'], 'narrow_existing_manifest_only'
+    pending = manifest.get('semantic_review') or {}
+    if (manifest.get('mode') == 'semantic_review_required'
+            and manifest.get('blocked_reasons') == ['semantic_review_required']
+            and manifest.get('allowed_files') == [] and pending.get('status') == 'required'
+            and pending.get('execution_authorized') is False
+            and pending.get('candidate_files') and pending.get('rule_ids')):
+        return pending['candidate_files'], 'approve_declared_candidates_only'
+    raise QualificationError('review cannot unlock a blocked or unbound Manifest')
+
+
 def prepare_review(root: Path, workspace: Path, run_id: str, investigation_path: Path, selection_path: Path) -> dict:
     run, contract = bound_contract(workspace, run_id)
     investigation_path = inside(run, investigation_path)
@@ -126,8 +144,9 @@ def prepare_review(root: Path, workspace: Path, run_id: str, investigation_path:
         raise QualificationError('investigation differs from this frozen run')
     manifest_path = run / 'patch-apply/patch-edit-manifest.json'
     manifest = document(inside(run, manifest_path))
-    if manifest.get('mode') != 'patch_manifest' or manifest.get('artifact_metadata', {}).get('lineage_status') != 'bound' or manifest['artifact_metadata'].get('run_id') != run_id:
+    if manifest.get('artifact_metadata', {}).get('lineage_status') != 'bound' or manifest['artifact_metadata'].get('run_id') != run_id:
         raise QualificationError('review cannot unlock a blocked or unbound Manifest')
+    eligible_sources, authority = review_scope(manifest)
     if manifest.get('regression_test_policy', {}).get('action') == 'not_required':
         raise QualificationError('this review cannot authorize a regression waiver')
     selection = document(selection_path)
@@ -140,7 +159,7 @@ def prepare_review(root: Path, workspace: Path, run_id: str, investigation_path:
         raise QualificationError('review selections must be unique')
     clues = {item['path'] for item in report['files'] if item['kind'] == 'source'}
     clues.update(owner['path'] for owner in report.get('review_assessment', {}).get('scope', {}).get('candidate_groups', []))
-    if not set(source_paths) <= set(manifest['allowed_files']) or not set(test_paths) <= set(manifest['required_tests']):
+    if not set(source_paths) <= set(eligible_sources) or not set(test_paths) <= set(manifest['required_tests']):
         raise QualificationError('review can only narrow existing Manifest scope/tests')
     repo = Path(contract['repository']['path'])
     baseline = contract['repository']['base_sha']
@@ -179,6 +198,10 @@ def prepare_review(root: Path, workspace: Path, run_id: str, investigation_path:
                 raise QualificationError('review golden tag is missing or ambiguous')
             record['golden'] = {'path': output_path, 'blob_id': output_blob, 'tag': tag, **binding}
         test_reviews.append(record)
+    if authority == 'approve_declared_candidates_only' and any(
+            item['coverage_decision'] == 'authoring_required' and not item.get('planned_assertions')
+            for item in test_reviews):
+        raise QualificationError('new mapped scope requires exact missing-assertion authoring plans')
     if not output_paths(test_reviews) <= set(manifest.get('allowed_test_files', [])):
         raise QualificationError('review cannot add golden edit permission')
     inputs = {}
@@ -198,7 +221,7 @@ def prepare_review(root: Path, workspace: Path, run_id: str, investigation_path:
                'input_sha256': report['input_sha256'], 'investigation': {'path': str(investigation_path), 'sha256': sha256_file(investigation_path)},
                'source_manifest': {'path': str(snapshot), 'sha256': sha256_file(snapshot)}, 'inputs': inputs,
                'source_reviews': source_reviews, 'test_reviews': test_reviews,
-               'authority': 'narrow_existing_manifest_only', 'execution_authorized': False}
+               'authority': authority, 'execution_authorized': False}
     result = {'payload': payload, 'approval_token': digest(payload), 'status': 'awaiting_human_review'}
     bound_contract(workspace, run_id)
     atomic_write(path, result)
@@ -232,18 +255,20 @@ def validate_review(root: Path, receipt: dict, workspace: Path, run_id: str) -> 
             or payload['run_id'] != run_id or payload['workspace'] != str(workspace.resolve())
             or payload['baseline_commit'] != contract['repository']['base_sha']
             or payload['input_sha256'] != sha256_file(run / 'repair-cycle-input.json')
-            or payload['authority'] != 'narrow_existing_manifest_only' or payload['execution_authorized'] is not False):
+            or payload['authority'] not in {'narrow_existing_manifest_only', 'approve_declared_candidates_only'}
+            or payload['execution_authorized'] is not False):
         raise QualificationError('review binding/approval mismatch')
     for binding in [payload['investigation'], payload['source_manifest'], *payload['inputs'].values()]:
         if sha256_file(inside(run, Path(binding['path']))) != binding['sha256']:
             raise QualificationError('review parent evidence drifted')
     original = document(Path(payload['source_manifest']['path']))
+    eligible_sources, authority = review_scope(original)
     sources, tests = [item['path'] for item in payload['source_reviews']], [item['path'] for item in payload['test_reviews']]
-    if (original.get('mode') != 'patch_manifest'
+    if (payload['authority'] != authority
             or original.get('artifact_metadata', {}).get('lineage_status') != 'bound'
             or original.get('artifact_metadata', {}).get('run_id') != run_id
             or len(sources) != len(set(sources)) or len(tests) != len(set(tests))
-            or not set(sources) <= set(original['allowed_files']) or not set(tests) <= set(original['required_tests'])
+            or not set(sources) <= set(eligible_sources) or not set(tests) <= set(original['required_tests'])
             or not set(original.get('regression_test_policy', {}).get('test_files', [])) <= set(tests)
             or original.get('regression_test_policy', {}).get('action') == 'not_required'):
         raise QualificationError('review does not narrow an eligible original Manifest')
@@ -270,6 +295,9 @@ def validate_review(root: Path, receipt: dict, workspace: Path, run_id: str) -> 
             if blob != golden['blob_id'] or any(bound.get(key) != golden.get(key) for key in bound):
                 raise QualificationError('review golden drifted')
     for item in payload['test_reviews']:
+        if (authority == 'approve_declared_candidates_only' and item['coverage_decision'] == 'authoring_required'
+                and not item.get('planned_assertions')):
+            raise QualificationError('new mapped scope requires exact missing-assertion authoring plans')
         if 'planned_assertions' in item:
             if 'golden' in item:
                 raise QualificationError('planned and existing golden bindings cannot be mixed')
@@ -305,22 +333,34 @@ def narrow_manifest(root: Path, manifest: dict, receipt_path: Path, repo_dir: Pa
             raise QualificationError('Manifest inputs differ from approved review')
     sources = [item['path'] for item in payload['source_reviews']]
     tests = [item['path'] for item in payload['test_reviews']]
-    if (manifest['mode'] != 'patch_manifest' or not set(sources) <= set(manifest['allowed_files'])
+    eligible_sources, authority = review_scope(manifest)
+    if (authority != payload['authority'] or not set(sources) <= set(eligible_sources)
             or not set(tests) <= set(manifest['required_tests'])):
         raise QualificationError('review cannot unlock or widen this Manifest')
     original = document(Path(payload['source_manifest']['path']))
+    if manifest.get('semantic_review') != original.get('semantic_review'):
+        raise QualificationError('declared semantic review scope changed during regeneration')
     if manifest.get('regression_test_policy') != original.get('regression_test_policy'):
         raise QualificationError('review cannot replace the original regression-authoring contract')
     result = dict(manifest)
     outputs = sorted(output_paths(payload['test_reviews']))
     result['allowed_files'] = sources
+    if authority == 'approve_declared_candidates_only':
+        result['mode'] = 'patch_manifest'
+        result['blocked_reasons'] = []
+        result['semantic_review'] = {**manifest['semantic_review'], 'status': 'approved',
+                                     'review_receipt_sha256': sha256_file(receipt_path)}
     result['required_tests'] = tests
     result['allowed_test_files'] = [path for path in manifest['allowed_test_files'] if path in tests or path in outputs]
     if not set(tests + outputs) <= set(result['allowed_test_files']):
         raise QualificationError('review cannot add test/golden edit permission')
-    result['review_context_files'] = list(dict.fromkeys([*manifest['review_context_files'],
-        *(path for path in manifest['allowed_files'] if path not in sources)]))
+    result['review_context_files'] = [path for path in dict.fromkeys([*manifest['review_context_files'],
+        *(path for path in manifest['allowed_files'] if path not in sources)])
+        if path not in set(sources + tests + outputs)]
     result['inputs'] = {**manifest['inputs'], 'localization_review': str(receipt_path), 'localization_review_sha256': sha256_file(receipt_path)}
+    result['reviewed_assertions'] = [
+        {'test_path': item['path'], **plan}
+        for item in payload['test_reviews'] for plan in item.get('planned_assertions', [])]
     if 'localization' in manifest:
         result['localization'] = {**manifest['localization'], 'decision': 'human_selected',
                                   'review_receipt_sha256': sha256_file(receipt_path)}
@@ -337,3 +377,43 @@ def narrow_manifest(root: Path, manifest: dict, receipt_path: Path, repo_dir: Pa
             'unmapped_required_tests': [path for path in trace['unmapped_required_tests'] if path in tests]}
     result['human_review_required'] = True
     return result
+
+
+def validate_consumed_review(root: Path, manifest: dict) -> list[dict]:
+    """Recheck approval and exact assertion payload at each pre-execution consumer."""
+    inputs = manifest.get('inputs') or {}
+    context_path = inputs.get('context_pack')
+    context = document(Path(context_path)) if context_path and Path(context_path).is_file() else {}
+    required = (context.get('localization_rules') or {}).get('semantic_review_required', False)
+    if not required and not manifest.get('semantic_review') and not manifest.get('reviewed_assertions'):
+        return []
+    path = Path(inputs.get('localization_review', ''))
+    if not path.is_file() or sha256_file(path) != inputs.get('localization_review_sha256'):
+        raise QualificationError('approved semantic review is missing or drifted')
+    receipt = document(path)
+    payload = receipt['payload']
+    workspace, run_id = Path(payload['workspace']), payload['run_id']
+    inside(run_directory(workspace, run_id), path)
+    payload = validate_review(root, receipt, workspace, run_id)
+    original = document(Path(payload['source_manifest']['path']))
+    if required:
+        pending = original.get('semantic_review') or {}
+        expected = {**pending, 'status': 'approved', 'review_receipt_sha256': sha256_file(path)}
+        if payload['authority'] != 'approve_declared_candidates_only' or manifest.get('semantic_review') != expected:
+            raise QualificationError('mapped semantic scope needs its dedicated approved receipt')
+    for key, binding in payload['inputs'].items():
+        actual = Path(inputs.get(key, ''))
+        if actual.resolve() != Path(binding['path']).resolve() or sha256_file(actual) != binding['sha256']:
+            raise QualificationError('consumed Manifest differs from approved parent inputs')
+    plans = [{'test_path': item['path'], **plan} for item in payload['test_reviews']
+             for plan in item.get('planned_assertions', [])]
+    reviewed_tests = [item['path'] for item in payload['test_reviews']]
+    reviewed_outputs = output_paths(payload['test_reviews'])
+    allowed_tests = [path for path in original['allowed_test_files'] if path in reviewed_tests or path in reviewed_outputs]
+    if (manifest.get('reviewed_assertions', []) != plans
+            or manifest['allowed_files'] != [item['path'] for item in payload['source_reviews']]
+            or manifest['required_tests'] != [item['path'] for item in payload['test_reviews']]
+            or manifest['allowed_test_files'] != allowed_tests
+            or manifest['regression_test_policy'] != original['regression_test_policy']):
+        raise QualificationError('consumed Manifest scope/assertions differ from approved review')
+    return plans

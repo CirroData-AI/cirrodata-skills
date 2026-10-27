@@ -1,0 +1,120 @@
+# be/test/testutil/index_storage_test_util.cpp
+score=774.0 bucket=tests priority=high
+reason=Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_testutil_index_storage_test_util_cpp, case, cpp, create, files, index, index_storage_test_util, json, key, patch | Exact identifier overlap: key | Exact identifier overlap: exists, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | test context preferred for active semantic profile | semantic symbol term:execute,load,open,read,source
+
+## lines 59-95: matched function symbol describe_filter_stats
+   59: #include "storage/storage_engine.h"
+   60: #include "storage/tablet/tablet_meta.h"
+   61: #include "storage/task/index_builder.h"
+   62: #include "util/debug_points.h"
+   63: 
+   64: namespace doris::index_storage_test {
+   65: namespace {
+   66: 
+   67: constexpr uint32_t kMaxPathLen = 1024;
+   68: 
+   69: #define RETURN_RESULT_IF_ERROR(stmt)                 \
+   70:     do {                                             \
+   71:         Status _status_ = (stmt);                    \
+   72:         if (UNLIKELY(!_status_.ok())) {              \
+   73:             return ResultError(std::move(_status_)); \
+   74:         }                                            \
+   75:     } while (false)
+   76: 
+   77: std::string describe_filter_stats(const IndexReadResult& result) {
+   78:     std::ostringstream oss;
+   79:     oss << "\nfilter_stats:"
+   80:         << " rows_read=" << result.rows_read << " raw_rows_read=" << result.stats.raw_rows_read
+   81:         << " total_segments=" << result.stats.total_segment_number
+   82:         << " filtered_segments=" << result.stats.filtered_segment_number
+   83:         << " rows_inverted_index_filtered=" << result.stats.rows_inverted_index_filtered
+   84:         << " rows_stats_filtered=" << result.stats.rows_stats_filtered
+   85:         << " rows_stats_rp_filtered=" << result.stats.rows_stats_rp_filtered
+   86:         << " rows_bf_filtered=" << result.stats.rows_bf_filtered
+   87:         << " segment_dict_filtered=" << result.stats.segment_dict_filtered
+   88:         << " rows_conditions_filtered=" << result.stats.rows_conditions_filtered;
+   89:     return oss.str();
+   90: }
+   91: 
+   92: std::string escape_for_variant_index_suffix(const std::string& value) {
+   93:     auto hex_digit = [](int value) -> char {
+   94:         return value < 10 ? static_cast<char>('0' + value) : static_cast<char>('A' + value - 10);
+   95:     };
+
+## lines 108-144: matched function symbol init_key_column
+  108:     return escaped;
+  109: }
+  110: 
+  111: std::string sanitize_test_name(std::string name) {
+  112:     for (auto& ch : name) {
+  113:         if (!std::isalnum(static_cast<unsigned char>(ch))) {
+  114:             ch = '_';
+  115:         }
+  116:     }
+  117:     return name;
+  118: }
+  119: 
+  120: std::string current_working_dir() {
+  121:     char buffer[kMaxPathLen];
+  122:     CHECK(getcwd(buffer, kMaxPathLen) != nullptr);
+  123:     return std::string(buffer);
+  124: }
+  125: 
+  126: void init_key_column(ColumnPB* column_pb) {
+  127:     column_pb->set_unique_id(1);
+  128:     column_pb->set_name("k");
+  129:     column_pb->set_type("INT");
+  130:     column_pb->set_is_key(true);
+  131:     column_pb->set_length(4);
+  132:     column_pb->set_index_length(4);
+  133:     column_pb->set_is_nullable(false);
+  134:     column_pb->set_is_bf_column(false);
+  135: }
+  136: 
+  137: void init_text_column(ColumnPB* column_pb, const TextColumnSpec& spec) {
+  138:     column_pb->set_unique_id(spec.unique_id);
+  139:     column_pb->set_name(spec.name);
+  140:     column_pb->set_type(TabletColumn::get_string_by_field_type(spec.type));
+  141:     column_pb->set_is_key(false);
+  142:     column_pb->set_is_nullable(spec.nullable);
+  143:     column_pb->set_is_bf_column(false);
+  144: }
+
+## lines 190-226: matched function symbol append_predefined_paths
+  190:     if (path_spec.type == FieldType::OLAP_FIELD_TYPE_ARRAY) {
+  191:         auto* child_pb = column_pb.add_children_columns();
+  192:         child_pb->set_unique_id(-1);
+  193:         child_pb->set_name(path_spec.path + ".item");
+  194:         child_pb->set_type(TabletColumn::get_string_by_field_type(
+  195:                 path_spec.array_item_type.value_or(FieldType::OLAP_FIELD_TYPE_STRING)));
+  196:         child_pb->set_is_key(false);
+  197:         child_pb->set_is_nullable(path_spec.array_item_nullable);
+  198:         child_pb->set_length(INT_MAX);
+  199:         child_pb->set_index_length(0);
+  200:     }
+  201: 
+  202:     TabletColumn subcolumn;
+  203:     subcolumn.init_from_pb(column_pb);
+  204:     subcolumn.set_parent_unique_id(parent_unique_id);
+  205:     return subcolumn;
+  206: }
+  207: 
+  208: void append_predefined_paths(TabletSchema* schema, const IndexTabletOptions& options) {
+  209:     for (const auto& column_spec : options.variant_columns) {
+  210:         if (column_spec.predefined_paths.empty()) {
+  211:             continue;
+  212:         }
+  213:         TabletColumn& variant = schema->mutable_column_by_uid(column_spec.unique_id);
+  214:         for (const auto& path_spec : column_spec.predefined_paths) {
+  215:             TabletColumn subcolumn = make_predefined_path_template(column_spec.name, path_spec,
+  216:                                                                    column_spec.unique_id);
+  217:             variant.add_sub_column(subcolumn);
+  218:         }
+  219:     }
+  220: }
+  221: 
+  222: bool index_references_any_column(const TabletIndexPB& index, const std::set<int32_t>& column_uids) {
+  223:     return std::any_of(index.col_unique_id().begin(), index.col_unique_id().end(),
+  224:                        [&](int32_t uid) { return column_uids.contains(uid); });
+  225: }
+  226: 

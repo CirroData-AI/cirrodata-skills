@@ -3,7 +3,7 @@ name: doris-patch-plan
 description: Generate or inspect the bounded patch plan for an existing CirroData Doris run; use only for the isolated planning stage.
 metadata:
   script_versions:
-    patch_planner.py: 2026-10-24-v1.25-semantic-branch-diagnostics
+    patch_planner.py: 2026-10-27-v1.26-reviewed-semantic-families
 ---
 
 # Doris Patch Plan

@@ -73,6 +73,49 @@ domains:
     path_terms: [function, scalar, nullable, datetime]
     symbol_terms: [execute, nullable, nullMap, getReturnType]
 rules:
+  - id: fe_string_scalar_folding_consistency
+    priority: 101
+    applies_to_branches: [branch-4.1]
+    semantic_review_required: true
+    domain: scalar_function_semantics
+    match:
+      task_types: [wrong_result_bugfix]
+      text_groups_all:
+        - [constant folding, fe folding, folded, folding]
+        - [column, backend, be execution]
+      sql_functions_any: [substring_index, concat, concat_ws, replace, substring, left, right, repeat, reverse]
+    production_candidates:
+      - {path: fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java, build_cost_class: fe_incremental}
+    review_context: []
+    test_candidates: []
+    regression_authoring: {requirement: required, default_action: modify_existing, golden_output: required}
+    hypothesis:
+      layer: FE String Scalar Constant Folding
+      confidence: medium
+      reason: Literal folding and column execution disagreement requires contract and method-level review; the BE comparison does not automatically require a BE edit.
+      required_next_evidence: [function contract and direction or boundary semantics, FE method responsibility, column and folding-disabled controls, approved exact SQL and golden plan]
+  - id: fe_correlated_subquery_row_limit
+    priority: 100
+    applies_to_branches: [branch-4.1]
+    semantic_review_required: true
+    domain: optimizer_planning
+    match:
+      task_types: [wrong_result_bugfix]
+      keywords_all: [correlated]
+      sql_operations_all: [subquery_limit]
+      planner_path: nereids
+    production_candidates:
+      - {path: fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java, build_cost_class: fe_incremental}
+    review_context:
+      - fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java
+      - fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/EliminateUselessPlanUnderApply.java
+    test_candidates: []
+    regression_authoring: {requirement: required, default_action: modify_existing, golden_output: required}
+    hypothesis:
+      layer: FE Correlated Subquery Row Limits
+      confidence: medium
+      reason: Correlated EXISTS and IN row limits require distinguishing zero limits, offsets and top-k semantics; sort elimination is review context rather than an automatic companion edit.
+      required_next_evidence: [exact branch rewrite order and limit responsibilities, supported correlated query shapes, approved boundary and adjacent-control assertions]
   - id: be_string_split_return_semantics
     priority: 99
     applies_to_branches: [branch-3.1]

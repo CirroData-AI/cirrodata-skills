@@ -1,0 +1,23 @@
+.venv/bin/python scripts/generate_localization_predictions.py \
+		--dataset evaluation/datasets/regression-v1/dataset.yaml \
+		--output-dir .generated/evaluation/current-predictions \
+		--root /Users/kingstar158/workspace/llm-agents/cirrodata-skills
+Generated current localization predictions: 9
+.venv/bin/python scripts/evaluate_localization.py \
+		--dataset evaluation/datasets/regression-v1/dataset.yaml \
+		--predictions-dir .generated/evaluation/current-predictions \
+		--labels-root evaluation/datasets/regression-v1/labels \
+		--source-root /Users/kingstar158/workspace/llm-agents/cirrodata-skills \
+		--output .generated/evaluation/localization-current.json
+Localization evaluation: evaluated
+Report: .generated/evaluation/localization-current.json
+.venv/bin/python scripts/compare_localization_reports.py \
+		--baseline evaluation/baselines/0.10.0/localization-non-regression-baseline.json \
+		--current .generated/evaluation/localization-current.json \
+		--output .generated/evaluation/localization-non-regression.json
+Localization non-regression gate passed
+Report: .generated/evaluation/localization-non-regression.json
+.venv/bin/python -m cirrodata_skills.index_evaluation --dataset evaluation/index-ranking-v1/dataset.yaml --output .generated/evaluation/index-ranking-current.json
+Index ranking benchmark: passed (4 controlled cases)
+.venv/bin/python evaluation/clue-impact-v1/evaluate.py --control-root "/Users/kingstar158/workspace/llm-agents/cirrodata-skills" --dataset evaluation/clue-impact-v1/dataset.yaml --labels evaluation/clue-impact-v1/labels.yaml --output ".generated/evaluation/clue-impact-current.json"
+Controlled clue comparison: passed (2 families, 8 primary observations)

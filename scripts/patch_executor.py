@@ -32,7 +32,7 @@ except ImportError:
     from run_manifest import collect_repo_state, create_or_refresh_manifest  # type: ignore
 
 
-VERSION = "2026-09-16-v1.9-manifest-v2-compatibility"
+VERSION = "2026-10-27-v1.10-consumed-semantic-review"
 SCHEMA_VERSION = "cirrodata.patch-execution/v1"
 MANIFEST_SCHEMA_VERSIONS = {"cirrodata.patch-edit-manifest/v1", "cirrodata.patch-edit-manifest/v2"}
 ALLOWED_PERMISSION_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -138,6 +138,13 @@ def is_forbidden(path: str, forbidden: Iterable[str]) -> bool:
 
 def validate_manifest(manifest: Dict[str, Any]) -> Dict[str, Any]:
     errors: List[str] = []
+    try:
+        if str(Path(__file__).resolve().parents[1]) not in sys.path:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from cirrodata_skills.localization_review import validate_consumed_review
+        validate_consumed_review(Path(__file__).resolve().parents[1], manifest)
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+        errors.append('invalid consumed semantic review: ' + str(exc))
     if manifest.get("schema_version") not in MANIFEST_SCHEMA_VERSIONS:
         errors.append(f"schema_version must be one of {sorted(MANIFEST_SCHEMA_VERSIONS)}")
     if manifest.get("mode") != "patch_manifest":

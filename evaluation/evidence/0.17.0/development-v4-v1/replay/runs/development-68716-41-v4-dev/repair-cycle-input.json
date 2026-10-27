@@ -1,0 +1,36 @@
+{
+  "schema_version": "cirrodata.repair-cycle-input/v1",
+  "status": "ready",
+  "created_at": "2026-10-27T02:29:06Z",
+  "run_id": "development-68716-41-v4-dev",
+  "workspace": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+  "run_dir": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-68716-41-v4-dev",
+  "input_root": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/inputs/development-68716-41-v4-dev",
+  "query": "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+  "repository": {
+    "path": "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416"
+  },
+  "evidence": [
+    {
+      "path": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/inputs/development-68716-41-v4-dev/input.yaml",
+      "sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+      "size": 1208
+    }
+  ],
+  "allowed_read_roots": [
+    "/Users/kingstar158/workspace/llm-agents/cirrodata-skills",
+    "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+    "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/inputs/development-68716-41-v4-dev",
+    "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-68716-41-v4-dev"
+  ],
+  "source_policy": {
+    "filesystem_discovery_allowed": false,
+    "prior_run_used": false,
+    "prior_candidate_used": false,
+    "historical_fix_used": false
+  },
+  "binding_sha256": "d1ba1383268f90c87fc6186fa08f47773c996667da6ad9242ae12105fba24991"
+}

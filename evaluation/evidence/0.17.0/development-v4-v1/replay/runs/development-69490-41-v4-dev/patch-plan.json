@@ -1,0 +1,273 @@
+{
+  "version": "2026-10-27-v1.26-reviewed-semantic-families",
+  "task": {
+    "query": "Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+    "task_type": "wrong_result_bugfix",
+    "classification_reasons": [
+      "explicit task_type=wrong_result_bugfix",
+      "default classification"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "Nereids",
+      "BEExecution",
+      "Load"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-4.1"
+  },
+  "evidence": {
+    "available": [
+      {
+        "id": "task_description",
+        "status": "available",
+        "detail": "Task description or issue text is available.",
+        "source": "query/issue"
+      },
+      {
+        "id": "evidence_file",
+        "status": "available",
+        "detail": "Structured evidence file is available.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "reproduction_status",
+        "status": "available",
+        "detail": "reproduction.status=imported_from_issue",
+        "source": "evidence-file"
+      },
+      {
+        "id": "minimal_reproduction_sql",
+        "status": "available",
+        "detail": "minimal_reproduction_sql provided by structured evidence file.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "expected_result",
+        "status": "available",
+        "detail": "expected_result provided by structured evidence file.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "actual_result",
+        "status": "available",
+        "detail": "actual_result provided by structured evidence file.",
+        "source": "evidence-file"
+      }
+    ],
+    "missing": [
+      {
+        "id": "changed_files",
+        "status": "missing",
+        "detail": "No changed files were provided. Planning will be conservative.",
+        "source": ""
+      },
+      {
+        "id": "route_or_pr_check",
+        "status": "missing",
+        "detail": "No route/pr-check JSON was provided.",
+        "source": ""
+      },
+      {
+        "id": "selected_tests",
+        "status": "missing",
+        "detail": "No dynamic selected-tests plan was provided.",
+        "source": ""
+      },
+      {
+        "id": "test_execution",
+        "status": "missing",
+        "detail": "No test-execution-report.json was provided.",
+        "source": ""
+      },
+      {
+        "id": "explain_nereids_on",
+        "status": "missing",
+        "detail": "EXPLAIN with Nereids enabled is required.",
+        "source": ""
+      },
+      {
+        "id": "explain_nereids_off",
+        "status": "missing",
+        "detail": "Result/plan comparison with Nereids disabled is required.",
+        "source": ""
+      }
+    ]
+  },
+  "candidate_root_causes": [
+    {
+      "id": "fe_correlated_subquery_row_limit",
+      "layer": "FE Correlated Subquery Row Limits",
+      "confidence": "medium",
+      "reason": "Correlated EXISTS and IN row limits require distinguishing zero limits, offsets and top-k semantics; sort elimination is review context rather than an automatic companion edit.",
+      "required_next_evidence": [
+        "exact branch rewrite order and limit responsibilities",
+        "supported correlated query shapes",
+        "approved boundary and adjacent-control assertions"
+      ],
+      "suggested_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/EliminateUselessPlanUnderApply.java",
+        "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+      ],
+      "production_candidates": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java"
+      ],
+      "review_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/EliminateUselessPlanUnderApply.java"
+      ],
+      "test_candidates": [
+        "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+      ]
+    }
+  ],
+  "context_to_read": {
+    "primary": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/",
+        "reason": "Nereids module inferred.",
+        "priority": "high",
+        "source": "heuristic"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+        "reason": "Declarative production candidate from fe_correlated_subquery_row_limit.",
+        "priority": "high",
+        "source": "root-cause"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/",
+        "reason": "FE load-ingestion module inferred.",
+        "priority": "medium",
+        "source": "heuristic"
+      }
+    ],
+    "supporting": [
+      {
+        "path": "be/src/",
+        "reason": "BE execution/vectorized module inferred.",
+        "priority": "medium",
+        "source": "heuristic"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+        "reason": "Read-only declarative review context from fe_correlated_subquery_row_limit.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/EliminateUselessPlanUnderApply.java",
+        "reason": "Read-only declarative review context from fe_correlated_subquery_row_limit.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      }
+    ],
+    "tests": [
+      {
+        "path": "regression-test/suites/",
+        "reason": "SQL regression validation is required for optimizer/query correctness.",
+        "priority": "high",
+        "source": "heuristic"
+      },
+      {
+        "path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "reason": "Executable declarative test candidate from fe_correlated_subquery_row_limit.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      },
+      {
+        "path": "be/test/",
+        "reason": "Prefer fast BE unit tests before heavier regression.",
+        "priority": "medium",
+        "source": "heuristic"
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/load/",
+        "reason": "Load-ingestion changes require targeted FE unit tests.",
+        "priority": "medium",
+        "source": "heuristic"
+      }
+    ]
+  },
+  "recommended_actions": [
+    "Create or locate a minimal SQL reproduction before selecting a patch location.",
+    "Compare results with Nereids enabled and disabled.",
+    "Compare EXPLAIN plans and identify whether the wrong result is caused by FE planning or BE execution.",
+    "Do not modify optimizer rules until the wrong plan shape is confirmed.",
+    "Add a SQL regression case under regression-test/suites/ that fails before the fix and passes after it."
+  ],
+  "validation_plan": {
+    "fast": [],
+    "medium": [],
+    "heavy": [],
+    "knowledge_map_recommended_tests": [],
+    "last_execution_summary": {}
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "warnings": [
+    "No selected-tests JSON was available; run select_tests.py before patch planning.",
+    "No test-execution-report JSON was available; run selected tests before patching when possible."
+  ],
+  "inputs": {
+    "route_report": "",
+    "pr_check_report": "",
+    "selected_tests_file": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/selected-tests.json",
+    "test_execution_report": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/test-runs/test-execution-report.json",
+    "evidence_file": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/evidence.yaml",
+    "repo_dir": "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "source_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "target_branch": "branch-4.1"
+  },
+  "schema_version": "cirrodata.patch-plan/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-69490-41-v4-dev",
+    "artifact_type": "patch_plan",
+    "generated_at": "2026-10-27T02:31:55Z",
+    "producer": {
+      "name": "patch_planner.py",
+      "version": "2026-10-27-v1.26-reviewed-semantic-families"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/selected-tests.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/test-runs/test-execution-report.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/evidence.yaml",
+        "exists": true,
+        "sha256": "5afb204898304271151012986e3dea14e47e09eac0fe84f5ebe20679cc023aa1",
+        "size": 2451,
+        "run_id": "development-69490-41-v4-dev",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/changed-files.txt",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

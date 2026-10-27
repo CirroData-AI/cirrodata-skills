@@ -38,7 +38,7 @@ except ImportError:
     from patch_executor import parse_patch_paths, validate_manifest  # type: ignore
 
 
-VERSION = "2026-10-04-v2.5-evidence-ref-repair"
+VERSION = "2026-10-27-v2.6-reviewed-assertion-consumption"
 SCHEMA_VERSION = "cirrodata.candidate-quality/v2"
 LEGACY_SCHEMA_VERSION = "cirrodata.candidate-quality/v1"
 TEST_MARKERS = ("/test/", "/tests/", "regression-test/", "_test.", "test_")
@@ -259,6 +259,14 @@ def build_report(
     ))
     if not regression_change_ok:
         blockers.append("candidate must implement the manifest regression-test authoring contract")
+    if manifest.get('reviewed_assertions'):
+        try:
+            from cirrodata_skills.reviewed_assertions import check_reviewed_assertions
+            reviewed = check_reviewed_assertions(Path(__file__).resolve().parents[1], manifest, patch_path, repo)
+            checks.append(check('reviewed_assertion_contract', reviewed['status'] == 'passed', json.dumps(reviewed, sort_keys=True)))
+        except (OSError, ValueError, KeyError, RuntimeError) as exc:
+            checks.append(check('reviewed_assertion_contract', False, str(exc)))
+            blockers.append('candidate does not implement the approved SQL/golden assertion plan')
     declared_coverage = proposal.get("test_coverage") if isinstance(proposal.get("test_coverage"), list) else []
     coverage: List[Dict[str, Any]] = []
     semantic_items = proposal.get("semantic_items") if isinstance(proposal.get("semantic_items"), list) else []

@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any, Dict, Iterable, List
 
 
-VERSION = "2026-10-04-v1.2-evidence-ref-repair"
+VERSION = "2026-10-27-v1.3-reviewed-assertion-failures"
 
 LOCALIZATION_ERROR = "localization_error"
 SEMANTIC_INCOMPLETE = "semantic_incomplete"
@@ -46,6 +46,7 @@ SEMANTIC_CODES = {
     "root_cause_evidence_missing",
 }
 TEST_CODES = {
+    "reviewed_assertion_contract",
     "test_set_mismatch",
     "test_coverage_missing",
     "test_coverage_invalid",

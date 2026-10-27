@@ -1,5 +1,17 @@
 schema_version: cirrodata.localization-routing-regression/v1
 cases:
+  - id: string_folding_column_consistency_review
+    task_type: wrong_result_bugfix
+    target_branch: branch-4.1
+    source_commit: 5dbec55b399c2c4323f565bb2c6745cacb574416
+    query: "FE constant folding differs from column execution SELECT substring_index('aba', 'ba', -1);"
+    expected_hypotheses: [fe_string_scalar_folding_consistency]
+  - id: correlated_row_limit_review
+    task_type: wrong_result_bugfix
+    target_branch: branch-4.1
+    source_commit: 5dbec55b399c2c4323f565bb2c6745cacb574416
+    query: "Nereids correlated wrong result SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k=a.k LIMIT 0);"
+    expected_hypotheses: [fe_correlated_subquery_row_limit]
   - {id: string-split-return, task_type: wrong_result_bugfix, query: "split_by_string empty input returns an empty array instead of one empty string", expected_hypotheses: [be_string_split_return_semantics]}
   - {id: integer-divide-boundary, task_type: crash_or_memory_bugfix, query: "int_divide minimal BIGINT by minus one causes BE SIGFPE", expected_hypotheses: [be_integer_division_boundary]}
   - {id: integer-modulo-boundary, task_type: wrong_result_bugfix, query: "mod(-2147483648, -1) raises an invalid modulo remainder error", expected_hypotheses: [be_integer_modulo_boundary]}

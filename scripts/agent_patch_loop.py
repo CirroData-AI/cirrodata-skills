@@ -44,7 +44,7 @@ except ImportError as exc:  # pragma: no cover
     print("PyYAML is required. Install with: pip install pyyaml", file=sys.stderr)
     raise SystemExit(2) from exc
 
-VERSION = "2026-08-05-v2-candidate-attempt-contract"
+VERSION = "2026-10-27-v2.1-reviewed-assertion-handoff"
 SCHEMA_VERSION = "cirrodata.loop-state/v2"
 
 PATCH_ALLOWED_STATUSES = {"patch_allowed", "allowed", "ready"}
@@ -554,6 +554,12 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
     spec_change = read_json(args.spec_change)
     spec_proposal = read_text(args.spec_proposal)
     manifest = read_json(args.patch_edit_manifest)
+    if manifest.get('semantic_review') or manifest.get('reviewed_assertions'):
+        try:
+            from scripts.patch_executor import validate_manifest
+        except ImportError:
+            from patch_executor import validate_manifest
+        validate_manifest(manifest)
     failure_analysis = read_json(args.failure_analysis)
 
     patch_permission = extract_patch_permission(patch_plan, manifest)
@@ -609,6 +615,7 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
             "file_scope_conflicts": decision.get("conflicts", []),
         },
         "validation": {
+            "reviewed_assertions": manifest.get('reviewed_assertions', []),
             "required_tests": files["required_tests"],
             "post_patch_command": args.post_patch_command,
             "case_card_command": args.case_card_command,
@@ -718,6 +725,9 @@ def render_instructions(loop_state: Dict[str, Any]) -> str:
     lines.append("")
 
     lines += ["## Required validation", ""]
+    if validation.get('reviewed_assertions'):
+        lines += ['Approved SQL/golden authoring plan (not runtime proof):',
+                  '```json', json.dumps(validation['reviewed_assertions'], ensure_ascii=False, indent=2), '```', '']
     tests = validation.get("required_tests", [])
     lines.extend([f"- `{test}`" for test in tests] or ["- No required tests recorded. Use patch plan/context pack to decide tests before review."])
     lines += ["", "Commands:", "", f"```bash\n{validation.get('post_patch_command')}\n{validation.get('case_card_command')}\n```", ""]

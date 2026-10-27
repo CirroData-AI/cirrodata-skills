@@ -52,7 +52,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-10-21-v1.30-bound-index-and-stable-reasons"
+VERSION = "2026-10-27-v1.31-semantic-review-contract"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -513,12 +513,16 @@ def localization_contract(plan: Dict[str, Any]) -> Dict[str, Any]:
         if isinstance(item, dict) and item.get("id")
     }
     rules = [item for item in payload.get("rules") or [] if isinstance(item, dict) and item.get("id") in selected_ids]
+    selected_tests = {item['id']: set(item['test_candidates']) for item in plan.get('candidate_root_causes', [])
+                      if isinstance(item, dict) and 'test_candidates' in item}
     return {
         "schema_version": str(payload.get("schema_version") or ""),
         "rule_ids": [str(item["id"]) for item in rules],
         "domains": list(dict.fromkeys(str(item["domain"]) for item in rules)),
         "production_candidates": [candidate for item in rules for candidate in item.get("production_candidates") or []],
-        "test_candidates": [candidate for item in rules for candidate in item.get("test_candidates") or []],
+        "test_candidates": [candidate for item in rules for candidate in item.get("test_candidates") or []
+                            if item['id'] not in selected_tests or candidate['path'] in selected_tests[item['id']]],
+        "semantic_review_required": any(item.get('semantic_review_required') for item in rules),
         "regression_authoring": [
             {"rule_id": str(item["id"]), **dict(item["regression_authoring"])}
             for item in rules if isinstance(item.get("regression_authoring"), dict)

@@ -1,0 +1,307 @@
+{
+  "status": "development_tree_not_formal",
+  "cases": [
+    {
+      "issue": 68716,
+      "run_id": "development-68716-41-v4-dev",
+      "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+      "same_input": true,
+      "same_query": true,
+      "mode": "semantic_review_required",
+      "allowed_files": [],
+      "pending": {
+        "status": "required",
+        "rule_ids": [
+          "fe_string_scalar_folding_consistency"
+        ],
+        "candidate_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+        ],
+        "execution_authorized": false
+      },
+      "required_tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "blocked_reasons": [
+        "semantic_review_required"
+      ],
+      "manifest_sha256": "fd225547cec254188d9b0ab376c1d43219d535d27091161b79ddb1d907202a32"
+    },
+    {
+      "issue": 69490,
+      "run_id": "development-69490-41-v4-dev",
+      "input_sha256": "d5d60cec0383fd2bbabc788582513f941005cad6a2724a6f4fa641ff5a1467b8",
+      "same_input": true,
+      "same_query": true,
+      "mode": "semantic_review_required",
+      "allowed_files": [],
+      "pending": {
+        "status": "required",
+        "rule_ids": [
+          "fe_correlated_subquery_row_limit"
+        ],
+        "candidate_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java"
+        ],
+        "execution_authorized": false
+      },
+      "required_tests": [
+        "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+      ],
+      "blocked_reasons": [
+        "semantic_review_required"
+      ],
+      "manifest_sha256": "d025c14fe2cd591da14523aff147583a10acb75174d31216424d8b3030fece81"
+    }
+  ],
+  "prior_evidence_unchanged": true,
+  "commands": [
+    [
+      "bootstrap",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "--run-id",
+      "development-68716-41-v4-dev",
+      "--repo",
+      "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "--base-ref",
+      "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "--query",
+      "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+      "--evidence",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/inputs/development-68716-41-v4-dev/input.yaml"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "init-run",
+      "RUN_ID=development-68716-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "import-issue-evidence",
+      "RUN_ID=development-68716-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144",
+      "ISSUE_EVIDENCE=/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/inputs/development-68716-41-v4-dev/input.yaml",
+      "EVIDENCE_SOURCE=issue",
+      "EVIDENCE_CONFIDENCE=medium"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "cirrodata-patch-plan",
+      "RUN_ID=development-68716-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "cirrodata-context-pack",
+      "RUN_ID=development-68716-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "spec-change",
+      "RUN_ID=development-68716-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "apply-patch-plan",
+      "RUN_ID=development-68716-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "replay",
+      "investigate",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "--run-id",
+      "development-68716-41-v4-dev"
+    ],
+    [
+      "bootstrap",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "--run-id",
+      "development-69490-41-v4-dev",
+      "--repo",
+      "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "--base-ref",
+      "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "--query",
+      "Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+      "--evidence",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/inputs/development-69490-41-v4-dev/input.yaml"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "init-run",
+      "RUN_ID=development-69490-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "import-issue-evidence",
+      "RUN_ID=development-69490-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144",
+      "ISSUE_EVIDENCE=/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/inputs/development-69490-41-v4-dev/input.yaml",
+      "EVIDENCE_SOURCE=issue",
+      "EVIDENCE_CONFIDENCE=medium"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "cirrodata-patch-plan",
+      "RUN_ID=development-69490-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "cirrodata-context-pack",
+      "RUN_ID=development-69490-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "spec-change",
+      "RUN_ID=development-69490-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "apply-patch-plan",
+      "RUN_ID=development-69490-41-v4-dev",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144"
+    ],
+    [
+      "replay",
+      "investigate",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay",
+      "--run-id",
+      "development-69490-41-v4-dev"
+    ]
+  ],
+  "doris_worktree_clean": true,
+  "candidate_generated": false,
+  "runtime_executed": false
+}

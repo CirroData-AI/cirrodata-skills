@@ -12,7 +12,7 @@ from pathlib import PurePosixPath
 import yaml
 
 
-VERSION = "2026-10-13-v1.2-exact-baseline-overlays"
+VERSION = "2026-10-27-v1.3-reviewed-exact-mappings"
 CURRENT_SCHEMA = "cirrodata.localization-rules/v2"
 LEGACY_SCHEMA = "cirrodata.localization-rules/v1"
 
@@ -106,6 +106,11 @@ def for_branch(payload: Dict[str, Any], branch: str, overlays: Dict[str, Any],
         raise ValueError("unsupported branch overlay schema")
     result = copy.deepcopy(payload)
     rules = {rule["id"]: rule for rule in result["rules"]}
+    # Review-gated families cannot inherit a branch or silently apply to a new
+    # source revision. Explicit exact-baseline overlays activate them below.
+    for rule in rules.values():
+        if rule.get('semantic_review_required'):
+            rule['applies_to_branches'] = []
     if len(rules) != len(result["rules"]):
         raise ValueError("duplicate localization rule id")
     config = branch_overlay(overlays, branch, source_commit)
@@ -123,6 +128,8 @@ def for_branch(payload: Dict[str, Any], branch: str, overlays: Dict[str, Any],
         if set(mapping) - allowed or mapping.get("inherit") is not True:
             raise ValueError(f"invalid branch mapping: {rule_id}")
         rule = rules[rule_id]
+        if rule.get('semantic_review_required') and source_commit != config.get('source_commit'):
+            continue
         for field in ("production_candidates", "test_candidates", "review_context"):
             if field in mapping:
                 rule[field] = copy.deepcopy(mapping[field])

@@ -44,7 +44,7 @@ try:
 except ImportError:  # pragma: no cover
     yaml = None
 
-SCRIPT_VERSION = "2026-10-21-v2.5-full-pool-ambiguity"
+SCRIPT_VERSION = "2026-10-27-v2.6-reviewed-mapped-scope"
 SCHEMA_VERSION = "cirrodata.patch-edit-manifest/v2"
 DEFAULT_AMBIGUITY_SCORE_GAP = 10
 GENERIC_DIAGNOSTIC_IDENTIFIERS = {
@@ -1589,6 +1589,27 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
             "candidate_patch": args.candidate_patch,
         },
     }
+    declared = context_pack.get('localization_rules') or {}
+    if declared.get('semantic_review_required'):
+        declared_prod = {item['path'] for item in declared.get('production_candidates', [])}
+        declared_tests = {item['path'] for item in declared.get('test_candidates', [])}
+        if not declared_tests or not set(required_tests) <= declared_tests:
+            manifest['mode'] = 'investigation_only'
+            manifest['blocked_reasons'].append('semantic_review_test_selection_missing')
+        if args.force_allow_manifest or candidate_paths:
+            manifest['mode'] = 'investigation_only'
+            manifest['blocked_reasons'].append('semantic_review_override_forbidden')
+        if manifest['mode'] == 'patch_manifest' and not manifest['blocked_reasons']:
+            if not set(allowed_prod) <= declared_prod:
+                raise ValueError('semantic review cannot promote index-only production candidates')
+            manifest['semantic_review'] = {
+                'status': 'required', 'rule_ids': declared['rule_ids'],
+                'candidate_files': list(allowed_prod), 'execution_authorized': False,
+            }
+            manifest['mode'] = 'semantic_review_required'
+            manifest['blocked_reasons'] = ['semantic_review_required']
+        manifest['review_context_files'] = unique_preserve([*manifest['review_context_files'], *allowed_prod])
+        manifest['allowed_files'] = []
     if getattr(args, 'localization_review', ''):
         try:
             from cirrodata_skills.localization_review import narrow_manifest

@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/IcebergTransaction.java
+score=680.0 bucket=supporting priority=high
+reason=Token overlap: add, after, all, commit, context, create, external, files, iceberg, insert | Exact identifier overlap: key | Exact identifier overlap: exists (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:finish,rewrite,validate
+
+## lines 64-100: matched class symbol IcebergTransaction
+   64: import org.apache.iceberg.io.WriteResult;
+   65: import org.apache.iceberg.types.Types;
+   66: import org.apache.iceberg.util.ContentFileUtil;
+   67: import org.apache.logging.log4j.LogManager;
+   68: import org.apache.logging.log4j.Logger;
+   69: 
+   70: import java.io.IOException;
+   71: import java.util.ArrayList;
+   72: import java.util.Arrays;
+   73: import java.util.Collections;
+   74: import java.util.HashMap;
+   75: import java.util.HashSet;
+   76: import java.util.LinkedHashMap;
+   77: import java.util.List;
+   78: import java.util.Map;
+   79: import java.util.Optional;
+   80: import java.util.function.BooleanSupplier;
+   81: 
+   82: public class IcebergTransaction implements Transaction {
+   83: 
+   84:     private static final Logger LOG = LogManager.getLogger(IcebergTransaction.class);
+   85:     private static final String DELETE_ISOLATION_LEVEL = "delete_isolation_level";
+   86:     private static final String DELETE_ISOLATION_LEVEL_DEFAULT = "serializable";
+   87: 
+   88:     private final IcebergMetadataOps ops;
+   89:     private Table table;
+   90: 
+   91:     private org.apache.iceberg.Transaction transaction;
+   92:     private final List<TIcebergCommitData> commitDataList = Lists.newArrayList();
+   93:     private Optional<Expression> conflictDetectionFilter = Optional.empty();
+   94: 
+   95:     private IcebergInsertCommandContext insertCtx;
+   96:     private Optional<IcebergWriteSchemaContext> writeSchemaContext = Optional.empty();
+   97:     private String branchName;
+   98:     private Long baseSnapshotId;
+   99:     private boolean hasStagedUpdates;
+  100:     private Map<String, List<DeleteFile>> rewrittenDeleteFilesByReferencedDataFile = Collections.emptyMap();
+
+## lines 108-144: matched method symbol setRewrittenDeleteFilesByReferencedDataFile
+  108:     public IcebergTransaction(IcebergMetadataOps ops) {
+  109:         this.ops = ops;
+  110:     }
+  111: 
+  112:     public void updateIcebergCommitData(List<TIcebergCommitData> commitDataList) {
+  113:         synchronized (this) {
+  114:             this.commitDataList.addAll(commitDataList);
+  115:         }
+  116:     }
+  117: 
+  118:     public void setConflictDetectionFilter(Expression filter) {
+  119:         conflictDetectionFilter = Optional.ofNullable(filter);
+  120:     }
+  121: 
+  122:     public void clearConflictDetectionFilter() {
+  123:         conflictDetectionFilter = Optional.empty();
+  124:     }
+  125: 
+  126:     public void setRewrittenDeleteFilesByReferencedDataFile(
+  127:             Map<String, List<DeleteFile>> rewrittenDeleteFilesByReferencedDataFile) {
+  128:         this.rewrittenDeleteFilesByReferencedDataFile =
+  129:                 rewrittenDeleteFilesByReferencedDataFile == null
+  130:                         ? Collections.emptyMap()
+  131:                         : rewrittenDeleteFilesByReferencedDataFile;
+  132:     }
+  133: 
+  134:     public List<TIcebergCommitData> getCommitDataList() {
+  135:         return commitDataList;
+  136:     }
+  137: 
+  138:     public void updateRewriteFiles(List<DataFile> filesToDelete) {
+  139:         synchronized (this) {
+  140:             this.filesToDelete.addAll(filesToDelete);
+  141:         }
+  142:     }
+  143: 
+  144:     /** Begin an insert against the metadata generation retained during sink binding. */
+
+## lines 168-204: matched method symbol beginInsert
+  168:                                         + " is a tag, not a branch. Tags cannot be targets for producing snapshots");
+  169:                     }
+  170:                 }
+  171:                 if (writeSchemaContext.isPresent()) {
+  172:                     writeSchemaContext.get().validateCurrentSchema(
+  173:                             table, insertCtx.isOverwrite());
+  174:                 }
+  175:                 this.transaction = newWriteTransaction();
+  176:                 this.rewrittenDeleteFilesByReferencedDataFile = Collections.emptyMap();
+  177:             });
+  178:         } catch (Exception e) {
+  179:             throw new UserException("Failed to begin insert for iceberg table " + dorisTable.getName()
+  180:                     + " because: " + e.getMessage(), e);
+  181:         }
+  182: 
+  183:     }
+  184: 
+  185:     /** Begin an insert when no statement-retained table is available. */
+  186:     public void beginInsert(ExternalTable dorisTable, Optional<InsertCommandContext> ctx) throws UserException {
+  187:         beginInsert(dorisTable, IcebergUtils.getWritableIcebergTable(dorisTable), ctx);
+  188:     }
+  189: 
+  190:     /** Begin a rewrite against the same retained table used by every rewrite task. */
+  191:     public void beginRewrite(ExternalTable dorisTable, Table targetTable) throws UserException {
+  192:         // For rewrite operations, we work directly on the main table
+  193:         this.branchName = null;
+  194:         this.isRewriteMode = true;
+  195:         this.insertCtx = null;
+  196:         this.writeSchemaContext = Optional.empty();
+  197: 
+  198:         try {
+  199:             ops.getExecutionAuthenticator().execute(() -> {
+  200:                 // A rewrite group must not silently switch to refreshed metadata mid-transaction.
+  201:                 this.table = targetTable;
+  202:                 this.baseSnapshotId = null;
+  203: 
+  204:                 // Capture the starting snapshot ID for validation during rewrite commit

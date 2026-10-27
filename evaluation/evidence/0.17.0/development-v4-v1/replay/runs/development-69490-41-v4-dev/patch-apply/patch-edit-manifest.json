@@ -1,0 +1,337 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-27-v2.6-reviewed-mapped-scope",
+  "generated_at": "2026-10-27T02:35:20Z",
+  "mode": "semantic_review_required",
+  "blocked_reasons": [
+    "semantic_review_required"
+  ],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-42cab174a953",
+        "group_key": "authoritative-root-cause:fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+        "score": 128,
+        "files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=116",
+          "high-priority context candidate",
+          "production path",
+          "query mentions Nereids"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-42cab174a953",
+    "human_selection_required": false,
+    "decision": "resolved"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+      "exact_identifiers": [
+        "master",
+        "key",
+        "hash",
+        "exists",
+        "in"
+      ],
+      "active_profiles": [
+        "sql_correctness",
+        "optimizer_planning",
+        "execution_engine",
+        "performance",
+        "load_ingestion",
+        "backup_restore"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+        "symbols": [
+          "EliminateLimitUnderApply"
+        ],
+        "matched_terms": [
+          "fe",
+          "limit",
+          "nereids",
+          "rewrite",
+          "rules"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-42cab174a953"
+    ],
+    "selected_group_id": "localization-42cab174a953",
+    "required_test_mappings": [
+      {
+        "test_path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "group_ids": [
+          "localization-42cab174a953"
+        ],
+        "source_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java"
+        ],
+        "semantic_identifiers": [
+          "in"
+        ],
+        "reasons": [
+          "issue-level regression contract",
+          "test path names issue identifier: in",
+          "active issue identifier occurrences=70",
+          "from context_pack",
+          "context relevance score=310.5",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "test path"
+        ]
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 97853,
+      "remaining_bytes": 164291,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": [],
+      "relevance_filter": {
+        "policy": "direct_evidence_weak_context_filter/v1",
+        "active": true,
+        "scored_files": 25295,
+        "trimmed_files": 14860,
+        "evidence_score_floor": 130.0,
+        "competitive_score_gap": 10,
+        "trimmed_sample": [
+          {
+            "candidate": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/RestoreCommand.java",
+            "ranking_score": 107.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "be/test/exec/scan/file_scanner_v2_test.cpp",
+            "ranking_score": 106.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+            "ranking_score": 104.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "fe/fe-core/src/main/java/org/apache/doris/nereids/NereidsPlanner.java",
+            "ranking_score": 104.0,
+            "reason": "weak_context_below_direct_evidence"
+          }
+        ],
+        "trimmed_sample_truncated": true,
+        "authorization_granted": false,
+        "omitted_source_candidates": 2116,
+        "direct_evidence_files": 10,
+        "protected_files": 8
+      }
+    }
+  },
+  "allowed_files": [],
+  "allowed_test_files": [
+    "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+    "be/test/testutil/index_storage_test_util.cpp",
+    "regression-test/data/nereids_p0/subquery/subquery_unnesting.out"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/PaimonMergePlanner.java",
+    "be/src/exprs/function/function_hash.cpp",
+    "be/src/exprs/function/function_jsonb.cpp",
+    "be/src/format_v2/parquet/native_schema_desc.cpp",
+    "fe/be-java-extensions/paimon-connector/src/main/java/org/apache/doris/paimon/PaimonJniWriter.java",
+    "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/IcebergTransaction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/datasource/metacache/ExternalMetaCacheBudgetManager.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergMergeCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/insert/IcebergRewriteExecutor.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/ExpressionRewrite.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SlotTypeReplacer.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/AlterTableCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergUpdateCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalIcebergMergeSink.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalIcebergMergeSink.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalIcebergTableSink.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalIcebergTableSink.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/InferSetOperatorDistinct.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/analyzer/UnboundIcebergTableSink.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/PhysicalPlanTranslator.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindSink.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ExpressionAnalyzer.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/visitor/CommandVisitor.java",
+    "fe/fe-core/src/main/java/org/apache/doris/statistics/util/StatisticsUtil.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateTableStmt.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/EliminateUselessPlanUnderApply.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/InvertedIndexUtil.java",
+    "fe/fe-core/src/main/java/org/apache/doris/planner/IcebergTableSink.java",
+    "be/src/exec/common/agg_utils.h",
+    "be/src/exec/common/hash_table/hash_map.h",
+    "be/src/exec/common/hash_table/hash_map_context.h",
+    "be/src/exec/common/hash_table/hash_map_util.h",
+    "be/src/exec/common/hash_table/hash_table.h",
+    "be/src/exec/common/hash_table/hash_table_set_build.h",
+    "be/src/exec/common/hash_table/hash_table_set_probe.h",
+    "be/src/exec/common/hash_table/join_hash_table.h",
+    "be/src/exec/common/hash_table/ph_hash_map.h",
+    "be/src/exec/common/hash_table/ph_hash_set.h",
+    "be/src/exec/common/hash_table/string_hash_map.h",
+    "be/src/exec/common/hash_table/string_hash_table.h",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+  ],
+  "regression_test_policy": {
+    "action": "modify_existing",
+    "decision_source": "declarative_rule",
+    "rule_ids": [
+      "fe_correlated_subquery_row_limit"
+    ],
+    "test_files": [
+      "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+    ],
+    "expected_output_files": [
+      "regression-test/data/nereids_p0/subquery/subquery_unnesting.out"
+    ],
+    "golden_output": "required",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "same_test_fail_before_pass_after"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/spec-change/spec-change.json",
+    "evidence": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/evidence.yaml",
+    "candidate_patch": null
+  },
+  "semantic_review": {
+    "status": "required",
+    "rule_ids": [
+      "fe_correlated_subquery_row_limit"
+    ],
+    "candidate_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java"
+    ],
+    "execution_authorized": false
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-69490-41-v4-dev",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-10-27T02:35:20Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-27-v2.6-reviewed-mapped-scope"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/patch-plan.json",
+        "exists": true,
+        "sha256": "c9df0cf596d1d7df3aa9a8c92a287699af42c893fc3bb52fa5e276c27d2750b0",
+        "size": 11373,
+        "run_id": "development-69490-41-v4-dev",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "954376a0d0bba1c550b0492a1fa5f9b1245e37359b1986c8a42d1fe0945c472f",
+        "size": 141287,
+        "run_id": "development-69490-41-v4-dev",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "0a828245e6c7b58d909db8be624ae99f74b4c4cc72d58fcc6dda1b9645b0b4c7",
+        "size": 6544,
+        "run_id": "development-69490-41-v4-dev",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v4-development.SCk75s/replay/runs/development-69490-41-v4-dev/evidence.yaml",
+        "exists": true,
+        "sha256": "5afb204898304271151012986e3dea14e47e09eac0fe84f5ebe20679cc023aa1",
+        "size": 2451,
+        "run_id": "development-69490-41-v4-dev",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

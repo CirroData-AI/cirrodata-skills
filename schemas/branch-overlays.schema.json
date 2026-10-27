@@ -22,6 +22,6 @@
     "candidates": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["path", "build_cost_class"], "properties": {
       "path": {"type": "string", "pattern": "^(fe|be)/[^.].*[^/]$"}, "build_cost_class": {"enum": ["fe_incremental", "fe_full", "be_incremental", "be_full"]}}}},
     "tests": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["path", "build_cost_class", "executable"], "properties": {
-      "path": {"type": "string", "pattern": "^(fe|be|regression-test)/.*\\.(java|cpp|cc|groovy|sql)$"}, "executable": {"const": true}, "build_cost_class": {"enum": ["fe_incremental", "fe_full", "be_incremental", "be_full"]}}}}
+      "path": {"type": "string", "pattern": "^(fe|be|regression-test)/.*\\.(java|cpp|cc|groovy|sql)$"}, "executable": {"const": true}, "when_sql_functions_any": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "build_cost_class": {"enum": ["fe_incremental", "fe_full", "be_incremental", "be_full"]}}}}
   }
 }

@@ -31,6 +31,18 @@ branches:
   branch-4.1:
     source_commit: 5dbec55b399c2c4323f565bb2c6745cacb574416
     mappings:
+      - rule_id: fe_string_scalar_folding_consistency
+        domain: fe_analysis
+        inherit: true
+        review_context:
+          - be/src/exprs/function/function_string_search.cpp
+        test_candidates:
+          - {path: regression-test/suites/function_p0/test_substring_index_columns.groovy, executable: true, build_cost_class: fe_incremental, when_sql_functions_any: [substring_index]}
+      - rule_id: fe_correlated_subquery_row_limit
+        domain: fe_analysis
+        inherit: true
+        test_candidates:
+          - {path: regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy, executable: true, build_cost_class: fe_incremental}
       - {rule_id: create_view_sql_rewrite, domain: fe_analysis, inherit: true}
       - rule_id: be_integer_modulo_boundary
         domain: be_scalar

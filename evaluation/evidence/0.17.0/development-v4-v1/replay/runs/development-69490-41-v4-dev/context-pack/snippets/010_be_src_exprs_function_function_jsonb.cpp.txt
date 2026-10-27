@@ -1,0 +1,120 @@
+# be/src/exprs/function/function_jsonb.cpp
+score=606.0 bucket=supporting priority=high
+reason=BE execution/vectorized module inferred. | Token overlap: all, always, cpp, create, insert, json, keys, modify, only, return | Exact identifier overlap: key (file content) | Exact diagnostic phrase overlap: requires at least (active file content)
+
+## lines 54-90: matched class symbol JsonbParseErrorMode
+   54: #include "exec/common/template_helpers.hpp"
+   55: #include "exec/common/util.hpp"
+   56: #include "exprs/aggregate/aggregate_function.h"
+   57: #include "exprs/function/function.h"
+   58: #include "exprs/function/like.h"
+   59: #include "exprs/function/simple_function_factory.h"
+   60: #include "exprs/function_context.h"
+   61: #include "util/jsonb_document.h"
+   62: #include "util/jsonb_stream.h"
+   63: #include "util/jsonb_utils.h"
+   64: #include "util/jsonb_writer.h"
+   65: #include "util/simd/bits.h"
+   66: 
+   67: namespace doris {
+   68: #include "common/compile_check_begin.h"
+   69: 
+   70: enum class NullalbeMode { NULLABLE = 0, FOLLOW_INPUT };
+   71: 
+   72: enum class JsonbParseErrorMode { FAIL = 0, RETURN_NULL, RETURN_VALUE };
+   73: 
+   74: // func(string,string) -> json
+   75: template <NullalbeMode nullable_mode, JsonbParseErrorMode parse_error_handle_mode>
+   76: class FunctionJsonbParseBase : public IFunction {
+   77: private:
+   78:     struct FunctionJsonbParseState {
+   79:         StringRef default_value;
+   80:         JsonBinaryValue default_value_parser;
+   81:         bool has_const_default_value = false;
+   82:         bool default_is_null = false;
+   83:     };
+   84: 
+   85: public:
+   86:     static constexpr auto name = "json_parse";
+   87:     static constexpr auto alias = "jsonb_parse";
+   88:     static FunctionPtr create() { return std::make_shared<FunctionJsonbParseBase>(); }
+   89: 
+   90:     String get_name() const override {
+
+## lines 129-165: matched function symbol constexpr
+  129:                 is_nullable |= arg->is_nullable();
+  130:             }
+  131:             break;
+  132:         }
+  133:         }
+  134: 
+  135:         return is_nullable ? make_nullable(std::make_shared<DataTypeJsonb>())
+  136:                            : std::make_shared<DataTypeJsonb>();
+  137:     }
+  138: 
+  139:     bool use_default_implementation_for_nulls() const override { return false; }
+  140: 
+  141:     Status open(FunctionContext* context, FunctionContext::FunctionStateScope scope) override {
+  142:         if (scope == FunctionContext::FunctionStateScope::FRAGMENT_LOCAL) {
+  143:             std::shared_ptr<FunctionJsonbParseState> state =
+  144:                     std::make_shared<FunctionJsonbParseState>();
+  145:             context->set_function_state(FunctionContext::FRAGMENT_LOCAL, state);
+  146:         }
+  147:         if constexpr (parse_error_handle_mode == JsonbParseErrorMode::RETURN_VALUE) {
+  148:             if (scope == FunctionContext::FunctionStateScope::FRAGMENT_LOCAL) {
+  149:                 auto* state = reinterpret_cast<FunctionJsonbParseState*>(
+  150:                         context->get_function_state(FunctionContext::FRAGMENT_LOCAL));
+  151:                 if (state) {
+  152:                     if (context->get_num_args() == 2) {
+  153:                         if (context->is_col_constant(1)) {
+  154:                             const auto default_value_col = context->get_constant_col(1)->column_ptr;
+  155:                             if (default_value_col->is_null_at(0)) {
+  156:                                 state->default_is_null = true;
+  157:                             } else {
+  158:                                 const auto& default_value = default_value_col->get_data_at(0);
+  159: 
+  160:                                 state->default_value = default_value;
+  161:                                 state->has_const_default_value = true;
+  162:                             }
+  163:                         }
+  164:                     } else if (context->get_num_args() == 1) {
+  165:                         RETURN_IF_ERROR(
+
+## lines 220-256: matched function symbol constexpr
+  220:         if (col_from->is_nullable()) {
+  221:             const auto& nullable_col = assert_cast<const ColumnNullable&>(*col_from);
+  222: 
+  223:             VectorizedUtils::update_null_map(null_map->get_data(),
+  224:                                              nullable_col.get_null_map_data());
+  225:             col_from_string =
+  226:                     assert_cast<const ColumnString*>(nullable_col.get_nested_column_ptr().get());
+  227:         } else {
+  228:             col_from_string = assert_cast<const ColumnString*>(col_from.get());
+  229:         }
+  230: 
+  231:         StringRef constant_default_value;
+  232:         bool default_value_const = false;
+  233:         bool default_value_null_const = false;
+  234:         ColumnPtr default_value_col;
+  235:         JsonBinaryValue default_jsonb_value_parser;
+  236:         const ColumnString* default_value_str_col = nullptr;
+  237:         const NullMap* default_value_nullmap = nullptr;
+  238:         if constexpr (parse_error_handle_mode == JsonbParseErrorMode::RETURN_VALUE) {
+  239:             auto* state = reinterpret_cast<FunctionJsonbParseState*>(
+  240:                     context->get_function_state(FunctionContext::FRAGMENT_LOCAL));
+  241:             if (state && state->has_const_default_value) {
+  242:                 constant_default_value = state->default_value;
+  243:                 default_value_null_const = state->default_is_null;
+  244:                 default_value_const = true;
+  245:             } else if (arguments.size() > 1) {
+  246:                 if (block.get_by_position(arguments[1]).type->get_primitive_type() !=
+  247:                     PrimitiveType::TYPE_JSONB) {
+  248:                     return Status::InvalidArgument(
+  249:                             "{} second argument should be jsonb type, but got {}", get_name(),
+  250:                             block.get_by_position(arguments[1]).type->get_name());
+  251:                 }
+  252:                 std::tie(default_value_col, default_value_const) =
+  253:                         unpack_if_const(block.get_by_position(arguments[1]).column);
+  254:                 if (default_value_const) {
+  255:                     const JsonbDocument* default_value_doc = nullptr;
+  256:                     if (default_value_col->is_null_at(0)) {

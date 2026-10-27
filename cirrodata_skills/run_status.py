@@ -343,6 +343,13 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
                 "blockers": blockers_from(manifest, "blocked_reasons"),
             }
         manifest_mode = str(manifest.get("mode") or "")
+        if manifest_mode == 'semantic_review_required':
+            return {**base, 'completed_gates': completed, 'status': 'human_approval_required',
+                    'authoritative_stage': 'semantic_review',
+                    'next_action': 'Prepare source/assertion citations, review the exact token, then regenerate this mapped Manifest. No edits are authorized.',
+                    'next_command': 'cirrodata-skills replay review-prepare --workspace ' + str(workspace)
+                    + ' --run-id ' + run_id + ' --investigation <run-investigation.json> --selection <run-selection.json>',
+                    'worktree_mutation_allowed': False, 'blockers': blockers_from(manifest, 'blocked_reasons')}
         if manifest_mode not in {"patch_manifest", "patch_manifest_for_human_review"}:
             return {
                 **base,
