@@ -1,0 +1,483 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-27-v2.6-reviewed-mapped-scope",
+  "generated_at": "2026-10-27T06:47:26Z",
+  "mode": "patch_manifest",
+  "blocked_reasons": [],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-4903f94fa18d",
+        "group_key": "authoritative-root-cause:fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "score": 250,
+        "files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=310",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "production path"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-4903f94fa18d",
+    "human_selection_required": false,
+    "decision": "human_selected",
+    "review_receipt_sha256": "a41a1838623996d2dc033d9ac1b532ccf39896b9f5a79c93a05448af1bbc8dee"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+      "exact_identifiers": [
+        "substring_index",
+        "replication_num",
+        "enable_sql_cache",
+        "debug_skip_fold_constant",
+        "hash",
+        "properties"
+      ],
+      "active_profiles": [
+        "sql_correctness",
+        "optimizer_planning",
+        "aggregate_semantics",
+        "execution_engine",
+        "performance",
+        "load_ingestion",
+        "sql_analysis",
+        "backup_restore",
+        "scalar_function_semantics"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "symbols": [
+          "castStringLikeLiteral",
+          "concatVarchar",
+          "substringImpl",
+          "substringVarcharIntInt",
+          "lengthVarchar",
+          "lowerVarchar",
+          "upperVarchar",
+          "trimImpl",
+          "trimInImpl",
+          "trimVarchar",
+          "trimVarcharVarchar",
+          "ltrimVarchar"
+        ],
+        "matched_terms": [
+          "compare",
+          "empty",
+          "expression",
+          "fe",
+          "functions",
+          "index",
+          "int",
+          "literal",
+          "locate",
+          "method",
+          "nereids",
+          "num",
+          "off",
+          "static",
+          "substring",
+          "substring_index"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-4903f94fa18d"
+    ],
+    "selected_group_id": "localization-4903f94fa18d",
+    "required_test_mappings": [
+      {
+        "test_path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+        "group_ids": [
+          "localization-4903f94fa18d"
+        ],
+        "source_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+        ],
+        "semantic_identifiers": [
+          "substring_index"
+        ],
+        "reasons": [
+          "issue-level regression contract",
+          "test path names issue identifier: substring_index",
+          "active issue identifier occurrences=8",
+          "from context_pack",
+          "context relevance score=398",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "test path",
+          "explicit approved source/assertion review; not automatic coverage"
+        ],
+        "reviewed_assertion_sha256": "c72d7b4f9a2b6ec794967cf76f722a40e012c3dca54186ec27b7ab2de82cb4f2",
+        "coverage_decision": "authoring_required"
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 71678,
+      "remaining_bytes": 190466,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": [],
+      "relevance_filter": {
+        "policy": "direct_evidence_weak_context_filter/v1",
+        "active": true,
+        "scored_files": 25307,
+        "trimmed_files": 15248,
+        "evidence_score_floor": 130.0,
+        "competitive_score_gap": 10,
+        "trimmed_sample": [
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_between.groovy",
+            "ranking_score": 110.5,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_like.groovy",
+            "ranking_score": 110.5,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_limit.groovy",
+            "ranking_score": 110.5,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_where.groovy",
+            "ranking_score": 110.5,
+            "reason": "weak_context_below_direct_evidence"
+          }
+        ],
+        "trimmed_sample_truncated": true,
+        "authorization_granted": false,
+        "omitted_source_candidates": 1711,
+        "direct_evidence_files": 11,
+        "protected_files": 11
+      }
+    }
+  },
+  "allowed_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+  ],
+  "allowed_test_files": [
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+    "regression-test/data/function_p0/test_substring_index_columns.out"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/OneRangePartitionEvaluator.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/AbstractMaterializedViewAggregateRule.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/MergeAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateFunctionCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/RestoreCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/EagerAggRewriter.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateMaterializedViewCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/util/ExpressionUtils.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/PushDownAggContext.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/IndexDef.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/ExpressionFunctions.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/AggregateFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NullableAggregateFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/DataDescription.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SplitMultiDistinctStrategy.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/UniqueFunction.java",
+    "fe/fe-common/src/main/java/org/apache/doris/common/io/Hll.java",
+    "fe/fe-common/src/main/java/org/apache/doris/common/io/Roaring64Map.java",
+    "be/src/exprs/function/function_string_search.cpp",
+    "be/src/exec/common/agg_utils.h",
+    "be/src/exec/common/columns_hashing.h",
+    "be/src/exec/common/columns_hashing_impl.h",
+    "be/src/exec/common/data_gen_functions/vdata_gen_function_inf.h",
+    "be/src/exec/common/data_gen_functions/vnumbers_tvf.cpp",
+    "be/src/exec/common/data_gen_functions/vnumbers_tvf.h",
+    "be/src/exec/common/distinct_agg_utils.h",
+    "be/src/exec/common/hash_table/hash.h",
+    "be/src/exec/common/hash_table/hash_crc32_return32.h",
+    "be/src/exec/common/hash_table/hash_key_type.h",
+    "be/src/exec/common/hash_table/hash_map.h",
+    "be/src/exec/common/hash_table/hash_map_context.h"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+  ],
+  "regression_test_policy": {
+    "action": "modify_existing",
+    "decision_source": "declarative_rule",
+    "rule_ids": [
+      "fe_string_scalar_folding_consistency"
+    ],
+    "test_files": [
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+    ],
+    "expected_output_files": [
+      "regression-test/data/function_p0/test_substring_index_columns.out"
+    ],
+    "golden_output": "required",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "same_test_fail_before_pass_after"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/spec-change/spec-change.json",
+    "evidence": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/evidence.yaml",
+    "candidate_patch": null,
+    "localization_review": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/localization-review/approved-review.json",
+    "localization_review_sha256": "a41a1838623996d2dc033d9ac1b532ccf39896b9f5a79c93a05448af1bbc8dee"
+  },
+  "semantic_review": {
+    "status": "approved",
+    "rule_ids": [
+      "fe_string_scalar_folding_consistency"
+    ],
+    "candidate_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+    ],
+    "execution_authorized": false,
+    "review_receipt_sha256": "a41a1838623996d2dc033d9ac1b532ccf39896b9f5a79c93a05448af1bbc8dee"
+  },
+  "reviewed_assertions": [
+    {
+      "test_path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+      "tag": "review_fold_rightmost",
+      "sql": "select /*+ SET_VAR(debug_skip_fold_constant=false, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)",
+      "sql_sha256": "513d972632fe508b43522e4ca9dfd4f05ad7029beecad2319ef5ce3ed39acd82",
+      "expected_rows": [
+        [
+          ""
+        ]
+      ],
+      "status": "authoring_required_not_executed"
+    },
+    {
+      "test_path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+      "tag": "review_execute_rightmost",
+      "sql": "select /*+ SET_VAR(debug_skip_fold_constant=true, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)",
+      "sql_sha256": "4d4839aed691393b53fbae2d4caac3996bca280d3096080c3bcce8a5aef6dca9",
+      "expected_rows": [
+        [
+          ""
+        ]
+      ],
+      "status": "authoring_required_not_executed"
+    },
+    {
+      "test_path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+      "tag": "review_column_rightmost",
+      "sql": "select /*+ SET_VAR(enable_sql_cache=false) */ substring_index(source_str, delimiter, count_val) from test_dynamic_params where id = 11",
+      "sql_sha256": "f2e00f479c445c6ca8d8a02cd3b0c19572f6ed85fcca315128d8c1d3e83c8669",
+      "expected_rows": [
+        [
+          ""
+        ]
+      ],
+      "status": "authoring_required_not_executed"
+    },
+    {
+      "test_path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+      "tag": "review_positive_overlap",
+      "sql": "select substring_index('aaa', 'aa', 1)",
+      "sql_sha256": "4c879d3c49cfb9f076c50ed806e6f8a429d7ce6efbcdf34e9398501326876f90",
+      "expected_rows": [
+        [
+          ""
+        ]
+      ],
+      "status": "authoring_required_not_executed"
+    },
+    {
+      "test_path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+      "tag": "review_ordinary_reverse",
+      "sql": "select substring_index('a,b,c', ',', -2)",
+      "sql_sha256": "17f2c73ad46c6d506e7239175c4b00b4d71f4942660e850d92bd00f0902760a0",
+      "expected_rows": [
+        [
+          "b,c"
+        ]
+      ],
+      "status": "authoring_required_not_executed"
+    },
+    {
+      "test_path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+      "tag": "review_beyond_occurrences",
+      "sql": "select substring_index('aaa', 'aa', -5)",
+      "sql_sha256": "f9b8a6eb89f86545ef01fb9077e9ce48d925ae9d69fc9efb231b550bcf2c8e4c",
+      "expected_rows": [
+        [
+          "aaa"
+        ]
+      ],
+      "status": "authoring_required_not_executed"
+    },
+    {
+      "test_path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+      "tag": "review_nullable_control",
+      "sql": "select substring_index(cast(null as string), 'aa', -1)",
+      "sql_sha256": "33ec1ce88ccd034d23a8a167c336caf14b9c8f598f10ce452aefb7f669c2c18d",
+      "expected_rows": [
+        [
+          null
+        ]
+      ],
+      "status": "authoring_required_not_executed"
+    },
+    {
+      "test_path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+      "tag": "review_overlap_suffix",
+      "sql": "select substring_index('baaab', 'aa', -1)",
+      "sql_sha256": "a9c9b9f759cb31e3d84ea6ea9b0bea3de1812dafa43dda45f9e3d9484e241fd6",
+      "expected_rows": [
+        [
+          "b"
+        ]
+      ],
+      "status": "authoring_required_not_executed"
+    }
+  ],
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-68716-41-v4",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-10-27T06:47:27Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-27-v2.6-reviewed-mapped-scope"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/patch-plan.json",
+        "exists": true,
+        "sha256": "cd9cfd61c980e2f77321ce869385baf17093eaa5a9e45969876dd430e1c2b88d",
+        "size": 9938,
+        "run_id": "development-68716-41-v4",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "3f9d34d48ab2859185fc376f4e0fa9505ef292c489a919da54a9dde7ccff2c0d",
+        "size": 111851,
+        "run_id": "development-68716-41-v4",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "381aff1cfd7d4b76be69f01dfca9e3dff8c52e8d9a8b36a8d504cc36f3a8b8ed",
+        "size": 6071,
+        "run_id": "development-68716-41-v4",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/evidence.yaml",
+        "exists": true,
+        "sha256": "d9eaccd5319169d822dfb55366256ebfabbd3f4818c6e5103dcd658263d6dd97",
+        "size": 2169,
+        "run_id": "development-68716-41-v4",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/localization-review/approved-review.json",
+        "exists": true,
+        "sha256": "a41a1838623996d2dc033d9ac1b532ccf39896b9f5a79c93a05448af1bbc8dee",
+        "size": 8388,
+        "schema_version": "cirrodata.localization-review-approval/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}
