@@ -20,9 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class LocalizationReviewTest(unittest.TestCase):
-    def fixture(self, directory, sql=False):
-        extra = {'regression-test/suites/demo/value.groovy': 'qt_value "select decimal_shift(1)"\n',
-                 'regression-test/data/demo/value.out': '-- !value --\n1\n'} if sql else {}
+    def fixture(self, directory, sql=False, source_suffix='', golden_suffix=''):
+        extra = {'regression-test/suites/demo/value.groovy': 'qt_value "select decimal_shift(1)"\n' + source_suffix,
+                 'regression-test/data/demo/value.out': '-- !value --\n1\n' + golden_suffix} if sql else {}
         extra['be/src/review.cpp'] = 'int decimal_shift(int n) { return n; }\n'
         workspace, repo = investigation_fixture.LocalizationInvestigationTest().fixture(Path(directory), 'select decimal_shift(1)', extra)
         run = workspace / 'runs/test-run'
@@ -158,6 +158,123 @@ class LocalizationReviewTest(unittest.TestCase):
             self.assertEqual('authoring_required', proposal['payload']['test_reviews'][0]['coverage_decision'])
             approved = approve_review(ROOT, workspace, 'test-run', proposal['approval_token'], 'Fixture reviewer')
             self.assertEqual('modify_existing', narrow_manifest(ROOT, manifest, approved, repo)['regression_test_policy']['action'])
+
+    def planned_selection(self, selected):
+        value = json.loads(selected.read_text())
+        test = value['test_reviews'][0]
+        test.pop('golden_tag', None)
+        test['coverage_decision'] = 'authoring_required'
+        test['planned_assertions'] = [{'tag': 'new_boundary', 'sql': 'select decimal_shift(0)',
+                                      'expected_rows': [['0']]}]
+        return value
+
+    def test_new_assertion_binds_plan_and_original_golden_without_claiming_coverage(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, repo, run, investigation, selected, manifest = self.fixture(temporary, sql=True)
+            selected.write_text(json.dumps(self.planned_selection(selected)))
+            proposal = prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+            record = proposal['payload']['test_reviews'][0]
+            self.assertNotIn('golden', record)
+            self.assertEqual('authoring_required_not_executed', record['planned_assertions'][0]['status'])
+            self.assertEqual([['0']], record['planned_assertions'][0]['expected_rows'])
+            with self.assertRaises(QualificationError):
+                approve_review(ROOT, workspace, 'test-run', '0' * 64, 'Fixture reviewer')
+            approved = approve_review(ROOT, workspace, 'test-run', proposal['approval_token'], 'Fixture reviewer')
+            self.assertEqual('pass', validate_path(approved, ROOT / 'schemas')['status'])
+            result = narrow_manifest(ROOT, manifest, approved, repo)
+            self.assertEqual(manifest['allowed_test_files'], result['allowed_test_files'])
+            self.assertEqual('modify_existing', result['regression_test_policy']['action'])
+            self.assertFalse(json.loads(approved.read_text())['payload']['execution_authorized'])
+
+    def test_new_assertion_cannot_relabel_existing_tag_or_claim_existing_coverage(self):
+        variants = ('existing_source', 'existing_golden', 'coverage', 'mixed', 'mixed_object', 'extra', 'empty', 'ragged', 'number', 'oversized')
+        for change in variants:
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as temporary:
+                workspace, repo, run, investigation, selected, _ = self.fixture(
+                    temporary, sql=True, golden_suffix='\n-- !golden_only --\n2\n' if change == 'existing_golden' else '')
+                value = self.planned_selection(selected)
+                test = value['test_reviews'][0]
+                plan = test['planned_assertions'][0]
+                if change == 'existing_source':
+                    plan['tag'] = 'value'
+                elif change == 'existing_golden':
+                    plan['tag'] = 'golden_only'
+                elif change == 'coverage':
+                    test['coverage_decision'] = 'existing_assertion'
+                elif change == 'mixed':
+                    test['golden_tag'] = 'value'
+                elif change == 'mixed_object':
+                    test['golden'] = {'tag': 'value'}
+                elif change == 'extra':
+                    plan['edit_permission'] = True
+                elif change == 'empty':
+                    plan['sql'] = ''
+                elif change == 'ragged':
+                    plan['expected_rows'] = [['1'], ['2', '3']]
+                elif change == 'number':
+                    plan['expected_rows'] = [[1]]
+                elif change == 'oversized':
+                    plan['expected_rows'] = [['x' * 8193]]
+                selected.write_text(json.dumps(value))
+                with self.assertRaises(QualificationError):
+                    prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+                self.assertFalse((run / 'localization-review/review-proposal.json').exists())
+
+    def test_new_assertion_still_rejects_blocked_scope_and_missing_output_permission(self):
+        for change in ('blocked', 'output_permission'):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as temporary:
+                workspace, repo, run, investigation, selected, manifest = self.fixture(temporary, sql=True)
+                selected.write_text(json.dumps(self.planned_selection(selected)))
+                if change == 'blocked':
+                    manifest['mode'] = 'investigation_only'
+                else:
+                    manifest['allowed_test_files'].remove('regression-test/data/demo/value.out')
+                (run / 'patch-apply/patch-edit-manifest.json').write_text(json.dumps(manifest))
+                with self.assertRaises(QualificationError):
+                    prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+
+    def test_new_assertion_plan_tampering_is_rejected_after_approval(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, repo, run, investigation, selected, manifest = self.fixture(temporary, sql=True)
+            selected.write_text(json.dumps(self.planned_selection(selected)))
+            proposal = prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+            approved = approve_review(ROOT, workspace, 'test-run', proposal['approval_token'], 'Fixture reviewer')
+            receipt = json.loads(approved.read_text())
+            receipt['payload']['test_reviews'][0]['planned_assertions'][0]['sql'] += ' + 1'
+            receipt['approval']['token'] = digest(receipt['payload'])
+            approved.write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(QualificationError, 'planned assertion'):
+                narrow_manifest(ROOT, manifest, approved, repo)
+
+    def test_new_assertion_allows_empty_results_and_does_not_require_unique_old_tags(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace, repo, run, investigation, selected, _ = self.fixture(
+                temporary, sql=True, source_suffix='qt_value "select decimal_shift(2)"\n',
+                golden_suffix='\n-- !value --\n2\n')
+            # Duplicate old tags do not become coverage: the new tag must be absent.
+            value = self.planned_selection(selected)
+            value['test_reviews'][0]['planned_assertions'][0]['expected_rows'] = []
+            selected.write_text(json.dumps(value))
+            proposal = prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+            self.assertEqual([], proposal['payload']['test_reviews'][0]['planned_assertions'][0]['expected_rows'])
+
+    def test_multiple_planned_assertions_share_one_minimal_suite_but_not_tags(self):
+        for duplicate in (False, True):
+            with self.subTest(duplicate=duplicate), tempfile.TemporaryDirectory() as temporary:
+                workspace, repo, run, investigation, selected, _ = self.fixture(temporary, sql=True)
+                value = self.planned_selection(selected)
+                plans = value['test_reviews'][0]['planned_assertions']
+                plans.append({'tag': 'new_boundary' if duplicate else 'null_control',
+                              'sql': 'select decimal_shift(NULL)', 'expected_rows': [[None]]})
+                selected.write_text(json.dumps(value))
+                if duplicate:
+                    with self.assertRaisesRegex(QualificationError, 'unique'):
+                        prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+                else:
+                    proposal = prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+                    self.assertEqual(2, len(proposal['payload']['test_reviews'][0]['planned_assertions']))
+                    approved = approve_review(ROOT, workspace, 'test-run', proposal['approval_token'], 'Fixture reviewer')
+                    self.assertEqual('pass', validate_path(approved, ROOT / 'schemas')['status'])
 
     def test_symlink_and_empty_review_cannot_bypass_explicit_approval(self):
         with tempfile.TemporaryDirectory() as temporary:

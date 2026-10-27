@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path, PurePosixPath
 
 import jsonschema
@@ -65,6 +66,56 @@ def citation(repo: Path, baseline: str, item: dict) -> dict:
             'lines_sha256': hashlib.sha256(''.join(lines[start - 1:end]).encode()).hexdigest(), 'rationale': rationale}
 
 
+def planned_assertion(repo: Path, baseline: str, item: dict) -> dict:
+    """Bind an absent assertion to an existing suite/output, not existing coverage.
+
+    This is review data only: SQL is neither executed nor certified correct here.
+    The human reviews its expected rows and Executor approval remains independent.
+    """
+    plan = item.get('planned_assertion')
+    if (item.get('coverage_decision') != 'authoring_required' or not isinstance(plan, dict)
+            or set(plan) != {'tag', 'sql', 'expected_rows'}):
+        raise QualificationError('planned assertion needs authoring_required and exact tag/sql/expected_rows fields')
+    tag, sql, rows = plan['tag'], plan['sql'], plan['expected_rows']
+    if not isinstance(tag, str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,63}', tag):
+        raise QualificationError('planned assertion needs a stable new golden tag')
+    if not isinstance(sql, str) or not sql.strip() or len(sql.encode('utf-8')) > 8192:
+        raise QualificationError('planned assertion SQL must be nonempty and within 8 KiB')
+    if (not isinstance(rows, list) or len(rows) > 100
+            or any(not isinstance(row, list) or not 1 <= len(row) <= 20
+                   or any(value is not None and not isinstance(value, str) for value in row) for row in rows)
+            or len({len(row) for row in rows}) > 1
+            or len(json.dumps(rows, ensure_ascii=False).encode('utf-8')) > 8192):
+        raise QualificationError('planned assertion expected_rows must be a bounded rectangular array of strings/null')
+    output_path = golden_path(item['path'])
+    if not output_path:
+        raise QualificationError('planned golden authoring requires an existing Groovy suite')
+    _, source = tree_text(repo, baseline, item['path'])
+    calls = [token for token in TOKENS.finditer(source) if token.lastgroup == 'qt'
+             and token.group().removeprefix('order_').removeprefix('qt_') == tag]
+    output_blob, output = tree_text(repo, baseline, output_path)
+    if calls or bind_golden({'tag': tag, 'tag_unique_in_source': True}, output)['status'] != 'tag_missing':
+        raise QualificationError('planned assertion tag already exists in suite or golden; review existing coverage instead')
+    return {'path': output_path, 'blob_id': output_blob, 'tag': tag, 'sql': sql,
+            'sql_sha256': hashlib.sha256(sql.encode('utf-8')).hexdigest(),
+            'expected_rows': rows, 'status': 'authoring_required_not_executed'}
+
+
+def output_paths(reviews: list[dict]) -> set[str]:
+    return {plan['path'] for item in reviews
+            for plan in ([item['golden']] if 'golden' in item else item.get('planned_assertions', []))}
+
+
+def bind_planned_assertions(repo: Path, baseline: str, item: dict) -> list[dict]:
+    plans = item.get('planned_assertions')
+    if not isinstance(plans, list) or not 1 <= len(plans) <= 8:
+        raise QualificationError('review needs 1..8 planned assertions per suite')
+    records = [planned_assertion(repo, baseline, {**item, 'planned_assertion': plan}) for plan in plans]
+    if len({record['tag'] for record in records}) != len(records):
+        raise QualificationError('planned assertion tags must be unique within a suite')
+    return records
+
+
 def prepare_review(root: Path, workspace: Path, run_id: str, investigation_path: Path, selection_path: Path) -> dict:
     run, contract = bound_contract(workspace, run_id)
     investigation_path = inside(run, investigation_path)
@@ -111,7 +162,11 @@ def prepare_review(root: Path, workspace: Path, run_id: str, investigation_path:
             raise QualificationError('test review must distinguish existing assertions from required authoring')
         record['coverage_decision'] = coverage
         output_path = golden_path(item['path'])
-        if output_path:
+        if 'planned_assertions' in item:
+            if 'golden_tag' in item or 'golden' in item:
+                raise QualificationError('planned and existing golden bindings cannot be mixed')
+            record['planned_assertions'] = bind_planned_assertions(repo, baseline, item)
+        elif output_path:
             tag = item.get('golden_tag', '')
             _, text = tree_text(repo, baseline, item['path'])
             calls = [token for token in TOKENS.finditer(text) if token.lastgroup == 'qt'
@@ -124,6 +179,8 @@ def prepare_review(root: Path, workspace: Path, run_id: str, investigation_path:
                 raise QualificationError('review golden tag is missing or ambiguous')
             record['golden'] = {'path': output_path, 'blob_id': output_blob, 'tag': tag, **binding}
         test_reviews.append(record)
+    if not output_paths(test_reviews) <= set(manifest.get('allowed_test_files', [])):
+        raise QualificationError('review cannot add golden edit permission')
     inputs = {}
     for key in ('patch_plan', 'context_pack', 'spec_change', 'evidence'):
         path = inside(run, Path(manifest['inputs'][key]))
@@ -212,8 +269,20 @@ def validate_review(root: Path, receipt: dict, workspace: Path, run_id: str) -> 
             bound = bind_golden({'tag': golden['tag'], 'tag_unique_in_source': True}, text)
             if blob != golden['blob_id'] or any(bound.get(key) != golden.get(key) for key in bound):
                 raise QualificationError('review golden drifted')
+    for item in payload['test_reviews']:
+        if 'planned_assertions' in item:
+            if 'golden' in item:
+                raise QualificationError('planned and existing golden bindings cannot be mixed')
+            plans = item['planned_assertions']
+            selected = {**item, 'planned_assertions': [
+                {key: plan[key] for key in ('tag', 'sql', 'expected_rows')} for plan in plans]}
+            if bind_planned_assertions(repo, baseline, selected) != plans:
+                raise QualificationError('planned assertion or golden baseline drifted')
+        elif golden_path(item['path']) and 'golden' not in item:
+            raise QualificationError('SQL test review requires an existing or planned golden binding')
     required_outputs = set(original.get('regression_test_policy', {}).get('expected_output_files', []))
-    if not required_outputs <= {item['golden']['path'] for item in payload['test_reviews'] if 'golden' in item}:
+    if (not required_outputs <= output_paths(payload['test_reviews'])
+            or not output_paths(payload['test_reviews']) <= set(original.get('allowed_test_files', []))):
         raise QualificationError('review cannot discard required golden bindings')
     if any(item['coverage_decision'] == 'authoring_required' for item in payload['test_reviews']) and original.get('regression_test_policy', {}).get('action') not in {'modify_existing', 'create_new'}:
         raise QualificationError('missing assertions require the existing regression-authoring gate')
@@ -243,7 +312,7 @@ def narrow_manifest(root: Path, manifest: dict, receipt_path: Path, repo_dir: Pa
     if manifest.get('regression_test_policy') != original.get('regression_test_policy'):
         raise QualificationError('review cannot replace the original regression-authoring contract')
     result = dict(manifest)
-    outputs = [item['golden']['path'] for item in payload['test_reviews'] if 'golden' in item]
+    outputs = sorted(output_paths(payload['test_reviews']))
     result['allowed_files'] = sources
     result['required_tests'] = tests
     result['allowed_test_files'] = [path for path in manifest['allowed_test_files'] if path in tests or path in outputs]

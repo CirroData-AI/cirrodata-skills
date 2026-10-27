@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Freeze 0.17.0 as the evidence-to-reviewed-Manifest development scope. Separate exact-baseline semantic responsibility, proposed assertion authoring, branch mappings and human/Executor approval; preserve all two-family v1–v3 failures and keep runtime applicability unverified. No version bump or mapping authority is implied.
+- Allow explicit required-authoring review plans for a new unique SQL/golden tag in an already permitted existing suite: bind the literal SQL, expected rows and original golden blob without claiming existing assertion coverage. Keep blocked Manifest rejection, scope narrowing, original regression policy and independent Executor approval unchanged. Exact downstream assertion consumption remains unfinished.
 - Freeze two new publicly analyzed development problem families (#68716 scalar folding/execution consistency and #69490 correlated subquery limit semantics) on clean 0.16.1 control / exact 4.1.4.1 source. Preserve both first planning blockers, source-limited inputs, separate read-only diagnostics and unapproved label/test proposals. No routing change, runtime qualification, independent held-out claim, or rewrite of the existing nine-case cohort.
 - Project read-only investigation features from the explicitly hash-bound localization input's SQL field, preserving line comments and excluding version/prose callables. Add path-free nested-subquery limit/order vocabulary, conjunctive symbol retrieval and separator-neutral native callable clues. Distinguish missing branch mappings from missing semantics without inheriting editable paths. Preserve both v1 failures and run same-input v2 development comparisons; no Manifest, Executor, runtime or held-out acceptance is implied.
 
