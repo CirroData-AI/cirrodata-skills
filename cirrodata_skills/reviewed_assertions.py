@@ -30,14 +30,14 @@ def check_reviewed_assertions(root: Path, manifest: dict, patch_path: Path, repo
             _, text = tree_text(repo, baseline, path)
             target = scratch / path
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding='utf-8')
+            target.write_bytes(text.encode('utf-8'))
         applied = subprocess.run(['git', 'apply', *['--include=' + path for path in paths], '--', str(patch_path.resolve())],
                                  cwd=scratch, capture_output=True, text=True)
         if applied.returncode:
             raise QualificationError('reviewed test/golden patch cannot apply to exact baseline in scratch')
         for plan in plans:
-            source = (scratch / plan['test_path']).read_text()
-            output = (scratch / plan['path']).read_text()
+            source = (scratch / plan['test_path']).read_bytes().decode('utf-8')
+            output = (scratch / plan['path']).read_bytes().decode('utf-8')
             query = literal_queries(source, max_queries=4096)
             matching = [item for item in query['queries'] if item['tag'] == plan['tag']]
             if (query['queries_truncated'] or len(matching) != 1 or not matching[0]['tag_unique_in_source']

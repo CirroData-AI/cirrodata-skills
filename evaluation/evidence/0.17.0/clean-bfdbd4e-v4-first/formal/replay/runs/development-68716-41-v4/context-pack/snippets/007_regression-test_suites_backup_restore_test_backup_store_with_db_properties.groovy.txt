@@ -1,0 +1,67 @@
+# regression-test/suites/backup_restore/test_backup_store_with_db_properties.groovy
+score=352.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: backup, backup_restore, backup_store_with_db_properties, groovy, properties, regression, regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy, restore, store, suites | Exact identifier overlap: properties | Exact identifier overlap: hash, properties (file content) | semantic path term:backup | semantic path term:restore | test context preferred for active semantic profile
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_backup_store_with_db_properties","backup_restore") {
+   19:     String dbName = "test_backup_store_with_db_properties_db"
+   20:     String suiteName = "test_backup_store_with_db_properties"
+   21:     String repoName = "${suiteName}_repo_" + UUID.randomUUID().toString().replace("-", "")
+   22:     String snapshotName = "${suiteName}_snapshot"
+   23:     String tableNamePrefix = "${suiteName}"
+   24: 
+   25:     def forceReplicaNum = getFeConfig('force_olap_table_replication_num') as int
+   26:     def replicaNum = forceReplicaNum > 0 ? forceReplicaNum : 1
+   27:     def syncer = getSyncer()
+   28:     syncer.createS3Repository(repoName)
+   29: 
+   30:     sql "DROP DATABASE IF EXISTS ${dbName} FORCE"
+   31: 
+   32:     sql """ 
+   33:         CREATE DATABASE IF NOT EXISTS ${dbName} 
+   34:         PROPERTIES ("replication_allocation" = "tag.location.default:${replicaNum}")
+   35:         """
+   36: 
+
+## lines 43-79: matched task/root-cause token
+   43: 
+   44:     for (int i = 0; i < numTables; ++i) {
+   45:         String tableName = "${tableNamePrefix}_t${i}"
+   46:         tables.add(tableName)
+   47:         sql "DROP TABLE IF EXISTS ${dbName}.${tableName} FORCE"
+   48:         sql """
+   49:             CREATE TABLE ${dbName}.${tableName} (
+   50:                 `id` LARGEINT NOT NULL
+   51:             )
+   52:             AGGREGATE KEY(`id`)
+   53:             DISTRIBUTED BY HASH(`id`) BUCKETS 2
+   54:             PROPERTIES
+   55:             (
+   56:                 "replication_allocation" = "tag.location.default:${replicaNum}"
+   57:             )
+   58:             """
+   59:         List<String> values = []
+   60:         for (int j = 1; j <= numRows; ++j) {
+   61:             values.add("(${j})")
+   62:         }
+   63:         sql "INSERT INTO ${dbName}.${tableName} VALUES ${values.join(",")}"
+   64:         def result = sql "SELECT * FROM ${dbName}.${tableName}"
+   65:         assertEquals(result.size(), numRows);
+   66:     }
+   67: 
+   68:     def backupTables = tables[0..numTables - 1]
+   69:     sql """
+   70:         BACKUP SNAPSHOT ${dbName}.${snapshotName}
+   71:         TO `${repoName}`
+   72:     """
+   73: 
+   74:     syncer.waitSnapshotFinish(dbName)
+   75: 
+   76:     def snapshot = syncer.getSnapshotTimestamp(repoName, snapshotName)
+   77:     assertTrue(snapshot != null)
+   78: 
+   79:     for (def tableName in backupTables) {

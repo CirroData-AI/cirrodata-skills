@@ -1,0 +1,1378 @@
+{
+  "version": "2026-10-27-v1.31-semantic-review-contract",
+  "task": {
+    "query": "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+    "task_type": "wrong_result_bugfix",
+    "classification_reasons": [
+      "explicit task_type=wrong_result_bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "SQLCorrectness",
+      "BEExecution",
+      "BEVectorizedFunctions"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-4.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/patch-plan.json",
+    "index_dir": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/repo-index",
+    "repo_dir": "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+    "changed_files_count": 0,
+    "index_source_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "index_provenance": "bound",
+    "context_files_count": 11,
+    "tokens_used": [
+      "aa",
+      "aaa",
+      "add",
+      "add_a_sql_regression_case_under_regression_test_suites_that_fails_before_the_fix_and_passes_after_it",
+      "after",
+      "aggregate",
+      "applicability",
+      "approved",
+      "approved_exact_sql_and_golden_plan",
+      "arguments",
+      "arithmatic",
+      "automatically",
+      "backup",
+      "backup_restore",
+      "backup_store_with_db_properties",
+      "beexecution",
+      "before",
+      "bevectorized",
+      "bevectorized_functions",
+      "boundary",
+      "buckets",
+      "bugfix",
+      "cache",
+      "call",
+      "case",
+      "caused",
+      "changed",
+      "changed_files",
+      "check",
+      "column",
+      "column_and_folding_disabled_controls",
+      "columns",
+      "commit",
+      "compare",
+      "compare_explain_plans_and_identify_whether_the_wrong_result_is_caused_by_fe_planning_or_be_execution",
+      "compare_results_with_nereids_enabled_and_disabled",
+      "comparison",
+      "confirmed",
+      "conservative",
+      "consistency",
+      "consistent",
+      "constant",
+      "contract",
+      "controls",
+      "count",
+      "create",
+      "create_or_locate_a_minimal_sql_reproduction_before_selecting_a_patch_location",
+      "db",
+      "ddl",
+      "ddl_p0",
+      "debug",
+      "debug_skip_fold_constant",
+      "delimiter",
+      "different",
+      "direction",
+      "disabled",
+      "disagreement",
+      "distributed",
+      "do_not_modify_optimizer_rules_until_the_wrong_plan_shape_is_confirmed",
+      "dynamic",
+      "edit",
+      "empty",
+      "enable",
+      "enable_sql_cache",
+      "enabled",
+      "exact",
+      "execution",
+      "explain",
+      "explain_nereids_off",
+      "explain_nereids_on",
+      "explain_with_nereids_enabled_is_required",
+      "expression",
+      "fails",
+      "fe",
+      "fe_method_responsibility",
+      "fe_string_scalar_constant_folding",
+      "fe_string_scalar_folding_consistency",
+      "files",
+      "fix",
+      "fold"
+    ],
+    "snippets_dir": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/context-pack/snippets",
+    "production_expansion_files_count": 5,
+    "context_total_bytes": 71678
+  },
+  "context_files": [
+    {
+      "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "score": 398.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic+rule-test-candidate",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from fe_string_scalar_folding_consistency. | Token overlap: columns, function, function_p0, groovy, index, regression, regression_test_suites_function_p0_test_substring_index_columns_groovy, substring, substring_index, substring_index_columns | Exact identifier overlap: substring_index | Exact identifier overlap: hash, properties, substring_index (file content) | semantic path term:function | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from fe_string_scalar_folding_consistency. | Token overlap: columns, function, function_p0, groovy, index, regression, regression_test_suites_function_p0_test_substring_index_columns_groovy, substring, substring_index, substring_index_columns | Exact identifier overlap: substring_index | Exact identifier overlap: hash, properties, substring_index (file content) | semantic path term:function | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "columns",
+        "function",
+        "function_p0",
+        "groovy",
+        "index",
+        "p0",
+        "regression",
+        "regression_test_suites_function_p0_test_substring_index_columns_groovy",
+        "substring",
+        "substring_index",
+        "substring_index_columns",
+        "suites",
+        "test_substring_index_columns"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_substring_index_columns\") {\n   19:     sql \"set enable_nereids_planner=true\"\n   20:     sql \"set enable_fallback_to_original_planner=false\"\n   21: \n   22:     sql \"DROP TABLE IF EXISTS test_substring_index_compat\"\n   23:     sql \"\"\"\n   24:     CREATE TABLE test_substring_index_compat (\n   25:         no INT,\n   26:         sub_str VARCHAR(50),\n   27:         str VARCHAR(100)\n   28:     ) ENGINE=OLAP\n   29:     DUPLICATE KEY(no)\n   30:     DISTRIBUTED BY HASH(no) BUCKETS 1\n   31:     PROPERTIES (\n   32:         \"replication_allocation\" = \"tag.location.default: 1\"\n   33:     )\n   34:     \"\"\"\n   35: \n   36:     sql \"\"\""
+        },
+        {
+          "start_line": 60,
+          "end_line": 96,
+          "reason": "matched task/root-cause token",
+          "text": "   60:         (9, '分隔符', '中文分隔符测试分隔符数据'),\n   61:         (10, '你好', '你好，世界！你好，朋友！')\n   62:     \"\"\"\n   63: \n   64:     qt_sql \"\"\"\n   65:     SELECT\n   66:         no,\n   67:         sub_str AS '分隔符字符串',\n   68:         str AS '需要截取的字符串',\n   69:         substring_index(str, sub_str, 1) AS '正向截取',\n   70:         substring_index(str, sub_str, -1) AS '反向截取'\n   71:     FROM test_substring_index_compat\n   72:     WHERE no > 6\n   73:     ORDER BY no\n   74:     \"\"\"\n   75: \n   76:     sql \"DROP TABLE IF EXISTS test_dynamic_params\"\n   77:     sql \"\"\"\n   78:     CREATE TABLE test_dynamic_params (\n   79:         id INT,\n   80:         source_str VARCHAR(100),\n   81:         delimiter VARCHAR(20),\n   82:         count_val INT\n   83:     ) ENGINE=OLAP\n   84:     DUPLICATE KEY(id)\n   85:     DISTRIBUTED BY HASH(id) BUCKETS 1\n   86:     PROPERTIES (\n   87:         \"replication_allocation\" = \"tag.location.default: 1\"\n   88:     )\n   89:     \"\"\"\n   90: \n   91:     sql \"\"\"\n   92:     INSERT INTO test_dynamic_params VALUES\n   93:         (1, 'field1,field2,field3,field4', ',', 2),\n   94:         (2, 'field1,field2,field3,field4', ',', -1),\n   95:         (3, 'AAA_01|BBB_02|CCC_03', '|', 2),\n   96:         (4, 'AAA_01|BBB_02|CCC_03', '|', -2),"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4113
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "score": 310.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause",
+      "reason": "Declarative production candidate from fe_string_scalar_folding_consistency. | Token overlap: compare, empty, expression, functions, index, int, literal, locate, method, nereids | Exact identifier overlap: substring_index | Exact identifier overlap: substring_index (file content) | semantic path term:exec | semantic path term:function | semantic path term:nereids",
+      "selection_reason": "Declarative production candidate from fe_string_scalar_folding_consistency. | Token overlap: compare, empty, expression, functions, index, int, literal, locate, method, nereids | Exact identifier overlap: substring_index | Exact identifier overlap: substring_index (file content) | semantic path term:exec | semantic path term:function | semantic path term:nereids",
+      "rule_ids": [
+        "fe_string_scalar_folding_consistency",
+        "be_string_split_return_semantics",
+        "nereids_plan_generation",
+        "expression_type_or_null_semantics",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "compare",
+        "empty",
+        "expression",
+        "fe",
+        "functions",
+        "index",
+        "int",
+        "literal",
+        "locate",
+        "method",
+        "nereids",
+        "num",
+        "off",
+        "static",
+        "substring",
+        "substring_index"
+      ],
+      "symbols": [
+        {
+          "name": "castStringLikeLiteral",
+          "kind": "method",
+          "container": null,
+          "line_start": 66,
+          "line_end": 66,
+          "signature": "private static Literal castStringLikeLiteral(StringLikeLiteral first, String value) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "concatVarchar",
+          "kind": "method",
+          "container": null,
+          "line_start": 79,
+          "line_end": 79,
+          "signature": "public static Expression concatVarchar(StringLikeLiteral... values) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "substringImpl",
+          "kind": "method",
+          "container": null,
+          "line_start": 87,
+          "line_end": 87,
+          "signature": "private static String substringImpl(String first, int second, int third) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "substringVarcharIntInt",
+          "kind": "method",
+          "container": null,
+          "line_start": 121,
+          "line_end": 121,
+          "signature": "public static Expression substringVarcharIntInt(StringLikeLiteral first,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "lengthVarchar",
+          "kind": "method",
+          "container": null,
+          "line_start": 130,
+          "line_end": 130,
+          "signature": "public static Expression lengthVarchar(StringLikeLiteral first) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "lowerVarchar",
+          "kind": "method",
+          "container": null,
+          "line_start": 138,
+          "line_end": 138,
+          "signature": "public static Expression lowerVarchar(StringLikeLiteral first) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "upperVarchar",
+          "kind": "method",
+          "container": null,
+          "line_start": 150,
+          "line_end": 150,
+          "signature": "public static Expression upperVarchar(StringLikeLiteral first) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "trimImpl",
+          "kind": "method",
+          "container": null,
+          "line_start": 158,
+          "line_end": 158,
+          "signature": "private static String trimImpl(String first, String second, boolean left, boolean right) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "trimInImpl",
+          "kind": "method",
+          "container": null,
+          "line_start": 180,
+          "line_end": 180,
+          "signature": "private static String trimInImpl(String first, String second, boolean left, boolean right) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "trimVarchar",
+          "kind": "method",
+          "container": null,
+          "line_start": 205,
+          "line_end": 205,
+          "signature": "public static Expression trimVarchar(StringLikeLiteral first) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "trimVarcharVarchar",
+          "kind": "method",
+          "container": null,
+          "line_start": 213,
+          "line_end": 213,
+          "signature": "public static Expression trimVarcharVarchar(StringLikeLiteral first, StringLikeLiteral second) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ltrimVarchar",
+          "kind": "method",
+          "container": null,
+          "line_start": 221,
+          "line_end": 221,
+          "signature": "public static Expression ltrimVarchar(StringLikeLiteral first) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 48,
+          "end_line": 84,
+          "reason": "matched method symbol castStringLikeLiteral",
+          "text": "   48: import java.math.BigInteger;\n   49: import java.net.MalformedURLException;\n   50: import java.net.URI;\n   51: import java.net.URISyntaxException;\n   52: import java.net.URLDecoder;\n   53: import java.net.URLEncoder;\n   54: import java.nio.charset.StandardCharsets;\n   55: import java.security.MessageDigest;\n   56: import java.security.NoSuchAlgorithmException;\n   57: import java.util.ArrayList;\n   58: import java.util.List;\n   59: import java.util.regex.Pattern;\n   60: \n   61: /**\n   62:  * executable functions:\n   63:  * concat\n   64:  */\n   65: public class StringArithmetic {\n   66:     private static Literal castStringLikeLiteral(StringLikeLiteral first, String value) {\n   67:         if (first instanceof StringLiteral) {\n   68:             return new StringLiteral(value);\n   69:         } else if (first instanceof VarcharLiteral) {\n   70:             return new VarcharLiteral(value);\n   71:         }\n   72:         throw new AnalysisException(\"Unsupported string literal type: \" + first.getClass().getSimpleName());\n   73:     }\n   74: \n   75:     /**\n   76:      * Executable arithmetic functions concat\n   77:      */\n   78:     @ExecFunction(name = \"concat\")\n   79:     public static Expression concatVarchar(StringLikeLiteral... values) {\n   80:         final StringBuilder sb = new StringBuilder();\n   81:         for (StringLikeLiteral value : values) {\n   82:             sb.append(value.getValue());\n   83:         }\n   84:         return castStringLikeLiteral(values[0], sb.toString());"
+        },
+        {
+          "start_line": 103,
+          "end_line": 139,
+          "reason": "matched method symbol substringVarcharIntInt",
+          "text": "  103:         if (third <= 0) {\n  104:             return \"\";\n  105:         } else if ((third + leftIndex) > stringLength) {\n  106:             rightIndex = stringLength;\n  107:         } else {\n  108:             rightIndex = third + leftIndex;\n  109:         }\n  110:         // at here leftIndex and rightIndex can not be exceeding boundary\n  111:         int finalLeftIndex = first.offsetByCodePoints(0, (int) leftIndex);\n  112:         int finalRightIndex = first.offsetByCodePoints(0, (int) rightIndex);\n  113:         // left index and right index are in integer range because of definition, so we can safely cast it to int\n  114:         return first.substring(finalLeftIndex, finalRightIndex);\n  115:     }\n  116: \n  117:     /**\n  118:      * Executable arithmetic functions substring\n  119:      */\n  120:     @ExecFunction(name = \"substring\")\n  121:     public static Expression substringVarcharIntInt(StringLikeLiteral first,\n  122:                                                         IntegerLiteral second, IntegerLiteral third) {\n  123:         return castStringLikeLiteral(first, substringImpl(first.getValue(), second.getValue(), third.getValue()));\n  124:     }\n  125: \n  126:     /**\n  127:      * Executable arithmetic functions length\n  128:      */\n  129:     @ExecFunction(name = \"length\")\n  130:     public static Expression lengthVarchar(StringLikeLiteral first) {\n  131:         return new IntegerLiteral(first.getValue().getBytes(StandardCharsets.UTF_8).length);\n  132:     }\n  133: \n  134:     /**\n  135:      * Executable arithmetic functions Lower\n  136:      */\n  137:     @ExecFunction(name = \"lower\")\n  138:     public static Expression lowerVarchar(StringLikeLiteral first) {\n  139:         StringBuilder result = new StringBuilder(first.getValue().length());"
+        },
+        {
+          "start_line": 140,
+          "end_line": 176,
+          "reason": "matched method symbol trimImpl",
+          "text": "  140:         for (char c : first.getValue().toCharArray()) {\n  141:             result.append(Character.toLowerCase(c));\n  142:         }\n  143:         return castStringLikeLiteral(first, result.toString());\n  144:     }\n  145: \n  146:     /**\n  147:      * Executable arithmetic functions Upper\n  148:      */\n  149:     @ExecFunction(name = \"upper\")\n  150:     public static Expression upperVarchar(StringLikeLiteral first) {\n  151:         StringBuilder result = new StringBuilder(first.getValue().length());\n  152:         for (char c : first.getValue().toCharArray()) {\n  153:             result.append(Character.toUpperCase(c));\n  154:         }\n  155:         return castStringLikeLiteral(first, result.toString());\n  156:     }\n  157: \n  158:     private static String trimImpl(String first, String second, boolean left, boolean right) {\n  159:         String result = first;\n  160:         String afterReplace = first;\n  161:         if (left) {\n  162:             do {\n  163:                 result = afterReplace;\n  164:                 if (result.startsWith(second)) {\n  165:                     afterReplace = result.substring(second.length());\n  166:                 }\n  167:             } while (!afterReplace.equals(result));\n  168:         }\n  169:         if (right) {\n  170:             do {\n  171:                 result = afterReplace;\n  172:                 if (result.endsWith(second)) {\n  173:                     afterReplace = result.substring(0, result.length() - second.length());\n  174:                 }\n  175:             } while (!afterReplace.equals(result));\n  176:         }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9440
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+      "score": 479.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "test-to-production-expansion",
+      "reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: aggregate, hash | production expansion symbol terms: aggregate, expression, hash, properties, unique | matched production symbols: PhysicalHashAggregate, getGroupByExpressions, getOutputExpressions, getOutputs, getPartitionExpressions, getAggregateParam | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, expression, hash, int, method, nereids, plan, plans, properties, shape | Exact identifier overlap: hash, properties | Exact identifier overlap: hash, properties (file content) | semantic path term:agg | semantic path term:aggregate | semantic path term:nereids | semantic symbol term:aggregate,groupby,nullable,plan,slot,source",
+      "selection_reason": "test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: aggregate, hash | production expansion symbol terms: aggregate, expression, hash, properties, unique | matched production symbols: PhysicalHashAggregate, getGroupByExpressions, getOutputExpressions, getOutputs, getPartitionExpressions, getAggregateParam | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, expression, hash, int, method, nereids, plan, plans, properties, shape | Exact identifier overlap: hash, properties | Exact identifier overlap: hash, properties (file content) | semantic path term:agg | semantic path term:aggregate | semantic path term:nereids | semantic symbol term:aggregate,groupby,nullable,plan,slot,source",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "aggregate",
+        "expression",
+        "fe",
+        "hash",
+        "int",
+        "method",
+        "nereids",
+        "plan",
+        "plans",
+        "properties",
+        "shape",
+        "source",
+        "static",
+        "unique"
+      ],
+      "symbols": [
+        {
+          "name": "PhysicalHashAggregate",
+          "kind": "class",
+          "container": null,
+          "line_start": 60,
+          "line_end": 60,
+          "signature": "public class PhysicalHashAggregate<CHILD_TYPE extends Plan> extends PhysicalUnary<CHILD_TYPE>",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getGroupByExpressions",
+          "kind": "method",
+          "container": null,
+          "line_start": 141,
+          "line_end": 141,
+          "signature": "public List<Expression> getGroupByExpressions() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getOutputExpressions",
+          "kind": "method",
+          "container": null,
+          "line_start": 146,
+          "line_end": 146,
+          "signature": "public List<NamedExpression> getOutputExpressions() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getOutputs",
+          "kind": "method",
+          "container": null,
+          "line_start": 151,
+          "line_end": 151,
+          "signature": "public List<NamedExpression> getOutputs() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getPartitionExpressions",
+          "kind": "method",
+          "container": null,
+          "line_start": 155,
+          "line_end": 155,
+          "signature": "public Optional<List<Expression>> getPartitionExpressions() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getAggregateParam",
+          "kind": "method",
+          "container": null,
+          "line_start": 159,
+          "line_end": 159,
+          "signature": "public AggregateParam getAggregateParam() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "accept",
+          "kind": "method",
+          "container": null,
+          "line_start": 176,
+          "line_end": 176,
+          "signature": "public <R, C> R accept(PlanVisitor<R, C> visitor, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getExpressions",
+          "kind": "method",
+          "container": null,
+          "line_start": 181,
+          "line_end": 181,
+          "signature": "public List<? extends Expression> getExpressions() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "hasSourceRepeat",
+          "kind": "method",
+          "container": null,
+          "line_start": 189,
+          "line_end": 189,
+          "signature": "public boolean hasSourceRepeat() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "hashCode",
+          "kind": "method",
+          "container": null,
+          "line_start": 256,
+          "line_end": 256,
+          "signature": "public int hashCode() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withChildren",
+          "kind": "method",
+          "container": null,
+          "line_start": 262,
+          "line_end": 262,
+          "signature": "public PhysicalHashAggregate<Plan> withChildren(List<Plan> children) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "withGroupExpression",
+          "kind": "method",
+          "container": null,
+          "line_start": 270,
+          "line_end": 270,
+          "signature": "public PhysicalHashAggregate<CHILD_TYPE> withGroupExpression(Optional<GroupExpression> groupExpression) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 42,
+          "end_line": 78,
+          "reason": "matched class symbol PhysicalHashAggregate",
+          "text": "   42: import org.apache.doris.nereids.util.MutableState;\n   43: import org.apache.doris.nereids.util.Utils;\n   44: import org.apache.doris.qe.ConnectContext;\n   45: import org.apache.doris.statistics.Statistics;\n   46: \n   47: import com.google.common.base.Preconditions;\n   48: import com.google.common.collect.ImmutableList;\n   49: import com.google.common.collect.ImmutableSet;\n   50: import com.google.common.collect.Lists;\n   51: \n   52: import java.util.List;\n   53: import java.util.Objects;\n   54: import java.util.Optional;\n   55: import java.util.stream.Collectors;\n   56: \n   57: /**\n   58:  * Physical hash aggregation plan.\n   59:  */\n   60: public class PhysicalHashAggregate<CHILD_TYPE extends Plan> extends PhysicalUnary<CHILD_TYPE>\n   61:         implements Aggregate<CHILD_TYPE> {\n   62: \n   63:     private final List<Expression> groupByExpressions;\n   64: \n   65:     private final List<NamedExpression> outputExpressions;\n   66: \n   67:     private final Optional<List<Expression>> partitionExpressions;\n   68: \n   69:     private final AggregateParam aggregateParam;\n   70: \n   71:     private final boolean maybeUsingStream;\n   72: \n   73:     private final boolean hasSourceRepeat;\n   74: \n   75:     public PhysicalHashAggregate(List<Expression> groupByExpressions, List<NamedExpression> outputExpressions,\n   76:             AggregateParam aggregateParam, boolean maybeUsingStream, LogicalProperties logicalProperties,\n   77:             boolean hasSourceRepeat, CHILD_TYPE child) {\n   78:         this(groupByExpressions, outputExpressions, Optional.empty(), aggregateParam,"
+        },
+        {
+          "start_line": 123,
+          "end_line": 159,
+          "reason": "matched method symbol getGroupByExpressions",
+          "text": "  123:             Optional<List<Expression>> partitionExpressions, AggregateParam aggregateParam, boolean maybeUsingStream,\n  124:             Optional<GroupExpression> groupExpression, LogicalProperties logicalProperties,\n  125:             PhysicalProperties physicalProperties, Statistics statistics, boolean hasSourceRepeat, CHILD_TYPE child) {\n  126:         super(PlanType.PHYSICAL_HASH_AGGREGATE, groupExpression, logicalProperties, physicalProperties, statistics,\n  127:                 child);\n  128:         this.groupByExpressions = ImmutableList.copyOf(\n  129:                 Objects.requireNonNull(groupByExpressions, \"groupByExpressions cannot be null\"));\n  130:         this.outputExpressions = adjustNullableForOutputs(\n  131:                 Objects.requireNonNull(outputExpressions, \"outputExpressions cannot be null\"),\n  132:                 groupByExpressions.isEmpty());\n  133:         this.partitionExpressions = Objects.requireNonNull(\n  134:                 partitionExpressions, \"partitionExpressions cannot be null\");\n  135:         this.aggregateParam = Objects.requireNonNull(aggregateParam, \"aggregate param cannot be null\");\n  136:         this.maybeUsingStream = maybeUsingStream;\n  137:         this.hasSourceRepeat = hasSourceRepeat;\n  138:     }\n  139: \n  140:     @Override\n  141:     public List<Expression> getGroupByExpressions() {\n  142:         return groupByExpressions;\n  143:     }\n  144: \n  145:     @Override\n  146:     public List<NamedExpression> getOutputExpressions() {\n  147:         return outputExpressions;\n  148:     }\n  149: \n  150:     @Override\n  151:     public List<NamedExpression> getOutputs() {\n  152:         return outputExpressions;\n  153:     }\n  154: \n  155:     public Optional<List<Expression>> getPartitionExpressions() {\n  156:         return partitionExpressions;\n  157:     }\n  158: \n  159:     public AggregateParam getAggregateParam() {"
+        },
+        {
+          "start_line": 163,
+          "end_line": 199,
+          "reason": "matched method symbol getExpressions",
+          "text": "  163:     public AggPhase getAggPhase() {\n  164:         return aggregateParam.aggPhase;\n  165:     }\n  166: \n  167:     public AggMode getAggMode() {\n  168:         return aggregateParam.aggMode;\n  169:     }\n  170: \n  171:     public boolean isMaybeUsingStream() {\n  172:         return maybeUsingStream;\n  173:     }\n  174: \n  175:     @Override\n  176:     public <R, C> R accept(PlanVisitor<R, C> visitor, C context) {\n  177:         return visitor.visitPhysicalHashAggregate(this, context);\n  178:     }\n  179: \n  180:     @Override\n  181:     public List<? extends Expression> getExpressions() {\n  182:         return new ImmutableList.Builder<Expression>()\n  183:                 .addAll(groupByExpressions)\n  184:                 .addAll(outputExpressions)\n  185:                 .addAll(partitionExpressions.orElse(ImmutableList.of()))\n  186:                 .build();\n  187:     }\n  188: \n  189:     public boolean hasSourceRepeat() {\n  190:         return hasSourceRepeat;\n  191:     }\n  192: \n  193:     @Override\n  194:     public String toString() {\n  195:         TopnPushInfo topnPushInfo = (TopnPushInfo) getMutableState(\n  196:                 MutableState.KEY_PUSH_TOPN_TO_AGG).orElse(null);\n  197:         return Utils.toSqlString(\"PhysicalHashAggregate[\" + id.asInt() + \"]\" + getGroupIdWithPrefix(),\n  198:                 \"stats\", statistics,\n  199:                 \"aggPhase\", aggregateParam.aggPhase,"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9978
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+      "score": 358.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: function, functions, groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_sql_functions_string_functions_test_string_function_groovy, sql, sql_functions, string_function | Exact identifier overlap: substring_index | Exact identifier overlap: debug_skip_fold_constant, hash, properties, replication_num (file content) | semantic path term:function | semantic path term:nereids | semantic path term:sql | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: function, functions, groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_sql_functions_string_functions_test_string_function_groovy, sql, sql_functions, string_function | Exact identifier overlap: substring_index | Exact identifier overlap: debug_skip_fold_constant, hash, properties, replication_num (file content) | semantic path term:function | semantic path term:nereids | semantic path term:sql | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "function",
+        "functions",
+        "groovy",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "regression",
+        "regression_test_suites_nereids_p0_sql_functions_string_functions_test_string_function_groovy",
+        "sql",
+        "sql_functions",
+        "string_function",
+        "string_functions",
+        "substring_index",
+        "suites",
+        "test_string_function"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 66,
+          "end_line": 102,
+          "reason": "matched task/root-cause token",
+          "text": "   66:     qt_sql \"select hex('@');\"\n   67:     qt_sql \"select hex('A');\"\n   68:     qt_sql \"select hex(12);\"\n   69:     qt_sql \"select hex(-1);\"\n   70:     qt_sql \"select hex('hello,doris')\"\n   71: \n   72:     qt_sql \"select unhex('@');\"\n   73:     qt_sql \"select unhex('68656C6C6F2C646F726973');\"\n   74:     qt_sql \"select unhex('41');\"\n   75:     qt_sql \"select unhex('4142');\"\n   76:     qt_sql \"select unhex('');\"\n   77:     qt_sql \"select unhex(NULL);\"\n   78: \n   79:     qt_sql \"select instr(\\\"abc\\\", \\\"b\\\");\"\n   80:     qt_sql \"select instr(\\\"abc\\\", \\\"d\\\");\"\n   81:     qt_sql \"select instr(\\\"abc\\\", null);\"\n   82:     qt_sql \"select instr(null, \\\"a\\\");\"\n   83: \n   84:     qt_sql \"SELECT lcase(\\\"AbC123\\\");\"\n   85:     qt_sql \"SELECT lower(\\\"AbC123\\\");\"\n   86: \n   87:     qt_sql \"SELECT initcap(\\\"AbC123abc abc.abc,?|abc\\\");\"\n   88: \n   89:     qt_sql \"select left(\\\"Hello doris\\\",5);\"\n   90:     qt_sql \"select right(\\\"Hello doris\\\",5);\"\n   91: \n   92:     qt_sql \"select length(\\\"abc\\\");\"\n   93: \n   94:     qt_sql \"SELECT LOCATE('bar', 'foobarbar');\"\n   95:     qt_sql \"SELECT LOCATE('xbar', 'foobar');\"\n   96: \n   97:     qt_sql \"SELECT lpad(\\\"hi\\\", 5, \\\"xy\\\");\"\n   98:     qt_sql \"SELECT lpad(\\\"hi\\\", 1, \\\"xy\\\");\"\n   99:     qt_sql \"SELECT rpad(\\\"hi\\\", 5, \\\"xy\\\");\"\n  100:     qt_sql \"SELECT rpad(\\\"hi\\\", 1, \\\"xy\\\");\"\n  101: \n  102:     qt_sql \"SELECT ltrim('   ab d');\""
+        },
+        {
+          "start_line": 176,
+          "end_line": 212,
+          "reason": "matched task/root-cause token",
+          "text": "  176:     qt_sql \"select substring_index(\\\"hello world\\\", \\\" \\\", -2);\"\n  177:     qt_sql \"select substring_index(\\\"hello world\\\", \\\" \\\", -3);\"\n  178:     qt_sql \"select substring_index(\\\"prefix__string2\\\", \\\"__\\\", 2);\"\n  179:     qt_sql \"select substring_index(\\\"prefix__string2\\\", \\\"_\\\", 2);\"\n  180:     qt_sql \"select substring_index(\\\"prefix_string2\\\", \\\"__\\\", 1);\"\n  181:     qt_sql \"select substring_index(null, \\\"__\\\", 1);\"\n  182:     qt_sql \"select substring_index(\\\"prefix_string\\\", null, 1);\"\n  183:     qt_sql \"select substring_index(\\\"prefix_string\\\", \\\"_\\\", null);\"\n  184:     qt_sql \"select substring_index(\\\"prefix_string\\\", \\\"__\\\", -1);\"\n  185: \n  186: \n  187:     qt_sql \"select elt(0, \\\"hello\\\", \\\"doris\\\");\"\n  188:     qt_sql \"select elt(1, \\\"hello\\\", \\\"doris\\\");\"\n  189:     qt_sql \"select elt(2, \\\"hello\\\", \\\"doris\\\");\"\n  190:     qt_sql \"select elt(3, \\\"hello\\\", \\\"doris\\\");\"\n  191: \n  192:     qt_sql \"select sub_replace(\\\"this is origin str\\\",\\\"NEW-STR\\\",1);\"\n  193:     qt_sql \"select sub_replace(\\\"doris\\\",\\\"***\\\",1,2);\"\n  194:     sql \"\"\" set debug_skip_fold_constant = true;\"\"\"\n  195:     qt_sub_replace_utf8_sql1 \" select sub_replace('你好世界','a',1);\"\n  196:     qt_sub_replace_utf8_sql2 \" select sub_replace('你好世界','ab',1);\"\n  197:     qt_sub_replace_utf8_sql3 \" select sub_replace('你好世界','ab',1,20);\"\n  198:     qt_sub_replace_utf8_sql4 \" select sub_replace('你好世界','abcd我',1,2);\"\n  199:     qt_sub_replace_utf8_sql5 \" select sub_replace('你好世界','a',6);\"\n  200:     qt_sub_replace_utf8_sql6 \" select sub_replace('你好世界','大家',0);\"\n  201:     qt_sub_replace_utf8_sql7 \" select sub_replace('你好世界','大家114514',1,20);\"\n  202:     qt_sub_replace_utf8_sql8 \" select sub_replace('你好世界','大家114514',6,20);\"\n  203:     qt_sub_replace_utf8_sql9 \" select sub_replace('你好世界','大家',4);\"\n  204:     qt_sub_replace_utf8_sql10 \" select sub_replace('你好世界','大家',-1);\"\n  205:     sql \"\"\" set debug_skip_fold_constant = false;\"\"\"\n  206:     qt_sub_replace_utf8_sql1 \" select sub_replace('你好世界','a',1);\"\n  207:     qt_sub_replace_utf8_sql2 \" select sub_replace('你好世界','ab',1);\"\n  208:     qt_sub_replace_utf8_sql3 \" select sub_replace('你好世界','ab',1,20);\"\n  209:     qt_sub_replace_utf8_sql4 \" select sub_replace('你好世界','abcd我',1,2);\"\n  210:     qt_sub_replace_utf8_sql5 \" select sub_replace('你好世界','a',6);\"\n  211:     qt_sub_replace_utf8_sql6 \" select sub_replace('你好世界','大家',0);\"\n  212:     qt_sub_replace_utf8_sql7 \" select sub_replace('你好世界','大家114514',1,20);\""
+        },
+        {
+          "start_line": 259,
+          "end_line": 295,
+          "reason": "matched task/root-cause token",
+          "text": "  259:     // non-ASCII test for soundex\n  260:     qt_soundex \"\"\"SELECT SOUNDEX('ApacheDoris非 ASCII 测试');\"\"\"\n  261:     test{\n  262:         sql \"\"\"SELECT SOUNDEX('非 ASCII 测试');\"\"\"\n  263:         exception \"soundex only supports ASCII\"\n  264:     }\n  265:     test{\n  266:         sql \"\"\"SELECT SOUNDEX('Doris中文测试');\"\"\"\n  267:         exception \"soundex only supports ASCII\"\n  268:     }\n  269: \n  270: \n  271: \n  272:     sql \"\"\"\n  273:         DROP TABLE IF EXISTS strings_LOCATE_test\n  274:     \"\"\"\n  275: \n  276:     sql \"\"\"\n  277:         CREATE TABLE IF NOT EXISTS strings_LOCATE_test (\n  278:         id int,\n  279:         str VARCHAR\n  280:         )\n  281:         DISTRIBUTED BY HASH(str) BUCKETS 2\n  282:         PROPERTIES (\n  283:         \"replication_num\"=\"1\"\n  284:         );\n  285:     \"\"\"\n  286: \n  287:     sql \"\"\"\n  288:         insert into strings_LOCATE_test values(1,\"123456789\"),(2,\"1234567890\"),(3,null),(4,\"abcabc\"),(5,\"789\");\n  289:     \"\"\"\n  290: \n  291: \n  292:     qt_sql \"SELECT id ,  LOCATE('78', str , 2) FROM strings_LOCATE_test order by id;\"\n  293: \n  294: \n  295: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7629
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/hash_functions/test_hash_function.groovy",
+      "score": 358.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: function, functions, groovy, hash, hash_function, hash_functions, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_hash_functions_test_hash_function_groovy | Exact identifier overlap: hash | Exact identifier overlap: hash, properties, replication_num (file content) | semantic path term:function | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: function, functions, groovy, hash, hash_function, hash_functions, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_hash_functions_test_hash_function_groovy | Exact identifier overlap: hash | Exact identifier overlap: hash, properties, replication_num (file content) | semantic path term:function | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "function",
+        "functions",
+        "groovy",
+        "hash",
+        "hash_function",
+        "hash_functions",
+        "p0",
+        "query",
+        "query_p0",
+        "regression",
+        "regression_test_suites_query_p0_sql_functions_hash_functions_test_hash_function_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_hash_function"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 53,
+          "end_line": 89,
+          "reason": "matched task/root-cause token",
+          "text": "   53:         def u64_res = sql \"SELECT MURMUR_HASH3_U64_V2(${argList});\"\n   54:         def v2_masked = sql \"SELECT CAST(MURMUR_HASH3_64_V2(${argList}) AS LARGEINT) & 18446744073709551615;\"\n   55:         assertEquals(u64_res, v2_masked);\n   56:     }\n   57: \n   58:     validate_mmh3_u64_v2('1000209601_1756808272');\n   59:     validate_mmh3_u64_v2('hello world');\n   60:     validate_mmh3_u64_v2('apache doris');\n   61:     validate_mmh3_u64_v2('1013199993_1756808272');\n   62:     validate_mmh3_u64_v2('1020273884_1756808272');\n   63:     validate_mmh3_u64_v2('');\n   64:     validate_mmh3_u64_v2('a');\n   65:     validate_mmh3_u64_v2('你好🤣');\n   66:     validate_mmh3_u64_v2('アパッチドリス');\n   67: \n   68:     // Table-based tests for mmh3_64_v2 and mmh3_u64_v2\n   69:     sql \"DROP TABLE IF EXISTS test_hash_tbl;\"\n   70:     sql \"\"\"\n   71:         CREATE TABLE test_hash_tbl (\n   72:             id INT,\n   73:             str_col VARCHAR(100)\n   74:         ) DUPLICATE KEY(id)\n   75:         DISTRIBUTED BY HASH(id) BUCKETS 1\n   76:         PROPERTIES (\"replication_num\" = \"1\");\n   77:     \"\"\"\n   78: \n   79:     sql \"\"\"\n   80:         INSERT INTO test_hash_tbl VALUES\n   81:         (1, '1000209601_1756808272'),\n   82:         (2, 'hello world'),\n   83:         (3, NULL),\n   84:         (4, ''),\n   85:         (5, 'apache doris'),\n   86:         (6, '1013199993_1756808272'),\n   87:         (7, '1020273884_1756808272'),\n   88:         (8, '你好🤣'),\n   89:         (9, 'アパッチドリス');"
+        },
+        {
+          "start_line": 97,
+          "end_line": 133,
+          "reason": "matched task/root-cause token",
+          "text": "   97:     qt_sql_mmh3_128_multi_arg_table \"\"\"\n   98:         SELECT id,\n   99:                MURMUR_HASH3_128(str_col, 'world'),\n  100:                MURMUR_HASH3_128('hello', str_col),\n  101:                MURMUR_HASH3_128(str_col, str_col)\n  102:         FROM test_hash_tbl\n  103:         ORDER BY id;\n  104:     \"\"\"\n  105: \n  106:     qt_sql_mmh3_u128_multi_arg_table \"\"\"\n  107:         SELECT id,\n  108:                MURMUR_HASH3_U128(str_col, 'world'),\n  109:                MURMUR_HASH3_U128('hello', str_col),\n  110:                MURMUR_HASH3_U128(str_col, str_col)\n  111:         FROM test_hash_tbl\n  112:         ORDER BY id;\n  113:     \"\"\"\n  114: \n  115:     // Constant folding tests\n  116:     qt_mmh3_64_v2_fold_1 \"SELECT MURMUR_HASH3_64_V2('test') + 1;\"\n  117:     qt_mmh3_64_v2_fold_2 \"SELECT MURMUR_HASH3_64_V2('a', 'b') * 2;\"\n  118:     qt_mmh3_u64_v2_fold_1 \"SELECT MURMUR_HASH3_U64_V2('test') + 1;\"\n  119:     qt_mmh3_u64_v2_fold_2 \"SELECT MURMUR_HASH3_U64_V2('a', 'b') * 2;\"\n  120: \n  121:     qt_sql_mmh3_128_null \"SELECT MURMUR_HASH3_128(NULL);\"\n  122:     qt_sql_mmh3_128_empty \"SELECT MURMUR_HASH3_128('');\"\n  123:     qt_sql_mmh3_128_hello \"SELECT MURMUR_HASH3_128('hello');\"\n  124:     qt_sql_mmh3_128_hello_world \"SELECT MURMUR_HASH3_128('hello world');\"\n  125:     qt_sql_mmh3_128_apache_doris \"SELECT MURMUR_HASH3_128('apache doris');\"\n  126:     qt_sql_mmh3_128_two_args \"SELECT MURMUR_HASH3_128('hello', 'world');\"\n  127:     qt_sql_mmh3_128_three_args \"SELECT MURMUR_HASH3_128('hello', 'world', '!');\"\n  128:     qt_sql_mmh3_128_null_second \"SELECT MURMUR_HASH3_128('hello', NULL);\"\n  129:     qt_sql_mmh3_128_null_first \"SELECT MURMUR_HASH3_128(NULL, 'hello');\"\n  130:     qt_sql_mmh3_128_all_null \"SELECT MURMUR_HASH3_128(NULL, NULL);\"\n  131:     qt_sql_mmh3_128_unicode_zh \"SELECT MURMUR_HASH3_128('你好🤣');\"\n  132:     qt_sql_mmh3_128_unicode_ja \"SELECT MURMUR_HASH3_128('アパッチドリス');\"\n  133:     qt_sql_mmh3_128_other_types \"\"\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5433
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+      "score": 358.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: function, functions, groovy, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_string_functions_test_string_function_groovy, sql, sql_functions, string_function | Exact identifier overlap: substring_index | Exact identifier overlap: debug_skip_fold_constant, hash, properties, replication_num (file content) | semantic path term:function | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: function, functions, groovy, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_string_functions_test_string_function_groovy, sql, sql_functions, string_function | Exact identifier overlap: substring_index | Exact identifier overlap: debug_skip_fold_constant, hash, properties, replication_num (file content) | semantic path term:function | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "function",
+        "functions",
+        "groovy",
+        "p0",
+        "query",
+        "query_p0",
+        "regression",
+        "regression_test_suites_query_p0_sql_functions_string_functions_test_string_function_groovy",
+        "sql",
+        "sql_functions",
+        "string_function",
+        "string_functions",
+        "substring_index",
+        "suites",
+        "test_string_function"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 71,
+          "end_line": 107,
+          "reason": "matched task/root-cause token",
+          "text": "   71:     qt_sql \"select unhex('');\"\n   72:     qt_sql \"select unhex(NULL);\"\n   73: \n   74: \n   75:     qt_sql_unhex_null \"select unhex_null('@');\"\n   76:     qt_sql_unhex_null \"select unhex_null('68656C6C6F2C646F726973');\"\n   77:     qt_sql_unhex_null \"select unhex_null('41');\"\n   78:     qt_sql_unhex_null \"select unhex_null('4142');\"\n   79:     qt_sql_unhex_null \"select unhex_null('');\"\n   80:     qt_sql_unhex_null \"select unhex_null(NULL);\"\n   81: \n   82:     qt_sql_instr \"select instr(\\\"abc\\\", \\\"b\\\");\"\n   83:     qt_sql_instr \"select instr(\\\"abc\\\", \\\"d\\\");\"\n   84:     qt_sql_instr \"select instr(\\\"abc\\\", null);\"\n   85:     qt_sql_instr \"select instr(null, \\\"a\\\");\"\n   86:     qt_sql_instr \"SELECT instr('foobar', '');\"\n   87:     qt_sql_instr \"SELECT instr('上海天津北京杭州', '北京');\"\n   88: \n   89:     qt_sql \"SELECT lcase(\\\"AbC123\\\");\"\n   90:     qt_sql \"SELECT lower(\\\"AbC123\\\");\"\n   91: \n   92:     qt_sql \"SELECT initcap(\\\"AbC123abc abc.abc,?|abc\\\");\"\n   93: \n   94:     qt_sql \"select left(\\\"Hello doris\\\",5);\"\n   95:     qt_sql \"select right(\\\"Hello doris\\\",5);\"\n   96: \n   97:     qt_sql \"select length(\\\"abc\\\");\"\n   98: \n   99:     qt_sql_locate \"SELECT LOCATE('bar', 'foobarbar');\"\n  100:     qt_sql_locate \"SELECT LOCATE('xbar', 'foobar');\"\n  101:     qt_sql_locate \"SELECT LOCATE('', 'foobar');\"\n  102:     qt_sql_locate \"SELECT LOCATE('北京', '上海天津北京杭州');\"\n  103: \n  104:     qt_sql \"SELECT lpad(\\\"hi\\\", 5, \\\"xy\\\");\"\n  105:     qt_sql \"SELECT lpad(\\\"hi\\\", 1, \\\"xy\\\");\"\n  106:     qt_sql \"SELECT rpad(\\\"hi\\\", 5, \\\"xy\\\");\"\n  107:     qt_sql \"SELECT rpad(\\\"hi\\\", 1, \\\"xy\\\");\""
+        },
+        {
+          "start_line": 159,
+          "end_line": 195,
+          "reason": "matched task/root-cause token",
+          "text": "  159:     qt_sql \"select strright(NULL, 1);\"\n  160:     qt_sql \"select strright(\\\"good morning\\\", NULL);\"\n  161:     qt_sql \"select right(NULL, 1);\"\n  162:     qt_sql \"select right(\\\"good morning\\\", NULL);\"\n  163:     qt_sql \"select strright(\\\"Hello doris\\\", 5);\"\n  164:     qt_sql \"select right(\\\"Hello doris\\\", 5);\"\n  165:     qt_sql \"select strleft(\\\"good morning\\\", 120);\"\n  166:     qt_sql \"select strleft(\\\"good morning\\\", -5);\"\n  167:     qt_sql \"select strright(\\\"Hello doris\\\", 120);\"\n  168:     qt_sql \"select strright(\\\"Hello doris\\\", -5);\"\n  169:     qt_sql \"select left(\\\"good morning\\\", 120);\"\n  170:     qt_sql \"select left(\\\"good morning\\\", -5);\"\n  171:     qt_sql \"select right(\\\"Hello doris\\\", 120);\"\n  172:     qt_sql \"select right(\\\"Hello doris\\\", -6);\"\n  173: \n  174:     qt_convert_1 \"select convert('装装装装装' using gbk);\"\n  175: \n  176:     sql \"\"\" drop table if exists left_right_test; \"\"\"\n  177:     sql \"\"\" create table left_right_test (\n  178:         id INT NULL,\n  179:         name VARCHAR(16) NULL\n  180:     )\n  181:     UNIQUE KEY(id)\n  182:     DISTRIBUTED BY HASH(id) BUCKETS 1\n  183:     PROPERTIES (\"replication_num\"=\"1\");\n  184:     \"\"\"\n  185:     sql \"\"\"\n  186:         insert into left_right_test values\n  187:         (1, \"Isaac Newton\"),\n  188:         (2, \"Albert Einstein\"),\n  189:         (3, \"Marie Curie\"),\n  190:         (4, \"Charles Darwin\"),\n  191:         (5, \"Stephen Hawking\");\n  192:     \"\"\"\n  193: \n  194:     qt_select_null_str \"\"\"\n  195:     select"
+        },
+        {
+          "start_line": 223,
+          "end_line": 259,
+          "reason": "matched task/root-cause token",
+          "text": "  223:     qt_select_not_null_str \"\"\"\n  224:     select\n  225:     id,\n  226:     strleft(name, 5),\n  227:     strright(name, 5),\n  228:     left(name, 6),\n  229:     right(name, 6)\n  230:     from left_right_test\n  231:     order by id;\n  232:     \"\"\"\n  233: \n  234:     qt_sql \"select substring('abc1', 2);\"\n  235:     qt_sql \"select substring('abc1', -2);\"\n  236:     qt_sql \"select substring('abc1', 5);\"\n  237:     qt_sql \"select substring('abc1def', 2, 2);\"\n  238:     qt_sql \"select substring('abcdef',3,-1);\"\n  239:     qt_sql \"select substring('abcdef',-3,-1);\"\n  240:     qt_sql \"select substring('abcdef',10,1);\"\n  241:     sql \"\"\" set debug_skip_fold_constant = true;\"\"\"\n  242:     qt_substring_utf8_sql \"select substring('中文测试',5);\"\n  243:     qt_substring_utf8_sql \"select substring('中文测试',4);\"\n  244:     qt_substring_utf8_sql \"select substring('中文测试',2,2);\"\n  245:     qt_substring_utf8_sql \"select substring('中文测试',-1,2);\"\n  246:     sql \"\"\" set debug_skip_fold_constant = false;\"\"\"\n  247:     qt_substring_utf8_sql \"select substring('中文测试',5);\"\n  248:     qt_substring_utf8_sql \"select substring('中文测试',4);\"\n  249:     qt_substring_utf8_sql \"select substring('中文测试',2,2);\"\n  250:     qt_substring_utf8_sql \"select substring('中文测试',-1,2);\"\n  251: \n  252:     sql \"\"\" drop table if exists test_string_function; \"\"\"\n  253:     sql \"\"\" create table test_string_function (\n  254:         k1 varchar(16),\n  255:         v1 int\n  256:     ) distributed by hash (k1) buckets 1\n  257:     properties (\"replication_num\"=\"1\");\n  258:     \"\"\"\n  259:     sql \"\"\" insert into test_string_function values"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7217
+    },
+    {
+      "path": "regression-test/suites/backup_restore/test_backup_store_with_db_properties.groovy",
+      "score": 352.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: backup, backup_restore, backup_store_with_db_properties, groovy, properties, regression, regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy, restore, store, suites | Exact identifier overlap: properties | Exact identifier overlap: hash, properties (file content) | semantic path term:backup | semantic path term:restore | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: backup, backup_restore, backup_store_with_db_properties, groovy, properties, regression, regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy, restore, store, suites | Exact identifier overlap: properties | Exact identifier overlap: hash, properties (file content) | semantic path term:backup | semantic path term:restore | test context preferred for active semantic profile",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "backup",
+        "backup_restore",
+        "backup_store_with_db_properties",
+        "db",
+        "groovy",
+        "properties",
+        "regression",
+        "regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy",
+        "restore",
+        "store",
+        "suites",
+        "test_backup_store_with_db_properties"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_backup_store_with_db_properties\",\"backup_restore\") {\n   19:     String dbName = \"test_backup_store_with_db_properties_db\"\n   20:     String suiteName = \"test_backup_store_with_db_properties\"\n   21:     String repoName = \"${suiteName}_repo_\" + UUID.randomUUID().toString().replace(\"-\", \"\")\n   22:     String snapshotName = \"${suiteName}_snapshot\"\n   23:     String tableNamePrefix = \"${suiteName}\"\n   24: \n   25:     def forceReplicaNum = getFeConfig('force_olap_table_replication_num') as int\n   26:     def replicaNum = forceReplicaNum > 0 ? forceReplicaNum : 1\n   27:     def syncer = getSyncer()\n   28:     syncer.createS3Repository(repoName)\n   29: \n   30:     sql \"DROP DATABASE IF EXISTS ${dbName} FORCE\"\n   31: \n   32:     sql \"\"\" \n   33:         CREATE DATABASE IF NOT EXISTS ${dbName} \n   34:         PROPERTIES (\"replication_allocation\" = \"tag.location.default:${replicaNum}\")\n   35:         \"\"\"\n   36: "
+        },
+        {
+          "start_line": 43,
+          "end_line": 79,
+          "reason": "matched task/root-cause token",
+          "text": "   43: \n   44:     for (int i = 0; i < numTables; ++i) {\n   45:         String tableName = \"${tableNamePrefix}_t${i}\"\n   46:         tables.add(tableName)\n   47:         sql \"DROP TABLE IF EXISTS ${dbName}.${tableName} FORCE\"\n   48:         sql \"\"\"\n   49:             CREATE TABLE ${dbName}.${tableName} (\n   50:                 `id` LARGEINT NOT NULL\n   51:             )\n   52:             AGGREGATE KEY(`id`)\n   53:             DISTRIBUTED BY HASH(`id`) BUCKETS 2\n   54:             PROPERTIES\n   55:             (\n   56:                 \"replication_allocation\" = \"tag.location.default:${replicaNum}\"\n   57:             )\n   58:             \"\"\"\n   59:         List<String> values = []\n   60:         for (int j = 1; j <= numRows; ++j) {\n   61:             values.add(\"(${j})\")\n   62:         }\n   63:         sql \"INSERT INTO ${dbName}.${tableName} VALUES ${values.join(\",\")}\"\n   64:         def result = sql \"SELECT * FROM ${dbName}.${tableName}\"\n   65:         assertEquals(result.size(), numRows);\n   66:     }\n   67: \n   68:     def backupTables = tables[0..numTables - 1]\n   69:     sql \"\"\"\n   70:         BACKUP SNAPSHOT ${dbName}.${snapshotName}\n   71:         TO `${repoName}`\n   72:     \"\"\"\n   73: \n   74:     syncer.waitSnapshotFinish(dbName)\n   75: \n   76:     def snapshot = syncer.getSnapshotTimestamp(repoName, snapshotName)\n   77:     assertTrue(snapshot != null)\n   78: \n   79:     for (def tableName in backupTables) {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4425
+    },
+    {
+      "path": "regression-test/suites/ddl_p0/unique_aggregate_key_hash_check.groovy",
+      "score": 352.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: aggregate, check, ddl, ddl_p0, groovy, hash, key, regression, regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy, suites | Exact identifier overlap: hash | Exact identifier overlap: hash, properties (file content) | semantic path term:agg | semantic path term:aggregate | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: aggregate, check, ddl, ddl_p0, groovy, hash, key, regression, regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy, suites | Exact identifier overlap: hash | Exact identifier overlap: hash, properties (file content) | semantic path term:agg | semantic path term:aggregate | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "aggregate",
+        "check",
+        "ddl",
+        "ddl_p0",
+        "groovy",
+        "hash",
+        "key",
+        "p0",
+        "regression",
+        "regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy",
+        "suites",
+        "unique",
+        "unique_aggregate_key_hash_check"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 13,
+          "end_line": 35,
+          "reason": "matched task/root-cause token",
+          "text": "   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: suite(\"unique_aggregate_key_hash_check\") {\n   18:     sql \"SET enable_nereids_planner=true\"\n   19:     sql \"SET enable_fallback_to_original_planner=false\"\n   20:     sql \"DROP TABLE IF EXISTS example_tbl_agg3\"\n   21:     sql \"DROP TABLE IF EXISTS example_tbl_unique\"\n   22: \n   23:     test {\n   24:         sql \"\"\"CREATE TABLE IF NOT EXISTS example_tbl_agg3\n   25:             (\n   26:                 `user_id` LARGEINT NOT NULL COMMENT \"用户id\",\n   27:                 `date` DATE NOT NULL COMMENT \"数据灌入日期时间\",\n   28:                 `city` VARCHAR(20) COMMENT \"用户所在城市\",\n   29:                 `age` SMALLINT COMMENT \"用户年龄\",\n   30:                 `sex` TINYINT COMMENT \"用户性别\",\n   31:                 `last_visit_date` DATETIME REPLACE DEFAULT \"1970-01-01 00:00:00\" COMMENT \"用户最后一次访问时间\",\n   32:                 `cost` BIGINT SUM DEFAULT \"0\" COMMENT \"用户总消费\",\n   33:                 `max_dwell_time` INT MAX DEFAULT \"0\" COMMENT \"用户最大停留时间\",\n   34:                 `min_dwell_time` INT MIN DEFAULT \"99999\" COMMENT \"用户最小停留时间\"\n   35:             )"
+        },
+        {
+          "start_line": 36,
+          "end_line": 66,
+          "reason": "matched task/root-cause token",
+          "text": "   36:             AGGREGATE KEY(`user_id`, `date`, `city`, `age`, `sex`)\n   37:             DISTRIBUTED BY HASH(`cost`) BUCKETS 1\n   38:             PROPERTIES (\n   39:             \"replication_allocation\" = \"tag.location.default: 1\"\n   40:             );\n   41:         \"\"\"\n   42:         exception \"Distribution column[cost] is not key column\"\n   43:     }\n   44:     test {\n   45:         sql \"\"\"\n   46:             CREATE TABLE IF NOT EXISTS example_tbl_unique\n   47:             (\n   48:                 `user_id` LARGEINT NOT NULL COMMENT \"用户id\",\n   49:                 `username` VARCHAR(50) NOT NULL COMMENT \"用户昵称\",\n   50:                 `city` VARCHAR(20) COMMENT \"用户所在城市\",\n   51:                 `age` SMALLINT COMMENT \"用户年龄\",\n   52:                 `sex` TINYINT COMMENT \"用户性别\",\n   53:                 `PHONE` LARGEINT COMMENT \"用户电话\",\n   54:                 `address` VARCHAR(500) COMMENT \"用户地址\",\n   55:                 `register_time` DATETIME COMMENT \"用户注册时间\"\n   56:             )\n   57:             UNIQUE KEY(`user_id`, `username`)\n   58:             DISTRIBUTED BY HASH(`phone`) BUCKETS 1\n   59:             PROPERTIES (\n   60:             \"replication_allocation\" = \"tag.location.default: 1\"\n   61:             );\n   62:         \"\"\"\n   63:         exception \"Distribution column[phone] is not key column\"\n   64:     }\n   65: \n   66: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4470
+    },
+    {
+      "path": "regression-test/suites/backup_restore/test_backup_store_with_db_properties_kv.groovy",
+      "score": 346.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: backup, backup_restore, groovy, properties, regression, restore, store, suites | Exact identifier overlap: properties | Exact identifier overlap: hash, properties (file content) | semantic path term:backup | semantic path term:restore | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: backup, backup_restore, groovy, properties, regression, restore, store, suites | Exact identifier overlap: properties | Exact identifier overlap: hash, properties (file content) | semantic path term:backup | semantic path term:restore | test context preferred for active semantic profile",
+      "rule_ids": [
+        "backup_restore_state_and_replica_semantics"
+      ],
+      "matched_terms": [
+        "backup",
+        "backup_restore",
+        "db",
+        "groovy",
+        "properties",
+        "regression",
+        "restore",
+        "store",
+        "suites"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_backup_store_with_db_properties_kv\",\"backup_restore\") {\n   19:     String dbName = \"test_backup_store_with_db_properties_kv_db\"\n   20:     String suiteName = \"test_backup_store_with_db_properties_kv\"\n   21:     String repoName = \"${suiteName}_repo_\" + UUID.randomUUID().toString().replace(\"-\", \"\")\n   22:     String snapshotName = \"${suiteName}_snapshot\"\n   23:     String tableNamePrefix = \"${suiteName}\"\n   24: \n   25:     def forceReplicaNum = getFeConfig('force_olap_table_replication_num') as int\n   26:     def replicaNum = forceReplicaNum > 0 ? forceReplicaNum : 1\n   27:     def syncer = getSyncer()\n   28:     syncer.createS3Repository(repoName)\n   29: \n   30:     sql \"DROP DATABASE IF EXISTS ${dbName} FORCE\"\n   31: \n   32:     sql \"\"\" \n   33:         CREATE DATABASE IF NOT EXISTS ${dbName} \n   34:         PROPERTIES\n   35:         (\n   36:             \"replication_allocation\" = \"tag.location.default:${replicaNum}\","
+        },
+        {
+          "start_line": 39,
+          "end_line": 75,
+          "reason": "matched task/root-cause token",
+          "text": "   39:         \"\"\"\n   40: \n   41:     def result_origin = sql \"SHOW CREATE DATABASE ${dbName}\"\n   42:     assertTrue(result_origin.toString().containsIgnoreCase(\"tag.location.default:${replicaNum}\"))\n   43:     assertTrue(result_origin.toString().containsIgnoreCase('\"test_key\" = \"test_value\"'))\n   44: \n   45:     int numTables = 10;\n   46:     int numRows = 10;\n   47:     List<String> tables = []\n   48: \n   49:     for (int i = 0; i < numTables; ++i) {\n   50:         String tableName = \"${tableNamePrefix}_t${i}\"\n   51:         tables.add(tableName)\n   52:         sql \"DROP TABLE IF EXISTS ${dbName}.${tableName} FORCE\"\n   53:         sql \"\"\"\n   54:             CREATE TABLE ${dbName}.${tableName} (\n   55:                 `id` LARGEINT NOT NULL\n   56:             )\n   57:             AGGREGATE KEY(`id`)\n   58:             DISTRIBUTED BY HASH(`id`) BUCKETS 2\n   59:             PROPERTIES\n   60:             (\n   61:                 \"replication_allocation\" = \"tag.location.default:${replicaNum}\"\n   62:             )\n   63:             \"\"\"\n   64:         List<String> values = []\n   65:         for (int j = 1; j <= numRows; ++j) {\n   66:             values.add(\"(${j})\")\n   67:         }\n   68:         sql \"INSERT INTO ${dbName}.${tableName} VALUES ${values.join(\",\")}\"\n   69:         def result = sql \"SELECT * FROM ${dbName}.${tableName}\"\n   70:         assertEquals(result.size(), numRows);\n   71:     }\n   72: \n   73:     def backupTables = tables[0..numTables - 1]\n   74:     sql \"\"\"\n   75:         BACKUP SNAPSHOT ${dbName}.${snapshotName}"
+        },
+        {
+          "start_line": 82,
+          "end_line": 111,
+          "reason": "matched task/root-cause token",
+          "text": "   82:     assertTrue(snapshot != null)\n   83: \n   84:     for (def tableName in backupTables) {\n   85:         sql \"TRUNCATE TABLE ${dbName}.${tableName}\"\n   86:     }\n   87: \n   88:     sql \"\"\"\n   89:         RESTORE SNAPSHOT ${dbName}.${snapshotName}\n   90:         FROM `${repoName}`\n   91:         PROPERTIES\n   92:         (\n   93:             \"backup_timestamp\" = \"${snapshot}\",\n   94:             \"reserve_replica\" = \"true\"\n   95:         )\n   96:     \"\"\"\n   97: \n   98:     syncer.waitAllRestoreFinish(dbName)\n   99: \n  100:     def result_restore = sql \"SHOW CREATE DATABASE ${dbName}\"\n  101:     assertEquals(result_restore, result_origin);\n  102: \n  103:     for (def tableName in tables) {\n  104:         def result = sql \"SELECT * FROM ${dbName}.${tableName}\"\n  105:         assertEquals(result.size(), numRows);\n  106:         sql \"DROP TABLE ${dbName}.${tableName} FORCE\"\n  107:     }\n  108: \n  109:     sql \"DROP REPOSITORY `${repoName}`\"\n  110: }\n  111: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5292
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "score": 346.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: arithmatic, constant, expression, fold, fold_constant, fold_constant_string_arithmatic, groovy, nereids, nereids_p0, regression | Exact identifier overlap: substring_index | Exact identifier overlap: hash, substring_index (file content) | semantic path term:nereids | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: arithmatic, constant, expression, fold, fold_constant, fold_constant_string_arithmatic, groovy, nereids, nereids_p0, regression | Exact identifier overlap: substring_index | Exact identifier overlap: hash, substring_index (file content) | semantic path term:nereids | test context preferred for active semantic profile",
+      "rule_ids": [
+        "be_string_split_return_semantics"
+      ],
+      "matched_terms": [
+        "arithmatic",
+        "constant",
+        "expression",
+        "fold",
+        "fold_constant",
+        "fold_constant_string_arithmatic",
+        "groovy",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "regression",
+        "regression_test_suites_nereids_p0_expression_fold_constant_fold_constant_string_arithmatic_groovy",
+        "substring_index",
+        "suites"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"fold_constant_string_arithmatic\") {\n   19:     sql \"set enable_nereids_planner=true\"\n   20:     sql \"set enable_fallback_to_original_planner=false\"\n   21:     sql \"set enable_fold_constant_by_be=false\"\n   22: \n   23:     // append_trailing_char_if_absent\n   24:     testFoldConst(\"select append_trailing_char_if_absent('', '!')\")\n   25:     testFoldConst(\"select append_trailing_char_if_absent(12345, '!')\")\n   26:     testFoldConst(\"select append_trailing_char_if_absent('a','c')\")\n   27:     testFoldConst(\"select append_trailing_char_if_absent('ac','c')\")\n   28:     testFoldConst(\"select append_trailing_char_if_absent(cast('a' as string), cast('c' as string))\")\n   29:     testFoldConst(\"select append_trailing_char_if_absent(cast('ac' as string), cast('c' as string))\")\n   30:     testFoldConst(\"select append_trailing_char_if_absent('hello!', '!')\")\n   31: //    testFoldConst(\"select append_trailing_char_if_absent('hello', '😊')\")\n   32: //    testFoldConst(\"select append_trailing_char_if_absent('hello😊', '😊')\")\n   33: //    testFoldConst(\"select append_trailing_char_if_absent('hello😊', '(ಥ _ ಥ)')\")\n   34:     testFoldConst(\"select append_trailing_char_if_absent('hello', ' ')\")\n   35:     testFoldConst(\"select append_trailing_char_if_absent('hello', '')\")\n   36:     testFoldConst(\"select append_trailing_char_if_absent('hello', '?')\")"
+        },
+        {
+          "start_line": 161,
+          "end_line": 197,
+          "reason": "matched task/root-cause token",
+          "text": "  161:     // find_in_set\n  162:     testFoldConst(\"select find_in_set('a', null)\")\n  163:     testFoldConst(\"select find_in_set('b', 'a,b,c')\")\n  164:     testFoldConst(\"select find_in_set('b', ' a,b,c')\")\n  165:     testFoldConst(\"select find_in_set('b', 'a ,b,c')\")\n  166:     testFoldConst(\"select find_in_set('b', 'a, b,c')\")\n  167:     testFoldConst(\"select find_in_set('b', 'a,b,c ')\")\n  168:     testFoldConst(\"select find_in_set('a,b,c ', 'a,b,c')\")\n  169:     testFoldConst(\"select find_in_set('b', 'a,b,c')\")\n  170:     testFoldConst(\"select find_in_set(cast('a' as string), NULL)\")\n  171:     testFoldConst(\"select find_in_set(cast('b' as string), cast('a,b,c' as string))\")\n  172:     testFoldConst(\"select find_in_set(cast('b' as string), cast('a,b,c' as string))\")\n  173:     testFoldConst(\"select find_in_set(cast('d' as string), cast('a,b,c' as string))\")\n  174:     testFoldConst(\"select find_in_set(cast('d' as string), cast('a,b,c' as string))\")\n  175:     testFoldConst(\"select find_in_set('d', 'a,b,c')\")\n  176:     testFoldConst(\"select find_in_set('d', 'a,b,c')\")\n  177:     testFoldConst(\"select find_in_set(null, 'a,b,c')\")\n  178:     testFoldConst(\"select find_in_set(NULL, cast('a,b,c' as string))\")\n  179:     testFoldConst(\"SELECT find_in_set('A', '哈哈哈AAA')\")\n  180:     testFoldConst(\"SELECT find_in_set('哈','哈哈哈AAA')\")\n  181:     testFoldConst(\"SELECT find_in_set(' ','哈哈哈AAA')\")\n  182:     testFoldConst(\"SELECT find_in_set('','哈哈哈AAA')\")\n  183:     testFoldConst(\"SELECT find_in_set(',','a,')\")\n  184:     testFoldConst(\"SELECT find_in_set(',','哈哈哈AAA')\")\n  185: \n  186:     // hex\n  187:     testFoldConst(\"select hex('@')\")\n  188:     testFoldConst(\"select hex('1')\")\n  189:     testFoldConst(\"select hex(-1)\")\n  190:     testFoldConst(\"select hex(-1)\")\n  191:     testFoldConst(\"select hex('12')\")\n  192:     testFoldConst(\"select hex(12)\")\n  193:     testFoldConst(\"select hex(12)\")\n  194:     testFoldConst(\"select hex(-255)\")\n  195:     testFoldConst(\"select hex(-255)\")\n  196:     testFoldConst(\"select hex(255)\")\n  197:     testFoldConst(\"select hex(255)\")"
+        },
+        {
+          "start_line": 232,
+          "end_line": 268,
+          "reason": "matched task/root-cause token",
+          "text": "  232:      testFoldConst(\"select initcap('aBcDeF')\")\n  233:      testFoldConst(\"select initcap('hello world!')\")\n  234:      testFoldConst(\"select initcap('123abcDEF')\")\n  235:      testFoldConst(\"select initcap(' ')\")\n  236:      testFoldConst(\"select initcap('null')\")\n  237:      testFoldConst(\"select initcap('ärger')\")\n  238:      testFoldConst(\"select initcap('über')\")\n  239:      testFoldConst(\"select initcap('a1!b2@c3#')\")\n  240:      testFoldConst(\"select initcap('john o''connor')\")\n  241:      testFoldConst(\"select initcap('mcdonald''s')\")\n  242:      testFoldConst(\"select initcap('abc-def')\")\n  243:      testFoldConst(\"select initcap('foo_bar')\")\n  244:      testFoldConst(\"select initcap(' test ')\")\n  245:      testFoldConst(\"select initcap('xyz,zyx')\")\n  246:      testFoldConst(\"select initcap('123 456')\")\n  247:      testFoldConst(\"select initcap('.,abc')\")\n  248:      testFoldConst(\"select initcap('[]test')\")\n  249:      testFoldConst(\"select initcap('<d83d><dc3c><d83d><dc3b>')\")\n  250:      testFoldConst(\"select initcap('aaAAaa')\")\n  251:      testFoldConst(\"select initcap(substring('abcd', 2))\")\n  252:      testFoldConst(\"select initcap(concat('a', '-test'))\")\n  253:      testFoldConst(\"select initcap('hello world')\")\n  254:      testFoldConst(\"select initcap('mixedCASE')\")\n  255:      testFoldConst(\"select initcap('UPPERCASE')\")\n  256:      testFoldConst(\"select initcap('lowercase')\")\n  257:      testFoldConst(\"select initcap('multiple spaces')\")\n  258:      testFoldConst(\"select initcap('hyphenated-word')\")\n  259:      testFoldConst(\"select initcap('under_score')\")\n  260:      testFoldConst(\"select initcap('dot.test')\")\n  261:      testFoldConst(\"select initcap('colon:test')\")\n  262:      testFoldConst(\"select initcap('semi;test')\")\n  263:      testFoldConst(\"select initcap('quote''test')\")\n  264:      testFoldConst(\"select initcap('slash/test')\")\n  265:      testFoldConst(\"select initcap('emoji<d83d><dc3c>test')\")\n  266:      testFoldConst(\"select initcap('数字123test')\")\n  267:      testFoldConst(\"select initcap(' leading space')\")\n  268:      testFoldConst(\"select initcap('trailing space ')\")"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7824
+    },
+    {
+      "path": "regression-test/suites/function_p0/test_substring_index.groovy",
+      "score": 345.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: function, function_p0, groovy, index, regression, regression_test_suites_function_p0_test_substring_index_groovy, substring, substring_index, suites, test_substring_index | Exact identifier overlap: substring_index | Exact identifier overlap: hash, properties, substring_index (file content) | semantic path term:function | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: function, function_p0, groovy, index, regression, regression_test_suites_function_p0_test_substring_index_groovy, substring, substring_index, suites, test_substring_index | Exact identifier overlap: substring_index | Exact identifier overlap: hash, properties, substring_index (file content) | semantic path term:function | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "function",
+        "function_p0",
+        "groovy",
+        "index",
+        "p0",
+        "regression",
+        "regression_test_suites_function_p0_test_substring_index_groovy",
+        "substring",
+        "substring_index",
+        "suites",
+        "test_substring_index"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 6,
+          "end_line": 42,
+          "reason": "matched task/root-cause token",
+          "text": "    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_substring_index\") {\n   19:     sql \"set enable_nereids_planner=true\"\n   20:     sql \"set enable_fallback_to_original_planner=false\"\n   21: \n   22:     sql \"DROP TABLE IF EXISTS test_substring_index\"\n   23:     sql \"\"\"\n   24:     CREATE TABLE test_substring_index (\n   25:         id INT,\n   26:         str VARCHAR(100),\n   27:         delimiter VARCHAR(10),\n   28:         count INT\n   29:     ) ENGINE=OLAP\n   30:     DUPLICATE KEY(id)\n   31:     DISTRIBUTED BY HASH(id) BUCKETS 1\n   32:     PROPERTIES (\n   33:         \"replication_allocation\" = \"tag.location.default: 1\"\n   34:     )\n   35:     \"\"\"\n   36: \n   37:     sql \"\"\"\n   38:     INSERT INTO test_substring_index VALUES\n   39:         (1, 'AAA_01|BBB_02|CCC_03|DDD_04|EEE_05|FFF_06', 'BBB', -1),\n   40:         (2, 'zyz_01|zyz_02|CCC_03|qwe_04|qwe_05|qwe_06', 'ccc', -1),\n   41:         (3, 'AAA_01|BBB_02|CCC_03|DDD_04|EEE_05|FFF_06', 'DDD', -1),\n   42:         (4, 'sgr_01|wsc_02|CCC_03|DDD_04|rfv_05|rgb_06', 'DDD', -1),"
+        },
+        {
+          "start_line": 64,
+          "end_line": 100,
+          "reason": "matched task/root-cause token",
+          "text": "   64:         (109, '中文|测试|数据', '测试', 1),\n   65:         (110, '中文|测试|数据', '测试', -1)\n   66:     \"\"\"\n   67: \n   68:     sql \"\"\"\n   69:     INSERT INTO test_substring_index VALUES\n   70:         (201, 'hello😀world😀example', '😀', 1),\n   71:         (202, 'hello😀world😀example', '😀', 2),\n   72:         (203, 'hello😀world😀example', '😀', -1),\n   73:         (204, '👋👋hello👋world👋', '👋', 2),\n   74:         (205, '👋👋hello👋world👋', '👋', -2)\n   75:     \"\"\"\n   76: \n   77:     qt_sql \"\"\"\n   78:     SELECT\n   79:         id,\n   80:         str,\n   81:         delimiter,\n   82:         count,\n   83:         substring_index(str, delimiter, count) as result\n   84:     FROM test_substring_index\n   85:     WHERE id BETWEEN 1 AND 13\n   86:     ORDER BY id\n   87:     \"\"\"\n   88: \n   89:     qt_sql \"\"\"\n   90:     SELECT\n   91:         id,\n   92:         str,\n   93:         delimiter,\n   94:         count,\n   95:         substring_index(str, delimiter, count) as result\n   96:     FROM test_substring_index\n   97:     WHERE id BETWEEN 101 AND 110\n   98:     ORDER BY id\n   99:     \"\"\"\n  100: "
+        },
+        {
+          "start_line": 101,
+          "end_line": 137,
+          "reason": "matched task/root-cause token",
+          "text": "  101:     qt_sql \"\"\"\n  102:     SELECT\n  103:         id,\n  104:         str,\n  105:         delimiter,\n  106:         count,\n  107:         substring_index(str, delimiter, count) as result\n  108:     FROM test_substring_index\n  109:     WHERE id BETWEEN 201 AND 205\n  110:     ORDER BY id\n  111:     \"\"\"\n  112: \n  113:     qt_sql \"\"\"\n  114:     SELECT\n  115:         a.id,\n  116:         a.str,\n  117:         a.delimiter,\n  118:         b.count,\n  119:         substring_index(a.str, a.delimiter, b.count) as result\n  120:     FROM test_substring_index a\n  121:     JOIN test_substring_index b ON a.id = b.id\n  122:     WHERE a.id IN (1, 3, 7, 8, 101, 103, 201, 203)\n  123:     ORDER BY a.id\n  124:     \"\"\"\n  125: \n  126:     qt_sql \"\"\"\n  127:     SELECT\n  128:         substring_index('', '', 1) as empty_all,\n  129:         substring_index('test', '', 1) as empty_delimiter,\n  130:         substring_index('', 'test', 1) as empty_string,\n  131:         substring_index('test', 'test', 0) as zero_count,\n  132:         substring_index('test|test', '|', 999) as large_count,\n  133:         substring_index('test|test', '|', -999) as large_negative_count\n  134:     \"\"\"\n  135: \n  136:     sql \"DROP TABLE IF EXISTS test_substring_index\"\n  137: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5857
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_on",
+      "status": "missing",
+      "detail": "EXPLAIN with Nereids enabled is required.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_off",
+      "status": "missing",
+      "detail": "Result/plan comparison with Nereids disabled is required.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Create or locate a minimal SQL reproduction before selecting a patch location.",
+    "Compare results with Nereids enabled and disabled.",
+    "Compare EXPLAIN plans and identify whether the wrong result is caused by FE planning or BE execution.",
+    "Do not modify optimizer rules until the wrong plan shape is confirmed.",
+    "Add a SQL regression case under regression-test/suites/ that fails before the fix and passes after it."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "fe_string_scalar_folding_consistency"
+    ],
+    "domains": [
+      "scalar_function_semantics"
+    ],
+    "production_candidates": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "build_cost_class": "fe_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+        "executable": true,
+        "build_cost_class": "fe_incremental",
+        "when_sql_functions_any": [
+          "substring_index"
+        ]
+      }
+    ],
+    "semantic_review_required": true,
+    "regression_authoring": [
+      {
+        "rule_id": "fe_string_scalar_folding_consistency",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "required"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/hash_functions/test_hash_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+      "regression-test/suites/ddl_p0/unique_aggregate_key_hash_check.groovy",
+      "regression-test/suites/function_p0/test_substring_index.groovy",
+      "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "regression-test/suites/backup_restore/test_backup_store_with_db_properties.groovy"
+    ],
+    "sql_hints": [
+      "test_substring_index_columns",
+      "test_string_function",
+      "test_hash_function",
+      "unique_aggregate_key_hash_check",
+      "test_substring_index",
+      "fold_constant_string_arithmatic",
+      "test_backup_store_with_db_properties"
+    ],
+    "terms": [
+      "aggregate",
+      "arithmatic",
+      "backup",
+      "backup_restore",
+      "backup_store_with_db_properties",
+      "check",
+      "columns",
+      "constant",
+      "ddl",
+      "ddl_p0",
+      "expression",
+      "fold",
+      "fold_constant",
+      "fold_constant_string_arithmatic",
+      "function",
+      "function_p0",
+      "functions",
+      "groovy",
+      "hash",
+      "hash_function",
+      "hash_functions",
+      "index",
+      "key",
+      "nereids_p0",
+      "properties",
+      "query_p0",
+      "regression_test_suites_backup_restore_test_backup_store_with_db_properties_groovy",
+      "regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy",
+      "regression_test_suites_function_p0_test_substring_index_columns_groovy",
+      "regression_test_suites_function_p0_test_substring_index_groovy",
+      "regression_test_suites_nereids_p0_expression_fold_constant_fold_constant_string_arithmatic_groovy",
+      "regression_test_suites_nereids_p0_sql_functions_string_functions_test_string_function_groovy",
+      "regression_test_suites_query_p0_sql_functions_hash_functions_test_hash_function_groovy",
+      "regression_test_suites_query_p0_sql_functions_string_functions_test_string_function_groovy",
+      "restore",
+      "sql_functions",
+      "store",
+      "string_function",
+      "string_functions",
+      "substring",
+      "substring_index",
+      "substring_index_columns",
+      "test_backup_store_with_db_properties",
+      "test_hash_function",
+      "test_string_function",
+      "test_substring_index",
+      "test_substring_index_columns",
+      "unique",
+      "unique_aggregate_key_hash_check"
+    ],
+    "active_profiles": [
+      "sql_correctness",
+      "optimizer_planning",
+      "aggregate_semantics",
+      "execution_engine",
+      "performance",
+      "load_ingestion",
+      "sql_analysis",
+      "backup_restore",
+      "scalar_function_semantics"
+    ],
+    "active_profile_weights": {
+      "sql_correctness": "high",
+      "optimizer_planning": "medium",
+      "aggregate_semantics": "high",
+      "execution_engine": "low",
+      "performance": "low",
+      "load_ingestion": "high",
+      "sql_analysis": "high",
+      "backup_restore": "medium",
+      "scalar_function_semantics": "medium"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+          "score": 149.0,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, check, expression, function, functions, index, key, unique | matched production symbols: AggregateStrategies, enablePushDownMinMaxOnUnique, isUniqueKeyTable, enablePushDownCountOnIndex, checkSlotInOrExpression, checkIsNullExpr | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java",
+          "score": 138.0,
+          "reason": "production expansion path terms: constant, expression, fold | production expansion symbol terms: check, constant, expression, fold, function, key | matched production symbols: FoldConstantRuleOnFE, evaluate, buildListeners, buildRules, rewrite, visitSlot | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+          "score": 132.5,
+          "reason": "production expansion path terms: aggregate, hash | production expansion symbol terms: aggregate, expression, hash, properties, unique | matched production symbols: PhysicalHashAggregate, getGroupByExpressions, getOutputExpressions, getOutputs, getPartitionExpressions, getAggregateParam | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+          "score": 126.5,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, expression, hash, index, unique | matched production symbols: LogicalAggregate, getGroupByExpressions, getOutputExpressions, getOutputExpression, getExpressions, getPartitionExpressions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+          "score": 126.5,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, expression, function, functions, properties | matched production symbols: PhysicalStorageLayerAggregate, withPhysicalOlapScan, withGroupExpression, withGroupExprLogicalPropChildren, withPhysicalPropertiesAndStats, supportedFunctions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+          "score": 126.0,
+          "reason": "production expansion path terms: expression | production expansion symbol terms: aggregate, check, columns, expression, function, unique | matched production symbols: BindExpression, coerceIcebergMergeOutput, coerceToColumn, bindHavingAggregate, visitAggregateFunction, visitUnboundFunction | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/OneRangePartitionEvaluator.java",
+          "score": 126.0,
+          "reason": "production expansion path terms: expression | production expansion symbol terms: check, constant, expression, fold, function, key | matched production symbols: evaluate, visit, evaluateChildrenThenThis, replaceExprRange, toNereidsLiterals, toSingleNereidsLiteral | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/AbstractMaterializedViewAggregateRule.java",
+          "score": 119.0,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, check, expression, function | matched production symbols: AbstractMaterializedViewAggregateRule, aggregateRewriteByView, needCompensateGroupBy, tryRewriteExpression, checkCompatibility, isGroupByEquals | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/MergeAggregate.java",
+          "score": 119.0,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, check, expression, function | matched production symbols: MergeAggregate, mergeTwoAggregate, mergeAggProjectAgg, rewriteAggregateFunction, commonCheck, canMergeAggregateWithoutProject | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+          "score": 119.0,
+          "reason": "production expansion path terms: aggregate | production expansion symbol terms: aggregate, expression, function, functions | matched production symbols: Aggregate, pruneOutputs, getAggregateFunctions, getAggregateFunctionWithGuardExpr, visitAggregateFunction, getDistinctArguments | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateFunctionCommand.java",
+          "score": 118.5,
+          "reason": "production expansion path terms: function | production expansion symbol terms: check, expression, function, hash, properties | matched production symbols: CreateFunctionCommand, defaultVolatility, analyzeVolatility, checkUdfSupportedTypes, checkUdfSupportedType, parseBooleanFromProperties | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/RestoreCommand.java",
+          "score": 118.5,
+          "reason": "production expansion path terms: restore | production expansion symbol terms: backup, check, ddl, properties, restore | matched production symbols: RestoreCommand, validate, checkTableRefWithoutDatabase, analyzeProperties, eatBooleanProperty, getBackupTimestamp | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        }
+      ],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/EagerAggRewriter.java",
+          "score": 88.5,
+          "reason": "production expansion symbol terms: aggregate, check, expression, function, functions, index, key | matched production symbols: containsVolatileGroupKeyAfterProject, visitLogicalAggregate, findCountStarAggFunctionIndex, genAggregate, appendJoinSideOutputs, appendProjectionIfAbsent | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateMaterializedViewCommand.java",
+          "score": 88.0,
+          "reason": "production expansion symbol terms: aggregate, check, ddl, expression, function, index, key, properties | matched production symbols: getBaseIndexName, getProperties, getWhereClauseItemColumn, visitLogicalAggregate, setKeyForSelectItems, buildMVColumnItem | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/util/ExpressionUtils.java",
+          "score": 84.0,
+          "reason": "production expansion path terms: expression | production expansion symbol terms: aggregate, check, constant, expression, fold, function, index, unique | matched production symbols: ExpressionUtils, extractConjunction, extractConjunctionToSet, extractDisjunction, extract, extractEqualSlot | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/eageraggregation/PushDownAggContext.java",
+          "score": 81.0,
+          "reason": "production expansion symbol terms: aggregate, expression, function, functions, hash, key | matched production symbols: aggFuncAndGroupKeyAllEmpty, hasVolatileFunctions, containsVolatileFunction, getAliasMap, getAggFunctions, forOneBranch | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+          "score": 79.5,
+          "reason": "production expansion path terms: functions, index, substring, substring_index | production expansion symbol terms: expression, function, index, substring, substring_index | matched production symbols: SubstringIndex, withChildren, accept, getSignatures | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/IndexDef.java",
+          "score": 79.0,
+          "reason": "production expansion path terms: index | production expansion symbol terms: check, columns, index, key, properties, unique | matched production symbols: IndexDef, getIndexName, getColumns, getIndexType, getProperties, IndexType | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/ExpressionFunctions.java",
+          "score": 77.5,
+          "reason": "production expansion path terms: expression, functions | production expansion symbol terms: expression, function, functions, hash, index | matched production symbols: ExpressionFunctions, getFunction, registerFunctions, createVariableLengthArgs, hashCode | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/AggregateFunction.java",
+          "score": 74.0,
+          "reason": "production expansion path terms: aggregate, function, functions | production expansion symbol terms: aggregate, expression, function, hash | matched production symbols: AggregateFunction, withChildren, forceSkipRegulator, withDistinctAndChildren, getFunctionParams, computeHashCode | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NullableAggregateFunction.java",
+          "score": 74.0,
+          "reason": "production expansion path terms: aggregate, function, functions | production expansion symbol terms: aggregate, expression, function, hash | matched production symbols: NullableAggregateFunction, getFunctionParams, getAlwaysNullableFunctionParams, withAlwaysNullable, computeHashCode | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SplitMultiDistinctStrategy.java",
+          "score": 73.5,
+          "reason": "production expansion symbol terms: aggregate, columns, expression, function, functions | matched production symbols: rewrite, buildOtherAggFuncAggregate, isDistinctMultiColumns, collectDistinctAndNonDistinctFunctions, constructProject, constructJoin | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/UniqueFunction.java",
+          "score": 73.5,
+          "reason": "production expansion path terms: function, functions, unique | production expansion symbol terms: check, expression, function, hash, unique | matched production symbols: UniqueFunction, withIgnoreUniqueId, getFunctionParams, checkVolatileIdentity, computeHashCode | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DataDescription.java",
+          "score": 73.0,
+          "reason": "production expansion symbol terms: check, columns, function, hash, key, properties | matched production symbols: putAnalysisMapIfNonNull, validateMappingFunction, validateSubstituteFunction, validateHllHash, validateNowFunction, getColumnsFromPath | semantic supporting candidate"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/exec/common/agg_utils.h",
+          "score": -47.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: aggregate, hash, index, key | matched production symbols: init, AggregateDataContainer, _size_of_key, append_data, HashTable, container | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/columns_hashing.h",
+          "score": -56.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: columns | production expansion symbol terms: columns, hash, key | matched production symbols: get_key_sizes, HashMethodOneNumber, HashMethodString, columns_hashing_impl, HashMethodSerialized, HashMethodKeysFixed | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/columns_hashing_impl.h",
+          "score": -56.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: columns | production expansion symbol terms: check, hash, key | matched production symbols: check, HashMethodBase, find_key_with_hash, find_key_impl | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/data_gen_functions/vdata_gen_function_inf.h",
+          "score": -65.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: VDataGenFunctionInf | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/data_gen_functions/vnumbers_tvf.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: function | matched production symbols: VDataGenFunctionInf | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/data_gen_functions/vnumbers_tvf.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: function | matched production symbols: VNumbersTVF | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/distinct_agg_utils.h",
+          "score": -62.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: hash, key | matched production symbols: DistinctHashSetType, DistinctPhase2HashSetType, init | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: hash, key | matched production symbols: int_hash_crc32, default_hash64, DefaultHash, operator, HashCRC32, hash_crc32 | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_crc32_return32.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: hash, key | matched production symbols: HashCRC32Return32, operator | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_key_type.h",
+          "score": -58.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash, key | production expansion symbol terms: hash, key | matched production symbols: HashKeyType, get_hash_key_type_with_phase, get_hash_key_type_with_fixed, get_hash_key_type_fixed, get_hash_key_type | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map.h",
+          "score": -41.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: check, function, hash, hash_function, key | matched production symbols: HashMapCell, get_first, get_key, key_equals, set_hash, get_hash | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map_context.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: hash | production expansion symbol terms: hash, key | matched production symbols: DataWithNullKey, init_hash_values, lazy_emplace, is_string_hash_map, try_presis_key, constexpr | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        }
+      ]
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+      "fe/fe-common/src/main/java/org/apache/doris/common/io/Roaring64Map.java",
+      "fe/fe-common/src/main/java/org/apache/doris/common/io/Hll.java"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/Roaring64Map.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/Hll.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 71678,
+    "remaining_bytes": 190466,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": true,
+      "scored_files": 25307,
+      "trimmed_files": 15248,
+      "evidence_score_floor": 130.0,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_between.groovy",
+          "ranking_score": 110.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_like.groovy",
+          "ranking_score": 110.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_limit.groovy",
+          "ranking_score": 110.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/nereids_p0/sql_functions/conditional_functions/test_query_where.groovy",
+          "ranking_score": 110.5,
+          "reason": "weak_context_below_direct_evidence"
+        }
+      ],
+      "trimmed_sample_truncated": true,
+      "authorization_granted": false,
+      "omitted_source_candidates": 1711,
+      "direct_evidence_files": 11,
+      "protected_files": 11
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-68716-41-v4",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-10-27T06:30:16Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-27-v1.31-semantic-review-contract"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/patch-plan.json",
+        "exists": true,
+        "sha256": "23c8f7b76387ba080f046e7d145d36f5733e169af715ac5144e9038a80c952d1",
+        "size": 9890,
+        "run_id": "development-68716-41-v4",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/repo-index/summary.json",
+        "exists": true,
+        "sha256": "553f7ba723f35f8102ae203c8b0f5031b03d6e3c4e9316781e5468bc972c957d",
+        "size": 3429
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/repo-index/files.jsonl",
+        "exists": true,
+        "sha256": "7f1df770ae7f3ba1e1baa685e72b822e5882967aa9770a7f5a8e49b44314961b",
+        "size": 23412976
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/repo-index/symbols.jsonl",
+        "exists": true,
+        "sha256": "01707a8ced50e4c16f4035a549d0b0a6d4e5fc950c73f9ac962dc9eb22910ce6",
+        "size": 38349729
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/repo-index/tests.jsonl",
+        "exists": true,
+        "sha256": "9449db6c2fa53d7add020efcd7b22881376666cc9ae21860ddba7973187dd720",
+        "size": 12295271
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

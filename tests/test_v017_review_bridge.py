@@ -134,6 +134,32 @@ class ReviewBridgeTest(unittest.TestCase):
                 self.assertEqual(before, {p.relative_to(repo).as_posix(): p.read_bytes() for p in repo.rglob('*') if p.is_file() and '.git' not in p.parts})
                 self.assertEqual(b'', subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain']))
 
+    def test_assertion_sql_bytes_do_not_normalize_crlf_to_match_approval(self):
+        for line_ending in ('\n', '\r\n'):
+            with self.subTest(line_ending=repr(line_ending)), tempfile.TemporaryDirectory() as directory:
+                workspace, repo, run, investigation, selected, manifest = self.fixture(directory)
+                value = json.loads(selected.read_text())
+                value['test_reviews'][0]['planned_assertions'][0]['sql'] = 'select\n decimal_shift(0)'
+                selected.write_text(json.dumps(value))
+                proposal = prepare_review(ROOT, workspace, 'test-run', investigation, selected)
+                receipt = approve_review(ROOT, workspace, 'test-run', proposal['approval_token'], 'Synthetic byte fixture')
+                manifest = narrow_manifest(ROOT, manifest, receipt, repo)
+                plan = manifest['reviewed_assertions'][0]
+                patch = ''
+                for path, addition in ((plan['test_path'], f'qt_new_boundary """select{line_ending} decimal_shift(0)"""\n'),
+                                       (plan['path'], '-- !new_boundary --\n0\n\n')):
+                    old = (repo / path).read_bytes().decode()
+                    patch += f'diff --git a/{path} b/{path}\n' + ''.join(difflib.unified_diff(
+                        old.splitlines(keepends=True), (old + addition).splitlines(keepends=True),
+                        fromfile='a/' + path, tofile='b/' + path))
+                patch_path = run / 'synthetic-bytes.patch'
+                patch_path.write_bytes(patch.encode())
+                if line_ending == '\n':
+                    self.assertEqual('passed', check_reviewed_assertions(ROOT, manifest, patch_path, repo)['status'])
+                else:
+                    with self.assertRaisesRegex(QualificationError, 'literal SQL/tag'):
+                        check_reviewed_assertions(ROOT, manifest, patch_path, repo)
+
     def test_semantic_family_mapping_is_exact_and_tests_are_function_specific(self):
         for function in ('substring_index', 'concat'):
             query = f"FE constant folding differs from column execution SELECT {function}('aaa', 'aa', -1);"

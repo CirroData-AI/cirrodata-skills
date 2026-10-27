@@ -12,7 +12,7 @@
 | `build_repo_index.py` | `2026-10-21-v2.12-exact-index-binding` | 稳定 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
 | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
-| `candidate_quality_gate.py` | `2026-10-27-v2.6-reviewed-assertion-consumption` | 稳定 |
+| `candidate_quality_gate.py` | `2026-10-27-v2.7-raw-assertion-bytes` | 稳定 |
 | `case_card.py` | `2026-07-15-v1.4-patch-execution-lineage` | 稳定 |
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | 稳定 |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |

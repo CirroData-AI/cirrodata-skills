@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/datasource/metacache/ExternalMetaCacheBudgetManager.java
+score=700.0 bucket=supporting priority=high
+reason=Token overlap: add, check, create, external, hash, int, limit, static | Exact identifier overlap: hash | Exact identifier overlap: hash, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:close,validate
+
+## lines 28-64: matched class symbol ExternalMetaCacheBudgetManager
+   28: import java.util.Objects;
+   29: import java.util.Optional;
+   30: import java.util.OptionalLong;
+   31: import java.util.concurrent.ExecutorService;
+   32: import java.util.concurrent.Executors;
+   33: import java.util.concurrent.RejectedExecutionException;
+   34: import java.util.concurrent.atomic.AtomicBoolean;
+   35: import java.util.concurrent.atomic.AtomicLong;
+   36: import java.util.function.LongUnaryOperator;
+   37: import java.util.stream.Collectors;
+   38: 
+   39: /**
+   40:  * FE-wide admission accounting for managed external metadata caches.
+   41:  *
+   42:  * <p>All changes are serialized by one short critical section. Cache loads and
+   43:  * estimators run outside it, so the lock only protects a few arithmetic and map
+   44:  * operations while making global/catalog/entry reservation atomic.
+   45:  */
+   46: public final class ExternalMetaCacheBudgetManager {
+   47:     private static final Logger LOG = LogManager.getLogger(ExternalMetaCacheBudgetManager.class);
+   48:     private static final ExecutorService PEER_RECLAIM_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+   49:         Thread thread = new Thread(runnable, "external-meta-cache-peer-reclaim");
+   50:         thread.setDaemon(true);
+   51:         return thread;
+   52:     });
+   53: 
+   54:     public static final String CATALOG_MAX_WEIGHT_PROPERTY = "meta.cache.max-weight";
+   55: 
+   56:     private final Object lock = new Object();
+   57:     private final OptionalLong globalMaxWeight;
+   58:     private final Map<Long, Bucket> catalogBuckets = new HashMap<>();
+   59:     private final Map<EntryScope, Bucket> entryBuckets = new HashMap<>();
+   60:     private final Map<EntryScope, EntryBudget> entryBudgets = new HashMap<>();
+   61:     private long globalUsedWeight;
+   62:     private final AtomicLong globalRejectedCount = new AtomicLong();
+   63: 
+   64:     public ExternalMetaCacheBudgetManager(OptionalLong globalMaxWeight) {
+
+## lines 92-128: matched method symbol fromConfig
+   92:             if (key == null) {
+   93:                 continue;
+   94:             }
+   95:             boolean weightKey = key.equals(CATALOG_MAX_WEIGHT_PROPERTY)
+   96:                     || (key.startsWith("meta.cache.") && key.endsWith(".max-weight"));
+   97:             if (!weightKey) {
+   98:                 continue;
+   99:             }
+  100:             try {
+  101:                 CacheSpec.parseWeight(property.getValue(), key, false, 0L);
+  102:                 return true;
+  103:             } catch (RuntimeException e) {
+  104:                 // Unparsable: sanitized away at runtime, no budget results.
+  105:             }
+  106:         }
+  107:         return false;
+  108:     }
+  109: 
+  110:     public static ExternalMetaCacheBudgetManager fromConfig() {
+  111:         String configured = Config.external_meta_cache_max_weight;
+  112:         long parsed = CacheSpec.parseWeight(
+  113:                 configured,
+  114:                 "external_meta_cache_max_weight",
+  115:                 true,
+  116:                 Runtime.getRuntime().maxMemory());
+  117:         if (configured.trim().endsWith("%") && parsed == 0L) {
+  118:             throw new IllegalArgumentException(
+  119:                     "external_meta_cache_max_weight percentage must be greater than 0%");
+  120:         }
+  121:         return new ExternalMetaCacheBudgetManager(parsed == 0L ? OptionalLong.empty() : OptionalLong.of(parsed));
+  122:     }
+  123: 
+  124:     public OptionalLong parseCatalogMaxWeight(Map<String, String> catalogProperties) {
+  125:         String configured = catalogProperties.get(CATALOG_MAX_WEIGHT_PROPERTY);
+  126:         if (configured == null) {
+  127:             return OptionalLong.empty();
+  128:         }
+
+## lines 305-341: matched method symbol addUsed
+  305:                     entryBudget.entryBucket.usedWeight = 0L;
+  306:                 }
+  307:             }
+  308:             entryBudget.closed = true;
+  309:             entryBudget.reclaimer = null;
+  310:             entryBuckets.remove(entryBudget.scope, entryBudget.entryBucket);
+  311:             entryBudgets.remove(entryBudget.scope, entryBudget);
+  312:             Bucket catalogBucket = entryBudget.catalogBucket;
+  313:             catalogBucket.liveEntries--;
+  314:             if (catalogBucket.liveEntries == 0) {
+  315:                 // Any residual usedWeight here is already-known-bogus leakage from the force-close
+  316:                 // branch above; stranding the bucket would permanently shrink the catalog budget
+  317:                 // and reject a later max-weight change for this id.
+  318:                 catalogBuckets.remove(entryBudget.scope.catalogId, catalogBucket);
+  319:             }
+  320:         }
+  321:     }
+  322: 
+  323:     private void addUsed(EntryBudget entryBudget, long bytes) {
+  324:         globalUsedWeight += bytes;
+  325:         entryBudget.catalogBucket.usedWeight += bytes;
+  326:         entryBudget.entryBucket.usedWeight += bytes;
+  327:     }
+  328: 
+  329:     private void subtractUsed(EntryBudget entryBudget, long bytes) {
+  330:         if (bytes > globalUsedWeight
+  331:                 || bytes > entryBudget.catalogBucket.usedWeight
+  332:                 || bytes > entryBudget.entryBucket.usedWeight) {
+  333:             throw new IllegalStateException("external meta cache budget accounting underflow");
+  334:         }
+  335:         globalUsedWeight -= bytes;
+  336:         entryBudget.catalogBucket.usedWeight -= bytes;
+  337:         entryBudget.entryBucket.usedWeight -= bytes;
+  338:     }
+  339: 
+  340:     private void requestPeerReclaim(EntryBudget requester, long additionalBytes) {
+  341:         if (additionalBytes <= 0L || requester.closed) {

@@ -1,0 +1,17 @@
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/patch_planner.py \
+		--query "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review." \
+		--task-type wrong_result_bugfix \
+		--repo-dir /private/tmp/cirrodata-development-68716-69490.tPvS27/doris41 \
+		--base-ref 5dbec55b399c2c4323f565bb2c6745cacb574416 \
+		--target-branch branch-4.1 \
+		--patch-phase pre_patch \
+		--changed-files-file /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/changed-files.txt \
+		 \
+		--selected-tests-file /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/selected-tests.json \
+		--test-execution-report /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/test-runs/test-execution-report.json \
+		--evidence-file /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/evidence.yaml \
+		--output-json /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/patch-plan.json \
+		--output-md /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/patch-plan.md
+Patch permission: patch_allowed
+JSON plan written to: /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/patch-plan.json
+Markdown plan written to: /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/patch-plan.md

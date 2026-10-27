@@ -1,0 +1,169 @@
+{
+  "payload": {
+    "schema_version": "cirrodata.localization-review/v1",
+    "run_id": "development-68716-41-v4",
+    "workspace": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay",
+    "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "input_sha256": "589ab44d32373ebb70752e1ec9f176bd94b4d6ab3d670cee7747ee84b7752be9",
+    "investigation": {
+      "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/investigation.json",
+      "sha256": "0bd828e7d8796a7febdbe071b141fb259a8f63da6b157134a703b7678a9c0474"
+    },
+    "source_manifest": {
+      "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/localization-review/source-manifest.json",
+      "sha256": "2590f4adfc48e311907c0a21ff3edb513f3c5dd9dde01c20fd5b9d49f7ec2bd1"
+    },
+    "inputs": {
+      "patch_plan": {
+        "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/patch-plan.json",
+        "sha256": "23c8f7b76387ba080f046e7d145d36f5733e169af715ac5144e9038a80c952d1"
+      },
+      "context_pack": {
+        "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/context-pack/context-pack.json",
+        "sha256": "fd0d0fefb1f1a9f55fe3f858375085765529cefb83a29d240b8d9bc3e1768bf7"
+      },
+      "spec_change": {
+        "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/spec-change/spec-change.json",
+        "sha256": "e16021ab22a208b002096ce6027ce311003812457f92aa05e603f2d35bcd2ff6"
+      },
+      "evidence": {
+        "path": "/private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/evidence.yaml",
+        "sha256": "1dbdf406a9044e35bc4b48eb39d2ee9a4e0a8a8ca5e55760f4a4e7694b3ae937"
+      }
+    },
+    "source_reviews": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "blob_id": "0995c68c55924738d16aacf790c303dbf85daf1a",
+        "line_start": 801,
+        "line_end": 827,
+        "lines_sha256": "05bb046372780ef8224ef07fc4ca45b32163e1e71516e044ef8c4d5def3a88cb",
+        "rationale": "FE method splits from the left even for negative counts; change folding direction here. BE is a read-only semantic comparison, not a permitted companion edit.",
+        "investigation_support": "retrieved"
+      }
+    ],
+    "test_reviews": [
+      {
+        "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+        "blob_id": "80fb3b5318da1dc8f48441e3dcb41969a9380602",
+        "line_start": 91,
+        "line_end": 109,
+        "lines_sha256": "c72d7b4f9a2b6ec794967cf76f722a40e012c3dca54186ec27b7ab2de82cb4f2",
+        "rationale": "Existing suite is an authoring container, not proof of these missing boundary assertions; use unique new tags and exact golden rows.",
+        "expected_behavior": "Negative counts locate the rightmost non-overlapping delimiter. Add row (11, aaa, aa, -1) to test_dynamic_params before new assertions, restore session state and preserve suite cleanup. Literal folding, fold-disabled execution and the column result must be the empty string, not merely equal to each other.",
+        "assertion_kind": "human_semantic_review",
+        "coverage_decision": "authoring_required",
+        "planned_assertions": [
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_fold_rightmost",
+            "sql": "select /*+ SET_VAR(debug_skip_fold_constant=false, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)",
+            "sql_sha256": "513d972632fe508b43522e4ca9dfd4f05ad7029beecad2319ef5ce3ed39acd82",
+            "expected_rows": [
+              [
+                ""
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_execute_rightmost",
+            "sql": "select /*+ SET_VAR(debug_skip_fold_constant=true, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)",
+            "sql_sha256": "4d4839aed691393b53fbae2d4caac3996bca280d3096080c3bcce8a5aef6dca9",
+            "expected_rows": [
+              [
+                ""
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_column_rightmost",
+            "sql": "select /*+ SET_VAR(enable_sql_cache=false) */ substring_index(source_str, delimiter, count_val) from test_dynamic_params where id = 11",
+            "sql_sha256": "f2e00f479c445c6ca8d8a02cd3b0c19572f6ed85fcca315128d8c1d3e83c8669",
+            "expected_rows": [
+              [
+                ""
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_positive_overlap",
+            "sql": "select substring_index('aaa', 'aa', 1)",
+            "sql_sha256": "4c879d3c49cfb9f076c50ed806e6f8a429d7ce6efbcdf34e9398501326876f90",
+            "expected_rows": [
+              [
+                ""
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_ordinary_reverse",
+            "sql": "select substring_index('a,b,c', ',', -2)",
+            "sql_sha256": "17f2c73ad46c6d506e7239175c4b00b4d71f4942660e850d92bd00f0902760a0",
+            "expected_rows": [
+              [
+                "b,c"
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_beyond_occurrences",
+            "sql": "select substring_index('aaa', 'aa', -5)",
+            "sql_sha256": "f9b8a6eb89f86545ef01fb9077e9ce48d925ae9d69fc9efb231b550bcf2c8e4c",
+            "expected_rows": [
+              [
+                "aaa"
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_nullable_control",
+            "sql": "select substring_index(cast(null as string), 'aa', -1)",
+            "sql_sha256": "33ec1ce88ccd034d23a8a167c336caf14b9c8f598f10ce452aefb7f669c2c18d",
+            "expected_rows": [
+              [
+                null
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_overlap_suffix",
+            "sql": "select substring_index('baaab', 'aa', -1)",
+            "sql_sha256": "a9c9b9f759cb31e3d84ea6ea9b0bea3de1812dafa43dda45f9e3d9484e241fd6",
+            "expected_rows": [
+              [
+                "b"
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          }
+        ]
+      }
+    ],
+    "authority": "approve_declared_candidates_only",
+    "execution_authorized": false
+  },
+  "approval_token": "ebbf57fc40ece92016f5fd77705230ef57b97eb0deb80c1801b9cf0164ee593f",
+  "status": "awaiting_human_review"
+}

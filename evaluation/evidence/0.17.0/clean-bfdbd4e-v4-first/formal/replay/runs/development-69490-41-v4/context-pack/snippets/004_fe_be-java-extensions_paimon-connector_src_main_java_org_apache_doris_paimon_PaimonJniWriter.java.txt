@@ -1,0 +1,120 @@
+# fe/be-java-extensions/paimon-connector/src/main/java/org/apache/doris/paimon/PaimonJniWriter.java
+score=751.0 bucket=supporting priority=high
+reason=Token overlap: commit, dynamic, hash, index, int, key, limit, row, static, table | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:close,open,rewrite,sink,source,validate
+
+## lines 136-172: matched method symbol open
+  136:      *   <li>Deserializes the target Paimon {@link FileStoreTable} selected by FE.</li>
+  137:      *   <li>Creates a {@link PaimonWriteSchema} which normalizes Doris input
+  138:      *       columns to the table-schema row layout.</li>
+  139:      *   <li>Opens one Paimon SDK writer session.</li>
+  140:      * </ol>
+  141:      *
+  142:      * @param serializedTable serialized Paimon table selected by FE
+  143:      * @param hadoopConfig   filesystem and authentication configuration
+  144:      * @param columnNames    output column names in the order produced by BE
+  145:      * @param transactionId  Doris external transaction identifier
+  146:      * @param commitUser     Paimon commit user shared with the FE committer
+  147:      * @param overwrite      whether this is an overwrite write
+  148:      * @param changelogWrite whether the first input column contains a row change operation
+  149:      * @param timeZone       normalized Doris session timezone used for Paimon LTZ values
+  150:      * @param nativePageMemoryLimitBytes maximum Doris-managed Paimon page memory
+  151:      * @param nativeMemoryManager opaque BE manager used to allocate tracked native pages
+  152:      * @param nativeSpillSession opaque managed spill session used for capacity and I/O accounting
+  153:      */
+  154:     public void open(String serializedTable, Map<String, String> hadoopConfig,
+  155:                      String[] columnNames, long transactionId, String commitUser,
+  156:                      boolean overwrite, boolean changelogWrite, String timeZone,
+  157:                      long nativePageMemoryLimitBytes, long nativeMemoryManager,
+  158:                      long nativeSpillSession) throws Exception {
+  159:         try (ThreadClassLoaderContext ignored = new ThreadClassLoaderContext(classLoader)) {
+  160:             if (nativePageMemoryLimitBytes <= 0) {
+  161:                 throw new IllegalArgumentException(
+  162:                         "PaimonJniWriter requires a positive native page memory limit");
+  163:             }
+  164:             if (nativeMemoryManager == 0) {
+  165:                 throw new IllegalArgumentException(
+  166:                         "PaimonJniWriter requires a native memory manager");
+  167:             }
+  168:             this.preExecutionAuthenticator = PreExecutionAuthenticatorCache.getAuthenticator(hadoopConfig);
+  169:             preExecutionAuthenticator.execute(() -> {
+  170:                 try {
+  171:                     FileStoreTable table = PaimonUtils.deserialize(serializedTable);
+  172:                     LOG.info("PaimonJniWriter opening: table={}, columns={}",
+
+## lines 235-271: matched method symbol prepareCommit
+  235:                     return null;
+  236:                 } catch (Throwable t) {
+  237:                     throw new RuntimeException("PaimonJniWriter C Data write failed", t);
+  238:                 }
+  239:             });
+  240:         }
+  241:     }
+  242: 
+  243:     /**
+  244:      * Prepare commit: flush all in-memory data, close files, and serialize commit
+  245:      * messages for the FE coordinator.
+  246:      *
+  247:      * <p>Flushes and collects Paimon {@link CommitMessage}s, then encodes them via
+  248:      * {@link PaimonCommitCodec} into DPCM-framed byte chunks that are forwarded to
+  249:      * FE through the BE.
+  250:      *
+  251:      * @return byte[][]  each element is a DPCM-framed serialized CommitMessage chunk
+  252:      */
+  253:     public byte[][] prepareCommit() throws Exception {
+  254:         try (ThreadClassLoaderContext ignored = new ThreadClassLoaderContext(classLoader)) {
+  255:             return preExecutionAuthenticator.execute(() -> {
+  256:                 try {
+  257:                     List<CommitMessage> messages = prepareCommitMessages();
+  258:                     if (messages.isEmpty()) {
+  259:                         LOG.info("PaimonJniWriter prepareCommit: empty");
+  260:                         return new byte[0][];
+  261:                     }
+  262:                     LOG.info("PaimonJniWriter prepareCommit: {} messages", messages.size());
+  263:                     return commitCodec.encode(messages);
+  264:                 } catch (Throwable t) {
+  265:                     throw new RuntimeException("PaimonJniWriter prepareCommit failed", t);
+  266:                 }
+  267:             });
+  268:         }
+  269:     }
+  270: 
+  271:     /**
+
+## lines 300-336: matched method symbol openFileStoreWriter
+  300:                     preExecutionAuthenticator.execute(() -> {
+  301:                         closeResources();
+  302:                         return null;
+  303:                     });
+  304:                 } else {
+  305:                     closeResources();
+  306:                 }
+  307:             } catch (Exception e) {
+  308:                 LOG.warn("PaimonJniWriter close error", e);
+  309:                 throw e;
+  310:             }
+  311:         }
+  312:     }
+  313: 
+  314:     // ────────────────────────────────────────────────────────────
+  315:     // Initialization helpers
+  316:     // ────────────────────────────────────────────────────────────
+  317: 
+  318:     private void openFileStoreWriter(FileStoreTable table, String commitUser, boolean overwrite,
+  319:             CoreOptions coreOptions, long nativePageMemoryLimitBytes,
+  320:             long nativeMemoryManager, long nativeSpillSession) throws Exception {
+  321:         writer = table.newWrite(commitUser);
+  322:         compactionExecutor = Executors.newSingleThreadExecutor(
+  323:                 new ExecutorThreadFactory("doris-paimon-compaction"));
+  324:         writer.withCompactExecutor(compactionExecutor);
+  325:         if (overwrite) {
+  326:             writer.withIgnorePreviousFiles(true);
+  327:         }
+  328:         openMemoryResources(table, coreOptions, nativePageMemoryLimitBytes,
+  329:                 nativeMemoryManager, nativeSpillSession);
+  330:         openDynamicBucketAssigner(table, commitUser, overwrite, coreOptions);
+  331:     }
+  332: 
+  333:     private void validateWriteColumnsForMergeEngine(int writeColumnCount, CoreOptions coreOptions) {
+  334:         if (writeColumnCount == table.rowType().getFieldCount() || table.primaryKeys().isEmpty()) {
+  335:             return;
+  336:         }

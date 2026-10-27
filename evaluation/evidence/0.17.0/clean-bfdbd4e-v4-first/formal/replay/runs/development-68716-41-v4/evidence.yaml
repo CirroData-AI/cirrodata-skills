@@ -1,0 +1,43 @@
+evidence:
+  reproduction:
+    status: imported_from_issue
+    source: issue
+    confidence: medium
+    human_review_required: true
+    imported_at: '2026-10-27T06:27:34Z'
+    imported_by: import_issue_evidence.py
+    script_version: 2026-09-19-v1.3-sql-null-scalar
+  source_artifacts:
+  - label: issue_file
+    path: /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/inputs/development-68716-41-v4/input.yaml
+    sha256: c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda
+    bytes: 1208
+  minimal_reproduction_sql: "CREATE TABLE t(id INT, s1 STRING, s2 STRING)\n  DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num'\
+    \ = '1');\nINSERT INTO t VALUES (1, 'aaa', 'aa');\n\nSET enable_sql_cache = false;\nSELECT substring_index('aaa', 'aa',\
+    \ -1) AS fe, substring_index(s1, s2, -1) AS be FROM t;\nSET debug_skip_fold_constant = true;\nSELECT substring_index('aaa',\
+    \ 'aa', -1);"
+  expected_result: Same function arguments should have consistent results for literal folding and column execution; intended
+    delimiter semantics require review.
+  actual_result: FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string.
+metadata:
+  updated_at: '2026-10-27T06:27:34Z'
+  updated_by: import_issue_evidence.py
+  script_version: 2026-09-19-v1.3-sql-null-scalar
+schema_version: cirrodata.evidence/v1
+artifact_metadata:
+  schema_version: cirrodata.artifact-metadata/v1
+  run_id: development-68716-41-v4
+  artifact_type: evidence
+  generated_at: '2026-10-27T06:27:34Z'
+  producer:
+    name: import_issue_evidence.py
+    version: 2026-09-19-v1.3-sql-null-scalar
+  run_manifest: /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/runs/development-68716-41-v4/run-manifest.json
+  repo_state_sha256: 62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0
+  parent_artifacts:
+  - path: /private/tmp/cirrodata-v017-clean.f6qZoX/formal/replay/inputs/development-68716-41-v4/input.yaml
+    exists: true
+    sha256: c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda
+    size: 1208
+    schema_version: cirrodata.localization-input/v1
+  lineage_status: bound

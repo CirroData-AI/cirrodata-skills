@@ -1,0 +1,81 @@
+# regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy
+score=310.5 bucket=tests priority=high
+reason=SQL regression validation is required for optimizer/query correctness. | Executable declarative test candidate from fe_correlated_subquery_row_limit. | Token overlap: groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_subquery_subquery_unnesting_groovy, subquery, subquery_unnesting, suites, unnesting | Exact identifier overlap: exists, hash, key (file content) | semantic path term:nereids | semantic path term:query | test context preferred for active semantic profile
+
+## lines 2-38: matched task/root-cause token
+    2: // or more contributor license agreements.  See the NOTICE file
+    3: // distributed with this work for additional information
+    4: // regarding copyright ownership.  The ASF licenses this file
+    5: // to you under the Apache License, Version 2.0 (the
+    6: // "License"); you may not use this file except in compliance
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite ("subquery_unnesting") {
+   19:     sql """ SET enable_nereids_planner=true"""
+   20:     sql "set enable_fallback_to_original_planner=false"
+   21: 
+   22:     sql "drop table if exists t1"
+   23:     sql "drop table if exists t2"
+   24:     sql "drop table if exists t3"
+   25:     
+   26:     sql """create table t1
+   27:                     (k1 bigint, k2 bigint)
+   28:                     ENGINE=OLAP
+   29:             DUPLICATE KEY(k1, k2)
+   30:             COMMENT 'OLAP'
+   31:             DISTRIBUTED BY HASH(k2) BUCKETS 1
+   32:             PROPERTIES (
+   33:             "replication_num" = "1"
+   34:             );"""
+   35:     sql """create table t2
+   36:                     (k1 int, k2 varchar(128), k3 bigint, v1 bigint, v2 bigint)
+   37:                     ENGINE=OLAP
+   38:             DUPLICATE KEY(k1, k2)
+
+## lines 39-75: matched task/root-cause token
+   39:             COMMENT 'OLAP'
+   40:             DISTRIBUTED BY HASH(k2) BUCKETS 1
+   41:             PROPERTIES (
+   42:             "replication_num" = "1"
+   43:             );"""
+   44:     sql """create table t3
+   45:                     (k1 bigint, k2 bigint)
+   46:                     ENGINE=OLAP
+   47:             DUPLICATE KEY(k1, k2)
+   48:             COMMENT 'OLAP'
+   49:             DISTRIBUTED BY HASH(k2) BUCKETS 1
+   50:             PROPERTIES (
+   51:             "replication_num" = "1"
+   52:             );"""
+   53:     sql """insert into t1 values (1,null),(null,1),(1,2), (null,2),(1,3), (2,4), (2,5), (3,3), (3,4), (20,2), (22,3), (24,4),(null,null);"""
+   54:     sql """insert into t2 values (1,'abc',2,3,4), (1,'abcd',3,3,4), (2,'xyz',2,4,2), (2,'uvw',3,4,2), (2,'uvw',3,4,2), (3,'abc',4,5,3), (3,'abc',4,5,3), (null,null,null,null,null);"""
+   55:     sql """insert into t3 values (1,null),(null,1),(1,4), (1,2), (null,3), (2,4), (3,7), (3,9),(null,null),(5,1);"""
+   56: 
+   57:     sql "drop table if exists sub_query_correlated_subquery1"
+   58:     sql "drop table if exists sub_query_correlated_subquery3"
+   59: 
+   60:     sql """create table if not exists sub_query_correlated_subquery1
+   61:             (k1 bigint, k2 bigint)
+   62:             duplicate key(k1)
+   63:             distributed by hash(k2) buckets 1
+   64:             properties('replication_num' = '1');"""
+   65:     sql """create table if not exists sub_query_correlated_subquery3
+   66:             (k1 int, k2 varchar(128), k3 bigint, v1 bigint, v2 bigint)
+   67:             distributed by hash(k2) buckets 1
+   68:             properties('replication_num' = '1');"""
+   69:     sql """insert into sub_query_correlated_subquery1 values (1,null),(null,1),(1,2), (null,2),(1,3), (2,4), (2,5), (3,3), (3,4), (20,2), (22,3), (24,4),(null,null);"""
+   70:     sql """insert into sub_query_correlated_subquery3 values (1,"abc",2,3,4), (1,"abcd",3,3,4), (2,"xyz",2,4,2), (2,"uvw",3,4,2), (2,"uvw",3,4,2), (3,"abc",4,5,3), (3,"abc",4,5,3), (null,null,null,null,null);"""
+   71: 
+   72:     qt_select1 """select * from sub_query_correlated_subquery1 where sub_query_correlated_subquery1.k1 < (select sum(sub_query_correlated_subquery3.k3) from sub_query_correlated_subquery3 where sub_query_correlated_subquery3.v2 = sub_query_correlated_subquery1.k2) OR k1 < 10 order by k1, k2;"""
+   73:     qt_select2 """select * from sub_query_correlated_subquery1 where sub_query_correlated_subquery1.k1 < (select sum(sub_query_correlated_subquery3.k3) from sub_query_correlated_subquery3 where sub_query_correlated_subquery3.v2 = sub_query_correlated_subquery1.k2) order by k1, k2;"""
+   74:     qt_select3 """SELECT * FROM sub_query_correlated_subquery1 WHERE k1 > (SELECT AVG(k1) FROM sub_query_correlated_subquery3) OR k1 < 10 order by k1, k2;"""
+   75:     qt_select4 """select * from sub_query_correlated_subquery1 where sub_query_correlated_subquery1.k1 < (select sum(sub_query_correlated_subquery3.k3) from sub_query_correlated_subquery3 where sub_query_correlated_subquery3.v2 = 2) order by k1, k2;"""

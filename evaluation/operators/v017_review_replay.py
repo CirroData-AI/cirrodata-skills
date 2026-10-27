@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -59,6 +60,7 @@ def main() -> None:
     parser.add_argument('--repo', type=Path, required=True)
     parser.add_argument('--index', type=Path, required=True)
     parser.add_argument('--clean', action='store_true')
+    parser.add_argument('--parallel', action='store_true', help='Run two independent read-only case workspaces concurrently')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     sys.path.insert(0, str(root))
@@ -88,8 +90,7 @@ def main() -> None:
             result = subprocess.run([sys.executable, '-m', 'cirrodata_skills.cli', *arguments], cwd=root, env=env, stdout=stream, stderr=subprocess.STDOUT)
         if result.returncode:
             raise RuntimeError(f'{output}: exit {result.returncode}')
-    cases = []
-    for number in (68716, 69490):
+    def replay_case(number):
         original, run_id = f'development-{number}-41-v1', f'development-{number}-41-v4'
         path = workspace / 'inputs' / run_id / 'input.yaml'
         path.parent.mkdir(parents=True)
@@ -117,12 +118,17 @@ def main() -> None:
         assert proposal['payload']['execution_authorized'] is False
         assert not (run / 'localization-review/approved-review.json').exists()
         assert not (run / 'candidate').exists()
-        cases.append({'issue': number, 'run_id': run_id, 'input_sha256': sha(path),
+        return {'issue': number, 'run_id': run_id, 'input_sha256': sha(path),
             'same_input': sha(path) == sha(frozen / 'frozen-inputs-v2' / original / 'input.yaml'),
             'same_query': json.loads((run / 'repair-cycle-input.json').read_text())['query'] == query,
             'mode': manifest['mode'], 'allowed_files': [], 'pending': manifest['semantic_review'],
             'required_tests': manifest['required_tests'], 'manifest_sha256': sha(run / 'patch-apply/patch-edit-manifest.json'),
-            'review_token': proposal['approval_token'], 'review_approved': False})
+            'review_token': proposal['approval_token'], 'review_approved': False}
+    if args.parallel:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            cases = list(pool.map(replay_case, (68716, 69490)))
+    else:
+        cases = [replay_case(number) for number in (68716, 69490)]
     assert old == {str(p.relative_to(root)): sha(p) for p in (root / 'evaluation/evidence').glob('development-2026-10-24-*/**/*') if p.is_file()}
     assert control_plane_state(root) == control and repository_state(repo) == target
     assert validate_index(repo, workspace / 'repo-index', target['head']) == index
