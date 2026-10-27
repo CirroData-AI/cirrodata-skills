@@ -1,0 +1,11 @@
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/run_manifest.py init \
+		--run-dir /private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4 \
+		--manifest /private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/run-manifest.json \
+		--run-id "development-69490-41-v4" \
+		--workflow "localization_repository_replay" \
+		--query "Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only." \
+		--repo-dir "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41" \
+		--base-ref "5dbec55b399c2c4323f565bb2c6745cacb574416"
+Run manifest: /private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/run-manifest.json
+Run ID: development-69490-41-v4
+Changed files: 0

@@ -1,0 +1,120 @@
+# regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy
+score=358.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: function, functions, groovy, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_string_functions_test_string_function_groovy, sql, sql_functions, string_function | Exact identifier overlap: substring_index | Exact identifier overlap: debug_skip_fold_constant, hash, properties, replication_num (file content) | semantic path term:function | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile
+
+## lines 71-107: matched task/root-cause token
+   71:     qt_sql "select unhex('');"
+   72:     qt_sql "select unhex(NULL);"
+   73: 
+   74: 
+   75:     qt_sql_unhex_null "select unhex_null('@');"
+   76:     qt_sql_unhex_null "select unhex_null('68656C6C6F2C646F726973');"
+   77:     qt_sql_unhex_null "select unhex_null('41');"
+   78:     qt_sql_unhex_null "select unhex_null('4142');"
+   79:     qt_sql_unhex_null "select unhex_null('');"
+   80:     qt_sql_unhex_null "select unhex_null(NULL);"
+   81: 
+   82:     qt_sql_instr "select instr(\"abc\", \"b\");"
+   83:     qt_sql_instr "select instr(\"abc\", \"d\");"
+   84:     qt_sql_instr "select instr(\"abc\", null);"
+   85:     qt_sql_instr "select instr(null, \"a\");"
+   86:     qt_sql_instr "SELECT instr('foobar', '');"
+   87:     qt_sql_instr "SELECT instr('上海天津北京杭州', '北京');"
+   88: 
+   89:     qt_sql "SELECT lcase(\"AbC123\");"
+   90:     qt_sql "SELECT lower(\"AbC123\");"
+   91: 
+   92:     qt_sql "SELECT initcap(\"AbC123abc abc.abc,?|abc\");"
+   93: 
+   94:     qt_sql "select left(\"Hello doris\",5);"
+   95:     qt_sql "select right(\"Hello doris\",5);"
+   96: 
+   97:     qt_sql "select length(\"abc\");"
+   98: 
+   99:     qt_sql_locate "SELECT LOCATE('bar', 'foobarbar');"
+  100:     qt_sql_locate "SELECT LOCATE('xbar', 'foobar');"
+  101:     qt_sql_locate "SELECT LOCATE('', 'foobar');"
+  102:     qt_sql_locate "SELECT LOCATE('北京', '上海天津北京杭州');"
+  103: 
+  104:     qt_sql "SELECT lpad(\"hi\", 5, \"xy\");"
+  105:     qt_sql "SELECT lpad(\"hi\", 1, \"xy\");"
+  106:     qt_sql "SELECT rpad(\"hi\", 5, \"xy\");"
+  107:     qt_sql "SELECT rpad(\"hi\", 1, \"xy\");"
+
+## lines 159-195: matched task/root-cause token
+  159:     qt_sql "select strright(NULL, 1);"
+  160:     qt_sql "select strright(\"good morning\", NULL);"
+  161:     qt_sql "select right(NULL, 1);"
+  162:     qt_sql "select right(\"good morning\", NULL);"
+  163:     qt_sql "select strright(\"Hello doris\", 5);"
+  164:     qt_sql "select right(\"Hello doris\", 5);"
+  165:     qt_sql "select strleft(\"good morning\", 120);"
+  166:     qt_sql "select strleft(\"good morning\", -5);"
+  167:     qt_sql "select strright(\"Hello doris\", 120);"
+  168:     qt_sql "select strright(\"Hello doris\", -5);"
+  169:     qt_sql "select left(\"good morning\", 120);"
+  170:     qt_sql "select left(\"good morning\", -5);"
+  171:     qt_sql "select right(\"Hello doris\", 120);"
+  172:     qt_sql "select right(\"Hello doris\", -6);"
+  173: 
+  174:     qt_convert_1 "select convert('装装装装装' using gbk);"
+  175: 
+  176:     sql """ drop table if exists left_right_test; """
+  177:     sql """ create table left_right_test (
+  178:         id INT NULL,
+  179:         name VARCHAR(16) NULL
+  180:     )
+  181:     UNIQUE KEY(id)
+  182:     DISTRIBUTED BY HASH(id) BUCKETS 1
+  183:     PROPERTIES ("replication_num"="1");
+  184:     """
+  185:     sql """
+  186:         insert into left_right_test values
+  187:         (1, "Isaac Newton"),
+  188:         (2, "Albert Einstein"),
+  189:         (3, "Marie Curie"),
+  190:         (4, "Charles Darwin"),
+  191:         (5, "Stephen Hawking");
+  192:     """
+  193: 
+  194:     qt_select_null_str """
+  195:     select
+
+## lines 223-259: matched task/root-cause token
+  223:     qt_select_not_null_str """
+  224:     select
+  225:     id,
+  226:     strleft(name, 5),
+  227:     strright(name, 5),
+  228:     left(name, 6),
+  229:     right(name, 6)
+  230:     from left_right_test
+  231:     order by id;
+  232:     """
+  233: 
+  234:     qt_sql "select substring('abc1', 2);"
+  235:     qt_sql "select substring('abc1', -2);"
+  236:     qt_sql "select substring('abc1', 5);"
+  237:     qt_sql "select substring('abc1def', 2, 2);"
+  238:     qt_sql "select substring('abcdef',3,-1);"
+  239:     qt_sql "select substring('abcdef',-3,-1);"
+  240:     qt_sql "select substring('abcdef',10,1);"
+  241:     sql """ set debug_skip_fold_constant = true;"""
+  242:     qt_substring_utf8_sql "select substring('中文测试',5);"
+  243:     qt_substring_utf8_sql "select substring('中文测试',4);"
+  244:     qt_substring_utf8_sql "select substring('中文测试',2,2);"
+  245:     qt_substring_utf8_sql "select substring('中文测试',-1,2);"
+  246:     sql """ set debug_skip_fold_constant = false;"""
+  247:     qt_substring_utf8_sql "select substring('中文测试',5);"
+  248:     qt_substring_utf8_sql "select substring('中文测试',4);"
+  249:     qt_substring_utf8_sql "select substring('中文测试',2,2);"
+  250:     qt_substring_utf8_sql "select substring('中文测试',-1,2);"
+  251: 
+  252:     sql """ drop table if exists test_string_function; """
+  253:     sql """ create table test_string_function (
+  254:         k1 varchar(16),
+  255:         v1 int
+  256:     ) distributed by hash (k1) buckets 1
+  257:     properties ("replication_num"="1");
+  258:     """
+  259:     sql """ insert into test_string_function values

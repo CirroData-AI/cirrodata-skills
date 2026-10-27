@@ -1,0 +1,107 @@
+# regression-test/suites/external_table_p0/iceberg/action/test_iceberg_v3_row_lineage_rewrite_data_files.groovy
+score=676.0 bucket=tests priority=high
+reason=SQL regression validation is required for optimizer/query correctness. | Token overlap: action, external, external_table_p0, files, groovy, iceberg, iceberg_v3_row_lineage_rewrite_data_files, lineage, regression, regression_test_suites_external_table_p0_iceberg_action_test_iceberg_v3_row_lineage_rewrite_data_files_groovy | Exact identifier overlap: exists, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic path term:rewrite | test context preferred for active semantic profile
+
+## lines 14-37: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_iceberg_v3_row_lineage_rewrite_data_files", "p0,external,iceberg,external_docker,external_docker_iceberg") {
+   19:     String enabled = context.config.otherConfigs.get("enableIcebergTest")
+   20:     if (enabled == null || !enabled.equalsIgnoreCase("true")) {
+   21:         logger.info("Iceberg test is disabled")
+   22:         return
+   23:     }
+   24: 
+   25:     String catalogName = "test_iceberg_v3_row_lineage_rewrite_data_files"
+   26:     String dbName = "test_row_lineage_rewrite_db"
+   27:     String restPort = context.config.otherConfigs.get("iceberg_rest_uri_port")
+   28:     String minioPort = context.config.otherConfigs.get("iceberg_minio_port")
+   29:     String externalEnvIp = context.config.otherConfigs.get("externalEnvIp")
+   30:     String endpoint = "http://${externalEnvIp}:${minioPort}"
+   31: 
+   32:     def formats = ["parquet", "orc"]
+   33: 
+   34:     def schemaContainsField = { schemaRows, fieldName ->
+   35:         String target = fieldName.toLowerCase()
+   36:         return schemaRows.any { row -> row.toString().toLowerCase().contains(target) }
+   37:     }
+
+## lines 45-81: matched task/root-cause token
+   45:                 "s3.secret_key" = "password",
+   46:                 "s3.endpoint" = "${endpoint}",
+   47:                 "s3.region" = "us-east-1"
+   48:             )
+   49:         """)
+   50:     }
+   51: 
+   52:     def assertCurrentFilesContainRowLineageColumns = { tableName, format ->
+   53:         def files = sql("""select file_path, lower(file_format) from ${tableName}\$files order by file_path""")
+   54:         log.info("Checking rewritten files for physical row lineage columns in ${tableName}: ${files}")
+   55:         assertTrue(files.size() > 0, "Current files should exist for ${tableName}")
+   56:         files.each { row ->
+   57:             assertEquals(format, row[1].toString())
+   58:             assertTrue(row[0].toString().endsWith(format == "parquet" ? ".parquet" : ".orc"),
+   59:                     "Current data file should match ${format} for ${tableName}, file=${row[0]}")
+   60:             def schemaRows = fileSchemaRows(row[0].toString(), format)
+   61:             log.info("Rewritten ${format} schema for ${tableName}, file=${row[0]} -> ${schemaRows}")
+   62:             assertTrue(schemaContainsField(schemaRows, "_row_id"),
+   63:                     "Rewritten file should physically contain _row_id for ${tableName}, schema=${schemaRows}")
+   64:             assertTrue(schemaContainsField(schemaRows, "_last_updated_sequence_number"),
+   65:                     "Rewritten file should physically contain _last_updated_sequence_number for ${tableName}, schema=${schemaRows}")
+   66:         }
+   67:     }
+   68: 
+   69:     def assertCurrentFilesDoNotContainRowLineageColumns = { tableName, format ->
+   70:         def files = sql("""select file_path, lower(file_format) from ${tableName}\$files order by file_path""")
+   71:         log.info("Checking regular INSERT files for absence of physical row lineage columns in ${tableName}: ${files}")
+   72:         assertTrue(files.size() > 0, "Current files should exist for ${tableName}")
+   73:         files.each { row ->
+   74:             assertEquals(format, row[1].toString())
+   75:             assertTrue(row[0].toString().endsWith(format == "parquet" ? ".parquet" : ".orc"),
+   76:                     "Current data file should match ${format} for ${tableName}, file=${row[0]}")
+   77:             def schemaRows = fileSchemaRows(row[0].toString(), format)
+   78:             log.info("Regular INSERT ${format} schema for ${tableName}, file=${row[0]} -> ${schemaRows}")
+   79:             assertTrue(!schemaContainsField(schemaRows, "_row_id"),
+   80:                     "Normal INSERT file should not contain _row_id for ${tableName}, schema=${schemaRows}")
+   81:             assertTrue(!schemaContainsField(schemaRows, "_last_updated_sequence_number"),
+
+## lines 86-122: matched task/root-cause token
+   86:     def lineageMap = { tableName ->
+   87:         def rows = sql("""
+   88:             select id, _row_id, _last_updated_sequence_number
+   89:             from ${tableName}
+   90:             order by id
+   91:         """)
+   92:         Map<Integer, List<String>> result = [:]
+   93:         rows.each { row ->
+   94:             result[row[0].toString().toInteger()] = [row[1].toString(), row[2].toString()]
+   95:         }
+   96:         log.info("Built lineage map for ${tableName}: ${result}")
+   97:         return result
+   98:     }
+   99: 
+  100:     def assertLineageMapEquals = { expected, actual, tableName ->
+  101:         log.info("Comparing lineage maps for ${tableName}: expected=${expected}, actual=${actual}")
+  102:         assertEquals(expected.size(), actual.size())
+  103:         expected.each { key, value ->
+  104:             assertTrue(actual.containsKey(key), "Missing id=${key} after rewrite for ${tableName}")
+  105:             assertEquals(value[0], actual[key][0])
+  106:             assertEquals(value[1], actual[key][1])
+  107:         }
+  108:     }
+  109: 
+  110:     def runRewriteAndAssert = { tableName, format, expectedCount ->
+  111:         def filesBefore = sql("""select file_path from ${tableName}\$files order by file_path""")
+  112:         def snapshotsBefore = sql("""select snapshot_id from ${tableName}\$snapshots order by committed_at""")
+  113:         log.info("Checking rewrite preconditions for ${tableName}: filesBefore=${filesBefore}, snapshotsBefore=${snapshotsBefore}")
+  114:         assertTrue(filesBefore.size() >= 2,
+  115:                 "Rewrite test requires at least 2 input files for ${tableName}, but got ${filesBefore.size()}")
+  116: 
+  117:         def visibleBefore = sql("""select * from ${tableName} order by id""")
+  118:         def rowLineageBefore = lineageMap(tableName)
+  119:         log.info("Visible rows before rewrite for ${tableName}: ${visibleBefore}")
+  120: 
+  121:         assertCurrentFilesDoNotContainRowLineageColumns(tableName, format)
+  122: 

@@ -1,0 +1,120 @@
+# be/src/format_v2/parquet/native_schema_desc.cpp
+score=604.0 bucket=supporting priority=high
+reason=BE execution/vectorized module inferred. | Token overlap: context, cpp, desc, index, int, only, required, static | Exact identifier overlap: key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:validate
+
+## lines 23-59: matched function symbol is_group_node
+   23: #include <functional>
+   24: #include <ostream>
+   25: #include <unordered_set>
+   26: #include <utility>
+   27: 
+   28: #include "common/cast_set.h"
+   29: #include "common/exception.h"
+   30: #include "common/logging.h"
+   31: #include "core/data_type/data_type_array.h"
+   32: #include "core/data_type/data_type_factory.hpp"
+   33: #include "core/data_type/data_type_map.h"
+   34: #include "core/data_type/data_type_struct.h"
+   35: #include "core/data_type/define_primitive_type.h"
+   36: #include "util/slice.h"
+   37: #include "util/string_util.h"
+   38: 
+   39: namespace doris::format::parquet {
+   40: 
+   41: static bool is_group_node(const tparquet::SchemaElement& schema) {
+   42:     return schema.num_children > 0;
+   43: }
+   44: 
+   45: static bool is_list_node(const tparquet::SchemaElement& schema) {
+   46:     // Writers may emit only the modern logical type, so collection shape must not depend on the
+   47:     // deprecated converted_type field being duplicated in the footer.
+   48:     return (schema.__isset.converted_type &&
+   49:             schema.converted_type == tparquet::ConvertedType::LIST) ||
+   50:            (schema.__isset.logicalType && schema.logicalType.__isset.LIST);
+   51: }
+   52: 
+   53: static bool is_map_node(const tparquet::SchemaElement& schema) {
+   54:     return (schema.__isset.converted_type &&
+   55:             (schema.converted_type == tparquet::ConvertedType::MAP ||
+   56:              schema.converted_type == tparquet::ConvertedType::MAP_KEY_VALUE)) ||
+   57:            (schema.__isset.logicalType && schema.logicalType.__isset.MAP);
+   58: }
+   59: 
+
+## lines 194-230: matched function symbol validate_variant_primitive_type
+  194:          precision < 19)) {
+  195:         return Status::Corruption(
+  196:                 "Parquet Variant DECIMAL precision {} does not match physical type {}", precision,
+  197:                 physical_type);
+  198:     }
+  199:     if (physical_type == tparquet::Type::FIXED_LEN_BYTE_ARRAY) {
+  200:         static constexpr int32_t MAX_PRECISION_BY_LENGTH[] = {2,  4,  6,  9,  11, 14, 16, 18,
+  201:                                                               21, 23, 26, 28, 31, 33, 35, 38};
+  202:         if (!schema.__isset.type_length || schema.type_length <= 0 || schema.type_length > 16 ||
+  203:             precision > MAX_PRECISION_BY_LENGTH[schema.type_length - 1]) {
+  204:             return Status::Corruption(
+  205:                     "Parquet Variant DECIMAL precision {} does not fit fixed length {}", precision,
+  206:                     schema.__isset.type_length ? schema.type_length : -1);
+  207:         }
+  208:     }
+  209:     return Status::OK();
+  210: }
+  211: 
+  212: static Status validate_variant_primitive_type(const NativeFieldSchema& typed) {
+  213:     const auto& schema = typed.parquet_schema;
+  214:     auto logical = variant_logical_annotation(schema);
+  215:     auto converted = variant_converted_annotation(schema);
+  216:     if (logical == VariantPrimitiveAnnotation::UNSUPPORTED ||
+  217:         converted == VariantPrimitiveAnnotation::UNSUPPORTED ||
+  218:         (logical != VariantPrimitiveAnnotation::NONE &&
+  219:          converted != VariantPrimitiveAnnotation::NONE && logical != converted)) {
+  220:         return Status::Corruption(
+  221:                 "Parquet Variant typed value {} has an unsupported logical annotation", typed.name);
+  222:     }
+  223:     const auto annotation = logical != VariantPrimitiveAnnotation::NONE ? logical : converted;
+  224:     const auto physical = schema.type;
+  225:     bool valid = false;
+  226:     switch (physical) {
+  227:     case tparquet::Type::BOOLEAN:
+  228:         valid = annotation == VariantPrimitiveAnnotation::NONE;
+  229:         break;
+  230:     case tparquet::Type::INT32:
+
+## lines 341-377: matched class symbol WrapperContext
+  341:     }
+  342:     const auto expected_value_repetition = typed_value == nullptr
+  343:                                                    ? tparquet::FieldRepetitionType::REQUIRED
+  344:                                                    : tparquet::FieldRepetitionType::OPTIONAL;
+  345:     // SQL nullability belongs to the outer Variant group. Only shredding makes value optional,
+  346:     // because typed_value may carry all or part of the logical value instead.
+  347:     if (!value->children.empty() || value->physical_type != tparquet::Type::BYTE_ARRAY ||
+  348:         value->parquet_schema.repetition_type != expected_value_repetition) {
+  349:         return Status::Corruption("Parquet Variant {} value must be a {} BYTE_ARRAY",
+  350:                                   group_field.name,
+  351:                                   typed_value == nullptr ? "required" : "optional");
+  352:     }
+  353:     if (typed_value != nullptr &&
+  354:         typed_value->parquet_schema.repetition_type != tparquet::FieldRepetitionType::OPTIONAL) {
+  355:         return Status::Corruption("Parquet Variant {} typed_value must be optional",
+  356:                                   group_field.name);
+  357:     }
+  358: 
+  359:     enum class WrapperContext : uint8_t { OBJECT_FIELD, ARRAY_ELEMENT };
+  360:     std::function<Status(const NativeFieldSchema&)> validate_typed_value;
+  361:     std::function<Status(const NativeFieldSchema&, WrapperContext)> validate_wrapper;
+  362:     validate_wrapper = [&](const NativeFieldSchema& wrapper, WrapperContext context) -> Status {
+  363:         const bool valid_wrapper_repetition =
+  364:                 wrapper.parquet_schema.__isset.repetition_type &&
+  365:                 (wrapper.parquet_schema.repetition_type ==
+  366:                          tparquet::FieldRepetitionType::REQUIRED ||
+  367:                  (allow_paimon_shredded_layout && wrapper.parquet_schema.repetition_type ==
+  368:                                                           tparquet::FieldRepetitionType::OPTIONAL));
+  369:         // The Parquet Variant specification requires wrapper groups. Paimon's unannotated
+  370:         // physical carrier makes them optional, so accept that representation only through the
+  371:         // table-format override. Materialization still rejects an actually null array element;
+  372:         // an absent object wrapper represents a missing key.
+  373:         if (!valid_wrapper_repetition) {
+  374:             return Status::Corruption("Parquet Variant shredded wrapper {} must be required",
+  375:                                       wrapper.name);
+  376:         }
+  377:         const NativeFieldSchema* fallback = nullptr;

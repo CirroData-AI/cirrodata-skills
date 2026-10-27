@@ -1,0 +1,106 @@
+# regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy
+score=346.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: arithmatic, constant, expression, fold, fold_constant, fold_constant_string_arithmatic, groovy, nereids, nereids_p0, regression | Exact identifier overlap: substring_index | Exact identifier overlap: hash, substring_index (file content) | semantic path term:nereids | test context preferred for active semantic profile
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("fold_constant_string_arithmatic") {
+   19:     sql "set enable_nereids_planner=true"
+   20:     sql "set enable_fallback_to_original_planner=false"
+   21:     sql "set enable_fold_constant_by_be=false"
+   22: 
+   23:     // append_trailing_char_if_absent
+   24:     testFoldConst("select append_trailing_char_if_absent('', '!')")
+   25:     testFoldConst("select append_trailing_char_if_absent(12345, '!')")
+   26:     testFoldConst("select append_trailing_char_if_absent('a','c')")
+   27:     testFoldConst("select append_trailing_char_if_absent('ac','c')")
+   28:     testFoldConst("select append_trailing_char_if_absent(cast('a' as string), cast('c' as string))")
+   29:     testFoldConst("select append_trailing_char_if_absent(cast('ac' as string), cast('c' as string))")
+   30:     testFoldConst("select append_trailing_char_if_absent('hello!', '!')")
+   31: //    testFoldConst("select append_trailing_char_if_absent('hello', '😊')")
+   32: //    testFoldConst("select append_trailing_char_if_absent('hello😊', '😊')")
+   33: //    testFoldConst("select append_trailing_char_if_absent('hello😊', '(ಥ _ ಥ)')")
+   34:     testFoldConst("select append_trailing_char_if_absent('hello', ' ')")
+   35:     testFoldConst("select append_trailing_char_if_absent('hello', '')")
+   36:     testFoldConst("select append_trailing_char_if_absent('hello', '?')")
+
+## lines 161-197: matched task/root-cause token
+  161:     // find_in_set
+  162:     testFoldConst("select find_in_set('a', null)")
+  163:     testFoldConst("select find_in_set('b', 'a,b,c')")
+  164:     testFoldConst("select find_in_set('b', ' a,b,c')")
+  165:     testFoldConst("select find_in_set('b', 'a ,b,c')")
+  166:     testFoldConst("select find_in_set('b', 'a, b,c')")
+  167:     testFoldConst("select find_in_set('b', 'a,b,c ')")
+  168:     testFoldConst("select find_in_set('a,b,c ', 'a,b,c')")
+  169:     testFoldConst("select find_in_set('b', 'a,b,c')")
+  170:     testFoldConst("select find_in_set(cast('a' as string), NULL)")
+  171:     testFoldConst("select find_in_set(cast('b' as string), cast('a,b,c' as string))")
+  172:     testFoldConst("select find_in_set(cast('b' as string), cast('a,b,c' as string))")
+  173:     testFoldConst("select find_in_set(cast('d' as string), cast('a,b,c' as string))")
+  174:     testFoldConst("select find_in_set(cast('d' as string), cast('a,b,c' as string))")
+  175:     testFoldConst("select find_in_set('d', 'a,b,c')")
+  176:     testFoldConst("select find_in_set('d', 'a,b,c')")
+  177:     testFoldConst("select find_in_set(null, 'a,b,c')")
+  178:     testFoldConst("select find_in_set(NULL, cast('a,b,c' as string))")
+  179:     testFoldConst("SELECT find_in_set('A', '哈哈哈AAA')")
+  180:     testFoldConst("SELECT find_in_set('哈','哈哈哈AAA')")
+  181:     testFoldConst("SELECT find_in_set(' ','哈哈哈AAA')")
+  182:     testFoldConst("SELECT find_in_set('','哈哈哈AAA')")
+  183:     testFoldConst("SELECT find_in_set(',','a,')")
+  184:     testFoldConst("SELECT find_in_set(',','哈哈哈AAA')")
+  185: 
+  186:     // hex
+  187:     testFoldConst("select hex('@')")
+  188:     testFoldConst("select hex('1')")
+  189:     testFoldConst("select hex(-1)")
+  190:     testFoldConst("select hex(-1)")
+  191:     testFoldConst("select hex('12')")
+  192:     testFoldConst("select hex(12)")
+  193:     testFoldConst("select hex(12)")
+  194:     testFoldConst("select hex(-255)")
+  195:     testFoldConst("select hex(-255)")
+  196:     testFoldConst("select hex(255)")
+  197:     testFoldConst("select hex(255)")
+
+## lines 232-268: matched task/root-cause token
+  232:      testFoldConst("select initcap('aBcDeF')")
+  233:      testFoldConst("select initcap('hello world!')")
+  234:      testFoldConst("select initcap('123abcDEF')")
+  235:      testFoldConst("select initcap(' ')")
+  236:      testFoldConst("select initcap('null')")
+  237:      testFoldConst("select initcap('ärger')")
+  238:      testFoldConst("select initcap('über')")
+  239:      testFoldConst("select initcap('a1!b2@c3#')")
+  240:      testFoldConst("select initcap('john o''connor')")
+  241:      testFoldConst("select initcap('mcdonald''s')")
+  242:      testFoldConst("select initcap('abc-def')")
+  243:      testFoldConst("select initcap('foo_bar')")
+  244:      testFoldConst("select initcap(' test ')")
+  245:      testFoldConst("select initcap('xyz,zyx')")
+  246:      testFoldConst("select initcap('123 456')")
+  247:      testFoldConst("select initcap('.,abc')")
+  248:      testFoldConst("select initcap('[]test')")
+  249:      testFoldConst("select initcap('<d83d><dc3c><d83d><dc3b>')")
+  250:      testFoldConst("select initcap('aaAAaa')")
+  251:      testFoldConst("select initcap(substring('abcd', 2))")
+  252:      testFoldConst("select initcap(concat('a', '-test'))")
+  253:      testFoldConst("select initcap('hello world')")
+  254:      testFoldConst("select initcap('mixedCASE')")
+  255:      testFoldConst("select initcap('UPPERCASE')")
+  256:      testFoldConst("select initcap('lowercase')")
+  257:      testFoldConst("select initcap('multiple spaces')")
+  258:      testFoldConst("select initcap('hyphenated-word')")
+  259:      testFoldConst("select initcap('under_score')")
+  260:      testFoldConst("select initcap('dot.test')")
+  261:      testFoldConst("select initcap('colon:test')")
+  262:      testFoldConst("select initcap('semi;test')")
+  263:      testFoldConst("select initcap('quote''test')")
+  264:      testFoldConst("select initcap('slash/test')")
+  265:      testFoldConst("select initcap('emoji<d83d><dc3c>test')")
+  266:      testFoldConst("select initcap('数字123test')")
+  267:      testFoldConst("select initcap(' leading space')")
+  268:      testFoldConst("select initcap('trailing space ')")

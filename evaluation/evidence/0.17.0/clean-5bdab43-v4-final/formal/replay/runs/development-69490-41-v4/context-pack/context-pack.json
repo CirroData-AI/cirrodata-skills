@@ -1,0 +1,1980 @@
+{
+  "version": "2026-10-27-v1.31-semantic-review-contract",
+  "task": {
+    "query": "Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+    "task_type": "wrong_result_bugfix",
+    "classification_reasons": [
+      "explicit task_type=wrong_result_bugfix",
+      "default classification"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "Nereids",
+      "BEExecution",
+      "Load"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-4.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/patch-plan.json",
+    "index_dir": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/repo-index",
+    "repo_dir": "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+    "changed_files_count": 0,
+    "index_source_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "index_provenance": "bound",
+    "context_files_count": 11,
+    "tokens_used": [
+      "100",
+      "200",
+      "300",
+      "action",
+      "add",
+      "add_a_sql_regression_case_under_regression_test_suites_that_fails_before_the_fix_and_passes_after_it",
+      "adjacent",
+      "after",
+      "all",
+      "always",
+      "an",
+      "applicability",
+      "approved",
+      "approved_boundary_and_adjacent_control_assertions",
+      "assertions",
+      "automatic",
+      "be_test_testutil_index_storage_test_util_cpp",
+      "beexecution",
+      "before",
+      "boundary",
+      "branch",
+      "buckets",
+      "bugfix",
+      "case",
+      "caused",
+      "changed",
+      "changed_files",
+      "check",
+      "commit",
+      "companion",
+      "compare",
+      "compare_explain_plans_and_identify_whether_the_wrong_result_is_caused_by_fe_planning_or_be_execution",
+      "compare_results_with_nereids_enabled_and_disabled",
+      "compared",
+      "comparison",
+      "confirmed",
+      "conservative",
+      "context",
+      "control",
+      "correlated",
+      "correlated_exists_and_in_row_limits_require_distinguishing_zero_limits_offsets_and_top_k_semantics_sort_elimination_is_review_context_rather_than_an_automatic_companion_edit",
+      "cpp",
+      "create",
+      "create_or_locate_a_minimal_sql_reproduction_before_selecting_a_patch_location",
+      "desc",
+      "disabled",
+      "distinguishing",
+      "distributed",
+      "do_not_modify_optimizer_rules_until_the_wrong_plan_shape_is_confirmed",
+      "duplicate",
+      "dynamic",
+      "edit",
+      "elimination",
+      "enabled",
+      "exact",
+      "exact_branch_rewrite_order_and_limit_responsibilities",
+      "execution",
+      "exists",
+      "explain",
+      "explain_nereids_off",
+      "explain_nereids_on",
+      "explain_with_nereids_enabled_is_required",
+      "external",
+      "external_table_p0",
+      "fails",
+      "fe",
+      "fe_correlated_subquery_row_limit",
+      "fe_correlated_subquery_row_limits",
+      "files",
+      "fix",
+      "groovy",
+      "hash",
+      "high",
+      "iceberg",
+      "iceberg_v3_row_lineage_rewrite_data_files",
+      "identify",
+      "inconsistent",
+      "index",
+      "index_storage_test_util",
+      "insert"
+    ],
+    "snippets_dir": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/context-pack/snippets",
+    "production_expansion_files_count": 3,
+    "context_total_bytes": 97853
+  },
+  "context_files": [
+    {
+      "path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+      "score": 310.5,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic+rule-test-candidate",
+      "reason": "SQL regression validation is required for optimizer/query correctness. | Executable declarative test candidate from fe_correlated_subquery_row_limit. | Token overlap: groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_subquery_subquery_unnesting_groovy, subquery, subquery_unnesting, suites, unnesting | Exact identifier overlap: exists, hash, key (file content) | semantic path term:nereids | semantic path term:query | test context preferred for active semantic profile",
+      "selection_reason": "SQL regression validation is required for optimizer/query correctness. | Executable declarative test candidate from fe_correlated_subquery_row_limit. | Token overlap: groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_subquery_subquery_unnesting_groovy, subquery, subquery_unnesting, suites, unnesting | Exact identifier overlap: exists, hash, key (file content) | semantic path term:nereids | semantic path term:query | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "groovy",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "regression",
+        "regression_test_suites_nereids_p0_subquery_subquery_unnesting_groovy",
+        "subquery",
+        "subquery_unnesting",
+        "suites",
+        "unnesting"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 2,
+          "end_line": 38,
+          "reason": "matched task/root-cause token",
+          "text": "    2: // or more contributor license agreements.  See the NOTICE file\n    3: // distributed with this work for additional information\n    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite (\"subquery_unnesting\") {\n   19:     sql \"\"\" SET enable_nereids_planner=true\"\"\"\n   20:     sql \"set enable_fallback_to_original_planner=false\"\n   21: \n   22:     sql \"drop table if exists t1\"\n   23:     sql \"drop table if exists t2\"\n   24:     sql \"drop table if exists t3\"\n   25:     \n   26:     sql \"\"\"create table t1\n   27:                     (k1 bigint, k2 bigint)\n   28:                     ENGINE=OLAP\n   29:             DUPLICATE KEY(k1, k2)\n   30:             COMMENT 'OLAP'\n   31:             DISTRIBUTED BY HASH(k2) BUCKETS 1\n   32:             PROPERTIES (\n   33:             \"replication_num\" = \"1\"\n   34:             );\"\"\"\n   35:     sql \"\"\"create table t2\n   36:                     (k1 int, k2 varchar(128), k3 bigint, v1 bigint, v2 bigint)\n   37:                     ENGINE=OLAP\n   38:             DUPLICATE KEY(k1, k2)"
+        },
+        {
+          "start_line": 39,
+          "end_line": 75,
+          "reason": "matched task/root-cause token",
+          "text": "   39:             COMMENT 'OLAP'\n   40:             DISTRIBUTED BY HASH(k2) BUCKETS 1\n   41:             PROPERTIES (\n   42:             \"replication_num\" = \"1\"\n   43:             );\"\"\"\n   44:     sql \"\"\"create table t3\n   45:                     (k1 bigint, k2 bigint)\n   46:                     ENGINE=OLAP\n   47:             DUPLICATE KEY(k1, k2)\n   48:             COMMENT 'OLAP'\n   49:             DISTRIBUTED BY HASH(k2) BUCKETS 1\n   50:             PROPERTIES (\n   51:             \"replication_num\" = \"1\"\n   52:             );\"\"\"\n   53:     sql \"\"\"insert into t1 values (1,null),(null,1),(1,2), (null,2),(1,3), (2,4), (2,5), (3,3), (3,4), (20,2), (22,3), (24,4),(null,null);\"\"\"\n   54:     sql \"\"\"insert into t2 values (1,'abc',2,3,4), (1,'abcd',3,3,4), (2,'xyz',2,4,2), (2,'uvw',3,4,2), (2,'uvw',3,4,2), (3,'abc',4,5,3), (3,'abc',4,5,3), (null,null,null,null,null);\"\"\"\n   55:     sql \"\"\"insert into t3 values (1,null),(null,1),(1,4), (1,2), (null,3), (2,4), (3,7), (3,9),(null,null),(5,1);\"\"\"\n   56: \n   57:     sql \"drop table if exists sub_query_correlated_subquery1\"\n   58:     sql \"drop table if exists sub_query_correlated_subquery3\"\n   59: \n   60:     sql \"\"\"create table if not exists sub_query_correlated_subquery1\n   61:             (k1 bigint, k2 bigint)\n   62:             duplicate key(k1)\n   63:             distributed by hash(k2) buckets 1\n   64:             properties('replication_num' = '1');\"\"\"\n   65:     sql \"\"\"create table if not exists sub_query_correlated_subquery3\n   66:             (k1 int, k2 varchar(128), k3 bigint, v1 bigint, v2 bigint)\n   67:             distributed by hash(k2) buckets 1\n   68:             properties('replication_num' = '1');\"\"\"\n   69:     sql \"\"\"insert into sub_query_correlated_subquery1 values (1,null),(null,1),(1,2), (null,2),(1,3), (2,4), (2,5), (3,3), (3,4), (20,2), (22,3), (24,4),(null,null);\"\"\"\n   70:     sql \"\"\"insert into sub_query_correlated_subquery3 values (1,\"abc\",2,3,4), (1,\"abcd\",3,3,4), (2,\"xyz\",2,4,2), (2,\"uvw\",3,4,2), (2,\"uvw\",3,4,2), (3,\"abc\",4,5,3), (3,\"abc\",4,5,3), (null,null,null,null,null);\"\"\"\n   71: \n   72:     qt_select1 \"\"\"select * from sub_query_correlated_subquery1 where sub_query_correlated_subquery1.k1 < (select sum(sub_query_correlated_subquery3.k3) from sub_query_correlated_subquery3 where sub_query_correlated_subquery3.v2 = sub_query_correlated_subquery1.k2) OR k1 < 10 order by k1, k2;\"\"\"\n   73:     qt_select2 \"\"\"select * from sub_query_correlated_subquery1 where sub_query_correlated_subquery1.k1 < (select sum(sub_query_correlated_subquery3.k3) from sub_query_correlated_subquery3 where sub_query_correlated_subquery3.v2 = sub_query_correlated_subquery1.k2) order by k1, k2;\"\"\"\n   74:     qt_select3 \"\"\"SELECT * FROM sub_query_correlated_subquery1 WHERE k1 > (SELECT AVG(k1) FROM sub_query_correlated_subquery3) OR k1 < 10 order by k1, k2;\"\"\"\n   75:     qt_select4 \"\"\"select * from sub_query_correlated_subquery1 where sub_query_correlated_subquery1.k1 < (select sum(sub_query_correlated_subquery3.k3) from sub_query_correlated_subquery3 where sub_query_correlated_subquery3.v2 = 2) order by k1, k2;\"\"\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 6699
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+      "score": 116.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "heuristic+root-cause",
+      "reason": "Nereids module inferred. | Declarative production candidate from fe_correlated_subquery_row_limit. | Token overlap: limit, nereids, rewrite, rules | semantic path term:nereids | semantic path term:rewrite | semantic symbol term:rewrite",
+      "selection_reason": "Nereids module inferred. | Declarative production candidate from fe_correlated_subquery_row_limit. | Token overlap: limit, nereids, rewrite, rules | semantic path term:nereids | semantic path term:rewrite | semantic symbol term:rewrite",
+      "rule_ids": [
+        "fe_correlated_subquery_row_limit",
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "fe",
+        "limit",
+        "nereids",
+        "rewrite",
+        "rules"
+      ],
+      "symbols": [
+        {
+          "name": "EliminateLimitUnderApply",
+          "kind": "class",
+          "container": null,
+          "line_start": 31,
+          "line_end": 31,
+          "signature": "public class EliminateLimitUnderApply extends OneRewriteRuleFactory {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 13,
+          "end_line": 46,
+          "reason": "matched class symbol EliminateLimitUnderApply",
+          "text": "   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: package org.apache.doris.nereids.rules.rewrite;\n   19: \n   20: import org.apache.doris.nereids.rules.Rule;\n   21: import org.apache.doris.nereids.rules.RuleType;\n   22: import org.apache.doris.nereids.trees.plans.Plan;\n   23: \n   24: import com.google.common.collect.ImmutableList;\n   25: \n   26: import java.util.List;\n   27: \n   28: /**\n   29:  * EliminateLimitUnderApply.\n   30:  */\n   31: public class EliminateLimitUnderApply extends OneRewriteRuleFactory {\n   32:     @Override\n   33:     public Rule build() {\n   34:         return logicalApply(any(), logicalLimit()).then(apply -> {\n   35:             if (!apply.isCorrelated()) {\n   36:                 // must keep the limit if it's an uncorrelated because the return number of rows is affected by limit\n   37:                 return null;\n   38:             }\n   39:             List<Plan> children = new ImmutableList.Builder<Plan>()\n   40:                     .add(apply.left())\n   41:                     .add(apply.right().child())\n   42:                     .build();\n   43:             return apply.withChildren(children);\n   44:         }).toRule(RuleType.ELIMINATE_LIMIT_UNDER_APPLY);\n   45:     }\n   46: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2737
+    },
+    {
+      "path": "be/test/testutil/index_storage_test_util.cpp",
+      "score": 774.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_testutil_index_storage_test_util_cpp, case, cpp, create, files, index, index_storage_test_util, json, key, patch | Exact identifier overlap: key | Exact identifier overlap: exists, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | test context preferred for active semantic profile | semantic symbol term:execute,load,open,read,source",
+      "selection_reason": "Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_testutil_index_storage_test_util_cpp, case, cpp, create, files, index, index_storage_test_util, json, key, patch | Exact identifier overlap: key | Exact identifier overlap: exists, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | test context preferred for active semantic profile | semantic symbol term:execute,load,open,read,source",
+      "rule_ids": [],
+      "matched_terms": [
+        "be_test_testutil_index_storage_test_util_cpp",
+        "case",
+        "cpp",
+        "create",
+        "files",
+        "index",
+        "index_storage_test_util",
+        "json",
+        "key",
+        "patch",
+        "query",
+        "result",
+        "rows",
+        "shape",
+        "source",
+        "storage",
+        "table",
+        "testutil",
+        "util"
+      ],
+      "symbols": [
+        {
+          "name": "describe_filter_stats",
+          "kind": "function",
+          "container": null,
+          "line_start": 77,
+          "line_end": 77,
+          "signature": "std::string describe_filter_stats(const IndexReadResult& result) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "escape_for_variant_index_suffix",
+          "kind": "function",
+          "container": null,
+          "line_start": 92,
+          "line_end": 92,
+          "signature": "std::string escape_for_variant_index_suffix(const std::string& value) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "init_key_column",
+          "kind": "function",
+          "container": null,
+          "line_start": 126,
+          "line_end": 126,
+          "signature": "void init_key_column(ColumnPB* column_pb) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "append_predefined_paths",
+          "kind": "function",
+          "container": null,
+          "line_start": 208,
+          "line_end": 208,
+          "signature": "void append_predefined_paths(TabletSchema* schema, const IndexTabletOptions& options) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "index_references_any_column",
+          "kind": "function",
+          "container": null,
+          "line_start": 222,
+          "line_end": 222,
+          "signature": "bool index_references_any_column(const TabletIndexPB& index, const std::set<int32_t>& column_uids) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "make_read_query_options",
+          "kind": "function",
+          "container": null,
+          "line_start": 227,
+          "line_end": 227,
+          "signature": "TQueryOptions make_read_query_options(const IndexReadOptions& options) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "append_index",
+          "kind": "function",
+          "container": null,
+          "line_start": 247,
+          "line_end": 247,
+          "signature": "void append_index(TabletSchemaPB* schema_pb, const IndexSpec& spec) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "to_alter_index",
+          "kind": "function",
+          "container": null,
+          "line_start": 262,
+          "line_end": 262,
+          "signature": "TOlapTableIndex to_alter_index(const TabletSchema& schema, const IndexSpec& spec) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "repo_root_from_this_source_file",
+          "kind": "function",
+          "container": null,
+          "line_start": 298,
+          "line_end": 298,
+          "signature": "std::filesystem::path repo_root_from_this_source_file() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "batches_from_data_source",
+          "kind": "function",
+          "container": null,
+          "line_start": 331,
+          "line_end": 331,
+          "signature": "Result<std::vector<IndexBatch>> batches_from_data_source(const IndexDataSourceSpec& data_source) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "materialize_batches",
+          "kind": "function",
+          "container": null,
+          "line_start": 381,
+          "line_end": 381,
+          "signature": "Result<std::vector<IndexBatch>> materialize_batches(const IndexRowsetSpec& spec) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ensure_variant_json_shape",
+          "kind": "function",
+          "container": null,
+          "line_start": 394,
+          "line_end": 394,
+          "signature": "void ensure_variant_json_shape(const IndexBatch& batch, size_t column_pos) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 59,
+          "end_line": 95,
+          "reason": "matched function symbol describe_filter_stats",
+          "text": "   59: #include \"storage/storage_engine.h\"\n   60: #include \"storage/tablet/tablet_meta.h\"\n   61: #include \"storage/task/index_builder.h\"\n   62: #include \"util/debug_points.h\"\n   63: \n   64: namespace doris::index_storage_test {\n   65: namespace {\n   66: \n   67: constexpr uint32_t kMaxPathLen = 1024;\n   68: \n   69: #define RETURN_RESULT_IF_ERROR(stmt)                 \\\n   70:     do {                                             \\\n   71:         Status _status_ = (stmt);                    \\\n   72:         if (UNLIKELY(!_status_.ok())) {              \\\n   73:             return ResultError(std::move(_status_)); \\\n   74:         }                                            \\\n   75:     } while (false)\n   76: \n   77: std::string describe_filter_stats(const IndexReadResult& result) {\n   78:     std::ostringstream oss;\n   79:     oss << \"\\nfilter_stats:\"\n   80:         << \" rows_read=\" << result.rows_read << \" raw_rows_read=\" << result.stats.raw_rows_read\n   81:         << \" total_segments=\" << result.stats.total_segment_number\n   82:         << \" filtered_segments=\" << result.stats.filtered_segment_number\n   83:         << \" rows_inverted_index_filtered=\" << result.stats.rows_inverted_index_filtered\n   84:         << \" rows_stats_filtered=\" << result.stats.rows_stats_filtered\n   85:         << \" rows_stats_rp_filtered=\" << result.stats.rows_stats_rp_filtered\n   86:         << \" rows_bf_filtered=\" << result.stats.rows_bf_filtered\n   87:         << \" segment_dict_filtered=\" << result.stats.segment_dict_filtered\n   88:         << \" rows_conditions_filtered=\" << result.stats.rows_conditions_filtered;\n   89:     return oss.str();\n   90: }\n   91: \n   92: std::string escape_for_variant_index_suffix(const std::string& value) {\n   93:     auto hex_digit = [](int value) -> char {\n   94:         return value < 10 ? static_cast<char>('0' + value) : static_cast<char>('A' + value - 10);\n   95:     };"
+        },
+        {
+          "start_line": 108,
+          "end_line": 144,
+          "reason": "matched function symbol init_key_column",
+          "text": "  108:     return escaped;\n  109: }\n  110: \n  111: std::string sanitize_test_name(std::string name) {\n  112:     for (auto& ch : name) {\n  113:         if (!std::isalnum(static_cast<unsigned char>(ch))) {\n  114:             ch = '_';\n  115:         }\n  116:     }\n  117:     return name;\n  118: }\n  119: \n  120: std::string current_working_dir() {\n  121:     char buffer[kMaxPathLen];\n  122:     CHECK(getcwd(buffer, kMaxPathLen) != nullptr);\n  123:     return std::string(buffer);\n  124: }\n  125: \n  126: void init_key_column(ColumnPB* column_pb) {\n  127:     column_pb->set_unique_id(1);\n  128:     column_pb->set_name(\"k\");\n  129:     column_pb->set_type(\"INT\");\n  130:     column_pb->set_is_key(true);\n  131:     column_pb->set_length(4);\n  132:     column_pb->set_index_length(4);\n  133:     column_pb->set_is_nullable(false);\n  134:     column_pb->set_is_bf_column(false);\n  135: }\n  136: \n  137: void init_text_column(ColumnPB* column_pb, const TextColumnSpec& spec) {\n  138:     column_pb->set_unique_id(spec.unique_id);\n  139:     column_pb->set_name(spec.name);\n  140:     column_pb->set_type(TabletColumn::get_string_by_field_type(spec.type));\n  141:     column_pb->set_is_key(false);\n  142:     column_pb->set_is_nullable(spec.nullable);\n  143:     column_pb->set_is_bf_column(false);\n  144: }"
+        },
+        {
+          "start_line": 190,
+          "end_line": 226,
+          "reason": "matched function symbol append_predefined_paths",
+          "text": "  190:     if (path_spec.type == FieldType::OLAP_FIELD_TYPE_ARRAY) {\n  191:         auto* child_pb = column_pb.add_children_columns();\n  192:         child_pb->set_unique_id(-1);\n  193:         child_pb->set_name(path_spec.path + \".item\");\n  194:         child_pb->set_type(TabletColumn::get_string_by_field_type(\n  195:                 path_spec.array_item_type.value_or(FieldType::OLAP_FIELD_TYPE_STRING)));\n  196:         child_pb->set_is_key(false);\n  197:         child_pb->set_is_nullable(path_spec.array_item_nullable);\n  198:         child_pb->set_length(INT_MAX);\n  199:         child_pb->set_index_length(0);\n  200:     }\n  201: \n  202:     TabletColumn subcolumn;\n  203:     subcolumn.init_from_pb(column_pb);\n  204:     subcolumn.set_parent_unique_id(parent_unique_id);\n  205:     return subcolumn;\n  206: }\n  207: \n  208: void append_predefined_paths(TabletSchema* schema, const IndexTabletOptions& options) {\n  209:     for (const auto& column_spec : options.variant_columns) {\n  210:         if (column_spec.predefined_paths.empty()) {\n  211:             continue;\n  212:         }\n  213:         TabletColumn& variant = schema->mutable_column_by_uid(column_spec.unique_id);\n  214:         for (const auto& path_spec : column_spec.predefined_paths) {\n  215:             TabletColumn subcolumn = make_predefined_path_template(column_spec.name, path_spec,\n  216:                                                                    column_spec.unique_id);\n  217:             variant.add_sub_column(subcolumn);\n  218:         }\n  219:     }\n  220: }\n  221: \n  222: bool index_references_any_column(const TabletIndexPB& index, const std::set<int32_t>& column_uids) {\n  223:     return std::any_of(index.col_unique_id().begin(), index.col_unique_id().end(),\n  224:                        [&](int32_t uid) { return column_uids.contains(uid); });\n  225: }\n  226: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9783
+    },
+    {
+      "path": "fe/be-java-extensions/paimon-connector/src/main/java/org/apache/doris/paimon/PaimonJniWriter.java",
+      "score": 751.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: commit, dynamic, hash, index, int, key, limit, row, static, table | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:close,open,rewrite,sink,source,validate",
+      "selection_reason": "Token overlap: commit, dynamic, hash, index, int, key, limit, row, static, table | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:close,open,rewrite,sink,source,validate",
+      "rule_ids": [],
+      "matched_terms": [
+        "commit",
+        "dynamic",
+        "fe",
+        "hash",
+        "index",
+        "int",
+        "key",
+        "limit",
+        "row",
+        "static",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "open",
+          "kind": "method",
+          "container": null,
+          "line_start": 154,
+          "line_end": 154,
+          "signature": "public void open(String serializedTable, Map<String, String> hadoopConfig,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "prepareCommit",
+          "kind": "method",
+          "container": null,
+          "line_start": 253,
+          "line_end": 253,
+          "signature": "public byte[][] prepareCommit() throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "openFileStoreWriter",
+          "kind": "method",
+          "container": null,
+          "line_start": 318,
+          "line_end": 318,
+          "signature": "private void openFileStoreWriter(FileStoreTable table, String commitUser, boolean overwrite,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "validateWriteColumnsForMergeEngine",
+          "kind": "method",
+          "container": null,
+          "line_start": 333,
+          "line_end": 333,
+          "signature": "private void validateWriteColumnsForMergeEngine(int writeColumnCount, CoreOptions coreOptions) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "validateAndGetMemoryPoolLimit",
+          "kind": "method",
+          "container": null,
+          "line_start": 377,
+          "line_end": 377,
+          "signature": "static long validateAndGetMemoryPoolLimit(long writeBufferSize,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "openDynamicBucketAssigner",
+          "kind": "method",
+          "container": null,
+          "line_start": 399,
+          "line_end": 399,
+          "signature": "private void openDynamicBucketAssigner(FileStoreTable table, String commitUser,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "openHashDynamicBucketAssigner",
+          "kind": "method",
+          "container": null,
+          "line_start": 414,
+          "line_end": 414,
+          "signature": "private void openHashDynamicBucketAssigner(FileStoreTable table, String commitUser,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "openKeyDynamicBucketAssigner",
+          "kind": "method",
+          "container": null,
+          "line_start": 439,
+          "line_end": 439,
+          "signature": "private void openKeyDynamicBucketAssigner(FileStoreTable table) throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "writeHashDynamicRow",
+          "kind": "method",
+          "container": null,
+          "line_start": 475,
+          "line_end": 475,
+          "signature": "private void writeHashDynamicRow(InternalRow row) throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "writeAssignedRow",
+          "kind": "method",
+          "container": null,
+          "line_start": 483,
+          "line_end": 483,
+          "signature": "private void writeAssignedRow(InternalRow row, Integer bucket) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bootstrapGlobalIndexKey",
+          "kind": "method",
+          "container": null,
+          "line_start": 491,
+          "line_end": 491,
+          "signature": "private void bootstrapGlobalIndexKey(InternalRow row) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "writeRow",
+          "kind": "method",
+          "container": null,
+          "line_start": 499,
+          "line_end": 499,
+          "signature": "private void writeRow(InternalRow row) throws Exception {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 136,
+          "end_line": 172,
+          "reason": "matched method symbol open",
+          "text": "  136:      *   <li>Deserializes the target Paimon {@link FileStoreTable} selected by FE.</li>\n  137:      *   <li>Creates a {@link PaimonWriteSchema} which normalizes Doris input\n  138:      *       columns to the table-schema row layout.</li>\n  139:      *   <li>Opens one Paimon SDK writer session.</li>\n  140:      * </ol>\n  141:      *\n  142:      * @param serializedTable serialized Paimon table selected by FE\n  143:      * @param hadoopConfig   filesystem and authentication configuration\n  144:      * @param columnNames    output column names in the order produced by BE\n  145:      * @param transactionId  Doris external transaction identifier\n  146:      * @param commitUser     Paimon commit user shared with the FE committer\n  147:      * @param overwrite      whether this is an overwrite write\n  148:      * @param changelogWrite whether the first input column contains a row change operation\n  149:      * @param timeZone       normalized Doris session timezone used for Paimon LTZ values\n  150:      * @param nativePageMemoryLimitBytes maximum Doris-managed Paimon page memory\n  151:      * @param nativeMemoryManager opaque BE manager used to allocate tracked native pages\n  152:      * @param nativeSpillSession opaque managed spill session used for capacity and I/O accounting\n  153:      */\n  154:     public void open(String serializedTable, Map<String, String> hadoopConfig,\n  155:                      String[] columnNames, long transactionId, String commitUser,\n  156:                      boolean overwrite, boolean changelogWrite, String timeZone,\n  157:                      long nativePageMemoryLimitBytes, long nativeMemoryManager,\n  158:                      long nativeSpillSession) throws Exception {\n  159:         try (ThreadClassLoaderContext ignored = new ThreadClassLoaderContext(classLoader)) {\n  160:             if (nativePageMemoryLimitBytes <= 0) {\n  161:                 throw new IllegalArgumentException(\n  162:                         \"PaimonJniWriter requires a positive native page memory limit\");\n  163:             }\n  164:             if (nativeMemoryManager == 0) {\n  165:                 throw new IllegalArgumentException(\n  166:                         \"PaimonJniWriter requires a native memory manager\");\n  167:             }\n  168:             this.preExecutionAuthenticator = PreExecutionAuthenticatorCache.getAuthenticator(hadoopConfig);\n  169:             preExecutionAuthenticator.execute(() -> {\n  170:                 try {\n  171:                     FileStoreTable table = PaimonUtils.deserialize(serializedTable);\n  172:                     LOG.info(\"PaimonJniWriter opening: table={}, columns={}\","
+        },
+        {
+          "start_line": 235,
+          "end_line": 271,
+          "reason": "matched method symbol prepareCommit",
+          "text": "  235:                     return null;\n  236:                 } catch (Throwable t) {\n  237:                     throw new RuntimeException(\"PaimonJniWriter C Data write failed\", t);\n  238:                 }\n  239:             });\n  240:         }\n  241:     }\n  242: \n  243:     /**\n  244:      * Prepare commit: flush all in-memory data, close files, and serialize commit\n  245:      * messages for the FE coordinator.\n  246:      *\n  247:      * <p>Flushes and collects Paimon {@link CommitMessage}s, then encodes them via\n  248:      * {@link PaimonCommitCodec} into DPCM-framed byte chunks that are forwarded to\n  249:      * FE through the BE.\n  250:      *\n  251:      * @return byte[][]  each element is a DPCM-framed serialized CommitMessage chunk\n  252:      */\n  253:     public byte[][] prepareCommit() throws Exception {\n  254:         try (ThreadClassLoaderContext ignored = new ThreadClassLoaderContext(classLoader)) {\n  255:             return preExecutionAuthenticator.execute(() -> {\n  256:                 try {\n  257:                     List<CommitMessage> messages = prepareCommitMessages();\n  258:                     if (messages.isEmpty()) {\n  259:                         LOG.info(\"PaimonJniWriter prepareCommit: empty\");\n  260:                         return new byte[0][];\n  261:                     }\n  262:                     LOG.info(\"PaimonJniWriter prepareCommit: {} messages\", messages.size());\n  263:                     return commitCodec.encode(messages);\n  264:                 } catch (Throwable t) {\n  265:                     throw new RuntimeException(\"PaimonJniWriter prepareCommit failed\", t);\n  266:                 }\n  267:             });\n  268:         }\n  269:     }\n  270: \n  271:     /**"
+        },
+        {
+          "start_line": 300,
+          "end_line": 336,
+          "reason": "matched method symbol openFileStoreWriter",
+          "text": "  300:                     preExecutionAuthenticator.execute(() -> {\n  301:                         closeResources();\n  302:                         return null;\n  303:                     });\n  304:                 } else {\n  305:                     closeResources();\n  306:                 }\n  307:             } catch (Exception e) {\n  308:                 LOG.warn(\"PaimonJniWriter close error\", e);\n  309:                 throw e;\n  310:             }\n  311:         }\n  312:     }\n  313: \n  314:     // ────────────────────────────────────────────────────────────\n  315:     // Initialization helpers\n  316:     // ────────────────────────────────────────────────────────────\n  317: \n  318:     private void openFileStoreWriter(FileStoreTable table, String commitUser, boolean overwrite,\n  319:             CoreOptions coreOptions, long nativePageMemoryLimitBytes,\n  320:             long nativeMemoryManager, long nativeSpillSession) throws Exception {\n  321:         writer = table.newWrite(commitUser);\n  322:         compactionExecutor = Executors.newSingleThreadExecutor(\n  323:                 new ExecutorThreadFactory(\"doris-paimon-compaction\"));\n  324:         writer.withCompactExecutor(compactionExecutor);\n  325:         if (overwrite) {\n  326:             writer.withIgnorePreviousFiles(true);\n  327:         }\n  328:         openMemoryResources(table, coreOptions, nativePageMemoryLimitBytes,\n  329:                 nativeMemoryManager, nativeSpillSession);\n  330:         openDynamicBucketAssigner(table, commitUser, overwrite, coreOptions);\n  331:     }\n  332: \n  333:     private void validateWriteColumnsForMergeEngine(int writeColumnCount, CoreOptions coreOptions) {\n  334:         if (writeColumnCount == table.rowType().getFieldCount() || table.primaryKeys().isEmpty()) {\n  335:             return;\n  336:         }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10679
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/PaimonMergePlanner.java",
+      "score": 732.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "Nereids module inferred. | Token overlap: add, branch, check, index, insert, int, key, keys, nereids, row | Exact identifier overlap: key | Exact identifier overlap: key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic path term:nereids | semantic path term:planner | semantic symbol term:plan,validate",
+      "selection_reason": "Nereids module inferred. | Token overlap: add, branch, check, index, insert, int, key, keys, nereids, row | Exact identifier overlap: key | Exact identifier overlap: key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic path term:nereids | semantic path term:planner | semantic symbol term:plan,validate",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "add",
+        "branch",
+        "check",
+        "fe",
+        "index",
+        "insert",
+        "int",
+        "key",
+        "keys",
+        "nereids",
+        "row",
+        "rules",
+        "static"
+      ],
+      "symbols": [
+        {
+          "name": "build",
+          "kind": "method",
+          "container": null,
+          "line_start": 95,
+          "line_end": 95,
+          "signature": "static LogicalProject<?> build(PaimonWriteTarget target, PaimonRowChangeSpec.Merge merge,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bindBranchLabel",
+          "kind": "method",
+          "container": null,
+          "line_start": 118,
+          "line_end": 118,
+          "signature": "private Alias bindBranchLabel() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildBranchProjections",
+          "kind": "method",
+          "container": null,
+          "line_start": 126,
+          "line_end": 126,
+          "signature": "private List<List<Expression>> buildBranchProjections() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "validateNotMatchedPrimaryKeys",
+          "kind": "method",
+          "container": null,
+          "line_start": 146,
+          "line_end": 146,
+          "signature": "private void validateNotMatchedPrimaryKeys(List<List<Expression>> branchProjections) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "addCardinalityChecks",
+          "kind": "method",
+          "container": null,
+          "line_start": 198,
+          "line_end": 198,
+          "signature": "private LogicalProject<?> addCardinalityChecks(LogicalProject<?> rowChanges) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "targetPrimaryKeyName",
+          "kind": "method",
+          "container": null,
+          "line_start": 250,
+          "line_end": 250,
+          "signature": "private static String targetPrimaryKeyName(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "normalizeKeyExpression",
+          "kind": "method",
+          "container": null,
+          "line_start": 272,
+          "line_end": 272,
+          "signature": "private static Expression normalizeKeyExpression(Expression expression, DataType dataType) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "qualifierEndsWith",
+          "kind": "method",
+          "container": null,
+          "line_start": 276,
+          "line_end": 276,
+          "signature": "private static boolean qualifierEndsWith(List<String> qualifier, List<String> suffix) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "invalidNotMatchedKeyCondition",
+          "kind": "method",
+          "container": null,
+          "line_start": 289,
+          "line_end": 289,
+          "signature": "private static AnalysisException invalidNotMatchedKeyCondition() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "generateBranchLabel",
+          "kind": "method",
+          "container": null,
+          "line_start": 295,
+          "line_end": 295,
+          "signature": "private Alias generateBranchLabel(Expression targetPresent) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "buildInsertProjection",
+          "kind": "method",
+          "container": null,
+          "line_start": 353,
+          "line_end": 353,
+          "signature": "private List<Expression> buildInsertProjection(MergeNotMatchedClause clause) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "unwrap",
+          "kind": "method",
+          "container": null,
+          "line_start": 391,
+          "line_end": 391,
+          "signature": "private static Expression unwrap(NamedExpression expression) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 77,
+          "end_line": 113,
+          "reason": "matched method symbol build",
+          "text": "   77:     private static final String INSERT_MARKER = \"__DORIS_PAIMON_MERGE_INSERT_MARKER__\";\n   78: \n   79:     private final PaimonWriteTarget target;\n   80:     private final PaimonRowChangeSpec.Merge merge;\n   81:     private final LogicalPlan child;\n   82:     private final ExpressionAnalyzer analyzer;\n   83:     private final RowChangeOutputLayout outputLayout;\n   84: \n   85:     private PaimonMergePlanner(PaimonWriteTarget target, PaimonRowChangeSpec.Merge merge,\n   86:             LogicalPlan child, CascadesContext cascadesContext) {\n   87:         this.target = target;\n   88:         this.merge = merge;\n   89:         this.child = child;\n   90:         this.analyzer = new ExpressionAnalyzer(\n   91:                 child, new Scope(child.getOutput()), cascadesContext, true, false);\n   92:         this.outputLayout = RowChangeOutputLayout.from(target);\n   93:     }\n   94: \n   95:     static LogicalProject<?> build(PaimonWriteTarget target, PaimonRowChangeSpec.Merge merge,\n   96:             LogicalPlan child, CascadesContext cascadesContext) {\n   97:         return new PaimonMergePlanner(target, merge, child, cascadesContext).build();\n   98:     }\n   99: \n  100:     private LogicalProject<?> build() {\n  101:         Alias branchLabel = bindBranchLabel();\n  102:         Slot branchLabelSlot = branchLabel.toSlot();\n  103:         List<NamedExpression> branchOutputs = new ArrayList<>(child.getOutput());\n  104:         branchOutputs.add(branchLabel);\n  105:         LogicalPlan selectedBranches = new LogicalProject<>(branchOutputs, child);\n  106:         selectedBranches = new LogicalFilter<>(\n  107:                 ImmutableSet.of(new Not(new IsNull(branchLabelSlot))), selectedBranches);\n  108: \n  109:         List<List<Expression>> branchProjections = buildBranchProjections();\n  110:         if (!merge.getNotMatchedClauses().isEmpty()) {\n  111:             validateNotMatchedPrimaryKeys(branchProjections);\n  112:         }\n  113:         LogicalProject<?> rowChanges = new LogicalProject<>("
+        },
+        {
+          "start_line": 128,
+          "end_line": 164,
+          "reason": "matched method symbol validateNotMatchedPrimaryKeys",
+          "text": "  128:         for (MergeMatchedClause clause : merge.getMatchedClauses()) {\n  129:             branches.add(clause.isDelete()\n  130:                     ? buildDeleteProjection() : buildUpdateProjection(clause));\n  131:         }\n  132:         for (MergeNotMatchedClause clause : merge.getNotMatchedClauses()) {\n  133:             branches.add(buildInsertProjection(clause));\n  134:         }\n  135:         if (branches.isEmpty()) {\n  136:             throw new AnalysisException(\"Paimon MERGE requires at least one WHEN clause\");\n  137:         }\n  138:         for (List<Expression> branch : branches) {\n  139:             for (int i = 0; i < branch.size(); i++) {\n  140:                 branch.set(i, analyzer.analyze(branch.get(i)));\n  141:             }\n  142:         }\n  143:         return branches;\n  144:     }\n  145: \n  146:     private void validateNotMatchedPrimaryKeys(List<List<Expression>> branchProjections) {\n  147:         Map<String, Slot> targetPrimaryKeys = Maps.newTreeMap(String.CASE_INSENSITIVE_ORDER);\n  148:         for (String primaryKey : target.getTable().primaryKeys()) {\n  149:             targetPrimaryKeys.put(primaryKey, findTargetSlot(primaryKey));\n  150:         }\n  151:         Set<Slot> targetSlots = child.getOutput().stream()\n  152:                 .filter(slot -> qualifierEndsWith(\n  153:                         slot.getQualifier(), merge.getTargetNameInPlan()))\n  154:                 .collect(ImmutableSet.toImmutableSet());\n  155:         if (!(child instanceof LogicalJoin)) {\n  156:             throw new AnalysisException(\"Paimon MERGE input must be a logical join\");\n  157:         }\n  158:         Expression onClause = ((LogicalJoin<?, ?>) child).getOnClauseCondition()\n  159:                 .orElseThrow(() -> new AnalysisException(\"Paimon MERGE requires an ON condition\"));\n  160:         Map<String, Expression> sourceKeys = Maps.newTreeMap(String.CASE_INSENSITIVE_ORDER);\n  161:         for (Expression conjunct : ExpressionUtils.extractConjunction(onClause)) {\n  162:             if (!(conjunct instanceof EqualTo)) {\n  163:                 throw invalidNotMatchedKeyCondition();\n  164:             }"
+        },
+        {
+          "start_line": 180,
+          "end_line": 216,
+          "reason": "matched method symbol addCardinalityChecks",
+          "text": "  180:         if (sourceKeys.size() != targetPrimaryKeys.size()) {\n  181:             throw invalidNotMatchedKeyCondition();\n  182:         }\n  183: \n  184:         int firstInsertBranch = merge.getMatchedClauses().size();\n  185:         for (int branch = firstInsertBranch; branch < branchProjections.size(); branch++) {\n  186:             for (Map.Entry<String, Expression> sourceKey : sourceKeys.entrySet()) {\n  187:                 int column = outputLayout.columnIndex(sourceKey.getKey());\n  188:                 Expression insertKey = branchProjections.get(branch).get(column);\n  189:                 DataType keyType = outputLayout.dataType(column);\n  190:                 if (!normalizeKeyExpression(insertKey, keyType)\n  191:                         .equals(normalizeKeyExpression(sourceKey.getValue(), keyType))) {\n  192:                     throw invalidNotMatchedKeyCondition();\n  193:                 }\n  194:             }\n  195:         }\n  196:     }\n  197: \n  198:     private LogicalProject<?> addCardinalityChecks(LogicalProject<?> rowChanges) {\n  199:         List<Slot> rowChangeOutputs = rowChanges.getOutput();\n  200:         Slot operation = rowChangeOutputs.get(outputLayout.operationIndex());\n  201:         List<Expression> partitionKeys = new ArrayList<>();\n  202:         for (String primaryKey : target.getTable().primaryKeys()) {\n  203:             partitionKeys.add(rowChangeOutputs.get(outputLayout.columnIndex(primaryKey)));\n  204:         }\n  205: \n  206:         Expression isInsert = new EqualTo(\n  207:                 operation, new TinyIntLiteral(PaimonRowChangeOperation.INSERT));\n  208:         List<CardinalityCheck> checks = new ArrayList<>();\n  209:         if (!merge.getMatchedClauses().isEmpty()) {\n  210:             checks.add(CardinalityCheck.matched(isInsert));\n  211:         }\n  212:         if (!merge.getNotMatchedClauses().isEmpty()) {\n  213:             checks.add(CardinalityCheck.inserted(isInsert));\n  214:         }\n  215: \n  216:         List<NamedExpression> markerOutputs = new ArrayList<>(rowChangeOutputs);"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10559
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/metacache/ExternalMetaCacheBudgetManager.java",
+      "score": 700.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: add, check, create, external, hash, int, limit, static | Exact identifier overlap: hash | Exact identifier overlap: hash, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:close,validate",
+      "selection_reason": "Token overlap: add, check, create, external, hash, int, limit, static | Exact identifier overlap: hash | Exact identifier overlap: hash, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:close,validate",
+      "rule_ids": [],
+      "matched_terms": [
+        "add",
+        "check",
+        "create",
+        "external",
+        "fe",
+        "hash",
+        "int",
+        "limit",
+        "static"
+      ],
+      "symbols": [
+        {
+          "name": "ExternalMetaCacheBudgetManager",
+          "kind": "class",
+          "container": null,
+          "line_start": 46,
+          "line_end": 46,
+          "signature": "public final class ExternalMetaCacheBudgetManager {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "appliesWeightGovernance",
+          "kind": "method",
+          "container": null,
+          "line_start": 76,
+          "line_end": 76,
+          "signature": "public static boolean appliesWeightGovernance(Map<String, String> catalogProperties) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "fromConfig",
+          "kind": "method",
+          "container": null,
+          "line_start": 110,
+          "line_end": 110,
+          "signature": "public static ExternalMetaCacheBudgetManager fromConfig() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "createEntryBudget",
+          "kind": "method",
+          "container": null,
+          "line_start": 146,
+          "line_end": 146,
+          "signature": "public EntryBudget createEntryBudget(long catalogId, String engine, String entryName,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "addUsed",
+          "kind": "method",
+          "container": null,
+          "line_start": 323,
+          "line_end": 323,
+          "signature": "private void addUsed(EntryBudget entryBudget, long bytes) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "deficit",
+          "kind": "method",
+          "container": null,
+          "line_start": 450,
+          "line_end": 450,
+          "signature": "private static long deficit(long maxWeight, long usedWeight, long additionalBytes) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "fits",
+          "kind": "method",
+          "container": null,
+          "line_start": 457,
+          "line_end": 457,
+          "signature": "private static boolean fits(long maxWeight, long usedWeight, long delta) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "limitOf",
+          "kind": "method",
+          "container": null,
+          "line_start": 461,
+          "line_end": 461,
+          "signature": "private static long limitOf(OptionalLong configured) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "minimumLimit",
+          "kind": "method",
+          "container": null,
+          "line_start": 465,
+          "line_end": 465,
+          "signature": "private static long minimumLimit(OptionalLong first, OptionalLong second) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "minimumPresent",
+          "kind": "method",
+          "container": null,
+          "line_start": 469,
+          "line_end": 469,
+          "signature": "private static OptionalLong minimumPresent(OptionalLong first, OptionalLong second, OptionalLong third) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkWeight",
+          "kind": "method",
+          "container": null,
+          "line_start": 477,
+          "line_end": 477,
+          "signature": "private static void checkWeight(long bytes) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "Bucket",
+          "kind": "class",
+          "container": null,
+          "line_start": 483,
+          "line_end": 483,
+          "signature": "private static final class Bucket {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 28,
+          "end_line": 64,
+          "reason": "matched class symbol ExternalMetaCacheBudgetManager",
+          "text": "   28: import java.util.Objects;\n   29: import java.util.Optional;\n   30: import java.util.OptionalLong;\n   31: import java.util.concurrent.ExecutorService;\n   32: import java.util.concurrent.Executors;\n   33: import java.util.concurrent.RejectedExecutionException;\n   34: import java.util.concurrent.atomic.AtomicBoolean;\n   35: import java.util.concurrent.atomic.AtomicLong;\n   36: import java.util.function.LongUnaryOperator;\n   37: import java.util.stream.Collectors;\n   38: \n   39: /**\n   40:  * FE-wide admission accounting for managed external metadata caches.\n   41:  *\n   42:  * <p>All changes are serialized by one short critical section. Cache loads and\n   43:  * estimators run outside it, so the lock only protects a few arithmetic and map\n   44:  * operations while making global/catalog/entry reservation atomic.\n   45:  */\n   46: public final class ExternalMetaCacheBudgetManager {\n   47:     private static final Logger LOG = LogManager.getLogger(ExternalMetaCacheBudgetManager.class);\n   48:     private static final ExecutorService PEER_RECLAIM_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {\n   49:         Thread thread = new Thread(runnable, \"external-meta-cache-peer-reclaim\");\n   50:         thread.setDaemon(true);\n   51:         return thread;\n   52:     });\n   53: \n   54:     public static final String CATALOG_MAX_WEIGHT_PROPERTY = \"meta.cache.max-weight\";\n   55: \n   56:     private final Object lock = new Object();\n   57:     private final OptionalLong globalMaxWeight;\n   58:     private final Map<Long, Bucket> catalogBuckets = new HashMap<>();\n   59:     private final Map<EntryScope, Bucket> entryBuckets = new HashMap<>();\n   60:     private final Map<EntryScope, EntryBudget> entryBudgets = new HashMap<>();\n   61:     private long globalUsedWeight;\n   62:     private final AtomicLong globalRejectedCount = new AtomicLong();\n   63: \n   64:     public ExternalMetaCacheBudgetManager(OptionalLong globalMaxWeight) {"
+        },
+        {
+          "start_line": 92,
+          "end_line": 128,
+          "reason": "matched method symbol fromConfig",
+          "text": "   92:             if (key == null) {\n   93:                 continue;\n   94:             }\n   95:             boolean weightKey = key.equals(CATALOG_MAX_WEIGHT_PROPERTY)\n   96:                     || (key.startsWith(\"meta.cache.\") && key.endsWith(\".max-weight\"));\n   97:             if (!weightKey) {\n   98:                 continue;\n   99:             }\n  100:             try {\n  101:                 CacheSpec.parseWeight(property.getValue(), key, false, 0L);\n  102:                 return true;\n  103:             } catch (RuntimeException e) {\n  104:                 // Unparsable: sanitized away at runtime, no budget results.\n  105:             }\n  106:         }\n  107:         return false;\n  108:     }\n  109: \n  110:     public static ExternalMetaCacheBudgetManager fromConfig() {\n  111:         String configured = Config.external_meta_cache_max_weight;\n  112:         long parsed = CacheSpec.parseWeight(\n  113:                 configured,\n  114:                 \"external_meta_cache_max_weight\",\n  115:                 true,\n  116:                 Runtime.getRuntime().maxMemory());\n  117:         if (configured.trim().endsWith(\"%\") && parsed == 0L) {\n  118:             throw new IllegalArgumentException(\n  119:                     \"external_meta_cache_max_weight percentage must be greater than 0%\");\n  120:         }\n  121:         return new ExternalMetaCacheBudgetManager(parsed == 0L ? OptionalLong.empty() : OptionalLong.of(parsed));\n  122:     }\n  123: \n  124:     public OptionalLong parseCatalogMaxWeight(Map<String, String> catalogProperties) {\n  125:         String configured = catalogProperties.get(CATALOG_MAX_WEIGHT_PROPERTY);\n  126:         if (configured == null) {\n  127:             return OptionalLong.empty();\n  128:         }"
+        },
+        {
+          "start_line": 305,
+          "end_line": 341,
+          "reason": "matched method symbol addUsed",
+          "text": "  305:                     entryBudget.entryBucket.usedWeight = 0L;\n  306:                 }\n  307:             }\n  308:             entryBudget.closed = true;\n  309:             entryBudget.reclaimer = null;\n  310:             entryBuckets.remove(entryBudget.scope, entryBudget.entryBucket);\n  311:             entryBudgets.remove(entryBudget.scope, entryBudget);\n  312:             Bucket catalogBucket = entryBudget.catalogBucket;\n  313:             catalogBucket.liveEntries--;\n  314:             if (catalogBucket.liveEntries == 0) {\n  315:                 // Any residual usedWeight here is already-known-bogus leakage from the force-close\n  316:                 // branch above; stranding the bucket would permanently shrink the catalog budget\n  317:                 // and reject a later max-weight change for this id.\n  318:                 catalogBuckets.remove(entryBudget.scope.catalogId, catalogBucket);\n  319:             }\n  320:         }\n  321:     }\n  322: \n  323:     private void addUsed(EntryBudget entryBudget, long bytes) {\n  324:         globalUsedWeight += bytes;\n  325:         entryBudget.catalogBucket.usedWeight += bytes;\n  326:         entryBudget.entryBucket.usedWeight += bytes;\n  327:     }\n  328: \n  329:     private void subtractUsed(EntryBudget entryBudget, long bytes) {\n  330:         if (bytes > globalUsedWeight\n  331:                 || bytes > entryBudget.catalogBucket.usedWeight\n  332:                 || bytes > entryBudget.entryBucket.usedWeight) {\n  333:             throw new IllegalStateException(\"external meta cache budget accounting underflow\");\n  334:         }\n  335:         globalUsedWeight -= bytes;\n  336:         entryBudget.catalogBucket.usedWeight -= bytes;\n  337:         entryBudget.entryBucket.usedWeight -= bytes;\n  338:     }\n  339: \n  340:     private void requestPeerReclaim(EntryBudget requester, long additionalBytes) {\n  341:         if (additionalBytes <= 0L || requester.closed) {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9624
+    },
+    {
+      "path": "be/src/exprs/function/function_hash.cpp",
+      "score": 687.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "BE execution/vectorized module inferred. | Token overlap: cpp, create, hash, int, return, rows, static | Exact identifier overlap: hash | Exact identifier overlap: hash (file content) | Exact diagnostic phrase overlap: requires at least (active file content)",
+      "selection_reason": "BE execution/vectorized module inferred. | Token overlap: cpp, create, hash, int, return, rows, static | Exact identifier overlap: hash | Exact identifier overlap: hash (file content) | Exact diagnostic phrase overlap: requires at least (active file content)",
+      "rule_ids": [
+        "be_execution_semantics",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "cpp",
+        "create",
+        "hash",
+        "int",
+        "return",
+        "rows",
+        "static"
+      ],
+      "symbols": [
+        {
+          "name": "get_name",
+          "kind": "function",
+          "container": null,
+          "line_start": 122,
+          "line_end": 122,
+          "signature": "static constexpr auto get_name() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 123,
+          "line_end": 123,
+          "signature": "if constexpr (ReturnType == TYPE_INT) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "empty_apply",
+          "kind": "function",
+          "container": null,
+          "line_start": 135,
+          "line_end": 135,
+          "signature": "static Status empty_apply(IColumn& icolumn, size_t input_rows_count) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 158,
+          "line_end": 158,
+          "signature": "if constexpr (ReturnType == TYPE_INT) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 172,
+          "line_end": 172,
+          "signature": "if constexpr (ReturnType == TYPE_INT) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 187,
+          "line_end": 187,
+          "signature": "if constexpr (ReturnType == TYPE_INT) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "empty_apply",
+          "kind": "function",
+          "container": null,
+          "line_start": 216,
+          "line_end": 216,
+          "signature": "static Status empty_apply(IColumn& /*icolumn*/, size_t /*input_rows_count*/) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "create",
+          "kind": "function",
+          "container": null,
+          "line_start": 250,
+          "line_end": 250,
+          "signature": "static FunctionPtr create() { return std::make_shared<FunctionMurmurHash3U128>(); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "murmur_hash3_get_name_type_int_for_test",
+          "kind": "function",
+          "container": null,
+          "line_start": 292,
+          "line_end": 292,
+          "signature": "const char* murmur_hash3_get_name_type_int_for_test() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "XxHashImpl",
+          "kind": "struct",
+          "container": null,
+          "line_start": 306,
+          "line_end": 306,
+          "signature": "struct XxHashImpl {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "empty_apply",
+          "kind": "function",
+          "container": null,
+          "line_start": 309,
+          "line_end": 309,
+          "signature": "static Status empty_apply(IColumn& icolumn, size_t input_rows_count) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 341,
+          "line_end": 341,
+          "signature": "if constexpr (ReturnType == TYPE_INT) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 104,
+          "end_line": 140,
+          "reason": "matched function symbol get_name",
+          "text": "  104:             if constexpr (first) {\n  105:                 init_murmur_hash3_128(state[i], value.data(), value.size());\n  106:             } else {\n  107:                 update_murmur_hash3_128(state[i], value.data(), value.size());\n  108:             }\n  109:         }\n  110:     } else {\n  111:         DCHECK(false);\n  112:         return Status::NotSupported(\"Illegal column {} of argument of function {}\",\n  113:                                     column->get_name(), function_name);\n  114:     }\n  115:     return Status::OK();\n  116: }\n  117: \n  118: } // namespace\n  119: \n  120: template <PrimitiveType ReturnType, bool is_mmh64_v2 = false>\n  121: struct MurmurHash3Impl {\n  122:     static constexpr auto get_name() {\n  123:         if constexpr (ReturnType == TYPE_INT) {\n  124:             return \"murmur_hash3_32\";\n  125:         } else if constexpr (ReturnType == TYPE_LARGEINT) {\n  126:             return \"murmur_hash3_u64_v2\";\n  127:         } else if constexpr (is_mmh64_v2) {\n  128:             return \"murmur_hash3_64_v2\";\n  129:         } else {\n  130:             return \"murmur_hash3_64\";\n  131:         }\n  132:     }\n  133:     static constexpr auto name = get_name();\n  134: \n  135:     static Status empty_apply(IColumn& icolumn, size_t input_rows_count) {\n  136:         ColumnVector<ReturnType>& vec_to = assert_cast<ColumnVector<ReturnType>&>(icolumn);\n  137:         vec_to.get_data().assign(\n  138:                 input_rows_count,\n  139:                 static_cast<typename PrimitiveTypeTraits<ReturnType>::CppType>(emtpy_value));\n  140:         return Status::OK();"
+        },
+        {
+          "start_line": 154,
+          "end_line": 190,
+          "reason": "matched function symbol constexpr",
+          "text": "  154:     static Status execute(const IDataType* type, const IColumn* column, size_t input_rows_count,\n  155:                           IColumn& col_to) {\n  156:         auto& to_column = assert_cast<ColumnVector<ReturnType>&>(col_to);\n  157:         if constexpr (first) {\n  158:             if constexpr (ReturnType == TYPE_INT) {\n  159:                 to_column.insert_many_vals(static_cast<Int32>(HashUtil::MURMUR3_32_SEED),\n  160:                                            input_rows_count);\n  161:             } else {\n  162:                 to_column.insert_many_defaults(input_rows_count);\n  163:             }\n  164:         }\n  165:         auto& col_to_data = to_column.get_data();\n  166:         if (const auto* col_from = check_and_get_column<ColumnString>(column)) {\n  167:             const typename ColumnString::Chars& data = col_from->get_chars();\n  168:             const typename ColumnString::Offsets& offsets = col_from->get_offsets();\n  169:             size_t size = offsets.size();\n  170:             ColumnString::Offset current_offset = 0;\n  171:             for (size_t i = 0; i < size; ++i) {\n  172:                 if constexpr (ReturnType == TYPE_INT) {\n  173:                     col_to_data[i] = HashUtil::murmur_hash3_32(\n  174:                             reinterpret_cast<const char*>(&data[current_offset]),\n  175:                             offsets[i] - current_offset, col_to_data[i]);\n  176:                 } else {\n  177:                     col_to_data[i] = HashUtil::murmur_hash3_64<is_mmh64_v2>(\n  178:                             reinterpret_cast<const char*>(&data[current_offset]),\n  179:                             offsets[i] - current_offset, static_cast<uint64_t>(col_to_data[i]));\n  180:                 }\n  181:                 current_offset = offsets[i];\n  182:             }\n  183:         } else if (const ColumnConst* col_from_const =\n  184:                            check_and_get_column_const_string_or_fixedstring(column)) {\n  185:             auto value = col_from_const->get_value<TYPE_STRING>();\n  186:             for (size_t i = 0; i < input_rows_count; ++i) {\n  187:                 if constexpr (ReturnType == TYPE_INT) {\n  188:                     col_to_data[i] =\n  189:                             HashUtil::murmur_hash3_32(value.data(), value.size(), col_to_data[i]);\n  190:                 } else {"
+        },
+        {
+          "start_line": 198,
+          "end_line": 234,
+          "reason": "matched function symbol empty_apply",
+          "text": "  198:                                         column->get_name(), name);\n  199:         }\n  200:         return Status::OK();\n  201:     }\n  202: };\n  203: \n  204: using FunctionMurmurHash3_32 =\n  205:         FunctionVariadicArgumentsBase<DataTypeInt32, MurmurHash3Impl<TYPE_INT>>;\n  206: using FunctionMurmurHash3_64 =\n  207:         FunctionVariadicArgumentsBase<DataTypeInt64, MurmurHash3Impl<TYPE_BIGINT>>;\n  208: using FunctionMurmurHash3_64_V2 =\n  209:         FunctionVariadicArgumentsBase<DataTypeInt64, MurmurHash3Impl<TYPE_BIGINT, true>>;\n  210: using FunctionMurmurHash3U64V2 =\n  211:         FunctionVariadicArgumentsBase<DataTypeInt128, MurmurHash3Impl<TYPE_LARGEINT, true>>;\n  212: \n  213: struct MurmurHash3128Impl {\n  214:     static constexpr auto name = \"murmur_hash3_128\";\n  215: \n  216:     static Status empty_apply(IColumn& /*icolumn*/, size_t /*input_rows_count*/) {\n  217:         return Status::InvalidArgument(\"Function {} requires at least one argument\", name);\n  218:     }\n  219: \n  220:     static Status first_apply(const IDataType* type, const IColumn* column, size_t input_rows_count,\n  221:                               IColumn& icolumn) {\n  222:         return execute<true>(type, column, input_rows_count, icolumn);\n  223:     }\n  224: \n  225:     static Status combine_apply(const IDataType* type, const IColumn* column,\n  226:                                 size_t input_rows_count, IColumn& icolumn) {\n  227:         return execute<false>(type, column, input_rows_count, icolumn);\n  228:     }\n  229: \n  230:     template <bool first>\n  231:     static Status execute(const IDataType* type, const IColumn* column, size_t input_rows_count,\n  232:                           IColumn& col_to) {\n  233:         auto& to_column = assert_cast<ColumnVector<TYPE_LARGEINT>&>(col_to);\n  234:         if constexpr (first) {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9545
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/IcebergTransaction.java",
+      "score": 680.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: add, after, all, commit, context, create, external, files, iceberg, insert | Exact identifier overlap: key | Exact identifier overlap: exists (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:finish,rewrite,validate",
+      "selection_reason": "Token overlap: add, after, all, commit, context, create, external, files, iceberg, insert | Exact identifier overlap: key | Exact identifier overlap: exists (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:finish,rewrite,validate",
+      "rule_ids": [],
+      "matched_terms": [
+        "add",
+        "after",
+        "all",
+        "commit",
+        "context",
+        "create",
+        "external",
+        "fe",
+        "files",
+        "iceberg",
+        "insert",
+        "int",
+        "key",
+        "location",
+        "query",
+        "require",
+        "result",
+        "results",
+        "rewrite",
+        "row"
+      ],
+      "symbols": [
+        {
+          "name": "IcebergTransaction",
+          "kind": "class",
+          "container": null,
+          "line_start": 82,
+          "line_end": 82,
+          "signature": "public class IcebergTransaction implements Transaction {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "updateIcebergCommitData",
+          "kind": "method",
+          "container": null,
+          "line_start": 112,
+          "line_end": 112,
+          "signature": "public void updateIcebergCommitData(List<TIcebergCommitData> commitDataList) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setRewrittenDeleteFilesByReferencedDataFile",
+          "kind": "method",
+          "container": null,
+          "line_start": 126,
+          "line_end": 126,
+          "signature": "public void setRewrittenDeleteFilesByReferencedDataFile(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getCommitDataList",
+          "kind": "method",
+          "container": null,
+          "line_start": 134,
+          "line_end": 134,
+          "signature": "public List<TIcebergCommitData> getCommitDataList() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "updateRewriteFiles",
+          "kind": "method",
+          "container": null,
+          "line_start": 138,
+          "line_end": 138,
+          "signature": "public void updateRewriteFiles(List<DataFile> filesToDelete) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "beginInsert",
+          "kind": "method",
+          "container": null,
+          "line_start": 145,
+          "line_end": 145,
+          "signature": "public void beginInsert(ExternalTable dorisTable, Table targetTable,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "beginInsert",
+          "kind": "method",
+          "container": null,
+          "line_start": 186,
+          "line_end": 186,
+          "signature": "public void beginInsert(ExternalTable dorisTable, Optional<InsertCommandContext> ctx) throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "beginRewrite",
+          "kind": "method",
+          "container": null,
+          "line_start": 191,
+          "line_end": 191,
+          "signature": "public void beginRewrite(ExternalTable dorisTable, Table targetTable) throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "finishRewrite",
+          "kind": "method",
+          "container": null,
+          "line_start": 225,
+          "line_end": 225,
+          "signature": "public void finishRewrite() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "convertCommitDataListToDataFilesToAdd",
+          "kind": "method",
+          "container": null,
+          "line_start": 245,
+          "line_end": 245,
+          "signature": "private void convertCommitDataListToDataFilesToAdd() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "updateManifestAfterRewrite",
+          "kind": "method",
+          "container": null,
+          "line_start": 265,
+          "line_end": 265,
+          "signature": "private void updateManifestAfterRewrite() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "beginDelete",
+          "kind": "method",
+          "container": null,
+          "line_start": 300,
+          "line_end": 300,
+          "signature": "public void beginDelete(ExternalTable dorisTable, Table targetTable) throws UserException {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 64,
+          "end_line": 100,
+          "reason": "matched class symbol IcebergTransaction",
+          "text": "   64: import org.apache.iceberg.io.WriteResult;\n   65: import org.apache.iceberg.types.Types;\n   66: import org.apache.iceberg.util.ContentFileUtil;\n   67: import org.apache.logging.log4j.LogManager;\n   68: import org.apache.logging.log4j.Logger;\n   69: \n   70: import java.io.IOException;\n   71: import java.util.ArrayList;\n   72: import java.util.Arrays;\n   73: import java.util.Collections;\n   74: import java.util.HashMap;\n   75: import java.util.HashSet;\n   76: import java.util.LinkedHashMap;\n   77: import java.util.List;\n   78: import java.util.Map;\n   79: import java.util.Optional;\n   80: import java.util.function.BooleanSupplier;\n   81: \n   82: public class IcebergTransaction implements Transaction {\n   83: \n   84:     private static final Logger LOG = LogManager.getLogger(IcebergTransaction.class);\n   85:     private static final String DELETE_ISOLATION_LEVEL = \"delete_isolation_level\";\n   86:     private static final String DELETE_ISOLATION_LEVEL_DEFAULT = \"serializable\";\n   87: \n   88:     private final IcebergMetadataOps ops;\n   89:     private Table table;\n   90: \n   91:     private org.apache.iceberg.Transaction transaction;\n   92:     private final List<TIcebergCommitData> commitDataList = Lists.newArrayList();\n   93:     private Optional<Expression> conflictDetectionFilter = Optional.empty();\n   94: \n   95:     private IcebergInsertCommandContext insertCtx;\n   96:     private Optional<IcebergWriteSchemaContext> writeSchemaContext = Optional.empty();\n   97:     private String branchName;\n   98:     private Long baseSnapshotId;\n   99:     private boolean hasStagedUpdates;\n  100:     private Map<String, List<DeleteFile>> rewrittenDeleteFilesByReferencedDataFile = Collections.emptyMap();"
+        },
+        {
+          "start_line": 108,
+          "end_line": 144,
+          "reason": "matched method symbol setRewrittenDeleteFilesByReferencedDataFile",
+          "text": "  108:     public IcebergTransaction(IcebergMetadataOps ops) {\n  109:         this.ops = ops;\n  110:     }\n  111: \n  112:     public void updateIcebergCommitData(List<TIcebergCommitData> commitDataList) {\n  113:         synchronized (this) {\n  114:             this.commitDataList.addAll(commitDataList);\n  115:         }\n  116:     }\n  117: \n  118:     public void setConflictDetectionFilter(Expression filter) {\n  119:         conflictDetectionFilter = Optional.ofNullable(filter);\n  120:     }\n  121: \n  122:     public void clearConflictDetectionFilter() {\n  123:         conflictDetectionFilter = Optional.empty();\n  124:     }\n  125: \n  126:     public void setRewrittenDeleteFilesByReferencedDataFile(\n  127:             Map<String, List<DeleteFile>> rewrittenDeleteFilesByReferencedDataFile) {\n  128:         this.rewrittenDeleteFilesByReferencedDataFile =\n  129:                 rewrittenDeleteFilesByReferencedDataFile == null\n  130:                         ? Collections.emptyMap()\n  131:                         : rewrittenDeleteFilesByReferencedDataFile;\n  132:     }\n  133: \n  134:     public List<TIcebergCommitData> getCommitDataList() {\n  135:         return commitDataList;\n  136:     }\n  137: \n  138:     public void updateRewriteFiles(List<DataFile> filesToDelete) {\n  139:         synchronized (this) {\n  140:             this.filesToDelete.addAll(filesToDelete);\n  141:         }\n  142:     }\n  143: \n  144:     /** Begin an insert against the metadata generation retained during sink binding. */"
+        },
+        {
+          "start_line": 168,
+          "end_line": 204,
+          "reason": "matched method symbol beginInsert",
+          "text": "  168:                                         + \" is a tag, not a branch. Tags cannot be targets for producing snapshots\");\n  169:                     }\n  170:                 }\n  171:                 if (writeSchemaContext.isPresent()) {\n  172:                     writeSchemaContext.get().validateCurrentSchema(\n  173:                             table, insertCtx.isOverwrite());\n  174:                 }\n  175:                 this.transaction = newWriteTransaction();\n  176:                 this.rewrittenDeleteFilesByReferencedDataFile = Collections.emptyMap();\n  177:             });\n  178:         } catch (Exception e) {\n  179:             throw new UserException(\"Failed to begin insert for iceberg table \" + dorisTable.getName()\n  180:                     + \" because: \" + e.getMessage(), e);\n  181:         }\n  182: \n  183:     }\n  184: \n  185:     /** Begin an insert when no statement-retained table is available. */\n  186:     public void beginInsert(ExternalTable dorisTable, Optional<InsertCommandContext> ctx) throws UserException {\n  187:         beginInsert(dorisTable, IcebergUtils.getWritableIcebergTable(dorisTable), ctx);\n  188:     }\n  189: \n  190:     /** Begin a rewrite against the same retained table used by every rewrite task. */\n  191:     public void beginRewrite(ExternalTable dorisTable, Table targetTable) throws UserException {\n  192:         // For rewrite operations, we work directly on the main table\n  193:         this.branchName = null;\n  194:         this.isRewriteMode = true;\n  195:         this.insertCtx = null;\n  196:         this.writeSchemaContext = Optional.empty();\n  197: \n  198:         try {\n  199:             ops.getExecutionAuthenticator().execute(() -> {\n  200:                 // A rewrite group must not silently switch to refreshed metadata mid-transaction.\n  201:                 this.table = targetTable;\n  202:                 this.baseSnapshotId = null;\n  203: \n  204:                 // Capture the starting snapshot ID for validation during rewrite commit"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9450
+    },
+    {
+      "path": "regression-test/suites/external_table_p0/iceberg/action/test_iceberg_v3_row_lineage_rewrite_data_files.groovy",
+      "score": 676.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL regression validation is required for optimizer/query correctness. | Token overlap: action, external, external_table_p0, files, groovy, iceberg, iceberg_v3_row_lineage_rewrite_data_files, lineage, regression, regression_test_suites_external_table_p0_iceberg_action_test_iceberg_v3_row_lineage_rewrite_data_files_groovy | Exact identifier overlap: exists, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic path term:rewrite | test context preferred for active semantic profile",
+      "selection_reason": "SQL regression validation is required for optimizer/query correctness. | Token overlap: action, external, external_table_p0, files, groovy, iceberg, iceberg_v3_row_lineage_rewrite_data_files, lineage, regression, regression_test_suites_external_table_p0_iceberg_action_test_iceberg_v3_row_lineage_rewrite_data_files_groovy | Exact identifier overlap: exists, key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic path term:rewrite | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "action",
+        "external",
+        "external_table_p0",
+        "files",
+        "groovy",
+        "iceberg",
+        "iceberg_v3_row_lineage_rewrite_data_files",
+        "lineage",
+        "p0",
+        "regression",
+        "regression_test_suites_external_table_p0_iceberg_action_test_iceberg_v3_row_lineage_rewrite_data_files_groovy",
+        "rewrite",
+        "row",
+        "suites",
+        "table",
+        "test_iceberg_v3_row_lineage_rewrite_data_files",
+        "v3"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 37,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_iceberg_v3_row_lineage_rewrite_data_files\", \"p0,external,iceberg,external_docker,external_docker_iceberg\") {\n   19:     String enabled = context.config.otherConfigs.get(\"enableIcebergTest\")\n   20:     if (enabled == null || !enabled.equalsIgnoreCase(\"true\")) {\n   21:         logger.info(\"Iceberg test is disabled\")\n   22:         return\n   23:     }\n   24: \n   25:     String catalogName = \"test_iceberg_v3_row_lineage_rewrite_data_files\"\n   26:     String dbName = \"test_row_lineage_rewrite_db\"\n   27:     String restPort = context.config.otherConfigs.get(\"iceberg_rest_uri_port\")\n   28:     String minioPort = context.config.otherConfigs.get(\"iceberg_minio_port\")\n   29:     String externalEnvIp = context.config.otherConfigs.get(\"externalEnvIp\")\n   30:     String endpoint = \"http://${externalEnvIp}:${minioPort}\"\n   31: \n   32:     def formats = [\"parquet\", \"orc\"]\n   33: \n   34:     def schemaContainsField = { schemaRows, fieldName ->\n   35:         String target = fieldName.toLowerCase()\n   36:         return schemaRows.any { row -> row.toString().toLowerCase().contains(target) }\n   37:     }"
+        },
+        {
+          "start_line": 45,
+          "end_line": 81,
+          "reason": "matched task/root-cause token",
+          "text": "   45:                 \"s3.secret_key\" = \"password\",\n   46:                 \"s3.endpoint\" = \"${endpoint}\",\n   47:                 \"s3.region\" = \"us-east-1\"\n   48:             )\n   49:         \"\"\")\n   50:     }\n   51: \n   52:     def assertCurrentFilesContainRowLineageColumns = { tableName, format ->\n   53:         def files = sql(\"\"\"select file_path, lower(file_format) from ${tableName}\\$files order by file_path\"\"\")\n   54:         log.info(\"Checking rewritten files for physical row lineage columns in ${tableName}: ${files}\")\n   55:         assertTrue(files.size() > 0, \"Current files should exist for ${tableName}\")\n   56:         files.each { row ->\n   57:             assertEquals(format, row[1].toString())\n   58:             assertTrue(row[0].toString().endsWith(format == \"parquet\" ? \".parquet\" : \".orc\"),\n   59:                     \"Current data file should match ${format} for ${tableName}, file=${row[0]}\")\n   60:             def schemaRows = fileSchemaRows(row[0].toString(), format)\n   61:             log.info(\"Rewritten ${format} schema for ${tableName}, file=${row[0]} -> ${schemaRows}\")\n   62:             assertTrue(schemaContainsField(schemaRows, \"_row_id\"),\n   63:                     \"Rewritten file should physically contain _row_id for ${tableName}, schema=${schemaRows}\")\n   64:             assertTrue(schemaContainsField(schemaRows, \"_last_updated_sequence_number\"),\n   65:                     \"Rewritten file should physically contain _last_updated_sequence_number for ${tableName}, schema=${schemaRows}\")\n   66:         }\n   67:     }\n   68: \n   69:     def assertCurrentFilesDoNotContainRowLineageColumns = { tableName, format ->\n   70:         def files = sql(\"\"\"select file_path, lower(file_format) from ${tableName}\\$files order by file_path\"\"\")\n   71:         log.info(\"Checking regular INSERT files for absence of physical row lineage columns in ${tableName}: ${files}\")\n   72:         assertTrue(files.size() > 0, \"Current files should exist for ${tableName}\")\n   73:         files.each { row ->\n   74:             assertEquals(format, row[1].toString())\n   75:             assertTrue(row[0].toString().endsWith(format == \"parquet\" ? \".parquet\" : \".orc\"),\n   76:                     \"Current data file should match ${format} for ${tableName}, file=${row[0]}\")\n   77:             def schemaRows = fileSchemaRows(row[0].toString(), format)\n   78:             log.info(\"Regular INSERT ${format} schema for ${tableName}, file=${row[0]} -> ${schemaRows}\")\n   79:             assertTrue(!schemaContainsField(schemaRows, \"_row_id\"),\n   80:                     \"Normal INSERT file should not contain _row_id for ${tableName}, schema=${schemaRows}\")\n   81:             assertTrue(!schemaContainsField(schemaRows, \"_last_updated_sequence_number\"),"
+        },
+        {
+          "start_line": 86,
+          "end_line": 122,
+          "reason": "matched task/root-cause token",
+          "text": "   86:     def lineageMap = { tableName ->\n   87:         def rows = sql(\"\"\"\n   88:             select id, _row_id, _last_updated_sequence_number\n   89:             from ${tableName}\n   90:             order by id\n   91:         \"\"\")\n   92:         Map<Integer, List<String>> result = [:]\n   93:         rows.each { row ->\n   94:             result[row[0].toString().toInteger()] = [row[1].toString(), row[2].toString()]\n   95:         }\n   96:         log.info(\"Built lineage map for ${tableName}: ${result}\")\n   97:         return result\n   98:     }\n   99: \n  100:     def assertLineageMapEquals = { expected, actual, tableName ->\n  101:         log.info(\"Comparing lineage maps for ${tableName}: expected=${expected}, actual=${actual}\")\n  102:         assertEquals(expected.size(), actual.size())\n  103:         expected.each { key, value ->\n  104:             assertTrue(actual.containsKey(key), \"Missing id=${key} after rewrite for ${tableName}\")\n  105:             assertEquals(value[0], actual[key][0])\n  106:             assertEquals(value[1], actual[key][1])\n  107:         }\n  108:     }\n  109: \n  110:     def runRewriteAndAssert = { tableName, format, expectedCount ->\n  111:         def filesBefore = sql(\"\"\"select file_path from ${tableName}\\$files order by file_path\"\"\")\n  112:         def snapshotsBefore = sql(\"\"\"select snapshot_id from ${tableName}\\$snapshots order by committed_at\"\"\")\n  113:         log.info(\"Checking rewrite preconditions for ${tableName}: filesBefore=${filesBefore}, snapshotsBefore=${snapshotsBefore}\")\n  114:         assertTrue(filesBefore.size() >= 2,\n  115:                 \"Rewrite test requires at least 2 input files for ${tableName}, but got ${filesBefore.size()}\")\n  116: \n  117:         def visibleBefore = sql(\"\"\"select * from ${tableName} order by id\"\"\")\n  118:         def rowLineageBefore = lineageMap(tableName)\n  119:         log.info(\"Visible rows before rewrite for ${tableName}: ${visibleBefore}\")\n  120: \n  121:         assertCurrentFilesDoNotContainRowLineageColumns(tableName, format)\n  122: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8397
+    },
+    {
+      "path": "be/src/exprs/function/function_jsonb.cpp",
+      "score": 606.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "BE execution/vectorized module inferred. | Token overlap: all, always, cpp, create, insert, json, keys, modify, only, return | Exact identifier overlap: key (file content) | Exact diagnostic phrase overlap: requires at least (active file content)",
+      "selection_reason": "BE execution/vectorized module inferred. | Token overlap: all, always, cpp, create, insert, json, keys, modify, only, return | Exact identifier overlap: key (file content) | Exact diagnostic phrase overlap: requires at least (active file content)",
+      "rule_ids": [
+        "be_execution_semantics",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "all",
+        "always",
+        "cpp",
+        "create",
+        "insert",
+        "json",
+        "keys",
+        "modify",
+        "no",
+        "only",
+        "return",
+        "static",
+        "util"
+      ],
+      "symbols": [
+        {
+          "name": "JsonbParseErrorMode",
+          "kind": "class",
+          "container": null,
+          "line_start": 72,
+          "line_end": 72,
+          "signature": "enum class JsonbParseErrorMode { FAIL = 0, RETURN_NULL, RETURN_VALUE };",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "create",
+          "kind": "function",
+          "container": null,
+          "line_start": 88,
+          "line_end": 88,
+          "signature": "static FunctionPtr create() { return std::make_shared<FunctionJsonbParseBase>(); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 147,
+          "line_end": 147,
+          "signature": "if constexpr (parse_error_handle_mode == JsonbParseErrorMode::RETURN_VALUE) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 238,
+          "line_end": 238,
+          "signature": "if constexpr (parse_error_handle_mode == JsonbParseErrorMode::RETURN_VALUE) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "create",
+          "kind": "function",
+          "container": null,
+          "line_start": 360,
+          "line_end": 360,
+          "signature": "static FunctionPtr create() { return std::make_shared<FunctionJsonbExtract>(); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "FunctionJsonbKeys",
+          "kind": "class",
+          "container": null,
+          "line_start": 477,
+          "line_end": 477,
+          "signature": "class FunctionJsonbKeys : public IFunction {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "create",
+          "kind": "function",
+          "container": null,
+          "line_start": 481,
+          "line_end": 481,
+          "signature": "static FunctionPtr create() { return std::make_shared<FunctionJsonbKeys>(); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 566,
+          "line_end": 566,
+          "signature": "if constexpr (JSONB_PATH_PARAM && JSON_PATH_CONST) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 588,
+          "line_end": 588,
+          "signature": "if constexpr (JSONB_PATH_PARAM && !JSON_PATH_CONST) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 606,
+          "line_end": 606,
+          "signature": "if constexpr (!JSON_PATH_CONST) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "create",
+          "kind": "function",
+          "container": null,
+          "line_start": 653,
+          "line_end": 653,
+          "signature": "static FunctionPtr create() { return std::make_shared<FunctionJsonbExtractPath>(); }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 892,
+          "line_end": 892,
+          "signature": "if constexpr (ValueType::only_get_type) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 54,
+          "end_line": 90,
+          "reason": "matched class symbol JsonbParseErrorMode",
+          "text": "   54: #include \"exec/common/template_helpers.hpp\"\n   55: #include \"exec/common/util.hpp\"\n   56: #include \"exprs/aggregate/aggregate_function.h\"\n   57: #include \"exprs/function/function.h\"\n   58: #include \"exprs/function/like.h\"\n   59: #include \"exprs/function/simple_function_factory.h\"\n   60: #include \"exprs/function_context.h\"\n   61: #include \"util/jsonb_document.h\"\n   62: #include \"util/jsonb_stream.h\"\n   63: #include \"util/jsonb_utils.h\"\n   64: #include \"util/jsonb_writer.h\"\n   65: #include \"util/simd/bits.h\"\n   66: \n   67: namespace doris {\n   68: #include \"common/compile_check_begin.h\"\n   69: \n   70: enum class NullalbeMode { NULLABLE = 0, FOLLOW_INPUT };\n   71: \n   72: enum class JsonbParseErrorMode { FAIL = 0, RETURN_NULL, RETURN_VALUE };\n   73: \n   74: // func(string,string) -> json\n   75: template <NullalbeMode nullable_mode, JsonbParseErrorMode parse_error_handle_mode>\n   76: class FunctionJsonbParseBase : public IFunction {\n   77: private:\n   78:     struct FunctionJsonbParseState {\n   79:         StringRef default_value;\n   80:         JsonBinaryValue default_value_parser;\n   81:         bool has_const_default_value = false;\n   82:         bool default_is_null = false;\n   83:     };\n   84: \n   85: public:\n   86:     static constexpr auto name = \"json_parse\";\n   87:     static constexpr auto alias = \"jsonb_parse\";\n   88:     static FunctionPtr create() { return std::make_shared<FunctionJsonbParseBase>(); }\n   89: \n   90:     String get_name() const override {"
+        },
+        {
+          "start_line": 129,
+          "end_line": 165,
+          "reason": "matched function symbol constexpr",
+          "text": "  129:                 is_nullable |= arg->is_nullable();\n  130:             }\n  131:             break;\n  132:         }\n  133:         }\n  134: \n  135:         return is_nullable ? make_nullable(std::make_shared<DataTypeJsonb>())\n  136:                            : std::make_shared<DataTypeJsonb>();\n  137:     }\n  138: \n  139:     bool use_default_implementation_for_nulls() const override { return false; }\n  140: \n  141:     Status open(FunctionContext* context, FunctionContext::FunctionStateScope scope) override {\n  142:         if (scope == FunctionContext::FunctionStateScope::FRAGMENT_LOCAL) {\n  143:             std::shared_ptr<FunctionJsonbParseState> state =\n  144:                     std::make_shared<FunctionJsonbParseState>();\n  145:             context->set_function_state(FunctionContext::FRAGMENT_LOCAL, state);\n  146:         }\n  147:         if constexpr (parse_error_handle_mode == JsonbParseErrorMode::RETURN_VALUE) {\n  148:             if (scope == FunctionContext::FunctionStateScope::FRAGMENT_LOCAL) {\n  149:                 auto* state = reinterpret_cast<FunctionJsonbParseState*>(\n  150:                         context->get_function_state(FunctionContext::FRAGMENT_LOCAL));\n  151:                 if (state) {\n  152:                     if (context->get_num_args() == 2) {\n  153:                         if (context->is_col_constant(1)) {\n  154:                             const auto default_value_col = context->get_constant_col(1)->column_ptr;\n  155:                             if (default_value_col->is_null_at(0)) {\n  156:                                 state->default_is_null = true;\n  157:                             } else {\n  158:                                 const auto& default_value = default_value_col->get_data_at(0);\n  159: \n  160:                                 state->default_value = default_value;\n  161:                                 state->has_const_default_value = true;\n  162:                             }\n  163:                         }\n  164:                     } else if (context->get_num_args() == 1) {\n  165:                         RETURN_IF_ERROR("
+        },
+        {
+          "start_line": 220,
+          "end_line": 256,
+          "reason": "matched function symbol constexpr",
+          "text": "  220:         if (col_from->is_nullable()) {\n  221:             const auto& nullable_col = assert_cast<const ColumnNullable&>(*col_from);\n  222: \n  223:             VectorizedUtils::update_null_map(null_map->get_data(),\n  224:                                              nullable_col.get_null_map_data());\n  225:             col_from_string =\n  226:                     assert_cast<const ColumnString*>(nullable_col.get_nested_column_ptr().get());\n  227:         } else {\n  228:             col_from_string = assert_cast<const ColumnString*>(col_from.get());\n  229:         }\n  230: \n  231:         StringRef constant_default_value;\n  232:         bool default_value_const = false;\n  233:         bool default_value_null_const = false;\n  234:         ColumnPtr default_value_col;\n  235:         JsonBinaryValue default_jsonb_value_parser;\n  236:         const ColumnString* default_value_str_col = nullptr;\n  237:         const NullMap* default_value_nullmap = nullptr;\n  238:         if constexpr (parse_error_handle_mode == JsonbParseErrorMode::RETURN_VALUE) {\n  239:             auto* state = reinterpret_cast<FunctionJsonbParseState*>(\n  240:                     context->get_function_state(FunctionContext::FRAGMENT_LOCAL));\n  241:             if (state && state->has_const_default_value) {\n  242:                 constant_default_value = state->default_value;\n  243:                 default_value_null_const = state->default_is_null;\n  244:                 default_value_const = true;\n  245:             } else if (arguments.size() > 1) {\n  246:                 if (block.get_by_position(arguments[1]).type->get_primitive_type() !=\n  247:                     PrimitiveType::TYPE_JSONB) {\n  248:                     return Status::InvalidArgument(\n  249:                             \"{} second argument should be jsonb type, but got {}\", get_name(),\n  250:                             block.get_by_position(arguments[1]).type->get_name());\n  251:                 }\n  252:                 std::tie(default_value_col, default_value_const) =\n  253:                         unpack_if_const(block.get_by_position(arguments[1]).column);\n  254:                 if (default_value_const) {\n  255:                     const JsonbDocument* default_value_doc = nullptr;\n  256:                     if (default_value_col->is_null_at(0)) {"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9832
+    },
+    {
+      "path": "be/src/format_v2/parquet/native_schema_desc.cpp",
+      "score": 604.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "BE execution/vectorized module inferred. | Token overlap: context, cpp, desc, index, int, only, required, static | Exact identifier overlap: key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:validate",
+      "selection_reason": "BE execution/vectorized module inferred. | Token overlap: context, cpp, desc, index, int, only, required, static | Exact identifier overlap: key (file content) | Exact diagnostic phrase overlap: requires at least (active file content) | semantic symbol term:validate",
+      "rule_ids": [
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "context",
+        "cpp",
+        "desc",
+        "index",
+        "int",
+        "only",
+        "required",
+        "static"
+      ],
+      "symbols": [
+        {
+          "name": "is_group_node",
+          "kind": "function",
+          "container": null,
+          "line_start": 41,
+          "line_end": 41,
+          "signature": "static bool is_group_node(const tparquet::SchemaElement& schema) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "is_list_node",
+          "kind": "function",
+          "container": null,
+          "line_start": 45,
+          "line_end": 45,
+          "signature": "static bool is_list_node(const tparquet::SchemaElement& schema) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "is_map_node",
+          "kind": "function",
+          "container": null,
+          "line_start": 53,
+          "line_end": 53,
+          "signature": "static bool is_map_node(const tparquet::SchemaElement& schema) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "is_variant_node",
+          "kind": "function",
+          "container": null,
+          "line_start": 60,
+          "line_end": 60,
+          "signature": "static bool is_variant_node(const tparquet::SchemaElement& schema) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "validate_variant_primitive_type",
+          "kind": "function",
+          "container": null,
+          "line_start": 212,
+          "line_end": 212,
+          "signature": "static Status validate_variant_primitive_type(const NativeFieldSchema& typed) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "WrapperContext",
+          "kind": "class",
+          "container": null,
+          "line_start": 359,
+          "line_end": 359,
+          "signature": "enum class WrapperContext : uint8_t { OBJECT_FIELD, ARRAY_ELEMENT };",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "has_primitive_only_annotation",
+          "kind": "function",
+          "container": null,
+          "line_start": 515,
+          "line_end": 515,
+          "signature": "static bool has_primitive_only_annotation(const tparquet::SchemaElement& schema) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "is_repeated_node",
+          "kind": "function",
+          "container": null,
+          "line_start": 534,
+          "line_end": 534,
+          "signature": "static bool is_repeated_node(const tparquet::SchemaElement& schema) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "is_required_node",
+          "kind": "function",
+          "container": null,
+          "line_start": 539,
+          "line_end": 539,
+          "signature": "static bool is_required_node(const tparquet::SchemaElement& schema) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "is_optional_node",
+          "kind": "function",
+          "container": null,
+          "line_start": 544,
+          "line_end": 544,
+          "signature": "static bool is_optional_node(const tparquet::SchemaElement& schema) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "num_children_node",
+          "kind": "function",
+          "container": null,
+          "line_start": 549,
+          "line_end": 549,
+          "signature": "static int num_children_node(const tparquet::SchemaElement& schema) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "set_child_node_level",
+          "kind": "function",
+          "container": null,
+          "line_start": 652,
+          "line_end": 652,
+          "signature": "static void set_child_node_level(NativeFieldSchema* parent, int16_t repeated_parent_def_level) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 23,
+          "end_line": 59,
+          "reason": "matched function symbol is_group_node",
+          "text": "   23: #include <functional>\n   24: #include <ostream>\n   25: #include <unordered_set>\n   26: #include <utility>\n   27: \n   28: #include \"common/cast_set.h\"\n   29: #include \"common/exception.h\"\n   30: #include \"common/logging.h\"\n   31: #include \"core/data_type/data_type_array.h\"\n   32: #include \"core/data_type/data_type_factory.hpp\"\n   33: #include \"core/data_type/data_type_map.h\"\n   34: #include \"core/data_type/data_type_struct.h\"\n   35: #include \"core/data_type/define_primitive_type.h\"\n   36: #include \"util/slice.h\"\n   37: #include \"util/string_util.h\"\n   38: \n   39: namespace doris::format::parquet {\n   40: \n   41: static bool is_group_node(const tparquet::SchemaElement& schema) {\n   42:     return schema.num_children > 0;\n   43: }\n   44: \n   45: static bool is_list_node(const tparquet::SchemaElement& schema) {\n   46:     // Writers may emit only the modern logical type, so collection shape must not depend on the\n   47:     // deprecated converted_type field being duplicated in the footer.\n   48:     return (schema.__isset.converted_type &&\n   49:             schema.converted_type == tparquet::ConvertedType::LIST) ||\n   50:            (schema.__isset.logicalType && schema.logicalType.__isset.LIST);\n   51: }\n   52: \n   53: static bool is_map_node(const tparquet::SchemaElement& schema) {\n   54:     return (schema.__isset.converted_type &&\n   55:             (schema.converted_type == tparquet::ConvertedType::MAP ||\n   56:              schema.converted_type == tparquet::ConvertedType::MAP_KEY_VALUE)) ||\n   57:            (schema.__isset.logicalType && schema.logicalType.__isset.MAP);\n   58: }\n   59: "
+        },
+        {
+          "start_line": 194,
+          "end_line": 230,
+          "reason": "matched function symbol validate_variant_primitive_type",
+          "text": "  194:          precision < 19)) {\n  195:         return Status::Corruption(\n  196:                 \"Parquet Variant DECIMAL precision {} does not match physical type {}\", precision,\n  197:                 physical_type);\n  198:     }\n  199:     if (physical_type == tparquet::Type::FIXED_LEN_BYTE_ARRAY) {\n  200:         static constexpr int32_t MAX_PRECISION_BY_LENGTH[] = {2,  4,  6,  9,  11, 14, 16, 18,\n  201:                                                               21, 23, 26, 28, 31, 33, 35, 38};\n  202:         if (!schema.__isset.type_length || schema.type_length <= 0 || schema.type_length > 16 ||\n  203:             precision > MAX_PRECISION_BY_LENGTH[schema.type_length - 1]) {\n  204:             return Status::Corruption(\n  205:                     \"Parquet Variant DECIMAL precision {} does not fit fixed length {}\", precision,\n  206:                     schema.__isset.type_length ? schema.type_length : -1);\n  207:         }\n  208:     }\n  209:     return Status::OK();\n  210: }\n  211: \n  212: static Status validate_variant_primitive_type(const NativeFieldSchema& typed) {\n  213:     const auto& schema = typed.parquet_schema;\n  214:     auto logical = variant_logical_annotation(schema);\n  215:     auto converted = variant_converted_annotation(schema);\n  216:     if (logical == VariantPrimitiveAnnotation::UNSUPPORTED ||\n  217:         converted == VariantPrimitiveAnnotation::UNSUPPORTED ||\n  218:         (logical != VariantPrimitiveAnnotation::NONE &&\n  219:          converted != VariantPrimitiveAnnotation::NONE && logical != converted)) {\n  220:         return Status::Corruption(\n  221:                 \"Parquet Variant typed value {} has an unsupported logical annotation\", typed.name);\n  222:     }\n  223:     const auto annotation = logical != VariantPrimitiveAnnotation::NONE ? logical : converted;\n  224:     const auto physical = schema.type;\n  225:     bool valid = false;\n  226:     switch (physical) {\n  227:     case tparquet::Type::BOOLEAN:\n  228:         valid = annotation == VariantPrimitiveAnnotation::NONE;\n  229:         break;\n  230:     case tparquet::Type::INT32:"
+        },
+        {
+          "start_line": 341,
+          "end_line": 377,
+          "reason": "matched class symbol WrapperContext",
+          "text": "  341:     }\n  342:     const auto expected_value_repetition = typed_value == nullptr\n  343:                                                    ? tparquet::FieldRepetitionType::REQUIRED\n  344:                                                    : tparquet::FieldRepetitionType::OPTIONAL;\n  345:     // SQL nullability belongs to the outer Variant group. Only shredding makes value optional,\n  346:     // because typed_value may carry all or part of the logical value instead.\n  347:     if (!value->children.empty() || value->physical_type != tparquet::Type::BYTE_ARRAY ||\n  348:         value->parquet_schema.repetition_type != expected_value_repetition) {\n  349:         return Status::Corruption(\"Parquet Variant {} value must be a {} BYTE_ARRAY\",\n  350:                                   group_field.name,\n  351:                                   typed_value == nullptr ? \"required\" : \"optional\");\n  352:     }\n  353:     if (typed_value != nullptr &&\n  354:         typed_value->parquet_schema.repetition_type != tparquet::FieldRepetitionType::OPTIONAL) {\n  355:         return Status::Corruption(\"Parquet Variant {} typed_value must be optional\",\n  356:                                   group_field.name);\n  357:     }\n  358: \n  359:     enum class WrapperContext : uint8_t { OBJECT_FIELD, ARRAY_ELEMENT };\n  360:     std::function<Status(const NativeFieldSchema&)> validate_typed_value;\n  361:     std::function<Status(const NativeFieldSchema&, WrapperContext)> validate_wrapper;\n  362:     validate_wrapper = [&](const NativeFieldSchema& wrapper, WrapperContext context) -> Status {\n  363:         const bool valid_wrapper_repetition =\n  364:                 wrapper.parquet_schema.__isset.repetition_type &&\n  365:                 (wrapper.parquet_schema.repetition_type ==\n  366:                          tparquet::FieldRepetitionType::REQUIRED ||\n  367:                  (allow_paimon_shredded_layout && wrapper.parquet_schema.repetition_type ==\n  368:                                                           tparquet::FieldRepetitionType::OPTIONAL));\n  369:         // The Parquet Variant specification requires wrapper groups. Paimon's unannotated\n  370:         // physical carrier makes them optional, so accept that representation only through the\n  371:         // table-format override. Materialization still rejects an actually null array element;\n  372:         // an absent object wrapper represents a missing key.\n  373:         if (!valid_wrapper_repetition) {\n  374:             return Status::Corruption(\"Parquet Variant shredded wrapper {} must be required\",\n  375:                                       wrapper.name);\n  376:         }\n  377:         const NativeFieldSchema* fallback = nullptr;"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10548
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_on",
+      "status": "missing",
+      "detail": "EXPLAIN with Nereids enabled is required.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_off",
+      "status": "missing",
+      "detail": "Result/plan comparison with Nereids disabled is required.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Create or locate a minimal SQL reproduction before selecting a patch location.",
+    "Compare results with Nereids enabled and disabled.",
+    "Compare EXPLAIN plans and identify whether the wrong result is caused by FE planning or BE execution.",
+    "Do not modify optimizer rules until the wrong plan shape is confirmed.",
+    "Add a SQL regression case under regression-test/suites/ that fails before the fix and passes after it."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "fe_correlated_subquery_row_limit"
+    ],
+    "domains": [
+      "optimizer_planning"
+    ],
+    "production_candidates": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+        "build_cost_class": "fe_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "executable": true,
+        "build_cost_class": "fe_incremental"
+      }
+    ],
+    "semantic_review_required": true,
+    "regression_authoring": [
+      {
+        "rule_id": "fe_correlated_subquery_row_limit",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "required"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+      "be/test/testutil/index_storage_test_util.cpp",
+      "regression-test/suites/external_table_p0/iceberg/action/test_iceberg_v3_row_lineage_rewrite_data_files.groovy"
+    ],
+    "sql_hints": [
+      "subquery_unnesting",
+      "test_iceberg_v3_row_lineage_rewrite_data_files"
+    ],
+    "terms": [
+      "action",
+      "be_test_testutil_index_storage_test_util_cpp",
+      "cpp",
+      "external",
+      "external_table_p0",
+      "files",
+      "groovy",
+      "iceberg",
+      "iceberg_v3_row_lineage_rewrite_data_files",
+      "index",
+      "index_storage_test_util",
+      "lineage",
+      "nereids_p0",
+      "regression_test_suites_external_table_p0_iceberg_action_test_iceberg_v3_row_lineage_rewrite_data_files_groovy",
+      "regression_test_suites_nereids_p0_subquery_subquery_unnesting_groovy",
+      "rewrite",
+      "row",
+      "storage",
+      "subquery",
+      "subquery_unnesting",
+      "table",
+      "test_iceberg_v3_row_lineage_rewrite_data_files",
+      "testutil",
+      "unnesting",
+      "util"
+    ],
+    "active_profiles": [
+      "sql_correctness",
+      "optimizer_planning",
+      "execution_engine",
+      "performance",
+      "load_ingestion",
+      "backup_restore"
+    ],
+    "active_profile_weights": {
+      "sql_correctness": "high",
+      "optimizer_planning": "high",
+      "execution_engine": "low",
+      "performance": "low",
+      "load_ingestion": "high",
+      "backup_restore": "medium"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+          "score": 133.5,
+          "reason": "production expansion path terms: table | production expansion symbol terms: external, iceberg, index, lineage, rewrite, row, table | matched production symbols: CreateTableInfo, withTableNameAndIfNotExists, setIndexes, setPartitionTableInfo, setTableName, getTableName | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergMergeCommand.java",
+          "score": 126.0,
+          "reason": "production expansion path terms: iceberg | production expansion symbol terms: action, external, iceberg, lineage, row, table | matched production symbols: IcebergMergeCommand, getTargetTable, generateBranchLabel, buildDeleteProjection, buildUpdateProjection, coerceVariantActionProjections | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/insert/IcebergRewriteExecutor.java",
+          "score": 117.0,
+          "reason": "production expansion path terms: iceberg, rewrite | production expansion symbol terms: external, iceberg, rewrite, table | matched production symbols: IcebergRewriteExecutor | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/ExpressionRewrite.java",
+          "score": 111.0,
+          "reason": "production expansion path terms: rewrite | production expansion symbol terms: iceberg, rewrite, row, table | matched production symbols: ExpressionRewrite, rewrite, GenerateExpressionRewrite, OneRowRelationExpressionRewrite, ProjectExpressionRewrite, FilterExpressionRewrite | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SlotTypeReplacer.java",
+          "score": 111.0,
+          "reason": "production expansion path terms: rewrite | production expansion symbol terms: iceberg, index, rewrite, row | matched production symbols: visitLogicalOneRowRelation, doRewriteExpression, rewriteLambda, rewriteCast, replaceIcebergAccessPathToId | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/AlterTableCommand.java",
+          "score": 111.0,
+          "reason": "production expansion path terms: table | production expansion symbol terms: external, iceberg, rewrite, table | matched production symbols: AlterTableCommand, getTbl, getOps, getNereidsOps, checkColumnOperationsSupported, checkIcebergCompoundColumnOperations | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergUpdateCommand.java",
+          "score": 111.0,
+          "reason": "production expansion path terms: iceberg | production expansion symbol terms: external, iceberg, row, table | matched production symbols: IcebergUpdateCommand, executeWithExternalTableBatchModeDisabled, getRowIdColumnExpr | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalIcebergMergeSink.java",
+          "score": 111.0,
+          "reason": "production expansion path terms: iceberg | production expansion symbol terms: external, files, iceberg, table | matched production symbols: LogicalIcebergMergeSink, withOutputExprs, getDatabase, getTargetTable, getTargetIcebergTable, isWritesDataFiles | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalIcebergMergeSink.java",
+          "score": 111.0,
+          "reason": "production expansion path terms: iceberg | production expansion symbol terms: external, files, iceberg, table | matched production symbols: PhysicalIcebergMergeSink, isWritesDataFiles, getWriteSchemaContext, getTargetIcebergTable | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalIcebergTableSink.java",
+          "score": 109.5,
+          "reason": "production expansion path terms: iceberg, table | production expansion symbol terms: external, iceberg, table | matched production symbols: LogicalIcebergTableSink, withOutputExprs, getDatabase, getTargetTable, getTargetIcebergTable, getWriteSchemaContext | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalIcebergTableSink.java",
+          "score": 109.5,
+          "reason": "production expansion path terms: iceberg, table | production expansion symbol terms: external, iceberg, table | matched production symbols: PhysicalIcebergTableSink, getTargetIcebergTable, getWriteSchemaContext, buildPartitionDistributionSpec | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/InferSetOperatorDistinct.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: rewrite | production expansion symbol terms: rewrite, row | matched production symbols: InferSetOperatorDistinct, groupByCardinality | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        }
+      ],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/statistics/util/StatisticsUtil.java",
+          "score": 69.0,
+          "reason": "production expansion path terms: util | production expansion symbol terms: external, iceberg, index, row, table, util | matched production symbols: StatisticsUtil, executeQuery, execStatisticQuery, deserializeToColumnStatistics, deserializeToHistogramStatistics, deserializeToPartitionStatistics | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+          "score": 65.5,
+          "reason": "production expansion symbol terms: iceberg, rewrite, row, subquery, table | matched production symbols: bindSubqueryAlias, bindIcebergDeleteSink, bindIcebergMergeSink, validateIcebergMergeNoLossyCoercion, coerceIcebergMergeOutput, bindOneRowRelation | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateTableStmt.java",
+          "score": 64.0,
+          "reason": "production expansion path terms: table | production expansion symbol terms: external, index, rewrite, table | matched production symbols: CreateTableStmt, maybeRewriteByAutoBucket, isExternal, getDbTbl, getTableName, setTableName | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/analyzer/UnboundIcebergTableSink.java",
+          "score": 60.0,
+          "reason": "production expansion path terms: iceberg, table | production expansion symbol terms: external, iceberg, rewrite, table | matched production symbols: UnboundIcebergTableSink, isRewrite, withBranchName, getWriteSchemaContext, withWriteSchemaContext | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+          "score": 58.5,
+          "reason": "production expansion symbol terms: index, storage, table | matched production symbols: isUniqueKeyTable, enablePushDownCountOnIndex, isDupOrMowKeyTable, isInvertedIndexEnabledOnTable, pushdownCountOnIndex, pushdownMinMaxOnUniqueTable | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/PhysicalPlanTranslator.java",
+          "score": 58.0,
+          "reason": "production expansion symbol terms: iceberg, row, storage, table | matched production symbols: visitPhysicalOlapTableSink, visitPhysicalHiveTableSink, visitPhysicalIcebergTableSink, visitPhysicalPaimonTableSink, visitPhysicalMaxComputeTableSink, visitPhysicalIcebergDeleteSink | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "score": 58.0,
+          "reason": "production expansion symbol terms: row, storage, subquery, table | matched production symbols: visitInsertTable, visitAdminCompactTable, visitAlterStorageVault, visitWithRemoteStorageSystem, visitCreateRowPolicy, visitCreateStoragePolicy | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindSink.java",
+          "score": 58.0,
+          "reason": "production expansion symbol terms: external, iceberg, rewrite, table | matched production symbols: bindOlapTableSink, getOutputProjectByCoercion, bindHiveTableSink, bindIcebergTableSink, validateStaticPartition, bindPaimonTableSink | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ExpressionAnalyzer.java",
+          "score": 58.0,
+          "reason": "production expansion symbol terms: index, rewrite, subquery, table | matched production symbols: ExpressionAnalyzer, rewrite, analyze, visit, visitUnboundVariable, visitUnboundAlias | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/visitor/CommandVisitor.java",
+          "score": 58.0,
+          "reason": "production expansion symbol terms: action, files, storage, table | matched production symbols: visitInsertIntoTableCommand, visitInsertOverwriteTableCommand, visitBatchInsertIntoTableCommand, visitCreateTableCommand, visitAdminCompactTableCommand, visitAdminSetTableStatusCommand | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/InvertedIndexUtil.java",
+          "score": 55.0,
+          "reason": "production expansion path terms: index, util | production expansion symbol terms: index, util | matched production symbols: InvertedIndexUtil, getInvertedIndexParser, getInvertedIndexParserMode, getInvertedIndexFieldPattern, getInvertedIndexSupportPhrase, getInvertedIndexCharFilter | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/planner/IcebergTableSink.java",
+          "score": 52.5,
+          "reason": "production expansion path terms: iceberg, table | production expansion symbol terms: external, iceberg, table | matched production symbols: IcebergTableSink | semantic supporting candidate"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/exec/common/agg_utils.h",
+          "score": -62.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: index, table | matched production symbols: HashTable, container | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: HashMapTable | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map_context.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: row, table | matched production symbols: StringKeySubTableGroups, get_sub_table_groups, get_string_hash_table, hash_for_group | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_map_util.h",
+          "score": -73.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table, util | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_table.h",
+          "score": -56.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: row, storage, table | matched production symbols: HashTableNoState, HashTableCell, lookup_result_get_key, lookup_result_get_mapped, HashTableGrower, alignas | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_table_set_build.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: HashTableContext, HashTableBuild, operator | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/hash_table_set_probe.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: HashTableContext, HashTableProbe, mark_data_in_hashtable | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/join_hash_table.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: hash_join_table_calc_bucket_size, JoinHashTable | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/ph_hash_map.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: row | matched production symbols: add_elem_size_overflow | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/ph_hash_set.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: row, table | matched production symbols: add_elem_size_overflow, get_buffer_size_in_bytes, get_buffer_size_in_cells | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/string_hash_map.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: table | matched production symbols: StringHashMapCell, is_zero, StringHashMap | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/common/hash_table/string_hash_table.h",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: table | production expansion symbol terms: storage, table | matched production symbols: StringHashTableHash, StringHashTableEmpty, zero_value, StringHashTableGrower, StringHashTableLookupResult, lookup_result_get_mapped | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        }
+      ]
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergMergeCommand.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/insert/IcebergRewriteExecutor.java"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergMergeCommand.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/insert/IcebergRewriteExecutor.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 97853,
+    "remaining_bytes": 164291,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": true,
+      "scored_files": 25295,
+      "trimmed_files": 14860,
+      "evidence_score_floor": 130.0,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/RestoreCommand.java",
+          "ranking_score": 107.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "be/test/exec/scan/file_scanner_v2_test.cpp",
+          "ranking_score": 106.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "ranking_score": 104.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/nereids/NereidsPlanner.java",
+          "ranking_score": 104.0,
+          "reason": "weak_context_below_direct_evidence"
+        }
+      ],
+      "trimmed_sample_truncated": true,
+      "authorization_granted": false,
+      "omitted_source_candidates": 2116,
+      "direct_evidence_files": 10,
+      "protected_files": 8
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-69490-41-v4",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-10-27T06:39:27Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-27-v1.31-semantic-review-contract"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/patch-plan.json",
+        "exists": true,
+        "sha256": "6aeb9f6489b984f038297c88b9c009187b085e616bc08e0929ced4891d537a35",
+        "size": 11365,
+        "run_id": "development-69490-41-v4",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/repo-index/summary.json",
+        "exists": true,
+        "sha256": "553f7ba723f35f8102ae203c8b0f5031b03d6e3c4e9316781e5468bc972c957d",
+        "size": 3429
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/repo-index/files.jsonl",
+        "exists": true,
+        "sha256": "7f1df770ae7f3ba1e1baa685e72b822e5882967aa9770a7f5a8e49b44314961b",
+        "size": 23412976
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/repo-index/symbols.jsonl",
+        "exists": true,
+        "sha256": "01707a8ced50e4c16f4035a549d0b0a6d4e5fc950c73f9ac962dc9eb22910ce6",
+        "size": 38349729
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/repo-index/tests.jsonl",
+        "exists": true,
+        "sha256": "9449db6c2fa53d7add020efcd7b22881376666cc9ae21860ddba7973187dd720",
+        "size": 12295271
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}
