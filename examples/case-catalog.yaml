@@ -1,5 +1,5 @@
 schema_version: cirrodata.case-catalog/v1
-product_version: 0.16.1
+product_version: 0.17.0
 evidence_policy: >-
   This catalog summarizes reviewed acceptance records. It is not candidate input and does not
   authorize reuse of historical patches in a new run.
@@ -95,3 +95,19 @@ cases:
     domain: fe_mysql_load_identifier_serialization
     outcome: routing_non_regression_only
     contribution: LOAD request serialization routing and exact existing regression selection
+  - issue: apache/doris#68716
+    case_id: development-68716-41-v6
+    evaluation_role: record_only
+    evaluation_reason: publicly analyzed family used for semantic routing and post-correction qualification; never held-out
+    domain: fe_string_scalar_folding_consistency
+    outcome: issue_verified
+    contribution: reviewed_assertion_authoring_and_bound_same_test_fail_before_pass_after
+    evidence: docs/v0.17.0-v6-formal-verification.md
+  - issue: apache/doris#69490
+    case_id: development-69490-41-v4
+    evaluation_role: record_only
+    evaluation_reason: publicly analyzed master report does not reproduce on exact 4.1 baseline; user approved retaining applicability blocking
+    domain: fe_correlated_subquery_row_limit
+    outcome: baseline_inapplicable_blocked
+    contribution: distinguish_unsupported_baseline_from_wrong_result_and_environment_blocking
+    evidence: docs/v0.17.0-69490-baseline-applicability.md

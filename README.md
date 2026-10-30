@@ -18,11 +18,13 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
 
-源码 VERSION 与稳定版均为 **0.16.1**，开发及提交绑定的 FE/BE Manifest 回放已完成；见
-[补丁冻结说明](docs/v0.16.1-scope-freeze.md)与[正式回放](docs/v0.16.1-formal-replay.md)。
-原 JDK 25 环境阻断与旧审批原样留档；JDK 17 修正后的新候选重新获批并通过最终门禁。
-旧索引需通过控制面重建，旧无绑定审批不能进入新 readiness；0.16.0 原包保留用于回滚。
-本轮不构成新 held-out 或数据库运行资格声明。
+源码 VERSION 已进入 **0.17.0 发布收敛**，当前可安装稳定版仍为 **0.16.1**。
+0.17.0 将准确基线的职责/SQL/golden 审查受控衔接到 Manifest 和 Candidate，增加原生
+forward-only golden 顺序及条件执行阻断。#68716 已严格 issue_verified；#69490 在准确
+4.1 基线上不复现原 wrong-result，按明确批准保留为不适用阻断案例。
+571 项测试及九案例/三分支范围回放已完成，不宣称两例修复、独立 held-out 或整分支资格。
+见[范围](docs/v0.17.0-scope-freeze.md)、[逐项核销](docs/v0.17.0-plan-audit.md)和
+[候选发布验收](docs/v0.17.0-release-acceptance.md)。候选打包、CI、readiness 和本版新审批仍独立进行。
 
 它主要解决四件事：把人工确认的问题材料冻结为输入；将问题语义定位到有限源码和测试范围；
 在不修改 Doris worktree 的前提下生成候选补丁；在独立授权后执行补丁、定向验证和本地交付。
@@ -355,11 +357,14 @@ Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼�
 
 ## 本仓库开发
 
-**0.16.1** 已完成开发验收、新候选双角色审批及最终门禁并发布；VERSION=0.16.1。
+**0.17.0** 开发验收已按明确修订口径核销，现进入发布收敛；VERSION=0.17.0，尚未发布。
+验收材料已本地提交 `2f30a02`，干净核对 1,427 个归档哈希/Git blob 及严格 verifier 消费通过。
+保留历史 Cloud blocker 8/9、诊断计数与跨分支许可排列差异，不把非回退写成全部运行指标满分。
+0.16.1 仍是已发布稳定版，旧包、旧失败和审批原样保留。
 0.16.0 已交付只读调查、SQL 类型转换语义投影、方法体职责线索、支持子集内的 SQL 断言/golden 静态绑定及最小范围/测试审查建议。静态证据不授予编辑权限、不确认缺陷覆盖或运行结果；歧义、检查不全及缺证据仍阻断。
 `evaluation review-admission` 在首次结果后追加公开污染、复现及版本适用性审查，
 同时保留初始 admission 与当前结论；不重写首次预测，也不产生执行或 held-out 验收权限，见[评估操作说明](docs/evaluation-intake.md)。
-当前补丁范围与延期项见[范围冻结](docs/v0.16.1-scope-freeze.md)，调查操作及限制见[开发验证](docs/v0.16.0-development-validation.md)。这些入口已包含在 0.16.1 wheel 中。
+当前范围与核销见[0.17.0 范围冻结](docs/v0.17.0-scope-freeze.md)和[原计划审查](docs/v0.17.0-plan-audit.md)；已发布补丁与调查操作见[0.16.1 范围](docs/v0.16.1-scope-freeze.md)、[0.16.0 开发验证](docs/v0.16.0-development-validation.md)。
 0.15.0 已交付 `evaluation freeze-input/freeze-prediction/freeze-blocker/mark-development/summary`
 和 `replay diagnose`；[操作说明](docs/evaluation-intake.md)、[验收汇总](docs/v0.15.0-acceptance-review.md)
 记录其用途和证据。当前没有新增独立 held-out 通过结论。原始定位计划保留在
@@ -423,6 +428,7 @@ docs/              design, operator, compatibility and release guides
 
 ## Release
 
+- 候选版本：**0.17.0，发布收敛中**；[发布说明](docs/v0.17.0-release-notes.md)、[门禁进度](docs/v0.17.0-release-acceptance.md)。尚无本版 tag/Release 或双角色发布审批。
 - 发布版本：[`v0.16.1`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.16.1)，tag 绑定 `3b9e8329e7d408e5cf77e5445ae97c7ad81c7d53`；[发布验收](docs/v0.16.1-release-acceptance.md)。
 - 发布声明：契约与一致性补丁；[范围](docs/v0.16.1-scope-freeze.md)、[资格边界](docs/v0.16.1-release-notes.md)，不声明独立 held-out 或新的数据库运行通过。
 - 验收证据：[`release/evidence/0.16.1/`](release/evidence/0.16.1/)，新候选双角色审批已取得；最终包从干净审批提交构建并通过安装 smoke，readiness 为 `ready_for_human_release`。

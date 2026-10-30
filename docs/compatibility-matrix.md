@@ -1,8 +1,15 @@
-# CirroData v0.16.1 兼容矩阵
+# CirroData v0.17.0 候选兼容矩阵
 
-本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。VERSION 与当前稳定版均为 0.16.1，
-2026-10-23 经新候选双角色审批及最终门禁发布，tag 绑定 `3b9e8329e7d408e5cf77e5445ae97c7ad81c7d53`。
-532 项测试、Python 3.10–3.14 与 JDK 17 发布 smoke 通过；见[本版验收](v0.16.1-release-acceptance.md)。
+本矩阵只声明已经由当前工程或真实 issue 验收支持的组合。源码 VERSION=0.17.0，处于发布
+收敛，尚未发布；当前稳定版仍为 0.16.1。0.17.0 候选 CI/package/readiness 与本版新审批待完成。
+571 项开发测试、九案例及受影响三分支 Manifest 非回退通过；
+见[本版门禁](v0.17.0-release-acceptance.md)与[原计划核销](v0.17.0-plan-audit.md)。
+
+0.17.0 新增受审职责/断言计划的 Manifest 与 Candidate 衔接、golden 顺序/条件执行静态阻断。
+准确 4.1 coupled/macOS ARM64 上 #68716 完成单 FE 类增量编译与严格 issue_verified；
+不是完整 Maven 重建、Doris 提交交付或 FE 整领域 repair_closed。#69490 原 wrong-result
+不适用于该基线，保留正确阻断，不把不支持功能记成 environment_blocked。
+下表既有观察资格不因本版自动升级；不宣称新的 held-out 或整分支资格。
 
 0.16.1 只修复契约与一致性：clean 1671c70 FE/BE Context Pack/Manifest、530 项测试和既有
 非回退门禁通过；不新增运行、平台或分支资格，不将静态回放写成新的定向数据库回归。
@@ -37,7 +44,7 @@ clean 99a172c 的九案例静态回放和三分支六组结构化源码选择通
 | 自动 commit/push/upstream PR | unsupported by design | 始终保留独立人工授权 |
 
 兼容入口 `doris-patch-plan`、`doris-context-pack`、`doris-regression-evidence` 保留原阶段语义，
-但不允许隐式触发。升级到 v0.16.1 不得绕过 manifest、approval token、exact tests、runtime
+但不允许隐式触发。升级到 v0.17.0 不得绕过 manifest、approval token、exact tests、runtime
 provenance 或 before/after reproduction 契约。
 
 `--base-ref` 指定仓库中可解析的 Git 基线，并不授予该分支兼容资格。`doctor` 的安装和仓库检查

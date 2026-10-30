@@ -182,7 +182,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.16.1`, released stable) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.17.0`, release convergence; stable release remains 0.16.1) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -218,6 +218,15 @@ leaking the answer. Do not retroactively edit a sealed label or a frozen predict
 look better; the known misses are recorded in `CHANGELOG.md` instead.
 
 ## Tests
+
+0.17.0 development acceptance is reconciled in `docs/v0.17.0-plan-audit.md`; current VERSION is
+0.17.0 in release convergence, not published. Material commit `2f30a02` preserves 1,427 checksum
+entries; clean reconsumption verifies the actual #68716 v6 issue_verified reports. #69490 remains
+baseline-inapplicable/blocked per explicit user-approved correction, never a second successful repair.
+571 tests, nine-case repository non-regression and affected 3.1/4.0/4.1 Manifest replays passed.
+Disclose the historical Cloud blocker accuracy 8/9 and non-identical diagnostic counters. No fresh
+held-out or whole-branch claim. New candidate CI/package/readiness and dual-role approval are pending;
+see `docs/v0.17.0-release-acceptance.md`. Do not reuse old release approvals or commit Doris.
 
 0.16.1 contract patch development is scoped in `docs/v0.16.1-scope-freeze.md`; product VERSION is
 0.16.1, released on 2026-10-23 from `v0.16.1@3b9e8329e7d408e5cf77e5445ae97c7ad81c7d53`.
