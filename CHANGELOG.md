@@ -9,6 +9,10 @@ clean evidence reconsumption. Package, current-candidate CI/readiness and fresh 
 approval are separate gates. Claims are limited to #68716 strict issue verification and #69490
 baseline-inapplicable development blocking, not two successful repairs or new held-out generalization.
 
+- Preserve the first candidate package failure caused by a stale fixed record-only count. Keep the
+  nine-case metric cohort exact and test the five explicit record-only cases, including distinct
+  verified/blocked outcomes for the two 0.17.0 records; neither may enter the measured cohort.
+
 - Complete #68716 v6 native same-test fail-before/pass-after and public control-plane required-test rerun, with all 17 verifier checks and strict patch-verified passing. Observe #69490 on the exact unpatched 4.1 baseline: OFFSET/correlated IN LIMIT are rejected and LIMIT 0 is correct. With explicit user-approved acceptance correction, retain it as baseline-inapplicable/blocked development evidence, not a second successful repair or held-out claim. Preserve old failures, inputs and approvals; no version bump or release authority.
 - Reject conditional Groovy operators outside masked strings/comments before certifying static golden reachability: preserve a native Groovy-stub counterexample where cross-line short-circuit/ternary expressions skip lexically present assertions. Check suite headers before stripping them; keep ordinary quoted SQL/operator text accepted and runtime verification false. No approved SQL, Manifest scope or Executor authority changes.
 - Keep six exact frozen v5 runtime logs from being silently omitted by normal Git staging; extend the inventory/hash/ignore guard to 0.17.0 evidence. Preserve original bytes and keep other runtime outputs, timestamps and binaries excluded; no runtime or editing authority changes.

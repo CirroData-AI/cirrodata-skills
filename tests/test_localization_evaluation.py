@@ -16,8 +16,29 @@ class LocalizationEvaluationTest(unittest.TestCase):
         self.assertEqual("cohort_member", roles["issue-50939-numeric-date-cast"])
         self.assertEqual("cohort_member", roles["issue-66419-mysql-load-reserved-identifier"])
         self.assertEqual("record_only", roles["issue-51204-local-load-string-length"])
+        dataset = yaml.safe_load((root / "evaluation/datasets/regression-v1/dataset.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(len(catalog["cases"]), len(roles), "case IDs must remain unique")
+        self.assertEqual({item["case_id"] for item in dataset["cases"]},
+                         {case_id for case_id, role in roles.items() if role == "cohort_member"})
         self.assertEqual(9, sum(role == "cohort_member" for role in roles.values()))
-        self.assertEqual(3, sum(role == "record_only" for role in roles.values()))
+        self.assertEqual({"issue-51000-window-expression-sort", "issue-51001-add-months-null-expression",
+                          "issue-51204-local-load-string-length", "development-68716-41-v6",
+                          "development-69490-41-v4"},
+                         {case_id for case_id, role in roles.items() if role == "record_only"})
+
+    def test_v017_record_only_cases_preserve_distinct_verified_and_blocked_outcomes(self) -> None:
+        catalog = yaml.safe_load((self.root / "examples/case-catalog.yaml").read_text(encoding="utf-8"))
+        dataset = yaml.safe_load((self.root / "evaluation/datasets/regression-v1/dataset.yaml").read_text(encoding="utf-8"))
+        metric_ids = {item["case_id"] for item in dataset["cases"]}
+        cases = {item["case_id"]: item for item in catalog["cases"]}
+        expected = {"development-68716-41-v6": "issue_verified",
+                    "development-69490-41-v4": "baseline_inapplicable_blocked"}
+        for case_id, outcome in expected.items():
+            with self.subTest(case_id=case_id):
+                self.assertEqual("record_only", cases[case_id]["evaluation_role"])
+                self.assertEqual(outcome, cases[case_id]["outcome"])
+                self.assertNotIn(case_id, metric_ids)
+                self.assertNotIn("evaluation_cohort", cases[case_id])
 
     def test_checked_in_dataset_records_irreversible_contamination_tiers(self) -> None:
         root = Path(__file__).resolve().parents[1]
