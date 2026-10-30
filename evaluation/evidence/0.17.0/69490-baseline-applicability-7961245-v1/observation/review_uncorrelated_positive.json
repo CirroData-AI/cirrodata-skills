@@ -1,0 +1,24 @@
+{
+  "id": "review_uncorrelated_positive",
+  "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b limit 1) order by a.k",
+  "expected_rows": [
+    [
+      "1"
+    ],
+    [
+      "2"
+    ]
+  ],
+  "returncode": 0,
+  "stdout": "k\n1\n2\n",
+  "stderr": "",
+  "actual_rows": [
+    [
+      "1"
+    ],
+    [
+      "2"
+    ]
+  ],
+  "status": "semantic_match"
+}

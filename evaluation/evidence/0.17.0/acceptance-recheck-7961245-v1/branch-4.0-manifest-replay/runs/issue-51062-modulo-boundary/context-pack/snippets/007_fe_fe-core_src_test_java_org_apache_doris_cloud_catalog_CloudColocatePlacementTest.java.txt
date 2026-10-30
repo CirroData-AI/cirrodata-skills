@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/cloud/catalog/CloudColocatePlacementTest.java
+score=260.0 bucket=supporting priority=high
+reason=Token overlap: add, catalog, changed, cloud, cloud_colocate_placement_test, colocate, create, fe_fe_core_src_test_java_org_apache_doris_cloud_catalog_cloud_colocate_placement_test_java, int, invalid | Exact identifier overlap: modulo | Exact identifier overlap: modulo (file content) | semantic symbol term:mod,modulo,validate
+
+## lines 21-57: matched class symbol CloudColocatePlacementTest
+   21: import org.apache.doris.catalog.Replica.ReplicaState;
+   22: import org.apache.doris.cloud.system.CloudSystemInfoService;
+   23: import org.apache.doris.common.Config;
+   24: import org.apache.doris.system.Backend;
+   25: 
+   26: import com.google.common.hash.HashCode;
+   27: import com.google.common.hash.Hashing;
+   28: import org.junit.jupiter.api.AfterEach;
+   29: import org.junit.jupiter.api.Assertions;
+   30: import org.junit.jupiter.api.Test;
+   31: import org.mockito.Mockito;
+   32: 
+   33: import java.lang.reflect.InvocationTargetException;
+   34: import java.lang.reflect.Method;
+   35: import java.util.ArrayList;
+   36: import java.util.Arrays;
+   37: import java.util.List;
+   38: 
+   39: public class CloudColocatePlacementTest {
+   40:     private final boolean oldEnableCloudColocateConsistentHash = Config.enable_cloud_colocate_consistent_hash;
+   41: 
+   42:     @AfterEach
+   43:     public void tearDown() {
+   44:         Config.enable_cloud_colocate_consistent_hash = oldEnableCloudColocateConsistentHash;
+   45:     }
+   46: 
+   47:     @Test
+   48:     public void testAddAndRemoveOneBackendMovesFarFewerBucketsThanModulo() {
+   49:         long groupId = 100L;
+   50:         int bucketNum = 4096;
+   51:         long[] originalBeIds = range(1, 16);
+   52:         long[] addedBeIds = range(1, 17);
+   53:         long[] removedBeIds = range(1, 15);
+   54: 
+   55:         int hrwAddMoved = changedBucketsByHrw(groupId, bucketNum, originalBeIds, addedBeIds);
+   56:         int hrwRemoveMoved = changedBucketsByHrw(groupId, bucketNum, originalBeIds, removedBeIds);
+   57:         int moduloAddMoved = changedBucketsByModulo(groupId, bucketNum, originalBeIds, addedBeIds);
+
+## lines 88-124: matched method symbol testCachePlacementSameForSameBackendSetInDifferentOrder
+   88:         for (int idx = 0; idx < bucketNum; idx++) {
+   89:             long original = infoService.getCloudColocateHrwBeIdForTest(groupId, "cluster0",
+   90:                     originalBeIds, idx, bucketNum);
+   91:             long cached = infoService.getCloudColocateHrwBeIdForTest(groupId, "cluster0",
+   92:                     originalBeIds, idx, bucketNum);
+   93:             long afterAdd = infoService.getCloudColocateHrwBeIdForTest(groupId, "cluster0",
+   94:                     addedBeIds, idx, bucketNum);
+   95:             Assertions.assertEquals(original, cached);
+   96:             if (original != afterAdd) {
+   97:                 changed++;
+   98:             }
+   99:         }
+  100: 
+  101:         Assertions.assertTrue(changed > 0, "Changing BE set should invalidate cached placement");
+  102:         Assertions.assertTrue(changed < bucketNum / 2, "HRW should not rebuild as modulo-style reshuffle");
+  103:     }
+  104: 
+  105:     @Test
+  106:     public void testCachePlacementSameForSameBackendSetInDifferentOrder() {
+  107:         CloudSystemInfoService infoService = new CloudSystemInfoService();
+  108:         GroupId groupId = new GroupId(1L, 100L);
+  109:         List<Long> originalBeIds = Arrays.asList(1L, 2L, 3L);
+  110:         List<Long> reorderedBeIds = Arrays.asList(3L, 1L, 2L);
+  111:         int bucketNum = 128;
+  112: 
+  113:         for (int idx = 0; idx < bucketNum; idx++) {
+  114:             long original = infoService.getCloudColocateHrwBeIdForTest(groupId, "cluster0",
+  115:                     originalBeIds, idx, bucketNum);
+  116:             long reordered = infoService.getCloudColocateHrwBeIdForTest(groupId, "cluster0",
+  117:                     reorderedBeIds, idx, bucketNum);
+  118:             Assertions.assertEquals(original, reordered);
+  119:         }
+  120:     }
+  121: 
+  122:     @Test
+  123:     public void testCacheEvictedByClusterId() {
+  124:         CloudSystemInfoService infoService = new CloudSystemInfoService();
+
+## lines 129-165: matched method symbol testDeadGraceHrwPlacementRejectsInvalidBucketIdx
+  129:         infoService.invalidateCloudColocatePlacement("cluster0");
+  130:         long rebuilt = infoService.getCloudColocateHrwBeIdForTest(groupId, "cluster0", beIds, 0L, 16);
+  131: 
+  132:         Assertions.assertEquals(original, rebuilt);
+  133:     }
+  134: 
+  135:     @Test
+  136:     public void testHrwPlacementRejectsInvalidBucketIdxForTest() {
+  137:         CloudSystemInfoService infoService = new CloudSystemInfoService();
+  138:         GroupId groupId = new GroupId(1L, 100L);
+  139:         List<Long> beIds = Arrays.asList(1L, 2L, 3L);
+  140: 
+  141:         IllegalStateException exception = Assertions.assertThrows(IllegalStateException.class,
+  142:                 () -> infoService.getCloudColocateHrwBeIdForTest(groupId, "cluster0", beIds, 8L, 8));
+  143:         Assertions.assertTrue(exception.getMessage().contains("outside bucket num 8"));
+  144:     }
+  145: 
+  146:     @Test
+  147:     public void testDeadGraceHrwPlacementRejectsInvalidBucketIdx() throws Exception {
+  148:         CloudSystemInfoService infoService = Mockito.spy(new CloudSystemInfoService());
+  149:         GroupId groupId = new GroupId(1L, 100L);
+  150:         List<Backend> backends = createBackends(1L, 2L, 3L);
+  151:         CloudReplica replica = new CloudReplica(1L, -1L, ReplicaState.NORMAL, 0L, 0, 1L, 2L, 3L, 4L, 8L);
+  152:         Mockito.doReturn(8).when(infoService).getCloudColocateBucketsNum(groupId);
+  153: 
+  154:         IllegalStateException exception = Assertions.assertThrows(IllegalStateException.class,
+  155:                 () -> invokePickColocatedBackendForDeadGrace(replica, infoService, groupId, "cluster0", backends));
+  156:         Assertions.assertTrue(exception.getMessage().contains("outside bucket num 8"));
+  157:     }
+  158: 
+  159:     @Test
+  160:     public void testConfigOffUsesLegacyModuloResult() {
+  161:         Config.enable_cloud_colocate_consistent_hash = false;
+  162:         GroupId groupId = new GroupId(1L, 100L);
+  163:         List<Backend> backends = createBackends(10L, 20L, 30L);
+  164:         CloudReplica replica = new CloudReplica(1L, -1L, ReplicaState.NORMAL, 0L, 0, 1L, 2L, 3L, 4L, 5L);
+  165: 

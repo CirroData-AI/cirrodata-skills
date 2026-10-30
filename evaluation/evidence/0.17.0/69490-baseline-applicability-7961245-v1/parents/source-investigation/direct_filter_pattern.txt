@@ -1,0 +1,25 @@
+public class UnCorrelatedApplyFilter extends OneRewriteRuleFactory {
+    @Override
+    public Rule build() {
+        return logicalApply(any(), logicalFilter()).when(LogicalApply::isCorrelated).then(apply -> {
+            LogicalFilter<Plan> filter = apply.right();
+            Set<Expression> conjuncts = filter.getConjuncts();
+            Map<Boolean, List<Expression>> split = Utils.splitCorrelatedConjuncts(
+                    conjuncts, apply.getCorrelationSlot());
+            List<Expression> correlatedPredicate = split.get(true);
+            List<Expression> unCorrelatedPredicate = split.get(false);
+
+            // the representative has experienced the rule and added the correlated predicate to the apply node
+            if (correlatedPredicate.isEmpty()) {
+                return apply;
+            }
+
+            Plan child = PlanUtils.filterOrSelf(ImmutableSet.copyOf(unCorrelatedPredicate), filter.child());
+            return new LogicalApply<>(apply.getCorrelationSlot(), apply.getSubqueryType(), apply.isNot(),
+                    apply.getCompareExpr(), apply.getTypeCoercionExpr(),
+                    ExpressionUtils.optionalAnd(correlatedPredicate), apply.getMarkJoinSlotReference(),
+                    apply.isNeedAddSubOutputToProjects(),
+                    apply.isMarkJoinSlotNotNull(), apply.left(), child);
+        }).toRule(RuleType.UN_CORRELATED_APPLY_FILTER);
+    }
+}

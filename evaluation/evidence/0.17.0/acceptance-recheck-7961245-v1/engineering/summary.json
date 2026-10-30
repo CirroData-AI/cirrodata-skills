@@ -1,0 +1,70 @@
+{
+  "status": "passed",
+  "control_commit": "79612456e8dd097270649daff3d0ff7497c24dbe",
+  "control_clean_before_after": true,
+  "current_worktree_preserved": true,
+  "product_files_compared": 223,
+  "product_code_mismatches": [],
+  "results": [
+    {
+      "name": "01-tests",
+      "returncode": 0,
+      "seconds": 114.93,
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_*.py",
+        "-v"
+      ]
+    },
+    {
+      "name": "02-engineering-gates",
+      "returncode": 0,
+      "seconds": 0.45,
+      "command": [
+        "make",
+        "validate-skills",
+        "validate-script-versions",
+        "validate-localization-debt",
+        "validate-release-state",
+        "PYTHON=/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python"
+      ]
+    },
+    {
+      "name": "03-nine-case-non-regression",
+      "returncode": 0,
+      "seconds": 0.71,
+      "command": [
+        "make",
+        "evaluate-localization-non-regression",
+        "PYTHON=/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python",
+        "LOCALIZATION_CURRENT_PREDICTIONS=/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/current-predictions",
+        "LOCALIZATION_CURRENT_REPORT=/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/localization-current.json",
+        "LOCALIZATION_COMPARISON_REPORT=/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/localization-comparison.json"
+      ]
+    },
+    {
+      "name": "04-index-clue-controls",
+      "returncode": 0,
+      "seconds": 0.47,
+      "command": [
+        "make",
+        "evaluate-index-ranking",
+        "evaluate-clue-impact",
+        "PYTHON=/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python",
+        "INDEX_RANKING_REPORT=/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/index-ranking.json",
+        "CLUE_IMPACT_REPORT=/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/clue-impact.json"
+      ]
+    },
+    {
+      "name": "05-current-evidence-inventory",
+      "returncode": 0
+    }
+  ],
+  "scope": "engineering/offline non-regression, not repository replay or held-out"
+}

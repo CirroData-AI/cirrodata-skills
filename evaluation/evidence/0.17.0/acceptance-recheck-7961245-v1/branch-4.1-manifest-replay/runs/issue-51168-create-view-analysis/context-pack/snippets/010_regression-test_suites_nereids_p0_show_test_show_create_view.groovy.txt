@@ -1,0 +1,67 @@
+# regression-test/suites/nereids_p0/show/test_show_create_view.groovy
+score=92.0 bucket=tests priority=high
+reason=SQL regression validation is required for optimizer/query correctness. | Token overlap: create, groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_show_test_show_create_view_groovy, show, show_create_view, suites, test_show_create_view | semantic path term:create_view | semantic path term:view
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_show_create_view", "query,arrow_flight_sql") {
+   19:     String view_name = "view_show_create_view";
+   20:     String table_name = "table_for_view_test";
+   21:     try {
+   22:         // Create a table for testing
+   23:         sql """
+   24:             CREATE TABLE IF NOT EXISTS ${table_name} (
+   25:                 id INT COMMENT "Primary key",
+   26:                 name STRING COMMENT "Name field"
+   27:             )
+   28:             DISTRIBUTED BY HASH(id) BUCKETS 5
+   29:             PROPERTIES ("replication_num" = "1");
+   30:         """
+   31: 
+   32:         // Create a view based on the created table
+   33:         sql """
+   34:             CREATE VIEW IF NOT EXISTS ${view_name} AS
+   35:             SELECT id, name FROM ${table_name}
+   36:         """
+
+## lines 37-73: matched task/root-cause token
+   37:         
+   38:         // Execute the SHOW CREATE VIEW command
+   39:         checkNereidsExecute("""show create view `${view_name}`;""")
+   40:         qt_cmd("""show create view `${view_name}`;""")
+   41:     } finally {
+   42:         // Drop the view and table after testing
+   43:         try_sql("DROP VIEW IF EXISTS `${view_name}`")
+   44:         try_sql("DROP TABLE IF EXISTS `${table_name}`")
+   45:     }
+   46: 
+   47:     // Additional case: Create another view based on a different table
+   48:     String view_name_2 = "view_show_create_view_2";
+   49:     String table_name_2 = "table_for_view_test_2";
+   50:     try {
+   51:         // Create another table for testing
+   52:         sql """
+   53:             CREATE TABLE IF NOT EXISTS ${table_name_2} (
+   54:                 `key_field` INT COMMENT "Key field",
+   55:                 `value` STRING COMMENT "Value field"
+   56:             )
+   57:             DISTRIBUTED BY HASH(key_field) BUCKETS 3
+   58:             PROPERTIES ("replication_num" = "1");
+   59:         """
+   60: 
+   61:         // Create a view based on the new table
+   62:         sql """
+   63:             CREATE VIEW IF NOT EXISTS ${view_name_2}
+   64:             (
+   65:             k1,
+   66:             k2 comment "k2_comment"
+   67:             )
+   68:             COMMENT "v2"
+   69:             AS
+   70:             SELECT key_field, value FROM ${table_name_2}
+   71:         """
+   72:         
+   73:         // Execute the SHOW CREATE VIEW command for the new view

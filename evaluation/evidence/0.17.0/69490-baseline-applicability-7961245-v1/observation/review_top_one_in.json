@@ -1,0 +1,14 @@
+{
+  "id": "review_top_one_in",
+  "sql": "select a.k from review_limit_a a where a.x in (select b.v from review_limit_b b where b.k = a.k order by b.v desc limit 1) order by a.k",
+  "expected_rows": [
+    [
+      "2"
+    ]
+  ],
+  "returncode": 1,
+  "stdout": "",
+  "stderr": "ERROR 1105 (HY000) at line 1: errCode = 2, detailMessage = Unsupported correlated subquery with a LIMIT clause LogicalLimit ( limit=1, offset=0, phase=ORIGIN )\n",
+  "actual_rows": null,
+  "status": "query_rejected"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "original_3",
+  "sql": "SELECT a.k FROM a\nWHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1);",
+  "expected_rows": [
+    [
+      "2"
+    ]
+  ],
+  "returncode": 1,
+  "stdout": "",
+  "stderr": "ERROR 1105 (HY000) at line 1: errCode = 2, detailMessage = Unsupported correlated subquery with a LIMIT clause LogicalLimit ( limit=1, offset=0, phase=ORIGIN )\n",
+  "actual_rows": null,
+  "status": "query_rejected"
+}

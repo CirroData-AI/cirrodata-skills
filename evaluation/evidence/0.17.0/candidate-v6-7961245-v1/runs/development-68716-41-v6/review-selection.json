@@ -1,0 +1,94 @@
+{
+  "source_reviews": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "line_start": 801,
+      "line_end": 827,
+      "rationale": "FE method splits from the left even for negative counts; change folding direction here. BE is a read-only semantic comparison, not a permitted companion edit."
+    }
+  ],
+  "test_reviews": [
+    {
+      "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "line_start": 91,
+      "line_end": 109,
+      "rationale": "Existing suite is an authoring container, not proof of these missing boundary assertions; use unique new tags and exact golden rows. v6 additionally requires native forward golden reachability, including all three existing sql calls; the v5 prepended-block layout is rejected. This is a new review, not inherited approval.",
+      "expected_behavior": "Negative counts locate the rightmost non-overlapping delimiter. Add row (11, aaa, aa, -1) to test_dynamic_params before new assertions, restore session state and preserve suite cleanup. Literal folding, fold-disabled execution and the column result must be the empty string, not merely equal to each other. Place the new insert and eight reviewed assertions after the existing test_dynamic_params data insert but before its existing qt_sql query; delete only the temporary id=11 row before that old query so its original result is unchanged. Place the eight new golden blocks after the first two old sql blocks and before the third old sql block, preserving all existing output rows and original EOF bytes. Keep statement-local hints, approved literal SQL/expected rows and cleanup unchanged. Do not append whitespace-only EOF or relax any gate.",
+      "coverage_decision": "authoring_required",
+      "planned_assertions": [
+        {
+          "tag": "review_fold_rightmost",
+          "sql": "select /*+ SET_VAR(debug_skip_fold_constant=false, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)",
+          "expected_rows": [
+            [
+              ""
+            ]
+          ]
+        },
+        {
+          "tag": "review_execute_rightmost",
+          "sql": "select /*+ SET_VAR(debug_skip_fold_constant=true, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)",
+          "expected_rows": [
+            [
+              ""
+            ]
+          ]
+        },
+        {
+          "tag": "review_column_rightmost",
+          "sql": "select /*+ SET_VAR(enable_sql_cache=false) */ substring_index(source_str, delimiter, count_val) from test_dynamic_params where id = 11",
+          "expected_rows": [
+            [
+              ""
+            ]
+          ]
+        },
+        {
+          "tag": "review_positive_overlap",
+          "sql": "select substring_index('aaa', 'aa', 1)",
+          "expected_rows": [
+            [
+              ""
+            ]
+          ]
+        },
+        {
+          "tag": "review_ordinary_reverse",
+          "sql": "select substring_index('a,b,c', ',', -2)",
+          "expected_rows": [
+            [
+              "b,c"
+            ]
+          ]
+        },
+        {
+          "tag": "review_beyond_occurrences",
+          "sql": "select substring_index('aaa', 'aa', -5)",
+          "expected_rows": [
+            [
+              "aaa"
+            ]
+          ]
+        },
+        {
+          "tag": "review_nullable_control",
+          "sql": "select substring_index(cast(null as string), 'aa', -1)",
+          "expected_rows": [
+            [
+              null
+            ]
+          ]
+        },
+        {
+          "tag": "review_overlap_suffix",
+          "sql": "select substring_index('baaab', 'aa', -1)",
+          "expected_rows": [
+            [
+              "b"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

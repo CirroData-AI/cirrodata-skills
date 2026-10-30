@@ -1,0 +1,120 @@
+# be/test/format_v2/parquet/parquet_scan_test.cpp
+score=346.0 bucket=tests priority=high
+reason=Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_format_v2_parquet_parquet_scan_test_cpp, case, comparison, cpp, create, format, format_v2, function, int, mod | Exact identifier overlap: mod | Exact identifier overlap: mod, modulo (file content) | test context preferred for active semantic profile | semantic symbol term:mod,nullable,profile
+
+## lines 87-123: matched function symbol field_projection
+   87: TEST(ParquetScanTypeCompatibilityTest, IgnoresOnlyNestedNullability) {
+   88:     const auto int_type = std::make_shared<DataTypeInt32>();
+   89:     const auto string_type = std::make_shared<DataTypeString>();
+   90:     const auto reader_type = std::make_shared<DataTypeStruct>(
+   91:             DataTypes {make_nullable(int_type), make_nullable(string_type)},
+   92:             Strings {"field", "another_field"});
+   93:     const auto block_type = make_nullable(std::make_shared<DataTypeStruct>(
+   94:             DataTypes {int_type, string_type}, Strings {"field", "another_field"}));
+   95: 
+   96:     EXPECT_TRUE(format::parquet::detail::types_equal_ignoring_nested_nullability(reader_type,
+   97:                                                                                  block_type));
+   98: 
+   99:     const auto incompatible_type = make_nullable(std::make_shared<DataTypeStruct>(
+  100:             DataTypes {int_type, int_type}, Strings {"field", "another_field"}));
+  101:     EXPECT_FALSE(format::parquet::detail::types_equal_ignoring_nested_nullability(
+  102:             reader_type, incompatible_type));
+  103: }
+  104: 
+  105: format::LocalColumnIndex field_projection(int32_t column_id) {
+  106:     return format::LocalColumnIndex {.index = column_id};
+  107: }
+  108: 
+  109: const ColumnInt32& int32_data_column(const IColumn& column) {
+  110:     if (const auto* nullable_column = check_and_get_column<ColumnNullable>(&column)) {
+  111:         return assert_cast<const ColumnInt32&>(nullable_column->get_nested_column());
+  112:     }
+  113:     return assert_cast<const ColumnInt32&>(column);
+  114: }
+  115: 
+  116: const ColumnInt64& int64_data_column(const IColumn& column) {
+  117:     if (const auto* nullable_column = check_and_get_column<ColumnNullable>(&column)) {
+  118:         return assert_cast<const ColumnInt64&>(nullable_column->get_nested_column());
+  119:     }
+  120:     return assert_cast<const ColumnInt64&>(column);
+  121: }
+  122: 
+  123: const ColumnString& string_data_column(const IColumn& column) {
+
+## lines 666-702: matched function symbol create_null_conjunct
+  666:     const auto result_type = make_nullable(std::make_shared<DataTypeUInt8>());
+  667:     TExprNode node;
+  668:     node.__set_node_type(TExprNodeType::IN_PRED);
+  669:     node.__set_type(result_type->to_thrift());
+  670:     node.__set_num_children(static_cast<int16_t>(values.size() + 1));
+  671:     node.__set_is_nullable(true);
+  672:     TInPredicate in_predicate;
+  673:     in_predicate.__set_is_not_in(is_not_in);
+  674:     node.__set_in_predicate(in_predicate);
+  675:     auto root = VInPredicate::create_shared(node);
+  676:     root->add_child(VSlotRef::create_shared(column_id, column_id, -1, make_nullable(data_type),
+  677:                                             "floating_key"));
+  678:     for (const auto& value : values) {
+  679:         root->add_child(VLiteral::create_shared(data_type, value));
+  680:     }
+  681:     return VExprContext::create_shared(std::move(root));
+  682: }
+  683: 
+  684: VExprContextSPtr create_null_conjunct(int column_id, const DataTypePtr& data_type, bool is_null) {
+  685:     const auto nullable_type = make_nullable(remove_nullable(data_type));
+  686:     const auto result_type = std::make_shared<DataTypeUInt8>();
+  687:     const std::string function_name = is_null ? "is_null_pred" : "is_not_null_pred";
+  688:     TFunctionName fn_name;
+  689:     fn_name.__set_function_name(function_name);
+  690:     TFunction fn;
+  691:     fn.__set_name(fn_name);
+  692:     fn.__set_binary_type(TFunctionBinaryType::BUILTIN);
+  693:     fn.__set_arg_types({nullable_type->to_thrift()});
+  694:     fn.__set_ret_type(result_type->to_thrift());
+  695:     fn.__set_has_var_args(false);
+  696:     TExprNode node;
+  697:     node.__set_node_type(TExprNodeType::FUNCTION_CALL);
+  698:     node.__set_type(result_type->to_thrift());
+  699:     node.__set_fn(fn);
+  700:     node.__set_num_children(1);
+  701:     node.__set_is_nullable(false);
+  702:     auto root = VectorizedFnCall::create_shared(node);
+
+## lines 760-796: matched function symbol create_and_conjunct
+  760: 
+  761: VExprContextSPtr create_compound_conjunct(TExprOpcode::type opcode, VExprSPtr left,
+  762:                                           VExprSPtr right) {
+  763:     const auto result_type = left->data_type()->is_nullable() || right->data_type()->is_nullable()
+  764:                                      ? make_nullable(std::make_shared<DataTypeUInt8>())
+  765:                                      : std::make_shared<DataTypeUInt8>();
+  766:     TExprNode node;
+  767:     node.__set_node_type(TExprNodeType::COMPOUND_PRED);
+  768:     node.__set_opcode(opcode);
+  769:     node.__set_type(result_type->to_thrift());
+  770:     node.__set_num_children(2);
+  771:     node.__set_is_nullable(result_type->is_nullable());
+  772:     auto compound = VCompoundPred::create_shared(node);
+  773:     compound->add_child(std::move(left));
+  774:     compound->add_child(std::move(right));
+  775:     return VExprContext::create_shared(std::move(compound));
+  776: }
+  777: 
+  778: VExprContextSPtr create_and_conjunct(VExprSPtr left, VExprSPtr right) {
+  779:     return create_compound_conjunct(TExprOpcode::COMPOUND_AND, std::move(left), std::move(right));
+  780: }
+  781: 
+  782: VExprSPtr create_binary_predicate(const std::string& function_name, TExprOpcode::type opcode,
+  783:                                   VExprSPtr left, VExprSPtr right) {
+  784:     const auto result_type = left->data_type()->is_nullable() || right->data_type()->is_nullable()
+  785:                                      ? make_nullable(std::make_shared<DataTypeUInt8>())
+  786:                                      : std::make_shared<DataTypeUInt8>();
+  787:     TFunctionName name;
+  788:     name.__set_function_name(function_name);
+  789:     TFunction function;
+  790:     function.__set_name(name);
+  791:     function.__set_binary_type(TFunctionBinaryType::BUILTIN);
+  792:     function.__set_arg_types({left->data_type()->to_thrift(), right->data_type()->to_thrift()});
+  793:     function.__set_ret_type(result_type->to_thrift());
+  794:     function.__set_has_var_args(false);
+  795:     TExprNode node;
+  796:     node.__set_node_type(TExprNodeType::BINARY_PRED);

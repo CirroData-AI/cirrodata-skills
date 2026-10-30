@@ -1,0 +1,116 @@
+diff --git a/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java b/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java
+index 0995c68..e99f0d8 100644
+--- a/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java
++++ b/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java
+@@ -803,27 +803,34 @@ public class StringArithmetic {
+         if (chr.getValue().isEmpty()) {
+             return chr;
+         }
++        int count = number.getValue();
++        if (count < 0) {
++            String value = first.getValue();
++            String separator = chr.getValue();
++            int searchFrom = value.length() - separator.length();
++            int separatorIndex = -1;
++            for (long remaining = -(long) count; remaining > 0; remaining--) {
++                separatorIndex = value.lastIndexOf(separator, searchFrom);
++                if (separatorIndex < 0) {
++                    return first;
++                }
++                searchFrom = separatorIndex - separator.length();
++            }
++            return castStringLikeLiteral(first, value.substring(separatorIndex + separator.length()));
++        }
+         String[] parts = first.getValue().split(Pattern.quote(chr.getValue()), -1);
+-        if (Math.abs(number.getValue()) >= parts.length) {
++        if (count >= parts.length) {
+             return first;
+         }
+-        int leftIndex;
+-        int rightIndex;
+-        if (parts.length < number.getValue() || number.getValue() < (- parts.length) || number.getValue() == 0) {
++        if (count == 0) {
+             return castStringLikeLiteral(first, "");
+-        } else if (number.getValue() < 0) {
+-            leftIndex = parts.length + number.getValue();
+-            rightIndex = parts.length;
+-        } else {
+-            leftIndex = 0;
+-            rightIndex = number.getValue();
+         }
+         StringBuilder sb = new StringBuilder();
+-        for (int i = leftIndex; i < rightIndex - 1; i++) {
++        for (int i = 0; i < count - 1; i++) {
+             sb.append(parts[i]);
+             sb.append(chr.getValue());
+         }
+-        sb.append(parts[rightIndex - 1]);
++        sb.append(parts[count - 1]);
+         return castStringLikeLiteral(first, sb.toString());
+     }
+ 
+diff --git a/regression-test/data/function_p0/test_substring_index_columns.out b/regression-test/data/function_p0/test_substring_index_columns.out
+index ef023cd..8c384a1 100644
+--- a/regression-test/data/function_p0/test_substring_index_columns.out
++++ b/regression-test/data/function_p0/test_substring_index_columns.out
+@@ -13,6 +13,30 @@
+ 9	分隔符	中文分隔符测试分隔符数据	中文	数据
+ 10	你好	你好，世界！你好，朋友！		，朋友！
+ 
++-- !review_fold_rightmost --
++
++
++-- !review_execute_rightmost --
++
++
++-- !review_column_rightmost --
++
++
++-- !review_positive_overlap --
++
++
++-- !review_ordinary_reverse --
++b,c
++
++-- !review_beyond_occurrences --
++aaa
++
++-- !review_nullable_control --
++\N
++
++-- !review_overlap_suffix --
++b
++
+ -- !sql --
+ 1	field1,field2,field3,field4	,	2	field1,field2
+ 2	field1,field2,field3,field4	,	-1	field4
+diff --git a/regression-test/suites/function_p0/test_substring_index_columns.groovy b/regression-test/suites/function_p0/test_substring_index_columns.groovy
+index 80fb3b5..d1ce36a 100644
+--- a/regression-test/suites/function_p0/test_substring_index_columns.groovy
++++ b/regression-test/suites/function_p0/test_substring_index_columns.groovy
+@@ -98,6 +98,18 @@ suite("test_substring_index_columns") {
+         (6, '中文分隔符测试分隔符数据', '分隔符', -1)
+     """
+ 
++    // Keep reviewed calls and their golden blocks before the final existing qt_sql.
++    sql "INSERT INTO test_dynamic_params VALUES (11, 'aaa', 'aa', -1)"
++    qt_review_fold_rightmost "select /*+ SET_VAR(debug_skip_fold_constant=false, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)"
++    qt_review_execute_rightmost "select /*+ SET_VAR(debug_skip_fold_constant=true, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)"
++    qt_review_column_rightmost "select /*+ SET_VAR(enable_sql_cache=false) */ substring_index(source_str, delimiter, count_val) from test_dynamic_params where id = 11"
++    qt_review_positive_overlap "select substring_index('aaa', 'aa', 1)"
++    qt_review_ordinary_reverse "select substring_index('a,b,c', ',', -2)"
++    qt_review_beyond_occurrences "select substring_index('aaa', 'aa', -5)"
++    qt_review_nullable_control "select substring_index(cast(null as string), 'aa', -1)"
++    qt_review_overlap_suffix "select substring_index('baaab', 'aa', -1)"
++    sql "DELETE FROM test_dynamic_params WHERE id = 11"
++
+     qt_sql """
+     SELECT
+         id,
+@@ -111,4 +123,4 @@ suite("test_substring_index_columns") {
+ 
+     sql "DROP TABLE IF EXISTS test_substring_index_compat"
+     sql "DROP TABLE IF EXISTS test_dynamic_params"
+-}
+\ No newline at end of file
++}

@@ -1,0 +1,95 @@
+{
+  "decision": "propose_patch",
+  "root_cause": "StringArithmetic.substringIndex on the exact baseline always splits from the left before selecting a suffix for negative counts. A self-overlapping delimiter therefore chooses a different occurrence than right-to-left evaluation: aaa/aa/-1 folds to a instead of the reviewed empty suffix. Select negative-count occurrences from the right in this FE method without changing BE or expanding the approved scope.",
+  "evidence_refs": [
+    "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/evidence.yaml",
+    "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/localization-review/approved-review.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "modifications": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "intent": "Handle negative counts in substringIndex with lastIndexOf starting at the rightmost possible delimiter; move left by the complete delimiter width and widen the negated count. Preserve positive split semantics and return the original literal when matches run out.",
+      "semantic_refs": [
+        "rightmost_delimiter",
+        "preserve_existing_contract"
+      ]
+    },
+    {
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "intent": "Place the eight exact reviewed expected blocks between the second and third original sql blocks, matching call order. Preserve old rows and original EOF bytes, including exact empty-string and NULL encodings; these are expectations, not observed outputs.",
+      "semantic_refs": [
+        "rightmost_delimiter",
+        "reviewed_result_consistency",
+        "preserve_existing_contract"
+      ]
+    },
+    {
+      "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "intent": "Before the third existing qt_sql, insert id=11 and the eight exact reviewed literal SQL/tag assertions; delete only id=11 before the original query so its result stays unchanged. Keep statement hints local and existing cleanup intact.",
+      "semantic_refs": [
+        "reviewed_result_consistency",
+        "preserve_existing_contract"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "Negative-count FE folding selects from a left-to-right split, which can disagree with the reviewed rightmost occurrence behavior.",
+    "after": "The Candidate searches full delimiter occurrences from the right for negative counts and authors the exact eight approved assertions in a forward-reachable golden layout; no SQL has been executed.",
+    "invariants": [
+      "Only the exact approved FE method, existing suite and golden are changed.",
+      "Positive count splitting, insufficient-occurrence input result, NULL handling and literal type are preserved.",
+      "The temporary id=11 row is removed before the existing final query; original golden output and cleanup are preserved.",
+      "Expected golden rows and static quality approval do not imply compilation or fail-before/pass-after success."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "rightmost_delimiter",
+      "kind": "boundary",
+      "description": "For negative counts choose non-overlapping full delimiters from right to left, including overlapping source patterns and counts beyond available occurrences."
+    },
+    {
+      "id": "reviewed_result_consistency",
+      "kind": "regression",
+      "description": "Each approved folding-enabled, folding-disabled and table-column query must assert its exact reviewed result, including the one-empty-string row."
+    },
+    {
+      "id": "preserve_existing_contract",
+      "kind": "invariant",
+      "description": "Preserve positive counts, NULL propagation, StringLike result types, existing suite results, local statement hints and table cleanup; consume golden blocks in suite call order."
+    }
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "rightmost_delimiter",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "For negative counts choose non-overlapping full delimiters from right to left, including overlapping source patterns and counts beyond available occurrences. Bound to the eight approved assertion plans; runtime coverage is not verified."
+    },
+    {
+      "semantic_ref": "reviewed_result_consistency",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Each approved folding-enabled, folding-disabled and table-column query must assert its exact reviewed result, including the one-empty-string row. Bound to the eight approved assertion plans; runtime coverage is not verified."
+    },
+    {
+      "semantic_ref": "preserve_existing_contract",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Preserve positive counts, NULL propagation, StringLike result types, existing suite results, local statement hints and table cleanup; consume golden blocks in suite call order. Bound to the eight approved assertion plans; runtime coverage is not verified."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+  ],
+  "blockers": []
+}

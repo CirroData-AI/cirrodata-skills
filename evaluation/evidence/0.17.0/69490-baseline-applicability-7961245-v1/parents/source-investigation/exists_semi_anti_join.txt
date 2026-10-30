@@ -1,0 +1,35 @@
+    @Override
+    public Rule build() {
+        return logicalApply().when(LogicalApply::isExist).then(apply -> {
+            // apply.isCorrelated() only check if correlated slot exits
+            // but correlation filter may be eliminated by SimplifyConflictCompound rule
+            // so we need check both correlated slot and correlation filter exists before creating LogicalJoin node
+            if (apply.isCorrelated() && apply.getCorrelationFilter().isPresent()) {
+                return correlatedToJoin(apply);
+            } else {
+                return unCorrelatedToJoin(apply);
+            }
+        }).toRule(RuleType.EXISTS_APPLY_TO_JOIN);
+    }
+
+    private Plan correlatedToJoin(LogicalApply<?, ?> apply) {
+        Optional<Expression> correlationFilter = apply.getCorrelationFilter();
+        if (apply.isNot()) {
+            return new LogicalJoin<>(JoinType.LEFT_ANTI_JOIN, ExpressionUtils.EMPTY_CONDITION,
+                    correlationFilter.map(ExpressionUtils::extractConjunction).orElse(ExpressionUtils.EMPTY_CONDITION),
+                    new DistributeHint(DistributeType.NONE),
+                    apply.getMarkJoinSlotReference(),
+                    apply.children(), null);
+        } else {
+            return new LogicalJoin<>(JoinType.LEFT_SEMI_JOIN, ExpressionUtils.EMPTY_CONDITION,
+                    correlationFilter.map(ExpressionUtils::extractConjunction).orElse(ExpressionUtils.EMPTY_CONDITION),
+                    new DistributeHint(DistributeType.NONE),
+                    apply.getMarkJoinSlotReference(),
+                    apply.children(), null);
+        }
+    }
+
+    private Plan unCorrelatedToJoin(LogicalApply<?, ?> unapply) {
+        if (unapply.isNot()) {
+            return unCorrelatedNotExist(unapply);
+        } else {

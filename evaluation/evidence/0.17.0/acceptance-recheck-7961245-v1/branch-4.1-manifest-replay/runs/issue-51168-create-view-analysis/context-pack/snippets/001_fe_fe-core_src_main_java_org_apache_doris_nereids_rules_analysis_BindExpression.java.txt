@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java
+score=277.0 bucket=primary priority=high
+reason=Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: bind | production expansion symbol terms: agg, alias, bind, except, relation, star | matched production symbols: BindExpression, bindResultSink, bindSubqueryAlias, bindIcebergDeleteSink, bindIcebergMergeSink, bindGenerate | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: agg, aggregate, alias, analysis, analyzer, bind, check, column, except, expressions | semantic path term:analysis | semantic path term:bind | semantic symbol term:analyze,bind,rewrite,slot,star
+
+## lines 135-171: matched class symbol BindExpression
+  135: import org.jetbrains.annotations.NotNull;
+  136: 
+  137: import java.util.ArrayList;
+  138: import java.util.Collection;
+  139: import java.util.HashMap;
+  140: import java.util.HashSet;
+  141: import java.util.List;
+  142: import java.util.Map;
+  143: import java.util.Optional;
+  144: import java.util.Set;
+  145: import java.util.function.Consumer;
+  146: import java.util.function.Supplier;
+  147: import java.util.stream.Collectors;
+  148: 
+  149: /**
+  150:  * BindSlotReference.
+  151:  */
+  152: @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
+  153: public class BindExpression implements AnalysisRuleFactory {
+  154:     public static final Logger LOG = LogManager.getLogger(BindExpression.class);
+  155: 
+  156:     @Override
+  157:     public List<Rule> buildRules() {
+  158:         /*
+  159:          * some rules not only depends on the condition Plan::canBind, for example,
+  160:          * BINDING_FILTER_SLOT need transform 'filter(unix_timestamp() > 100)' to
+  161:          * 'filter(unix_timestamp() > cast(100 as int))'. there is no any unbound expression
+  162:          * in the filter, so the Plan::canBind return false.
+  163:          *
+  164:          * we need `isAppliedRule` to judge whether a plan is applied to a rule, so need convert
+  165:          * the normal rule to `AppliedAwareRule` to read and write the mutable state.
+  166:          */
+  167:         AppliedAwareRuleCondition ruleCondition = new AppliedAwareRuleCondition() {
+  168:             @Override
+  169:             protected boolean condition(Rule rule, Plan plan) {
+  170:                 if (!rule.getPattern().matchRoot(plan)) {
+  171:                     return false;
+
+## lines 240-276: matched method symbol bindResultSink
+  240:             RuleType.BINDING_UNBOUND_TVF_RELATION_FUNCTION.build(
+  241:                 unboundTVFRelation().thenApply(this::bindTableValuedFunction)
+  242:             ),
+  243:             RuleType.BINDING_SUBQUERY_ALIAS_SLOT.build(
+  244:                 logicalSubQueryAlias().thenApply(this::bindSubqueryAlias)
+  245:             ),
+  246:             RuleType.BINDING_ICEBERG_DELETE_SINK_OUTPUT.build(
+  247:                 logicalIcebergDeleteSink().thenApply(this::bindIcebergDeleteSink)
+  248:             ),
+  249:             RuleType.BINDING_ICEBERG_MERGE_SINK_OUTPUT.build(
+  250:                 logicalIcebergMergeSink().thenApply(this::bindIcebergMergeSink)
+  251:             ),
+  252:             RuleType.BINDING_RESULT_SINK.build(
+  253:                 unboundResultSink().thenApply(this::bindResultSink)
+  254:             )
+  255:         ).stream().map(ruleCondition).collect(ImmutableList.toImmutableList());
+  256:     }
+  257: 
+  258:     private LogicalResultSink<Plan> bindResultSink(MatchingContext<UnboundResultSink<Plan>> ctx) {
+  259:         LogicalSink<Plan> sink = ctx.root;
+  260:         if (ctx.connectContext.getState().isQuery()) {
+  261:             List<NamedExpression> outputExprs = sink.child().getOutput().stream()
+  262:                     .map(NamedExpression.class::cast)
+  263:                     .collect(ImmutableList.toImmutableList());
+  264:             return new LogicalResultSink<>(outputExprs, sink.child());
+  265:         }
+  266:         // Should infer column name for expression when query command
+  267:         final ImmutableListMultimap.Builder<ExprId, Integer> exprIdToIndexMapBuilder =
+  268:                 ImmutableListMultimap.builder();
+  269:         List<Slot> childOutput = sink.child().getOutput();
+  270:         for (int index = 0; index < childOutput.size(); index++) {
+  271:             exprIdToIndexMapBuilder.put(childOutput.get(index).getExprId(), index);
+  272:         }
+  273:         InferPlanOutputAlias aliasInfer = new InferPlanOutputAlias(childOutput);
+  274:         List<NamedExpression> output = aliasInfer.infer(sink.child(), exprIdToIndexMapBuilder.build());
+  275:         return new LogicalResultSink<>(output, sink.child());
+  276:     }
+
+## lines 279-315: matched method symbol bindIcebergMergeSink
+  279:         return ctx.root;
+  280:     }
+  281: 
+  282:     private LogicalIcebergDeleteSink<Plan> bindIcebergDeleteSink(
+  283:             MatchingContext<LogicalIcebergDeleteSink<Plan>> ctx) {
+  284:         LogicalIcebergDeleteSink<Plan> sink = ctx.root;
+  285:         if (hasUnboundPlan(sink.child())) {
+  286:             return sink;
+  287:         }
+  288:         List<NamedExpression> outputExprs = sink.child().getOutput().stream()
+  289:                 .map(NamedExpression.class::cast)
+  290:                 .collect(ImmutableList.toImmutableList());
+  291:         if (sink.getOutputExprs().equals(outputExprs)) {
+  292:             return sink;
+  293:         }
+  294:         return sink.withOutputExprs(outputExprs);
+  295:     }
+  296: 
+  297:     private LogicalIcebergMergeSink<Plan> bindIcebergMergeSink(
+  298:             MatchingContext<LogicalIcebergMergeSink<Plan>> ctx) {
+  299:         LogicalIcebergMergeSink<Plan> sink = ctx.root;
+  300:         if (hasUnboundPlan(sink.child())) {
+  301:             return sink;
+  302:         }
+  303:         List<NamedExpression> outputExprs = sink.child().getOutput().stream()
+  304:                 .map(NamedExpression.class::cast)
+  305:                 .collect(ImmutableList.toImmutableList());
+  306:         if (sink.isWritesDataFiles()) {
+  307:             validateIcebergMergeNoLossyCoercion(
+  308:                     sink.getCols(), sink.child(), ctx.cascadesContext.getCteContext());
+  309:         }
+  310:         List<NamedExpression> castExprs = coerceIcebergMergeOutput(
+  311:                 sink.getCols(), outputExprs, sink.isWritesDataFiles());
+  312:         if (castExprs.equals(outputExprs)) {
+  313:             if (sink.getOutputExprs().equals(outputExprs)) {
+  314:                 return sink;
+  315:             }

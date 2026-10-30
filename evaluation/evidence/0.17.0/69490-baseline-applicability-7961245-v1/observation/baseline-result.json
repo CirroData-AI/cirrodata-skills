@@ -1,0 +1,188 @@
+{
+  "status": "baseline_behavior_observed_requires_review",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "observations": [
+    {
+      "id": "original_1",
+      "sql": "SELECT a.k FROM a\nWHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);",
+      "expected_rows": [
+        [
+          "1"
+        ]
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "ERROR 1105 (HY000) at line 1: errCode = 2, detailMessage = Unsupported correlated subquery with a LIMIT clause with offset > 0 LogicalLimit ( limit=1, offset=1, phase=ORIGIN )\n",
+      "actual_rows": null,
+      "status": "query_rejected"
+    },
+    {
+      "id": "original_2",
+      "sql": "SELECT a.k FROM a\nWHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);",
+      "expected_rows": [],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "actual_rows": [],
+      "status": "semantic_match"
+    },
+    {
+      "id": "original_3",
+      "sql": "SELECT a.k FROM a\nWHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1);",
+      "expected_rows": [
+        [
+          "2"
+        ]
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "ERROR 1105 (HY000) at line 1: errCode = 2, detailMessage = Unsupported correlated subquery with a LIMIT clause LogicalLimit ( limit=1, offset=0, phase=ORIGIN )\n",
+      "actual_rows": null,
+      "status": "query_rejected"
+    },
+    {
+      "id": "review_offset_exists",
+      "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b where b.k = a.k limit 1 offset 1) order by a.k",
+      "expected_rows": [
+        [
+          "1"
+        ]
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "ERROR 1105 (HY000) at line 1: errCode = 2, detailMessage = Unsupported correlated subquery with a LIMIT clause with offset > 0 LogicalLimit ( limit=1, offset=1, phase=ORIGIN )\n",
+      "actual_rows": null,
+      "status": "query_rejected"
+    },
+    {
+      "id": "review_zero_exists",
+      "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b where b.k = a.k limit 0) order by a.k",
+      "expected_rows": [],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "actual_rows": [],
+      "status": "semantic_match"
+    },
+    {
+      "id": "review_top_one_in",
+      "sql": "select a.k from review_limit_a a where a.x in (select b.v from review_limit_b b where b.k = a.k order by b.v desc limit 1) order by a.k",
+      "expected_rows": [
+        [
+          "2"
+        ]
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "ERROR 1105 (HY000) at line 1: errCode = 2, detailMessage = Unsupported correlated subquery with a LIMIT clause LogicalLimit ( limit=1, offset=0, phase=ORIGIN )\n",
+      "actual_rows": null,
+      "status": "query_rejected"
+    },
+    {
+      "id": "review_positive_exists",
+      "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b where b.k = a.k limit 1) order by a.k",
+      "expected_rows": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "returncode": 0,
+      "stdout": "k\n1\n2\n",
+      "stderr": "",
+      "actual_rows": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "status": "semantic_match"
+    },
+    {
+      "id": "review_uncorrelated_zero",
+      "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b limit 0) order by a.k",
+      "expected_rows": [],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "actual_rows": [],
+      "status": "semantic_match"
+    },
+    {
+      "id": "review_uncorrelated_positive",
+      "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b limit 1) order by a.k",
+      "expected_rows": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "returncode": 0,
+      "stdout": "k\n1\n2\n",
+      "stderr": "",
+      "actual_rows": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "status": "semantic_match"
+    },
+    {
+      "id": "review_having_filter",
+      "sql": "select a.k from review_limit_a a where exists (select count(*) from review_limit_b b where b.k = a.k having count(*) > 1 limit 1) order by a.k",
+      "expected_rows": [
+        [
+          "1"
+        ]
+      ],
+      "returncode": 0,
+      "stdout": "k\n1\n",
+      "stderr": "",
+      "actual_rows": [
+        [
+          "1"
+        ]
+      ],
+      "status": "semantic_match"
+    },
+    {
+      "id": "review_in_without_limit",
+      "sql": "select a.k from review_limit_a a where a.x in (select b.v from review_limit_b b where b.k = a.k order by b.v desc) order by a.k",
+      "expected_rows": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "returncode": 0,
+      "stdout": "k\n1\n2\n",
+      "stderr": "",
+      "actual_rows": [
+        [
+          "1"
+        ],
+        [
+          "2"
+        ]
+      ],
+      "status": "semantic_match"
+    }
+  ],
+  "wrong_result_count": 0,
+  "query_rejected_count": 4,
+  "source_or_test_edits": false,
+  "candidate_generated": false,
+  "held_out": false,
+  "issue_verified": false
+}

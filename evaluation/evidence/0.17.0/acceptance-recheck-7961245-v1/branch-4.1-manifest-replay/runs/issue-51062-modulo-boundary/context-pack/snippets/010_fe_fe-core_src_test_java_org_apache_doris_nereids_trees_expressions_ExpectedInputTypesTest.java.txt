@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/ExpectedInputTypesTest.java
+score=258.0 bucket=supporting priority=high
+reason=Token overlap: add, comparison, expected, expected_input_types_test, expressions, fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_expected_input_types_test_java, input, mod, nereids, test_mod | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:nereids | semantic symbol term:mod
+
+## lines 23-59: matched class symbol ExpectedInputTypesTest
+   23: import org.apache.doris.nereids.trees.expressions.literal.DecimalLiteral;
+   24: import org.apache.doris.nereids.trees.expressions.literal.DoubleLiteral;
+   25: import org.apache.doris.nereids.trees.expressions.literal.FloatLiteral;
+   26: import org.apache.doris.nereids.trees.expressions.literal.IntegerLiteral;
+   27: import org.apache.doris.nereids.trees.expressions.literal.LargeIntLiteral;
+   28: import org.apache.doris.nereids.trees.expressions.literal.NullLiteral;
+   29: import org.apache.doris.nereids.trees.expressions.literal.SmallIntLiteral;
+   30: import org.apache.doris.nereids.trees.expressions.literal.StringLiteral;
+   31: import org.apache.doris.nereids.trees.expressions.literal.TinyIntLiteral;
+   32: import org.apache.doris.nereids.trees.expressions.literal.VarcharLiteral;
+   33: import org.apache.doris.nereids.trees.expressions.typecoercion.TypeCheckResult;
+   34: 
+   35: import org.junit.jupiter.api.Assertions;
+   36: import org.junit.jupiter.api.Test;
+   37: 
+   38: import java.math.BigDecimal;
+   39: import java.math.BigInteger;
+   40: 
+   41: public class ExpectedInputTypesTest {
+   42:     @Test
+   43:     public void testAnd() {
+   44:         TypeCheckResult typeCheckResult;
+   45: 
+   46:         And secondInputIsNotBoolean = new And(new IntegerLiteral(1), BooleanLiteral.TRUE);
+   47:         typeCheckResult = secondInputIsNotBoolean.checkInputDataTypes();
+   48:         Assertions.assertTrue(typeCheckResult.failed());
+   49: 
+   50:         And firstInputIsNotBoolean = new And(BooleanLiteral.TRUE, new IntegerLiteral(1));
+   51:         typeCheckResult = firstInputIsNotBoolean.checkInputDataTypes();
+   52:         Assertions.assertTrue(typeCheckResult.failed());
+   53: 
+   54:         And bothInputAreBoolean = new And(BooleanLiteral.TRUE, BooleanLiteral.FALSE);
+   55:         typeCheckResult = bothInputAreBoolean.checkInputDataTypes();
+   56:         Assertions.assertTrue(typeCheckResult.success());
+   57:     }
+   58: 
+   59:     @Test
+
+## lines 128-164: matched method symbol testComparisonPredicate
+  128:         Assertions.assertTrue(typeCheckResult.failed());
+  129:         // this means has two type check error
+  130:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(",").length);
+  131: 
+  132:         Divide bool = new Divide(BooleanLiteral.FALSE, BooleanLiteral.TRUE);
+  133:         typeCheckResult = bool.checkInputDataTypes();
+  134:         Assertions.assertTrue(typeCheckResult.failed());
+  135:         // this means has two type check error
+  136:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(",").length);
+  137: 
+  138:         Divide nullType = new Divide(NullLiteral.INSTANCE, NullLiteral.INSTANCE);
+  139:         typeCheckResult = nullType.checkInputDataTypes();
+  140:         Assertions.assertTrue(typeCheckResult.failed());
+  141:         // this means has two type check error
+  142:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(",").length);
+  143:     }
+  144: 
+  145:     @Test
+  146:     public void testComparisonPredicate() {
+  147:         TypeCheckResult typeCheckResult;
+  148: 
+  149:         LessThan tinyInt = new LessThan(new TinyIntLiteral((byte) 1), new TinyIntLiteral((byte) 2));
+  150:         typeCheckResult = tinyInt.checkInputDataTypes();
+  151:         Assertions.assertTrue(typeCheckResult.success());
+  152: 
+  153:         LessThan smallInt = new LessThan(new SmallIntLiteral((short) 1), new SmallIntLiteral((short) 2));
+  154:         typeCheckResult = smallInt.checkInputDataTypes();
+  155:         Assertions.assertTrue(typeCheckResult.success());
+  156: 
+  157:         LessThan integer = new LessThan(new IntegerLiteral(1), new IntegerLiteral(2));
+  158:         typeCheckResult = integer.checkInputDataTypes();
+  159:         Assertions.assertTrue(typeCheckResult.success());
+  160: 
+  161:         LessThan bigint = new LessThan(new BigIntLiteral(1L), new BigIntLiteral(2L));
+  162:         typeCheckResult = bigint.checkInputDataTypes();
+  163:         Assertions.assertTrue(typeCheckResult.success());
+  164: 
+
+## lines 325-361: matched method symbol testMod
+  325:         Assertions.assertTrue(typeCheckResult.failed());
+  326:         // this means has two type check error
+  327:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(",").length);
+  328: 
+  329:         Subtract bool = new Subtract(BooleanLiteral.FALSE, BooleanLiteral.TRUE);
+  330:         typeCheckResult = bool.checkInputDataTypes();
+  331:         Assertions.assertTrue(typeCheckResult.failed());
+  332:         // this means has two type check error
+  333:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(",").length);
+  334: 
+  335:         Subtract nullType = new Subtract(NullLiteral.INSTANCE, NullLiteral.INSTANCE);
+  336:         typeCheckResult = nullType.checkInputDataTypes();
+  337:         Assertions.assertTrue(typeCheckResult.failed());
+  338:         // this means has two type check error
+  339:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(",").length);
+  340:     }
+  341: 
+  342:     @Test
+  343:     public void testMod() {
+  344:         TypeCheckResult typeCheckResult;
+  345: 
+  346:         Mod tinyInt = new Mod(new TinyIntLiteral((byte) 1), new TinyIntLiteral((byte) 2));
+  347:         typeCheckResult = tinyInt.checkInputDataTypes();
+  348:         Assertions.assertTrue(typeCheckResult.success());
+  349: 
+  350:         Mod smallInt = new Mod(new SmallIntLiteral((short) 1), new SmallIntLiteral((short) 2));
+  351:         typeCheckResult = smallInt.checkInputDataTypes();
+  352:         Assertions.assertTrue(typeCheckResult.success());
+  353: 
+  354:         Mod integer = new Mod(new IntegerLiteral(1), new IntegerLiteral(2));
+  355:         typeCheckResult = integer.checkInputDataTypes();
+  356:         Assertions.assertTrue(typeCheckResult.success());
+  357: 
+  358:         Mod bigint = new Mod(new BigIntLiteral(1L), new BigIntLiteral(2L));
+  359:         typeCheckResult = bigint.checkInputDataTypes();
+  360:         Assertions.assertTrue(typeCheckResult.success());
+  361: 

@@ -1,0 +1,16 @@
+public class EliminateLimitUnderApply extends OneRewriteRuleFactory {
+    @Override
+    public Rule build() {
+        return logicalApply(any(), logicalLimit()).then(apply -> {
+            if (!apply.isCorrelated()) {
+                // must keep the limit if it's an uncorrelated because the return number of rows is affected by limit
+                return null;
+            }
+            List<Plan> children = new ImmutableList.Builder<Plan>()
+                    .add(apply.left())
+                    .add(apply.right().child())
+                    .build();
+            return apply.withChildren(children);
+        }).toRule(RuleType.ELIMINATE_LIMIT_UNDER_APPLY);
+    }
+}

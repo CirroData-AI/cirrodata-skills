@@ -1,0 +1,210 @@
+{
+  "proposal_version": "2026-09-16-v3.5-manifest-v2-regression-unit",
+  "decision": "propose_patch",
+  "status": "ready_for_review",
+  "root_cause": "StringArithmetic.substringIndex on the exact baseline always splits from the left before selecting a suffix for negative counts. A self-overlapping delimiter therefore chooses a different occurrence than right-to-left evaluation: aaa/aa/-1 folds to a instead of the reviewed empty suffix. Select negative-count occurrences from the right in this FE method without changing BE or expanding the approved scope.",
+  "evidence_refs": [
+    "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/evidence.yaml",
+    "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/localization-review/approved-review.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "attempt": {
+    "attempt_id": "a86102abfa456afef5a6edb14aecedbf2af3a8f332aea283e2a2a0147e09f841",
+    "attempt_number": 1,
+    "manifest_sha256": "fc9c1e5be931fed1b62e93331f0eae6bdafb45c69a0db345aaecf0180bfd7dc9",
+    "input_artifact_hashes": {
+      "patch_plan": "b55517066a7beb58d7cd0e0d540932836842e0e0ce31082bdfb5a3af6999bf77",
+      "context_pack": "0f7d5c24239c78411052843c48955712cd80bb874affdba2beb7819ee1d93d02",
+      "evidence": "ff8fad7583c05182e8cc292fc991a039b07ed4255b436434e3d6c3a3762e1cfc",
+      "spec_change": "9969eaa4ca181231ba4b8b52b914f2221c836432290787e0bf30d2e737db68e6",
+      "spec_proposal": "83d9a0edafa8c70fd912e57be454c31f33e0e2d2e1aa0786622e6ae9ed4b745d",
+      "patch_edit_manifest": "fc9c1e5be931fed1b62e93331f0eae6bdafb45c69a0db345aaecf0180bfd7dc9",
+      "failure_analysis": ""
+    },
+    "previous_attempt_sha256": "",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "modifications": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "intent": "Handle negative counts in substringIndex with lastIndexOf starting at the rightmost possible delimiter; move left by the complete delimiter width and widen the negated count. Preserve positive split semantics and return the original literal when matches run out.",
+      "semantic_refs": [
+        "rightmost_delimiter",
+        "preserve_existing_contract"
+      ]
+    },
+    {
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "intent": "Place the eight exact reviewed expected blocks between the second and third original sql blocks, matching call order. Preserve old rows and original EOF bytes, including exact empty-string and NULL encodings; these are expectations, not observed outputs.",
+      "semantic_refs": [
+        "rightmost_delimiter",
+        "reviewed_result_consistency",
+        "preserve_existing_contract"
+      ]
+    },
+    {
+      "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "intent": "Before the third existing qt_sql, insert id=11 and the eight exact reviewed literal SQL/tag assertions; delete only id=11 before the original query so its result stays unchanged. Keep statement hints local and existing cleanup intact.",
+      "semantic_refs": [
+        "reviewed_result_consistency",
+        "preserve_existing_contract"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "Negative-count FE folding selects from a left-to-right split, which can disagree with the reviewed rightmost occurrence behavior.",
+    "after": "The Candidate searches full delimiter occurrences from the right for negative counts and authors the exact eight approved assertions in a forward-reachable golden layout; no SQL has been executed.",
+    "invariants": [
+      "Only the exact approved FE method, existing suite and golden are changed.",
+      "Positive count splitting, insufficient-occurrence input result, NULL handling and literal type are preserved.",
+      "The temporary id=11 row is removed before the existing final query; original golden output and cleanup are preserved.",
+      "Expected golden rows and static quality approval do not imply compilation or fail-before/pass-after success."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "rightmost_delimiter",
+      "kind": "boundary",
+      "description": "For negative counts choose non-overlapping full delimiters from right to left, including overlapping source patterns and counts beyond available occurrences."
+    },
+    {
+      "id": "reviewed_result_consistency",
+      "kind": "regression",
+      "description": "Each approved folding-enabled, folding-disabled and table-column query must assert its exact reviewed result, including the one-empty-string row."
+    },
+    {
+      "id": "preserve_existing_contract",
+      "kind": "invariant",
+      "description": "Preserve positive counts, NULL propagation, StringLike result types, existing suite results, local statement hints and table cleanup; consume golden blocks in suite call order."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "rightmost_delimiter",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "For negative counts choose non-overlapping full delimiters from right to left, including overlapping source patterns and counts beyond available occurrences. Bound to the eight approved assertion plans; runtime coverage is not verified."
+    },
+    {
+      "semantic_ref": "reviewed_result_consistency",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Each approved folding-enabled, folding-disabled and table-column query must assert its exact reviewed result, including the one-empty-string row. Bound to the eight approved assertion plans; runtime coverage is not verified."
+    },
+    {
+      "semantic_ref": "preserve_existing_contract",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Preserve positive counts, NULL propagation, StringLike result types, existing suite results, local statement hints and table cleanup; consume golden blocks in suite call order. Bound to the eight approved assertion plans; runtime coverage is not verified."
+    }
+  ],
+  "correspondence": {
+    "patch_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "regression-test/data/function_p0/test_substring_index_columns.out",
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+    ],
+    "manifest_allowed_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "regression-test/data/function_p0/test_substring_index_columns.out"
+    ],
+    "required_tests": [
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+    ],
+    "unauthorized_paths": [],
+    "missing_intents": [],
+    "extra_intents": [],
+    "missing_tests": [],
+    "extra_tests": []
+  },
+  "binding": {
+    "run_id": "development-68716-41-v6",
+    "repo_path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/doris41",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "manifest_sha256": "fc9c1e5be931fed1b62e93331f0eae6bdafb45c69a0db345aaecf0180bfd7dc9",
+    "candidate_patch_sha256": "266af408d057f48eeea7b46f0f52ac1f1391ad7390c16aacf9dbcefe1b0c5850"
+  },
+  "candidate_patch": {
+    "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/candidate/candidate.patch",
+    "sha256": "266af408d057f48eeea7b46f0f52ac1f1391ad7390c16aacf9dbcefe1b0c5850"
+  },
+  "human_review_required": true,
+  "repairability": {
+    "status": "none",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "failure_summary": {
+    "phase": "pre_execution",
+    "dominant_category": "none",
+    "category_counts": {},
+    "repair_eligible": false
+  },
+  "blocker_details": [],
+  "blockers": [],
+  "inputs": {
+    "proposal_input": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/candidate/patch-proposal-input.json",
+    "manifest": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/patch-apply/patch-edit-manifest.json",
+    "candidate_patch": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/candidate/candidate.patch",
+    "loop_state": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/agent-patch-loop/loop-state.json"
+  },
+  "schema_version": "cirrodata.patch-proposal/v3",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-68716-41-v6",
+    "artifact_type": "patch_proposal",
+    "generated_at": "2026-10-30T01:40:52Z",
+    "producer": {
+      "name": "patch_proposal.py",
+      "version": "2026-09-16-v3.5-manifest-v2-regression-unit"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/candidate/patch-proposal-input.json",
+        "exists": true,
+        "sha256": "0745fa5526649da82d3df53b85a9298c8d1e736ca5dee040322663fbc5c518b3",
+        "size": 5635
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "fc9c1e5be931fed1b62e93331f0eae6bdafb45c69a0db345aaecf0180bfd7dc9",
+        "size": 21917,
+        "run_id": "development-68716-41-v6",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/agent-patch-loop/loop-state.json",
+        "exists": true,
+        "sha256": "b351de733e51c1d8c758af44fb88b1ffb511dcffbae6a55c86182d01051e14b3",
+        "size": 22773,
+        "run_id": "development-68716-41-v6",
+        "schema_version": "cirrodata.loop-state/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "266af408d057f48eeea7b46f0f52ac1f1391ad7390c16aacf9dbcefe1b0c5850",
+        "size": 5110
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

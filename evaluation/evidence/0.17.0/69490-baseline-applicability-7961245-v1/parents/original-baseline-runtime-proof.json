@@ -1,0 +1,236 @@
+{
+  "preflight_version": "2026-10-14-v1.4-topology-dependencies",
+  "status": "ready",
+  "repository": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory",
+  "required_tests": [
+    "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
+    "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+  ],
+  "patch_scope": {
+    "source": "patch_manifest",
+    "paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java"
+    ],
+    "modules": [
+      "fe"
+    ],
+    "deployables": [
+      "fe"
+    ],
+    "deployable_paths": {
+      "fe": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java"
+      ]
+    }
+  },
+  "artifacts": {
+    "fe": {
+      "required": true,
+      "source_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java"
+      ],
+      "newest_source_mtime_ns": 1791976496234286006,
+      "build": {
+        "path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/native-output/fe/lib/doris-fe.jar",
+        "resolved_path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/native-output/fe/lib/doris-fe.jar",
+        "exists": true,
+        "symlink": false,
+        "sha256": "686d84118a7ab2330c129bac00013115ec2daabf11f5c2f6474324bf8a99d996",
+        "mtime_ns": 1791978615831069439
+      },
+      "deployed": {
+        "path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/runtime41/fe/lib/doris-fe.jar",
+        "resolved_path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/runtime41/fe/lib/doris-fe.jar",
+        "exists": true,
+        "symlink": false,
+        "sha256": "686d84118a7ab2330c129bac00013115ec2daabf11f5c2f6474324bf8a99d996",
+        "mtime_ns": 1791995524318874000
+      },
+      "hash_match": true,
+      "fresh": true
+    }
+  },
+  "deployment_provenance": {
+    "required": true,
+    "source_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "deployed_source_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "commit_match": true,
+    "nodes": {
+      "fe": {
+        "version": "doris-4.1.4.1-rc02-5dbec55b",
+        "start_time": "2026-10-15T00:32:06+08:00",
+        "start_time_valid": true
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "jdk17",
+      "status": "pass",
+      "required": true,
+      "detail": "java=/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home/bin/java, major=17, output=openjdk version \"17.0.18\" 2026-01-20\nOpenJDK Runtime Environment Homebrew (build 17.0.18+0)\nOpenJDK 64-Bit Server VM Homebrew (build 17.0.18+0, mixed mode, sharing)"
+    },
+    {
+      "name": "regression_framework_jar",
+      "status": "pass",
+      "required": true,
+      "detail": "worktree_jars=['/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar']"
+    },
+    {
+      "name": "fe_build_artifact",
+      "status": "pass",
+      "required": true,
+      "detail": "path=/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/native-output/fe/lib/doris-fe.jar, resolved=/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/native-output/fe/lib/doris-fe.jar",
+      "blocker_code": "missing_build_artifact"
+    },
+    {
+      "name": "fe_deployed_artifact",
+      "status": "pass",
+      "required": true,
+      "detail": "path=/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/runtime41/fe/lib/doris-fe.jar, resolved=/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/runtime41/fe/lib/doris-fe.jar",
+      "blocker_code": "missing_deployed_artifact"
+    },
+    {
+      "name": "fe_artifact_hash",
+      "status": "pass",
+      "required": true,
+      "detail": "build_sha256=686d84118a7ab2330c129bac00013115ec2daabf11f5c2f6474324bf8a99d996, deployed_sha256=686d84118a7ab2330c129bac00013115ec2daabf11f5c2f6474324bf8a99d996",
+      "blocker_code": "deployed_artifact_mismatch"
+    },
+    {
+      "name": "fe_build_freshness",
+      "status": "pass",
+      "required": true,
+      "detail": "newest_source_mtime_ns=1791976496234286006, build_mtime_ns=1791978615831069439",
+      "blocker_code": "stale_build"
+    },
+    {
+      "name": "fe_node_version",
+      "status": "pass",
+      "required": true,
+      "detail": "version=doris-4.1.4.1-rc02-5dbec55b",
+      "blocker_code": "missing_node_version"
+    },
+    {
+      "name": "fe_process_start_time",
+      "status": "pass",
+      "required": true,
+      "detail": "start_time=2026-10-15T00:32:06+08:00",
+      "blocker_code": "missing_process_start_time"
+    },
+    {
+      "name": "deployed_source_commit",
+      "status": "pass",
+      "required": true,
+      "detail": "source_commit=5dbec55b399c2c4323f565bb2c6745cacb574416, deployed_source_commit=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "blocker_code": "deployed_source_commit_mismatch"
+    },
+    {
+      "name": "be_health",
+      "status": "pass",
+      "required": true,
+      "detail": "http_status=200, body={\"status\": \"OK\",\"msg\": \"OK\"}"
+    },
+    {
+      "name": "simple_sql",
+      "status": "pass",
+      "required": true,
+      "detail": "returncode=0, output=1"
+    },
+    {
+      "name": "udf_dependency_0",
+      "status": "pass",
+      "required": true,
+      "detail": "path=/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/regression-test/suites/javaudf_p0/jars/java-udf-case-jar-with-dependencies.jar; build the suite's UDF artifact before running regression",
+      "blocker_code": "missing_udf_dependency"
+    },
+    {
+      "name": "fe_live_nodes",
+      "status": "pass",
+      "required": true,
+      "detail": "1 live fe nodes; Start the matching declared runtime and verify its ports.",
+      "blocker_code": "missing_live_node"
+    },
+    {
+      "name": "fe_inactive_nodes",
+      "status": "pass",
+      "required": true,
+      "detail": "0 inactive registered fe nodes; Review inactive nodes before testing; multi-node UDF distribution may attempt SSH. Restart or remove only after confirming ownership.",
+      "blocker_code": "inactive_registered_node"
+    },
+    {
+      "name": "be_live_nodes",
+      "status": "pass",
+      "required": true,
+      "detail": "1 live be nodes; Start the matching declared runtime and verify its ports.",
+      "blocker_code": "missing_live_node"
+    },
+    {
+      "name": "be_inactive_nodes",
+      "status": "pass",
+      "required": true,
+      "detail": "0 inactive registered be nodes; Review inactive nodes before testing; multi-node UDF distribution may attempt SSH. Restart or remove only after confirming ownership.",
+      "blocker_code": "inactive_registered_node"
+    },
+    {
+      "name": "node_source_versions",
+      "status": "pass",
+      "required": true,
+      "detail": "expected=5dbec55b399c2c4323f565bb2c6745cacb574416; observed=[('fe', 'doris-4.1.4.1-rc02-5dbec55b', '5dbec55b'), ('be', 'doris-4.1.4.1-rc02-5dbec55b', '5dbec55b')]; Deploy FE and BE from the same declared source baseline; retain source and artifact hashes.",
+      "blocker_code": "node_version_mismatch"
+    }
+  ],
+  "environment": {
+    "platform": "macos",
+    "architecture": "arm64",
+    "topology": {
+      "checked": true,
+      "expected_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416"
+    },
+    "java_home": "/opt/homebrew/Homebrew/Cellar/openjdk@17/17.0.18/libexec/openjdk.jdk/Contents/Home",
+    "java_major": 17,
+    "be_health_url": "http://127.0.0.1:48040/api/health",
+    "fe_endpoint": "127.0.0.1:39030",
+    "regression_framework_jar": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.13.0-formal-e0eeb78/doris-4.1-inventory/output/regression-test/lib/regression-test-1.0-SNAPSHOT.jar"
+  },
+  "decision": {
+    "can_execute_required_tests": true,
+    "next_action": "Run manifest required tests."
+  },
+  "errors": [],
+  "blocker_codes": [],
+  "inputs": {
+    "manifest": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/formal-e07ea9e/runs/v0141-fe-source/patch-apply/patch-edit-manifest.json",
+    "patch_execution_report": ""
+  },
+  "schema_version": "cirrodata.test-runtime/v2",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "v0141-fe-source",
+    "artifact_type": "test_runtime_preflight",
+    "generated_at": "2026-10-15T07:11:20Z",
+    "producer": {
+      "name": "test_runtime_preflight.py",
+      "version": "2026-10-14-v1.4-topology-dependencies"
+    },
+    "run_manifest": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/formal-e07ea9e/runs/v0141-fe-source/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/Users/kingstar158/workspace/llm-agents/cirrodata-validation/v0.14.1-development/formal-e07ea9e/runs/v0141-fe-source/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "9c4c30a10730faf8dd8a0b1340e3d911f65d95b6ad3e2e81e8ef829993483041",
+        "size": 17084,
+        "run_id": "v0141-fe-source",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

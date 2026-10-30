@@ -1,0 +1,113 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java
+score=260.0 bucket=primary priority=high
+reason=Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: create, view | production expansion symbol terms: agg, alias, create, star, view | matched production symbols: LogicalPlanBuilderForCreateView, withGenerate, visitAliasQuery, withTableAlias, visitStar, isRepeat | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: agg, alias, clause, column, create, nereids, plan, query, star, view | semantic path term:parser | semantic path term:view | semantic symbol term:star
+
+## lines 34-70: matched class symbol LogicalPlanBuilderForCreateView
+   34: import org.apache.doris.nereids.analyzer.UnboundFunction;
+   35: import org.apache.doris.nereids.analyzer.UnboundRelation;
+   36: import org.apache.doris.nereids.analyzer.UnboundSlot;
+   37: import org.apache.doris.nereids.analyzer.UnboundStar;
+   38: import org.apache.doris.nereids.trees.expressions.Expression;
+   39: import org.apache.doris.nereids.trees.expressions.NamedExpression;
+   40: import org.apache.doris.nereids.trees.plans.Plan;
+   41: import org.apache.doris.nereids.trees.plans.logical.LogicalPlan;
+   42: import org.apache.doris.nereids.trees.plans.logical.LogicalSubQueryAlias;
+   43: import org.apache.doris.nereids.util.Utils;
+   44: import org.apache.doris.qe.ConnectContext;
+   45: 
+   46: import com.google.common.collect.ImmutableList;
+   47: import org.antlr.v4.runtime.ParserRuleContext;
+   48: 
+   49: import java.util.Map;
+   50: 
+   51: /**LogicalPlanBuilderForCreateView*/
+   52: public class LogicalPlanBuilderForCreateView extends LogicalPlanBuilder {
+   53:     public LogicalPlanBuilderForCreateView(Map<Integer, ParserRuleContext> selectHintMap) {
+   54:         super(selectHintMap);
+   55:     }
+   56: 
+   57:     @Override
+   58:     protected LogicalPlan withGenerate(LogicalPlan plan, LateralViewContext ctx) {
+   59:         ConnectContext.get().getStatementContext().addIndexInSqlToString(
+   60:                 Pair.of(ctx.tableName.start.getStartIndex(),
+   61:                         ctx.tableName.stop.getStopIndex()),
+   62:                 Utils.qualifiedNameWithBackquote(ImmutableList.of(ctx.tableName.getText())));
+   63:         for (IdentifierContext colCtx : ctx.columnNames) {
+   64:             ConnectContext.get().getStatementContext().addIndexInSqlToString(
+   65:                     Pair.of(colCtx.start.getStartIndex(),
+   66:                             colCtx.stop.getStopIndex()),
+   67:                     Utils.qualifiedNameWithBackquote(ImmutableList.of(colCtx.getText())));
+   68:         }
+   69:         return super.withGenerate(plan, ctx);
+   70:     }
+
+## lines 72-108: matched method symbol withTableAlias
+   72:     @Override
+   73:     public LogicalSubQueryAlias<Plan> visitAliasQuery(AliasQueryContext ctx) {
+   74:         ConnectContext.get().getStatementContext().addIndexInSqlToString(
+   75:                 Pair.of(ctx.identifier().start.getStartIndex(),
+   76:                         ctx.identifier().stop.getStopIndex()),
+   77:                 Utils.qualifiedNameWithBackquote(ImmutableList.of(ctx.identifier().getText())));
+   78:         if (ctx.columnAliases() != null) {
+   79:             for (IdentifierContext colCtx : ctx.columnAliases().identifier()) {
+   80:                 ConnectContext.get().getStatementContext().addIndexInSqlToString(
+   81:                         Pair.of(colCtx.start.getStartIndex(),
+   82:                                 colCtx.stop.getStopIndex()),
+   83:                         Utils.qualifiedNameWithBackquote(ImmutableList.of(colCtx.getText())));
+   84:             }
+   85:         }
+   86:         return super.visitAliasQuery(ctx);
+   87:     }
+   88: 
+   89:     @Override
+   90:     protected LogicalPlan withTableAlias(LogicalPlan plan, TableAliasContext ctx) {
+   91:         if (ctx.strictIdentifier() == null) {
+   92:             return plan;
+   93:         }
+   94:         String alias = ctx.strictIdentifier().getText();
+   95:         ConnectContext.get().getStatementContext().addIndexInSqlToString(
+   96:                 Pair.of(ctx.strictIdentifier().start.getStartIndex(),
+   97:                         ctx.strictIdentifier().stop.getStopIndex()),
+   98:                 Utils.qualifiedNameWithBackquote(ImmutableList.of(alias)));
+   99:         return super.withTableAlias(plan, ctx);
+  100:     }
+  101: 
+  102:     @Override
+  103:     public LogicalPlan visitTableName(TableNameContext ctx) {
+  104:         LogicalPlan plan = super.visitTableName(ctx);
+  105:         MultipartIdentifierContext identifier = ctx.multipartIdentifier();
+  106:         return (LogicalPlan) plan.rewriteDownShortCircuit(node -> {
+  107:             if (node instanceof UnboundRelation) {
+  108:                 UnboundRelation relation = (UnboundRelation) node;
+
+## lines 138-167: matched method symbol visitColumnReference
+  138:         if (expr instanceof UnboundFunction) {
+  139:             UnboundFunction function = (UnboundFunction) expr;
+  140:             function = function.withIndexInSql(Pair.of(
+  141:                     ctx.functionIdentifier().start.getStartIndex(),
+  142:                     ctx.functionIdentifier().stop.getStopIndex()));
+  143:             return function;
+  144:         } else {
+  145:             return expr;
+  146:         }
+  147:     }
+  148: 
+  149:     @Override
+  150:     public Expression visitDereference(DereferenceContext ctx) {
+  151:         UnboundSlot slot = (UnboundSlot) super.visitDereference(ctx);
+  152:         return slot.withIndexInSql(Pair.of(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
+  153:     }
+  154: 
+  155:     @Override
+  156:     public Expression visitColumnReference(ColumnReferenceContext ctx) {
+  157:         Expression expr = super.visitColumnReference(ctx);
+  158:         UnboundSlot slot = (UnboundSlot) expr;
+  159:         return slot.withIndexInSql(Pair.of(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
+  160:     }
+  161: 
+  162:     private boolean isRepeat(AggClauseContext ctx) {
+  163:         GroupingElementContext groupingElementContext = ctx.groupingElement();
+  164:         return groupingElementContext.GROUPING() != null || groupingElementContext.CUBE() != null
+  165:                 || groupingElementContext.ROLLUP() != null;
+  166:     }
+  167: }

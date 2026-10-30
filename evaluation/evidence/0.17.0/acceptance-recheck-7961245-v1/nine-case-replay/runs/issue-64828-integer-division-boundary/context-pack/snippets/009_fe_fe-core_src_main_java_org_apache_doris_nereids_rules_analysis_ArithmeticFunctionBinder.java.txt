@@ -1,0 +1,42 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java
+score=172.5 bucket=supporting priority=high
+reason=Token overlap: analysis, arithmetic, function, nereids, rules | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic path term:bind | semantic path term:function | semantic path term:nereids | semantic symbol term:bind
+
+## lines 23-59: matched class symbol ArithmeticFunctionBinder
+   23: import org.apache.doris.nereids.trees.expressions.BitOr;
+   24: import org.apache.doris.nereids.trees.expressions.BitXor;
+   25: import org.apache.doris.nereids.trees.expressions.Divide;
+   26: import org.apache.doris.nereids.trees.expressions.Expression;
+   27: import org.apache.doris.nereids.trees.expressions.IntegralDivide;
+   28: import org.apache.doris.nereids.trees.expressions.Mod;
+   29: import org.apache.doris.nereids.trees.expressions.Multiply;
+   30: import org.apache.doris.nereids.trees.expressions.Subtract;
+   31: import org.apache.doris.nereids.trees.expressions.literal.NullLiteral;
+   32: 
+   33: import com.google.common.collect.ImmutableMap;
+   34: 
+   35: import java.util.List;
+   36: import java.util.Map;
+   37: 
+   38: /**
+   39:  * bind arithmetic function
+   40:  */
+   41: public class ArithmeticFunctionBinder {
+   42: 
+   43:     public static final ArithmeticFunctionBinder INSTANCE = new ArithmeticFunctionBinder();
+   44: 
+   45:     private static final NullLiteral DUMMY_EXPRESSION = new NullLiteral();
+   46:     private static final Map<String, Expression> FUNCTION_TO_EXPRESSION = ImmutableMap.<String, Expression>builder()
+   47:             .put("add", new Add(DUMMY_EXPRESSION, DUMMY_EXPRESSION))
+   48:             .put("subtract", new Subtract(DUMMY_EXPRESSION, DUMMY_EXPRESSION))
+   49:             .put("multiply", new Multiply(DUMMY_EXPRESSION, DUMMY_EXPRESSION))
+   50:             .put("divide", new Divide(DUMMY_EXPRESSION, DUMMY_EXPRESSION))
+   51:             .put("int_divide", new IntegralDivide(DUMMY_EXPRESSION, DUMMY_EXPRESSION))
+   52:             .put("mod", new Mod(DUMMY_EXPRESSION, DUMMY_EXPRESSION))
+   53:             .put("bitand", new BitAnd(DUMMY_EXPRESSION, DUMMY_EXPRESSION))
+   54:             .put("bitor", new BitOr(DUMMY_EXPRESSION, DUMMY_EXPRESSION))
+   55:             .put("bitxor", new BitXor(DUMMY_EXPRESSION, DUMMY_EXPRESSION))
+   56:             .put("bitnot", new BitNot(DUMMY_EXPRESSION))
+   57:             .build();
+   58: 
+   59:     public boolean isBinaryArithmetic(String functionName) {

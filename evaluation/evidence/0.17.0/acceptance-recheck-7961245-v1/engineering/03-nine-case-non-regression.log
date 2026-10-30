@@ -1,0 +1,19 @@
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/generate_localization_predictions.py \
+		--dataset evaluation/datasets/regression-v1/dataset.yaml \
+		--output-dir /private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/current-predictions \
+		--root /private/tmp/cirrodata-v017-v6-candidate.wUYjPG/control
+Generated current localization predictions: 9
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/evaluate_localization.py \
+		--dataset evaluation/datasets/regression-v1/dataset.yaml \
+		--predictions-dir /private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/current-predictions \
+		--labels-root evaluation/datasets/regression-v1/labels \
+		--source-root /private/tmp/cirrodata-v017-v6-candidate.wUYjPG/control \
+		--output /private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/localization-current.json
+Localization evaluation: evaluated
+Report: /private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/localization-current.json
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/compare_localization_reports.py \
+		--baseline evaluation/baselines/0.10.0/localization-non-regression-baseline.json \
+		--current /private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/localization-current.json \
+		--output /private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/localization-comparison.json
+Localization non-regression gate passed
+Report: /private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/engineering/localization-comparison.json

@@ -1,0 +1,24 @@
+{
+  "id": "review_in_without_limit",
+  "sql": "select a.k from review_limit_a a where a.x in (select b.v from review_limit_b b where b.k = a.k order by b.v desc) order by a.k",
+  "expected_rows": [
+    [
+      "1"
+    ],
+    [
+      "2"
+    ]
+  ],
+  "returncode": 0,
+  "stdout": "k\n1\n2\n",
+  "stderr": "",
+  "actual_rows": [
+    [
+      "1"
+    ],
+    [
+      "2"
+    ]
+  ],
+  "status": "semantic_match"
+}

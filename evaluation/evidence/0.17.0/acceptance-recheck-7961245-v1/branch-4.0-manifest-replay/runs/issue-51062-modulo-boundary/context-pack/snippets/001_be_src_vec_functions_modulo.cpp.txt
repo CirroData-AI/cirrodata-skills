@@ -1,0 +1,120 @@
+# be/src/vec/functions/modulo.cpp
+score=384.0 bucket=primary priority=high
+reason=Declarative production candidate from be_integer_modulo_boundary. | BE execution/vectorized module inferred. | Token overlap: argument, bevectorized, bevectorized_functions, check, create, division, function, functions, mod, modulo | Exact identifier overlap: mod, modulo | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:mod | semantic path term:modulo | semantic symbol term:apply,mod,modulo,pmod
+
+## lines 23-59: matched function symbol throw_if_division_leads_to_FPE
+   23: #include <cmath>
+   24: #include <memory>
+   25: #include <utility>
+   26: 
+   27: #include "runtime/decimalv2_value.h"
+   28: #include "runtime/primitive_type.h"
+   29: #include "vec/columns/column_decimal.h"
+   30: #include "vec/columns/column_vector.h"
+   31: #include "vec/core/types.h"
+   32: #include "vec/data_types/data_type_decimal.h"
+   33: #include "vec/data_types/data_type_number.h"
+   34: #include "vec/data_types/number_traits.h"
+   35: #include "vec/functions/cast_type_to_either.h"
+   36: #include "vec/functions/simple_function_factory.h"
+   37: 
+   38: namespace doris::vectorized {
+   39: 
+   40: template <typename A, typename B>
+   41: inline void throw_if_division_leads_to_FPE(A a, B b) {
+   42:     // http://avva.livejournal.com/2548306.html
+   43:     // (-9223372036854775808 % -1) will cause coredump directly, so check this case to throw exception, or maybe could return 0 as result
+   44:     if constexpr (IsSignedV<A> && IsSignedV<B>) {
+   45:         if (b == -1 && a == std::numeric_limits<A>::min()) {
+   46:             throw Exception(ErrorCode::INVALID_ARGUMENT,
+   47:                             "Division of minimal signed number by minus one is an undefined "
+   48:                             "behavior, {} % {}. ",
+   49:                             a, b);
+   50:         }
+   51:     }
+   52: }
+   53: 
+   54: template <typename Impl>
+   55: class FunctionMod : public IFunction {
+   56:     static constexpr bool result_is_decimal = Impl::result_is_decimal;
+   57:     mutable bool need_replace_null_data_to_default_ = false;
+   58: 
+   59: public:
+
+## lines 106-142: matched function symbol constexpr
+  106:             column_result = vector_vector(column_left, column_right, type_left, type_right,
+  107:                                           res_data_type, context->check_overflow_for_decimal());
+  108:         }
+  109:         block.replace_by_position(result, std::move(column_result));
+  110:         return Status::OK();
+  111:     }
+  112: 
+  113: private:
+  114:     ColumnPtr constant_constant(ColumnPtr column_left, ColumnPtr column_right,
+  115:                                 const typename Impl::DataTypeA* type_left,
+  116:                                 const typename Impl::DataTypeB* type_right,
+  117:                                 DataTypePtr res_data_type, bool check_overflow_for_decimal) const {
+  118:         const auto* column_left_ptr = assert_cast<const ColumnConst*>(column_left.get());
+  119:         const auto* column_right_ptr = assert_cast<const ColumnConst*>(column_right.get());
+  120:         DCHECK(column_left_ptr != nullptr && column_right_ptr != nullptr);
+  121: 
+  122:         ColumnPtr column_result = nullptr;
+  123: 
+  124:         if constexpr (result_is_decimal) {
+  125:             if constexpr (Impl::DataTypeA::PType == TYPE_DECIMALV2) {
+  126:                 if (!cast_type_to_either<DataTypeDecimalV2>(
+  127:                             remove_nullable(res_data_type).get(), [&](const auto& type_result) {
+  128:                                 auto max_and_multiplier = Impl::get_max_and_multiplier(
+  129:                                         type_left, type_right, type_result);
+  130: 
+  131:                                 typename PrimitiveTypeTraits<Impl::DataTypeA::PType>::CppType
+  132:                                         left_tmp;
+  133:                                 auto left_src =
+  134:                                         column_left_ptr
+  135:                                                 ->template get_value<Impl::DataTypeA::PType>();
+  136:                                 std::memcpy(&left_tmp, &left_src, sizeof(left_src));
+  137:                                 typename PrimitiveTypeTraits<Impl::DataTypeB::PType>::CppType
+  138:                                         right_tmp;
+  139:                                 auto right_src =
+  140:                                         column_right_ptr
+  141:                                                 ->template get_value<Impl::DataTypeB::PType>();
+  142:                                 std::memcpy(&right_tmp, &right_src, sizeof(right_src));
+
+## lines 185-221: matched function symbol constexpr
+  185:             std::memcpy(&left_tmp, &left_src, sizeof(left_src));
+  186:             typename PrimitiveTypeTraits<Impl::DataTypeB::PType>::CppType right_tmp;
+  187:             auto right_src = column_right_ptr->template get_value<Impl::DataTypeB::PType>();
+  188:             std::memcpy(&right_tmp, &right_src, sizeof(right_src));
+  189:             column_result = Impl::constant_constant(left_tmp, right_tmp);
+  190:         }
+  191: 
+  192:         return ColumnConst::create(std::move(column_result), column_left->size());
+  193:     }
+  194: 
+  195:     ColumnPtr vector_constant(ColumnPtr column_left, ColumnPtr column_right,
+  196:                               const typename Impl::DataTypeA* type_left,
+  197:                               const typename Impl::DataTypeB* type_right, DataTypePtr res_data_type,
+  198:                               bool check_overflow_for_decimal) const {
+  199:         const auto* column_right_ptr = assert_cast<const ColumnConst*>(column_right.get());
+  200:         DCHECK(column_right_ptr != nullptr);
+  201: 
+  202:         ColumnPtr res = nullptr;
+  203:         if constexpr (result_is_decimal) {
+  204:             if constexpr (Impl::DataTypeA::PType == TYPE_DECIMALV2) {
+  205:                 if (!cast_type_to_either<DataTypeDecimalV2>(
+  206:                             remove_nullable(res_data_type).get(), [&](const auto& type_result) {
+  207:                                 auto max_and_multiplier = Impl::get_max_and_multiplier(
+  208:                                         type_left, type_right, type_result);
+  209:                                 typename PrimitiveTypeTraits<Impl::DataTypeB::PType>::CppType tmp;
+  210:                                 auto src = column_right_ptr
+  211:                                                    ->template get_value<Impl::DataTypeB::PType>();
+  212:                                 std::memcpy(&tmp, &src, sizeof(src));
+  213:                                 res = Impl::vector_constant(column_left->get_ptr(), tmp,
+  214:                                                             max_and_multiplier.first,
+  215:                                                             max_and_multiplier.second, type_result,
+  216:                                                             check_overflow_for_decimal);
+  217:                                 return true;
+  218:                             })) {
+  219:                     throw Exception(ErrorCode::INTERNAL_ERROR,
+  220:                                     "Wrong type. Expected: Decimal, Actually: {}",
+  221:                                     type_to_string(res_data_type->get_primitive_type()));

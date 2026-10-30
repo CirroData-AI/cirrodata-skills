@@ -1,0 +1,28 @@
+# regression-test/suites/nereids_rules_p0/bind_relation/bind_view_alias_star_agg.groovy
+score=92.0 bucket=tests priority=high
+reason=SQL regression validation is required for optimizer/query correctness. | Token overlap: agg, alias, bind, bind_relation, bind_view_alias_star_agg, groovy, nereids, nereids_rules_p0, regression, regression_test_suites_nereids_rules_p0_bind_relation_bind_view_alias_star_agg_groovy | semantic path term:bind | semantic path term:view
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("bind_view_alias_star_agg") {
+   19:     sql "SET enable_nereids_planner=true"
+   20:     sql "set runtime_filter_mode=OFF"
+   21:     sql "SET enable_fallback_to_original_planner=false"
+   22: 
+   23:     sql "DROP VIEW IF EXISTS v_bind_view_alias_star_agg"
+   24: 
+   25:     sql """
+   26:         create view v_bind_view_alias_star_agg as
+   27:         with sale2 as (
+   28:             select 1 as pack_factory, 2 as area, 3 as purchase_month, 4 as label_model, 50000 as mile_range
+   29:         ),
+   30:         sale3 as (
+   31:             select c.*, s.id, s.id * 10000 as mile_range
+   32:             from (
+   33:                 select pack_factory, area, purchase_month, label_model, max(mile_range) / 10000 as max_range
+   34:                 from sale2
+   35:                 group by pack_factory, area, purchase_month, label_model
+   36:             ) c

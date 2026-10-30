@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateFunctionCommand.java
+score=280.0 bucket=supporting priority=high
+reason=Token overlap: add, argument, check, create, function, int, mod, nereids, one, plan | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:nereids | semantic symbol term:analyze,mod,plan,rewrite,translate
+
+## lines 105-141: matched class symbol CreateFunctionCommand
+  105: import java.lang.reflect.Parameter;
+  106: import java.net.MalformedURLException;
+  107: import java.net.URL;
+  108: import java.net.URLClassLoader;
+  109: import java.security.MessageDigest;
+  110: import java.security.NoSuchAlgorithmException;
+  111: import java.util.ArrayList;
+  112: import java.util.Arrays;
+  113: import java.util.HashMap;
+  114: import java.util.HashSet;
+  115: import java.util.List;
+  116: import java.util.Map;
+  117: import java.util.Set;
+  118: import java.util.stream.Collectors;
+  119: 
+  120: /**
+  121:  * create a alias or user defined function
+  122:  */
+  123: public class CreateFunctionCommand extends Command implements ForwardWithSync {
+  124:     @Deprecated
+  125:     public static final String OBJECT_FILE_KEY = "object_file";
+  126:     public static final String FILE_KEY = "file";
+  127:     public static final String SYMBOL_KEY = "symbol";
+  128:     public static final String PREPARE_SYMBOL_KEY = "prepare_fn";
+  129:     public static final String CLOSE_SYMBOL_KEY = "close_fn";
+  130:     public static final String MD5_CHECKSUM = "md5";
+  131:     public static final String INIT_KEY = "init_fn";
+  132:     public static final String UPDATE_KEY = "update_fn";
+  133:     public static final String MERGE_KEY = "merge_fn";
+  134:     public static final String SERIALIZE_KEY = "serialize_fn";
+  135:     public static final String FINALIZE_KEY = "finalize_fn";
+  136:     public static final String GET_VALUE_KEY = "get_value_fn";
+  137:     public static final String REMOVE_KEY = "remove_fn";
+  138:     public static final String BINARY_TYPE = "type";
+  139:     public static final String EVAL_METHOD_KEY = "evaluate";
+  140:     public static final String CREATE_METHOD_NAME = "create";
+  141:     public static final String DESTROY_METHOD_NAME = "destroy";
+
+## lines 218-254: matched method symbol accept
+  218:                 dbName = ctx.getDatabase();
+  219:                 functionName.setDb(dbName);
+  220:             }
+  221:             Database db = Env.getCurrentInternalCatalog().getDbOrDdlException(dbName);
+  222:             db.addFunction(function, ifNotExists);
+  223:             if (function.isUDTFunction()) {
+  224:                 // all of the table function in doris will have two function
+  225:                 // one is the noraml, and another is outer, the different of them is deal with
+  226:                 // empty: whether need to insert NULL result value
+  227:                 Function outerFunction = function.clone();
+  228:                 FunctionName name = outerFunction.getFunctionName();
+  229:                 name.setFn(name.getFunction() + "_outer");
+  230:                 db.addFunction(outerFunction, ifNotExists);
+  231:             }
+  232:         }
+  233:     }
+  234: 
+  235:     @Override
+  236:     public <R, C> R accept(PlanVisitor<R, C> visitor, C context) {
+  237:         return visitor.visitCreateFunctionCommand(this, context);
+  238:     }
+  239: 
+  240:     @Override
+  241:     public StmtType stmtType() {
+  242:         return StmtType.CREATE;
+  243:     }
+  244: 
+  245:     private void analyze(ConnectContext ctx) throws Exception {
+  246:         // https://github.com/apache/doris/issues/17810
+  247:         // this error report in P0 test, so we suspect that it is related to concurrency
+  248:         // add this change to test it.
+  249:         if (Config.use_fuzzy_session_variable) {
+  250:             synchronized (CreateFunctionCommand.class) {
+  251:                 analyzeCommon(ctx);
+  252:                 // check
+  253:                 if (isAggregate) {
+  254:                     analyzeUdaf();
+
+## lines 354-390: matched method symbol computeObjectChecksum
+  354:                     throw new AnalysisException("expirationTime should greater than zero: ");
+  355:                 }
+  356:                 this.expirationTime = timeMinutes;
+  357:             }
+  358:         }
+  359:     }
+  360: 
+  361:     private Boolean parseBooleanFromProperties(String propertyString) throws AnalysisException {
+  362:         String valueOfString = properties.get(propertyString);
+  363:         if (valueOfString == null) {
+  364:             return null;
+  365:         }
+  366:         if (!valueOfString.equalsIgnoreCase("false") && !valueOfString.equalsIgnoreCase("true")) {
+  367:             throw new AnalysisException(propertyString + " in properties, you should set it false or true");
+  368:         }
+  369:         return Boolean.parseBoolean(valueOfString);
+  370:     }
+  371: 
+  372:     private void computeObjectChecksum() throws IOException, NoSuchAlgorithmException {
+  373:         if (FeConstants.runningUnitTest) {
+  374:             // skip checking checksum when running ut
+  375:             return;
+  376:         }
+  377: 
+  378:         try (InputStream inputStream = Util.getInputStreamFromUrl(userFile, null, HTTP_TIMEOUT_MS, HTTP_TIMEOUT_MS)) {
+  379:             MessageDigest digest = MessageDigest.getInstance("MD5");
+  380:             byte[] buf = new byte[4096];
+  381:             int bytesRead = 0;
+  382:             do {
+  383:                 bytesRead = inputStream.read(buf);
+  384:                 if (bytesRead < 0) {
+  385:                     break;
+  386:                 }
+  387:                 digest.update(buf, 0, bytesRead);
+  388:             } while (true);
+  389: 
+  390:             checksum = Hex.encodeHexString(digest.digest());

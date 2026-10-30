@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java
+score=277.0 bucket=primary priority=high
+reason=Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: bind | production expansion symbol terms: agg, alias, bind, except, relation, star | matched production symbols: BindExpression, bindResultSink, bindSubqueryAlias, bindGenerate, bindSetOperation, bindOneRowRelation | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: agg, aggregate, alias, analysis, analyzer, bind, check, except, expressions, nereids | semantic path term:analysis | semantic path term:bind | semantic symbol term:analyze,bind,rewrite,slot,star
+
+## lines 121-157: matched class symbol BindExpression
+  121: import org.jetbrains.annotations.NotNull;
+  122: 
+  123: import java.util.ArrayList;
+  124: import java.util.Collection;
+  125: import java.util.HashMap;
+  126: import java.util.HashSet;
+  127: import java.util.List;
+  128: import java.util.Map;
+  129: import java.util.Optional;
+  130: import java.util.Set;
+  131: import java.util.function.Consumer;
+  132: import java.util.function.Supplier;
+  133: import java.util.stream.Collectors;
+  134: 
+  135: /**
+  136:  * BindSlotReference.
+  137:  */
+  138: @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
+  139: public class BindExpression implements AnalysisRuleFactory {
+  140:     public static final Logger LOG = LogManager.getLogger(BindExpression.class);
+  141: 
+  142:     @Override
+  143:     public List<Rule> buildRules() {
+  144:         /*
+  145:          * some rules not only depends on the condition Plan::canBind, for example,
+  146:          * BINDING_FILTER_SLOT need transform 'filter(unix_timestamp() > 100)' to
+  147:          * 'filter(unix_timestamp() > cast(100 as int))'. there is no any unbound expression
+  148:          * in the filter, so the Plan::canBind return false.
+  149:          *
+  150:          * we need `isAppliedRule` to judge whether a plan is applied to a rule, so need convert
+  151:          * the normal rule to `AppliedAwareRule` to read and write the mutable state.
+  152:          */
+  153:         AppliedAwareRuleCondition ruleCondition = new AppliedAwareRuleCondition() {
+  154:             @Override
+  155:             protected boolean condition(Rule rule, Plan plan) {
+  156:                 if (!rule.getPattern().matchRoot(plan)) {
+  157:                     return false;
+
+## lines 220-256: matched method symbol bindResultSink
+  220:                 // bind callback if not bound or **not run into bind callback yet**.
+  221:                 logicalSetOperation().then(this::bindSetOperation)
+  222:             ),
+  223:             RuleType.BINDING_GENERATE_SLOT.build(
+  224:                 logicalGenerate().thenApply(this::bindGenerate)
+  225:             ),
+  226:             RuleType.BINDING_UNBOUND_TVF_RELATION_FUNCTION.build(
+  227:                 unboundTVFRelation().thenApply(this::bindTableValuedFunction)
+  228:             ),
+  229:             RuleType.BINDING_SUBQUERY_ALIAS_SLOT.build(
+  230:                 logicalSubQueryAlias().thenApply(this::bindSubqueryAlias)
+  231:             ),
+  232:             RuleType.BINDING_RESULT_SINK.build(
+  233:                 unboundResultSink().thenApply(this::bindResultSink)
+  234:             )
+  235:         ).stream().map(ruleCondition).collect(ImmutableList.toImmutableList());
+  236:     }
+  237: 
+  238:     private LogicalResultSink<Plan> bindResultSink(MatchingContext<UnboundResultSink<Plan>> ctx) {
+  239:         LogicalSink<Plan> sink = ctx.root;
+  240:         if (ctx.connectContext.getState().isQuery()) {
+  241:             List<NamedExpression> outputExprs = sink.child().getOutput().stream()
+  242:                     .map(NamedExpression.class::cast)
+  243:                     .collect(ImmutableList.toImmutableList());
+  244:             return new LogicalResultSink<>(outputExprs, sink.child());
+  245:         }
+  246:         // Should infer column name for expression when query command
+  247:         final ImmutableListMultimap.Builder<ExprId, Integer> exprIdToIndexMapBuilder =
+  248:                 ImmutableListMultimap.builder();
+  249:         List<Slot> childOutput = sink.child().getOutput();
+  250:         for (int index = 0; index < childOutput.size(); index++) {
+  251:             exprIdToIndexMapBuilder.put(childOutput.get(index).getExprId(), index);
+  252:         }
+  253:         InferPlanOutputAlias aliasInfer = new InferPlanOutputAlias(childOutput);
+  254:         List<NamedExpression> output = aliasInfer.infer(sink.child(), exprIdToIndexMapBuilder.build());
+  255:         return new LogicalResultSink<>(output, sink.child());
+  256:     }
+
+## lines 313-349: matched method symbol bindSetOperation
+  313:                             slot.getQualifier()));
+  314:                 }
+  315:             }
+  316:         }
+  317:         LogicalGenerate<Plan> ret = new LogicalGenerate<>(
+  318:                 boundGenerators.build(), outputSlots.build(), generate.child());
+  319:         if (!expandAlias.isEmpty()) {
+  320:             // we need a project to deal with explode(map) to struct with field alias
+  321:             // project should contains: generator.child slot + expandAlias
+  322:             List<NamedExpression> allProjectSlots = generate.child().getOutput().stream()
+  323:                     .map(NamedExpression.class::cast)
+  324:                     .collect(Collectors.toList());
+  325:             allProjectSlots.addAll(expandAlias);
+  326:             return new LogicalProject<>(allProjectSlots, ret);
+  327:         }
+  328:         return ret;
+  329:     }
+  330: 
+  331:     private LogicalSetOperation bindSetOperation(LogicalSetOperation setOperation) {
+  332:         // check whether the left and right child output columns are the same
+  333:         if (setOperation.child(0).getOutput().size() != setOperation.child(1).getOutput().size()) {
+  334:             throw new AnalysisException("Operands have unequal number of columns:\n"
+  335:                     + "'" + setOperation.child(0).getOutput() + "' has "
+  336:                     + setOperation.child(0).getOutput().size() + " column(s)\n"
+  337:                     + "'" + setOperation.child(1).getOutput() + "' has "
+  338:                     + setOperation.child(1).getOutput().size() + " column(s)");
+  339:         }
+  340: 
+  341:         // INTERSECT and EXCEPT does not support ALL qualified
+  342:         if (setOperation.getQualifier() == Qualifier.ALL
+  343:                 && (setOperation instanceof LogicalExcept || setOperation instanceof LogicalIntersect)) {
+  344:             throw new AnalysisException("INTERSECT and EXCEPT does not support ALL qualified");
+  345:         }
+  346:         // we need to do cast before set operation, because we maybe use these slot to do shuffle
+  347:         // so, we must cast it before shuffle to get correct hash code.
+  348:         List<List<NamedExpression>> childrenProjections = setOperation.collectChildrenProjections();
+  349:         int childrenProjectionSize = childrenProjections.size();

@@ -1,0 +1,16 @@
+
+    private static List<RewriteJob> buildAnalyzerJobs() {
+        return jobs(
+            // we should eliminate hint before "Subquery unnesting".
+            topDown(new AnalyzeCTE()),
+            topDown(new EliminateLogicalSelectHint(),
+                    new EliminateLogicalPreAggOnHint()),
+            bottomUp(
+                    new BindRelation(),
+                    new CheckPolicy(),
+                    new BindExpression()
+            ),
+            topDown(new BindSink()),
+            bottomUp(new CheckAfterBind()),
+            topDown(new FillUpQualifyMissingSlot()),
+            bottomUp(

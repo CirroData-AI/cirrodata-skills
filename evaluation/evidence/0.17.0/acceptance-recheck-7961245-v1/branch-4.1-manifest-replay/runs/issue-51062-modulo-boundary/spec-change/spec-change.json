@@ -1,0 +1,89 @@
+{
+  "script_version": "2026-07-22-v1.2-task-bound-requirements",
+  "change_id": "2026-10-30-on-branch-3-1-vectorized-modulo-raises-invalid-argument-for-the-minimum-signed-i",
+  "title": "On branch-3.1, vectorized modulo raises INVALID_ARGUMENT for the minimum signed INT value divided by minus one. Modulo should return zero instead of inheriting signed division overflow behavior.\nSELECT MOD(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT));\nDivision of minimal signed number by minus one is an undefined behavior.\n0",
+  "query": "On branch-3.1, vectorized modulo raises INVALID_ARGUMENT for the minimum signed INT value divided by minus one. Modulo should return zero instead of inheriting signed division overflow behavior.\nSELECT MOD(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT));\nDivision of minimal signed number by minus one is an undefined behavior.\n0",
+  "generated_at": "2026-10-30T06:18:18Z",
+  "change_type": "bugfix_wrong_result",
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "candidate_files": [],
+  "tests": [],
+  "requirements": [
+    "- The planner and execution result SHALL match the documented expected result for the minimal reproduction case.",
+    "- Optimizer rewrites SHALL preserve SQL semantics across Nereids and legacy/planner-off comparison paths.",
+    "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+    "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+    "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+    "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary/context-pack/context-pack.json",
+    "evidence": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary/evidence.yaml",
+    "regression_report_json": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary/evidence-candidates/regression-batch-execution-report.json"
+  },
+  "regression_summary": {},
+  "schema_version": "cirrodata.spec-change/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51062-modulo-boundary",
+    "artifact_type": "spec_change",
+    "generated_at": "2026-10-30T06:18:18Z",
+    "producer": {
+      "name": "spec_change.py",
+      "version": "2026-07-22-v1.2-task-bound-requirements"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary/patch-plan.json",
+        "exists": true,
+        "sha256": "0e53ae6739134da5881d6f22ae978267eb2d5d29a8ce576c57e585a1894436c8",
+        "size": 9230,
+        "run_id": "issue-51062-modulo-boundary",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "68ca4d549ce465f14e2c8ff88a1859a0b060ae3bcdfda9652f9bd2624fceaf65",
+        "size": 131417,
+        "run_id": "issue-51062-modulo-boundary",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary/evidence.yaml",
+        "exists": true,
+        "sha256": "d041fe1d53fa11d24add196aeb9c37e617f237bdd7ecbbb5ca14045e4aa7139a",
+        "size": 1742,
+        "run_id": "issue-51062-modulo-boundary",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary/evidence-candidates/regression-batch-execution-report.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

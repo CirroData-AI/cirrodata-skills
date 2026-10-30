@@ -1,0 +1,24 @@
+    private void checkRootIsLimit(AnalyzedResult analyzedResult) {
+        if (!analyzedResult.isCorrelated()) {
+            return;
+        }
+        if (analyzedResult.rootIsLimit()) {
+            throw new AnalysisException("Unsupported correlated subquery with a LIMIT clause "
+                    + analyzedResult.getLogicalPlan());
+        }
+    }
+
+    private AnalyzedResult analyzeSubquery(SubqueryExpr expr) {
+        if (cascadesContext == null) {
+            throw new IllegalStateException("Missing CascadesContext");
+        }
+        CascadesContext subqueryContext = CascadesContext.newContextWithCteContext(
+                cascadesContext, expr.getQueryPlan(), cascadesContext.getCteContext(), null);
+        // don't use `getScope()` because we only need `getScope().getOuterScope()` and `getScope().getSlots()`
+        // otherwise unexpected errors may occur
+        Scope subqueryScope = new Scope(getScope().getOuterScope(),
+                getScope().getSlots(), getScope().getAsteriskSlots());
+        subqueryContext.setOuterScope(subqueryScope);
+        subqueryContext.newAnalyzer().analyze();
+        return new AnalyzedResult((LogicalPlan) subqueryContext.getRewritePlan(),
+                subqueryScope.getCorrelatedSlots());

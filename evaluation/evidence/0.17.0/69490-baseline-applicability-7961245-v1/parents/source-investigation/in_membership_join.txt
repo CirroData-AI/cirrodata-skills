@@ -1,0 +1,42 @@
+                        apply.children(), null);
+            } else {
+                // apply.isCorrelated() only check if correlated slot exits
+                // but correlation filter may be eliminated by SimplifyConflictCompound rule
+                // so we need check both correlated slot and correlation filter exists
+                // before creating LogicalJoin node
+                if (apply.isCorrelated() && apply.getCorrelationFilter().isPresent()) {
+                    if (apply.isNot()) {
+                        predicate = ExpressionUtils.and(ExpressionUtils.or(new EqualTo(left, right),
+                                        new IsNull(left), new IsNull(right)),
+                                apply.getCorrelationFilter().get());
+                    } else {
+                        predicate = ExpressionUtils.and(new EqualTo(left, right),
+                                apply.getCorrelationFilter().get());
+                    }
+                } else {
+                    predicate = new EqualTo(left, right);
+                }
+
+                List<Expression> conjuncts = ExpressionUtils.extractConjunction(predicate);
+                if (apply.isNot()) {
+                    return new LogicalJoin<>(
+                            predicate.nullable() && !apply.isCorrelated()
+                                    ? JoinType.NULL_AWARE_LEFT_ANTI_JOIN
+                                    : JoinType.LEFT_ANTI_JOIN,
+                            Lists.newArrayList(), conjuncts, new DistributeHint(DistributeType.NONE),
+                            apply.getMarkJoinSlotReference(), apply.children(), null);
+                } else {
+                    return new LogicalJoin<>(JoinType.LEFT_SEMI_JOIN, Lists.newArrayList(),
+                            conjuncts,
+                            new DistributeHint(DistributeType.NONE), apply.getMarkJoinSlotReference(),
+                            apply.children(), null);
+                }
+            }
+        }).toRule(RuleType.IN_APPLY_TO_JOIN);
+    }
+
+    private boolean needBitmapUnion(LogicalApply<Plan, Plan> apply) {
+        return apply.right().getOutput().get(0).getDataType().isBitmapType()
+                && !apply.getCompareExpr().get().getDataType().isBitmapType();
+    }
+}

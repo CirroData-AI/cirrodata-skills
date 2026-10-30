@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateFunctionCommand.java
+score=284.0 bucket=supporting priority=high
+reason=Token overlap: add, argument, check, create, function, int, mod, nereids, one, plan | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:nereids | semantic symbol term:analyze,mod,plan,rewrite,translate,validate
+
+## lines 110-146: matched class symbol CreateFunctionCommand
+  110: import java.net.MalformedURLException;
+  111: import java.net.URL;
+  112: import java.net.URLClassLoader;
+  113: import java.security.MessageDigest;
+  114: import java.security.NoSuchAlgorithmException;
+  115: import java.util.ArrayList;
+  116: import java.util.Arrays;
+  117: import java.util.HashMap;
+  118: import java.util.HashSet;
+  119: import java.util.List;
+  120: import java.util.Map;
+  121: import java.util.Set;
+  122: import java.util.regex.Pattern;
+  123: import java.util.stream.Collectors;
+  124: 
+  125: /**
+  126:  * create a alias or user defined function
+  127:  */
+  128: public class CreateFunctionCommand extends Command implements ForwardWithSync {
+  129:     @Deprecated
+  130:     public static final String OBJECT_FILE_KEY = "object_file";
+  131:     public static final String FILE_KEY = "file";
+  132:     public static final String SYMBOL_KEY = "symbol";
+  133:     public static final String PREPARE_SYMBOL_KEY = "prepare_fn";
+  134:     public static final String CLOSE_SYMBOL_KEY = "close_fn";
+  135:     public static final String MD5_CHECKSUM = "md5";
+  136:     public static final String INIT_KEY = "init_fn";
+  137:     public static final String UPDATE_KEY = "update_fn";
+  138:     public static final String MERGE_KEY = "merge_fn";
+  139:     public static final String SERIALIZE_KEY = "serialize_fn";
+  140:     public static final String FINALIZE_KEY = "finalize_fn";
+  141:     public static final String GET_VALUE_KEY = "get_value_fn";
+  142:     public static final String REMOVE_KEY = "remove_fn";
+  143:     public static final String BINARY_TYPE = "type";
+  144:     public static final String EVAL_METHOD_KEY = "evaluate";
+  145:     public static final String CREATE_METHOD_NAME = "create";
+  146:     public static final String DESTROY_METHOD_NAME = "destroy";
+
+## lines 233-269: matched method symbol accept
+  233:                 dbName = ctx.getDatabase();
+  234:                 functionName.setDb(dbName);
+  235:             }
+  236:             Database db = Env.getCurrentInternalCatalog().getDbOrDdlException(dbName);
+  237:             db.addFunction(function, ifNotExists);
+  238:             if (function.isUDTFunction()) {
+  239:                 // all of the table function in doris will have two function
+  240:                 // one is the noraml, and another is outer, the different of them is deal with
+  241:                 // empty: whether need to insert NULL result value
+  242:                 Function outerFunction = function.clone();
+  243:                 FunctionName name = outerFunction.getFunctionName();
+  244:                 name.setFn(name.getFunction() + "_outer");
+  245:                 db.addFunction(outerFunction, ifNotExists);
+  246:             }
+  247:         }
+  248:     }
+  249: 
+  250:     @Override
+  251:     public <R, C> R accept(PlanVisitor<R, C> visitor, C context) {
+  252:         return visitor.visitCreateFunctionCommand(this, context);
+  253:     }
+  254: 
+  255:     @Override
+  256:     public StmtType stmtType() {
+  257:         return StmtType.CREATE;
+  258:     }
+  259: 
+  260:     private void analyze(ConnectContext ctx) throws Exception {
+  261:         // https://github.com/apache/doris/issues/17810
+  262:         // this error report in P0 test, so we suspect that it is related to concurrency
+  263:         // add this change to test it.
+  264:         if (Config.use_fuzzy_session_variable) {
+  265:             synchronized (CreateFunctionCommand.class) {
+  266:                 analyzeCommon(ctx);
+  267:                 // check
+  268:                 if (isAggregate) {
+  269:                     analyzeUdaf();
+
+## lines 368-404: matched method symbol defaultVolatility
+  368:             if (isReturnNull != null && !isReturnNull) {
+  369:                 returnNullMode = NullableMode.ALWAYS_NOT_NULLABLE;
+  370:             }
+  371:             extractExpirationTime();
+  372:             String runtimeVersionString = properties.get(RUNTIME_VERSION);
+  373:             if (runtimeVersionString == null) {
+  374:                 throw new AnalysisException("Python runtime version is not set");
+  375:             } else if (!validatePythonRuntimeVersion(runtimeVersionString)) {
+  376:                 throw new AnalysisException(
+  377:                     String.format("Invalid Python runtime version: '%s'. Expected format:"
+  378:                         + "'3.X.X' or '3.XX.XX' (e.g. '3.10.2').", runtimeVersionString));
+  379:             }
+  380:             runtimeVersion = runtimeVersionString;
+  381:         } else if (properties.containsKey(VOLATILITY)) {
+  382:             throw new AnalysisException("volatility property only supports JAVA_UDF and PYTHON_UDF");
+  383:         }
+  384:     }
+  385: 
+  386:     private FunctionVolatility defaultVolatility() {
+  387:         return isAggregate || isTableFunction ? FunctionVolatility.IMMUTABLE : FunctionVolatility.VOLATILE;
+  388:     }
+  389: 
+  390:     private FunctionVolatility analyzeVolatility(FunctionVolatility defaultVolatility) throws AnalysisException {
+  391:         if (!properties.containsKey(VOLATILITY)) {
+  392:             return defaultVolatility;
+  393:         }
+  394:         try {
+  395:             return FunctionVolatility.fromString(properties.get(VOLATILITY));
+  396:         } catch (IllegalArgumentException e) {
+  397:             throw new AnalysisException(e.getMessage());
+  398:         }
+  399:     }
+  400: 
+  401:     private void extractExpirationTime() throws AnalysisException {
+  402:         String expirationTimeString = properties.get(EXPIRATION_TIME);
+  403:         if (expirationTimeString != null) {
+  404:             long timeMinutes = 0;

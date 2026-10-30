@@ -1,0 +1,36 @@
+{
+  "schema_version": "cirrodata.repair-cycle-input/v1",
+  "status": "ready",
+  "created_at": "2026-10-30T06:17:01Z",
+  "run_id": "issue-51062-modulo-boundary",
+  "workspace": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay",
+  "run_dir": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary",
+  "input_root": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/inputs/issue-51062-modulo-boundary",
+  "query": "On branch-3.1, vectorized modulo raises INVALID_ARGUMENT for the minimum signed INT value divided by minus one. Modulo should return zero instead of inheriting signed division overflow behavior.\nSELECT MOD(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT));\nDivision of minimal signed number by minus one is an undefined behavior.\n0",
+  "repository": {
+    "path": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-source",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416"
+  },
+  "evidence": [
+    {
+      "path": "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/inputs/issue-51062-modulo-boundary/input.yaml",
+      "sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+      "size": 617
+    }
+  ],
+  "allowed_read_roots": [
+    "/private/tmp/cirrodata-v017-v6-candidate.wUYjPG/control",
+    "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-source",
+    "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/inputs/issue-51062-modulo-boundary",
+    "/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.1-manifest-replay/runs/issue-51062-modulo-boundary"
+  ],
+  "source_policy": {
+    "filesystem_discovery_allowed": false,
+    "prior_run_used": false,
+    "prior_candidate_used": false,
+    "historical_fix_used": false
+  },
+  "binding_sha256": "54d5b5710aba2fd8726e2808238666308936c3ca09cd1e6aa68d6057e58b5ea3"
+}

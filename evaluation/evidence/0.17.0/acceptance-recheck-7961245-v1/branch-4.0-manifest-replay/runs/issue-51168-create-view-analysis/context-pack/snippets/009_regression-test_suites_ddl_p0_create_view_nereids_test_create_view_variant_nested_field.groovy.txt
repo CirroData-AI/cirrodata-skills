@@ -1,0 +1,67 @@
+# regression-test/suites/ddl_p0/create_view_nereids/test_create_view_variant_nested_field.groovy
+score=92.0 bucket=tests priority=high
+reason=SQL regression validation is required for optimizer/query correctness. | Token overlap: create, create_view_nereids, create_view_variant_nested_field, ddl, ddl_p0, field, groovy, nereids, nested, regression | semantic path term:create_view | semantic path term:view
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_create_view_variant_nested_field") {
+   19:     sql "SET enable_nereids_planner=true;"
+   20:     sql "SET enable_fallback_to_original_planner=false;"
+   21: 
+   22:     String tableName = "test_create_view_variant_nested_field_events"
+   23:     String videoMetaTableName = "test_create_view_variant_nested_field_video_meta"
+   24:     String viewName = "test_create_view_variant_nested_field_view"
+   25:     String cteViewName = "test_create_view_variant_nested_field_cte_view"
+   26:     String bracketViewName = "test_create_view_variant_nested_field_bracket_view"
+   27: 
+   28:     sql "DROP VIEW IF EXISTS ${viewName}"
+   29:     sql "DROP VIEW IF EXISTS ${cteViewName}"
+   30:     sql "DROP VIEW IF EXISTS ${bracketViewName}"
+   31:     sql "DROP TABLE IF EXISTS ${videoMetaTableName}"
+   32:     sql "DROP TABLE IF EXISTS ${tableName}"
+   33: 
+   34:     sql """
+   35:         CREATE TABLE ${tableName} (
+   36:             event_key LARGEINT NOT NULL,
+
+## lines 51-87: matched task/root-cause token
+   51:         CREATE TABLE ${videoMetaTableName} (
+   52:             fid LARGEINT NOT NULL,
+   53:             effective_duration_s BIGINT NULL
+   54:         )
+   55:         DUPLICATE KEY(fid)
+   56:         DISTRIBUTED BY HASH(fid) BUCKETS 1
+   57:         PROPERTIES (
+   58:             "replication_num" = "1"
+   59:         )
+   60:     """
+   61: 
+   62:     sql """
+   63:         INSERT INTO ${tableName} VALUES
+   64:         (1, '2026-04-21 00:00:00', 'watch_time', '{"video_id":100,"duration":15000}', '{"user_client":"ios"}')
+   65:     """
+   66:     sql "INSERT INTO ${videoMetaTableName} VALUES (100, 60)"
+   67: 
+   68:     sql """
+   69:         CREATE VIEW ${viewName} AS
+   70:         SELECT
+   71:             CAST(e.event_value.video_id AS LARGEINT) AS video_id,
+   72:             TRY_CAST(e.event_value.duration AS INT) AS duration_ms,
+   73:             CAST(e.user_connect_info.user_client AS VARCHAR) AS client
+   74:         FROM ${tableName} e
+   75:     """
+   76: 
+   77:     def viewCount = sql """
+   78:         SELECT COUNT(*) FROM ${viewName}
+   79:         WHERE video_id = 100 AND duration_ms > 0 AND client = 'ios'
+   80:     """
+   81:     assertEquals("1", viewCount[0][0].toString())
+   82: 
+   83:     def createViewSql = sql "SHOW CREATE VIEW ${viewName}"
+   84:     assertTrue(createViewSql[0][1].contains("`event_value`.`video_id`"))
+   85:     assertTrue(createViewSql[0][1].contains("`event_value`.`duration`"))
+   86:     assertTrue(createViewSql[0][1].contains("`user_connect_info`.`user_client`"))
+   87:     assertFalse(createViewSql[0][1].contains("`event_value` AS LARGEINT"))

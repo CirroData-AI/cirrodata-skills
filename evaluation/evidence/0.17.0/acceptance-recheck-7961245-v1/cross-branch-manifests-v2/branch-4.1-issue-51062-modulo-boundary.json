@@ -1,0 +1,60 @@
+{
+  "schema_version": "cirrodata.localization-prediction/v1",
+  "case_id": "issue-51062-modulo-boundary",
+  "control_plane_version": "0.16.1",
+  "prediction_kind": "repository_bound_full_artifact_replay",
+  "generation": {
+    "generator_version": "2026-09-20-v1.3-stable-control-plane",
+    "control_plane_commit": "79612456e8dd097270649daff3d0ff7497c24dbe",
+    "control_plane_state_sha256": "9349f28ef8307cef97f08d6863fff9d0df2d80cad91ef326dbb64878d4a31201",
+    "control_plane_worktree_clean": true,
+    "localization_rules_sha256": "2d072a8ba050f5d026ce5550cd344dc004979cb15be540d2454157a961555881",
+    "selected_rule_ids": [
+      "be_integer_modulo_boundary"
+    ],
+    "repository": {
+      "project": "apache/doris",
+      "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416"
+    }
+  },
+  "source_policy": {
+    "labels_read_before_prediction": false,
+    "historical_patch_used": false
+  },
+  "source_artifacts": [
+    {
+      "path": "runs/issue-51062-modulo-boundary/patch-plan.json",
+      "sha256": "0e53ae6739134da5881d6f22ae978267eb2d5d29a8ce576c57e585a1894436c8"
+    },
+    {
+      "path": "runs/issue-51062-modulo-boundary/context-pack/context-pack.json",
+      "sha256": "68ca4d549ce465f14e2c8ff88a1859a0b060ae3bcdfda9652f9bd2624fceaf65"
+    },
+    {
+      "path": "runs/issue-51062-modulo-boundary/patch-apply/patch-edit-manifest.json",
+      "sha256": "675920ce4ab48a695960a4d12c9ff0023a26cbd9c82e5a3d3b4ad64a29b00c97"
+    }
+  ],
+  "manifest": {
+    "decision": "resolved",
+    "allowed_files": [
+      "be/src/exprs/function/modulo.cpp"
+    ],
+    "required_tests": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+    ],
+    "worktree_unchanged_before_executor": true
+  },
+  "context": {
+    "production_files": [
+      "be/src/exprs/function/modulo.cpp"
+    ],
+    "total_bytes": 131417
+  },
+  "outcome": {
+    "blocker_category": "none",
+    "final_verification_status": "not_executed",
+    "compile_status": "not_executed",
+    "targeted_regression_status": "not_executed"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "review_having_filter",
+  "sql": "select a.k from review_limit_a a where exists (select count(*) from review_limit_b b where b.k = a.k having count(*) > 1 limit 1) order by a.k",
+  "expected_rows": [
+    [
+      "1"
+    ]
+  ],
+  "returncode": 0,
+  "stdout": "k\n1\n",
+  "stderr": "",
+  "actual_rows": [
+    [
+      "1"
+    ]
+  ],
+  "status": "semantic_match"
+}

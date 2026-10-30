@@ -1,0 +1,21 @@
+    protected SimpleExprAnalyzer buildSimpleExprAnalyzer(
+            Plan currentPlan, CascadesContext cascadesContext, List<Plan> children) {
+        Scope scope = toScope(cascadesContext, PlanUtils.fastGetChildrenOutputs(children),
+                PlanUtils.fastGetChildrenAsteriskOutputs(children));
+        ExpressionRewriteContext rewriteContext = new ExpressionRewriteContext(currentPlan, cascadesContext);
+        ExpressionAnalyzer expressionAnalyzer = new ExpressionAnalyzer(currentPlan,
+                scope, cascadesContext, true, true);
+        return expr -> expressionAnalyzer.analyze(expr, rewriteContext);
+    }
+
+    private SimpleExprAnalyzer buildCustomSlotBinderAnalyzer(
+            Plan currentPlan, CascadesContext cascadesContext, Scope defaultScope,
+            boolean enableExactMatch, boolean bindSlotInOuterScope, CustomSlotBinderAnalyzer customSlotBinder) {
+        ExpressionRewriteContext rewriteContext = new ExpressionRewriteContext(currentPlan, cascadesContext);
+        ExpressionAnalyzer expressionAnalyzer = new ExpressionAnalyzer(currentPlan, defaultScope, cascadesContext,
+                enableExactMatch, bindSlotInOuterScope) {
+            @Override
+            protected List<? extends Expression> bindSlotByThisScope(UnboundSlot unboundSlot) {
+                return customSlotBinder.bindSlot(this, unboundSlot);
+            }
+        };

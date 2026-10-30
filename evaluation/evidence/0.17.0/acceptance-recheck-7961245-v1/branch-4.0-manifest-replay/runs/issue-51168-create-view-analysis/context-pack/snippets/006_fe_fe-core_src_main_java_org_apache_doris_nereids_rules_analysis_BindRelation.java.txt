@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindRelation.java
+score=229.0 bucket=primary priority=high
+reason=Nereids module inferred. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: bind, bind_relation, relation | production expansion symbol terms: agg, bind, bind_relation, ddl, relation, view | matched production symbols: BindRelation, doBindRelation, bindWithCurrentDb, bind, makeOlapScan, needGenerateLogicalAggForRandomDistAggTable | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: agg, analysis, bind, bind_relation, check, column, ddl, nereids, plan, qualifier | semantic path term:analysis | semantic path term:bind | semantic symbol term:analyze,bind,qualifier,slot
+
+## lines 101-137: matched class symbol BindRelation
+  101: import org.apache.doris.qe.ConnectContext;
+  102: 
+  103: import com.google.common.base.Preconditions;
+  104: import com.google.common.collect.ImmutableList;
+  105: import com.google.common.collect.ImmutableSet;
+  106: import com.google.common.collect.Lists;
+  107: import org.apache.commons.collections4.CollectionUtils;
+  108: import org.apache.logging.log4j.LogManager;
+  109: import org.apache.logging.log4j.Logger;
+  110: 
+  111: import java.util.ArrayList;
+  112: import java.util.List;
+  113: import java.util.Map;
+  114: import java.util.Optional;
+  115: 
+  116: /**
+  117:  * Rule to bind relations in query plan.
+  118:  */
+  119: public class BindRelation extends OneAnalysisRuleFactory {
+  120:     private static final Logger LOG = LogManager.getLogger(StatementContext.class);
+  121: 
+  122:     @Override
+  123:     public Rule build() {
+  124:         return unboundRelation().thenApply(ctx -> {
+  125:             Plan plan = doBindRelation(ctx);
+  126:             if (!(plan instanceof Unbound) && plan instanceof Relation) {
+  127:                 // init output and allocate slot id immediately, so that the slot id increase
+  128:                 // in the order in which the table appears.
+  129:                 LogicalProperties logicalProperties = plan.getLogicalProperties();
+  130:                 logicalProperties.getOutput();
+  131:             }
+  132:             return plan;
+  133:         }).toRule(RuleType.BINDING_RELATION);
+  134:     }
+  135: 
+  136:     private Plan doBindRelation(MatchingContext<UnboundRelation> ctx) {
+  137:         List<String> nameParts = ctx.root.getNameParts();
+
+## lines 139-175: matched method symbol bindWithCurrentDb
+  139:             case 1: {
+  140:                 // table
+  141:                 // Use current database name from catalog.
+  142:                 return bindWithCurrentDb(ctx.cascadesContext, ctx.root);
+  143:             }
+  144:             case 2:
+  145:                 // db.table
+  146:                 // Use database name from table name parts.
+  147:             case 3: {
+  148:                 // catalog.db.table
+  149:                 // Use catalog and database name from name parts.
+  150:                 return bind(ctx.cascadesContext, ctx.root);
+  151:             }
+  152:             default:
+  153:                 throw new IllegalStateException("Table name [" + ctx.root.getTableName() + "] is invalid.");
+  154:         }
+  155:     }
+  156: 
+  157:     private LogicalPlan bindWithCurrentDb(CascadesContext cascadesContext, UnboundRelation unboundRelation) {
+  158:         String tableName = unboundRelation.getNameParts().get(0);
+  159:         // check if it is a CTE's name
+  160:         CTEContext cteContext = cascadesContext.getCteContext().findCTEContext(tableName).orElse(null);
+  161:         if (cteContext != null) {
+  162:             Optional<LogicalPlan> analyzedCte = cteContext.getAnalyzedCTEPlan(tableName);
+  163:             if (analyzedCte.isPresent()) {
+  164:                 LogicalCTEConsumer consumer = new LogicalCTEConsumer(unboundRelation.getRelationId(),
+  165:                         cteContext.getCteId(), tableName, analyzedCte.get());
+  166:                 if (cascadesContext.isLeadingJoin()) {
+  167:                     LeadingHint leading = (LeadingHint) cascadesContext.getHintMap().get("Leading");
+  168:                     leading.putRelationIdAndTableName(Pair.of(consumer.getRelationId(), tableName));
+  169:                     leading.getRelationIdToScanMap().put(consumer.getRelationId(), consumer);
+  170:                 }
+  171:                 return consumer;
+  172:             }
+  173:         }
+  174:         List<String> tableQualifier = RelationUtil.getQualifierName(
+  175:                 cascadesContext.getConnectContext(), unboundRelation.getNameParts());
+
+## lines 178-214: matched method symbol makeOlapScan
+  178: 
+  179:         LogicalPlan scan = getLogicalPlan(table, unboundRelation, tableQualifier, cascadesContext);
+  180:         if (cascadesContext.isLeadingJoin()) {
+  181:             LeadingHint leading = (LeadingHint) cascadesContext.getHintMap().get("Leading");
+  182:             leading.putRelationIdAndTableName(Pair.of(unboundRelation.getRelationId(), tableName));
+  183:             leading.getRelationIdToScanMap().put(unboundRelation.getRelationId(), scan);
+  184:         }
+  185:         return scan;
+  186:     }
+  187: 
+  188:     private LogicalPlan bind(CascadesContext cascadesContext, UnboundRelation unboundRelation) {
+  189:         List<String> tableQualifier = RelationUtil.getQualifierName(cascadesContext.getConnectContext(),
+  190:                 unboundRelation.getNameParts());
+  191:         TableIf table = cascadesContext.getStatementContext().getAndCacheTable(tableQualifier, TableFrom.QUERY,
+  192:                 Optional.of(unboundRelation));
+  193:         return getLogicalPlan(table, unboundRelation, tableQualifier, cascadesContext);
+  194:     }
+  195: 
+  196:     private LogicalPlan makeOlapScan(TableIf table, UnboundRelation unboundRelation, List<String> qualifier,
+  197:             CascadesContext cascadesContext) {
+  198:         LogicalOlapScan scan;
+  199:         List<Long> partIds = getPartitionIds(table, unboundRelation, qualifier);
+  200:         List<Long> tabletIds = unboundRelation.getTabletIds();
+  201:         if (!CollectionUtils.isEmpty(partIds) && !unboundRelation.getIndexName().isPresent()) {
+  202:             scan = new LogicalOlapScan(unboundRelation.getRelationId(),
+  203:                     (OlapTable) table, qualifier, partIds,
+  204:                     tabletIds, unboundRelation.getHints(),
+  205:                     unboundRelation.getTableSample(),
+  206:                     ImmutableList.of());
+  207:         } else {
+  208:             Optional<String> indexName = unboundRelation.getIndexName();
+  209:             // For direct mv scan.
+  210:             if (indexName.isPresent()) {
+  211:                 OlapTable olapTable = (OlapTable) table;
+  212:                 Long indexId = olapTable.getIndexIdByName(indexName.get());
+  213:                 if (indexId == null) {
+  214:                     throw new AnalysisException("Table " + olapTable.getName()
