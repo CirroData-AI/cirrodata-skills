@@ -1,0 +1,36 @@
+{
+  "status": "baseline_inapplicable_to_reported_wrong_result",
+  "case": "69490",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "case_classification": "development; never held-out",
+  "runtime_healthy": true,
+  "environment_blocked": false,
+  "reported_original_queries": 3,
+  "reported_queries_wrong_result": 0,
+  "reported_queries_rejected_as_unsupported": [
+    "original_1",
+    "original_3"
+  ],
+  "reported_query_already_semantically_correct": "original_2",
+  "reviewed_assertions_observed": 8,
+  "reviewed_assertions_rejected": 2,
+  "reviewed_assertions_semantic_match": 6,
+  "source_snapshot_count_rechecked": 17,
+  "original_expected_rows_unchanged": true,
+  "original_v1_v4_prediction_or_approval_reinterpreted": false,
+  "existing_candidate_remains_blocked": true,
+  "candidate_generated": false,
+  "patch_or_test_authored": false,
+  "edit_permission_granted": false,
+  "feature_expansion_authorized": false,
+  "issue_verified": false,
+  "release_ready": false,
+  "finding": "A single EliminateLimitUnderApply fix cannot demonstrate successful OFFSET/IN-LIMIT semantics on this 4.1 baseline because analysis rejects them first; LIMIT 0 is already handled.",
+  "next_decision_required": [
+    "Keep this exact baseline as an honest applicability-blocked development case and explicitly approve the acceptance-scope correction.",
+    "Or provide/freeze an exact supported failing master/history commit and environment, then obtain a new run review and separate Executor approval."
+  ],
+  "not_allowed": "Do not change expected rows into expected errors, reuse the old token for a new baseline, or remove analysis guards to add a feature under bugfix authority.",
+  "bound_runtime_result_sha256": "fda584324df59124f00d097516012a9aa95c6edbbb2db2ae5a15fd8c5cfbc291",
+  "source_recheck_sha256": "a19536303f85f8a9f67ecc7115d2c09b7ce0363c9bd8ea263463b998cffcd7e3"
+}
