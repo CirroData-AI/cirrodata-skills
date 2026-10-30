@@ -1,0 +1,16 @@
+
+    private LogicalPlan withLimit(LogicalPlan input, Optional<LimitClauseContext> limitCtx) {
+        return input.optionalMap(limitCtx, () -> {
+            long limit = Long.parseLong(limitCtx.get().limit.getText());
+            if (limit < 0) {
+                throw new ParseException("Limit requires non-negative number", limitCtx.get());
+            }
+            long offset = 0;
+            Token offsetToken = limitCtx.get().offset;
+            if (offsetToken != null) {
+                offset = Long.parseLong(offsetToken.getText());
+            }
+            return new LogicalLimit<>(limit, offset, LimitPhase.ORIGIN, input);
+        });
+    }
+

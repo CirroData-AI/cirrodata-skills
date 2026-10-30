@@ -1,0 +1,16 @@
+    private LogicalPlan withQueryOrganization(LogicalPlan inputPlan, QueryOrganizationContext ctx) {
+        if (ctx == null) {
+            return inputPlan;
+        }
+        Optional<SortClauseContext> sortClauseContext = Optional.ofNullable(ctx.sortClause());
+        Optional<LimitClauseContext> limitClauseContext = Optional.ofNullable(ctx.limitClause());
+        LogicalPlan sort = withSort(inputPlan, sortClauseContext);
+        return withLimit(sort, limitClauseContext);
+    }
+
+    private LogicalPlan withSort(LogicalPlan input, Optional<SortClauseContext> sortCtx) {
+        return input.optionalMap(sortCtx, () -> {
+            List<OrderKey> orderKeys = visit(sortCtx.get().sortItem(), OrderKey.class);
+            return new LogicalSort<>(orderKeys, input);
+        });
+    }

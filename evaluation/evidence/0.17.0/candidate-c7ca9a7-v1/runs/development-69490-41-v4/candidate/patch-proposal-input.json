@@ -1,0 +1,22 @@
+{
+  "decision": "blocked",
+  "root_cause": "EliminateLimitUnderApply removes every correlated limit, discarding zero, OFFSET and row-membership restrictions. The read-only companion EliminateSortUnderApply also unconditionally strips direct/projected sorts. Simply retaining the limit avoids this deletion but does not establish that remaining correlated LIMIT/OFFSET/ORDER BY plans can be decorrelated and executed with all eight approved result assertions.",
+  "evidence_refs": [
+    "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/evidence.yaml",
+    "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/localization-review/approved-review.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/EliminateUselessPlanUnderApply.java"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "modifications": [],
+  "expected_tests": [
+    "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+  ],
+  "blockers": [
+    "Insufficient reviewed implementation evidence for a complete success-result Candidate within the one-file scope. A guard-only patch or throwing an unsupported-query error would not satisfy the approved OFFSET, LIMIT 0 and IN top-1 SQL/golden contract. Preserve the Manifest and eight expected assertions; do not expand companions or substitute exception assertions. Further read-only decorrelation/residual-plan investigation and any necessary new scope review are required."
+  ]
+}

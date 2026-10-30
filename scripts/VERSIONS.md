@@ -12,7 +12,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `build_repo_index.py` | `2026-10-21-v2.12-exact-index-binding` | Stable |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Stable |
 | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | Stable |
-| `candidate_quality_gate.py` | `2026-10-27-v2.7-raw-assertion-bytes` | Stable |
+| `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | Stable |
 | `case_card.py` | `2026-07-15-v1.4-patch-execution-lineage` | Stable |
 | `collect_regression_evidence.py` | `2026-07-15-v1.1-artifact-lineage` | Stable |
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Stable |

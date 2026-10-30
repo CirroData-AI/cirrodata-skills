@@ -1,0 +1,199 @@
+{
+  "executor_version": "2026-10-27-v1.10-consumed-semantic-review",
+  "status": "applied",
+  "execute_requested": true,
+  "repository": {
+    "path": "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+    "run_manifest": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/run-manifest.json",
+    "run_id": "development-68716-41-v5",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "workflow": "localization_repository_replay",
+    "query": "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+    "post_state_sha256": "e10a24e831e5f8d54353e0d4147447f49d38b9ccae617b3e94593f92da19685d",
+    "post_worktree": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "exists": true,
+        "sha256": "151fce4bed696c6ec8422a12ba495edb62e08ae9e66ae717838094aee5744622",
+        "size": 46964,
+        "mode": 420
+      },
+      {
+        "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+        "exists": true,
+        "sha256": "043a49931011b05fbbd1f53edf56686fc581ebb5b7f2628dd033d49762521970",
+        "size": 1396,
+        "mode": 420
+      },
+      {
+        "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+        "exists": true,
+        "sha256": "4cb13be6ca32ebd5ad3cd56ee369c069bb382e50700cf91b8c3319ea1d637109",
+        "size": 4751,
+        "mode": 420
+      }
+    ]
+  },
+  "manifest": {
+    "path": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/patch-apply/patch-edit-manifest.json",
+    "approved_sha256": "423f1df75067263c5ce8bcf02032820f72af714875d74d73882002fba76c3024",
+    "run_id": "development-68716-41-v5",
+    "current_sha256": "4b481edb55aaa1fd75e639f44c235627746dd43690531f016b54fe0c78d978a0"
+  },
+  "proposal": {
+    "path": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/patch-proposal/patch-proposal.json",
+    "sha256": "8088d6f195eab47a8dbd0d10608c931cce0ff3448417d4209bf663c7aa7de940",
+    "schema_version": "cirrodata.patch-proposal/v3",
+    "status": "ready_for_review",
+    "run_id": "development-68716-41-v5",
+    "attempt_id": "a55799c5c2520e063e3351b58980e5ca51815ed4ac95a29fd9cfc24fc89818a8",
+    "approved_sha256": "8088d6f195eab47a8dbd0d10608c931cce0ff3448417d4209bf663c7aa7de940"
+  },
+  "quality_gate": {
+    "path": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/candidate-quality/candidate-quality-report.json",
+    "sha256": "07f9d67b74a762ef79d668d80d55fd079b42dd2597a051c566ae25bab9c07153",
+    "schema_version": "cirrodata.candidate-quality/v2",
+    "status": "passed",
+    "run_id": "development-68716-41-v5",
+    "approved_sha256": "07f9d67b74a762ef79d668d80d55fd079b42dd2597a051c566ae25bab9c07153"
+  },
+  "patch": {
+    "path": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/candidate/candidate.patch",
+    "sha256": "307396e220f8d716225ca96484470a3d9050448015c49da01f6add688288c571",
+    "paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "regression-test/data/function_p0/test_substring_index_columns.out",
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+    ]
+  },
+  "approval": {
+    "provided": true,
+    "matched": true,
+    "expected_token": "b9134c94d507af23df3a745b294c896929eecfed6974974c5e18d3923cc41f0c"
+  },
+  "policy": {
+    "target_files_must_be_clean": true,
+    "repo_state_must_match_run_manifest": true,
+    "renames_deletes_binary_and_mode_changes_allowed": false,
+    "symlink_components_allowed": false
+  },
+  "before": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "exists": true,
+      "sha256": "2d2380eb75bfca150b355ef406f063e3a89e2cf3521442f83f14388064db02ed",
+      "size": 46672,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "exists": true,
+      "sha256": "ba4faa1cb04f432f551c35344aead9f5d4c4808b7885d657f71da31a62572a44",
+      "size": 1124,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "exists": true,
+      "sha256": "6b359699c3f968f5129893ba59456fb7b2e12ee5730648a61bedeb76de98aafb",
+      "size": 3750,
+      "mode": 420
+    }
+  ],
+  "after": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "exists": true,
+      "sha256": "151fce4bed696c6ec8422a12ba495edb62e08ae9e66ae717838094aee5744622",
+      "size": 46964,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "exists": true,
+      "sha256": "043a49931011b05fbbd1f53edf56686fc581ebb5b7f2628dd033d49762521970",
+      "size": 1396,
+      "mode": 420
+    },
+    {
+      "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "exists": true,
+      "sha256": "4cb13be6ca32ebd5ad3cd56ee369c069bb382e50700cf91b8c3319ea1d637109",
+      "size": 4751,
+      "mode": 420
+    }
+  ],
+  "rollback": {
+    "automatic": false,
+    "patch": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/patch-execution/rollback.patch",
+    "patch_sha256": "307396e220f8d716225ca96484470a3d9050448015c49da01f6add688288c571",
+    "instruction": "Review current worktree, run: git -C /private/tmp/cirrodata-development-68716-69490.tPvS27/doris41 apply -R /private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/patch-execution/rollback.patch; then refresh the same run with make init-run."
+  },
+  "errors": [],
+  "scope": {
+    "allowed_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "regression-test/data/function_p0/test_substring_index_columns.out"
+    ],
+    "allowed_production_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+    ],
+    "allowed_test_files": [
+      "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "regression-test/data/function_p0/test_substring_index_columns.out"
+    ],
+    "forbidden_files": [],
+    "run_id": "development-68716-41-v5",
+    "run_manifest": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0"
+  },
+  "schema_version": "cirrodata.patch-execution/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-68716-41-v5",
+    "artifact_type": "patch_execution",
+    "generated_at": "2026-10-28T01:08:34Z",
+    "producer": {
+      "name": "patch_executor.py",
+      "version": "2026-10-27-v1.10-consumed-semantic-review"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/run-manifest.json",
+    "repo_state_sha256": "e10a24e831e5f8d54353e0d4147447f49d38b9ccae617b3e94593f92da19685d",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "423f1df75067263c5ce8bcf02032820f72af714875d74d73882002fba76c3024",
+        "size": 21983,
+        "run_id": "development-68716-41-v5",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/patch-proposal/patch-proposal.json",
+        "exists": true,
+        "sha256": "8088d6f195eab47a8dbd0d10608c931cce0ff3448417d4209bf663c7aa7de940",
+        "size": 10603,
+        "run_id": "development-68716-41-v5",
+        "schema_version": "cirrodata.patch-proposal/v3"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/candidate-quality/candidate-quality-report.json",
+        "exists": true,
+        "sha256": "07f9d67b74a762ef79d668d80d55fd079b42dd2597a051c566ae25bab9c07153",
+        "size": 12175,
+        "run_id": "development-68716-41-v5",
+        "schema_version": "cirrodata.candidate-quality/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/candidate/candidate.patch",
+        "exists": true,
+        "sha256": "307396e220f8d716225ca96484470a3d9050448015c49da01f6add688288c571",
+        "size": 5030
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java
+score=479.0 bucket=primary priority=high
+reason=test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: aggregate, hash | production expansion symbol terms: aggregate, expression, hash, properties, unique | matched production symbols: PhysicalHashAggregate, getGroupByExpressions, getOutputExpressions, getOutputs, getPartitionExpressions, getAggregateParam | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: aggregate, expression, hash, int, method, nereids, plan, plans, properties, shape | Exact identifier overlap: hash, properties | Exact identifier overlap: hash, properties (file content) | semantic path term:agg | semantic path term:aggregate | semantic path term:nereids | semantic symbol term:aggregate,groupby,nullable,plan,slot,source
+
+## lines 42-78: matched class symbol PhysicalHashAggregate
+   42: import org.apache.doris.nereids.util.MutableState;
+   43: import org.apache.doris.nereids.util.Utils;
+   44: import org.apache.doris.qe.ConnectContext;
+   45: import org.apache.doris.statistics.Statistics;
+   46: 
+   47: import com.google.common.base.Preconditions;
+   48: import com.google.common.collect.ImmutableList;
+   49: import com.google.common.collect.ImmutableSet;
+   50: import com.google.common.collect.Lists;
+   51: 
+   52: import java.util.List;
+   53: import java.util.Objects;
+   54: import java.util.Optional;
+   55: import java.util.stream.Collectors;
+   56: 
+   57: /**
+   58:  * Physical hash aggregation plan.
+   59:  */
+   60: public class PhysicalHashAggregate<CHILD_TYPE extends Plan> extends PhysicalUnary<CHILD_TYPE>
+   61:         implements Aggregate<CHILD_TYPE> {
+   62: 
+   63:     private final List<Expression> groupByExpressions;
+   64: 
+   65:     private final List<NamedExpression> outputExpressions;
+   66: 
+   67:     private final Optional<List<Expression>> partitionExpressions;
+   68: 
+   69:     private final AggregateParam aggregateParam;
+   70: 
+   71:     private final boolean maybeUsingStream;
+   72: 
+   73:     private final boolean hasSourceRepeat;
+   74: 
+   75:     public PhysicalHashAggregate(List<Expression> groupByExpressions, List<NamedExpression> outputExpressions,
+   76:             AggregateParam aggregateParam, boolean maybeUsingStream, LogicalProperties logicalProperties,
+   77:             boolean hasSourceRepeat, CHILD_TYPE child) {
+   78:         this(groupByExpressions, outputExpressions, Optional.empty(), aggregateParam,
+
+## lines 123-159: matched method symbol getGroupByExpressions
+  123:             Optional<List<Expression>> partitionExpressions, AggregateParam aggregateParam, boolean maybeUsingStream,
+  124:             Optional<GroupExpression> groupExpression, LogicalProperties logicalProperties,
+  125:             PhysicalProperties physicalProperties, Statistics statistics, boolean hasSourceRepeat, CHILD_TYPE child) {
+  126:         super(PlanType.PHYSICAL_HASH_AGGREGATE, groupExpression, logicalProperties, physicalProperties, statistics,
+  127:                 child);
+  128:         this.groupByExpressions = ImmutableList.copyOf(
+  129:                 Objects.requireNonNull(groupByExpressions, "groupByExpressions cannot be null"));
+  130:         this.outputExpressions = adjustNullableForOutputs(
+  131:                 Objects.requireNonNull(outputExpressions, "outputExpressions cannot be null"),
+  132:                 groupByExpressions.isEmpty());
+  133:         this.partitionExpressions = Objects.requireNonNull(
+  134:                 partitionExpressions, "partitionExpressions cannot be null");
+  135:         this.aggregateParam = Objects.requireNonNull(aggregateParam, "aggregate param cannot be null");
+  136:         this.maybeUsingStream = maybeUsingStream;
+  137:         this.hasSourceRepeat = hasSourceRepeat;
+  138:     }
+  139: 
+  140:     @Override
+  141:     public List<Expression> getGroupByExpressions() {
+  142:         return groupByExpressions;
+  143:     }
+  144: 
+  145:     @Override
+  146:     public List<NamedExpression> getOutputExpressions() {
+  147:         return outputExpressions;
+  148:     }
+  149: 
+  150:     @Override
+  151:     public List<NamedExpression> getOutputs() {
+  152:         return outputExpressions;
+  153:     }
+  154: 
+  155:     public Optional<List<Expression>> getPartitionExpressions() {
+  156:         return partitionExpressions;
+  157:     }
+  158: 
+  159:     public AggregateParam getAggregateParam() {
+
+## lines 163-199: matched method symbol getExpressions
+  163:     public AggPhase getAggPhase() {
+  164:         return aggregateParam.aggPhase;
+  165:     }
+  166: 
+  167:     public AggMode getAggMode() {
+  168:         return aggregateParam.aggMode;
+  169:     }
+  170: 
+  171:     public boolean isMaybeUsingStream() {
+  172:         return maybeUsingStream;
+  173:     }
+  174: 
+  175:     @Override
+  176:     public <R, C> R accept(PlanVisitor<R, C> visitor, C context) {
+  177:         return visitor.visitPhysicalHashAggregate(this, context);
+  178:     }
+  179: 
+  180:     @Override
+  181:     public List<? extends Expression> getExpressions() {
+  182:         return new ImmutableList.Builder<Expression>()
+  183:                 .addAll(groupByExpressions)
+  184:                 .addAll(outputExpressions)
+  185:                 .addAll(partitionExpressions.orElse(ImmutableList.of()))
+  186:                 .build();
+  187:     }
+  188: 
+  189:     public boolean hasSourceRepeat() {
+  190:         return hasSourceRepeat;
+  191:     }
+  192: 
+  193:     @Override
+  194:     public String toString() {
+  195:         TopnPushInfo topnPushInfo = (TopnPushInfo) getMutableState(
+  196:                 MutableState.KEY_PUSH_TOPN_TO_AGG).orElse(null);
+  197:         return Utils.toSqlString("PhysicalHashAggregate[" + id.asInt() + "]" + getGroupIdWithPrefix(),
+  198:                 "stats", statistics,
+  199:                 "aggPhase", aggregateParam.aggPhase,

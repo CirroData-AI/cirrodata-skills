@@ -1,0 +1,29 @@
+                                    // after doing NormalizeAggregate in analysis job
+                                    // we need run the following 2 rules to make
+                                    // AGG_SCALAR_SUBQUERY_TO_WINDOW_FUNCTION work
+                                    bottomUp(new PullUpProjectUnderApply()),
+                                    topDown(
+                                            new PushDownFilterThroughProject(),
+                                            // the subquery may have where and having clause
+                                            // so there may be two filters we need to merge them
+                                            new MergeFilters()
+                                    ),
+                                    custom(RuleType.AGG_SCALAR_SUBQUERY_TO_WINDOW_FUNCTION,
+                                            AggScalarSubQueryToWindowFunction::new),
+                                    bottomUp(
+                                            new EliminateUselessPlanUnderApply(),
+                                            // CorrelateApplyToUnCorrelateApply and ApplyToJoin
+                                            // and SelectMaterializedIndexWithAggregate depends on this rule
+                                            new MergeProjectable(),
+                                            /*
+                                             * Subquery unnesting.
+                                             * 1. Adjust the plan in correlated logicalApply
+                                             *    so that there are no correlated columns in the subquery.
+                                             * 2. Convert logicalApply to a logicalJoin.
+                                             *  TODO: group these rules to make sure the result plan is what
+                                             *   we expected.
+                                             */
+                                            new CorrelateApplyToUnCorrelateApply(),
+                                            new ApplyToJoin()
+                                    )
+                            ),

@@ -1,0 +1,96 @@
+{
+  "decision": "propose_patch",
+  "root_cause": "The baseline FE substringIndex splits the input from the left for both positive and negative counts. With a self-overlapping delimiter, that selects different occurrences than searching from the right: aaa split by aa leaves a, while the reviewed negative-count behavior selects the delimiter at index 1 and leaves an empty suffix. Handle negative counts using a bounded reverse search and widen before negation, without changing the BE implementation.",
+  "evidence_refs": [
+    "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/evidence.yaml",
+    "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/localization-review/approved-review.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "modifications": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "intent": "Use right-to-left full-delimiter searches for negative counts while retaining the positive split behavior, insufficient-occurrence result and string type.",
+      "semantic_refs": [
+        "negative_overlap",
+        "unchanged_semantics"
+      ]
+    },
+    {
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "intent": "Insert the exact eight reviewed golden sections before existing sections, retaining null and one-empty-string rows and avoiding a new blank EOF.",
+      "semantic_refs": [
+        "negative_overlap",
+        "fold_execute_column",
+        "unchanged_semantics"
+      ]
+    },
+    {
+      "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "intent": "Insert the reviewed id=11 row and eight exact SQL/tag assertions before existing table cleanup; only statement-local fold/cache hints are used.",
+      "semantic_refs": [
+        "negative_overlap",
+        "fold_execute_column",
+        "unchanged_semantics"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "Literal FE folding scans delimiter occurrences from the left and can disagree with the right-side BE/column result for negative counts and overlapping delimiters.",
+    "after": "The new Candidate searches from the right for negative counts and implements all eight approved literal SQL/golden assertions; results have not been executed.",
+    "invariants": [
+      "Only the one approved FE file, suite and golden are modified in the Candidate.",
+      "Existing positive-count semantics, insufficient matches and result type are preserved; NULL follows existing propagation.",
+      "Original test assertions and cleanup remain, with no session setting changes.",
+      "Golden rows are approved expected values, not captured execution evidence."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "negative_overlap",
+      "kind": "boundary",
+      "description": "Negative delimiter counts search from the right with non-overlapping occurrences, including aaa/aa and baaab/aa suffix boundaries."
+    },
+    {
+      "id": "fold_execute_column",
+      "kind": "regression",
+      "description": "Approved folding-enabled, folding-disabled and real table-column assertions must each return their exact reviewed value."
+    },
+    {
+      "id": "unchanged_semantics",
+      "kind": "invariant",
+      "description": "Preserve positive count, ordinary separator, insufficient occurrences, NULL handling, original tests and session/table cleanup contracts."
+    }
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "negative_overlap",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Negative delimiter counts search from the right with non-overlapping occurrences, including aaa/aa and baaab/aa suffix boundaries. Mapped to the exact reviewed eight tags, with runtime coverage still unverified."
+    },
+    {
+      "semantic_ref": "fold_execute_column",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Approved folding-enabled, folding-disabled and real table-column assertions must each return their exact reviewed value. Mapped to the exact reviewed eight tags, with runtime coverage still unverified."
+    },
+    {
+      "semantic_ref": "unchanged_semantics",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Preserve positive count, ordinary separator, insufficient occurrences, NULL handling, original tests and session/table cleanup contracts. Mapped to the exact reviewed eight tags, with runtime coverage still unverified."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+  ],
+  "blockers": []
+}

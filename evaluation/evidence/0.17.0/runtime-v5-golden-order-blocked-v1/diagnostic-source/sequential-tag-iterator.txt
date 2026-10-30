@@ -1,0 +1,48 @@
+                        if (blockComment.startsWith("-- !")) {
+                            tag = blockComment.substring("-- !".length(), blockComment.length() - " --".length()).trim()
+                        }
+                        break
+                    }
+                    if (!lineIt.hasNext()) {
+                        return false
+                    }
+                }
+
+                def csvIt = new CsvParserIterator(new SkipLastEmptyLineIterator(new OutputBlockIterator(lineIt)))
+                cache = new TagBlockIterator(tag, lineIt.getCurrentId(), csvIt)
+                cached = true
+                return true
+            } else {
+                return true
+            }
+        }
+
+        boolean hasNextTagBlock(String tag) {
+            while (hasNext()) {
+                if (Objects.equals(tag, cache.tag)) {
+                    return true
+                }
+
+                // drain out
+                def it = next()
+                while (it.hasNext()) {
+                    it.next()
+                }
+            }
+            return false
+        }
+
+        @Override
+        TagBlockIterator next() {
+            if (hasNext()) {
+                cached = false
+                return cache
+            }
+            throw new NoSuchElementException()
+        }
+    }
+
+    static class CsvParserIterator implements Iterator<List<String>> {
+        private Iterator<String> it
+
+        CsvParserIterator(Iterator<String> it) {

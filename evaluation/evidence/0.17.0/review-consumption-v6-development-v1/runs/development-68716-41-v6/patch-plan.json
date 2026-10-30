@@ -1,0 +1,248 @@
+{
+  "version": "2026-10-27-v1.26-reviewed-semantic-families",
+  "task": {
+    "query": "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+    "task_type": "wrong_result_bugfix",
+    "classification_reasons": [
+      "explicit task_type=wrong_result_bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "SQLCorrectness",
+      "BEExecution",
+      "BEVectorizedFunctions"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-4.1"
+  },
+  "evidence": {
+    "available": [
+      {
+        "id": "task_description",
+        "status": "available",
+        "detail": "Task description or issue text is available.",
+        "source": "query/issue"
+      },
+      {
+        "id": "evidence_file",
+        "status": "available",
+        "detail": "Structured evidence file is available.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "reproduction_status",
+        "status": "available",
+        "detail": "reproduction.status=imported_from_issue",
+        "source": "evidence-file"
+      },
+      {
+        "id": "minimal_reproduction_sql",
+        "status": "available",
+        "detail": "minimal_reproduction_sql provided by structured evidence file.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "expected_result",
+        "status": "available",
+        "detail": "expected_result provided by structured evidence file.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "actual_result",
+        "status": "available",
+        "detail": "actual_result provided by structured evidence file.",
+        "source": "evidence-file"
+      }
+    ],
+    "missing": [
+      {
+        "id": "changed_files",
+        "status": "missing",
+        "detail": "No changed files were provided. Planning will be conservative.",
+        "source": ""
+      },
+      {
+        "id": "route_or_pr_check",
+        "status": "missing",
+        "detail": "No route/pr-check JSON was provided.",
+        "source": ""
+      },
+      {
+        "id": "selected_tests",
+        "status": "missing",
+        "detail": "No dynamic selected-tests plan was provided.",
+        "source": ""
+      },
+      {
+        "id": "test_execution",
+        "status": "missing",
+        "detail": "No test-execution-report.json was provided.",
+        "source": ""
+      },
+      {
+        "id": "explain_nereids_on",
+        "status": "missing",
+        "detail": "EXPLAIN with Nereids enabled is required.",
+        "source": ""
+      },
+      {
+        "id": "explain_nereids_off",
+        "status": "missing",
+        "detail": "Result/plan comparison with Nereids disabled is required.",
+        "source": ""
+      }
+    ]
+  },
+  "candidate_root_causes": [
+    {
+      "id": "fe_string_scalar_folding_consistency",
+      "layer": "FE String Scalar Constant Folding",
+      "confidence": "medium",
+      "reason": "Literal folding and column execution disagreement requires contract and method-level review; the BE comparison does not automatically require a BE edit.",
+      "required_next_evidence": [
+        "function contract and direction or boundary semantics",
+        "FE method responsibility",
+        "column and folding-disabled controls",
+        "approved exact SQL and golden plan"
+      ],
+      "suggested_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "be/src/exprs/function/function_string_search.cpp",
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "production_candidates": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+      ],
+      "review_context": [
+        "be/src/exprs/function/function_string_search.cpp"
+      ],
+      "test_candidates": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ]
+    }
+  ],
+  "context_to_read": {
+    "primary": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "reason": "Declarative production candidate from fe_string_scalar_folding_consistency.",
+        "priority": "high",
+        "source": "root-cause"
+      }
+    ],
+    "supporting": [
+      {
+        "path": "be/src/",
+        "reason": "BE execution/vectorized module inferred.",
+        "priority": "medium",
+        "source": "heuristic"
+      },
+      {
+        "path": "be/src/exprs/function/function_string_search.cpp",
+        "reason": "Read-only declarative review context from fe_string_scalar_folding_consistency.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      }
+    ],
+    "tests": [
+      {
+        "path": "regression-test/suites/",
+        "reason": "SQL correctness tasks require minimal SQL regression case.",
+        "priority": "high",
+        "source": "heuristic"
+      },
+      {
+        "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+        "reason": "Executable declarative test candidate from fe_string_scalar_folding_consistency.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      },
+      {
+        "path": "be/test/",
+        "reason": "Prefer fast BE unit tests before heavier regression.",
+        "priority": "medium",
+        "source": "heuristic"
+      }
+    ]
+  },
+  "recommended_actions": [
+    "Create or locate a minimal SQL reproduction before selecting a patch location.",
+    "Compare results with Nereids enabled and disabled.",
+    "Compare EXPLAIN plans and identify whether the wrong result is caused by FE planning or BE execution.",
+    "Do not modify optimizer rules until the wrong plan shape is confirmed.",
+    "Add a SQL regression case under regression-test/suites/ that fails before the fix and passes after it."
+  ],
+  "validation_plan": {
+    "fast": [],
+    "medium": [],
+    "heavy": [],
+    "knowledge_map_recommended_tests": [],
+    "last_execution_summary": {}
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "warnings": [
+    "No selected-tests JSON was available; run select_tests.py before patch planning.",
+    "No test-execution-report JSON was available; run selected tests before patching when possible."
+  ],
+  "inputs": {
+    "route_report": "",
+    "pr_check_report": "",
+    "selected_tests_file": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/selected-tests.json",
+    "test_execution_report": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/test-runs/test-execution-report.json",
+    "evidence_file": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/evidence.yaml",
+    "repo_dir": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/doris41",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "source_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "target_branch": "branch-4.1"
+  },
+  "schema_version": "cirrodata.patch-plan/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-68716-41-v6",
+    "artifact_type": "patch_plan",
+    "generated_at": "2026-10-28T02:11:39Z",
+    "producer": {
+      "name": "patch_planner.py",
+      "version": "2026-10-27-v1.26-reviewed-semantic-families"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/selected-tests.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/test-runs/test-execution-report.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/evidence.yaml",
+        "exists": true,
+        "sha256": "ff8fad7583c05182e8cc292fc991a039b07ed4255b436434e3d6c3a3762e1cfc",
+        "size": 2121,
+        "run_id": "development-68716-41-v6",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/changed-files.txt",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

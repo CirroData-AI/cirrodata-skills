@@ -1,0 +1,95 @@
+{
+  "decision": "propose_patch",
+  "root_cause": "StringArithmetic.substringIndex always splits from the left before selecting negative-count components. For aaa/aa/-1, left scanning consumes the delimiter at index 0 and returns a, whereas a right-side search consumes index 1 and returns the empty suffix. Select non-overlapping occurrences from the requested side, with a widened absolute count to avoid Integer.MIN_VALUE overflow.",
+  "evidence_refs": [
+    "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/evidence.yaml",
+    "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-68716-41-v4/localization-review/approved-review.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "modifications": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "intent": "Search delimiters from the requested direction and preserve return type and not-enough-occurrences behavior.",
+      "semantic_refs": [
+        "rightmost_delimiter",
+        "unchanged_controls"
+      ]
+    },
+    {
+      "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+      "intent": "Add the reviewed row and all eight exact approved queries before existing cleanup; use statement-local hints without changing session settings.",
+      "semantic_refs": [
+        "rightmost_delimiter",
+        "fold_execute_column",
+        "unchanged_controls"
+      ]
+    },
+    {
+      "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+      "intent": "Append the eight reviewed golden sections, preserving one empty-string row separately from zero rows and keeping NULL as backslash-N.",
+      "semantic_refs": [
+        "rightmost_delimiter",
+        "fold_execute_column",
+        "unchanged_controls"
+      ]
+    }
+  ],
+  "semantic_change": {
+    "before": "Negative literal folding chooses left-split occurrences and returns a for the overlapping aaa/aa boundary, unlike BE and column execution.",
+    "after": "Candidate uses directional full-width delimiter searches and authors all eight approved literal/column/control SQL and golden pairs; runtime results remain unverified.",
+    "invariants": [
+      "Only the approved FE method, suite, and golden are changed; BE is read-only.",
+      "Positive counts, insufficient occurrences, empty delimiters, result type and nullable propagation retain their contracts.",
+      "No runtime claim: expected golden rows are reviewed oracle data, not captured execution."
+    ]
+  },
+  "semantic_items": [
+    {
+      "id": "rightmost_delimiter",
+      "kind": "correctness",
+      "description": "Negative counts locate non-overlapping delimiter occurrences from the right; self-overlap must match BE execution."
+    },
+    {
+      "id": "fold_execute_column",
+      "kind": "regression",
+      "description": "Use the approved literal fold-on/fold-off and real column assertions, not equality-only checks."
+    },
+    {
+      "id": "unchanged_controls",
+      "kind": "invariant",
+      "description": "Preserve positive counts, ordinary separators, too-few occurrences, and NULL propagation; all eight approved expected rows remain exact."
+    }
+  ],
+  "test_coverage": [
+    {
+      "semantic_ref": "rightmost_delimiter",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Negative counts locate non-overlapping delimiter occurrences from the right; self-overlap must match BE execution. Covered by the eight exact reviewed tags in the existing suite/golden, still awaiting runtime validation."
+    },
+    {
+      "semantic_ref": "fold_execute_column",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Use the approved literal fold-on/fold-off and real column assertions, not equality-only checks. Covered by the eight exact reviewed tags in the existing suite/golden, still awaiting runtime validation."
+    },
+    {
+      "semantic_ref": "unchanged_controls",
+      "tests": [
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+      ],
+      "rationale": "Preserve positive counts, ordinary separators, too-few occurrences, and NULL propagation; all eight approved expected rows remain exact. Covered by the eight exact reviewed tags in the existing suite/golden, still awaiting runtime validation."
+    }
+  ],
+  "expected_tests": [
+    "regression-test/suites/function_p0/test_substring_index_columns.groovy"
+  ],
+  "blockers": []
+}

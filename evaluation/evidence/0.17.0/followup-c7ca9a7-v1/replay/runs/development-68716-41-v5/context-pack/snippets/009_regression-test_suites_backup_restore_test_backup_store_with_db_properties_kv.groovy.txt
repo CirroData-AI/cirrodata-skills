@@ -1,0 +1,99 @@
+# regression-test/suites/backup_restore/test_backup_store_with_db_properties_kv.groovy
+score=346.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: backup, backup_restore, groovy, properties, regression, restore, store, suites | Exact identifier overlap: properties | Exact identifier overlap: hash, properties (file content) | semantic path term:backup | semantic path term:restore | test context preferred for active semantic profile
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_backup_store_with_db_properties_kv","backup_restore") {
+   19:     String dbName = "test_backup_store_with_db_properties_kv_db"
+   20:     String suiteName = "test_backup_store_with_db_properties_kv"
+   21:     String repoName = "${suiteName}_repo_" + UUID.randomUUID().toString().replace("-", "")
+   22:     String snapshotName = "${suiteName}_snapshot"
+   23:     String tableNamePrefix = "${suiteName}"
+   24: 
+   25:     def forceReplicaNum = getFeConfig('force_olap_table_replication_num') as int
+   26:     def replicaNum = forceReplicaNum > 0 ? forceReplicaNum : 1
+   27:     def syncer = getSyncer()
+   28:     syncer.createS3Repository(repoName)
+   29: 
+   30:     sql "DROP DATABASE IF EXISTS ${dbName} FORCE"
+   31: 
+   32:     sql """ 
+   33:         CREATE DATABASE IF NOT EXISTS ${dbName} 
+   34:         PROPERTIES
+   35:         (
+   36:             "replication_allocation" = "tag.location.default:${replicaNum}",
+
+## lines 39-75: matched task/root-cause token
+   39:         """
+   40: 
+   41:     def result_origin = sql "SHOW CREATE DATABASE ${dbName}"
+   42:     assertTrue(result_origin.toString().containsIgnoreCase("tag.location.default:${replicaNum}"))
+   43:     assertTrue(result_origin.toString().containsIgnoreCase('"test_key" = "test_value"'))
+   44: 
+   45:     int numTables = 10;
+   46:     int numRows = 10;
+   47:     List<String> tables = []
+   48: 
+   49:     for (int i = 0; i < numTables; ++i) {
+   50:         String tableName = "${tableNamePrefix}_t${i}"
+   51:         tables.add(tableName)
+   52:         sql "DROP TABLE IF EXISTS ${dbName}.${tableName} FORCE"
+   53:         sql """
+   54:             CREATE TABLE ${dbName}.${tableName} (
+   55:                 `id` LARGEINT NOT NULL
+   56:             )
+   57:             AGGREGATE KEY(`id`)
+   58:             DISTRIBUTED BY HASH(`id`) BUCKETS 2
+   59:             PROPERTIES
+   60:             (
+   61:                 "replication_allocation" = "tag.location.default:${replicaNum}"
+   62:             )
+   63:             """
+   64:         List<String> values = []
+   65:         for (int j = 1; j <= numRows; ++j) {
+   66:             values.add("(${j})")
+   67:         }
+   68:         sql "INSERT INTO ${dbName}.${tableName} VALUES ${values.join(",")}"
+   69:         def result = sql "SELECT * FROM ${dbName}.${tableName}"
+   70:         assertEquals(result.size(), numRows);
+   71:     }
+   72: 
+   73:     def backupTables = tables[0..numTables - 1]
+   74:     sql """
+   75:         BACKUP SNAPSHOT ${dbName}.${snapshotName}
+
+## lines 82-111: matched task/root-cause token
+   82:     assertTrue(snapshot != null)
+   83: 
+   84:     for (def tableName in backupTables) {
+   85:         sql "TRUNCATE TABLE ${dbName}.${tableName}"
+   86:     }
+   87: 
+   88:     sql """
+   89:         RESTORE SNAPSHOT ${dbName}.${snapshotName}
+   90:         FROM `${repoName}`
+   91:         PROPERTIES
+   92:         (
+   93:             "backup_timestamp" = "${snapshot}",
+   94:             "reserve_replica" = "true"
+   95:         )
+   96:     """
+   97: 
+   98:     syncer.waitAllRestoreFinish(dbName)
+   99: 
+  100:     def result_restore = sql "SHOW CREATE DATABASE ${dbName}"
+  101:     assertEquals(result_restore, result_origin);
+  102: 
+  103:     for (def tableName in tables) {
+  104:         def result = sql "SELECT * FROM ${dbName}.${tableName}"
+  105:         assertEquals(result.size(), numRows);
+  106:         sql "DROP TABLE ${dbName}.${tableName} FORCE"
+  107:     }
+  108: 
+  109:     sql "DROP REPOSITORY `${repoName}`"
+  110: }
+  111: 

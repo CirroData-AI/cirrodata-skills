@@ -9,7 +9,48 @@ from pathlib import Path
 
 from .localization_review import tree_text, validate_consumed_review
 from .qualification import QualificationError
-from .sql_assertion_evidence import MARKER, literal_queries
+from .sql_assertion_evidence import MARKER, TOKENS, literal_queries
+
+
+def check_golden_order(source: str, output: str) -> dict:
+    """Model native forward tag consumption for bounded, straight-line qt calls.
+
+    This is static reachability, not execution or Groovy control-flow analysis.
+    Unknown calls/control flow must not be silently omitted from the sequence.
+    Existing repeated tags consume separate blocks, just like OutputUtils.
+    """
+    queries = literal_queries(source, max_queries=4096)
+    if queries['queries_truncated'] or queries['unresolved_calls']:
+        raise QualificationError('candidate golden order unresolved: dynamic/nonliteral qt call or query budget')
+    # Mask strings/comments using the same lexer as literal_queries, so SQL,
+    # comments and quoted examples cannot manufacture control-flow blockers.
+    masked = TOKENS.sub(lambda token: (token.group() if token.lastgroup == 'qt'
+                                     else re.sub(r'[^\n]', ' ', token.group())), source)
+    # An apparently standalone call on the next line can be the right-hand
+    # side of a short-circuit/ternary expression. Inspect before stripping the
+    # suite header too: it must not conceal conditional or dynamic dispatch.
+    if re.search(r'\?|&&|\|\||\*\.', masked):
+        raise QualificationError('candidate golden order unresolved: conditional Groovy requires explicit review')
+    # Only the normal outer suite closure is supported. Nested closures, loops,
+    # branches and early exits need explicit execution-order review, not a guess.
+    masked = re.sub(r'\bsuite\s*\([^{}]*\)\s*\{', '', masked, count=1)
+    masked = re.sub(r'}\s*$', '', masked, count=1)
+    if re.search(r'[{}]|\b(?:if|else|for|while|switch|try|catch|finally|return|throw)\b', masked):
+        raise QualificationError('candidate golden order unresolved: non-straight-line Groovy requires explicit review')
+    markers = list(MARKER.finditer(output))
+    if len(markers) > 8192:
+        raise QualificationError('candidate golden order exceeds block inspection budget')
+    cursor = 0
+    matches = []
+    for query in queries['queries']:
+        while cursor < len(markers) and markers[cursor].group(1).strip() != query['tag']:
+            cursor += 1
+        if cursor == len(markers):
+            raise QualificationError('candidate golden tag not reachable in forward execution order: '
+                                     + query['tag'] + ' (suite line ' + str(query['line']) + ')')
+        matches.append({'tag': query['tag'], 'suite_line': query['line'], 'block_index': cursor})
+        cursor += 1
+    return {'status': 'static_forward_reachable', 'calls': matches, 'runtime_verified': False}
 
 
 def check_reviewed_assertions(root: Path, manifest: dict, patch_path: Path, repo: Path) -> dict:
@@ -24,6 +65,7 @@ def check_reviewed_assertions(root: Path, manifest: dict, patch_path: Path, repo
     if patch_path.stat().st_size > 8 * 1024 * 1024:
         raise QualificationError('reviewed assertion patch exceeds 8 MiB inspection budget')
     results = []
+    order_checks = {}
     with tempfile.TemporaryDirectory(prefix='cirrodata-assertion-check-') as temporary:
         scratch = Path(temporary)
         for path in paths:
@@ -38,6 +80,9 @@ def check_reviewed_assertions(root: Path, manifest: dict, patch_path: Path, repo
         for plan in plans:
             source = (scratch / plan['test_path']).read_bytes().decode('utf-8')
             output = (scratch / plan['path']).read_bytes().decode('utf-8')
+            pair = (plan['test_path'], plan['path'])
+            if pair not in order_checks:
+                order_checks[pair] = check_golden_order(source, output)
             query = literal_queries(source, max_queries=4096)
             matching = [item for item in query['queries'] if item['tag'] == plan['tag']]
             if (query['queries_truncated'] or len(matching) != 1 or not matching[0]['tag_unique_in_source']
@@ -63,4 +108,6 @@ def check_reviewed_assertions(root: Path, manifest: dict, patch_path: Path, repo
             results.append({'test_path': plan['test_path'], 'tag': plan['tag'],
                             'sql_sha256': plan['sql_sha256'], 'status': 'literal_and_golden_match',
                             'expected_rows_sha256': hashlib.sha256(expected.encode()).hexdigest()})
-    return {'status': 'passed', 'assertions': results, 'runtime_verified': False}
+    return {'status': 'passed', 'assertions': results, 'runtime_verified': False,
+            'golden_order_checks': [{'test_path': suite, 'path': golden, **value}
+                                    for (suite, golden), value in order_checks.items()]}

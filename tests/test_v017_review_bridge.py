@@ -160,6 +160,37 @@ class ReviewBridgeTest(unittest.TestCase):
                     with self.assertRaisesRegex(QualificationError, 'literal SQL/tag'):
                         check_reviewed_assertions(ROOT, manifest, patch_path, repo)
 
+    def test_forward_golden_order_is_consumed_by_reviewed_candidate_gate(self):
+        for layout in ('matching', 'prepended', 'missing_old', 'short_circuit'):
+            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as directory:
+                _, repo, run, manifest, _ = self.approve(directory)
+                plan = manifest['reviewed_assertions'][0]
+                patch = ''
+                for path in (plan['test_path'], plan['path']):
+                    old = (repo / path).read_bytes().decode()
+                    if path == plan['test_path']:
+                        conditional = 'false &&\n' if layout == 'short_circuit' else ''
+                        new = old + conditional + f'qt_{plan["tag"]} "{plan["sql"]}"\n'
+                    else:
+                        block = f'-- !{plan["tag"]} --\n0\n\n'
+                        new = block + old if layout == 'prepended' else old + block
+                        if layout == 'missing_old':
+                            new = block
+                    patch += f'diff --git a/{path} b/{path}\n' + ''.join(difflib.unified_diff(
+                        old.splitlines(keepends=True), new.splitlines(keepends=True),
+                        fromfile='a/' + path, tofile='b/' + path))
+                patch_path = run / 'order.patch'
+                patch_path.write_bytes(patch.encode())
+                if layout == 'matching':
+                    result = check_reviewed_assertions(ROOT, manifest, patch_path, repo)
+                    self.assertEqual('static_forward_reachable', result['golden_order_checks'][0]['status'])
+                    self.assertFalse(result['runtime_verified'])
+                else:
+                    error = 'conditional Groovy' if layout == 'short_circuit' else 'not reachable'
+                    with self.assertRaisesRegex(QualificationError, error):
+                        check_reviewed_assertions(ROOT, manifest, patch_path, repo)
+                self.assertEqual(b'', subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain']))
+
     def test_semantic_family_mapping_is_exact_and_tests_are_function_specific(self):
         for function in ('substring_index', 'concat'):
             query = f"FE constant folding differs from column execution SELECT {function}('aaa', 'aa', -1);"

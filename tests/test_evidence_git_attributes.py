@@ -63,10 +63,34 @@ class EvidenceGitAttributesTest(unittest.TestCase):
                 self.assertEqual(0, result.returncode, path)
 
     def test_frozen_source_evidence_inventory_members_exist_match_and_are_not_ignored(self) -> None:
-        inventories = sorted(path for version in ("0.16.0", "0.16.1")
+        inventories = sorted(path for version in ("0.16.0", "0.16.1", "0.17.0")
                              for path in (ROOT / "evaluation/evidence" / version).glob("*/SHA256SUMS"))
         self.assertTrue(inventories)
         self.assertEqual([], inventory_errors(ROOT, inventories))
+
+    def test_only_exact_frozen_v5_extra_logs_are_admitted(self) -> None:
+        prefix = 'evaluation/evidence/0.17.0/runtime-v5-golden-order-blocked-v1/runtime/'
+        admitted = ('fe/log/fe.out', 'be/log/be.out', 'be/log/be.WARNING',
+                    'be/log/be.WARNING.log.20261028-095733', 'be/log/be.gc.log.20261028-095724',
+                    'be/log/be.INFO.log.20261028-095732')
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = self.fixture(temporary)
+            original = b'original frozen log \r\n\r\n'
+            for name in admitted:
+                path = prefix + name
+                target = repo / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(original)
+                result = subprocess.run(['git', '-C', str(repo), 'check-ignore', '--no-index', '-q', path])
+                self.assertEqual(1, result.returncode, path)
+                subprocess.run(['git', '-C', str(repo), '-c', 'core.autocrlf=true', 'add', '--', path],
+                               check=True, capture_output=True)
+                self.assertEqual(original, subprocess.check_output(['git', '-C', str(repo), 'show', ':' + path]))
+            for path in (prefix + 'be/log/server.bin', prefix + 'be/log/be.INFO.log.20990101-000000',
+                         prefix + 'be/log/nested/be.out', prefix.replace('v1/', 'v2/') + 'fe/log/fe.out',
+                         'evaluation/evidence/other/runtime/be/log/be.WARNING'):
+                result = subprocess.run(['git', '-C', str(repo), 'check-ignore', '--no-index', '-q', path])
+                self.assertEqual(0, result.returncode, path)
 
     def test_inventory_guard_rejects_missing_changed_and_ignored_members(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

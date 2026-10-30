@@ -1,0 +1,426 @@
+{
+  "schema_version": "cirrodata.loop-state/v3",
+  "artifact_type": "cirrodata_agent_patch_loop_state",
+  "generator": {
+    "name": "agent_patch_loop.py",
+    "version": "2026-10-27-v2.1-reviewed-assertion-handoff",
+    "generated_at": "2026-10-27T08:23:05+00:00"
+  },
+  "status": "quality_blocked_terminal",
+  "reasons": [
+    "patch permission, evidence, and file scope gates passed"
+  ],
+  "next_action": "terminal_blocked",
+  "human_review_required": true,
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch"
+  },
+  "reproduction": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "spec_change": {
+    "summary": "Nereids correlated EXISTS and IN subqueries with LIMIT 0, OFFSET or ORDER BY LIMIT produce rows inconsistent with the stated subquery semantics. Nereids master (reported); static replay targets exact 4.1.4.1 source commit; branch applicability unconfirmed CREATE TABLE a (k INT, x INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; CREATE TABLE b (k INT, v INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1; INSERT INTO a VALUES (1, 100), (2, 300); INSERT INTO b VALUES (1, 100), (1, 200), (2, 300);  -- (1) EXISTS with OFFSET: requires at least 2 matching rows SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 1 OFFSET 1);  -- (2) EXISTS with LIMIT 0: always false SELECT a.k FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.k = a.k LIMIT 0);  -- (3) IN with ORDER BY ... LIMIT 1: only the top-1 row must be compared SELECT a.k FROM a WHERE a.x IN (SELECT b.v FROM b WHERE b.k = a.k ORDER BY b.v DESC LIMIT 1); All three queries return keys 1 and 2. EXISTS LIMIT 1 OFFSET 1 returns key 1 only; EXISTS LIMIT 0 returns no rows; IN ORDER BY DESC LIMIT 1 returns key 2 only.",
+    "non_goals": [],
+    "requirements": [
+      "- The planner and execution result SHALL match the documented expected result for the minimal reproduction case.",
+      "- Optimizer rewrites SHALL preserve SQL semantics across Nereids and legacy/planner-off comparison paths.",
+      "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+      "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+      "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+      "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+    ],
+    "validation": []
+  },
+  "scope": {
+    "allowed_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+      "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+      "regression-test/data/nereids_p0/subquery/subquery_unnesting.out"
+    ],
+    "allowed_production_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java"
+    ],
+    "allowed_test_files": [
+      "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+      "regression-test/data/nereids_p0/subquery/subquery_unnesting.out"
+    ],
+    "forbidden_files": [],
+    "review_context_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/PaimonMergePlanner.java",
+      "be/src/exprs/function/function_hash.cpp",
+      "be/src/exprs/function/function_jsonb.cpp",
+      "be/src/format_v2/parquet/native_schema_desc.cpp",
+      "fe/be-java-extensions/paimon-connector/src/main/java/org/apache/doris/paimon/PaimonJniWriter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/IcebergTransaction.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/metacache/ExternalMetaCacheBudgetManager.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergMergeCommand.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/insert/IcebergRewriteExecutor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/ExpressionRewrite.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SlotTypeReplacer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/AlterTableCommand.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergUpdateCommand.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalIcebergMergeSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalIcebergMergeSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalIcebergTableSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalIcebergTableSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/InferSetOperatorDistinct.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/analyzer/UnboundIcebergTableSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/PhysicalPlanTranslator.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ExpressionAnalyzer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/visitor/CommandVisitor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/statistics/util/StatisticsUtil.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateTableStmt.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/EliminateUselessPlanUnderApply.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/InvertedIndexUtil.java",
+      "fe/fe-core/src/main/java/org/apache/doris/planner/IcebergTableSink.java",
+      "be/src/exec/common/agg_utils.h",
+      "be/src/exec/common/hash_table/hash_map.h",
+      "be/src/exec/common/hash_table/hash_map_context.h",
+      "be/src/exec/common/hash_table/hash_map_util.h",
+      "be/src/exec/common/hash_table/hash_table.h",
+      "be/src/exec/common/hash_table/hash_table_set_build.h",
+      "be/src/exec/common/hash_table/hash_table_set_probe.h",
+      "be/src/exec/common/hash_table/join_hash_table.h",
+      "be/src/exec/common/hash_table/ph_hash_map.h",
+      "be/src/exec/common/hash_table/ph_hash_set.h",
+      "be/src/exec/common/hash_table/string_hash_map.h",
+      "be/src/exec/common/hash_table/string_hash_table.h"
+    ],
+    "file_scope_conflicts": []
+  },
+  "validation": {
+    "reviewed_assertions": [
+      {
+        "test_path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "path": "regression-test/data/nereids_p0/subquery/subquery_unnesting.out",
+        "blob_id": "535e10059ad7ae289f2c441efa982b826b263157",
+        "tag": "review_offset_exists",
+        "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b where b.k = a.k limit 1 offset 1) order by a.k",
+        "sql_sha256": "dc695054393a76d484e285e91078335d3345b82aed534f608467cd2f5e7da3ee",
+        "expected_rows": [
+          [
+            "1"
+          ]
+        ],
+        "status": "authoring_required_not_executed"
+      },
+      {
+        "test_path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "path": "regression-test/data/nereids_p0/subquery/subquery_unnesting.out",
+        "blob_id": "535e10059ad7ae289f2c441efa982b826b263157",
+        "tag": "review_zero_exists",
+        "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b where b.k = a.k limit 0) order by a.k",
+        "sql_sha256": "b62086ef0bd326eee7084039ea030f700d7b177d30b804114008289314f293f9",
+        "expected_rows": [],
+        "status": "authoring_required_not_executed"
+      },
+      {
+        "test_path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "path": "regression-test/data/nereids_p0/subquery/subquery_unnesting.out",
+        "blob_id": "535e10059ad7ae289f2c441efa982b826b263157",
+        "tag": "review_top_one_in",
+        "sql": "select a.k from review_limit_a a where a.x in (select b.v from review_limit_b b where b.k = a.k order by b.v desc limit 1) order by a.k",
+        "sql_sha256": "5c43e49be7f3b0b500dd0fc7a4209b0290066502bc01286d9d2326d2213969ec",
+        "expected_rows": [
+          [
+            "2"
+          ]
+        ],
+        "status": "authoring_required_not_executed"
+      },
+      {
+        "test_path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "path": "regression-test/data/nereids_p0/subquery/subquery_unnesting.out",
+        "blob_id": "535e10059ad7ae289f2c441efa982b826b263157",
+        "tag": "review_positive_exists",
+        "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b where b.k = a.k limit 1) order by a.k",
+        "sql_sha256": "55725f21be75cd43d45ebc479f99786061f3943c8adc1d9e75bfdcf25786def7",
+        "expected_rows": [
+          [
+            "1"
+          ],
+          [
+            "2"
+          ]
+        ],
+        "status": "authoring_required_not_executed"
+      },
+      {
+        "test_path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "path": "regression-test/data/nereids_p0/subquery/subquery_unnesting.out",
+        "blob_id": "535e10059ad7ae289f2c441efa982b826b263157",
+        "tag": "review_uncorrelated_zero",
+        "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b limit 0) order by a.k",
+        "sql_sha256": "2bdf7acf4026bfc857ef9c02c273c63efcabee26395afaef10f002a36e99f914",
+        "expected_rows": [],
+        "status": "authoring_required_not_executed"
+      },
+      {
+        "test_path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "path": "regression-test/data/nereids_p0/subquery/subquery_unnesting.out",
+        "blob_id": "535e10059ad7ae289f2c441efa982b826b263157",
+        "tag": "review_uncorrelated_positive",
+        "sql": "select a.k from review_limit_a a where exists (select 1 from review_limit_b b limit 1) order by a.k",
+        "sql_sha256": "0753935c5f138191b164283f31b425be1a03b3e388ff2250067b445c2d905eb3",
+        "expected_rows": [
+          [
+            "1"
+          ],
+          [
+            "2"
+          ]
+        ],
+        "status": "authoring_required_not_executed"
+      },
+      {
+        "test_path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "path": "regression-test/data/nereids_p0/subquery/subquery_unnesting.out",
+        "blob_id": "535e10059ad7ae289f2c441efa982b826b263157",
+        "tag": "review_having_filter",
+        "sql": "select a.k from review_limit_a a where exists (select count(*) from review_limit_b b where b.k = a.k having count(*) > 1 limit 1) order by a.k",
+        "sql_sha256": "c3bde71ba384e1a883979a7eb55d25d89f4ceee16842ea8d890f694470a74da4",
+        "expected_rows": [
+          [
+            "1"
+          ]
+        ],
+        "status": "authoring_required_not_executed"
+      },
+      {
+        "test_path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+        "path": "regression-test/data/nereids_p0/subquery/subquery_unnesting.out",
+        "blob_id": "535e10059ad7ae289f2c441efa982b826b263157",
+        "tag": "review_in_without_limit",
+        "sql": "select a.k from review_limit_a a where a.x in (select b.v from review_limit_b b where b.k = a.k order by b.v desc) order by a.k",
+        "sql_sha256": "1fb47fcbfb83231843023d2ec573a7a609ffef615eed3487a45cf0692e2adc17",
+        "expected_rows": [
+          [
+            "1"
+          ],
+          [
+            "2"
+          ]
+        ],
+        "status": "authoring_required_not_executed"
+      }
+    ],
+    "required_tests": [
+      "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+    ],
+    "post_patch_command": "make cirrodata-post-patch-check",
+    "case_card_command": "make cirrodata-case-card-full"
+  },
+  "failure_analysis": {
+    "overall_status": "not_available",
+    "dominant_category": null,
+    "recommended_next_action": "No failure analysis was found. Run make failure-log-analyzer after validation failures.",
+    "findings": []
+  },
+  "source_artifacts": {
+    "patch_plan": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/context-pack/context-pack.json",
+    "evidence": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/evidence.yaml",
+    "spec_change": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/spec-change/spec-change.json",
+    "spec_proposal": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/spec-change/proposal.md",
+    "patch_edit_manifest": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/patch-apply/patch-edit-manifest.json",
+    "failure_analysis": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/failure-analysis.json"
+  },
+  "loop_policy": {
+    "does_modify_source": false,
+    "does_call_llm": false,
+    "does_create_commit": false,
+    "allowed_to_expand_file_scope": false,
+    "max_iterations": 3
+  },
+  "candidate_generation": {
+    "attempt": {
+      "attempt_id": "b03ff7d17105577b97f446ca51da7a17a716074320b95225e5f5411506e806e6",
+      "attempt_number": 1,
+      "status": "quality_blocked_terminal",
+      "manifest_sha256": "1290a6c7fe6fc3ee6dc6b74b3ef6d63687e34ef0fec3bf5e3a46e9f58cf7f5c1",
+      "input_artifact_hashes": {
+        "patch_plan": "6aeb9f6489b984f038297c88b9c009187b085e616bc08e0929ced4891d537a35",
+        "context_pack": "2b240481f5fec72ef98882bb982ee2787e10054f1dafdb05d69d5b62eb019d2a",
+        "evidence": "0e0554a3ce5a4edfce5e5b80f98fa7c3c2208c1f8a67eb7bbc356b8e776303ef",
+        "spec_change": "fb65a727d5d7f27969a3cd82b709a1b13441d2b90f3d3dd1246e263c88e426b9",
+        "spec_proposal": "e4dfef058b3cdf236aed11e4d540ae068b28b75183c039d288ad88b14d6567f5",
+        "patch_edit_manifest": "1290a6c7fe6fc3ee6dc6b74b3ef6d63687e34ef0fec3bf5e3a46e9f58cf7f5c1",
+        "failure_analysis": ""
+      },
+      "previous_attempt_sha256": "",
+      "repairs_used": 0,
+      "max_repairs": 1,
+      "manifest_immutable": true,
+      "allowed_transitions": [
+        "generated",
+        "terminal_blocked"
+      ],
+      "generated_outputs": {
+        "candidate_patch_sha256": "",
+        "proposal_input_sha256": "5cdde28cf78f4364741821d0265bcf8ea3cdf4a705afd5cdbd41a87f12aaaee6",
+        "patch_proposal_sha256": "280038d03af4ae0a0fc99d524bcca2e7f097c42152a6ce2b89f255ec524a6e71",
+        "candidate_quality_sha256": ""
+      },
+      "quality_blockers": [
+        {
+          "code": "candidate_declared_blocker",
+          "failure_category": "contract_or_policy_violation",
+          "classification": "terminal",
+          "message": "Insufficient reviewed implementation evidence for a complete success-result Candidate within the one-file scope. A guard-only patch or throwing an unsupported-query error would not satisfy the approved OFFSET, LIMIT 0 and IN top-1 SQL/golden contract. Preserve the Manifest and eight expected assertions; do not expand companions or substitute exception assertions. Further read-only decorrelation/residual-plan investigation and any necessary new scope review are required."
+        }
+      ],
+      "failure_summary": {
+        "phase": "pre_execution",
+        "dominant_category": "contract_or_policy_violation",
+        "category_counts": {
+          "contract_or_policy_violation": 1
+        },
+        "repair_eligible": false
+      },
+      "repairability": "terminal"
+    },
+    "repository": {
+      "run_id": "development-69490-41-v4",
+      "run_manifest": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/run-manifest.json",
+      "path": "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+      "check_status": "matched",
+      "current_head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "current_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0"
+    },
+    "editable_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+      "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+      "regression-test/data/nereids_p0/subquery/subquery_unnesting.out"
+    ],
+    "read_only_files": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/PaimonMergePlanner.java",
+      "be/src/exprs/function/function_hash.cpp",
+      "be/src/exprs/function/function_jsonb.cpp",
+      "be/src/format_v2/parquet/native_schema_desc.cpp",
+      "fe/be-java-extensions/paimon-connector/src/main/java/org/apache/doris/paimon/PaimonJniWriter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/IcebergTransaction.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/metacache/ExternalMetaCacheBudgetManager.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergMergeCommand.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/insert/IcebergRewriteExecutor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/ExpressionRewrite.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SlotTypeReplacer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/AlterTableCommand.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/IcebergUpdateCommand.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalIcebergMergeSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalIcebergMergeSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalIcebergTableSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalIcebergTableSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/InferSetOperatorDistinct.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/analyzer/UnboundIcebergTableSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/glue/translator/PhysicalPlanTranslator.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindSink.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ExpressionAnalyzer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/visitor/CommandVisitor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/statistics/util/StatisticsUtil.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateTableStmt.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/EliminateUselessPlanUnderApply.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/InvertedIndexUtil.java",
+      "fe/fe-core/src/main/java/org/apache/doris/planner/IcebergTableSink.java",
+      "be/src/exec/common/agg_utils.h",
+      "be/src/exec/common/hash_table/hash_map.h",
+      "be/src/exec/common/hash_table/hash_map_context.h",
+      "be/src/exec/common/hash_table/hash_map_util.h",
+      "be/src/exec/common/hash_table/hash_table.h",
+      "be/src/exec/common/hash_table/hash_table_set_build.h",
+      "be/src/exec/common/hash_table/hash_table_set_probe.h",
+      "be/src/exec/common/hash_table/join_hash_table.h",
+      "be/src/exec/common/hash_table/ph_hash_map.h",
+      "be/src/exec/common/hash_table/ph_hash_set.h",
+      "be/src/exec/common/hash_table/string_hash_map.h",
+      "be/src/exec/common/hash_table/string_hash_table.h"
+    ],
+    "outputs": {
+      "candidate_patch": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/candidate/candidate.patch",
+      "proposal_input": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/candidate/patch-proposal-input.json"
+    },
+    "policy": {
+      "target_worktree_mutation_allowed": false,
+      "historical_issue_fix_allowed": false,
+      "prior_run_candidate_allowed": false,
+      "scope_expansion_allowed": false,
+      "max_repairs": 1
+    },
+    "finalize_command": "make candidate-cycle CANDIDATE_CYCLE_ACTION=finalize RUN_ID=development-69490-41-v4 CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41"
+  },
+  "artifact_loaded": {
+    "patch_plan_loaded": true,
+    "context_pack_loaded": true,
+    "evidence_loaded": true,
+    "spec_change_loaded": true,
+    "patch_edit_manifest_loaded": true,
+    "failure_analysis_loaded": false
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-69490-41-v4",
+    "artifact_type": "candidate_cycle_state",
+    "generated_at": "2026-10-27T08:26:36Z",
+    "producer": {
+      "name": "candidate_cycle.py",
+      "version": "2026-08-31-v1.1-classified-single-pre-execution-repair"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/agent-patch-loop/loop-state.json",
+        "exists": true,
+        "sha256": "512f213579623644a3d298a4a6751df930e367b8136ba7c871f1e2dec2b941b3",
+        "size": 24531,
+        "run_id": "development-69490-41-v4",
+        "schema_version": "cirrodata.loop-state/v2"
+      }
+    ],
+    "lineage_status": "bound"
+  },
+  "cycle": {
+    "orchestrator": {
+      "name": "candidate_cycle.py",
+      "version": "2026-08-31-v1.1-classified-single-pre-execution-repair"
+    },
+    "current_attempt": 1,
+    "next_action": "terminal_blocked",
+    "executor_allowed": false,
+    "repair_allowed": false,
+    "failure_summary": {
+      "phase": "pre_execution",
+      "dominant_category": "contract_or_policy_violation",
+      "category_counts": {
+        "contract_or_policy_violation": 1
+      },
+      "repair_eligible": false
+    }
+  }
+}

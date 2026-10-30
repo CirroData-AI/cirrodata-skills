@@ -1,0 +1,68 @@
+{
+  "status": "runtime_validation_blocked_by_candidate_golden_order",
+  "run_id": "development-68716-41-v5",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "incremental_compile": "passed",
+  "build_proof_sha256": "ec5cb7752d2cbb0a3833b62ad0f48ba3f9d3d697b512844a6ef5437d2d97344e",
+  "candidate_fe_jar_sha256": "523c6aa428b298018e01b84d826d8402121ea7a3536a41a6acfcec73446b50fa",
+  "baseline_deployed_fe_jar_sha256": "686d84118a7ab2330c129bac00013115ec2daabf11f5c2f6474324bf8a99d996",
+  "candidate_fe_deployed": false,
+  "baseline_suite_exit": 1,
+  "baseline_log_sha256": "54fc0485df8211d9046582ef1bd480170d18c137b25100678d70a9e31b3a8287",
+  "fail_before_status": "not_established_artifact_lookup_failure",
+  "pass_after_status": "not_executed",
+  "reviewed_assertion_sql_executed_before_blocker": false,
+  "classification": "test_coverage_missing / candidate golden execution-order incompatibility; not environment_blocked or proven production semantic failure",
+  "diagnosis": "Native OutputBlocksIterator consumes forward and drains unmatched blocks. New golden tags precede the three old sql blocks, while the suite executes the old sql queries first. Once those are matched, review_fold_rightmost is behind the iterator. A fresh iterator recognizes its one-empty-string row, so this is order, not missing bytes or invalid empty-row serialization.",
+  "controlled_counterexample": {
+    "status": "controlled_order_counterexample_confirmed",
+    "existingSqlBlocksConsumed": 3,
+    "reviewedTagPresentInFreshIterator": true,
+    "reviewedTagRowsInFreshIterator": [
+      [
+        ""
+      ]
+    ],
+    "reviewedTagReachableAfterExistingSqlBlocks": false,
+    "officialFrameworkClass": "org.apache.doris.regression.util.OutputUtils",
+    "goldenModified": false,
+    "sqlExecuted": false
+  },
+  "diagnostic_source": [
+    {
+      "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+      "line_start": 338,
+      "line_end": 385,
+      "file_sha256": "420f92b4c447ba7100793ea6f6f70bd4597ec6c376e29b918fd9f8ef6180fce2",
+      "excerpt_sha256": "4b89da454ca824b42624f48bbf951609dd709cfb41d812c9e711200002e46d16",
+      "snapshot": "sequential-tag-iterator.txt"
+    },
+    {
+      "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+      "line_start": 390,
+      "line_end": 410,
+      "file_sha256": "420f92b4c447ba7100793ea6f6f70bd4597ec6c376e29b918fd9f8ef6180fce2",
+      "excerpt_sha256": "2503ed65b4886bd3f661994e11428ea224d8458450041028a7d857455bd81903",
+      "snapshot": "empty-string-parser.txt"
+    },
+    {
+      "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+      "line_start": 1756,
+      "line_end": 1774,
+      "file_sha256": "3349e97d242c4339cc09b98962d4f904d5397de828eaaecfb793cfb59855ab9a",
+      "excerpt_sha256": "679b390c1748bc28706d740f9e8d8033fd40c23f02807011330696f08dc0d121",
+      "snapshot": "block-lookup-before-sql.txt"
+    }
+  ],
+  "first_setup_failure": "SELECT VERSION() readiness depended on BE before its registration; controlled shutdown and separate attempt-02 retained.",
+  "no_source_or_test_rewrite_after_failure": true,
+  "old_v4_v5_evidence_preserved": true,
+  "isolated_services_stopped": true,
+  "main_services_touched": false,
+  "doris_commit_created": false,
+  "doris_pushed": false,
+  "issue_verified": false,
+  "held_out_claim": false,
+  "release_ready_claim": false,
+  "required_next_review": "Generic Skills golden-order guard plus adjacent positive/negative tests; preserve v5 runtime failure. Any repaired Candidate/test must use a separately authorized new run and fresh review/Executor approvals, never post-execution automatic rewrite."
+}

@@ -1,0 +1,6 @@
+{
+  "status": "setup_probe_corrected_before_regression",
+  "original_failure": "The initial FE readiness query SELECT VERSION() required a BE scan node before the harness had started/registered BE. The FE itself was healthy; SHOW FRONTENDS confirmed exact 5dbec55b on port 59030.",
+  "shutdown": "Explicitly stopped only the verified owned FE process group 6327 to end the incorrect readiness loop. The resulting before FE exited -15 is a controlled shutdown, not a spontaneous Doris crash.",
+  "retry": "Separate attempt-02 logs and lifecycle; SHOW FRONTENDS readiness; same exact baseline artifacts and frozen test. No regression ran in the first setup attempt and no business source was rewritten."
+}

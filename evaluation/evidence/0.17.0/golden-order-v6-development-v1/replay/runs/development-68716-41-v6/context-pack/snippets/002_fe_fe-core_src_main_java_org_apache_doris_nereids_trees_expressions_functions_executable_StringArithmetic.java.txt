@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java
+score=310.0 bucket=primary priority=high
+reason=Declarative production candidate from fe_string_scalar_folding_consistency. | Token overlap: compare, empty, expression, functions, index, int, literal, locate, method, nereids | Exact identifier overlap: substring_index | Exact identifier overlap: substring_index (file content) | semantic path term:exec | semantic path term:function | semantic path term:nereids
+
+## lines 48-84: matched method symbol castStringLikeLiteral
+   48: import java.math.BigInteger;
+   49: import java.net.MalformedURLException;
+   50: import java.net.URI;
+   51: import java.net.URISyntaxException;
+   52: import java.net.URLDecoder;
+   53: import java.net.URLEncoder;
+   54: import java.nio.charset.StandardCharsets;
+   55: import java.security.MessageDigest;
+   56: import java.security.NoSuchAlgorithmException;
+   57: import java.util.ArrayList;
+   58: import java.util.List;
+   59: import java.util.regex.Pattern;
+   60: 
+   61: /**
+   62:  * executable functions:
+   63:  * concat
+   64:  */
+   65: public class StringArithmetic {
+   66:     private static Literal castStringLikeLiteral(StringLikeLiteral first, String value) {
+   67:         if (first instanceof StringLiteral) {
+   68:             return new StringLiteral(value);
+   69:         } else if (first instanceof VarcharLiteral) {
+   70:             return new VarcharLiteral(value);
+   71:         }
+   72:         throw new AnalysisException("Unsupported string literal type: " + first.getClass().getSimpleName());
+   73:     }
+   74: 
+   75:     /**
+   76:      * Executable arithmetic functions concat
+   77:      */
+   78:     @ExecFunction(name = "concat")
+   79:     public static Expression concatVarchar(StringLikeLiteral... values) {
+   80:         final StringBuilder sb = new StringBuilder();
+   81:         for (StringLikeLiteral value : values) {
+   82:             sb.append(value.getValue());
+   83:         }
+   84:         return castStringLikeLiteral(values[0], sb.toString());
+
+## lines 103-139: matched method symbol substringVarcharIntInt
+  103:         if (third <= 0) {
+  104:             return "";
+  105:         } else if ((third + leftIndex) > stringLength) {
+  106:             rightIndex = stringLength;
+  107:         } else {
+  108:             rightIndex = third + leftIndex;
+  109:         }
+  110:         // at here leftIndex and rightIndex can not be exceeding boundary
+  111:         int finalLeftIndex = first.offsetByCodePoints(0, (int) leftIndex);
+  112:         int finalRightIndex = first.offsetByCodePoints(0, (int) rightIndex);
+  113:         // left index and right index are in integer range because of definition, so we can safely cast it to int
+  114:         return first.substring(finalLeftIndex, finalRightIndex);
+  115:     }
+  116: 
+  117:     /**
+  118:      * Executable arithmetic functions substring
+  119:      */
+  120:     @ExecFunction(name = "substring")
+  121:     public static Expression substringVarcharIntInt(StringLikeLiteral first,
+  122:                                                         IntegerLiteral second, IntegerLiteral third) {
+  123:         return castStringLikeLiteral(first, substringImpl(first.getValue(), second.getValue(), third.getValue()));
+  124:     }
+  125: 
+  126:     /**
+  127:      * Executable arithmetic functions length
+  128:      */
+  129:     @ExecFunction(name = "length")
+  130:     public static Expression lengthVarchar(StringLikeLiteral first) {
+  131:         return new IntegerLiteral(first.getValue().getBytes(StandardCharsets.UTF_8).length);
+  132:     }
+  133: 
+  134:     /**
+  135:      * Executable arithmetic functions Lower
+  136:      */
+  137:     @ExecFunction(name = "lower")
+  138:     public static Expression lowerVarchar(StringLikeLiteral first) {
+  139:         StringBuilder result = new StringBuilder(first.getValue().length());
+
+## lines 140-176: matched method symbol trimImpl
+  140:         for (char c : first.getValue().toCharArray()) {
+  141:             result.append(Character.toLowerCase(c));
+  142:         }
+  143:         return castStringLikeLiteral(first, result.toString());
+  144:     }
+  145: 
+  146:     /**
+  147:      * Executable arithmetic functions Upper
+  148:      */
+  149:     @ExecFunction(name = "upper")
+  150:     public static Expression upperVarchar(StringLikeLiteral first) {
+  151:         StringBuilder result = new StringBuilder(first.getValue().length());
+  152:         for (char c : first.getValue().toCharArray()) {
+  153:             result.append(Character.toUpperCase(c));
+  154:         }
+  155:         return castStringLikeLiteral(first, result.toString());
+  156:     }
+  157: 
+  158:     private static String trimImpl(String first, String second, boolean left, boolean right) {
+  159:         String result = first;
+  160:         String afterReplace = first;
+  161:         if (left) {
+  162:             do {
+  163:                 result = afterReplace;
+  164:                 if (result.startsWith(second)) {
+  165:                     afterReplace = result.substring(second.length());
+  166:                 }
+  167:             } while (!afterReplace.equals(result));
+  168:         }
+  169:         if (right) {
+  170:             do {
+  171:                 result = afterReplace;
+  172:                 if (result.endsWith(second)) {
+  173:                     afterReplace = result.substring(0, result.length() - second.length());
+  174:                 }
+  175:             } while (!afterReplace.equals(result));
+  176:         }

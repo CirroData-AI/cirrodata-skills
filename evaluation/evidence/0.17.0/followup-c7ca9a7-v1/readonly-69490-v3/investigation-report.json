@@ -1,0 +1,235 @@
+{
+  "status": "baseline_semantics_and_scope_re_review_required",
+  "read_only": true,
+  "baseline": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "case_classification": "development; not held-out",
+  "observations": [
+    {
+      "query_family": "correlated EXISTS LIMIT 1 OFFSET 1",
+      "source_fact": "When analyzed root is LogicalLimit, visitExistsSubquery rejects positive offset before returning the Exists expression.",
+      "runtime_observed": false,
+      "citations": [
+        "exists_zero_offset_and_in_checks",
+        "root_limit_predicates"
+      ]
+    },
+    {
+      "query_family": "EXISTS LIMIT 0",
+      "source_fact": "When analyzed root is LogicalLimit with zero limit, visitExistsSubquery returns a BooleanLiteral before the offset guard; plain EXISTS becomes false.",
+      "runtime_observed": false,
+      "citations": [
+        "exists_zero_offset_and_in_checks",
+        "root_limit_predicates"
+      ]
+    },
+    {
+      "query_family": "correlated IN ORDER BY LIMIT 1",
+      "source_fact": "visitInSubquery invokes checkRootIsLimit; a correlated root LogicalLimit is rejected. Parser constructs Limit outside Sort.",
+      "runtime_observed": false,
+      "citations": [
+        "exists_zero_offset_and_in_checks",
+        "in_root_limit_rejection_and_analysis",
+        "parser_sort_then_limit"
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "id": "parser_sort_then_limit",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+      "file_sha256": "b075feaaf8a541a830c0480c7913dc5b27275db71ad781423916ac7db80b2985",
+      "line_start": 4487,
+      "line_end": 4502,
+      "lines_sha256": "535d3e435400e5bea9df5efec11af88f64f3e0366ac34f10372c1149dc3f778e",
+      "snapshot": "parser_sort_then_limit.txt"
+    },
+    {
+      "id": "parser_limit_offset_values",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+      "file_sha256": "b075feaaf8a541a830c0480c7913dc5b27275db71ad781423916ac7db80b2985",
+      "line_start": 4534,
+      "line_end": 4549,
+      "lines_sha256": "6eb7c2937d079b86bfaf55bd57306a73a86cc09c845dfceecf370dd91c4673bf",
+      "snapshot": "parser_limit_offset_values.txt"
+    },
+    {
+      "id": "analysis_bind_before_apply",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/Analyzer.java",
+      "blob_id": "358e9faeb064fae11f026c3b35069cd41dd6e1ca",
+      "file_sha256": "94591aeb3ce49d558e99f0d9ef55af2397f10448046040eb6af9470e3650fe58",
+      "line_start": 123,
+      "line_end": 138,
+      "lines_sha256": "f7131e57755c1614de09a69a46e7beaae0b12fe44696a828028f963dad67e865",
+      "snapshot": "analysis_bind_before_apply.txt"
+    },
+    {
+      "id": "analysis_apply_later",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/Analyzer.java",
+      "blob_id": "358e9faeb064fae11f026c3b35069cd41dd6e1ca",
+      "file_sha256": "94591aeb3ce49d558e99f0d9ef55af2397f10448046040eb6af9470e3650fe58",
+      "line_start": 208,
+      "line_end": 221,
+      "lines_sha256": "454ab8b729ef2514485a647e2ed8d46d7bb83c9b2b5470676a9c74b32d30d562",
+      "snapshot": "analysis_apply_later.txt"
+    },
+    {
+      "id": "expression_analyzer_binding",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+      "blob_id": "41cce5539a30d321aecd3daf26979bb632a97e4f",
+      "file_sha256": "affdb61c13c4e9132e1a5769289928458787b345021ad4622f71ce0842c26e66",
+      "line_start": 1875,
+      "line_end": 1895,
+      "lines_sha256": "7737e3f1e946302e41e5d913f621464aa2dcd8c2d86bd1d5008e60996ac4a133",
+      "snapshot": "expression_analyzer_binding.txt"
+    },
+    {
+      "id": "subexpression_analyzer_inheritance",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ExpressionAnalyzer.java",
+      "blob_id": "14203c9792ec0e244b7cd174169e7a4fdea11d81",
+      "file_sha256": "134209dce6bf2bc3c3fbd9b8a5c2829c8f87dbd3f482961e45fb059d09524f1a",
+      "line_start": 125,
+      "line_end": 140,
+      "lines_sha256": "1de89ba01192a0cb7c948fe1a4b175c77767b972623d80f0b272b50f7e09283a",
+      "snapshot": "subexpression_analyzer_inheritance.txt"
+    },
+    {
+      "id": "exists_zero_offset_and_in_checks",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/SubExprAnalyzer.java",
+      "blob_id": "81cd3ee38eac1ecaa582050c432cb45227fda794",
+      "file_sha256": "a7da9c1e6befde5b4617cdb1c7d83903575466d239b913f8af1c06286fee33d3",
+      "line_start": 82,
+      "line_end": 119,
+      "lines_sha256": "410dfeaa5f6f8362c1b6ceb6f5674c359f7fc93e2d61f4aba8ae00bf7f1d872b",
+      "snapshot": "exists_zero_offset_and_in_checks.txt"
+    },
+    {
+      "id": "in_root_limit_rejection_and_analysis",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/SubExprAnalyzer.java",
+      "blob_id": "81cd3ee38eac1ecaa582050c432cb45227fda794",
+      "file_sha256": "a7da9c1e6befde5b4617cdb1c7d83903575466d239b913f8af1c06286fee33d3",
+      "line_start": 223,
+      "line_end": 246,
+      "lines_sha256": "55545dd8c9f399beddd56af7b1aed7f7a6482939a49bf7b529a4a58a25e80ad9",
+      "snapshot": "in_root_limit_rejection_and_analysis.txt"
+    },
+    {
+      "id": "root_limit_predicates",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/SubExprAnalyzer.java",
+      "blob_id": "81cd3ee38eac1ecaa582050c432cb45227fda794",
+      "file_sha256": "a7da9c1e6befde5b4617cdb1c7d83903575466d239b913f8af1c06286fee33d3",
+      "line_start": 300,
+      "line_end": 314,
+      "lines_sha256": "6e47a92e9d8f3abf80d43a37fbbc2f8c08b367c78b069bb6ffb854a85e75d820",
+      "snapshot": "root_limit_predicates.txt"
+    },
+    {
+      "id": "rewrite_order",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/Rewriter.java",
+      "blob_id": "9167a0aed681ddeb35f2021f26d3bc54a0389424",
+      "file_sha256": "3f2fcc8545f974f48254c175043fc733acab270a682d328fa800ed94a298b9fc",
+      "line_start": 227,
+      "line_end": 255,
+      "lines_sha256": "77136340c354c2e42032bc701c76fb7010b4730fff344646867402ba20132536",
+      "snapshot": "rewrite_order.txt"
+    },
+    {
+      "id": "correlated_limit_deletion",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+      "blob_id": "bc36046cbe525ad0cdb6fb5d848b7e7b4ca4c9eb",
+      "file_sha256": "135dcd757e22c322db66f3ac5688b7661fc04aac121c8a03b076ac3d719b1747",
+      "line_start": 31,
+      "line_end": 46,
+      "lines_sha256": "846677d50534c87c58f944aa32af432c69ad6cdd340b943db110c647be926cf1",
+      "snapshot": "correlated_limit_deletion.txt"
+    },
+    {
+      "id": "unconditional_sort_deletion",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+      "blob_id": "78529cad0b1b54ebfdf6b4624e9a06791248951e",
+      "file_sha256": "f5d6083045744136cf87a3eb9425ce00671f3615cb156e31667ff44b79b84723",
+      "line_start": 31,
+      "line_end": 55,
+      "lines_sha256": "8d9f662296b2ce02c5fb0168b41800836152abf34a3b935017a8479575a5c5cb",
+      "snapshot": "unconditional_sort_deletion.txt"
+    },
+    {
+      "id": "registered_decorrelation_rules",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/CorrelateApplyToUnCorrelateApply.java",
+      "blob_id": "fc4bb4f6bb7da81b04c067d705e345c55ad73898",
+      "file_sha256": "a6a74f52a10419f9c13d92b889f41e3fd219ea43081a5a1115eee826ec2904cc",
+      "line_start": 29,
+      "line_end": 52,
+      "lines_sha256": "133c148b8d3caad40a5bb72f10cf98badb279b6c5cfdaf400f78b0c952c9d7b5",
+      "snapshot": "registered_decorrelation_rules.txt"
+    },
+    {
+      "id": "direct_filter_pattern",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyFilter.java",
+      "blob_id": "10bdf2f00464371548a556430af23626539bd117",
+      "file_sha256": "75abf75a34095531823404c7e66d8600dc6128b73c45ce774e3fbf81afd77aee",
+      "line_start": 52,
+      "line_end": 76,
+      "lines_sha256": "d5c01094b57c93032c039c87afdc2a3640bc02eb6f583758acfe536063dcea21",
+      "snapshot": "direct_filter_pattern.txt"
+    },
+    {
+      "id": "exists_semi_anti_join",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/ExistsApplyToJoin.java",
+      "blob_id": "3d3527c76dc57b2ab88674e425a490c2920243f3",
+      "file_sha256": "a6ad254bec02dcbe6326f4368b006c5225752f2f647f2b667194cbf0b1666140",
+      "line_start": 80,
+      "line_end": 114,
+      "lines_sha256": "578c1edacc24f3c7d1e4191c61fe9d8eb36c242ef925db1597bff9770cc22e17",
+      "snapshot": "exists_semi_anti_join.txt"
+    },
+    {
+      "id": "in_membership_join",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/InApplyToJoin.java",
+      "blob_id": "a004b7fc569e95c17ab5381914461edf6d0edb95",
+      "file_sha256": "0f85d3423a811bf924d3ba364ccfa4fa0b90f08310413482ff57109802353536",
+      "line_start": 120,
+      "line_end": 161,
+      "lines_sha256": "e16790838da11e217c94ae163cf3421266d2dedd324bb8d7ff280dcfff6c3903",
+      "snapshot": "in_membership_join.txt"
+    },
+    {
+      "id": "adjacent_scalar_topn_rejection_tests",
+      "path": "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/AnalyzeSubQueryTest.java",
+      "blob_id": "83cf64031f6a18b1225b99953a39d61928613b55",
+      "file_sha256": "e83b618373ea788c65e4602c5a5942aa4b636c06d92c72bde42fe1fce9c22c36",
+      "line_start": 249,
+      "line_end": 269,
+      "lines_sha256": "2a3fb7bce4e0456235e45cb57fa78e9f35340273286f88a6545616ac812360df",
+      "snapshot": "adjacent_scalar_topn_rejection_tests.txt"
+    }
+  ],
+  "conclusion": "The one-file late rewrite hypothesis is not sufficient to justify the original eight success-result assertions on this exact baseline. Earlier analysis guards must be considered. This static investigation does not execute those SQL queries or establish that the issue reproduces here.",
+  "scope_re_review_required": true,
+  "automatic_scope_expansion": false,
+  "review_order": [
+    "Choose and confirm an exact failing baseline versus treating current-4.1 behavior as compatibility/unsupported-feature evidence.",
+    "Review expected behavior and analysis/rewrite responsibilities against that choice; do not silently replace success rows with exception assertions.",
+    "Only then propose minimal production/companion/test scope and request a new bound review token."
+  ],
+  "test_review_candidates_not_permissions": [
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/AnalyzeSubQueryTest.java",
+      "purpose": "Adjacent scalar TopN rejection tests exist; they are not current coverage of these EXISTS/IN cases. Exact new tests need review."
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+      "purpose": "Original approved success-result authoring container; eight plans remain unchanged and unexecuted."
+    }
+  ],
+  "candidate_generated": false,
+  "executor_approved": false,
+  "runtime_executed": false,
+  "old_prediction_or_label_rewritten": false,
+  "search_notes": [
+    "CheckAfterRewrite resides under rules/analysis, not rules/rewrite.",
+    "No EliminateLimitUnderApplyTest.java found at the initially guessed test path; no such test was claimed."
+  ],
+  "old_run_files_verified": 86
+}

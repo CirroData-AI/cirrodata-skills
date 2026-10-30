@@ -1,0 +1,140 @@
+{
+  "proposal_version": "2026-09-16-v3.5-manifest-v2-regression-unit",
+  "decision": "blocked",
+  "status": "blocked",
+  "root_cause": "EliminateLimitUnderApply removes every correlated limit, discarding zero, OFFSET and row-membership restrictions. The read-only companion EliminateSortUnderApply also unconditionally strips direct/projected sorts. Simply retaining the limit avoids this deletion but does not establish that remaining correlated LIMIT/OFFSET/ORDER BY plans can be decorrelated and executed with all eight approved result assertions.",
+  "evidence_refs": [
+    "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/evidence.yaml",
+    "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/localization-review/approved-review.json",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/EliminateUselessPlanUnderApply.java"
+  ],
+  "source_policy": {
+    "historical_fix_used": false,
+    "prior_run_candidate_used": false
+  },
+  "attempt": {
+    "attempt_id": "b03ff7d17105577b97f446ca51da7a17a716074320b95225e5f5411506e806e6",
+    "attempt_number": 1,
+    "manifest_sha256": "1290a6c7fe6fc3ee6dc6b74b3ef6d63687e34ef0fec3bf5e3a46e9f58cf7f5c1",
+    "input_artifact_hashes": {
+      "patch_plan": "6aeb9f6489b984f038297c88b9c009187b085e616bc08e0929ced4891d537a35",
+      "context_pack": "2b240481f5fec72ef98882bb982ee2787e10054f1dafdb05d69d5b62eb019d2a",
+      "evidence": "0e0554a3ce5a4edfce5e5b80f98fa7c3c2208c1f8a67eb7bbc356b8e776303ef",
+      "spec_change": "fb65a727d5d7f27969a3cd82b709a1b13441d2b90f3d3dd1246e263c88e426b9",
+      "spec_proposal": "e4dfef058b3cdf236aed11e4d540ae068b28b75183c039d288ad88b14d6567f5",
+      "patch_edit_manifest": "1290a6c7fe6fc3ee6dc6b74b3ef6d63687e34ef0fec3bf5e3a46e9f58cf7f5c1",
+      "failure_analysis": ""
+    },
+    "previous_attempt_sha256": "",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "modifications": [],
+  "semantic_change": {
+    "before": "",
+    "after": "",
+    "invariants": []
+  },
+  "semantic_items": [],
+  "expected_tests": [
+    "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+  ],
+  "test_coverage": [],
+  "correspondence": {
+    "patch_paths": [],
+    "manifest_allowed_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+      "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy",
+      "regression-test/data/nereids_p0/subquery/subquery_unnesting.out"
+    ],
+    "required_tests": [
+      "regression-test/suites/nereids_p0/subquery/subquery_unnesting.groovy"
+    ],
+    "unauthorized_paths": [],
+    "missing_intents": [],
+    "extra_intents": [],
+    "missing_tests": [],
+    "extra_tests": []
+  },
+  "binding": {
+    "run_id": "development-69490-41-v4",
+    "repo_path": "/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "manifest_sha256": "1290a6c7fe6fc3ee6dc6b74b3ef6d63687e34ef0fec3bf5e3a46e9f58cf7f5c1",
+    "candidate_patch_sha256": ""
+  },
+  "candidate_patch": null,
+  "human_review_required": true,
+  "repairability": {
+    "status": "terminal",
+    "repairs_used": 0,
+    "max_repairs": 1
+  },
+  "failure_summary": {
+    "phase": "pre_execution",
+    "dominant_category": "contract_or_policy_violation",
+    "category_counts": {
+      "contract_or_policy_violation": 1
+    },
+    "repair_eligible": false
+  },
+  "blocker_details": [
+    {
+      "code": "candidate_declared_blocker",
+      "failure_category": "contract_or_policy_violation",
+      "classification": "terminal",
+      "message": "Insufficient reviewed implementation evidence for a complete success-result Candidate within the one-file scope. A guard-only patch or throwing an unsupported-query error would not satisfy the approved OFFSET, LIMIT 0 and IN top-1 SQL/golden contract. Preserve the Manifest and eight expected assertions; do not expand companions or substitute exception assertions. Further read-only decorrelation/residual-plan investigation and any necessary new scope review are required."
+    }
+  ],
+  "blockers": [
+    "Insufficient reviewed implementation evidence for a complete success-result Candidate within the one-file scope. A guard-only patch or throwing an unsupported-query error would not satisfy the approved OFFSET, LIMIT 0 and IN top-1 SQL/golden contract. Preserve the Manifest and eight expected assertions; do not expand companions or substitute exception assertions. Further read-only decorrelation/residual-plan investigation and any necessary new scope review are required."
+  ],
+  "inputs": {
+    "proposal_input": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/candidate/patch-proposal-input.json",
+    "manifest": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/patch-apply/patch-edit-manifest.json",
+    "candidate_patch": "",
+    "loop_state": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/agent-patch-loop/loop-state.json"
+  },
+  "schema_version": "cirrodata.patch-proposal/v3",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "development-69490-41-v4",
+    "artifact_type": "patch_proposal",
+    "generated_at": "2026-10-27T08:26:36Z",
+    "producer": {
+      "name": "patch_proposal.py",
+      "version": "2026-09-16-v3.5-manifest-v2-regression-unit"
+    },
+    "run_manifest": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/run-manifest.json",
+    "repo_state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/candidate/patch-proposal-input.json",
+        "exists": true,
+        "sha256": "5cdde28cf78f4364741821d0265bcf8ea3cdf4a705afd5cdbd41a87f12aaaee6",
+        "size": 1775
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/patch-apply/patch-edit-manifest.json",
+        "exists": true,
+        "sha256": "1290a6c7fe6fc3ee6dc6b74b3ef6d63687e34ef0fec3bf5e3a46e9f58cf7f5c1",
+        "size": 22187,
+        "run_id": "development-69490-41-v4",
+        "schema_version": "cirrodata.patch-edit-manifest/v2"
+      },
+      {
+        "path": "/private/tmp/cirrodata-v017-clean-final.b2aeHk/formal/replay/runs/development-69490-41-v4/agent-patch-loop/loop-state.json",
+        "exists": true,
+        "sha256": "512f213579623644a3d298a4a6751df930e367b8136ba7c871f1e2dec2b941b3",
+        "size": 24531,
+        "run_id": "development-69490-41-v4",
+        "schema_version": "cirrodata.loop-state/v2"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

@@ -1,0 +1,120 @@
+# regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy
+score=358.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: function, functions, groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_sql_functions_string_functions_test_string_function_groovy, sql, sql_functions, string_function | Exact identifier overlap: substring_index | Exact identifier overlap: debug_skip_fold_constant, hash, properties, replication_num (file content) | semantic path term:function | semantic path term:nereids | semantic path term:sql | test context preferred for active semantic profile
+
+## lines 66-102: matched task/root-cause token
+   66:     qt_sql "select hex('@');"
+   67:     qt_sql "select hex('A');"
+   68:     qt_sql "select hex(12);"
+   69:     qt_sql "select hex(-1);"
+   70:     qt_sql "select hex('hello,doris')"
+   71: 
+   72:     qt_sql "select unhex('@');"
+   73:     qt_sql "select unhex('68656C6C6F2C646F726973');"
+   74:     qt_sql "select unhex('41');"
+   75:     qt_sql "select unhex('4142');"
+   76:     qt_sql "select unhex('');"
+   77:     qt_sql "select unhex(NULL);"
+   78: 
+   79:     qt_sql "select instr(\"abc\", \"b\");"
+   80:     qt_sql "select instr(\"abc\", \"d\");"
+   81:     qt_sql "select instr(\"abc\", null);"
+   82:     qt_sql "select instr(null, \"a\");"
+   83: 
+   84:     qt_sql "SELECT lcase(\"AbC123\");"
+   85:     qt_sql "SELECT lower(\"AbC123\");"
+   86: 
+   87:     qt_sql "SELECT initcap(\"AbC123abc abc.abc,?|abc\");"
+   88: 
+   89:     qt_sql "select left(\"Hello doris\",5);"
+   90:     qt_sql "select right(\"Hello doris\",5);"
+   91: 
+   92:     qt_sql "select length(\"abc\");"
+   93: 
+   94:     qt_sql "SELECT LOCATE('bar', 'foobarbar');"
+   95:     qt_sql "SELECT LOCATE('xbar', 'foobar');"
+   96: 
+   97:     qt_sql "SELECT lpad(\"hi\", 5, \"xy\");"
+   98:     qt_sql "SELECT lpad(\"hi\", 1, \"xy\");"
+   99:     qt_sql "SELECT rpad(\"hi\", 5, \"xy\");"
+  100:     qt_sql "SELECT rpad(\"hi\", 1, \"xy\");"
+  101: 
+  102:     qt_sql "SELECT ltrim('   ab d');"
+
+## lines 176-212: matched task/root-cause token
+  176:     qt_sql "select substring_index(\"hello world\", \" \", -2);"
+  177:     qt_sql "select substring_index(\"hello world\", \" \", -3);"
+  178:     qt_sql "select substring_index(\"prefix__string2\", \"__\", 2);"
+  179:     qt_sql "select substring_index(\"prefix__string2\", \"_\", 2);"
+  180:     qt_sql "select substring_index(\"prefix_string2\", \"__\", 1);"
+  181:     qt_sql "select substring_index(null, \"__\", 1);"
+  182:     qt_sql "select substring_index(\"prefix_string\", null, 1);"
+  183:     qt_sql "select substring_index(\"prefix_string\", \"_\", null);"
+  184:     qt_sql "select substring_index(\"prefix_string\", \"__\", -1);"
+  185: 
+  186: 
+  187:     qt_sql "select elt(0, \"hello\", \"doris\");"
+  188:     qt_sql "select elt(1, \"hello\", \"doris\");"
+  189:     qt_sql "select elt(2, \"hello\", \"doris\");"
+  190:     qt_sql "select elt(3, \"hello\", \"doris\");"
+  191: 
+  192:     qt_sql "select sub_replace(\"this is origin str\",\"NEW-STR\",1);"
+  193:     qt_sql "select sub_replace(\"doris\",\"***\",1,2);"
+  194:     sql """ set debug_skip_fold_constant = true;"""
+  195:     qt_sub_replace_utf8_sql1 " select sub_replace('你好世界','a',1);"
+  196:     qt_sub_replace_utf8_sql2 " select sub_replace('你好世界','ab',1);"
+  197:     qt_sub_replace_utf8_sql3 " select sub_replace('你好世界','ab',1,20);"
+  198:     qt_sub_replace_utf8_sql4 " select sub_replace('你好世界','abcd我',1,2);"
+  199:     qt_sub_replace_utf8_sql5 " select sub_replace('你好世界','a',6);"
+  200:     qt_sub_replace_utf8_sql6 " select sub_replace('你好世界','大家',0);"
+  201:     qt_sub_replace_utf8_sql7 " select sub_replace('你好世界','大家114514',1,20);"
+  202:     qt_sub_replace_utf8_sql8 " select sub_replace('你好世界','大家114514',6,20);"
+  203:     qt_sub_replace_utf8_sql9 " select sub_replace('你好世界','大家',4);"
+  204:     qt_sub_replace_utf8_sql10 " select sub_replace('你好世界','大家',-1);"
+  205:     sql """ set debug_skip_fold_constant = false;"""
+  206:     qt_sub_replace_utf8_sql1 " select sub_replace('你好世界','a',1);"
+  207:     qt_sub_replace_utf8_sql2 " select sub_replace('你好世界','ab',1);"
+  208:     qt_sub_replace_utf8_sql3 " select sub_replace('你好世界','ab',1,20);"
+  209:     qt_sub_replace_utf8_sql4 " select sub_replace('你好世界','abcd我',1,2);"
+  210:     qt_sub_replace_utf8_sql5 " select sub_replace('你好世界','a',6);"
+  211:     qt_sub_replace_utf8_sql6 " select sub_replace('你好世界','大家',0);"
+  212:     qt_sub_replace_utf8_sql7 " select sub_replace('你好世界','大家114514',1,20);"
+
+## lines 259-295: matched task/root-cause token
+  259:     // non-ASCII test for soundex
+  260:     qt_soundex """SELECT SOUNDEX('ApacheDoris非 ASCII 测试');"""
+  261:     test{
+  262:         sql """SELECT SOUNDEX('非 ASCII 测试');"""
+  263:         exception "soundex only supports ASCII"
+  264:     }
+  265:     test{
+  266:         sql """SELECT SOUNDEX('Doris中文测试');"""
+  267:         exception "soundex only supports ASCII"
+  268:     }
+  269: 
+  270: 
+  271: 
+  272:     sql """
+  273:         DROP TABLE IF EXISTS strings_LOCATE_test
+  274:     """
+  275: 
+  276:     sql """
+  277:         CREATE TABLE IF NOT EXISTS strings_LOCATE_test (
+  278:         id int,
+  279:         str VARCHAR
+  280:         )
+  281:         DISTRIBUTED BY HASH(str) BUCKETS 2
+  282:         PROPERTIES (
+  283:         "replication_num"="1"
+  284:         );
+  285:     """
+  286: 
+  287:     sql """
+  288:         insert into strings_LOCATE_test values(1,"123456789"),(2,"1234567890"),(3,null),(4,"abcabc"),(5,"789");
+  289:     """
+  290: 
+  291: 
+  292:     qt_sql "SELECT id ,  LOCATE('78', str , 2) FROM strings_LOCATE_test order by id;"
+  293: 
+  294: 
+  295: 

@@ -1,0 +1,73 @@
+{
+  "status": "approved_v5_candidate_prepared",
+  "control": {
+    "head": "c7ca9a7f63245ab9f77d647fe14c21dabbf2fc69",
+    "status": [],
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_files": {},
+    "state_sha256": "cf615f710106913fc6285805664975ca1b03fea70bd64fd088f253592b015f9c",
+    "worktree_clean": true
+  },
+  "repository": {
+    "head": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "status": ""
+  },
+  "run_id": "development-68716-41-v5",
+  "manifest_sha256": "423f1df75067263c5ce8bcf02032820f72af714875d74d73882002fba76c3024",
+  "receipt_sha256": "7999936d50b192f49d6917e0ded7f7963e0eec7bbe80051925d969ccbcb40f50",
+  "review_token": "79e2bec1cf9c937079ab3c43b96f868360b462c567587ac33196827c38d4fcbf",
+  "parent_hashes": {
+    "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/localization-review/source-manifest.json": "8ef735aa64d06cddda44ca6e44ef3b7b85ed3a4588dd18edf7bb2a27fd3e6235",
+    "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/investigation.json": "b90303ee34da11b95b3c6ea65eb75c1b517433e25aa5801edc94e07c64b5e895",
+    "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/patch-plan.json": "ffd4ca18913f015ca7f1216cbe1908ddad5d940d2e6abef074f5d67ae672ffc0",
+    "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/context-pack/context-pack.json": "7550f324770a68de32f21d8c91fddb7e71d1ed5849d52b60e2ae39c7e54f849d",
+    "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/spec-change/spec-change.json": "6a126306b194a527a4e72c2e5127bafc6e15c6d6a0a1e925e48b5a8fe7e2edbf",
+    "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/evidence.yaml": "2317d8918fc7568bdb89ab936aee462db826876831c5cebb537566a8e85c1912",
+    "/private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/repair-cycle-input.json": "2ff6984119bdaebc4bfa4715742f37803096ae0725af732717f54156db046437"
+  },
+  "previous_files_preserved": 3537,
+  "prior_candidate_as_input": false,
+  "executor_approved": false,
+  "runtime_executed": false,
+  "commands": [
+    [
+      "replay",
+      "review-approve",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-followup.f54BVy/replay",
+      "--run-id",
+      "development-68716-41-v5",
+      "--approval-token",
+      "79e2bec1cf9c937079ab3c43b96f868360b462c567587ac33196827c38d4fcbf",
+      "--reviewer",
+      "human operator (explicit v5 token approval in current thread)"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-followup.f54BVy/replay",
+      "apply-patch-plan",
+      "RUN_ID=development-68716-41-v5",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "QUERY=substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+      "TASK_TYPE=wrong_result_bugfix",
+      "TARGET_BRANCH=branch-4.1",
+      "PATCH_PHASE=pre_patch",
+      "WORKFLOW_NAME=localization_repository_replay",
+      "CONTEXT_MAX_FILES=11",
+      "CONTEXT_MAX_TOTAL_BYTES=262144",
+      "APPLY_PATCH_ARGS=--localization-review /private/tmp/cirrodata-v017-followup.f54BVy/replay/runs/development-68716-41-v5/localization-review/approved-review.json"
+    ],
+    [
+      "make",
+      "--workspace",
+      "/private/tmp/cirrodata-v017-followup.f54BVy/replay",
+      "candidate-cycle",
+      "RUN_ID=development-68716-41-v5",
+      "CIRRODATA_REPO=/private/tmp/cirrodata-development-68716-69490.tPvS27/doris41",
+      "BASE_REF=5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "CANDIDATE_CYCLE_ACTION=prepare"
+    ]
+  ]
+}

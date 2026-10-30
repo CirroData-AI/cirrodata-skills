@@ -1,0 +1,24 @@
+import java.util.List;
+
+/**
+ * Adjust the plan in logicalApply so that there are no correlated columns in the subquery.
+ * Adjust the positions of apply and sub query nodes and apply,
+ * and adjust the correlated columns to apply to prepare for de nesting.
+ *
+ * For the project and filter on AGG, try to adjust them to apply.
+ * For the project and filter under AGG, bring the filter under AGG and merge it with agg.
+ */
+public class CorrelateApplyToUnCorrelateApply implements BatchRewriteRuleFactory {
+    public static final List<RuleFactory> RULES = ImmutableList.of(
+            new PullUpProjectUnderApply(),
+            new UnCorrelatedApplyFilter(),
+            new UnCorrelatedApplyProjectFilter(),
+            new UnCorrelatedApplyAggregateFilter(),
+            new PullUpCorrelatedFilterUnderApplyAggregateProject()
+    );
+
+    @Override
+    public List<RuleFactory> getRuleFactories() {
+        return RULES;
+    }
+}

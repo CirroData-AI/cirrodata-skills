@@ -1,0 +1,33 @@
+{
+  "schema_version": "cirrodata.run-manifest/v1",
+  "run_id": "development-68716-41-v6",
+  "workflow": "localization_repository_replay",
+  "query": "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution. 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime applicability unconfirmed CREATE TABLE t(id INT, s1 STRING, s2 STRING)   DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num' = '1'); INSERT INTO t VALUES (1, 'aaa', 'aa');  SET enable_sql_cache = false; SELECT substring_index('aaa', 'aa', -1) AS fe, substring_index(s1, s2, -1) AS be FROM t; SET debug_skip_fold_constant = true; SELECT substring_index('aaa', 'aa', -1); FE literal call returns 'a'; column call and debug_skip_fold_constant=true return the empty string. Same function arguments should have consistent results for literal folding and column execution; intended delimiter semantics require review.",
+  "query_sha256": "642c337f58629002b02406cff3971ba06bbf93a9763440bb20b7cfd7c935f33d",
+  "created_at": "2026-10-28T02:11:39Z",
+  "updated_at": "2026-10-28T02:11:39Z",
+  "repo": {
+    "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/doris41",
+    "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_ref": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "base_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "changed_files": {
+      "all": [],
+      "committed": [],
+      "staged": [],
+      "unstaged": [],
+      "untracked": []
+    },
+    "status_porcelain": [],
+    "unstaged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_fingerprints": [],
+    "state_sha256": "62dd429a75a7f376ac2176735517e23822161684ede28c1a0abb2981f15f5ed0",
+    "captured_at": "2026-10-28T02:11:39Z"
+  },
+  "repo_checkpoints": [],
+  "generator": {
+    "name": "run_manifest.py",
+    "version": "2026-07-15-v1-run-manifest-lineage"
+  }
+}

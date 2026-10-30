@@ -1,0 +1,25 @@
+public class EliminateSortUnderApply implements RewriteRuleFactory {
+    @Override
+    public List<Rule> buildRules() {
+        return ImmutableList.of(
+            RuleType.ELIMINATE_SORT_UNDER_APPLY.build(
+                logicalApply(any(), logicalSort()).then(apply -> {
+                    List<Plan> children = new ImmutableList.Builder<Plan>()
+                            .add(apply.left())
+                            .add(apply.right().child())
+                            .build();
+                    return apply.withChildren(children);
+                })
+            ),
+            RuleType.ELIMINATE_SORT_UNDER_APPLY_PROJECT.build(
+                logicalApply(any(), logicalProject(logicalSort())).then(apply -> {
+                    List<Plan> children = new ImmutableList.Builder<Plan>()
+                            .add(apply.left())
+                            .add(apply.right().withChildren(apply.right().child().child()))
+                            .build();
+                    return apply.withChildren(children);
+                })
+            )
+        );
+    }
+}

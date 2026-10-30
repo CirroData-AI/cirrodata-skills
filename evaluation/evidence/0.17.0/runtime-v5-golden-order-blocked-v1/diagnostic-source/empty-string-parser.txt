@@ -1,0 +1,21 @@
+        boolean hasNext() {
+            return it.hasNext()
+        }
+
+        @Override
+        List<String> next() {
+            String line = it.next()
+            if (line.size() == 0) {
+                return ImmutableList.of(line)
+            }
+            CSVRecord record = CSVFormat.MYSQL.parse(new StringReader(line)).first()
+            List<String> row = new ArrayList(record.size())
+            for (int i = 0; i < record.size(); ++i) {
+                row.add(record.get(i))
+            }
+            return row
+        }
+    }
+
+    static class SkipLastEmptyLineIterator implements Iterator<String> {
+        private Iterator<String> it

@@ -1,0 +1,38 @@
+    @Override
+    public Expression visitExistsSubquery(Exists exists, T context) {
+        if (!exists.getCorrelateSlots().isEmpty()) {
+            return exists;
+        }
+        LogicalPlan queryPlan = exists.getQueryPlan();
+        // distinct is useless, remove it
+        if (queryPlan instanceof LogicalProject && ((LogicalProject) queryPlan).isDistinct()) {
+            exists = exists.withSubquery(((LogicalProject) queryPlan).withDistinct(false));
+        }
+        AnalyzedResult analyzedResult = analyzeSubquery(exists);
+        if (analyzedResult.rootIsLimitZero()) {
+            return BooleanLiteral.of(exists.isNot());
+        }
+        if (analyzedResult.isCorrelated() && analyzedResult.rootIsLimitWithOffset()) {
+            throw new AnalysisException("Unsupported correlated subquery with a LIMIT clause with offset > 0 "
+                    + analyzedResult.getLogicalPlan());
+        }
+        return new Exists(analyzedResult.getLogicalPlan(), analyzedResult.getCorrelatedSlots(), exists.isNot());
+    }
+
+    @Override
+    public Expression visitInSubquery(InSubquery expr, T context) {
+        if (!expr.getCorrelateSlots().isEmpty()) {
+            return expr;
+        }
+        LogicalPlan queryPlan = expr.getQueryPlan();
+        // distinct is useless, remove it
+        if (queryPlan instanceof LogicalProject && ((LogicalProject) queryPlan).isDistinct()) {
+            expr = expr.withSubquery(((LogicalProject) queryPlan).withDistinct(false));
+        }
+        AnalyzedResult analyzedResult = analyzeSubquery(expr);
+
+        checkOutputColumn(analyzedResult.getLogicalPlan());
+        checkNoCorrelatedSlotsUnderAgg(analyzedResult);
+        checkRootIsLimit(analyzedResult);
+
+        return new InSubquery(
