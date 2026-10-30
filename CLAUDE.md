@@ -182,7 +182,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.17.0`, release convergence; stable release remains 0.16.1) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.17.0`, released stable on 2026-10-30) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -220,12 +220,14 @@ look better; the known misses are recorded in `CHANGELOG.md` instead.
 ## Tests
 
 0.17.0 development acceptance is reconciled in `docs/v0.17.0-plan-audit.md`; current VERSION is
-0.17.0 in release convergence, not published. Material commit `2f30a02` preserves 1,427 checksum
+0.17.0, released from `v0.17.0@2745a48610d5e9d015c7dd817ddb0b26aea3e095`. Material commit `2f30a02` preserves 1,427 checksum
 entries; clean reconsumption verifies the actual #68716 v6 issue_verified reports. #69490 remains
 baseline-inapplicable/blocked per explicit user-approved correction, never a second successful repair.
-571 tests, nine-case repository non-regression and affected 3.1/4.0/4.1 Manifest replays passed.
+571 development tests, nine-case repository non-regression and affected 3.1/4.0/4.1 Manifest replays passed;
+the release adds a catalog boundary guard, for 572 passing tests.
 Disclose the historical Cloud blocker accuracy 8/9 and non-identical diagnostic counters. No fresh
-held-out or whole-branch claim. New candidate CI/package/readiness and dual-role approval are pending;
+held-out or whole-branch claim. Fresh candidate-bound dual-role approvals, final clean package/readiness
+and Python 3.10–3.14/JDK 17 CI passed; all six published assets were downloaded and hash-verified;
 see `docs/v0.17.0-release-acceptance.md`. Do not reuse old release approvals or commit Doris.
 
 0.16.1 contract patch development is scoped in `docs/v0.16.1-scope-freeze.md`; product VERSION is

@@ -4,9 +4,11 @@
 
 ## 0.17.0 - 2026-10-30
 
-Release candidate in convergence; not published. Local acceptance-material commit `2f30a02` passed
-clean evidence reconsumption. Package, current-candidate CI/readiness and fresh dual-role release
-approval are separate gates. Claims are limited to #68716 strict issue verification and #69490
+Released with fresh candidate-bound approval from pilot_operator kingstar158 and release_owner jijiawei.
+Tag `v0.17.0` binds `2745a48610d5e9d015c7dd817ddb0b26aea3e095`; 572 tests, Python 3.10–3.14 CI,
+four-profile installation smoke and final clean package/readiness passed. Six assets were downloaded
+and hash-verified. Acceptance-material commit `2f30a02` passed clean evidence reconsumption.
+Claims are limited to #68716 strict issue verification and #69490
 baseline-inapplicable development blocking, not two successful repairs or new held-out generalization.
 
 - Preserve the first candidate package failure caused by a stale fixed record-only count. Keep the

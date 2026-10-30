@@ -1,6 +1,7 @@
 # 0.17.0 发布证据
 
-状态：release convergence，尚未发布。本版准确候选双角色审批已取得，待最终干净门禁。
+状态：released，2026-10-30。`v0.17.0` 绑定 `2745a48610d5e9d015c7dd817ddb0b26aea3e095`。
+本版准确候选双角色批准、最终干净门禁及六项 CI 完成，六个附件下载校验通过。
 开发声明限定为 68716 严格 issue_verified + 69490 基线不适用阻断；不宣称两例修复、
 独立 held-out、整分支资格或 Doris 提交交付。
 
@@ -16,3 +17,7 @@
 2026-10-30：`approvals.json` 记录用户对 3239a2f / 9816b33f… 的两位准确候选新批准。
 `preapproval/` 保留干净 8542bf2 的审批前 package/readiness 和六项实际成功 CI；当时
 readiness 仅因两位 pending 而 blocked。新批准不改核心场景清单，也不授权 Doris 操作。
+
+`final/` 是最终准确发布提交的 CI、package/readiness、真实发布元数据与六附件下载核对，
+由独立 `final/SHA256SUMS` 绑定；不覆盖准备阶段或核心场景库存。
+tag 之后的发布文档收尾不改变已发布附件及其源提交。
