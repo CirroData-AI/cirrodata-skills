@@ -1,0 +1,169 @@
+{
+  "payload": {
+    "schema_version": "cirrodata.localization-review/v1",
+    "run_id": "development-68716-41-v6",
+    "workspace": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay",
+    "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "input_sha256": "e7db56e6a29ba85566bc31a72a0561470a98a7620f0fd32ae7b4d97615bcef4f",
+    "investigation": {
+      "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/investigation.json",
+      "sha256": "ae77744892676f1399aebab84517ca0414d5ada49016729a7d17cea6be09ea18"
+    },
+    "source_manifest": {
+      "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/localization-review/source-manifest.json",
+      "sha256": "5cf9b30af854a0d85a56ac698d5bf58dc844c9d541a5b1ff968d6b5333500b55"
+    },
+    "inputs": {
+      "patch_plan": {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/patch-plan.json",
+        "sha256": "b55517066a7beb58d7cd0e0d540932836842e0e0ce31082bdfb5a3af6999bf77"
+      },
+      "context_pack": {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/context-pack/context-pack.json",
+        "sha256": "0f7d5c24239c78411052843c48955712cd80bb874affdba2beb7819ee1d93d02"
+      },
+      "spec_change": {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/spec-change/spec-change.json",
+        "sha256": "9969eaa4ca181231ba4b8b52b914f2221c836432290787e0bf30d2e737db68e6"
+      },
+      "evidence": {
+        "path": "/private/tmp/cirrodata-v017-v6.Mb0Gfz/replay/runs/development-68716-41-v6/evidence.yaml",
+        "sha256": "ff8fad7583c05182e8cc292fc991a039b07ed4255b436434e3d6c3a3762e1cfc"
+      }
+    },
+    "source_reviews": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "blob_id": "0995c68c55924738d16aacf790c303dbf85daf1a",
+        "line_start": 801,
+        "line_end": 827,
+        "lines_sha256": "05bb046372780ef8224ef07fc4ca45b32163e1e71516e044ef8c4d5def3a88cb",
+        "rationale": "FE method splits from the left even for negative counts; change folding direction here. BE is a read-only semantic comparison, not a permitted companion edit.",
+        "investigation_support": "retrieved"
+      }
+    ],
+    "test_reviews": [
+      {
+        "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+        "blob_id": "80fb3b5318da1dc8f48441e3dcb41969a9380602",
+        "line_start": 91,
+        "line_end": 109,
+        "lines_sha256": "c72d7b4f9a2b6ec794967cf76f722a40e012c3dca54186ec27b7ab2de82cb4f2",
+        "rationale": "Existing suite is an authoring container, not proof of these missing boundary assertions; use unique new tags and exact golden rows. v6 additionally requires native forward golden reachability, including all three existing sql calls; the v5 prepended-block layout is rejected. This is a new review, not inherited approval.",
+        "expected_behavior": "Negative counts locate the rightmost non-overlapping delimiter. Add row (11, aaa, aa, -1) to test_dynamic_params before new assertions, restore session state and preserve suite cleanup. Literal folding, fold-disabled execution and the column result must be the empty string, not merely equal to each other. Place the new insert and eight reviewed assertions after the existing test_dynamic_params data insert but before its existing qt_sql query; delete only the temporary id=11 row before that old query so its original result is unchanged. Place the eight new golden blocks after the first two old sql blocks and before the third old sql block, preserving all existing output rows and original EOF bytes. Keep statement-local hints, approved literal SQL/expected rows and cleanup unchanged. Do not append whitespace-only EOF or relax any gate.",
+        "assertion_kind": "human_semantic_review",
+        "coverage_decision": "authoring_required",
+        "planned_assertions": [
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_fold_rightmost",
+            "sql": "select /*+ SET_VAR(debug_skip_fold_constant=false, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)",
+            "sql_sha256": "513d972632fe508b43522e4ca9dfd4f05ad7029beecad2319ef5ce3ed39acd82",
+            "expected_rows": [
+              [
+                ""
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_execute_rightmost",
+            "sql": "select /*+ SET_VAR(debug_skip_fold_constant=true, enable_sql_cache=false) */ substring_index('aaa', 'aa', -1)",
+            "sql_sha256": "4d4839aed691393b53fbae2d4caac3996bca280d3096080c3bcce8a5aef6dca9",
+            "expected_rows": [
+              [
+                ""
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_column_rightmost",
+            "sql": "select /*+ SET_VAR(enable_sql_cache=false) */ substring_index(source_str, delimiter, count_val) from test_dynamic_params where id = 11",
+            "sql_sha256": "f2e00f479c445c6ca8d8a02cd3b0c19572f6ed85fcca315128d8c1d3e83c8669",
+            "expected_rows": [
+              [
+                ""
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_positive_overlap",
+            "sql": "select substring_index('aaa', 'aa', 1)",
+            "sql_sha256": "4c879d3c49cfb9f076c50ed806e6f8a429d7ce6efbcdf34e9398501326876f90",
+            "expected_rows": [
+              [
+                ""
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_ordinary_reverse",
+            "sql": "select substring_index('a,b,c', ',', -2)",
+            "sql_sha256": "17f2c73ad46c6d506e7239175c4b00b4d71f4942660e850d92bd00f0902760a0",
+            "expected_rows": [
+              [
+                "b,c"
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_beyond_occurrences",
+            "sql": "select substring_index('aaa', 'aa', -5)",
+            "sql_sha256": "f9b8a6eb89f86545ef01fb9077e9ce48d925ae9d69fc9efb231b550bcf2c8e4c",
+            "expected_rows": [
+              [
+                "aaa"
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_nullable_control",
+            "sql": "select substring_index(cast(null as string), 'aa', -1)",
+            "sql_sha256": "33ec1ce88ccd034d23a8a167c336caf14b9c8f598f10ce452aefb7f669c2c18d",
+            "expected_rows": [
+              [
+                null
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          },
+          {
+            "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+            "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+            "tag": "review_overlap_suffix",
+            "sql": "select substring_index('baaab', 'aa', -1)",
+            "sql_sha256": "a9c9b9f759cb31e3d84ea6ea9b0bea3de1812dafa43dda45f9e3d9484e241fd6",
+            "expected_rows": [
+              [
+                "b"
+              ]
+            ],
+            "status": "authoring_required_not_executed"
+          }
+        ]
+      }
+    ],
+    "authority": "approve_declared_candidates_only",
+    "execution_authorized": false
+  },
+  "approval_token": "3b24295bdf717641b35160938bc8bad16e76047d06b2c54eaec4c8077e44e260",
+  "status": "awaiting_human_review"
+}
