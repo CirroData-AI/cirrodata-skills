@@ -1,0 +1,71 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "v018-old-community-68749-v1",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "input_sha256": "590e89073aa3d3dc4fc11f135e2df05457589a272714b24443798217f75b8151",
+  "parent_sha256": "93cddfd782f7346d1aaaf3a0463cd4f8536fe614ce8709894ad34aaca3d1bf5e",
+  "request_sha256": "c2d82a18576f68a98a0bd1cf8a3e276143ece9d76054ade9a4f9d49af879caee",
+  "sequence": 2,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+      "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+      "offset": 0,
+      "length": 8192,
+      "terms": [
+        "checkDistributionColumnType"
+      ],
+      "text": "// Licensed to the Apache Software Foundation (ASF) under one\n// or more contributor license agreements.  See the NOTICE file\n// distributed with this work for additional information\n// regarding copyright ownership.  The ASF licenses this file\n// to you under the Apache License, Version 2.0 (the\n// \"License\"); you may not use this file except in compliance\n// with the License.  You may obtain a copy of the License at\n//\n//   http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing,\n// software distributed under the License is distributed on an\n// \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n// KIND, either express or implied.  See the License for the\n// specific language governing permissions and limitations\n// under the License.\n\npackage org.apache.doris.catalog;\n\nimport org.apache.doris.analysis.DistributionDesc;\nimport org.apache.doris.analysis.HashDistributionDesc;\nimport org.apache.doris.common.DdlException;\n\nimport com.google.common.base.Joiner;\nimport com.google.common.collect.Lists;\nimport com.google.gson.annotations.SerializedName;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/**\n * Hash Distribution Info.\n */\npublic class HashDistributionInfo extends DistributionInfo {\n    @SerializedName(value = \"distributionColumns\")\n    private List<Column> distributionColumns;\n\n    public HashDistributionInfo() {\n        super();\n        this.distributionColumns = new ArrayList<Column>();\n    }\n\n    public HashDistributionInfo(int bucketNum, List<Column> distributionColumns) {\n        super(DistributionInfoType.HASH, bucketNum);\n        this.distributionColumns = distributionColumns;\n    }\n\n    public HashDistributionInfo(int bucketNum, boolean autoBucket, List<Column> distributionColumns) {\n        super(DistributionInfoType.HASH, bucketNum, autoBucket);\n        this.distributionColumns = distributionColumns;\n    }\n\n    public List<Column> getDistributionColumns() {\n        return distributionColumns;\n    }\n\n    public static void checkDistributionColumnType(String columnName, Type type) throws DdlException {\n        if (type.isArrayType()) {\n            throw new DdlException(\"Array Type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isMapType()) {\n            throw new DdlException(\"Map Type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isStructType()) {\n            throw new DdlException(\"Struct Type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isJsonbType()) {\n            throw new DdlException(\"JsonType type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isVariantType()) {\n            throw new DdlException(\"Variant type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isFloatingPointType()) {\n            throw new DdlException(\"Floating point type should not be used in distribution column[\"\n                    + columnName + \"].\");\n        }\n    }\n\n    public boolean sameDistributionColumns(HashDistributionInfo other) {\n        if (distributionColumns.size() != other.distributionColumns.size()) {\n            return false;\n        }\n        for (int i = 0; i < distributionColumns.size(); ++i) {\n            if (!distributionColumns.get(i).equalsForDistribution(other.distributionColumns.get(i))) {\n                return false;\n            }\n        }\n        return true;\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) {\n            return true;\n        }\n        if (o == null || getClass() != o.getClass()) {\n            return false;\n        }\n        if (!super.equals(o)) {\n            return false;\n        }\n        HashDistributionInfo that = (HashDistributionInfo) o;\n        return bucketNum == that.bucketNum && sameDistributionColumns(that);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(super.hashCode(), distributionColumns, bucketNum);\n    }\n\n    @Override\n    public DistributionDesc toDistributionDesc() {\n        List<String> distriColNames = Lists.newArrayList();\n        for (Column col : distributionColumns) {\n            distriColNames.add(col.getName());\n        }\n        DistributionDesc distributionDesc = new HashDistributionDesc(bucketNum, autoBucket, distriColNames);\n        return distributionDesc;\n    }\n\n    @Override\n    public String getColumnsName() {\n        List<String> colNames = Lists.newArrayList();\n        for (Column column : distributionColumns) {\n            colNames.add(\"`\" + column.getName() + \"`\");\n        }\n        return Joiner.on(\", \").join(colNames);\n    }\n\n    @Override\n    public String toSql(boolean forSync) {\n        StringBuilder builder = new StringBuilder();\n        builder.append(\"DISTRIBUTED BY HASH(\");\n        builder.append(getColumnsName());\n\n        if (autoBucket && !forSync) {\n            builder.append(\") BUCKETS AUTO\");\n        } else {\n            builder.append(\") BUCKETS \").append(bucketNum);\n        }\n        return builder.toString();\n    }\n\n    @Override\n    public String toString() {\n        StringBuilder builder = new StringBuilder();\n        builder.append(\"type: \").append(type).append(\"; \");\n\n        builder.append(\"distribution columns: [\");\n        for (Column column : distributionColumns) {\n            builder.append(column.getName()).append(\",\");\n        }\n        builder.append(\"]; \");\n\n        if (autoBucket) {\n            builder.append(\"bucket num: auto;\");\n        } else {\n            builder.append(\"bucket num: \").append(bucketNum).append(\";\");\n        }\n\n        return builder.toString();\n    }\n\n    public RandomDistributionInfo toRandomDistributionInfo() {\n        return new RandomDistributionInfo(bucketNum);\n    }\n\n    public void setDistributionColumns(List<Column> column) {\n        this.distributionColumns = column;\n    }\n}\n",
+      "excerpt_sha256": "3daa2ed64aceef245144ade6bd1a14c32a8ccf4bf2c743ef962f5005eddbc110",
+      "line_start": 1,
+      "symbols": [
+        {
+          "term": "checkDistributionColumnType",
+          "kind": "function_definition",
+          "line": 58,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": true
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+      "blob_id": "6fbc931341d5498fc054972292be3095e38d4b08",
+      "offset": 0,
+      "length": 8192,
+      "terms": [
+        "checkDistributionColumnType"
+      ],
+      "text": "// Licensed to the Apache Software Foundation (ASF) under one\n// or more contributor license agreements.  See the NOTICE file\n// distributed with this work for additional information\n// regarding copyright ownership.  The ASF licenses this file\n// to you under the Apache License, Version 2.0 (the\n// \"License\"); you may not use this file except in compliance\n// with the License.  You may obtain a copy of the License at\n//\n//   http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing,\n// software distributed under the License is distributed on an\n// \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n// KIND, either express or implied.  See the License for the\n// specific language governing permissions and limitations\n// under the License.\n\npackage org.apache.doris.analysis;\n\nimport org.apache.doris.catalog.Column;\nimport org.apache.doris.catalog.DistributionInfo;\nimport org.apache.doris.catalog.DistributionInfo.DistributionInfoType;\nimport org.apache.doris.catalog.HashDistributionInfo;\nimport org.apache.doris.catalog.KeysType;\nimport org.apache.doris.common.AnalysisException;\nimport org.apache.doris.common.DdlException;\n\nimport com.google.common.collect.Lists;\nimport com.google.common.collect.Sets;\n\nimport java.util.List;\nimport java.util.Set;\n\npublic class HashDistributionDesc extends DistributionDesc {\n    private List<String> distributionColumnNames;\n\n    public HashDistributionDesc(int numBucket, List<String> distributionColumnNames) {\n        super(numBucket);\n        type = DistributionInfoType.HASH;\n        this.distributionColumnNames = distributionColumnNames;\n    }\n\n    public HashDistributionDesc(int numBucket, boolean autoBucket, List<String> distributionColumnNames) {\n        super(numBucket, autoBucket);\n        type = DistributionInfoType.HASH;\n        this.distributionColumnNames = distributionColumnNames;\n    }\n\n    @Override\n    public List<String> getDistributionColumnNames() {\n        return distributionColumnNames;\n    }\n\n    @Override\n    public void analyze(Set<String> colSet, List<ColumnDef> columnDefs, KeysDesc keysDesc) throws AnalysisException {\n        if (numBucket <= 0) {\n            throw new AnalysisException(\"Number of hash distribution should be greater than zero.\");\n        }\n        if (distributionColumnNames == null || distributionColumnNames.size() == 0) {\n            throw new AnalysisException(\"Number of hash column should be larger than zero.\");\n        }\n        Set<String> distColSet = Sets.newTreeSet(String.CASE_INSENSITIVE_ORDER);\n        for (String columnName : distributionColumnNames) {\n            if (!colSet.contains(columnName)) {\n                throw new AnalysisException(\"Distribution column(\" + columnName + \") doesn't exist.\");\n            }\n            if (!distColSet.add(columnName)) {\n                throw new AnalysisException(\"Duplicated distribution column \" + columnName);\n            }\n            for (ColumnDef columnDef : columnDefs) {\n                if (columnDef.getName().equalsIgnoreCase(columnName)) {\n                    if (!columnDef.isKey() && (keysDesc.getKeysType() == KeysType.UNIQUE_KEYS\n                            || keysDesc.getKeysType() == KeysType.AGG_KEYS)) {\n                        throw new AnalysisException(\"Distribution column[\" + columnName + \"] is not key column\");\n                    }\n                    break;\n                }\n            }\n        }\n    }\n\n    @Override\n    public String toSql() {\n        StringBuilder stringBuilder = new StringBuilder();\n        stringBuilder.append(\"DISTRIBUTED BY HASH(\");\n        int i = 0;\n        for (String columnName : distributionColumnNames) {\n            if (i != 0) {\n                stringBuilder.append(\", \");\n            }\n            stringBuilder.append(\"`\").append(columnName).append(\"`\");\n            i++;\n        }\n        stringBuilder.append(\")\\n\");\n        if (autoBucket) {\n            stringBuilder.append(\"BUCKETS AUTO\");\n        } else {\n            stringBuilder.append(\"BUCKETS \").append(numBucket);\n        }\n        return stringBuilder.toString();\n    }\n\n    @Override\n    public String toString() {\n        return toSql();\n    }\n\n    @Override\n    public DistributionInfo toDistributionInfo(List<Column> columns) throws DdlException {\n        List<Column> distributionColumns = Lists.newArrayList();\n\n        // check and get distribution column\n        for (String colName : distributionColumnNames) {\n            boolean find = false;\n            for (Column column : columns) {\n                if (column.getName().equalsIgnoreCase(colName)) {\n                    HashDistributionInfo.checkDistributionColumnType(column.getName(), column.getType());\n\n                    // distribution info and base columns persist seperately inside OlapTable, so we need deep copy\n                    // to avoid modify table columns also modify columns inside distribution info.\n                    distributionColumns.add(new Column(column));\n                    find = true;\n                    break;\n                }\n            }\n            if (!find) {\n                throw new DdlException(\"Distribution column[\" + colName + \"] does not found\");\n            }\n        }\n\n        HashDistributionInfo hashDistributionInfo =\n                                new HashDistributionInfo(numBucket, autoBucket, distributionColumns);\n        return hashDistributionInfo;\n    }\n}\n",
+      "excerpt_sha256": "f8ed36d249324f264420a56b3df4d9242011e5dfd82cb75cfe566cf5893ba67a",
+      "line_start": 1,
+      "symbols": [
+        {
+          "term": "checkDistributionColumnType",
+          "kind": "code_reference",
+          "line": 117,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": true
+    }
+  ],
+  "producer_sha256": "f0ecf87d1cce344f1797e057dd3cfb74b6a81024089be854c9ed239bb807fefd",
+  "round_read_bytes": 0,
+  "cumulative_read_bytes": 11443,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+      "term": "checkDistributionColumnType",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

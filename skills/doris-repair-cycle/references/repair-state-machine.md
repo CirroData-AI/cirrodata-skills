@@ -37,3 +37,17 @@ localization errors, environment problems, and policy drift do not authorize sou
 
 Failure analysis records a bounded next action; it never authorizes automatic post-test repair. External
 delivery is recorded only after separately authorized action actually succeeds.
+
+## Read-only investigation when localization is blocked
+
+For missing or ambiguous localization evidence, read the blocker before proposing
+`cirrodata-skills replay investigate-v2 --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID" --index-dir "$INDEX_DIR"`.
+Use only the explicitly selected run and its accurate, clean baseline; `INDEX_DIR` must be the operator-selected
+shared repository index with a verified v2 binding. Do not search other runs for an index or build missing inputs
+from evaluator labels. A legacy index needs rebuilding through the control plane, not a silent fallback.
+
+This is an explicit read-only diagnostic, not the status command's next repair stage. Keep the blocked state;
+do not retry it automatically on unchanged inputs. Preserve its output separately from frozen earlier reports.
+Review missing anchors, deferred reads and source responsibility before proposing a new bounded investigation.
+Input, lineage, dirty-checkout and permission failures must be resolved first, not bypassed with investigation.
+Clues and sampling groups grant no editable files, required tests, Candidate or Executor approval.

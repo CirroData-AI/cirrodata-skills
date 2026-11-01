@@ -45,7 +45,7 @@ def is_test(path: str) -> bool:
     return "test" in parts or "tests" in parts or path.endswith((".groovy", ".sql"))
 
 
-def bound_problem(contract: dict) -> tuple[str, str | None, dict]:
+def bound_problem(contract: dict, *, behavior: bool = False) -> tuple[str, str | None, dict]:
     """Use only an explicitly bound, label-free localization input, if present.
 
     Keep original SQL newlines: flattening the command query would turn a SQL
@@ -75,19 +75,57 @@ def bound_problem(contract: dict) -> tuple[str, str | None, dict]:
             raise QualificationError('structured investigation input must exclude labels and historical patches')
         reproduction = value.get('reproduction', {})
         sql = reproduction.get('sql') if isinstance(reproduction, dict) else None
-        if not isinstance(sql, str) or not sql.strip():
+        if (not isinstance(sql, str) or not sql.strip()) and not behavior:
             raise QualificationError('structured investigation input requires explicit reproduction.sql')
         description = value.get('description')
         if not isinstance(description, str):
             raise QualificationError('structured investigation input requires a description')
-        inputs.append((description + '\n' + sql, sql, {'kind': 'bound_localization_input', 'sha256': item['sha256']}))
+        if behavior:
+            if not isinstance(reproduction, dict):
+                raise QualificationError('behavior reproduction must be structured')
+            import json
+            selected = {key: reproduction[key] for key in ('operation', 'actual', 'expected', 'error', 'stacktrace', 'response') if key in reproduction}
+            if isinstance(reproduction.get('stream_load'), dict):
+                selected['stream_load'] = {key: reproduction['stream_load'][key] for key in
+                    ('format', 'read_json_by_line', 'payload_json_lines', 'response') if key in reproduction['stream_load']}
+            sql = sql if isinstance(sql, str) and sql.strip() else None
+            if sql is None and not any(selected.values()):
+                raise QualificationError('behavior investigation requires concrete observed evidence')
+            detail = json.dumps(selected, ensure_ascii=False, sort_keys=True)
+            if len(detail.encode()) > 32768:
+                raise QualificationError('behavior projection exceeds 32 KiB')
+            inputs.append((description + '\n' + (sql or '') + '\n' + detail, sql,
+                           {'kind': 'bound_behavior_input', 'sha256': item['sha256']}))
+        else:
+            inputs.append((description + '\n' + sql, sql, {'kind': 'bound_localization_input', 'sha256': item['sha256']}))
     if len(inputs) > 1:
         raise QualificationError('multiple structured SQL inputs are ambiguous; no scope authorized')
     return inputs[0] if inputs else (contract['query'], None, {'kind': 'frozen_query'})
 
 
+def package_round_robin(paths: list[str]) -> list[str]:
+    """Fair inspection order, not a responsibility or edit-authorization ranking.
+
+    Parent directories are lexical package proxies, not inferred semantic modules.
+    Preserve relevance order within each package and first-seen package order.
+    """
+    from collections import deque
+
+    groups = {}
+    for path in paths:
+        groups.setdefault(path.rpartition('/')[0] or '.', deque()).append(path)
+    active = deque(groups.values())
+    ordered = []
+    while active:
+        group = active.popleft()
+        ordered.append(group.popleft())
+        if group:
+            active.append(group)
+    return ordered
+
+
 def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_terms: int = 12,
-                    control_root: Path | None = None) -> dict:
+                    control_root: Path | None = None, relation_index: Path | None = None) -> dict:
     if not 1 <= max_files <= 32 or not 1 <= max_terms <= 12:
         raise QualificationError("investigation budgets require 1..32 files and 1..12 terms")
     run = run_directory(workspace, run_id)
@@ -108,7 +146,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         raise QualificationError("investigation semantics policy cannot be a symlink")
     policy_hash = sha256_file(policy_path)
     policy = validate_document(root, policy_path, "investigation-semantics.schema.json")
-    problem, sql, query_source = bound_problem(contract)
+    problem, sql, query_source = bound_problem(contract, behavior=relation_index is not None)
     features = project_problem(problem, policy, identifier_terms(problem), sql_text=sql)
     features['query_source'] = query_source
     all_terms = features["direct_terms"]
@@ -135,12 +173,21 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                          baseline, "--", *SOURCE_PATTERNS, missing_ok=True)
         return {item.decode("utf-8").removeprefix(baseline + ":") for item in raw.split(b"\0") if item}
 
+    relation_hits, relation_binding = [], None
+    if relation_index is not None:
+        from .relation_index import query_relations
+        relation_hits, relation_binding = query_relations(repo, relation_index, baseline, features['function_calls'] + terms)
+        for anchor in relation_hits:
+            candidates.setdefault(anchor['path'], set()).add(anchor['symbol'] or anchor['key'])
+            for target in anchor['targets']:
+                candidates.setdefault(target['path'], set()).add(target['symbol'])
     direct_matches = {path: set(matched) for path, matched in candidates.items()}
     proposals, semantic_probes = operation_candidates(features, semantic_lookup, budget=max_terms - len(terms))
     for path, proposal in proposals.items():
         candidates.setdefault(path, set()).update(proposal["operation_tokens"])
     ranked = sorted(candidates, key=lambda path: (path not in direct_matches, -proposals.get(path, {}).get("score", 0),
                                                 -len(candidates[path]), path))
+    inspection_order = package_round_robin(ranked) if relation_index is not None else ranked
     files = []
     inspected_bytes = 0
     inspected_files = 0
@@ -185,7 +232,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         golden_cache[path] = result
         return result
     # Git objects, not working-tree bytes or historical patches, bind each clue.
-    for path in ranked[:64]:
+    for path in inspection_order[:64]:
         entry = git_output(repo, "ls-tree", "-z", baseline, "--", path).split(b"\0")[0]
         metadata, separator, name = entry.partition(b"\t")
         fields = metadata.split()
@@ -265,6 +312,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     semantic_terms = ({token for operation in features["operations"] for token in operation["symbol_tokens"]}
                       | set(features["conversion_target_types"][:4]))
     assessment = assess_scope_and_tests(files, features, incomplete=bool(
+        (relation_binding and relation_binding['inspection_gaps']) or
         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
         or any(item["implementation_evidence_incomplete"] for item in files if item["kind"] == "source")
         or semantic_terms - set(semantic_probes) or len(features["conversion_target_types"]) > 4))
@@ -279,7 +327,12 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                     base_ref=binding["base_ref"])
     if sha256_file(contract_path) != input_hash or sha256_file(policy_path) != policy_hash:
         raise QualificationError("investigation input or semantics policy changed during retrieval; no report authorized")
-    return {"schema_version": "cirrodata.localization-investigation/v1", "run_id": run_id,
+    if relation_index is not None:
+        from .index_binding import validate_index
+        final_binding = validate_index(repo, relation_index, baseline)
+        if final_binding['index_files_sha256']['relations.jsonl'] != relation_binding['relations_sha256']:
+            raise QualificationError('relation index changed during source inspection')
+    report = {"schema_version": "cirrodata.localization-investigation/v1", "run_id": run_id,
             "mode": "investigation_only", "baseline_commit": baseline,
             "input_sha256": input_hash,
             "status": "clues_found" if any(item["symbol_evidence"] for item in files) else "evidence_required",
@@ -311,3 +364,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             "next_action": "Review source responsibility and assertion coverage; mapping and Manifest gates remain required."
                            if files else "Provide a concrete function/symbol in a new frozen task input; preserve this run.",
             "claim": "Read-only lexical definition/reference clues, not an AST, Context Pack, Manifest, confirmed root cause or test coverage."}
+    if relation_index is not None:
+        report['budget']['candidate_sampling'] = {
+            'strategy': 'parent_directory_round_robin/v1',
+            'group_semantics': 'lexical_path_parent_not_confirmed_module',
+            'candidate_groups': len({path.rpartition('/')[0] or '.' for path in ranked}),
+            'scheduled_paths': inspection_order[:64],
+            'deferred_paths': inspection_order[64:],
+            'final_selection': 'evidence_ranked_not_group_quota',
+        }
+        report.update(schema_version='cirrodata.localization-investigation/v2', relation_evidence=relation_hits,
+                      relation_binding=relation_binding, input_projection='behavior-v1')
+    return report

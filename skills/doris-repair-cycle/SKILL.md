@@ -28,7 +28,7 @@ For resume, run `bootstrap-check` first. Execute only the single `next_command` 
 expand ambiguous groups, or treat Context Pack drops as readable context.
 
 Read [references/repair-state-machine.md](references/repair-state-machine.md) when selecting or reviewing a
-stage. It defines root resolution, placeholders, state transitions, approvals, failure classes, and closure.
+stage or proposing read-only investigation after a localization blocker. It defines transitions, approvals and closure.
 For branch qualification or repeatable replay, read [references/branch-replay.md](references/branch-replay.md)
 for mapping explanations, saved runtime options, environment checks and single-step resume.
 

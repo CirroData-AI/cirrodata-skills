@@ -10,6 +10,7 @@ Outputs under .generated/repo-index by default:
 - files.jsonl: one record per source/config/doc/test file
 - symbols.jsonl: class/function/method/service records
 - tests.jsonl: test files/suites and suggested run commands
+- relations.jsonl: lexical registration/navigation anchors, bound with the same tree
 - summary.json: aggregate stats and extraction-method distribution
 
 Examples:
@@ -41,7 +42,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-10-21-v2.12-exact-index-binding"
+VERSION = "2026-11-01-v2.13-registration-relations"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -54,7 +55,7 @@ IGNORE_DIR_PARTS = {
 SOURCE_EXTENSIONS = {
     ".java", ".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".hh",
     ".proto", ".thrift", ".groovy", ".py", ".sh", ".cmake", ".md",
-    ".yaml", ".yml", ".xml", ".json", ".sql",
+    ".yaml", ".yml", ".xml", ".json", ".sql", ".g4",
 }
 TEXT_EXTENSIONS = SOURCE_EXTENSIONS | {".txt", ".conf", ".properties"}
 
@@ -923,10 +924,20 @@ def build_index(
     test_records: List[TestRecord] = []
     ts_extractor = TreeSitterExtractor(enable_tree_sitter, tree_sitter_languages)
     tracked = None
+    blobs = {}
+    relation_records = []
+    from cirrodata_skills.relation_index import extract_anchors, resolve_anchors
     if before:
         result = subprocess.run(['git', '--no-replace-objects', '-C', str(repo_dir), 'ls-files', '-z'],
                                 capture_output=True, check=True)
         tracked = {name.decode('utf-8') for name in result.stdout.split(b'\0') if name}
+        tree = subprocess.run(['git', '--no-replace-objects', '-C', str(repo_dir), 'ls-tree', '-r', '-z', before['head_sha']], capture_output=True, check=True)
+        for row in tree.stdout.split(b'\0'):
+            if row:
+                metadata, name = row.split(b'\t', 1)
+                mode, kind, blob = metadata.split()
+                if mode in (b'100644', b'100755') and kind == b'blob':
+                    blobs[name.decode()] = blob.decode()
 
     for path in iter_repo_files(repo_dir):
         rel = normalize_rel_path(path, repo_dir)
@@ -942,6 +953,11 @@ def build_index(
         module = detect_module(rel)
         language = detect_language(ext)
         content = read_text_sample(path, max_file_size_kb) if ext in TEXT_EXTENSIONS else None
+        if rel in blobs:
+            relation_records.extend(extract_anchors(rel, content or '', blobs[rel], complete=content is not None))
+            if content is None:
+                relation_records.append({'kind': 'inspection_gap', 'key': '', 'path': rel, 'line': 1,
+                                         'blob_id': blobs[rel], 'symbol': '', 'confidence': 'uninspected', 'source_complete': False})
         symbols, extraction_method = extract_symbols(rel, module, language, content, ts_extractor, fallback_regex)
         symbol_records.extend(symbols)
         symbol_names = [s.name for s in symbols[:40]]
@@ -982,10 +998,12 @@ def build_index(
     write_jsonl(output_dir / "files.jsonl", [asdict(r) for r in file_records])
     write_jsonl(output_dir / "symbols.jsonl", [asdict(r) for r in symbol_records])
     write_jsonl(output_dir / "tests.jsonl", [asdict(r) for r in test_records])
+    write_jsonl(output_dir / "relations.jsonl", resolve_anchors(relation_records))
     summary = build_summary(repo_dir, file_records, symbol_records, test_records, ts_extractor.status())
     summary['repository_binding'] = bind_index(repo_dir, output_dir, before, producer=VERSION, config={
         'max_file_size_kb': max_file_size_kb, 'enable_tree_sitter': enable_tree_sitter,
-        'tree_sitter_languages': sorted(tree_sitter_languages), 'fallback_regex': fallback_regex})
+        'tree_sitter_languages': sorted(tree_sitter_languages), 'fallback_regex': fallback_regex,
+        'relation_index_version': 1})
     (output_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 

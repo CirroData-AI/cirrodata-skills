@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 SCHEMA = "cirrodata.repository-index-binding/v1"
+RELATION_SCHEMA = "cirrodata.repository-index-binding/v2"
 INDEX_FILES = ("files.jsonl", "symbols.jsonl", "tests.jsonl")
 
 
@@ -46,9 +47,10 @@ def bind_index(repo: Path, index: Path, before: dict | None, *, config: dict, pr
     after = repository_identity(repo)
     if before != after:
         raise IndexBindingError('INDEX_SOURCE_CHANGED: repository changed during indexing; discard and rebuild')
-    return {'schema_version': SCHEMA, 'status': 'bound', **after,
+    names = INDEX_FILES + ('relations.jsonl',) if config.get('relation_index_version') == 1 else INDEX_FILES
+    return {'schema_version': RELATION_SCHEMA if len(names) > 3 else SCHEMA, 'status': 'bound', **after,
             'producer_version': producer, 'extraction_config': config,
-            'index_files_sha256': {name: sha256(index / name) for name in INDEX_FILES}}
+            'index_files_sha256': {name: sha256(index / name) for name in names}}
 
 
 def validate_index(repo: Path, index: Path, baseline: str | None = None) -> dict:
@@ -59,7 +61,7 @@ def validate_index(repo: Path, index: Path, baseline: str | None = None) -> dict
             raise IndexBindingError('INDEX_BINDING_MISSING: rebuild the bound repository index')
         summary = json.loads(summary_path.read_text())
         binding = summary.get('repository_binding', {})
-        if binding.get('schema_version') != SCHEMA or binding.get('status') != 'bound':
+        if binding.get('schema_version') not in (SCHEMA, RELATION_SCHEMA) or binding.get('status') != 'bound':
             raise IndexBindingError('INDEX_BINDING_MISSING: legacy/debug index cannot enter a bound run; rebuild')
         identity = repository_identity(repo)
         if any(binding.get(key) != value for key, value in identity.items()) or (baseline and identity['head_sha'] != baseline):
@@ -69,9 +71,12 @@ def validate_index(repo: Path, index: Path, baseline: str | None = None) -> dict
         if not binding.get('producer_version') or not isinstance(binding.get('extraction_config'), dict):
             raise IndexBindingError('INDEX_CONFIG_UNBOUND: rebuild the index with extraction provenance')
         hashes = binding.get('index_files_sha256', {})
-        if set(hashes) != set(INDEX_FILES):
-            raise IndexBindingError('INDEX_CONTENT_UNBOUND: rebuild all three index records')
-        for name in INDEX_FILES:
+        names = INDEX_FILES + ('relations.jsonl',) if binding['schema_version'] == RELATION_SCHEMA else INDEX_FILES
+        if set(hashes) != set(names):
+            raise IndexBindingError('INDEX_CONTENT_UNBOUND: rebuild all bound index records')
+        if binding['schema_version'] == RELATION_SCHEMA and binding['extraction_config'].get('relation_index_version') != 1:
+            raise IndexBindingError('INDEX_CONFIG_UNBOUND: relation extractor version missing')
+        for name in names:
             path = index / name
             if path.is_symlink() or not path.is_file() or sha256(path) != hashes[name]:
                 raise IndexBindingError('INDEX_CONTENT_MISMATCH: ' + name + '; rebuild')

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add v2-only parent-directory round-robin inspection scheduling with visible deferred candidates; keep final evidence ranking and v1 behavior unchanged. Document explicit read-only investigation after localization blockers without bypassing input/lineage gates or automatically retrying blocked repair stages.
+
+- Begin shared relation-index consumption: bind lexical function/grammar/HTTP/config/protocol anchors alongside existing index files, preserve v1 index reads and fail closed on relation drift. Add an explicit v2 behavior-investigation entry while retaining v1 SQL-only outcomes; no new Manifest or runtime authority. Repair direct unittest-module imports and record design-review integration.
+
+- Add an experimental append-only fragment inspection/resume entry with exact input/tree/blob binding, physical read accounting and read-only lexical symbol links. Freeze evaluation thresholds with label/coverage prerequisites; record two source-responsibility drafts and thirteen pending reviews without granting metric eligibility or Manifest authority.
+
+- Preserve exact 0.17.0 read-only investigation results for all 15 frozen inputs: eight clue reports, five evidence-required reports and two unchanged structured-input blockers. Add an internal exact-tree structure/navigation-hypothesis prototype with explicit lexical ambiguity, incomplete-budget reporting and no edit authority; production integration and quality evaluation remain pending.
+
 - Start 0.18.0 repository-wide investigation foundations: freeze development scope and 15 provenance-bound historical inputs, with separate known-rule and cross-family cohorts. Coverage, baseline replay and independent labels remain incomplete; no new localization, Manifest authority, runtime or held-out acceptance is claimed.
 
 ## 0.17.0 - 2026-10-30

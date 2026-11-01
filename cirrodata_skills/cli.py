@@ -527,7 +527,16 @@ def command_replay_diagnose(args: argparse.Namespace) -> int:
 def command_replay_investigate(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
     print(json.dumps(investigate_run(Path(args.workspace), args.run_id, max_files=args.max_files,
-                                     max_terms=args.max_terms, control_root=control_plane_root()), indent=2, ensure_ascii=False))
+                                     max_terms=args.max_terms, control_root=control_plane_root(),
+                                     relation_index=Path(args.index_dir) if getattr(args, 'index_dir', None) else None), indent=2, ensure_ascii=False))
+    return 0
+
+
+def command_replay_fragments(args: argparse.Namespace) -> int:
+    from .investigation_session import inspect_next
+    require_caller_workspace(args.workspace)
+    print(json.dumps(inspect_next(Path(args.workspace), args.run_id, Path(args.request),
+                                 parent_sha256=args.parent_sha256, control_root=control_plane_root()), indent=2, ensure_ascii=False))
     return 0
 
 
@@ -649,6 +658,12 @@ def build_parser() -> argparse.ArgumentParser:
     configure.add_argument("--make-option", action="append", required=True)
     configure.add_argument("--replace", action="store_true")
     configure.set_defaults(handler=command_replay_configure)
+    fragments = replay_commands.add_parser('inspect-fragments', help='Experimental append-only source fragments; never edit authority')
+    add_environment_argument(fragments, '--workspace', 'CIRRODATA_WORKSPACE')
+    add_environment_argument(fragments, '--run-id', 'RUN_ID')
+    fragments.add_argument('--request', required=True, help='Explicit fragment request inside this run input root')
+    fragments.add_argument('--parent-sha256', help='Exact previous report hash; omit for first round')
+    fragments.set_defaults(handler=command_replay_fragments)
     for name in ('review-prepare', 'review-approve'):
         review = replay_commands.add_parser(name, help='Review declared candidates or narrow an existing Manifest; never apply source edits')
         add_environment_argument(review, '--workspace', 'CIRRODATA_WORKSPACE')
@@ -662,13 +677,16 @@ def build_parser() -> argparse.ArgumentParser:
         review.set_defaults(handler=command_replay_review)
     for name, handler in (("status", command_replay_status), ("explain", command_replay_explain), ("diagnose", command_replay_diagnose),
                           ("investigate", command_replay_investigate),
+                          ("investigate-v2", command_replay_investigate),
                           ("advance", command_replay_advance)):
         entry = replay_commands.add_parser(name, help="Resume or explain one bound run using existing gates")
         add_environment_argument(entry, "--workspace", "CIRRODATA_WORKSPACE")
         add_environment_argument(entry, "--run-id", "RUN_ID")
-        if name == "investigate":
+        if name in ("investigate", "investigate-v2"):
             entry.add_argument("--max-files", type=int, default=11, help="Read-only clue budget (1..32)")
             entry.add_argument("--max-terms", type=int, default=12, help="Frozen-query identifier budget (1..12)")
+        if name == 'investigate-v2':
+            entry.add_argument('--index-dir', required=True, help='Shared exact-tree repository index with bound relations')
         if name == "advance":
             entry.add_argument("--execute", action="store_true", help="Execute only the next permitted control-plane step")
             entry.add_argument("--make-option", action="append", default=[], help="Explicit runtime option KEY=VALUE; scope and approval overrides are rejected")
