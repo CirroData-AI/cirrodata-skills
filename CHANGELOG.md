@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Start 0.18.0 repository-wide investigation foundations: freeze development scope and 15 provenance-bound historical inputs, with separate known-rule and cross-family cohorts. Coverage, baseline replay and independent labels remain incomplete; no new localization, Manifest authority, runtime or held-out acceptance is claimed.
+
 ## 0.17.0 - 2026-10-30
 
 Released with fresh candidate-bound approval from pilot_operator kingstar158 and release_owner jijiawei.
