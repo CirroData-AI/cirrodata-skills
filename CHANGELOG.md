@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve the failed clean 15-input replay at `2f4a3a1`; normalize YAML ISO date/timestamp observations for read-only behavior projection and reject unsupported typed values without granting scope.
+
 - Extend read-only relation queries with explicit DDL and HTTP route-template anchors while preserving ambiguity and match provenance. Add evaluator-only source-citation audits and clean/exact replay preflight; verified draft excerpts remain ineligible for accuracy metrics.
 
 - Revalidate action transitions and historical fragment citations during recovery, not only schema/hash linkage. Reject orphan resolutions and overwritten pending work; retain blocked termination counts in summaries.

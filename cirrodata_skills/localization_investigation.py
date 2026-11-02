@@ -91,7 +91,18 @@ def bound_problem(contract: dict, *, behavior: bool = False) -> tuple[str, str |
             sql = sql if isinstance(sql, str) and sql.strip() else None
             if sql is None and not any(selected.values()):
                 raise QualificationError('behavior investigation requires concrete observed evidence')
-            detail = json.dumps(selected, ensure_ascii=False, sort_keys=True)
+            # Safe YAML loads unquoted ISO dates/timestamps as typed values.
+            # Preserve their semantic text without stringifying arbitrary objects.
+            from datetime import date, datetime
+            def observed_scalar(value):
+                if isinstance(value, (date, datetime)):
+                    return value.isoformat()
+                raise TypeError('unsupported observed evidence scalar')
+            try:
+                detail = json.dumps(selected, ensure_ascii=False, sort_keys=True,
+                                    default=observed_scalar)
+            except (TypeError, ValueError) as exc:
+                raise QualificationError('behavior evidence must contain JSON-compatible values or ISO dates') from exc
             if len(detail.encode()) > 32768:
                 raise QualificationError('behavior projection exceeds 32 KiB')
             inputs.append((description + '\n' + (sql or '') + '\n' + detail, sql,

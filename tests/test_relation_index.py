@@ -17,6 +17,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RelationIndexTest(unittest.TestCase):
+    def test_behavior_yaml_dates_preserved_and_non_json_types_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory)/'input.yaml'
+            header = ('schema_version: cirrodata.localization-input/v1\n'
+                      'description: date conversion result\n'
+                      'source_policy: {historical_patch_available: false, labels_available: false}\n')
+            for actual, expected in [('2000-01-01', '2000-01-01'),
+                                     ('2000-01-01T12:30:00Z', '2000-01-01T12:30:00+00:00')]:
+                p.write_text(header + 'reproduction:\n  operation: convert\n  actual: ' + actual + '\n')
+                contract = {'query':'ignored', 'evidence':[{'path':str(p), 'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}]}
+                text, _, _ = bound_problem(contract, behavior=True)
+                self.assertIn(expected, text)
+            p.write_text(header + 'reproduction:\n  actual: !!set {unsupported: null}\n')
+            contract['evidence'][0]['sha256'] = hashlib.sha256(p.read_bytes()).hexdigest()
+            with self.assertRaisesRegex(QualificationError, 'JSON-compatible'):
+                bound_problem(contract, behavior=True)
+
     def test_shared_route_query_retains_ambiguous_handlers_and_ddl_anchor(self):
         with tempfile.TemporaryDirectory() as directory:
             _, repo = fixtures.LocalizationInvestigationTest().fixture(Path(directory),'stream load failure',{
