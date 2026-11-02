@@ -175,8 +175,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
 
     relation_hits, relation_binding = [], None
     if relation_index is not None:
-        from .relation_index import query_relations
-        relation_hits, relation_binding = query_relations(repo, relation_index, baseline, features['function_calls'] + terms)
+        from .relation_index import query_relations, navigation_keys
+        relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
+                                                         features['function_calls'] + terms + navigation_keys(problem))
         for anchor in relation_hits:
             candidates.setdefault(anchor['path'], set()).add(anchor['symbol'] or anchor['key'])
             for target in anchor['targets']:

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Extend read-only relation queries with explicit DDL and HTTP route-template anchors while preserving ambiguity and match provenance. Add evaluator-only source-citation audits and clean/exact replay preflight; verified draft excerpts remain ineligible for accuracy metrics.
+
 - Revalidate action transitions and historical fragment citations during recovery, not only schema/hash linkage. Reject orphan resolutions and overwritten pending work; retain blocked termination counts in summaries.
 
 - Add verified pending-action summaries and append-only blocked termination without resetting investigation or Candidate budgets. Reuse exact Git blobs across fragment ranges with content-hash validation and separately charged cache I/O, including failed accesses.

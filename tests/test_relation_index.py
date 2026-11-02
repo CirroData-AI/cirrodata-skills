@@ -17,6 +17,40 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RelationIndexTest(unittest.TestCase):
+    def test_shared_route_query_retains_ambiguous_handlers_and_ddl_anchor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            _, repo = fixtures.LocalizationInvestigationTest().fixture(Path(directory),'stream load failure',{
+                'http/one.cpp':'server->register_handler(PUT, "/api/{db}/{table}/_stream_load", handler_one);',
+                'http/two.cpp':'server->register_handler(PUT, "/api/:db/:table/_stream_load", handler_two);',
+                'http/case.cpp':'server->register_handler(PUT, "/api/ADMIN/Reset", admin_handler);',
+                'grammar/Sql.g4':'statement : CREATE TABLE # createTable;',
+                'fe/Builder.java':'public void visitCreateTable(Context c) {}'})
+            index = Path(directory)/'index'
+            build_index(repo,index,65536,False,[],True)
+            binding = validate_index(repo,index)
+            hits,_ = query_relations(repo,index,binding['head_sha'],['/api/demo/t/_stream_load','createtable'])
+            routes = [h for h in hits if h['kind']=='http_route']
+            self.assertEqual(2,len(routes))
+            self.assertTrue(all(h['match_basis']=='literal_route_template' for h in routes))
+            self.assertTrue(all(h['semantic_resolution']=='not_evaluated' for h in hits))
+            self.assertIn('grammar_label',{h['kind'] for h in hits})
+            self.assertNotIn('src/Noise.cpp',{h['path'] for h in hits})
+            lower,_ = query_relations(repo,index,binding['head_sha'],['/api/admin/reset'])
+            self.assertEqual([],lower)
+            exact,_ = query_relations(repo,index,binding['head_sha'],['/api/ADMIN/Reset'])
+            self.assertEqual(['http/case.cpp'],[h['path'] for h in exact])
+
+    def test_literal_navigation_does_not_guess_source_paths_or_route_suffixes(self):
+        from cirrodata_skills.relation_index import navigation_keys, route_matches
+        keys = navigation_keys('CREATE TABLE t(a INT); PUT http://localhost:8040/api/db/t/_stream_load?label=x')
+        self.assertIn('createtable', keys)
+        self.assertIn('/api/db/t/_stream_load', keys)
+        self.assertTrue(route_matches('/api/{db}/{table}/_stream_load','/api/db/t/_stream_load'))
+        self.assertTrue(route_matches('/api/:db/:table/_stream_load','/api/db/t/_stream_load'))
+        self.assertFalse(route_matches('/api/{db}/{table}/_stream_load','/other/db/t/_stream_load'))
+        self.assertFalse(route_matches('/api/{db}/{table}/_stream_load','/api/db/t/_stream_load/extra'))
+        self.assertEqual([],navigation_keys('load fails and needs investigation'))
+
     def test_hypotheses_keep_competing_evidence_without_inventing_alternatives(self):
         from cirrodata_skills.investigation_hypotheses import schedule_hypotheses
         def clue(path, kind='source', symbols=None):
