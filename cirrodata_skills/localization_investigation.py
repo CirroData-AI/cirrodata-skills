@@ -321,6 +321,10 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     test_clues = [item for item in files if item["kind"] == "test" and item["symbol_evidence"]]
     if max_files >= 2 and test_clues and not any(item["kind"] == "test" for item in selected):
         selected = selected[:max_files - 1] + test_clues[:1]
+    hypothesis_schedule = None
+    if relation_index is not None:
+        from .investigation_hypotheses import schedule_hypotheses
+        hypothesis_schedule = schedule_hypotheses(files)
     files = selected
     # Detect input/source drift during the read; no reports or original artifacts are written.
     verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding["path"],
@@ -373,6 +377,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             'deferred_paths': inspection_order[64:],
             'final_selection': 'evidence_ranked_not_group_quota',
         }
+        report['budget']['hypothesis_schedule'] = hypothesis_schedule
         report.update(schema_version='cirrodata.localization-investigation/v2', relation_evidence=relation_hits,
                       relation_binding=relation_binding, input_projection='behavior-v1')
     return report

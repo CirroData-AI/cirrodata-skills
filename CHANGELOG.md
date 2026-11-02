@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve competing evidence-backed package investigation directions before display trimming; mark counterevidence unreviewed and never manufacture alternatives. Publish fragment reports atomically and exclusively so failed publication cannot replace history or leave partial authoritative JSON; automatic stale-lock recovery remains unsupported.
+
 - Add v2-only parent-directory round-robin inspection scheduling with visible deferred candidates; keep final evidence ranking and v1 behavior unchanged. Document explicit read-only investigation after localization blockers without bypassing input/lineage gates or automatically retrying blocked repair stages.
 
 - Begin shared relation-index consumption: bind lexical function/grammar/HTTP/config/protocol anchors alongside existing index files, preserve v1 index reads and fail closed on relation drift. Add an explicit v2 behavior-investigation entry while retaining v1 SQL-only outcomes; no new Manifest or runtime authority. Repair direct unittest-module imports and record design-review integration.

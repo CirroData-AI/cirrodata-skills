@@ -12,6 +12,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FragmentSessionTest(unittest.TestCase):
+    def test_publication_failure_never_creates_partial_report_or_replaces_history(self):
+        from unittest.mock import patch
+        from cirrodata_skills.investigation_session import publish_report
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)/'0001.json'
+            with patch('cirrodata_skills.investigation_session.os.link', side_effect=OSError('interrupted')):
+                with self.assertRaises(OSError):
+                    publish_report(output, b'{"complete": true}')
+            self.assertFalse(output.exists())
+            self.assertEqual([],list(Path(directory).iterdir()))
+            publish_report(output, b'{"complete": true}')
+            with self.assertRaises(FileExistsError):
+                publish_report(output,b'overwrite')
+            self.assertEqual(b'{"complete": true}',output.read_bytes())
+
     def fixture(self, directory):
         workspace, repo = fixture_module.LocalizationInvestigationTest().fixture(Path(directory), 'decimal_shift fails',
             {'src/Large.cpp': '// filler\n' * 10000 + 'int target_func(int x) { return x; }\n'})

@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import tempfile
 from pathlib import Path, PurePosixPath
 
 from .localization_investigation import git_output, is_test
@@ -15,6 +16,24 @@ from .source_clues import source_clues
 
 def digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
+
+
+def publish_report(output: Path, encoded: bytes) -> None:
+    """Publish only complete bytes, without replacing a prior report.
+
+    Interrupted staging files are not report history; the charged read ledger is
+    retained. Lock recovery remains an explicit operator decision.
+    """
+    fd, name = tempfile.mkstemp(prefix='.pending-', dir=output.parent)
+    pending = Path(name)
+    try:
+        with os.fdopen(fd, 'wb') as handle:
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.link(pending, output)  # Atomic, exclusive publication on the same filesystem.
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 def inspect_next(workspace: Path, run_id: str, request_path: Path, *, parent_sha256: str | None = None,
@@ -171,6 +190,5 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path, *, parent_sh
     output = history_dir / f'{len(history)+1:04d}.json'
     encoded = (json.dumps(report, ensure_ascii=False, indent=2)+'\n').encode()
     # Exclusive create prevents two concurrent resumptions from replacing a report.
-    with output.open('xb') as handle:
-        handle.write(encoded)
+    publish_report(output, encoded)
     return {'report_path': str(output), 'sha256': digest(encoded), 'report': report}

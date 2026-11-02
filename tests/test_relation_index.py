@@ -17,6 +17,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RelationIndexTest(unittest.TestCase):
+    def test_hypotheses_keep_competing_evidence_without_inventing_alternatives(self):
+        from cirrodata_skills.investigation_hypotheses import schedule_hypotheses
+        def clue(path, kind='source', symbols=None):
+            return {'path':path, 'kind':kind, 'blob_id':'a'*40,
+                    'symbol_evidence':symbols if symbols is not None else [{'term':'widget','kind':'code_reference','line':1}]}
+        report = schedule_hypotheses([clue('fe/a/A.java'), clue('be/b/b.cpp'),
+                                     clue('tests/check.sql','test'), clue('be/noise.cpp',symbols=[])])
+        self.assertEqual(2, len(report['hypotheses']))
+        self.assertTrue(all(h['status']=='unconfirmed' and not h['editable'] for h in report['hypotheses']))
+        self.assertFalse(report['automatic_selection'])
+        truncated = schedule_hypotheses([clue('fe/a/A.java'), clue('be/b/b.cpp')], limit=1)
+        self.assertEqual(1,len(truncated['deferred_hypothesis_ids']))
+        self.assertEqual(1,len(schedule_hypotheses([clue('fe/a/A.java')])['hypotheses']))
+        self.assertEqual([],schedule_hypotheses([])['hypotheses'])
+
     def test_package_budget_does_not_let_one_directory_hide_other_layers(self):
         crowded = [f'fe/large/F{i}.java' for i in range(70)]
         paths = crowded + ['fe/small/Owner.java', 'be/scalar/owner.cpp', 'test/scalar/check.sql']
