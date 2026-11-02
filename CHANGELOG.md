@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Harden fragment resume against sequence/accounting drift and concurrent history changes; classify exhausted budgets explicitly. Attach evidence fingerprints and explicit review tasks to bounded investigation directions without converting them into confirmed causes.
+
+- Add read-only fragment resume status using the same history and ledger validation as continuation. Report exact parent hash, remaining budget and interrupted read charges; never create first-run state, delete pending files or clear locks automatically.
+
 - Preserve competing evidence-backed package investigation directions before display trimming; mark counterevidence unreviewed and never manufacture alternatives. Publish fragment reports atomically and exclusively so failed publication cannot replace history or leave partial authoritative JSON; automatic stale-lock recovery remains unsupported.
 
 - Add v2-only parent-directory round-robin inspection scheduling with visible deferred candidates; keep final evidence ranking and v1 behavior unchanged. Document explicit read-only investigation after localization blockers without bypassing input/lineage gates or automatically retrying blocked repair stages.

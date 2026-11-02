@@ -31,6 +31,14 @@ class RelationIndexTest(unittest.TestCase):
         self.assertEqual(1,len(truncated['deferred_hypothesis_ids']))
         self.assertEqual(1,len(schedule_hypotheses([clue('fe/a/A.java')])['hypotheses']))
         self.assertEqual([],schedule_hypotheses([])['hypotheses'])
+        original = schedule_hypotheses([clue('fe/a/A.java')])['hypotheses'][0]
+        changed = clue('fe/a/A.java'); changed['blob_id'] = 'b'*40
+        revised = schedule_hypotheses([changed])['hypotheses'][0]
+        self.assertEqual(original['id'],revised['id'])
+        self.assertNotEqual(original['evidence_sha256'],revised['evidence_sha256'])
+        for invalid in (0,9,-1,True):
+            with self.assertRaises(ValueError):
+                schedule_hypotheses([],limit=invalid)
 
     def test_package_budget_does_not_let_one_directory_hide_other_layers(self):
         crowded = [f'fe/large/F{i}.java' for i in range(70)]

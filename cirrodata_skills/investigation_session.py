@@ -50,8 +50,19 @@ def inspect_next(workspace: Path, run_id: str, request_path: Path, *, parent_sha
         lock.rmdir()
 
 
-def _inspect_next(workspace: Path, run_id: str, request_path: Path, *, parent_sha256: str | None = None,
-                 control_root: Path | None = None) -> dict:
+def fragment_status(workspace: Path, run_id: str, *, control_root: Path | None = None) -> dict:
+    """Verify the resumable chain without reading source blobs or changing state."""
+    run = run_directory(workspace, run_id)
+    if (run / 'investigation-v2.lock').exists() or (run / 'investigation-v2.lock').is_symlink():
+        raise QualificationError('investigation active or interrupted; operator must inspect lock before recovery')
+    result = _inspect_next(workspace, run_id, None, control_root=control_root, status_only=True)
+    if (run / 'investigation-v2.lock').exists():
+        raise QualificationError('investigation started during status inspection; retry when idle')
+    return result
+
+
+def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, parent_sha256: str | None = None,
+                 control_root: Path | None = None, status_only: bool = False) -> dict:
     try:
         import jsonschema
     except ImportError as exc:
@@ -66,6 +77,74 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path, *, parent_sh
     binding = contract['repository']
     verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding['path'], base_ref=binding['base_ref'])
     input_hash = sha256_file(contract_path)
+    history_dir = run / 'investigation-v2'
+    if history_dir.is_symlink():
+        raise QualificationError('investigation history cannot be a symlink')
+    previous = None
+    cache = {}
+    total = 0
+    history_hashes = {}
+    history = sorted(history_dir.glob('*.json')) if history_dir.exists() else []
+    for index, path in enumerate(history, 1):
+        if path.is_symlink() or path.name != f'{index:04d}.json':
+            raise QualificationError('investigation history sequence invalid')
+        raw = path.read_bytes()
+        history_hashes[path] = digest(raw)
+        value = json.loads(raw)
+        try:
+            validator.validate(value)
+        except jsonschema.ValidationError as exc:
+            raise QualificationError('investigation history schema invalid') from exc
+        if (value['sequence'] != index or value['parent_sha256'] != previous or value['input_sha256'] != input_hash
+                or value['producer_sha256'] != producer_hash
+                or value['baseline_commit'] != binding['base_sha'] or value['run_id'] != run_id
+                or value['automatic_mutation_authorized'] is not False or value['allowed_files'] != []):
+            raise QualificationError('investigation history binding drift')
+        if (value['cumulative_read_bytes'] < total + value['round_read_bytes']
+                or value['cumulative_read_bytes'] > 16777216 or value['round_read_bytes'] > 4194304):
+            raise QualificationError('investigation report read accounting drift')
+        for fragment in value['fragments']:
+            if digest(fragment['text'].encode('utf-8')) != fragment['excerpt_sha256']:
+                raise QualificationError('cached fragment hash drift')
+            cache[(fragment['path'], fragment['offset'], fragment['length'], tuple(fragment['terms']))] = fragment
+        total = value['cumulative_read_bytes']
+        previous = digest(raw)
+    if not status_only and parent_sha256 != previous:
+        raise QualificationError('resume requires the exact last report hash')
+    ledger = history_dir / 'reads.jsonl'
+    if ledger.is_symlink():
+        raise QualificationError('read ledger cannot be a symlink')
+    charged = 0
+    ledger_raw = ledger.read_bytes() if ledger.exists() else None
+    if ledger.exists():
+        for line in ledger_raw.splitlines():
+            item = json.loads(line)
+            if (type(item['bytes']) is not int or type(item['total']) is not int
+                    or item['input_sha256'] != input_hash or item['total'] != charged + item['bytes']
+                    or not 0 <= item['bytes'] <= 1048576 or item['total'] > 16777216):
+                raise QualificationError('read ledger binding drift')
+            charged = item['total']
+    if charged < total:
+        raise QualificationError('read ledger lost previously charged reads')
+    if status_only:
+        verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding['path'], base_ref=binding['base_ref'])
+        if sha256_file(contract_path) != input_hash:
+            raise QualificationError('input changed during status inspection')
+        if (sorted(history_dir.glob('*.json')) != history
+                or any(path.is_symlink() or sha256_file(path) != value for path, value in history_hashes.items())
+                or (ledger.read_bytes() if ledger.exists() else None) != ledger_raw):
+            raise QualificationError('investigation history changed during status inspection')
+        exhausted = charged >= 16777216
+        return {'run_id': run_id, 'status': 'budget_exhausted' if exhausted else 'awaiting_explicit_fragment_request',
+                'completed_rounds': len(history), 'parent_sha256': previous,
+                'charged_read_bytes': charged, 'unreported_read_bytes': charged-total,
+                'remaining_read_bytes': max(0, 16777216-charged),
+                'allowed_files': [], 'required_tests': [], 'automatic_mutation_authorized': False,
+                'next_action': 'review_existing_evidence_no_new_reads' if exhausted else 'select_bounded_request_and_pass_exact_parent_hash',
+                'pending_publications': len(list(history_dir.glob('.pending-*'))) if history_dir.exists() else 0}
+    total = charged
+    if request_path is None:
+        raise QualificationError('explicit fragment request required')
     request_path = request_path.absolute()
     if (request_path.is_symlink() or not request_path.resolve().is_relative_to(Path(contract['input_root']).resolve())
             or request_path.stat().st_size > 32768):
@@ -74,46 +153,7 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path, *, parent_sh
     request = json.loads(request_raw)
     if set(request) != {'fragments'} or not isinstance(request['fragments'], list) or not 1 <= len(request['fragments']) <= 8:
         raise QualificationError('request requires 1..8 explicit fragments')
-    history_dir = run / 'investigation-v2'
-    if history_dir.is_symlink():
-        raise QualificationError('investigation history cannot be a symlink')
-    previous = None
-    cache = {}
-    total = 0
-    history = sorted(history_dir.glob('*.json')) if history_dir.exists() else []
-    for index, path in enumerate(history, 1):
-        if path.is_symlink() or path.name != f'{index:04d}.json':
-            raise QualificationError('investigation history sequence invalid')
-        raw = path.read_bytes()
-        value = json.loads(raw)
-        validator.validate(value)
-        if (value['parent_sha256'] != previous or value['input_sha256'] != input_hash
-                or value['producer_sha256'] != producer_hash
-                or value['baseline_commit'] != binding['base_sha'] or value['run_id'] != run_id
-                or value['automatic_mutation_authorized'] is not False or value['allowed_files'] != []):
-            raise QualificationError('investigation history binding drift')
-        for fragment in value['fragments']:
-            if digest(fragment['text'].encode('utf-8')) != fragment['excerpt_sha256']:
-                raise QualificationError('cached fragment hash drift')
-            cache[(fragment['path'], fragment['offset'], fragment['length'], tuple(fragment['terms']))] = fragment
-        total = value['cumulative_read_bytes']
-        previous = digest(raw)
-    if parent_sha256 != previous:
-        raise QualificationError('resume requires the exact last report hash')
     history_dir.mkdir(exist_ok=True)
-    ledger = history_dir / 'reads.jsonl'
-    if ledger.is_symlink():
-        raise QualificationError('read ledger cannot be a symlink')
-    charged = 0
-    if ledger.exists():
-        for line in ledger.read_bytes().splitlines():
-            item = json.loads(line)
-            if item['input_sha256'] != input_hash or item['total'] != charged + item['bytes'] or not 0 <= item['bytes'] <= 1048576:
-                raise QualificationError('read ledger binding drift')
-            charged = item['total']
-    if charged < total:
-        raise QualificationError('read ledger lost previously charged reads')
-    total = charged
     repo, commit = Path(binding['path']), binding['base_sha']
     fragments = []
     round_bytes = 0

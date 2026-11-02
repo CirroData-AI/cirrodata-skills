@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from tests import test_localization_investigation as fixture_module
-from cirrodata_skills.investigation_session import inspect_next
+from cirrodata_skills.investigation_session import inspect_next, fragment_status
 from cirrodata_skills.qualification import QualificationError
 from scripts.validate_artifact_contract import validate_path, fallback_validate
 
@@ -12,6 +12,84 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FragmentSessionTest(unittest.TestCase):
+    def test_status_rejects_sequence_and_accounting_drift(self):
+        for field, replacement in [('sequence',2), ('cumulative_read_bytes',0), ('round_read_bytes',4194305)]:
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as directory:
+                workspace, _, request = self.fixture(directory)
+                first = inspect_next(workspace,'test-run',request)
+                path = Path(first['report_path'])
+                payload = json.loads(path.read_bytes())
+                payload[field] = replacement
+                path.write_text(json.dumps(payload))
+                with self.assertRaises(QualificationError):
+                    fragment_status(workspace,'test-run')
+
+    def test_status_rejects_concurrent_history_change(self):
+        from unittest.mock import patch
+        from cirrodata_skills import investigation_session as module
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, request = self.fixture(directory)
+            first = inspect_next(workspace,'test-run',request)
+            verify = module.verify_contract
+            calls = []
+            def racing_verify(**kwargs):
+                result = verify(**kwargs)
+                calls.append(True)
+                if len(calls) == 2:
+                    Path(first['report_path']).write_bytes(b'{}')
+                return result
+            with patch.object(module,'verify_contract',side_effect=racing_verify):
+                with self.assertRaisesRegex(QualificationError,'history changed'):
+                    fragment_status(workspace,'test-run')
+
+    def test_budget_exhaustion_is_not_reported_as_ready_for_new_reads(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, _ = self.fixture(directory)
+            run = workspace/'runs/test-run'
+            history = run/'investigation-v2'
+            history.mkdir()
+            from cirrodata_skills.repair_cycle_bootstrap import sha256_file
+            bound = sha256_file(run/'repair-cycle-input.json')
+            records = [{'input_sha256':bound,'bytes':1048576,'total':1048576*i} for i in range(1,17)]
+            (history/'reads.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in records))
+            state = fragment_status(workspace,'test-run')
+            self.assertEqual('budget_exhausted',state['status'])
+            self.assertEqual(0,state['remaining_read_bytes'])
+            self.assertEqual(16777216,state['unreported_read_bytes'])
+
+    def test_resume_status_is_read_only_and_preserves_pending_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, request = self.fixture(directory)
+            run = workspace/'runs/test-run'
+            initial = fragment_status(workspace,'test-run')
+            self.assertIsNone(initial['parent_sha256'])
+            self.assertFalse((run/'investigation-v2').exists())
+            first = inspect_next(workspace,'test-run',request)
+            pending = run/'investigation-v2/.pending-interrupted'
+            pending.write_bytes(b'partial')
+            before = {str(p):p.read_bytes() for p in run.rglob('*') if p.is_file()}
+            state = fragment_status(workspace,'test-run')
+            self.assertEqual(first['sha256'],state['parent_sha256'])
+            self.assertEqual(1,state['completed_rounds'])
+            self.assertEqual(1,state['pending_publications'])
+            self.assertFalse(state['automatic_mutation_authorized'])
+            self.assertEqual(before,{str(p):p.read_bytes() for p in run.rglob('*') if p.is_file()})
+            (run/'investigation-v2.lock').mkdir()
+            with self.assertRaises(QualificationError):
+                fragment_status(workspace,'test-run')
+            self.assertTrue((run/'investigation-v2.lock').exists())
+
+    def test_resume_status_rejects_chain_drift(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, request = self.fixture(directory)
+            first = inspect_next(workspace,'test-run',request)
+            path = Path(first['report_path'])
+            report = json.loads(path.read_bytes())
+            report['producer_sha256'] = '0'*64
+            path.write_text(json.dumps(report))
+            with self.assertRaises(QualificationError):
+                fragment_status(workspace,'test-run')
+
     def test_publication_failure_never_creates_partial_report_or_replaces_history(self):
         from unittest.mock import patch
         from cirrodata_skills.investigation_session import publish_report
@@ -85,6 +163,9 @@ class FragmentSessionTest(unittest.TestCase):
             ledger = workspace/'runs/test-run/investigation-v2/reads.jsonl'
             charged = json.loads(ledger.read_text().splitlines()[0])['total']
             self.assertGreater(charged, 0)
+            state = fragment_status(workspace,'test-run')
+            self.assertEqual(charged,state['unreported_read_bytes'])
+            self.assertEqual(charged,state['charged_read_bytes'])
             payload['fragments'][0]['offset'] = 100000
             request.write_text(json.dumps(payload))
             first = inspect_next(workspace, 'test-run', request)

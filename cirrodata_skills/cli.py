@@ -540,6 +540,14 @@ def command_replay_fragments(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_replay_fragment_status(args: argparse.Namespace) -> int:
+    from .investigation_session import fragment_status
+    require_caller_workspace(args.workspace)
+    print(json.dumps(fragment_status(Path(args.workspace), args.run_id,
+                                    control_root=control_plane_root()), indent=2, ensure_ascii=False))
+    return 0
+
+
 def command_replay_review(args: argparse.Namespace) -> int:
     from .localization_review import prepare_review, approve_review
     require_caller_workspace(args.workspace)
@@ -664,6 +672,10 @@ def build_parser() -> argparse.ArgumentParser:
     fragments.add_argument('--request', required=True, help='Explicit fragment request inside this run input root')
     fragments.add_argument('--parent-sha256', help='Exact previous report hash; omit for first round')
     fragments.set_defaults(handler=command_replay_fragments)
+    fragment_state = replay_commands.add_parser('fragment-status', help='Verify fragment resume chain without mutation or source reads')
+    add_environment_argument(fragment_state, '--workspace', 'CIRRODATA_WORKSPACE')
+    add_environment_argument(fragment_state, '--run-id', 'RUN_ID')
+    fragment_state.set_defaults(handler=command_replay_fragment_status)
     for name in ('review-prepare', 'review-approve'):
         review = replay_commands.add_parser(name, help='Review declared candidates or narrow an existing Manifest; never apply source edits')
         add_environment_argument(review, '--workspace', 'CIRRODATA_WORKSPACE')
