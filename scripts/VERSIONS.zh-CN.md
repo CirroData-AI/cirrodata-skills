@@ -43,7 +43,7 @@
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-10-14-v1.4-topology-dependencies` | 稳定 |
-| `validate_artifact_contract.py` | `2026-11-01-v3.8-shared-relation-investigation` | 稳定 |
+| `validate_artifact_contract.py` | `2026-11-02-v3.9-investigation-actions` | 稳定 |
 | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | 稳定 |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
 | `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | 稳定 |

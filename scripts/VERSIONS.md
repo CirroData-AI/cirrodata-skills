@@ -43,7 +43,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | Stable |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | Stable |
 | `test_runtime_preflight.py` | `2026-10-14-v1.4-topology-dependencies` | Stable |
-| `validate_artifact_contract.py` | `2026-11-01-v3.8-shared-relation-investigation` | Stable |
+| `validate_artifact_contract.py` | `2026-11-02-v3.9-investigation-actions` | Stable |
 | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | Stable |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | Stable |
 | `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | Stable |

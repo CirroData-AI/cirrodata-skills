@@ -115,6 +115,8 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
     if ledger.is_symlink():
         raise QualificationError('read ledger cannot be a symlink')
     charged = 0
+    cache_charged = 0
+    charged_blobs = set()
     ledger_raw = ledger.read_bytes() if ledger.exists() else None
     if ledger.exists():
         for line in ledger_raw.splitlines():
@@ -124,6 +126,12 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
                     or not 0 <= item['bytes'] <= 1048576 or item['total'] > 16777216):
                 raise QualificationError('read ledger binding drift')
             charged = item['total']
+            cached_cost = item.get('cache_bytes', 0)
+            if type(cached_cost) is not int or not 0 <= cached_cost <= 1048576:
+                raise QualificationError('cache read accounting drift')
+            cache_charged += cached_cost
+            if item.get('blob_id') and item['bytes'] > 0:
+                charged_blobs.add(item['blob_id'])
     if charged < total:
         raise QualificationError('read ledger lost previously charged reads')
     if status_only:
@@ -138,6 +146,7 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
         return {'run_id': run_id, 'status': 'budget_exhausted' if exhausted else 'awaiting_explicit_fragment_request',
                 'completed_rounds': len(history), 'parent_sha256': previous,
                 'charged_read_bytes': charged, 'unreported_read_bytes': charged-total,
+                'charged_cache_read_bytes': cache_charged,
                 'remaining_read_bytes': max(0, 16777216-charged),
                 'allowed_files': [], 'required_tests': [], 'automatic_mutation_authorized': False,
                 'next_action': 'review_existing_evidence_no_new_reads' if exhausted else 'select_bounded_request_and_pass_exact_parent_hash',
@@ -157,6 +166,10 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
     repo, commit = Path(binding['path']), binding['base_sha']
     fragments = []
     round_bytes = 0
+    cache_read_bytes = 0
+    blob_directory = history_dir/'blobs'
+    if blob_directory.is_symlink():
+        raise QualificationError('blob cache cannot be a symlink')
     for item in request['fragments']:
         if set(item) != {'path', 'offset', 'length', 'terms'}:
             raise QualificationError('invalid fragment fields')
@@ -181,22 +194,48 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
             fragment['reused'] = True
         else:
             size = int(git_output(repo, 'cat-file', '-s', blob))
-            if size > 1048576 or round_bytes + size > 4194304 or total + round_bytes + size > 16777216:
+            cached = blob_directory/blob
+            if cached.is_symlink():
+                raise QualificationError('cached blob cannot be a symlink')
+            if size > 1048576:
                 raise QualificationError('fragment physical-read budget exhausted; no report appended')
-            # Charge before reading: failed/aborted attempts cannot reset the budget.
-            with ledger.open('ab') as handle:
-                handle.write((json.dumps({'input_sha256': input_hash, 'bytes': size,
-                    'total': total + round_bytes + size, 'blob_id': blob, 'request_sha256': digest(request_raw)})+'\n').encode())
-                handle.flush()
-                os.fsync(handle.fileno())
-            raw = git_output(repo, 'cat-file', 'blob', blob)
-            round_bytes += len(raw)
+            if round_bytes + cache_read_bytes + size > 4194304:
+                raise QualificationError('combined source/cache round read budget exhausted')
+            cache_hit = cached.exists()
+            if cache_hit:
+                if blob not in charged_blobs or cached.stat().st_size != size:
+                    raise QualificationError('blob cache lacks bound read accounting or size matches')
+                with ledger.open('ab') as handle:
+                    handle.write((json.dumps({'input_sha256': input_hash, 'bytes': 0, 'cache_bytes': size,
+                        'total': total + round_bytes, 'blob_id': blob, 'request_sha256': digest(request_raw)})+'\n').encode())
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                raw = cached.read_bytes()
+                cache_read_bytes += len(raw)
+            else:
+                if round_bytes + size > 4194304 or total + round_bytes + size > 16777216:
+                    raise QualificationError('fragment physical-read budget exhausted; no report appended')
+                # Charge before reading; aborted attempts cannot reset the budget.
+                with ledger.open('ab') as handle:
+                    handle.write((json.dumps({'input_sha256': input_hash, 'bytes': size,
+                        'total': total + round_bytes + size, 'blob_id': blob, 'request_sha256': digest(request_raw)})+'\n').encode())
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                raw = git_output(repo, 'cat-file', 'blob', blob)
+                round_bytes += len(raw)
+                charged_blobs.add(blob)
+            algorithm = 'sha1' if len(blob) == 40 else 'sha256'
+            if hashlib.new(algorithm, b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest() != blob:
+                raise QualificationError('blob cache/content hash mismatch')
             if offset >= len(raw):
                 raise QualificationError('fragment offset beyond blob')
             try:
                 excerpt = raw[offset:offset+length].decode('utf-8')
             except UnicodeDecodeError as exc:
                 raise QualificationError('fragment must align with UTF-8 boundaries') from exc
+            if not cache_hit:
+                blob_directory.mkdir(exist_ok=True)
+                publish_report(cached, raw)
             fragment = {'path': path, 'blob_id': blob, 'offset': offset, 'length': length,
                         'terms': terms, 'text': excerpt, 'excerpt_sha256': digest(excerpt.encode()),
                         'line_start': raw[:offset].count(b'\n') + 1,
@@ -222,6 +261,7 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
               'request_sha256': digest(request_raw), 'sequence': len(history)+1, 'fragments': fragments,
               'producer_sha256': producer_hash,
               'round_read_bytes': round_bytes, 'cumulative_read_bytes': total+round_bytes,
+              'cache_read_bytes': cache_read_bytes,
               'allowed_files': [], 'required_tests': [], 'automatic_mutation_authorized': False,
               'semantic_correctness': 'not_evaluated', 'selection_source': 'explicit_caller_request',
               'symbol_relations': relations}

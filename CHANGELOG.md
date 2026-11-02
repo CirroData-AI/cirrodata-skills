@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Revalidate action transitions and historical fragment citations during recovery, not only schema/hash linkage. Reject orphan resolutions and overwritten pending work; retain blocked termination counts in summaries.
+
+- Add verified pending-action summaries and append-only blocked termination without resetting investigation or Candidate budgets. Reuse exact Git blobs across fragment ranges with content-hash validation and separately charged cache I/O, including failed accesses.
+
+- Add an explicit, append-only investigation action journal linking an existing hypothesis and fragment request to its verified fragment evidence and caller interpretation. Keep assessments unreviewed and permissions empty; expose optional read-only guidance for localization planning blockers without advancing repair status.
+
 - Harden fragment resume against sequence/accounting drift and concurrent history changes; classify exhausted budgets explicitly. Attach evidence fingerprints and explicit review tasks to bounded investigation directions without converting them into confirmed causes.
 
 - Add read-only fragment resume status using the same history and ledger validation as continuation. Report exact parent hash, remaining budget and interrupted read charges; never create first-run state, delete pending files or clear locks automatically.

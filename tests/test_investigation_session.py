@@ -12,6 +12,29 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FragmentSessionTest(unittest.TestCase):
+    def test_blob_cache_reuses_distinct_ranges_and_rejects_tampering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, request = self.fixture(directory)
+            first = inspect_next(workspace,'test-run',request)
+            payload = json.loads(request.read_bytes())
+            payload['fragments'][0]['offset'] = 99990
+            request.write_text(json.dumps(payload))
+            second = inspect_next(workspace,'test-run',request,parent_sha256=first['sha256'])
+            self.assertEqual(0,second['report']['round_read_bytes'])
+            self.assertGreater(second['report']['cache_read_bytes'],0)
+            self.assertEqual(first['report']['cumulative_read_bytes'],second['report']['cumulative_read_bytes'])
+            blob = second['report']['fragments'][0]['blob_id']
+            cached = workspace/'runs/test-run/investigation-v2/blobs'/blob
+            raw = cached.read_bytes()
+            cached.write_bytes(b'x'+raw[1:])
+            payload['fragments'][0]['offset'] = 99980
+            request.write_text(json.dumps(payload))
+            with self.assertRaisesRegex(QualificationError,'hash mismatch'):
+                inspect_next(workspace,'test-run',request,parent_sha256=second['sha256'])
+            self.assertEqual(2,len(list((workspace/'runs/test-run/investigation-v2').glob('*.json'))))
+            state = fragment_status(workspace,'test-run')
+            self.assertEqual(len(raw)*2,state['charged_cache_read_bytes'])
+
     def test_status_rejects_sequence_and_accounting_drift(self):
         for field, replacement in [('sequence',2), ('cumulative_read_bytes',0), ('round_read_bytes',4194305)]:
             with self.subTest(field=field), tempfile.TemporaryDirectory() as directory:

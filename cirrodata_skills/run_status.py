@@ -377,7 +377,14 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
             failure = reports["planning_failure"]
             metadata = (failure or {}).get("artifact_metadata") or {}
             if failure and metadata.get("lineage_status") == "bound" and metadata.get("run_id") == run_id:
-                return {**base, "completed_gates": completed, "status": "blocked",
+                guidance = {}
+                if failure.get('code') in {'BRANCH_MAPPING_PENDING', 'BRANCH_SEMANTICS_UNMATCHED', 'BRANCH_PATH_MISSING'}:
+                    guidance = {'investigation_guidance': {
+                        'read_only': True, 'automatic_execution': False,
+                        'command': shlex.join(['cirrodata-skills', 'replay', 'fragment-status',
+                                              '--workspace', str(workspace), '--run-id', run_id]),
+                        'purpose': 'Verify existing investigation state before selecting an explicit action; repair remains blocked.'}}
+                return {**base, **guidance, "completed_gates": completed, "status": "blocked",
                         "authoritative_stage": "patch_planning", "next_command": "",
                         "next_action": failure.get("action") or "Review the planning failure before retrying.",
                         "blockers": [str(failure.get("code") or "PLANNING_FAILED") + ": " + str(failure.get("message") or "") ]}
