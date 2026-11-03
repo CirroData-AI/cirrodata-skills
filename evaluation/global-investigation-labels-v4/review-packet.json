@@ -1,0 +1,1289 @@
+{
+  "format": "investigation-responsibility-review-packet/v2",
+  "prediction_input": false,
+  "historical_patch_used": false,
+  "input_lock_sha256": "c6309d6c7d642a0f3791f8789334cfb1bc60e08824dde3ffe96714018f8b9713",
+  "prediction_control_commit": "a4e2b9e96241935706bef8c303d1b5cbd80de4d2",
+  "status": "blocked_pending_independent_review",
+  "allowed_files": [],
+  "allowed_test_files": [],
+  "automatic_mutation_authorized": false,
+  "responsibility_recall": null,
+  "unrelated_context_fraction": null,
+  "cases": [
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b",
+      "prediction_sha256": "f7d7cb827225d048e927a3a783d9f0222439b7886563f2f42619673b94a91bf3",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "be/src/vec/functions/function_cast.h",
+          "be/src/agent/cgroup_cpu_ctl.cpp",
+          "be/src/cloud/cloud_base_compaction.cpp",
+          "be/src/exec/decompressor.cpp",
+          "be/src/exec/es/es_scroll_parser.cpp",
+          "be/src/exec/schema_scanner/schema_processlist_scanner.cpp",
+          "be/src/exprs/minmax_predicate.h",
+          "be/src/glibc-compatibility/memcpy/memcpy_aarch64.cpp",
+          "be/src/gutil/gscoped_ptr.h",
+          "be/src/gutil/hash/jenkins.cc",
+          "be/src/gutil/strings/numbers.cc",
+          "be/src/io/cache/block_file_cache.cpp",
+          "be/src/io/fs/azure_obj_storage_client.cpp",
+          "be/src/io/hdfs_util.h",
+          "be/src/io/tools/file_cache_microbench.cpp",
+          "be/src/olap/base_compaction.cpp",
+          "be/src/olap/rowset/beta_rowset_reader.cpp",
+          "be/src/olap/rowset/segment_v2/binary_plain_page.h",
+          "be/src/olap/rowset/segment_v2/inverted_index/tokenizer/ngram/ngram_tokenizer.cpp",
+          "be/src/olap/rowset/segment_v2/variant/hierarchical_data_iterator.cpp",
+          "be/src/olap/task/engine_clone_task.cpp",
+          "be/src/olap/wal/wal_dirs_info.cpp",
+          "be/src/pipeline/dependency.h",
+          "be/src/pipeline/exec/join/process_hash_table_probe_impl.h",
+          "be/src/pipeline/local_exchange/local_exchange_sink_operator.cpp",
+          "be/src/runtime/cache/result_cache.h",
+          "be/src/runtime/fold_constant_executor.cpp",
+          "be/src/runtime/memory/global_memory_arbitrator.h",
+          "be/src/runtime/routine_load/data_consumer.cpp",
+          "be/src/runtime/workload_management/io_throttle.cpp",
+          "be/src/service/arrow_flight/flight_sql_info.cpp",
+          "be/src/service/backend_service.cpp",
+          "be/src/tools/meta_tool.cpp"
+        ],
+        "selected_paths": [
+          "be/src/util/binary_cast.hpp",
+          "be/src/vec/data_types/convert_field_to_type.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/CastExpr.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ConvertTz.java",
+          "fe/fe-core/src/main/java/org/apache/doris/rewrite/EraseRedundantCastExpr.java",
+          "be/test/vec/exec/column_type_convert_test.cpp",
+          "be/test/vec/exec/orc/orc_convert_dict_test.cpp",
+          "regression-test/suites/external_table_p0/jdbc/test_jdbc_catalog_push_cast.groovy",
+          "regression-test/suites/nereids_p0/insert_into_table/ddl/agg_type_cast.sql"
+        ]
+      },
+      "finding": "DATE 字面量构造由 Literal 转换分派；只能确认候选职责，不能由单条 SQL 确定 FE 折叠或 BE 执行是真实失败路径。",
+      "next_action": "核实 decimal literal 的继承路径、DateLiteral 解析和关闭常量折叠后的对照；BE 主领域分类仍待独立确认。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+          "blob_id": "8a8ded537c8a0b04276eaf52823a5180ac66c4b9",
+          "start_line": 295,
+          "end_line": 304,
+          "role": "support",
+          "claim": "DATE/DATEV2 conversion dispatches to date literal constructors.",
+          "excerpt": "        } else if (targetType.isDateType()) {\n            return new DateLiteral(desc);\n        } else if (targetType.isDateTimeType()) {\n            return new DateTimeLiteral(desc);\n        } else if (targetType.isDecimalV2Type()) {\n            return new DecimalLiteral((DecimalV2Type) targetType, new BigDecimal(desc));\n        } else if (targetType.isDecimalV3Type()) {\n            return new DecimalV3Literal((DecimalV3Type) targetType, new BigDecimal(desc));\n        } else if (targetType.isDateV2Type()) {\n            return new DateV2Literal(desc);\n",
+          "excerpt_sha256": "9c62eb02f2deb823035ed5fef6059d842a06f058b34ec865e4b82e7147923318",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+          "blob_id": "ac63225dc3b582413e7da3e467321a55f4bd0905",
+          "start_line": 22,
+          "end_line": 34,
+          "role": "limitation",
+          "claim": "This baseline has no fractional-specific cast override here; inherited behavior must be followed.",
+          "excerpt": "/**\n * float/double/decimal\n */\npublic abstract class FractionalLiteral extends NumericLiteral {\n    /**\n     * Constructor for FractionalLiteral.\n     *\n     * @param dataType logical data type in Nereids\n     */\n    public FractionalLiteral(DataType dataType) {\n        super(dataType);\n    }\n}\n",
+          "excerpt_sha256": "4f8e113a8b250f62bce6d677b08bb6aa8a34a25345b0139570826a06f923d0cb",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "BE scalar/execution",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "issue-51008-distribution-column-length",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "f4ce1e0f79446e1c6ac3457f2dfaa1a49683bdaf56436e8b99efeb7c7d19ba4f",
+      "prediction_sha256": "81c1c2124e5bab606ba697e26e2c889d36c7d0ade18cd36bd6fa33fdc9168ea1",
+      "original_status": "evidence_required",
+      "gap_types": [
+        "entry_to_implementation_relation_missing",
+        "runtime_fixture_incomplete",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4"
+        ]
+      },
+      "finding": "MODIFY COLUMN 的 VARCHAR 长度路径可进入 light schema change；另有 distribution 检查。需追踪轻量路径是否到达该检查，不能只见拒绝代码就认定已修复。",
+      "next_action": "核验轻量/非轻量分流与分布列检查可达性；补完整建表及 light_schema_change 配置。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+          "blob_id": "4532c9b1d31b8a4943148e61c9f37bd77548b122",
+          "start_line": 628,
+          "end_line": 650,
+          "excerpt": "            Column col = schemaForFinding.get(i);\n            if (col.getName().equalsIgnoreCase(newColName)) {\n                modColIndex = i;\n                found = true;\n                if (!col.equals(modColumn)) {\n                    typeChanged = true;\n                    // TODO:the case where columnPos is not empty has not been considered\n                    if (columnPos == null && col.getDataType() == PrimitiveType.VARCHAR\n                            && modColumn.getDataType() == PrimitiveType.VARCHAR) {\n                        col.checkSchemaChangeAllowed(modColumn);\n                        ColumnType.checkForTypeLengthChange(col.getType(), modColumn.getType());\n                        lightSchemaChange = olapTable.getEnableLightSchemaChange();\n                    }\n                    if (columnPos == null && col.getDataType().isComplexType()\n                            && modColumn.getDataType().isComplexType()) {\n                        col.checkSchemaChangeAllowed(modColumn);\n                        ColumnType.checkSupportSchemaChangeForComplexType(col.getType(), modColumn.getType(), true);\n                        lightSchemaChange = olapTable.getEnableLightSchemaChange();\n                    }\n                    if (col.isClusterKey()) {\n                        throw new DdlException(\"Can not modify cluster key column: \" + col.getName());\n                    }\n                }\n",
+          "excerpt_sha256": "e44d79854c20789f78c45597942f521a66b12e3e89061c3ba78792400dc69b15",
+          "role": "support",
+          "claim": "VARCHAR length modification selects light schema change.",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+          "blob_id": "4532c9b1d31b8a4943148e61c9f37bd77548b122",
+          "start_line": 1605,
+          "end_line": 1630,
+          "excerpt": "            // 4. check distribution key:\n            DistributionInfo distributionInfo = olapTable.getDefaultDistributionInfo();\n            if (distributionInfo.getType() == DistributionInfoType.HASH) {\n                List<Column> distributionColumns = ((HashDistributionInfo) distributionInfo).getDistributionColumns();\n                for (Column distributionCol : distributionColumns) {\n                    boolean found = false;\n                    for (Column alterColumn : alterSchema) {\n                        if (alterColumn.nameEquals(distributionCol.getName(), true)) {\n                            // 3.1 distribution column cannot be modified\n                            if (needAlterColumns.contains(alterColumn) && !alterColumn.equals(distributionCol)) {\n                                throw new DdlException(\n                                        \"Can not modify distribution column[\" + distributionCol.getName() + \"]. index[\"\n                                                + olapTable.getIndexNameById(alterIndexId) + \"]\");\n                            }\n                            found = true;\n                            break;\n                        }\n                    } // end for alterColumns\n\n                    if (!found && alterIndexId == olapTable.getBaseIndexId()) {\n                        // 2.2 distribution column cannot be deleted.\n                        throw new DdlException(\n                                \"Distribution column[\" + distributionCol.getName() + \"] cannot be dropped. index[\"\n                                        + olapTable.getIndexNameById(alterIndexId) + \"]\");\n                    }\n                } // end for distributionCols\n",
+          "excerpt_sha256": "a2b11cf77b47a765c48606030ca949c9cc949f5a7197e64753ec9c1c3b2acf98",
+          "role": "counterevidence",
+          "claim": "A distribution-column rejection exists; its path applicability must be established.",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "catalog/schema-change",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "issue-51062-modulo-boundary",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+      "prediction_sha256": "21e6bc23547fe0805271d5113d35681d03f275717d02367359e0aa5b1ddb6f6a",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [
+          "mod"
+        ],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+          "regression-test/suites/external_table_p0/dialect_compatible/sql/presto/scalar/TestMathFunctions.sql",
+          "be/src/vec/functions/url/tldLookup.generated.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ExpressionEstimation.java",
+          "fe/fe-core/src/main/java/org/apache/doris/statistics/util/Hll128.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/ExpressionParserTest.java",
+          "regression-test/suites/datatype_p0/decimalv2/test_decimalv2_overflow.groovy",
+          "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_nullable.groovy",
+          "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+          "regression-test/suites/postgres/sql/numeric.sql",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/JavaAstBuilder.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/ClassDeclaration.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+          "fe/fe-core/src/main/java/org/apache/doris/planner/PartitionColumnFilter.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/SimplifyAggGroupByTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/planner/OlapScanNodeTest.java",
+          "regression-test/suites/correctness_p0/test_orderby_mod.groovy",
+          "regression-test/suites/inverted_index_p1/need_read_data/test_dup_table_inverted_index.groovy",
+          "regression-test/suites/nereids_p0/operator/test_arithmetic_operators.groovy",
+          "regression-test/suites/nereids_syntax_p0/test_arithmetic_operators.groovy",
+          "regression-test/suites/query_p0/operator/test_arithmetic_operators.groovy",
+          "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+          "be/src/vec/exec/format/column_type_convert.cpp",
+          "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+          "be/test/vec/exec/column_type_convert_test.cpp",
+          "be/test/vec/exec/orc/orc_convert_to_orc_literal_test.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyCastRule.java",
+          "fe/fe-core/src/main/java/org/apache/doris/rewrite/RewriteImplicitCastRule.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/rules/SimplifyCastRuleTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/rewrite/RewriteImplicitCastRuleTest.java",
+          "regression-test/suites/datatype_p0/json/json_cast.groovy",
+          "regression-test/suites/load_p0/stream_load/test_stream_load_cast.groovy",
+          "regression-test/suites/nereids_function_p0/cast_function/test_cast_map_function.groovy",
+          "regression-test/suites/nereids_p0/sql_functions/aggregate_functions/test_aggregate_percentile_no_cast.groovy",
+          "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+          "regression-test/suites/query_p0/join/test_join_with_cast_array.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+          "be/src/cloud/pb_convert.cpp",
+          "be/src/common/cast_set.h",
+          "be/src/exec/es/es_scroll_parser.cpp",
+          "be/src/exec/olap_common.h",
+          "be/src/olap/delete_handler.cpp",
+          "be/src/pipeline/dependency.h",
+          "be/src/pipeline/exec/hashjoin_build_sink.cpp",
+          "be/src/runtime/fold_constant_executor.cpp",
+          "be/src/util/arrow/row_batch.cpp",
+          "be/src/vec/aggregate_functions/aggregate_function_group_array_intersect.h",
+          "be/src/vec/columns/column_object.cpp"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+          "fe/fe-common/src/main/java/org/apache/doris/common/io/Hll.java",
+          "be/test/util/rle_encoding_test.cpp",
+          "be/src/vec/exec/format/column_type_convert.cpp",
+          "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyCastRule.java",
+          "fe/fe-core/src/main/java/org/apache/doris/rewrite/RewriteImplicitCastRule.java",
+          "be/test/vec/exec/column_type_convert_test.cpp",
+          "be/test/vec/exec/orc/orc_convert_to_orc_literal_test.cpp",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/rules/SimplifyCastRuleTest.java"
+        ]
+      },
+      "finding": "Modulo 显式拒绝最小有符号数除以 -1；标量与向量路径均调用该检查。调用路径与异常描述吻合，但参数类型提升仍待核验。",
+      "next_action": "独立核验 ResultType/输入类型及 NULL、零除数、pmod 共用边界，不把共用 helper 等同最小改动范围。",
+      "citations": [
+        {
+          "path": "be/src/vec/functions/modulo.cpp",
+          "blob_id": "7a2dfc004efc7d62b2d31b71673608768bfa2d12",
+          "start_line": 35,
+          "end_line": 48,
+          "role": "support",
+          "claim": "Explicit minimum/-1 overflow exception.",
+          "excerpt": "\ntemplate <typename A, typename B>\ninline void throw_if_division_leads_to_FPE(A a, B b) {\n    // http://avva.livejournal.com/2548306.html\n    // (-9223372036854775808 % -1) will cause coredump directly, so check this case to throw exception, or maybe could return 0 as result\n    if constexpr (std::is_signed_v<A> && std::is_signed_v<B>) {\n        if (b == -1 && a == std::numeric_limits<A>::min()) {\n            throw Exception(ErrorCode::INVALID_ARGUMENT,\n                            \"Division of minimal signed number by minus one is an undefined \"\n                            \"behavior, {} % {}. \",\n                            a, b);\n        }\n    }\n}\n",
+          "excerpt_sha256": "12759ab0b83dd38d9098294e7be7169b83ebffa7df5802d11ddb88e90f41419d",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "be/src/vec/functions/modulo.cpp",
+          "blob_id": "7a2dfc004efc7d62b2d31b71673608768bfa2d12",
+          "start_line": 63,
+          "end_line": 85,
+          "role": "support",
+          "claim": "Vector and scalar modulo call the guard.",
+          "excerpt": "        if (!is_null) {\n            for (size_t i = 0; i < size; i++) {\n                if constexpr (std::is_floating_point_v<ResultType>) {\n                    c[i] = std::fmod((double)a[i], (double)b);\n                } else {\n                    throw_if_division_leads_to_FPE(a[i], b);\n                    c[i] = a[i] % b;\n                }\n            }\n        }\n    }\n\n    template <typename Result = ResultType>\n    static inline Result apply(A a, B b, UInt8& is_null) {\n        is_null = b == 0;\n        b += is_null;\n\n        if constexpr (std::is_floating_point_v<Result>) {\n            return std::fmod((double)a, (double)b);\n        } else {\n            throw_if_division_leads_to_FPE(a, b);\n            return a % b;\n        }\n",
+          "excerpt_sha256": "d08a3476c8688d3927e7893880d72971043e7f8fa63628eb21c37f71b921e66a",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "BE scalar/execution",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "issue-51168-create-view-analysis",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "45fc0d74447ddc92446575a4401a9e6551b068e8b45fdbce86e7ec0396200f59",
+      "prediction_sha256": "571a8eec623639c60a34f95c3b2c5adbd84605f6437e1148814ec1d40343ce87",
+      "original_status": "evidence_required",
+      "gap_types": [
+        "entry_to_implementation_relation_missing",
+        "non_executable_reproduction",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java"
+        ]
+      },
+      "finding": "BaseViewInfo 调用分析器并遍历计划生成 SQL 替换映射；聚合表达式会访问 SlotDealer。当前 reproduction.sql 是描述而非可执行 SQL，不能证明 qualifier 缺陷。",
+      "next_action": "追踪 SlotDealer、CTE/alias 与替换位置；需要完整 CREATE VIEW/查询 SQL 才能确认实际错误。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+          "blob_id": "c575bed5cc7c40d1a5d371426a2348dc5b5984fd",
+          "start_line": 103,
+          "end_line": 118,
+          "excerpt": "    protected void analyzeAndFillRewriteSqlMap(String sql, ConnectContext ctx) throws AnalysisException {\n        StatementContext stmtCtx = ctx.getStatementContext();\n        LogicalPlan parsedViewPlan = new NereidsParser().parseForCreateView(sql);\n        logicalQuery = parsedViewPlan;\n        if (logicalQuery instanceof LogicalFileSink) {\n            throw new AnalysisException(\"Not support OUTFILE clause in CREATE VIEW statement\");\n        }\n        CascadesContext viewContextForStar = CascadesContext.initContext(\n                stmtCtx, parsedViewPlan, PhysicalProperties.ANY);\n        AnalyzerForCreateView analyzerForStar = new AnalyzerForCreateView(viewContextForStar);\n        analyzerForStar.analyze();\n        analyzedPlan = viewContextForStar.getRewritePlan();\n        // Traverse all slots in the plan, and add the slot's location information\n        // and the fully qualified replacement string to the indexInSqlToString of the StatementContext.\n        analyzedPlan.accept(PlanSlotFinder.INSTANCE, ctx.getStatementContext());\n    }\n",
+          "excerpt_sha256": "8cd2d1ee820c41e786ada30c6c3f51ceb7043bbde152aa65e69b8dde5fc8751d",
+          "role": "support",
+          "claim": "Analysis feeds a plan visitor that populates SQL replacement positions.",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+          "blob_id": "c575bed5cc7c40d1a5d371426a2348dc5b5984fd",
+          "start_line": 299,
+          "end_line": 316,
+          "excerpt": "    public static class PlanSlotFinder extends DefaultPlanVisitor<Void, StatementContext> {\n        public static PlanSlotFinder INSTANCE = new PlanSlotFinder();\n\n        @Override\n        public Void visitLogicalView(LogicalView<? extends Plan> alias, StatementContext context) {\n            return null;\n        }\n\n        @Override\n        public Void visitLogicalAggregate(LogicalAggregate<? extends Plan> aggregate, StatementContext context) {\n            for (Expression expr : aggregate.getGroupByExpressions()) {\n                expr.accept(SlotDealer.INSTANCE, context);\n            }\n            for (NamedExpression expr : aggregate.getOutputExpressions()) {\n                expr.accept(SlotDealer.INSTANCE, context);\n            }\n            return aggregate.child().accept(this, context);\n        }\n",
+          "excerpt_sha256": "7c1cb04b6831e161bbff0b09b2999552ec6d3d004ddbd3daa04566edaa603fe6",
+          "role": "support",
+          "claim": "Aggregate group/output expressions are visited, while LogicalView traversal stops.",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+          "blob_id": "c575bed5cc7c40d1a5d371426a2348dc5b5984fd",
+          "start_line": 128,
+          "end_line": 139,
+          "excerpt": "    public static String rewriteSql(TreeMap<Pair<Integer, Integer>, String> indexStringSqlMap, String querySql) {\n        StringBuilder builder = new StringBuilder();\n        int beg = 0;\n        for (Map.Entry<Pair<Integer, Integer>, String> entry : indexStringSqlMap.entrySet()) {\n            Pair<Integer, Integer> index = entry.getKey();\n            builder.append(querySql, beg, index.first);\n            builder.append(entry.getValue());\n            beg = index.second + 1;\n        }\n        builder.append(querySql, beg, querySql.length());\n        return builder.toString();\n    }\n",
+          "excerpt_sha256": "cead2ea2bb55118eb64c435dde4cf17a1acc1a7d8345d65693e03aa86100fc8d",
+          "role": "limitation",
+          "claim": "Replacement consumes recorded ranges; this alone does not establish incorrect qualifiers.",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "FE analysis/rewrite",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "issue-51188-mysql-local-infile",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20",
+      "prediction_sha256": "d80720ea6119b7da24bb759817048009d6fe585d9c2150d1a77fe9fe013fb6b1",
+      "original_status": "evidence_required",
+      "gap_types": [
+        "protocol_to_implementation_relation_missing",
+        "runtime_interleaving_unverified",
+        "broad_terms_skipped_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [
+          "MySQL"
+        ],
+        "broad_terms": [
+          {
+            "term": "MySQL",
+            "matched_files": 107,
+            "action": "not_ranked_common_reference"
+          }
+        ],
+        "inspection_deferred": [],
+        "selected_paths": []
+      },
+      "finding": "LOCAL_FILE 分派到 MysqlLoadManager；异步接收和异常排空都读取 MysqlChannel。现有排空代码是反证，不能把旧问题描述当作当前竞态已证实。",
+      "next_action": "核验异步读与异常排空的互斥/完成条件；运行验证前需客户端版本、建表分区、数据生成方法及失败日志。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/qe/StmtExecutor.java",
+          "blob_id": "fb90cddb24268e54bfb1f1e6042e661fba0134fc",
+          "start_line": 3143,
+          "end_line": 3156,
+          "excerpt": "            LoadManager loadManager = context.getEnv().getLoadManager();\n            if (jobType == EtlJobType.LOCAL_FILE) {\n                if (!context.getCapability().supportClientLocalFile()) {\n                    context.getState().setError(ErrorCode.ERR_NOT_ALLOWED_COMMAND, \"This client is not support\"\n                            + \" to load client local file.\");\n                    return;\n                }\n                String loadId = UUID.randomUUID().toString();\n                mysqlLoadId = loadId;\n                LoadJobRowResult submitResult = loadManager.getMysqlLoadManager()\n                        .executeMySqlLoadJobFromStmt(context, loadStmt, loadId);\n                context.getState().setOk(submitResult.getRecords(), submitResult.getWarnings(),\n                        submitResult.toString());\n            } else {\n",
+          "excerpt_sha256": "55fdc5171f17ab256e02ff1a5d640d112e9ce1bda9b1044425f43eafd57d0701",
+          "role": "support",
+          "claim": "LOCAL_FILE dispatch invokes MysqlLoadManager.",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "blob_id": "86d587bc9f653c037162daef657325540ace1da7",
+          "start_line": 317,
+          "end_line": 338,
+          "excerpt": "    private void fillByteBufferAsync(ConnectContext context, ByteBufferNetworkInputStream inputStream, String loadId) {\n        mysqlLoadPool.submit(() -> {\n            ByteBuffer buffer;\n            try {\n                buffer = context.getMysqlChannel().fetchOnePacket();\n                // MySql client will send an empty packet when eof\n                while (buffer != null && buffer.limit() != 0) {\n                    inputStream.fillByteBuffer(buffer);\n                    buffer = context.getMysqlChannel().fetchOnePacket();\n                }\n                if (loadContextMap.containsKey(loadId)) {\n                    loadContextMap.get(loadId).setFinished(true);\n                }\n            } catch (IOException | InterruptedException e) {\n                LOG.warn(\"Failed fetch packet from mysql client for load: \" + loadId, e);\n                throw new RuntimeException(e);\n            } finally {\n                inputStream.markFinished();\n            }\n        });\n    }\n\n",
+          "excerpt_sha256": "24bac8363fc062c3668f5a692bacde3a724145910ca370e61fd4b8134c388cdd",
+          "role": "support",
+          "claim": "Background reader consumes packets and marks completion.",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "blob_id": "86d587bc9f653c037162daef657325540ace1da7",
+          "start_line": 207,
+          "end_line": 225,
+          "excerpt": "        } catch (Throwable t) {\n            LOG.warn(\"Execute mysql load {} failed, msg: {}\", loadId, t);\n            // drain the data from client conn util empty packet received, otherwise the connection will be reset\n            if (clientLocal && loadContextMap.containsKey(loadId) && !loadContextMap.get(loadId).isFinished()) {\n                LOG.warn(\"Not drained yet, try reading left data from client connection for load {}.\", loadId);\n                ByteBuffer buffer = context.getMysqlChannel().fetchOnePacket();\n                // MySql client will send an empty packet when eof\n                while (buffer != null && buffer.limit() != 0) {\n                    buffer = context.getMysqlChannel().fetchOnePacket();\n                }\n                if (LOG.isDebugEnabled()) {\n                    LOG.debug(\"Finished reading the left bytes.\");\n                }\n            }\n            // make cancel message to user\n            if (loadContextMap.containsKey(loadId) && loadContextMap.get(loadId).isCancelled()) {\n                throw new LoadException(\"Cancelled\");\n            } else {\n                throw t;\n",
+          "excerpt_sha256": "3e3e0d413df14559ac583ec6806409316ff5c3feb7f374008183f59fb4df2ec1",
+          "role": "counterevidence",
+          "claim": "Error handling already drains client packets; race behavior is not proved by text.",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "LOAD/protocol",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "issue-60213-cloud-restore-state",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "5fe508f69bc4e15fd4e5589db39576a4af5dfaaa09f038dbb391daaeb9c5620d",
+      "prediction_sha256": "ffbac0955a49dc136fbfe46b7b1bb1fedcb146d5766d2d28d3b5ee441d6f8b6c",
+      "original_status": "evidence_required",
+      "gap_types": [
+        "state_persistence_relation_missing",
+        "baseline_applicability_unverified",
+        "broad_terms_skipped_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [
+          "reserve_replica"
+        ],
+        "broad_terms": [
+          {
+            "term": "reserve_replica",
+            "matched_files": 72,
+            "action": "not_ranked_common_reference"
+          }
+        ],
+        "inspection_deferred": [],
+        "selected_paths": []
+      },
+      "finding": "CloudRestoreJob 接收 reserveReplica；RestoreJob 已保存属性并在两条反序列化路径回读。当前基线缺陷是否存在需先核实。",
+      "next_action": "追踪 cloud resetPartition/resetTablet 与继承字段；对照准确失败版本、备份属性和重启前后元数据。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupHandler.java",
+          "blob_id": "384cdd078601df23dbba61ab8071ff5dbfae27d8",
+          "start_line": 612,
+          "end_line": 620,
+          "excerpt": "        } else {\n            if (Config.isCloudMode()) {\n                restoreJob = new CloudRestoreJob(stmt.getLabel(), stmt.getBackupTimestamp(),\n                    db.getId(), db.getFullName(), jobInfo, stmt.allowLoad(), stmt.getReplicaAlloc(),\n                    stmt.getTimeoutMs(), stmt.getMetaVersion(), stmt.reserveReplica(),\n                    stmt.reserveDynamicPartitionEnable(), stmt.isBeingSynced(), stmt.isCleanTables(),\n                    stmt.isCleanPartitions(), stmt.isAtomicRestore(), stmt.isForceReplace(),\n                    env, repository.getId(), stmt.getStorageVaultName());\n            } else {\n",
+          "excerpt_sha256": "998f55ead7ed5373b86d47d98a94d1ae9851f1ae068cbdc44235c363d30951bc",
+          "role": "support",
+          "claim": "Cloud-mode restore passes reserveReplica into CloudRestoreJob.",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java",
+          "blob_id": "cbddef392614b8acdb84a7fe30c231c4d2f7be70",
+          "start_line": 240,
+          "end_line": 258,
+          "excerpt": "        this.replicaAlloc = replicaAlloc;\n        this.state = RestoreJobState.PENDING;\n        this.metaVersion = metaVersion;\n        this.reserveReplica = reserveReplica;\n        // if backup snapshot is come from a cluster with force replication allocation,\n        // ignore the origin allocation\n        if (jobInfo.isForceReplicationAllocation) {\n            this.reserveReplica = false;\n        }\n        this.reserveDynamicPartitionEnable = reserveDynamicPartitionEnable;\n        this.isBeingSynced = isBeingSynced;\n        this.isCleanTables = isCleanTables;\n        this.isCleanPartitions = isCleanPartitions;\n        this.isAtomicRestore = isAtomicRestore;\n        if (this.isAtomicRestore) {\n            this.isForceReplace = isForceReplace;\n        }\n        properties.put(PROP_RESERVE_REPLICA, String.valueOf(reserveReplica));\n        properties.put(PROP_RESERVE_DYNAMIC_PARTITION_ENABLE, String.valueOf(reserveDynamicPartitionEnable));\n",
+          "excerpt_sha256": "976abdefd79634468a53f326353cd97adf3cef4ff4601ca76f6cd769bb6376d6",
+          "role": "counterevidence",
+          "claim": "Constructor stores reserveReplica and its persistent property.",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java",
+          "blob_id": "cbddef392614b8acdb84a7fe30c231c4d2f7be70",
+          "start_line": 2784,
+          "end_line": 2805,
+          "excerpt": "        // read properties\n        size = in.readInt();\n        for (int i = 0; i < size; i++) {\n            String key = Text.readString(in);\n            String value = Text.readString(in);\n            properties.put(key, value);\n        }\n        reserveReplica = Boolean.parseBoolean(properties.get(PROP_RESERVE_REPLICA));\n        reserveDynamicPartitionEnable = Boolean.parseBoolean(properties.get(PROP_RESERVE_DYNAMIC_PARTITION_ENABLE));\n        isBeingSynced = Boolean.parseBoolean(properties.get(PROP_IS_BEING_SYNCED));\n        isCleanTables = Boolean.parseBoolean(properties.get(PROP_CLEAN_TABLES));\n        isCleanPartitions = Boolean.parseBoolean(properties.get(PROP_CLEAN_PARTITIONS));\n        isAtomicRestore = Boolean.parseBoolean(properties.get(PROP_ATOMIC_RESTORE));\n        isForceReplace = Boolean.parseBoolean(properties.get(PROP_FORCE_REPLACE));\n    }\n\n    @Override\n    public void gsonPostProcess() throws IOException {\n        reserveReplica = Boolean.parseBoolean(properties.get(PROP_RESERVE_REPLICA));\n        reserveDynamicPartitionEnable = Boolean.parseBoolean(properties.get(PROP_RESERVE_DYNAMIC_PARTITION_ENABLE));\n        isBeingSynced = Boolean.parseBoolean(properties.get(PROP_IS_BEING_SYNCED));\n        isCleanTables = Boolean.parseBoolean(properties.get(PROP_CLEAN_TABLES));\n",
+          "excerpt_sha256": "576e7919dd27ea0ad086acd725f763df437d6cefb1d153d238afc0b884394bd8",
+          "role": "counterevidence",
+          "claim": "Binary and Gson recovery restore reserveReplica from properties.",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+          "blob_id": "4f0a7bce1b9b5bd28b5a901a358996343cfa03a1",
+          "start_line": 312,
+          "end_line": 324,
+          "excerpt": "    @Override\n    public Partition resetPartitionForRestore(OlapTable localTbl, OlapTable remoteTbl, String partName,\n                                                 ReplicaAllocation replicaAlloc) {\n        Partition restoredPart = super.resetPartitionForRestore(localTbl, remoteTbl, partName, replicaAlloc);\n        // convert partition to cloud partition\n        CloudPartition cloudPartition = CopyUtil.copyToChild(restoredPart, CloudPartition.class);\n        if (cloudPartition != null) {\n            cloudPartition.setTableId(localTbl.getId());\n            cloudPartition.setDbId(localTbl.getDatabase().getId());\n        }\n        return cloudPartition;\n    }\n\n",
+          "excerpt_sha256": "781e37373df8ce23b5eb8b5185c5071a915c7e049a3e9fcaff0585de07af18cb",
+          "role": "support",
+          "claim": "Cloud partition reset delegates to superclass before converting partition type.",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "storage/recovery",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "issue-64803-string-split-return",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "5f27cce7ee0ce8ad8a9412777ce5bb7d97f6b77a6efcc96a63e64532cc27c3e9",
+      "prediction_sha256": "aa7da02fc75d45f308ddde44d69c9c5ec7d4ae87e5273b3ff7152d4eeffcfcfc",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [
+          "split_by_string"
+        ],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+          "be/src/vec/functions/function_string.h",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+          "regression-test/suites/nereids_function_p0/scalar_function/Array.groovy",
+          "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+          "regression-test/suites/query_p0/sql_functions/array_functions/test_array_functions_by_literal.groovy"
+        ],
+        "selected_paths": [
+          "regression-test/suites/function_p0/test_array_map.groovy",
+          "regression-test/suites/mysql_fulltext_array_contains/load.groovy",
+          "regression-test/suites/query_p0/sql_functions/array_functions/sql/q04.sql",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java",
+          "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java",
+          "regression-test/suites/load_p0/stream_load/test_array_with_func_load.groovy",
+          "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+          "regression-test/suites/nereids_p0/system/test_query_sys.groovy",
+          "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy",
+          "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java"
+        ]
+      },
+      "finding": "空字符串路径只写 array offset 后 continue，没有写空元素；常量/逐行分隔符两条路径都需覆盖。",
+      "next_action": "核验空分隔符、常量源列路径与返回数组元素 NULL 约定；缺少独立测试断言审查。",
+      "citations": [
+        {
+          "path": "be/src/vec/functions/function_string.h",
+          "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+          "start_line": 2268,
+          "end_line": 2284,
+          "role": "support",
+          "claim": "Empty input adds only array offset in constant delimiter path.",
+          "excerpt": "        ColumnArray::Offset64 src_offsets_size = src_column_string.get_offsets().size();\n\n        StringSearch search(&delimiter_ref);\n\n        for (size_t i = 0; i < src_offsets_size; i++) {\n            const StringRef str_ref = src_column_string.get_data_at(i);\n\n            if (str_ref.size == 0) {\n                dest_offsets.push_back(dest_pos);\n                continue;\n            }\n            if (delimiter_ref.size == 0) {\n                split_empty_delimiter(str_ref, column_string_chars, column_string_offsets,\n                                      dest_nested_null_map, string_pos, dest_pos);\n            } else {\n                for (size_t str_pos = 0; str_pos <= str_ref.size;) {\n                    const size_t str_offset = str_pos;\n",
+          "excerpt_sha256": "f0ed2c37240c234b8fc687706c0230afcdf5d9716d231ce928c95b3fc075a1f5",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "be/src/vec/functions/function_string.h",
+          "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+          "start_line": 2326,
+          "end_line": 2340,
+          "role": "support",
+          "claim": "Per-row delimiter path has analogous empty-input handling.",
+          "excerpt": "\n        for (size_t i = 0; i < src_offsets_size; i++) {\n            const StringRef delimiter_ref = delimiter_column.get_data_at(i);\n            const StringRef str_ref = src_column_string.get_data_at(i);\n\n            if (str_ref.size == 0) {\n                dest_offsets.push_back(dest_pos);\n                continue;\n            }\n            if (delimiter_ref.size == 0) {\n                split_empty_delimiter(str_ref, column_string_chars, column_string_offsets,\n                                      dest_nested_null_map, string_pos, dest_pos);\n            } else {\n                for (size_t str_pos = 0; str_pos <= str_ref.size;) {\n                    const size_t str_offset = str_pos;\n",
+          "excerpt_sha256": "7b9706b1ebbb8cbab049efa211c3d1f5a7fa29286855df033d39a08e7b039e78",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "BE scalar/execution",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "issue-64828-integer-division-boundary",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2",
+      "prediction_sha256": "519c55dac37e2f494563f0aa343eba84093da238d3d119a7f9ca745b44d5777e",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [
+          "int_divide"
+        ],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+          "be/src/vec/functions/int_div.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/FunctionTest.java",
+          "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java"
+        ]
+      },
+      "finding": "int_divide 注册连接 DivideIntegralImpl；向量路径用 libdivide、标量路径直接除法，仅显式处理零除数。不能用源码静态检查代替 SIGFPE 复现。",
+      "next_action": "分别审查 column/constant 和 row/row 路径、Int128 及 NULL 传播；需完整 boundary_values fixture。",
+      "citations": [
+        {
+          "path": "be/src/vec/functions/int_div.cpp",
+          "blob_id": "9696bebf72b24ba401af37702eaf280391050c8f",
+          "start_line": 30,
+          "end_line": 38,
+          "role": "support",
+          "claim": "Function registration selects DivideIntegralImpl.",
+          "excerpt": "struct NameIntDiv {\n    static constexpr auto name = \"int_divide\";\n};\nusing FunctionIntDiv = FunctionBinaryArithmetic<DivideIntegralImpl, NameIntDiv, true>;\n\nvoid register_function_int_div(SimpleFunctionFactory& factory) {\n    factory.register_function<FunctionIntDiv>();\n}\n\n",
+          "excerpt_sha256": "cfc820d6a4c248660f54a9836bdf354aa0964812f5530787d3a9f51c67b77dee",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "be/src/vec/functions/int_div.h",
+          "blob_id": "91952a3db258701af822476bd4e77c44cfc56fb0",
+          "start_line": 33,
+          "end_line": 65,
+          "role": "support",
+          "claim": "Vector libdivide and scalar arithmetic implement division with zero-divisor null flag.",
+          "excerpt": "struct DivideIntegralImpl {\n    using ResultType = typename NumberTraits::ResultOfIntegerDivision<A, B>::Type;\n    using Traits = NumberTraits::BinaryOperatorTraits<A, B>;\n\n    template <typename Result = ResultType>\n    static void apply(const typename Traits::ArrayA& a, B b,\n                      typename ColumnVector<Result>::Container& c,\n                      typename Traits::ArrayNull& null_map) {\n        size_t size = c.size();\n        UInt8 is_null = b == 0;\n        memset(null_map.data(), is_null, size);\n\n        if (!is_null) {\n            if constexpr (!std::is_floating_point_v<A> && !std::is_same_v<A, Int128> &&\n                          !std::is_same_v<A, Int8> && !std::is_same_v<A, UInt8>) {\n                const auto divider = libdivide::divider<A>(A(b));\n                for (size_t i = 0; i < size; i++) {\n                    c[i] = a[i] / divider;\n                }\n            } else {\n                for (size_t i = 0; i < size; i++) {\n                    c[i] = Result(a[i] / b);\n                }\n            }\n        }\n    }\n\n    template <typename Result = ResultType>\n    static inline Result apply(A a, B b, UInt8& is_null) {\n        is_null = b == 0;\n        return Result(a / (b + is_null));\n    }\n};\n",
+          "excerpt_sha256": "ca918d0b53da2d4433effee63c114cfcfc9ab683992ea2edaade1b40543f049f",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "BE scalar/execution",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "bc8a2bac492b207b72fa62b3a5f86d98df28448d73d13c61880fb2d6096c7e02",
+      "prediction_sha256": "52c3fdba8f2d3a1343ff17a9ffb6adcf36a2643ae58e7a481620d272780c07bb",
+      "original_status": "evidence_required",
+      "gap_types": [
+        "protocol_to_implementation_relation_missing",
+        "cross_version_runtime_unverified",
+        "broad_terms_skipped_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [
+          "by"
+        ],
+        "broad_terms": [
+          {
+            "term": "by",
+            "matched_files": 17354,
+            "action": "not_ranked_common_reference"
+          }
+        ],
+        "inspection_deferred": [],
+        "selected_paths": []
+      },
+      "finding": "getColumns 拼接字段名并对映射表达式去除反引号，结果写入 Stream Load columns header；是值得审查的序列化边界，不足以断言只改该文件。",
+      "next_action": "追踪解析后字段名/转义及下游 header parser；原报告为 4.0.2，3.1 只做职责导航，不能声称运行复现。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "blob_id": "86d587bc9f653c037162daef657325540ace1da7",
+          "start_line": 271,
+          "end_line": 287,
+          "excerpt": "    private String getColumns(DataDescription desc) {\n        if (desc.getFileFieldNames() != null) {\n            List<String> fields = desc.getFileFieldNames();\n            StringBuilder fieldString = new StringBuilder();\n            fieldString.append(Joiner.on(\",\").join(fields));\n\n            if (desc.getColumnMappingList() != null) {\n                fieldString.append(\",\");\n                List<String> mappings = new ArrayList<>();\n                for (Expr expr : desc.getColumnMappingList()) {\n                    mappings.add(expr.toSql().replaceAll(\"`\", \"\"));\n                }\n                fieldString.append(Joiner.on(\",\").join(mappings));\n            }\n            return fieldString.toString();\n        }\n        return null;\n",
+          "excerpt_sha256": "4703548dbfba08e8dcebe5740f5a76f05e74e55ac979617aa1017e7478a3822d",
+          "role": "support",
+          "claim": "Field names are joined; mapping SQL has backticks removed.",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "blob_id": "86d587bc9f653c037162daef657325540ace1da7",
+          "start_line": 399,
+          "end_line": 403,
+          "excerpt": "        // columns\n        String columns = getColumns(desc);\n        if (columns != null) {\n            httpPut.addHeader(LoadStmt.KEY_IN_PARAM_COLUMNS, columns);\n        }\n",
+          "excerpt_sha256": "6a8409a8ca574cc6018b9acb54ae51b5ad7290f50fc40938741ba27a02340183",
+          "role": "support",
+          "claim": "Serialized columns are written into the HTTP header.",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "LOAD/protocol",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "development-68716-41-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+      "prediction_sha256": "88e12b8fe1d9fe1d2fa53764dbd39c52afa0b8938de505c22a0b85a4a912e2ed",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [
+          "substring_index"
+        ],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+          "be/src/exprs/function/function_string_search.cpp",
+          "regression-test/suites/function_p0/test_substring_index.groovy",
+          "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+          "regression-test/suites/function_p0/test_substring_index_simple.groovy",
+          "regression-test/suites/nereids_function_p0/scalar_function/S.groovy",
+          "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+          "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+          "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java"
+        ]
+      },
+      "finding": "FE 按正向 split 处理分隔符，BE 负计数从右侧 rfind；重叠分隔符可走不同分割方向。跨层职责必须同时审查。",
+      "next_action": "独立确认预期语义、FE/BE 哪侧应改变；补零计数、重叠、超范围与 NULL 的最小断言。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+          "blob_id": "0995c68c55924738d16aacf790c303dbf85daf1a",
+          "start_line": 802,
+          "end_line": 827,
+          "role": "support",
+          "claim": "FE splits left-to-right and selects suffix parts.",
+          "excerpt": "    public static Expression substringIndex(StringLikeLiteral first, StringLikeLiteral chr, IntegerLiteral number) {\n        if (chr.getValue().isEmpty()) {\n            return chr;\n        }\n        String[] parts = first.getValue().split(Pattern.quote(chr.getValue()), -1);\n        if (Math.abs(number.getValue()) >= parts.length) {\n            return first;\n        }\n        int leftIndex;\n        int rightIndex;\n        if (parts.length < number.getValue() || number.getValue() < (- parts.length) || number.getValue() == 0) {\n            return castStringLikeLiteral(first, \"\");\n        } else if (number.getValue() < 0) {\n            leftIndex = parts.length + number.getValue();\n            rightIndex = parts.length;\n        } else {\n            leftIndex = 0;\n            rightIndex = number.getValue();\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = leftIndex; i < rightIndex - 1; i++) {\n            sb.append(parts[i]);\n            sb.append(chr.getValue());\n        }\n        sb.append(parts[rightIndex - 1]);\n        return castStringLikeLiteral(first, sb.toString());\n",
+          "excerpt_sha256": "87ef2c2dd2f7e3560768cff327d6ba3dfd19858e935feef39f2891af900ab5ec",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "be/src/exprs/function/function_string_search.cpp",
+          "blob_id": "a7e3fa0cbf3b977563a70c5fc262f3117944d7f8",
+          "start_line": 505,
+          "end_line": 535,
+          "role": "support",
+          "claim": "BE negative-count branch searches delimiters from the right.",
+          "excerpt": "            } else {\n                int neg_part_number = -part_number;\n                auto str_str = str.to_string();\n                int32_t offset = str.size;\n                int32_t pre_offset = offset;\n                int32_t num = 0;\n                auto substr = str_str;\n\n                // Use pre-created StringRef for constant delimiters\n                StringRef delimiter_str =\n                        const_delimiter_ref\n                                ? const_delimiter_ref.value()\n                                : StringRef(reinterpret_cast<const char*>(delimiter.data),\n                                            delimiter.size);\n\n                while (num <= neg_part_number && offset >= 0) {\n                    offset = (int)substr.rfind(delimiter_str, offset);\n                    if (offset != -1) {\n                        if (++num == neg_part_number) {\n                            break;\n                        }\n                        pre_offset = offset;\n                        offset = offset - 1;\n                        substr = str_str.substr(0, pre_offset);\n                    } else {\n                        break;\n                    }\n                }\n                num = (offset == -1 && num != 0) ? num + 1 : num;\n\n                if (num == neg_part_number) {\n",
+          "excerpt_sha256": "f11351f4ac7e60675fcf5e86f2db566b08f77f6740ffab1ad25d507d8983a5bf",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "BE scalar/execution",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "development-69490-41-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "d5d60cec0383fd2bbabc788582513f941005cad6a2724a6f4fa641ff5a1467b8",
+      "prediction_sha256": "08d3d53175b713d8d12caf966a810a17d84a5237fdf4d05c74812ebcc91911f6",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "source_inspection_deferred_by_budget",
+        "baseline_inapplicable_for_repair"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/InApplyToJoin.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PullUpProjectUnderApply.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/SplitLimitTest.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PushDownProjectThroughLimit.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/ScalarApplyToJoin.java"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/SubqueryToApply.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PullUpCorrelatedFilterUnderApplyAggregateProject.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyAggregateFilter.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyFilter.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyProjectFilter.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/SubqueryToApplyTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyFilterTest.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateSortUnderApply.java",
+          "be/src/exprs/function/array/function_array_apply.cpp"
+        ]
+      },
+      "finding": "准确基线上 EXISTS LIMIT 0 被折叠；相关 OFFSET/IN LIMIT 有拒绝路径，支持保留基线不适用结论而非认定修复成功。",
+      "next_action": "独立审查基线不适用分项；原 master 问题若另换基线须新输入和首次预测，不改写此例。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/SubExprAnalyzer.java",
+          "blob_id": "81cd3ee38eac1ecaa582050c432cb45227fda794",
+          "start_line": 91,
+          "end_line": 100,
+          "role": "counterevidence",
+          "claim": "LIMIT zero handled; correlated offset rejected.",
+          "excerpt": "        }\n        AnalyzedResult analyzedResult = analyzeSubquery(exists);\n        if (analyzedResult.rootIsLimitZero()) {\n            return BooleanLiteral.of(exists.isNot());\n        }\n        if (analyzedResult.isCorrelated() && analyzedResult.rootIsLimitWithOffset()) {\n            throw new AnalysisException(\"Unsupported correlated subquery with a LIMIT clause with offset > 0 \"\n                    + analyzedResult.getLogicalPlan());\n        }\n        return new Exists(analyzedResult.getLogicalPlan(), analyzedResult.getCorrelatedSlots(), exists.isNot());\n",
+          "excerpt_sha256": "e750dea10431ace9c208097a9a7fcd04d3186d24b4c6e3d57d5f9a4d06b4ed9b",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/SubExprAnalyzer.java",
+          "blob_id": "81cd3ee38eac1ecaa582050c432cb45227fda794",
+          "start_line": 222,
+          "end_line": 231,
+          "role": "counterevidence",
+          "claim": "Correlated LIMIT rejected by checkRootIsLimit.",
+          "excerpt": "\n    private void checkRootIsLimit(AnalyzedResult analyzedResult) {\n        if (!analyzedResult.isCorrelated()) {\n            return;\n        }\n        if (analyzedResult.rootIsLimit()) {\n            throw new AnalysisException(\"Unsupported correlated subquery with a LIMIT clause \"\n                    + analyzedResult.getLogicalPlan());\n        }\n    }\n",
+          "excerpt_sha256": "aafc27f8b2f146cda420c66a880fbd4d074a2d739306e9850921e236e7dba2a1",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "FE analysis/rewrite",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "community-68714-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "4b50c732e5d0a262c24165a813bf8245224c58a84db2be5248afefb723888cba",
+      "prediction_sha256": "c9e91627757a4fee82433b84018300b64bbed1e16183218a0d9ff3ca3fc432a5",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "broad_terms_skipped_by_budget",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [
+          "if"
+        ],
+        "broad_terms": [
+          {
+            "term": "if",
+            "matched_files": 15525,
+            "action": "not_ranked_common_reference"
+          }
+        ],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ScalarFunctionVisitor.java",
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+          "be/src/format/column_type_convert.cpp",
+          "be/src/format/parquet/parquet_column_convert.cpp",
+          "be/src/util/jsonb_document_cast.h",
+          "be/test/core/jsonb/jsonb_document_cast_test.cpp",
+          "be/test/exec/column_type_convert_test.cpp",
+          "be/test/exprs/function/cast/cast_test.h",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/check/CheckCastTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/CastTest.java",
+          "fs_brokers/cdc_client/src/test/java/org/apache/doris/cdcclient/source/deserialize/DebeziumConvertInternalTest.java",
+          "regression-test/suites/datatype_p0/json/json_cast.groovy",
+          "regression-test/suites/datatype_p0/nested_types/query/test_nested_types_insert_into_with_literal.groovy",
+          "regression-test/suites/function_p0/cast/test_cast_from_json.groovy",
+          "regression-test/suites/nereids_syntax_p0/cast.groovy",
+          "be/benchmark/benchmark_arrow_validation.hpp",
+          "be/benchmark/parquet/benchmark_file_scanner_expr.hpp",
+          "be/src/core/binary_cast.hpp",
+          "be/src/core/column/column_array.cpp",
+          "be/src/core/column/variant_v2/column_variant_v2_typed_column.h",
+          "be/src/core/data_type_serde/data_type_number_serde.cpp",
+          "be/src/core/value/variant/variant_batch_builder.cpp",
+          "be/src/exec/common/arrow_column_to_doris_column.cpp",
+          "be/src/exec/connector/jni_connector.cpp",
+          "be/src/exec/es/es_scroll_parser.cpp",
+          "be/src/exec/operator/scan_operator.cpp",
+          "be/src/exec/partitioner/external/paimon_native_row_hash.cpp",
+          "be/src/exec/runtime_filter/runtime_filter_wrapper.cpp",
+          "be/src/exec/scan/meta_scanner.cpp",
+          "be/src/exec/sink/writer/iceberg/partition_transformers.cpp",
+          "be/src/exec/sink/writer/paimon/jni_paimon_write_backend.cpp",
+          "be/src/exec/sink/writer/vhive_table_writer.cpp",
+          "be/src/exprs/aggregate/aggregate_function_rpc.h",
+          "be/src/exprs/expr_zonemap_filter.cpp",
+          "be/src/exprs/function/array/function_array_aggregation.cpp",
+          "be/src/exprs/lambda_function/varray_sort_function.cpp",
+          "be/src/format/arrow/arrow_row_batch.cpp",
+          "be/src/format/avro/avro_jni_reader.cpp",
+          "be/src/format/jni/jni_data_bridge.cpp",
+          "be/src/format/orc/vorc_reader.cpp",
+          "be/src/format/table/iceberg/arrow_schema_util.cpp",
+          "be/src/format/table/parquet_utils.cpp",
+          "be/src/format/transformer/vorc_transformer.cpp",
+          "be/src/format_v2/orc/orc_reader.cpp"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ExpressionEstimation.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/rules/NestedCaseWhenCondToLiteralTest.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/If.java",
+          "be/src/exprs/function/if.cpp",
+          "be/test/format/orc/orc_convert_to_orc_literal_test.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteral.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteralTest.java",
+          "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java"
+        ]
+      },
+      "finding": "FractionalLiteral 对 Float/Double 使用 floatValue 判零；BE Float64 直接与零比较。源码支持精度收窄假设，但仍需独立标签与折叠调用链审查。",
+      "next_action": "核验 DoubleLiteral 到 FractionalLiteral 的实际分派、IF 隐式转换及 subnormal 值保留。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+          "blob_id": "4a287143db0c26fd4d69606c5bf10e8ffe3146af",
+          "start_line": 89,
+          "end_line": 104,
+          "role": "support",
+          "claim": "Double is narrowed to float before boolean zero test.",
+          "excerpt": "        } else if (targetType.isBooleanType()) {\n            Object value = getValue();\n            if (value instanceof Float || value instanceof Double) {\n                if (((Number) value).floatValue() == 0) {\n                    return BooleanLiteral.FALSE;\n                } else {\n                    return BooleanLiteral.TRUE;\n                }\n            }\n            if (value instanceof BigDecimal) {\n                if (((BigDecimal) value).compareTo(BigDecimal.ZERO) == 0) {\n                    return BooleanLiteral.FALSE;\n                } else {\n                    return BooleanLiteral.TRUE;\n                }\n            }\n",
+          "excerpt_sha256": "2d83b9623f008954bb0a34a8f85b4dc1fafcd75a639cdf63856fb52185956718",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "be/src/exprs/function/cast/cast_to_boolean.h",
+          "blob_id": "85e85e2a14857a3a7570d371e47249d4cd44fa2a",
+          "start_line": 69,
+          "end_line": 78,
+          "role": "counterevidence",
+          "claim": "BE Float64 boolean conversion compares its original value with zero.",
+          "excerpt": "template <>\ninline bool CastToBool::from_number(const Float32& from, UInt8& to, CastParameters&) {\n    to = (from != 0);\n    return true;\n}\ntemplate <>\ninline bool CastToBool::from_number(const Float64& from, UInt8& to, CastParameters&) {\n    to = (from != 0);\n    return true;\n}\n",
+          "excerpt_sha256": "c4a323beb21010ffb42ea9b32749d7745f492a608b78cbc63d9834ef17cc88dd",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "FE analysis/rewrite",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "community-68722-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "817d36743a45a0ae6367b31e496635352273a102c84f549ca28143df11c8427e",
+      "prediction_sha256": "5148449b78026b537bd4b58f2cbba105bfcd3fd73729030a7bca146df70d4e96",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "be/test/exec/column_type_convert_test.cpp",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/check/CheckCastTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/CastTest.java",
+          "regression-test/suites/function_p0/cast/test_cast_from_json.groovy",
+          "regression-test/suites/load_p0/stream_load/test_stream_load_cast.groovy",
+          "regression-test/suites/nereids_function_p0/cast_function/test_cast_map_function.groovy",
+          "regression-test/suites/nereids_p0/expression/fold_constant/fe_constant_cast_to_int.groovy",
+          "regression-test/suites/nereids_p0/sql_functions/aggregate_functions/test_aggregate_percentile_no_cast.groovy",
+          "regression-test/suites/nereids_syntax_p0/cast.groovy",
+          "regression-test/suites/query_p0/cast/test_cast.groovy",
+          "be/benchmark/binary_cast_benchmark.hpp",
+          "be/src/core/binary_cast.hpp",
+          "be/src/core/column/column_vector.cpp",
+          "be/src/core/column/variant_v2/column_variant_v2_typed_column.h",
+          "be/src/core/data_type_serde/data_type_number_serde.cpp",
+          "be/src/core/value/variant/variant_batch_builder.cpp",
+          "be/src/exec/common/field_visitors.h",
+          "be/src/exec/connector/jni_connector.cpp",
+          "be/src/exec/es/es_scroll_parser.cpp",
+          "be/src/exec/operator/scan_operator.cpp",
+          "be/src/exec/runtime_filter/runtime_filter_wrapper.cpp",
+          "be/src/exprs/aggregate/aggregate_function_sum.h",
+          "be/src/exprs/function/array/function_array_aggregation.cpp",
+          "be/src/exprs/function/function_search.cpp",
+          "be/src/exprs/function/parse/variant_jsonb_parse.cpp",
+          "be/src/exprs/lambda_function/varray_sort_function.cpp",
+          "be/src/exprs/vcase_expr.h",
+          "be/src/format/arrow/arrow_row_batch.cpp",
+          "be/src/format/jni/jni_data_bridge.cpp",
+          "be/src/format/orc/vorc_reader.cpp",
+          "be/src/format/transformer/vorc_transformer.cpp",
+          "be/src/format_v2/column_mapper.cpp",
+          "be/src/format_v2/parquet/native_schema_desc.cpp",
+          "be/src/format_v2/table/lance_reader.cpp",
+          "be/src/information_schema/schema_scanner.cpp",
+          "be/src/runtime/fold_constant_executor.cpp",
+          "be/src/storage/delete/delete_handler.cpp",
+          "be/src/storage/index/bloom_filter/bloom_filter_index_writer.cpp",
+          "be/src/storage/index/inverted/inverted_index_writer.cpp",
+          "be/src/storage/index/zone_map/zone_map_index.cpp",
+          "be/src/storage/iterator/olap_data_convertor.cpp",
+          "be/src/storage/key_coder.cpp",
+          "be/src/storage/predicate/predicate_creator.cpp",
+          "be/src/storage/segment/encoding_info.cpp"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteral.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteralTest.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/DecimalLiteral.java",
+          "be/test/format/orc/orc_convert_to_orc_literal_test.cpp",
+          "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+          "be/src/core/data_type/convert_field_to_type.cpp",
+          "be/src/exprs/function/cast/cast_to_basic_number_common.h",
+          "be/src/exprs/function/cast/variant_v2/cast_variant_to_scalar.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java"
+        ]
+      },
+      "finding": "FE 经 value.toString 再构造 BigDecimal 后转 LARGEINT；BE 从浮点列调用 CastToInt::from_float。两条表示转换路径不同，尚不证明所有转换边界正确。",
+      "next_action": "追踪 from_float helper、精度/溢出/strict mode；独立确认数值语义和必要 companion。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+          "blob_id": "4a287143db0c26fd4d69606c5bf10e8ffe3146af",
+          "start_line": 48,
+          "end_line": 71,
+          "role": "support",
+          "claim": "Decimal text conversion precedes LARGEINT construction.",
+          "excerpt": "            Object value = getValue();\n            // finite == true means the value is neither NaN nor infinite.\n            boolean isFinite = value instanceof Float && Float.isFinite((Float) value)\n                    || value instanceof Double && Double.isFinite((Double) value)\n                    || value instanceof BigDecimal;\n            if (!isFinite) {\n                throw new CastException(String.format(\"%s can't cast to %s in strict mode.\", getValue(), targetType));\n            }\n            BigDecimal decimal = new BigDecimal(value.toString());\n            if (numericOverflow(decimal, targetType)) {\n                throw new CastException(String.format(\"%s can't cast to %s in strict mode.\", getValue(), targetType));\n            }\n            BigDecimal intValue = decimal.setScale(0, RoundingMode.DOWN);\n            if (targetType.isTinyIntType()) {\n                return new TinyIntLiteral((byte) intValue.intValue());\n            } else if (targetType.isSmallIntType()) {\n                return new SmallIntLiteral((short) intValue.intValue());\n            } else if (targetType.isIntegerType()) {\n                return new IntegerLiteral(intValue.intValue());\n            } else if (targetType.isBigIntType()) {\n                return new BigIntLiteral(intValue.longValue());\n            } else if (targetType.isLargeIntType()) {\n                return new LargeIntLiteral(intValue.toBigInteger());\n            }\n",
+          "excerpt_sha256": "f7c939193760fba7e059bbc36d574e1ab7c45db6c963c366b9c7c25a07b8a542",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "be/src/exprs/function/cast/cast_to_int.h",
+          "blob_id": "d1c1ce47851fd8f70d0bf607420cb3207777ed66",
+          "start_line": 87,
+          "end_line": 95,
+          "role": "support",
+          "claim": "BE float column delegates to CastToInt::from_float.",
+          "excerpt": "            } else if constexpr (IsDataTypeFloat<FromDataType>) {\n                if (!CastToInt::from_float(vec_from[i], vec_to[i], params)) {\n                    if constexpr (CastMode == CastModeType::NonStrictMode) {\n                        vec_null_map_to[i] = 1;\n                        continue;\n                    } else {\n                        return params.status;\n                    }\n                }\n",
+          "excerpt_sha256": "1dc1c4a225fd4e88f7c9d5a8c962db3be618ce1a866777aecc87ccd5a98c3bb3",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "FE analysis/rewrite",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "community-68749-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "8eeed5d471605e78793459ca962aa654f3df6f781d9cee4397f6c84e26038f9f",
+      "prediction_sha256": "9202d71aecff026c22fa5ffe998f16e462d706dbd2310083201c2bc4e91353ee",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java"
+        ]
+      },
+      "finding": "旧 v1 职责草案已重新核验准确 blob 与摘录；不是新增独立审查。",
+      "next_action": "独立审查旧草案职责、反证与运行前置条件，不能仅按源码引用批准根因。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+          "blob_id": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+          "start_line": 75,
+          "end_line": 130,
+          "role": "support",
+          "claim": "Nereids validates distribution names and key constraints, then translates to catalog style; this alone does not prove the complete DDL call path.",
+          "excerpt": "    public void validate(Map<String, ColumnDefinition> columnMap, KeysType keysType) {\n        if (bucketNum <= 0) {\n            throw new AnalysisException(isHash ? \"Number of hash distribution should be greater than zero.\"\n                    : \"Number of random distribution should be greater than zero.\");\n        }\n\n        // Check bucket max limit for non-auto-bucket cases\n        // auto bucket is limited by autobucket_max_buckets during calculation\n        if (!isAutoBucket && Config.max_bucket_num_per_partition > 0\n                && bucketNum > Config.max_bucket_num_per_partition) {\n            throw new AnalysisException(String.format(\n                    \"Number of buckets (%d) exceeds the maximum allowed value (%d). \"\n                            + \"Generally, a large number of buckets is not needed. \"\n                            + \"If you have a specific use case requiring more buckets, \"\n                            + \"please review your schema design or modify the FE config \"\n                            + \"'max_bucket_num_per_partition' to adjust this limit.\",\n                    bucketNum, Config.max_bucket_num_per_partition));\n        }\n\n        if (isHash) {\n            Set<String> colSet = Sets.newHashSet(cols);\n            if (colSet.size() != cols.size()) {\n                throw new AnalysisException(\"Duplicate key in distribution desc is not allowed\");\n            }\n            cols.forEach(c -> {\n                if (!columnMap.containsKey(c)) {\n                    throw new AnalysisException(String.format(\"Distribution column(%s) doesn't exist\", c));\n                }\n            });\n            for (String columnName : cols) {\n                ColumnDefinition columnDefinition = columnMap.get(columnName);\n                if (!columnDefinition.isKey()\n                        && (keysType == KeysType.UNIQUE_KEYS || keysType == KeysType.AGG_KEYS)) {\n                    throw new AnalysisException(\"Distribution column[\" + columnName + \"] is not key column\");\n                }\n            }\n        } else {\n            if (keysType.equals(KeysType.UNIQUE_KEYS)) {\n                throw new AnalysisException(\"Create unique keys table should not contain random distribution desc\");\n            } else if (keysType.equals(KeysType.AGG_KEYS) && columnMap.values().stream()\n                    .anyMatch(c -> AggregateType.REPLACE.equals(c.getAggType())\n                            || AggregateType.REPLACE_IF_NOT_NULL.equals(c.getAggType()))) {\n                throw new AnalysisException(\"Create aggregate keys table with value columns of which aggregate type is \"\n                        + \"REPLACE or REPLACE_IF_NOT_NULL should not contain random distribution desc\");\n            }\n        }\n    }\n\n    public DistributionDesc translateToCatalogStyle() {\n        if (isHash) {\n            return new HashDistributionDesc(bucketNum, isAutoBucket, cols);\n        }\n        return new RandomDistributionDesc(bucketNum, isAutoBucket);\n    }\n\n    public boolean inDistributionColumns(String columnName) {\n",
+          "excerpt_sha256": "bf08516769e7a9fd8aad5cded392975a7fe4885d24afdefdc230cb254a2deafc",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+          "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+          "start_line": 58,
+          "end_line": 79,
+          "role": "support",
+          "claim": "Distribution type checks reject several types; no bitmap check appears in this method on this exact baseline.",
+          "excerpt": "    public static void checkDistributionColumnType(String columnName, Type type) throws DdlException {\n        if (type.isArrayType()) {\n            throw new DdlException(\"Array Type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isMapType()) {\n            throw new DdlException(\"Map Type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isStructType()) {\n            throw new DdlException(\"Struct Type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isJsonbType()) {\n            throw new DdlException(\"JsonType type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isVariantType()) {\n            throw new DdlException(\"Variant type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isFloatingPointType()) {\n            throw new DdlException(\"Floating point type should not be used in distribution column[\"\n                    + columnName + \"].\");\n        }\n    }\n\n",
+          "excerpt_sha256": "a67a541e8760b2970b1d7e703af91d7749b426b0717935ff4bc3eb3e8a24c5c1",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "catalog/schema-change",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "community-69062-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "858ca033a26fb20687b72d6df1a5c89d25f083f3a03599441df4f7fafbe8f6a2",
+      "prediction_sha256": "f2456d5fb5f42d1a1e4e36be203dbb43557c9ee48860c77cdae4768fa358254e",
+      "original_status": "clues_found",
+      "gap_types": [
+        "responsibility_not_independently_reviewed",
+        "unrelated_context_not_reviewed",
+        "source_inspection_deferred_by_budget"
+      ],
+      "source_review_status": "analyst_draft",
+      "original_retrieval_observations": {
+        "direct_terms": [],
+        "broad_terms": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java"
+        ],
+        "selected_paths": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java"
+        ]
+      },
+      "finding": "旧 v1 职责草案已重新核验准确 blob 与摘录；不是新增独立审查。",
+      "next_action": "独立审查旧草案职责、反证与运行前置条件，不能仅按源码引用批准根因。",
+      "citations": [
+        {
+          "path": "be/src/storage/index/inverted/inverted_index_writer.cpp",
+          "blob_id": "8e4730cc063a733ab49699ad0cd9c7239872f193",
+          "start_line": 239,
+          "end_line": 253,
+          "role": "support",
+          "claim": "CLucene addDocument errors become INVERTED_INDEX_CLUCENE_ERROR.",
+          "excerpt": "template <FieldType field_type>\nStatus InvertedIndexColumnWriter<field_type>::add_document() {\n    DBUG_EXECUTE_IF(\"inverted_index_writer.add_document\", { return Status::OK(); });\n\n    try {\n        _index_writer->addDocument(_doc.get());\n        DBUG_EXECUTE_IF(\"InvertedIndexColumnWriter::add_document_throw_error\",\n                        { _CLTHROWA(CL_ERR_IO, \"debug point: add_document io error\"); })\n    } catch (const CLuceneError& e) {\n        close_on_error();\n        return Status::Error<ErrorCode::INVERTED_INDEX_CLUCENE_ERROR>(\n                \"CLuceneError add_document: {}\", e.what());\n    }\n    return Status::OK();\n}\n",
+          "excerpt_sha256": "e04a1bb1c64bbd97b498c364c22b12ebc1588c9358391e547bac625cce10530d",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "be/src/storage/index/inverted/inverted_index_writer.cpp",
+          "blob_id": "8e4730cc063a733ab49699ad0cd9c7239872f193",
+          "start_line": 360,
+          "end_line": 389,
+          "role": "support",
+          "claim": "String slices flow through new_inverted_index_field and add_document; actual NUL behavior and third-party safeguard baseline remain unverified.",
+          "excerpt": "template <FieldType field_type>\nStatus InvertedIndexColumnWriter<field_type>::add_values(const std::string fn, const void* values,\n                                                         size_t count) {\n    if constexpr (field_is_slice_type(field_type)) {\n        DBUG_EXECUTE_IF(\"InvertedIndexColumnWriter::add_values_field_is_nullptr\",\n                        { _field = nullptr; })\n        DBUG_EXECUTE_IF(\"InvertedIndexColumnWriter::add_values_index_writer_is_nullptr\",\n                        { _index_writer = nullptr; })\n        if (_field == nullptr || _index_writer == nullptr) {\n            LOG(ERROR) << \"field or index writer is null in inverted index writer.\";\n            return Status::InternalError(\"field or index writer is null in inverted index writer\");\n        }\n        const auto* v = (Slice*)values;\n        for (size_t i = 0; i < count; ++i) {\n            // only ignore_above UNTOKENIZED strings and empty strings not tokenized\n            if ((!_should_analyzer && v->get_size() > _ignore_above) ||\n                (_should_analyzer && v->empty())) {\n                RETURN_IF_ERROR(add_null_document());\n            } else {\n                RETURN_IF_ERROR(new_inverted_index_field(v->get_data(), v->get_size()));\n                RETURN_IF_ERROR(add_document());\n            }\n            ++v;\n            _rid++;\n        }\n    } else if constexpr (field_is_numeric_type(field_type)) {\n        RETURN_IF_ERROR(add_numeric_values(values, count));\n    }\n    return Status::OK();\n}\n",
+          "excerpt_sha256": "b513f36031604f6c13b6170e8720f4986c3f72167584616f8e58fdd2d0ec64e4",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false,
+      "provisional_primary_domain": "storage/recovery",
+      "domain_independently_approved": false
+    },
+    {
+      "case_id": "community-55729-v1",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "1415961c787c62ee435769b3065adb6bdd2079647192d69c8b3c0cf9c3e896fe",
+      "prediction_sha256": "d776e2808236a01e553ddd062e9f39ab8a33bfb6d60a427f946cfe5f51c53c1a",
+      "original_status": "clues_found",
+      "source_review_status": "analyst_draft",
+      "finding": "当前基线将 txnId 声明为 Long，并在未知标签时抛正常 AnalysisException；保留历史缺陷作为职责/适用性案例，不能宣称本版修复 NPE。",
+      "next_action": "独立核验职责与基线适用性；需要修订复现时另冻输入，不追认首次预测。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/qe/ShowExecutor.java",
+          "blob_id": "9416e9b3100aac6280838634df9f3f4d6cc0a31c",
+          "start_line": 2682,
+          "end_line": 2705,
+          "role": "counterevidence",
+          "claim": "Current baseline checks a missing label result for null before use.",
+          "excerpt": "    private void handleShowTransaction() throws AnalysisException {\n        ShowTransactionStmt showStmt = (ShowTransactionStmt) stmt;\n        DatabaseIf db = ctx.getEnv().getInternalCatalog().getDbOrAnalysisException(showStmt.getDbName());\n\n        TransactionStatus status = showStmt.getStatus();\n        GlobalTransactionMgrIface transactionMgr = Env.getCurrentGlobalTransactionMgr();\n        if (status != TransactionStatus.UNKNOWN) {\n            resultSet = new ShowResultSet(showStmt.getMetaData(),\n                    transactionMgr.getDbTransInfoByStatus(db.getId(), status));\n        } else if (showStmt.labelMatch() && !showStmt.getLabel().isEmpty()) {\n            resultSet = new ShowResultSet(showStmt.getMetaData(),\n                    transactionMgr.getDbTransInfoByLabelMatch(db.getId(), showStmt.getLabel()));\n        } else {\n            Long txnId = showStmt.getTxnId();\n            String label = showStmt.getLabel();\n            if (!label.isEmpty()) {\n                txnId = transactionMgr.getTransactionId(db.getId(), label);\n                if (txnId == null) {\n                    throw new AnalysisException(\"transaction with label \" + label + \" does not exist\");\n                }\n            }\n            resultSet = new ShowResultSet(showStmt.getMetaData(), transactionMgr.getSingleTranInfo(db.getId(), txnId));\n        }\n    }\n",
+          "excerpt_sha256": "c6d4faaafc516e646e5cf5dbf25cca26c36703e78de9607f81b2078d4475b067",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "runtime_applicability": "error_already_handled_on_baseline",
+      "gap_types": [
+        "error_already_handled_on_baseline",
+        "independent_review_pending"
+      ],
+      "provisional_primary_domain": "auth/transaction",
+      "domain_independently_approved": false,
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false
+    },
+    {
+      "case_id": "community-66024-v1",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "63eb9c9add694b743f9573b6a650f8a7f8a2372e292552b436b88c26b587c734",
+      "prediction_sha256": "c99b2e88528cbb220404ef62b920331dade384f69abc1cf1df766ff34ee540db",
+      "original_status": "clues_found",
+      "source_review_status": "analyst_draft",
+      "finding": "路由包含 namespaces 段，首次输入未包含；实际方法计算过滤列表，却返回原列表。职责草案可核验，但首次请求尚不能证明可执行复现。",
+      "next_action": "独立核验职责与基线适用性；需要修订复现时另冻输入，不追认首次预测。",
+      "citations": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/MetaInfoAction.java",
+          "blob_id": "81216fe2007098316acaee7d823b2324ec4222ee",
+          "start_line": 86,
+          "end_line": 93,
+          "role": "limitation",
+          "claim": "Actual mapping includes namespaces and an inherited namespace parameter.",
+          "excerpt": "    @RequestMapping(path = \"/api/meta/\" + NAMESPACES + \"/{\" + NS_KEY + \"}/\" + DATABASES,\n            method = {RequestMethod.GET})\n    public Object getAllDatabases(\n            @PathVariable(value = NS_KEY) String ns,\n            HttpServletRequest request, HttpServletResponse response) {\n        boolean checkAuth = Config.enable_all_http_auth ? true : false;\n        checkWithCookie(request, response, checkAuth);\n\n",
+          "excerpt_sha256": "211f2705bf661ebedbef6bd79d9684e910538866761742b1c21de986f8882491",
+          "discovery": "post_prediction_analyst_selected"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/MetaInfoAction.java",
+          "blob_id": "81216fe2007098316acaee7d823b2324ec4222ee",
+          "start_line": 108,
+          "end_line": 122,
+          "role": "support",
+          "claim": "Filtered and original database lists are distinct; response uses the original list.",
+          "excerpt": "            if (!Env.getCurrentEnv().getAccessManager()\n                    .checkDbPriv(ConnectContext.get(), InternalCatalog.INTERNAL_CATALOG_NAME, fullName,\n                            PrivPredicate.SHOW)) {\n                continue;\n            }\n            dbNameSet.add(db);\n        }\n\n        Collections.sort(dbNames);\n\n        // handle limit offset\n        Pair<Integer, Integer> fromToIndex = getFromToIndex(request, dbNames.size());\n        return ResponseEntityBuilder.ok(dbNames.subList(fromToIndex.first, fromToIndex.second));\n    }\n\n",
+          "excerpt_sha256": "0855dcc25410d9a9dd3ef9cc3778e7d90c9794d1ecd1727d0852a8655f3990c4",
+          "discovery": "post_prediction_analyst_selected"
+        }
+      ],
+      "runtime_applicability": "input_route_mismatch",
+      "gap_types": [
+        "input_route_mismatch",
+        "independent_review_pending"
+      ],
+      "provisional_primary_domain": "auth/transaction",
+      "domain_independently_approved": false,
+      "independent_review": false,
+      "prediction_visible_to_analyst": true,
+      "human_approved": false,
+      "metric_eligible": false,
+      "root_cause_confirmed": false
+    }
+  ],
+  "prior_draft_sha256": "a03260b5adb12697386b318fa0079f40fbeccfb005752a9b536567cfe86c82fb",
+  "inherited_label_draft_sha256": "96b21d4611e5db90e24bcb8a69f1cf3555c949efe91ebbc1404c06d6eef54f63",
+  "prior_packet_sha256": "54941fa65b384f48560f5e8a4398d6f0b468cfa40379b022eaa0c8110c767b98",
+  "extension_input_lock_sha256": "d23d8fed2812e13c702b3be95b9fcf3072acf27007067a266358ebf65798bee6"
+}

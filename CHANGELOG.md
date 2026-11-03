@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Archive the 17-input clean investigation comparison and two real repository recovery comparisons, including an actively interrupted process, retained failed orchestration, stale-lock refusal and separately charged cache I/O. Extend the pending independent review packet to 17 assets; qualification and release remain blocked.
+
 - Add exact literal-to-declaration navigation, DDL clause anchors, and explicit fragment proposals for deferred indexed sources. Freeze two public auth/transaction development inputs and their first predictions with baseline/input limitations preserved; independent review and release quality remain pending.
 
 - Extend evaluator-only responsibility drafts to all 15 inputs (34 exact-source citations), bind a pending independent review request, and report six-domain coverage without double-counting cross-layer cases. Reviewer assignment grants no approval; auth/transaction assets and independent labels remain missing, and quality metrics remain unevaluated.

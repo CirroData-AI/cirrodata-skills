@@ -1,0 +1,324 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-27-v2.6-reviewed-mapped-scope",
+  "generated_at": "2026-11-03T01:14:54Z",
+  "mode": "investigation_only",
+  "blocked_reasons": [
+    "patch_permission.status=investigation_only"
+  ],
+  "patch_permission": {
+    "status": "investigation_only",
+    "reason": "Crash/memory bug lacks sanitizer/core stack evidence.",
+    "required_before_patch": [
+      "crash_stack_or_sanitizer"
+    ],
+    "required_after_patch": [],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-f3c754191c2e",
+        "group_key": "authoritative-root-cause:be/src/vec/functions/int_div.h",
+        "score": 107,
+        "files": [
+          "be/src/vec/functions/int_div.h"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=95",
+          "high-priority context candidate",
+          "production path",
+          "query mentions BE"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-f3c754191c2e",
+    "human_selection_required": false,
+    "decision": "resolved"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "int_divide of the minimum BIGINT table value by minus one causes the BE to exit with SIGFPE.\nSELECT int_divide(min_bigint_column, -1) FROM boundary_values;\nBE SIGFPE\nexceptional row returns NULL, ordinary rows remain correct, and BE stays healthy",
+      "exact_identifiers": [
+        "int_divide",
+        "min_bigint_column",
+        "boundary_values"
+      ],
+      "active_profiles": [
+        "sql_correctness",
+        "optimizer_planning",
+        "execution_engine",
+        "crash_memory",
+        "performance",
+        "sql_analysis",
+        "scalar_function_semantics"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "be/src/vec/functions/int_div.h",
+        "symbols": [
+          "DivideIntegralImpl"
+        ],
+        "matched_terms": [
+          "bevectorized",
+          "bevectorized_functions",
+          "divide",
+          "function",
+          "functions",
+          "int"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-f3c754191c2e"
+    ],
+    "selected_group_id": "localization-f3c754191c2e",
+    "required_test_mappings": [
+      {
+        "test_path": "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+        "group_ids": [
+          "localization-f3c754191c2e"
+        ],
+        "source_files": [
+          "be/src/vec/functions/int_div.h"
+        ],
+        "semantic_identifiers": [],
+        "reasons": [
+          "issue-level regression contract",
+          "active issue identifier occurrences=1",
+          "from context_pack",
+          "context relevance score=380",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "test path",
+          "active exact identifier occurrences=1"
+        ]
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 70499,
+      "remaining_bytes": 191645,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": [],
+      "relevance_filter": {
+        "policy": "direct_evidence_weak_context_filter/v1",
+        "active": true,
+        "scored_files": 18608,
+        "trimmed_files": 18583,
+        "evidence_score_floor": 130.0,
+        "competitive_score_gap": 10,
+        "trimmed_sample": [
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/json_function/test_query_json_array.groovy",
+            "ranking_score": 113.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/json_function/test_query_json_insert.groovy",
+            "ranking_score": 113.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/json_function/test_query_json_object.groovy",
+            "ranking_score": 113.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "regression-test/suites/nereids_p0/sql_functions/json_function/test_query_json_replace.groovy",
+            "ranking_score": 113.0,
+            "reason": "weak_context_below_direct_evidence"
+          }
+        ],
+        "trimmed_sample_truncated": true,
+        "authorization_granted": false,
+        "omitted_source_candidates": 11,
+        "direct_evidence_files": 8,
+        "protected_files": 6
+      }
+    }
+  },
+  "allowed_files": [
+    "be/src/vec/functions/int_div.h"
+  ],
+  "allowed_test_files": [
+    "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+    "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+    "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/FunctionTest.java",
+    "regression-test/data/nereids_p0/sql_functions/test_arith_functions.out"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+    "be/src/vec/functions/int_div.cpp",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/FillUpMissingSlots.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalGenerate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalGenerate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindRelation.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/NormalizeGenerate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Repeat.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/visitor/NondeterministicFunctionCollector.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AdjustAggregateNullableForEmptySet.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/EliminateDistinctConstant.java",
+    "be/src/vec/aggregate_functions/aggregate_function_corr.cpp",
+    "be/src/vec/aggregate_functions/aggregate_function_min_max.h",
+    "be/src/vec/functions/array/function_array_aggregation.cpp",
+    "be/src/vec/functions/array/function_array_distinct.cpp",
+    "be/src/vec/functions/function_agg_state.h",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/ExpressionFunctions.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/AggregateInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/AggregateFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/BitmapFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/HllFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NotNullableAggregateFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NullableAggregateFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/OrthogonalBitmapFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/SequenceFunction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/StdDevOrVarianceFunction.java",
+    "be/src/vec/functions/function_binary_arithmetic.h",
+    "be/src/vec/aggregate_functions/aggregate_function_approx_count_distinct.cpp",
+    "be/src/vec/aggregate_functions/aggregate_function_approx_count_distinct.h",
+    "be/src/vec/aggregate_functions/aggregate_function_approx_top.h",
+    "be/src/vec/aggregate_functions/aggregate_function_approx_top_k.cpp",
+    "be/src/vec/aggregate_functions/aggregate_function_approx_top_k.h",
+    "be/src/vec/aggregate_functions/aggregate_function_approx_top_sum.cpp",
+    "be/src/vec/aggregate_functions/aggregate_function_approx_top_sum.h",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/ApproxTopK.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/ApproxTopSum.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/PercentileApprox.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/PercentileApproxWeighted.java"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy"
+  ],
+  "regression_test_policy": {
+    "action": "modify_existing",
+    "decision_source": "declarative_rule",
+    "rule_ids": [
+      "be_integer_division_boundary"
+    ],
+    "test_files": [
+      "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy"
+    ],
+    "expected_output_files": [
+      "regression-test/data/nereids_p0/sql_functions/test_arith_functions.out"
+    ],
+    "golden_output": "auto",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "same_test_fail_before_pass_after"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/v018-three-branch.8gqYwU/nine-case-replay/runs/issue-64828-integer-division-boundary/patch-plan.json",
+    "context_pack": "/private/tmp/v018-three-branch.8gqYwU/nine-case-replay/runs/issue-64828-integer-division-boundary/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/v018-three-branch.8gqYwU/nine-case-replay/runs/issue-64828-integer-division-boundary/spec-change/spec-change.json",
+    "evidence": "/private/tmp/v018-three-branch.8gqYwU/nine-case-replay/runs/issue-64828-integer-division-boundary/evidence.yaml",
+    "candidate_patch": null
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-64828-integer-division-boundary",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-11-03T01:14:54Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-27-v2.6-reviewed-mapped-scope"
+    },
+    "run_manifest": "/private/tmp/v018-three-branch.8gqYwU/nine-case-replay/runs/issue-64828-integer-division-boundary/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-three-branch.8gqYwU/nine-case-replay/runs/issue-64828-integer-division-boundary/patch-plan.json",
+        "exists": true,
+        "sha256": "0368b0e5480b26b1916acb6d1f418666a5c9c328e19c431688cb843d496cb93f",
+        "size": 8167,
+        "run_id": "issue-64828-integer-division-boundary",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-three-branch.8gqYwU/nine-case-replay/runs/issue-64828-integer-division-boundary/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "296a4b68f0afb9950ee99a5d7c6ca4d7150f03a79a9b14ce7eaf2f2688cf537e",
+        "size": 110580,
+        "run_id": "issue-64828-integer-division-boundary",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/v018-three-branch.8gqYwU/nine-case-replay/runs/issue-64828-integer-division-boundary/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "7fc230336df6e5c8c5c7856de5969fb37e33e4dcb199a0854cf09ca5393bb4a5",
+        "size": 4480,
+        "run_id": "issue-64828-integer-division-boundary",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/v018-three-branch.8gqYwU/nine-case-replay/runs/issue-64828-integer-division-boundary/evidence.yaml",
+        "exists": true,
+        "sha256": "b5aae25e956c5efeebc6de6d97d3c9bf53175136263a4eba0ec433eef2051aca",
+        "size": 1728,
+        "run_id": "issue-64828-integer-division-boundary",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}
