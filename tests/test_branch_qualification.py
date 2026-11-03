@@ -241,7 +241,7 @@ class BranchQualificationTest(unittest.TestCase):
             self.assertFalse(report["worktree_mutation_allowed"])
             self.assertTrue(report['investigation_guidance']['read_only'])
             self.assertFalse(report['investigation_guidance']['automatic_execution'])
-            self.assertIn('fragment-status', report['investigation_guidance']['command'])
+            self.assertIn('investigation-status', report['investigation_guidance']['command'])
             failure['code'] = 'INPUT_LINEAGE_DRIFT'
             failure_path.write_text(json.dumps(failure))
             self.assertNotIn('investigation_guidance',build_status(workspace,'run-001'))

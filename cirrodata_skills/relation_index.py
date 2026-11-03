@@ -16,7 +16,10 @@ def navigation_keys(problem: str) -> list[str]:
     routes = re.findall(r'(/api/(?:[A-Za-z0-9_{}:.-]+/)*[A-Za-z0-9_{}:.-]+)', problem)
     grammar = [''.join(match).lower() for match in re.findall(
         r'\b(CREATE|ALTER|DROP|SHOW|TRUNCATE|MODIFY|ADD)\s+(TABLE|DATABASE|VIEW|USER|ROLE|RESOURCE|COLUMN|TRANSACTION)\b', problem, re.I)]
-    return sorted(set(routes + grammar))[:32]
+    # LOAD's concrete production may be labelled through a nonterminal rather
+    # than named after the SQL words. Keep that literal entry for grammar lookup.
+    entries = ['load'] if re.search(r'\bLOAD\s+DATA\b', problem, re.I) else []
+    return sorted(set(routes + grammar + entries))[:32]
 
 
 def route_matches(template: str, actual: str) -> bool:
@@ -61,6 +64,12 @@ def extract_anchors(path: str, text: str, blob_id: str, *, complete: bool) -> li
     if path.endswith('.g4'):
         for m in re.finditer(r'#\s*(\w+)', code):
             emit('grammar_label', m[1], m.start(), m[1])
+        # Only straight, labelled alternatives with a leading literal terminal.
+        # Predicates/optional leading rules and full grammar semantics stay unknown.
+        for m in re.finditer(r'(?m)^[ \t]*[:|]\s*([A-Z][A-Z_]+)\b([^#;]{0,4096})#\s*(\w+)', code):
+            second = re.match(r'\s+([A-Z][A-Z_]+)\b', m[2])
+            key = m[1] + (second[1] if second else '')
+            emit('grammar_entry', key, m.start(), m[3])
     if path.endswith(('.proto', '.thrift')):
         for m in re.finditer(r'\b(?:message|struct|service|enum)\s+(\w+)\s*\{', code):
             emit('protocol_declaration', m[1], m.start(), m[1])
@@ -71,14 +80,16 @@ def resolve_anchors(records: list[dict]) -> list[dict]:
     partners = {'function_registration': {'function_fold', 'function_execution'},
                 'function_fold': {'function_registration', 'function_execution'},
                 'function_execution': {'function_registration', 'function_fold'},
-                'grammar_label': {'grammar_visitor'}, 'grammar_visitor': {'grammar_label'}}
+                'grammar_label': {'grammar_visitor'}, 'grammar_visitor': {'grammar_label'},
+                'grammar_entry': {'grammar_visitor'}}
     by_key = {}
     for record in records:
         by_key.setdefault(record['key'], []).append(record)
     result = []
     for record in records:
         kinds = partners.get(record['kind'], set())
-        targets = [r for r in by_key[record['key']] if r['kind'] in kinds] if kinds else []
+        lookup = record['symbol'].lower() if record['kind']=='grammar_entry' else record['key']
+        targets = [r for r in by_key.get(lookup,[]) if r['kind'] in kinds] if kinds else []
         result.append({**record, 'targets': [{'path': r['path'], 'line': r['line'], 'blob_id': r['blob_id'],
                                              'kind': r['kind'], 'symbol': r['symbol']} for r in targets],
                        'resolution': 'lexical_candidates' if targets else 'unresolved',
@@ -122,7 +133,7 @@ def deferred_navigation(hits: list[dict], deferred_paths: list[str]) -> list[dic
     for hit in hits:
         symbol = hit.get('symbol', '')
         offset = hit.get('byte_offset')
-        key = (hit['path'], symbol, offset)
+        key = (hit['path'], hit['blob_id'], symbol)
         if (hit['path'] not in deferred or key in seen or type(offset) is not int
                 or offset < 0 or not symbol.isidentifier() or len(symbol) > 80):
             continue

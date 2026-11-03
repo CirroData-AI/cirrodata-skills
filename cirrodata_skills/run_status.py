@@ -381,9 +381,9 @@ def build_status(workspace: Path, run_id: str) -> dict[str, Any]:
                 if failure.get('code') in {'BRANCH_MAPPING_PENDING', 'BRANCH_SEMANTICS_UNMATCHED', 'BRANCH_PATH_MISSING'}:
                     guidance = {'investigation_guidance': {
                         'read_only': True, 'automatic_execution': False,
-                        'command': shlex.join(['cirrodata-skills', 'replay', 'fragment-status',
+                        'command': shlex.join(['cirrodata-skills', 'replay', 'investigation-status',
                                               '--workspace', str(workspace), '--run-id', run_id]),
-                        'purpose': 'Verify existing investigation state before selecting an explicit action; repair remains blocked.'}}
+                        'purpose': 'Verify pending actions, evidence and separate resume hashes before selecting an explicit action; repair remains blocked.'}}
                 return {**base, **guidance, "completed_gates": completed, "status": "blocked",
                         "authoritative_stage": "patch_planning", "next_command": "",
                         "next_action": failure.get("action") or "Review the planning failure before retrying.",

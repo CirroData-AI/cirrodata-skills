@@ -557,10 +557,18 @@ def command_replay_investigation_action(args: argparse.Namespace) -> int:
     return 0
 
 
-def command_replay_action_status(args: argparse.Namespace) -> int:
-    from .investigation_cycle import action_status
+def command_replay_investigation_proposal(args: argparse.Namespace) -> int:
+    from .investigation_proposals import prepare_proposal
     require_caller_workspace(args.workspace)
-    print(json.dumps(action_status(Path(args.workspace), args.run_id, control_root=control_plane_root()), indent=2, ensure_ascii=False))
+    print(json.dumps(prepare_proposal(Path(args.workspace),args.run_id,Path(args.source_report),
+        args.source_sha256,args.proposal_id,control_root=control_plane_root()),indent=2,ensure_ascii=False))
+    return 0
+
+
+def command_replay_action_status(args: argparse.Namespace) -> int:
+    from .investigation_guidance import investigation_guidance
+    require_caller_workspace(args.workspace)
+    print(json.dumps(investigation_guidance(Path(args.workspace), args.run_id, control_root=control_plane_root()), indent=2, ensure_ascii=False))
     return 0
 
 
@@ -698,6 +706,13 @@ def build_parser() -> argparse.ArgumentParser:
     action.add_argument('--request', required=True)
     action.add_argument('--parent-sha256')
     action.set_defaults(handler=command_replay_investigation_action)
+    proposal = replay_commands.add_parser('investigation-proposal', help='Prepare a selected generated question for the existing read-only action cycle')
+    add_environment_argument(proposal, '--workspace', 'CIRRODATA_WORKSPACE')
+    add_environment_argument(proposal, '--run-id', 'RUN_ID')
+    proposal.add_argument('--source-report', required=True)
+    proposal.add_argument('--source-sha256', required=True)
+    proposal.add_argument('--proposal-id', required=True)
+    proposal.set_defaults(handler=command_replay_investigation_proposal)
     action_state = replay_commands.add_parser('investigation-status', help='Read pending investigation actions and exact resume hashes')
     add_environment_argument(action_state, '--workspace', 'CIRRODATA_WORKSPACE')
     add_environment_argument(action_state, '--run-id', 'RUN_ID')

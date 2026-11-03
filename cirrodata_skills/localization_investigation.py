@@ -210,6 +210,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     golden_files = 0
     golden_bytes = 0
     golden_deferred = []
+    source_requests = []
 
     def read_golden(path: str) -> tuple[dict, str | None]:
         nonlocal inspected_bytes, golden_files, golden_bytes
@@ -273,6 +274,16 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             native_symbols = sorted(set(native_symbols) | actual_spellings)[:16]
             clues = source_clues(text, sorted(candidates[path] | set(native_symbols)),
                                  test=is_test(path), sql=path.endswith(".sql"))
+            if relation_index is not None and not is_test(path):
+                actionable = [clue for clue in clues if clue['kind'] in ('function_definition','type_definition','code_reference')
+                              and clue['term'].isidentifier() and len(clue['term']) <= 80]
+                if actionable:
+                    anchor = max(actionable, key=lambda clue: clue_strength([clue]))
+                    starts = [0] + [m.end() for m in re.finditer(b'\n',content)]
+                    offset = starts[anchor['line']-1]
+                    source_requests.append({'path':path,'blob_id':blob,'anchor_line':anchor['line'],
+                        'request':{'fragments':[{'path':path,'offset':offset,
+                            'length':min(8192,len(content)-offset),'terms':[anchor['term']]}]}})
             if not is_test(path):
                 responsibility = implementation_evidence(text, clues, features)
             elif path.endswith(".groovy"):
@@ -336,7 +347,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     hypothesis_schedule = None
     if relation_index is not None:
         from .investigation_hypotheses import schedule_hypotheses
-        hypothesis_schedule = schedule_hypotheses(files)
+        from .relation_index import deferred_navigation
+        hypothesis_schedule = schedule_hypotheses(files,
+            navigation=deferred_navigation(relation_hits,inspection_deferred),source_requests=source_requests)
     files = selected
     # Detect input/source drift during the read; no reports or original artifacts are written.
     verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding["path"],

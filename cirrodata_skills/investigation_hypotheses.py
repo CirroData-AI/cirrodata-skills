@@ -5,7 +5,9 @@ import hashlib
 import json
 
 
-def schedule_hypotheses(files: list[dict], *, limit: int = 8) -> dict:
+def schedule_hypotheses(files: list[dict], *, limit: int = 8,
+                        navigation: list[dict] | None = None,
+                        source_requests: list[dict] | None = None) -> dict:
     if type(limit) is not int or not 1 <= limit <= 8:
         raise ValueError('hypothesis budget must be 1..8')
     groups = {}
@@ -14,14 +16,24 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8) -> dict:
             continue
         group = item['path'].rpartition('/')[0] or '.'
         groups.setdefault(group, []).append(item)
-    hypotheses = []
+    navigation = navigation or []
+    requests = {item['path']:item for item in (source_requests or [])}
+    for item in navigation:
+        group = item['path'].rpartition('/')[0] or '.'
+        groups.setdefault(group, [])
+        requests.setdefault(item['path'], item)
+    hypotheses, proposals = [], []
     for group, members in groups.items():
         evidence = [{'path': item['path'], 'blob_id': item['blob_id'],
                      'symbols': item['symbol_evidence']} for item in members]
+        deferred = [item for item in navigation if (item['path'].rpartition('/')[0] or '.') == group]
+        evidence.extend({'path':item['path'],'blob_id':item['blob_id'],'symbols':[],
+                         'anchor_line':item['anchor_line'],'evidence_kind':'indexed_anchor_body_not_read'}
+                        for item in deferred)
         fingerprint = hashlib.sha256(json.dumps(evidence, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-        hypotheses.append({
+        hypothesis = {
             'id': hashlib.sha256(group.encode()).hexdigest()[:16],
-            'group': group, 'group_basis': 'lexical_path_parent',
+            'group': group, 'group_basis': 'lexical_path_parent' if members else 'indexed_anchor_not_body',
             'status': 'unconfirmed', 'evidence': evidence,
             'evidence_sha256': fingerprint,
             'counterevidence_status': 'not_checked',
@@ -29,7 +41,26 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8) -> dict:
             'editable': False,
             'review_tasks': ['verify_implementation_responsibility', 'seek_competing_owner',
                              'check_input_to_output_path', 'identify_missing_evidence'],
-        })
-    return {'strategy': 'evidence_package_order/v1', 'hypotheses': hypotheses[:limit],
+        }
+        hypotheses.append(hypothesis)
+        candidates = [requests[item['path']] for item in members if item['path'] in requests] or deferred
+        if candidates and len(hypotheses) <= limit:
+            candidate = candidates[0]
+            fragment_request = candidate['request']
+            proposal = {'hypothesis_id':hypothesis['id'], 'hypothesis_evidence_sha256':fingerprint,
+                        'path':candidate['path'],'blob_id':candidate['blob_id'],
+                        'fragment_request':fragment_request,'automatic_execution':False,'review_required':True,
+                        'purpose':('Check whether this entry delegates, is unsupported, or owns the observed operation; '
+                                   'look for guards or fallback paths that refute ownership.'
+                                   if not members else
+                                   'Check input-to-output responsibility in this body; seek guards, delegation, '
+                                   'or competing owners that would refute this hypothesis.'),
+                        'expected_observations':['implementation_or_delegation','counterevidence_or_missing_context'],
+                        'interpretation':'caller_assessment_required','root_cause_confirmed':False}
+            proposal['id'] = hashlib.sha256(json.dumps(proposal,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+            proposals.append(proposal)
+    return {'strategy': 'evidence_and_navigation/v2' if navigation or source_requests else 'evidence_package_order/v1',
+            'hypotheses': hypotheses[:limit],
             'deferred_hypothesis_ids': [item['id'] for item in hypotheses[limit:]],
+            'query_proposals':proposals,
             'cross_group_relations': 'not_evaluated', 'automatic_selection': False}
