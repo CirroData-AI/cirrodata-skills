@@ -1,0 +1,250 @@
+{
+  "case_id": "development-68716-41-v1",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "cohort": "known_development_comparison",
+  "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+  "control_commit": "bed7367bba80729fec5810d267ce19e387ea4c0f",
+  "outcome": "report_produced",
+  "status": "clues_found",
+  "report_sha256": "8e8447a2a6b203764729b42aebc9a624889c180adac6be97b96edebf469b35c1",
+  "selected_files": 11,
+  "relation_hits": 7,
+  "hypothesis_count": 4,
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 14,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [],
+    "total_search_probes": 1,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 10,
+    "inspected_bytes": 193639,
+    "golden_files": 3,
+    "golden_bytes": 4167,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+      "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy"
+    ],
+    "excluded_comment_only": [],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": [],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 11,
+      "scheduled_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+        "be/src/exprs/function/function_string_search.cpp",
+        "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+        "regression-test/suites/function_p0/test_substring_index.groovy",
+        "regression-test/suites/nereids_function_p0/scalar_function/S.groovy",
+        "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+        "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+        "regression-test/suites/function_p0/test_substring_index_simple.groovy"
+      ],
+      "deferred_paths": [],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_package_order/v1",
+      "hypotheses": [
+        {
+          "id": "94ac89fae02a6a94",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "symbols": [
+                {
+                  "term": "visitCreateTable",
+                  "kind": "function_definition",
+                  "line": 118,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "visitCreateTable",
+                  "kind": "code_reference",
+                  "line": 130,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "eebcd71bf8606af9565ca6bab91cd808ed87c5594198569477d5d7ab8a017afa",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "49194b91f6e88698",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "blob_id": "0995c68c55924738d16aacf790c303dbf85daf1a",
+              "symbols": [
+                {
+                  "term": "substringIndex",
+                  "kind": "function_definition",
+                  "line": 802,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "substring_index",
+                  "kind": "string_reference",
+                  "line": 801,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "substring_index",
+                  "kind": "comment_reference",
+                  "line": 799,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "28dd75ec9ab79b603fab5ec56e6f7a0e22641b3066670f51fa7e7c6f6ca87f4a",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "d2dab6c117cfd892",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+              "blob_id": "b9312f65f02d17ee30218ac9f997d6a005986633",
+              "symbols": [
+                {
+                  "term": "SubstringIndex",
+                  "kind": "type_definition",
+                  "line": 38,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SubstringIndex",
+                  "kind": "function_definition",
+                  "line": 51,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SubstringIndex",
+                  "kind": "function_definition",
+                  "line": 56,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SubstringIndex",
+                  "kind": "code_reference",
+                  "line": 64,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SubstringIndex",
+                  "kind": "code_reference",
+                  "line": 66,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "substring_index",
+                  "kind": "string_reference",
+                  "line": 52,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "substring_index",
+                  "kind": "comment_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "dd39cc1edc6103268203fbdbd19faf9b0804a67f0d7cf04d73cec8074328c372",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "6a4b1ea7f70b384d",
+          "group": "be/src/exprs/function",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/exprs/function/function_string_search.cpp",
+              "blob_id": "a7e3fa0cbf3b977563a70c5fc262f3117944d7f8",
+              "symbols": [
+                {
+                  "term": "substring_index",
+                  "kind": "string_reference",
+                  "line": 381,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "a5affb66002d40d2babb3bc4a26321aba7c90fb766f5562095d7643b79a79ac4",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [],
+      "cross_group_relations": "not_evaluated",
+      "automatic_selection": false
+    }
+  },
+  "elapsed_seconds": 2.716
+}

@@ -17,6 +17,15 @@ POLICY = yaml.safe_load((ROOT / "knowledge-map/investigation-semantics.yaml").re
 
 
 class SqlProblemFeaturesTest(unittest.TestCase):
+    def test_by_before_parenthesized_sql_list_is_not_a_function(self):
+        for sql in ("LOAD DATA LOCAL INFILE '/tmp/data.csv' INTO TABLE t LINES TERMINATED BY '\\n' (id,name);",
+                    "SELECT value FROM t ORDER BY (value);",
+                    "SELECT value FROM t GROUP BY (value);"):
+            with self.subTest(sql=sql):
+                self.assertNotIn('by', self.features(sql)['function_calls'])
+                self.assertNotIn('by', self.features(sql)['direct_terms'])
+        self.assertIn('nearby', self.features('SELECT nearby(value) FROM t;')['function_calls'])
+
     def features(self, query: str) -> dict:
         return project_problem(query, POLICY, identifier_terms(query))
 

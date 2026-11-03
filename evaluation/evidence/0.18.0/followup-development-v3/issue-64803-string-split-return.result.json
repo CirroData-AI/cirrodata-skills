@@ -1,0 +1,217 @@
+{
+  "case_id": "issue-64803-string-split-return",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "cohort": "known_rule_non_regression",
+  "input_sha256": "5f27cce7ee0ce8ad8a9412777ce5bb7d97f6b77a6efcc96a63e64532cc27c3e9",
+  "control_commit": "bed7367bba80729fec5810d267ce19e387ea4c0f",
+  "outcome": "report_produced",
+  "status": "clues_found",
+  "report_sha256": "63626ffff6a5e4e3ff707d6019754ba8bb727ad029c19c83a22bafd117501dc2",
+  "selected_files": 11,
+  "relation_hits": 3,
+  "hypothesis_count": 3,
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 18,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [],
+    "total_search_probes": 1,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 12,
+    "inspected_bytes": 164369,
+    "golden_files": 2,
+    "golden_bytes": 2151,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+      "be/src/vec/functions/function_string.h",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+      "regression-test/suites/nereids_function_p0/scalar_function/Array.groovy",
+      "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "regression-test/suites/query_p0/sql_functions/array_functions/test_array_functions_by_literal.groovy"
+    ],
+    "excluded_comment_only": [
+      "regression-test/suites/external_table_p0/dialect_compatible/sql/presto/scalar/TestStringFunctions.sql",
+      "regression-test/suites/nereids_p0/sql_functions/string_functions/test_split_by_string.groovy"
+    ],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": [],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 18,
+      "scheduled_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+        "be/src/vec/functions/function_string.h",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java",
+        "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+        "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java",
+        "regression-test/suites/external_table_p0/dialect_compatible/sql/presto/scalar/TestStringFunctions.sql",
+        "regression-test/suites/function_p0/test_array_map.groovy",
+        "regression-test/suites/load_p0/stream_load/test_array_with_func_load.groovy",
+        "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+        "regression-test/suites/mysql_fulltext_array_contains/load.groovy",
+        "regression-test/suites/nereids_function_p0/scalar_function/Array.groovy",
+        "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+        "regression-test/suites/nereids_p0/sql_functions/string_functions/test_split_by_string.groovy",
+        "regression-test/suites/nereids_p0/system/test_query_sys.groovy",
+        "regression-test/suites/query_p0/sql_functions/array_functions/sql/q04.sql",
+        "regression-test/suites/query_p0/sql_functions/array_functions/test_array_functions_by_literal.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy"
+      ],
+      "deferred_paths": [],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_package_order/v1",
+      "hypotheses": [
+        {
+          "id": "49194b91f6e88698",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "symbols": [
+                {
+                  "term": "splitByString",
+                  "kind": "function_definition",
+                  "line": 720,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "split_by_string",
+                  "kind": "string_reference",
+                  "line": 719,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "split_by_string",
+                  "kind": "comment_reference",
+                  "line": 717,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "daebcb1ea70bc2748a8702eccd0ad49f183ae37fd157554e327c23790cf43a1f",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "d2dab6c117cfd892",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java",
+              "blob_id": "a6cdf778cf934b6bb749a388f4f59b1978da6603",
+              "symbols": [
+                {
+                  "term": "SplitByString",
+                  "kind": "type_definition",
+                  "line": 38,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SplitByString",
+                  "kind": "function_definition",
+                  "line": 49,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SplitByString",
+                  "kind": "code_reference",
+                  "line": 57,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SplitByString",
+                  "kind": "code_reference",
+                  "line": 59,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "split_by_string",
+                  "kind": "string_reference",
+                  "line": 50,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "split_by_string",
+                  "kind": "comment_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "f0217a87d9caadbb33fe52db9d6772bbf32da6c115b47d2459e1e0ed880aee57",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "29fe35cb414b8e7e",
+          "group": "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java",
+              "blob_id": "fad1c787ead12d96a9ff3304c5abec0362aba73a",
+              "symbols": [
+                {
+                  "term": "split_by_string",
+                  "kind": "string_reference",
+                  "line": 64,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "ccb6a9b1425f47f327647ee088f71def67fd33ae980a59a682cdc89180eccd0e",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [],
+      "cross_group_relations": "not_evaluated",
+      "automatic_selection": false
+    }
+  },
+  "elapsed_seconds": 2.525
+}
