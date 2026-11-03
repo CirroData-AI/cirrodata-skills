@@ -17,6 +17,46 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RelationIndexTest(unittest.TestCase):
+    def test_named_literals_link_exact_values_to_declarations_without_case_routes(self):
+        text = ('// 中文先导\nclass Settings { static final String KEEP_STATE = "keep_state";\n'
+                '// String FAKE = "fake_state";\n}\n')
+        records = extract_anchors('Settings.java',text,'a'*40,complete=True)
+        values = [r for r in records if r['kind']=='named_literal']
+        self.assertEqual(['keep_state'],[r['key'] for r in values])
+        self.assertEqual('KEEP_STATE',values[0]['symbol'])
+        self.assertEqual(text.index('String KEEP_STATE'),len(text.encode()[:values[0]['byte_offset']].decode()))
+        self.assertTrue(all(r['confidence']=='lexical' for r in values))
+
+    def test_large_grammar_anchor_proposes_explicit_fragment_without_budget_expansion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace,repo=fixtures.LocalizationInvestigationTest().fixture(Path(directory),
+                'ALTER TABLE t MODIFY COLUMN c INT;',
+                {'grammar/Sql.g4':'/*'+('x'*70000)+'*/\nstatement : MODIFY COLUMN # modifyColumnClause;\n'})
+            index=Path(directory)/'index'
+            build_index(repo,index,512,False,[],True)
+            report=investigate_run(workspace,'test-run',relation_index=index)
+            self.assertEqual([],report['allowed_files'])
+            self.assertEqual(65536,report['budget']['max_blob_bytes'])
+            actions=report['budget']['deferred_navigation']
+            self.assertEqual(1,len(actions))
+            self.assertEqual('grammar/Sql.g4',actions[0]['path'])
+            self.assertTrue(actions[0]['review_required'])
+            self.assertFalse(actions[0]['automatic_execution'] or actions[0]['root_cause_confirmed'])
+            self.assertEqual(['modifyColumnClause'],actions[0]['request']['fragments'][0]['terms'])
+            self.assertEqual('pass',validate_path(self.write_report(Path(directory),report),ROOT/'schemas')['status'])
+
+    @staticmethod
+    def write_report(root,report):
+        path=root/'report.json';path.write_text(json.dumps(report));return path
+
+    def test_deferred_navigation_skips_legacy_invalid_and_duplicate_anchors(self):
+        from cirrodata_skills.relation_index import deferred_navigation
+        hit={'path':'src/a.java','blob_id':'a'*40,'line':1,'symbol':'handler','byte_offset':0}
+        actions=deferred_navigation([hit,hit,{**hit,'symbol':'a/b'},{**hit,'byte_offset':-1}],['src/a.java'])
+        self.assertEqual(1,len(actions))
+        self.assertEqual([],deferred_navigation([{k:v for k,v in hit.items() if k!='byte_offset'}],['src/a.java']))
+        self.assertEqual([],deferred_navigation([hit],[]))
+
     def test_behavior_yaml_dates_preserved_and_non_json_types_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             p = Path(directory)/'input.yaml'

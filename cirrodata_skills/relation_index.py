@@ -15,7 +15,7 @@ def navigation_keys(problem: str) -> list[str]:
     """Literal input anchors only; no issue-specific paths or root-cause hints."""
     routes = re.findall(r'(/api/(?:[A-Za-z0-9_{}:.-]+/)*[A-Za-z0-9_{}:.-]+)', problem)
     grammar = [''.join(match).lower() for match in re.findall(
-        r'\b(CREATE|ALTER|DROP|SHOW|TRUNCATE)\s+(TABLE|DATABASE|VIEW|USER|ROLE|RESOURCE)\b', problem, re.I)]
+        r'\b(CREATE|ALTER|DROP|SHOW|TRUNCATE|MODIFY|ADD)\s+(TABLE|DATABASE|VIEW|USER|ROLE|RESOURCE|COLUMN|TRANSACTION)\b', problem, re.I)]
     return sorted(set(routes + grammar))[:32]
 
 
@@ -34,6 +34,7 @@ def extract_anchors(path: str, text: str, blob_id: str, *, complete: bool) -> li
     records = []
     def emit(kind, key, offset, symbol):
         records.append({'kind': kind, 'key': key if kind == 'http_route' else key.lower(), 'path': path, 'line': code.count('\n', 0, offset)+1,
+                        'byte_offset': len(text[:offset].encode('utf-8')),
                         'blob_id': blob_id, 'symbol': symbol, 'confidence': 'lexical', 'source_complete': complete})
     if path.endswith('.java'):
         for m in re.finditer(r'\bscalar\s*\(\s*([\w.]+)\.class\s*,([^)]{1,1000})\)', code):
@@ -44,6 +45,11 @@ def extract_anchors(path: str, text: str, blob_id: str, *, complete: bool) -> li
         for m in re.finditer(r'\bvisit([A-Z]\w*)\s*\(', code):
             emit('grammar_visitor', m[1], m.start(), 'visit'+m[1])
         constants = {m[1]: (m[2], m.start()) for m in re.finditer(r'\bString\s+(\w+)\s*=\s*"([\w.]+)"', code)}
+        for symbol, (value, offset) in constants.items():
+            # Literal configuration/protocol names are navigation anchors only.
+            # Declaration symbols remain distinct from code that consumes them.
+            if re.fullmatch(r'[a-z][a-z0-9]*(?:_[a-z0-9]+)+', value):
+                emit('named_literal', value, offset, symbol)
         for m in re.finditer(r'@VarAttr\s*\(\s*name\s*=\s*(\w+)', code):
             if m[1] in constants:
                 emit('session_variable', constants[m[1]][0], m.start(), m[1])
@@ -94,13 +100,38 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
         if record['kind'] == 'inspection_gap':
             continue
         exact = sorted(key for key in wanted if key == record['key'])
+        grammar = sorted(key for key in wanted if record['kind'] in ('grammar_label','grammar_visitor')
+                         and record['key'] in (key+'clause', key+'statement'))
         routes = sorted(key for key in wanted if record['kind'] == 'http_route' and route_matches(record['key'], key))
-        if exact or routes:
-            hits.append({**record, 'query_matches': exact or routes,
-                         'match_basis': 'exact_anchor' if exact else 'literal_route_template'})
+        if exact or routes or grammar:
+            hits.append({**record, 'query_matches': exact or routes or grammar,
+                         'match_basis': 'exact_anchor' if exact else
+                                        ('literal_route_template' if routes else 'grammar_suffix_anchor')})
     after = validate_index(repo, index, baseline)
     if after != binding:
         raise IndexBindingError('RELATION_INDEX_DRIFT: index changed during query')
     return hits, {'binding_schema': RELATION_SCHEMA,
                   'relations_sha256': binding['index_files_sha256']['relations.jsonl'],
                   'inspection_gaps': sum(r['kind'] == 'inspection_gap' for r in records)}
+
+
+def deferred_navigation(hits: list[dict], deferred_paths: list[str]) -> list[dict]:
+    """Propose bounded reads from index anchors; callers review and execute them."""
+    deferred = set(deferred_paths)
+    result, seen = [], set()
+    for hit in hits:
+        symbol = hit.get('symbol', '')
+        offset = hit.get('byte_offset')
+        key = (hit['path'], symbol, offset)
+        if (hit['path'] not in deferred or key in seen or type(offset) is not int
+                or offset < 0 or not symbol.isidentifier() or len(symbol) > 80):
+            continue
+        seen.add(key)
+        result.append({'path':hit['path'], 'blob_id':hit['blob_id'], 'anchor_line':hit['line'],
+                       'request':{'fragments':[{'path':hit['path'], 'offset':offset,
+                                               'length':4096, 'terms':[symbol]}]},
+                       'reason':'indexed_anchor_in_deferred_source', 'review_required':True,
+                       'automatic_execution':False, 'root_cause_confirmed':False})
+        if len(result) == 8:
+            break
+    return result

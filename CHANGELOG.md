@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add exact literal-to-declaration navigation, DDL clause anchors, and explicit fragment proposals for deferred indexed sources. Freeze two public auth/transaction development inputs and their first predictions with baseline/input limitations preserved; independent review and release quality remain pending.
+
 - Extend evaluator-only responsibility drafts to all 15 inputs (34 exact-source citations), bind a pending independent review request, and report six-domain coverage without double-counting cross-layer cases. Reviewer assignment grants no approval; auth/transaction assets and independent labels remain missing, and quality metrics remain unevaluated.
 
 - Record post-prediction gaps for all 15 investigation inputs and 14 exact-baseline source excerpts for five insufficient cases, preserving counterevidence and analyst-assistance provenance. Exclude SQL `BY (...)` from function queries; same-input v3 remains development-only with no independent-label or accuracy claim.

@@ -1,0 +1,82 @@
+{
+  "url": "https://api.github.com/repos/apache/doris/issues/66024",
+  "repository_url": "https://api.github.com/repos/apache/doris",
+  "labels_url": "https://api.github.com/repos/apache/doris/issues/66024/labels{/name}",
+  "comments_url": "https://api.github.com/repos/apache/doris/issues/66024/comments",
+  "events_url": "https://api.github.com/repos/apache/doris/issues/66024/events",
+  "html_url": "https://github.com/apache/doris/issues/66024",
+  "id": 4969797444,
+  "node_id": "I_kwDOBfSlxs8AAAABKDkXRA",
+  "number": 66024,
+  "title": "[bug](http) MetaInfoAction.getAllDatabases() leaks unfiltered db list, bypassing SHOW privilege",
+  "user": {
+    "login": "wenzhenghu",
+    "id": 1838216,
+    "node_id": "MDQ6VXNlcjE4MzgyMTY=",
+    "avatar_url": "https://avatars.githubusercontent.com/u/1838216?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/wenzhenghu",
+    "html_url": "https://github.com/wenzhenghu",
+    "followers_url": "https://api.github.com/users/wenzhenghu/followers",
+    "following_url": "https://api.github.com/users/wenzhenghu/following{/other_user}",
+    "gists_url": "https://api.github.com/users/wenzhenghu/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/wenzhenghu/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/wenzhenghu/subscriptions",
+    "organizations_url": "https://api.github.com/users/wenzhenghu/orgs",
+    "repos_url": "https://api.github.com/users/wenzhenghu/repos",
+    "events_url": "https://api.github.com/users/wenzhenghu/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/wenzhenghu/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "labels": [
+
+  ],
+  "state": "open",
+  "locked": false,
+  "assignees": [
+
+  ],
+  "milestone": null,
+  "comments": 1,
+  "created_at": "2026-07-24T15:22:02Z",
+  "updated_at": "2026-07-24T15:27:43Z",
+  "closed_at": null,
+  "assignee": null,
+  "author_association": "CONTRIBUTOR",
+  "issue_field_values": [
+
+  ],
+  "type": null,
+  "active_lock_reason": null,
+  "sub_issues_summary": {
+    "total": 0,
+    "completed": 0,
+    "percent_completed": 0
+  },
+  "issue_dependencies_summary": {
+    "blocked_by": 0,
+    "total_blocked_by": 0,
+    "blocking": 0,
+    "total_blocking": 0
+  },
+  "body": "## Summary\n\n`MetaInfoAction.getAllDatabases()` (the v1 HTTP metadata interface) returns the **full** list of database names regardless of the caller's `SHOW` privilege. The privilege-filtered result (`dbNameSet`) is computed but never used; the method sorts and returns the unfiltered `dbNames`.\n\nThis is distinct from PR #65126 — it is a **pre-existing master bug**, not introduced by that PR. The only change PR #65126 made to this method was the line:\n\n```java\n- List<String> dbNames = catalog.getDbNames();\n+ List<String> dbNames = new ArrayList<>(catalog.getDbNames());\n```\n\nwhich was needed to fix an `UnsupportedOperationException` after `getDbNames()` started returning an immutable list. It is unrelated to the privilege-filtering bug.\n\n## Affected code\n\n`fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/MetaInfoAction.java`\n\n```java\nList<String> dbNames = new ArrayList<>(catalog.getDbNames());   // L108 all db names\nList<String> dbNameSet = Lists.newArrayList();                  // L109\nfor (String db : dbNames) {\n    if (!Env.getCurrentEnv().getAccessManager()\n            .checkDbPriv(ConnectContext.get(), InternalCatalog.INTERNAL_CATALOG_NAME, db,\n                    PrivPredicate.SHOW)) {\n        continue;                                                // skip db without SHOW\n    }\n    dbNameSet.add(db);                                           // L116 filtered result\n}\n\nCollections.sort(dbNames);                                       // L119 sorts dbNames (unfiltered)\n\nPair<Integer, Integer> fromToIndex = getFromToIndex(request, dbNames.size());\nreturn ResponseEntityBuilder.ok(dbNames.subList(...));           // L123 returns UNFILTERED dbNames\n```\n\n`dbNameSet` is dead code; the response returns the unfiltered, all-privilege `dbNames`.\n\n## Auth surface / impact\n\n- `checkWithCookie` always requires a valid authenticated session (Authorization header or valid cookie), so this is not anonymous access.\n- `enable_all_http_auth` defaults to `false` in most deployments. With the default, **any authenticated non-admin user** hitting `/api/meta/{ns}/databases` can enumerate every database name in the catalog, bypassing `SHOW` privilege.\n- When `enable_all_http_auth = true`, only admin can reach the endpoint, so the leakage is limited to admins.\n\nImpact: information disclosure / privilege bypass at the metadata-enumeration level (database names only; table/column data is gated by other checks).\n\n## Correct reference (v2)\n\n`MetaInfoActionV2.getAllDatabases()` does this correctly — it accumulates into `filteredDbNames`, sorts it, and returns it:\n\n`fe/fe-core/src/main/java/org/apache/doris/httpv2/restv2/MetaInfoActionV2.java` (lines ~130–145)\n\n```java\nList<String> filteredDbNames = Lists.newArrayList();\n// ... checkDbPriv(SHOW) -> filteredDbNames.add(db)\nCollections.sort(filteredDbNames);\nreturn ResponseEntityBuilder.ok(filteredDbNames.subList(...));\n```\n\n## Suggested fix\n\nAlign v1 with v2: return the privilege-filtered (and sorted) `dbNameSet` / `filteredDbNames` instead of `dbNames`, and drop the dead code. This is outside the scope of PR #65126 (external metadata cache refactor) and is tracked separately here.\n\n## Related\n\n- PR #65126 (`[refactor](meta cache) Refactor external metadata cache with MetaCacheEntry`)\n",
+  "closed_by": null,
+  "reactions": {
+    "url": "https://api.github.com/repos/apache/doris/issues/66024/reactions",
+    "total_count": 0,
+    "+1": 0,
+    "-1": 0,
+    "laugh": 0,
+    "hooray": 0,
+    "confused": 0,
+    "heart": 0,
+    "rocket": 0,
+    "eyes": 0
+  },
+  "timeline_url": "https://api.github.com/repos/apache/doris/issues/66024/timeline",
+  "performed_via_github_app": null,
+  "state_reason": null,
+  "pinned_comment": null
+}

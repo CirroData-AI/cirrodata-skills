@@ -9,7 +9,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
 | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | Stable |
-| `build_repo_index.py` | `2026-11-02-v2.14-case-sensitive-http-anchors` | Stable |
+| `build_repo_index.py` | `2026-11-03-v2.15-literal-and-deferred-navigation` | Stable |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Stable |
 | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | Stable |
 | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | Stable |

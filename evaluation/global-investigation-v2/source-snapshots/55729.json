@@ -1,0 +1,102 @@
+{
+  "url": "https://api.github.com/repos/apache/doris/issues/55729",
+  "repository_url": "https://api.github.com/repos/apache/doris",
+  "labels_url": "https://api.github.com/repos/apache/doris/issues/55729/labels{/name}",
+  "comments_url": "https://api.github.com/repos/apache/doris/issues/55729/comments",
+  "events_url": "https://api.github.com/repos/apache/doris/issues/55729/events",
+  "html_url": "https://github.com/apache/doris/issues/55729",
+  "id": 3387182650,
+  "node_id": "I_kwDOBfSlxs7J5E46",
+  "number": 55729,
+  "title": "[Bug] SHOW TRANSACTION throws NPE when label does not exist",
+  "user": {
+    "login": "JoverZhang",
+    "id": 38241684,
+    "node_id": "MDQ6VXNlcjM4MjQxNjg0",
+    "avatar_url": "https://avatars.githubusercontent.com/u/38241684?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/JoverZhang",
+    "html_url": "https://github.com/JoverZhang",
+    "followers_url": "https://api.github.com/users/JoverZhang/followers",
+    "following_url": "https://api.github.com/users/JoverZhang/following{/other_user}",
+    "gists_url": "https://api.github.com/users/JoverZhang/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/JoverZhang/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/JoverZhang/subscriptions",
+    "organizations_url": "https://api.github.com/users/JoverZhang/orgs",
+    "repos_url": "https://api.github.com/users/JoverZhang/repos",
+    "events_url": "https://api.github.com/users/JoverZhang/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/JoverZhang/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "labels": [
+
+  ],
+  "state": "closed",
+  "locked": false,
+  "assignees": [
+
+  ],
+  "milestone": null,
+  "comments": 0,
+  "created_at": "2025-09-05T11:12:33Z",
+  "updated_at": "2025-09-12T02:09:30Z",
+  "closed_at": "2025-09-12T02:09:30Z",
+  "assignee": null,
+  "author_association": "CONTRIBUTOR",
+  "issue_field_values": [
+
+  ],
+  "type": null,
+  "active_lock_reason": null,
+  "sub_issues_summary": {
+    "total": 0,
+    "completed": 0,
+    "percent_completed": 0
+  },
+  "issue_dependencies_summary": {
+    "blocked_by": 0,
+    "total_blocked_by": 0,
+    "blocking": 0,
+    "total_blocking": 0
+  },
+  "body": "### Search before asking\n\n- [x] I had searched in the [issues](https://github.com/apache/doris/issues?q=is%3Aissue) and found no similar issues.\n\n\n### Version\n\nmaster branch\n\n### What's Wrong?\n\nWhen running SHOW TRANSACTION with a non-existent label, Doris throws a NullPointerException instead of returning a proper error message.\n\n```sql\nMySQL root@127.0.0.1:t1> SHOW TRANSACTION FROM t1 WHERE label = 'label_b';\n(1105, 'errCode = 2, detailMessage = Cannot invoke \"java.lang.Long.longValue()\" because the return value of \"org.apache.doris.transaction.GlobalTransactionMgrIface.getTransactionId(java.lang.Long, String)\" is null')\n```\n\n### What You Expected?\n\nThe behavior should be consistent with querying a non-existent TransactionId:\n\n```sql\nMySQL root@127.0.0.1:t1> SHOW TRANSACTION FROM t1 WHERE label = 'label_b';\n(1105, 'errCode = 2, detailMessage = transaction with label 'label_b' does not exist)\n```\n\n### How to Reproduce?\n\n```sql\nCREATE TABLE t (id INT, x INT) PROPERTIES(\"replication_num\" = \"1\");\nINSERT INTO t WITH LABEL label_a VALUES (1, 2);\n\n-- works fine\nSHOW TRANSACTION WHERE label = 'label_a';\n\n-- throws NPE\nSHOW TRANSACTION WHERE label = 'label_b';\n```\n\n### Anything Else?\n\n_No response_\n\n### Are you willing to submit PR?\n\n- [x] Yes I am willing to submit a PR!\n\n### Code of Conduct\n\n- [x] I agree to follow this project's [Code of Conduct](https://www.apache.org/foundation/policies/conduct)\n",
+  "closed_by": {
+    "login": "dataroaring",
+    "id": 98214048,
+    "node_id": "U_kgDOBdqgoA",
+    "avatar_url": "https://avatars.githubusercontent.com/u/98214048?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/dataroaring",
+    "html_url": "https://github.com/dataroaring",
+    "followers_url": "https://api.github.com/users/dataroaring/followers",
+    "following_url": "https://api.github.com/users/dataroaring/following{/other_user}",
+    "gists_url": "https://api.github.com/users/dataroaring/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/dataroaring/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/dataroaring/subscriptions",
+    "organizations_url": "https://api.github.com/users/dataroaring/orgs",
+    "repos_url": "https://api.github.com/users/dataroaring/repos",
+    "events_url": "https://api.github.com/users/dataroaring/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/dataroaring/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "reactions": {
+    "url": "https://api.github.com/repos/apache/doris/issues/55729/reactions",
+    "total_count": 0,
+    "+1": 0,
+    "-1": 0,
+    "laugh": 0,
+    "hooray": 0,
+    "confused": 0,
+    "heart": 0,
+    "rocket": 0,
+    "eyes": 0
+  },
+  "timeline_url": "https://api.github.com/repos/apache/doris/issues/55729/timeline",
+  "performed_via_github_app": null,
+  "state_reason": "completed",
+  "pinned_comment": null
+}

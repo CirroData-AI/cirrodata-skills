@@ -381,6 +381,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                            if files else "Provide a concrete function/symbol in a new frozen task input; preserve this run.",
             "claim": "Read-only lexical definition/reference clues, not an AST, Context Pack, Manifest, confirmed root cause or test coverage."}
     if relation_index is not None:
+        from .relation_index import deferred_navigation
+        report['budget']['deferred_navigation'] = deferred_navigation(relation_hits, inspection_deferred)
         report['budget']['candidate_sampling'] = {
             'strategy': 'parent_directory_round_robin/v1',
             'group_semantics': 'lexical_path_parent_not_confirmed_module',
