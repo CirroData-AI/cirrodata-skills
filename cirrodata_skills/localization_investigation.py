@@ -335,7 +335,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     semantic_terms = ({token for operation in features["operations"] for token in operation["symbol_tokens"]}
                       | set(features["conversion_target_types"][:4]))
     assessment = assess_scope_and_tests(files, features, incomplete=bool(
-        (relation_binding and relation_binding['inspection_gaps']) or
+        (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
         or any(item["implementation_evidence_incomplete"] for item in files if item["kind"] == "source")
         or semantic_terms - set(semantic_probes) or len(features["conversion_target_types"]) > 4))
@@ -349,7 +349,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         from .investigation_hypotheses import schedule_hypotheses
         from .relation_index import deferred_navigation
         hypothesis_schedule = schedule_hypotheses(files,
-            navigation=deferred_navigation(relation_hits,inspection_deferred),source_requests=source_requests)
+            navigation=deferred_navigation(relation_hits,inspection_deferred),source_requests=source_requests,
+            relations=relation_hits)
     files = selected
     # Detect input/source drift during the read; no reports or original artifacts are written.
     verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding["path"],

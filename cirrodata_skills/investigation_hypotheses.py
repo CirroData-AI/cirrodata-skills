@@ -7,7 +7,8 @@ import json
 
 def schedule_hypotheses(files: list[dict], *, limit: int = 8,
                         navigation: list[dict] | None = None,
-                        source_requests: list[dict] | None = None) -> dict:
+                        source_requests: list[dict] | None = None,
+                        relations: list[dict] | None = None) -> dict:
     if type(limit) is not int or not 1 <= limit <= 8:
         raise ValueError('hypothesis budget must be 1..8')
     groups = {}
@@ -22,6 +23,8 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
         group = item['path'].rpartition('/')[0] or '.'
         groups.setdefault(group, [])
         requests.setdefault(item['path'], item)
+    from .investigation_relations import comparison_links
+    relation_review = comparison_links(relations or [])
     hypotheses, proposals = [], []
     for group, members in groups.items():
         evidence = [{'path': item['path'], 'blob_id': item['blob_id'],
@@ -42,10 +45,16 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
             'review_tasks': ['verify_implementation_responsibility', 'seek_competing_owner',
                              'check_input_to_output_path', 'identify_missing_evidence'],
         }
+        links = [edge for edge in relation_review['edges'] if hypothesis['id'] in
+                 (edge['source_group_id'],edge['target_group_id'])]
+        if links:
+            hypothesis['navigation_comparisons'] = links
+            hypothesis['review_tasks'].append('compare_explicit_source_and_target_responsibilities')
         hypotheses.append(hypothesis)
         candidates = [requests[item['path']] for item in members if item['path'] in requests] or deferred
         if candidates and len(hypotheses) <= limit:
-            candidate = candidates[0]
+            related_paths = {edge[key] for edge in links for key in ('source_path','target_path')}
+            candidate = next((c for c in candidates if c['path'] in related_paths), candidates[0])
             fragment_request = candidate['request']
             proposal = {'hypothesis_id':hypothesis['id'], 'hypothesis_evidence_sha256':fingerprint,
                         'path':candidate['path'],'blob_id':candidate['blob_id'],
@@ -57,10 +66,23 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
                                    'or competing owners that would refute this hypothesis.'),
                         'expected_observations':['implementation_or_delegation','counterevidence_or_missing_context'],
                         'interpretation':'caller_assessment_required','root_cause_confirmed':False}
+            related = next((edge for edge in links if candidate['path'] in (edge['source_path'],edge['target_path'])),None)
+            if related:
+                side = 'source' if candidate['path']==related['source_path'] else 'target'
+                proposal['question_kind'] = 'compare_explicit_navigation_sides'
+                proposal['distinguishing_relation'] = related
+                proposal['purpose'] = (
+                    f"Inspect the {side} side of the explicit {related['kind']} anchor {related['source_anchor_key']} from "
+                    f"{related['source_symbol']} in {related['source_path']} to "
+                    f"{related['target_symbol']} in {related['target_path']}. "
+                    "Check delegation, overrides, guards and counterevidence before assigning responsibility; "
+                    "this bounded fragment alone does not establish both sides.")[:2000]
             proposal['id'] = hashlib.sha256(json.dumps(proposal,sort_keys=True,separators=(',',':')).encode()).hexdigest()
             proposals.append(proposal)
     return {'strategy': 'evidence_and_navigation/v2' if navigation or source_requests else 'evidence_package_order/v1',
             'hypotheses': hypotheses[:limit],
             'deferred_hypothesis_ids': [item['id'] for item in hypotheses[limit:]],
             'query_proposals':proposals,
-            'cross_group_relations': 'not_evaluated', 'automatic_selection': False}
+            'cross_group_relations': ('lexical_links_pending_semantic_review' if any(
+                e['source_group_id']!=e['target_group_id'] for e in relation_review['edges']) else 'not_evaluated'),
+            'relation_review':relation_review, 'automatic_selection': False}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add literal Java HTTP class/method navigation and explicit inheritance candidates with missing/ambiguous targets retained. Generate source-side/target-side review questions from bounded index links rather than directory co-occurrence; preserve legacy v2 reads and expose navigation gaps without granting scope or automatic semantic decisions.
+
 - Freeze the clean b8c5567 17-input comparison, four generated-action recovery cycles, full nine-case repository non-regression and six cross-branch selection comparisons. Preserve the failed comparison reader and reconsume original reports without regeneration; independent responsibility labels and quality acceptance remain pending.
 
 - Generate bounded, hash-bound investigation questions from inspected symbols or deferred grammar anchors and explicitly materialize caller-selected requests into the existing read-only action cycle. Add verified recovery guidance distinguishing pending reads, existing evidence awaiting interpretation and exhausted budgets; retain separate parent chains, unreviewed assessments and empty editing permissions. Independent labels and new clean replay remain pending.

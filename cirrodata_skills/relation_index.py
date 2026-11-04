@@ -35,11 +35,16 @@ def route_matches(template: str, actual: str) -> bool:
 def extract_anchors(path: str, text: str, blob_id: str, *, complete: bool) -> list[dict]:
     code = TOKENS.sub(lambda m: re.sub(r'[^\n]', ' ', m.group()) if m.lastgroup == 'comment' else m.group(), text)
     records = []
-    def emit(kind, key, offset, symbol):
+    def emit(kind, key, offset, symbol, **extra):
         records.append({'kind': kind, 'key': key if kind == 'http_route' else key.lower(), 'path': path, 'line': code.count('\n', 0, offset)+1,
                         'byte_offset': len(text[:offset].encode('utf-8')),
-                        'blob_id': blob_id, 'symbol': symbol, 'confidence': 'lexical', 'source_complete': complete})
+                        'blob_id': blob_id, 'symbol': symbol, 'confidence': 'lexical', 'source_complete': complete, **extra})
     if path.endswith('.java'):
+        from .java_navigation import java_anchors
+        for anchor in java_anchors(text):
+            fields = dict(anchor)
+            kind,key,offset,symbol = (fields.pop(name) for name in ('kind','key','offset','symbol'))
+            emit(kind,key,offset,symbol,**fields)
         for m in re.finditer(r'\bscalar\s*\(\s*([\w.]+)\.class\s*,([^)]{1,1000})\)', code):
             for name in re.findall(r'"([a-zA-Z_][\w]*)"', m[2]):
                 emit('function_registration', name, m.start(), m[1])
@@ -83,15 +88,27 @@ def resolve_anchors(records: list[dict]) -> list[dict]:
                 'grammar_label': {'grammar_visitor'}, 'grammar_visitor': {'grammar_label'},
                 'grammar_entry': {'grammar_visitor'}}
     by_key = {}
+    inherited_by_owner = {}
     for record in records:
         by_key.setdefault(record['key'], []).append(record)
+        if record['kind']=='java_inheritance':
+            inherited_by_owner.setdefault((record['path'],record['owner_type']),[]).append(record)
     result = []
     for record in records:
         kinds = partners.get(record['kind'], set())
         lookup = record['symbol'].lower() if record['kind']=='grammar_entry' else record['key']
         targets = [r for r in by_key.get(lookup,[]) if r['kind'] in kinds] if kinds else []
+        if record['kind']=='java_inheritance':
+            targets = [r for r in by_key.get(record['target_key'].lower(),[]) if r['kind']=='java_type_definition'
+                       and (not record.get('target_qualified_name') or r.get('qualified_name')==record['target_qualified_name'])]
+        elif record['kind']=='http_route' and record.get('owner_type'):
+            inherited = inherited_by_owner.get((record['path'],record['owner_type']),[])
+            targets = [r for edge in inherited for r in by_key.get(edge['target_key'].lower(),[])
+                       if r['kind']=='java_type_definition' and (not edge.get('target_qualified_name')
+                                                               or r.get('qualified_name')==edge['target_qualified_name'])]
         result.append({**record, 'targets': [{'path': r['path'], 'line': r['line'], 'blob_id': r['blob_id'],
-                                             'kind': r['kind'], 'symbol': r['symbol']} for r in targets],
+                                             'kind': r['kind'], 'symbol': r['symbol'],
+                                             **({'byte_offset':r['byte_offset']} if 'byte_offset' in r else {})} for r in targets],
                        'resolution': 'lexical_candidates' if targets else 'unresolved',
                        'semantic_resolution': 'not_evaluated'})
     return result
@@ -123,14 +140,16 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
         raise IndexBindingError('RELATION_INDEX_DRIFT: index changed during query')
     return hits, {'binding_schema': RELATION_SCHEMA,
                   'relations_sha256': binding['index_files_sha256']['relations.jsonl'],
-                  'inspection_gaps': sum(r['kind'] == 'inspection_gap' for r in records)}
+                  'inspection_gaps': sum(r['kind'] == 'inspection_gap' for r in records),
+                  'navigation_gaps':sum(r['kind']=='java_mapping_gap' for r in records)}
 
 
 def deferred_navigation(hits: list[dict], deferred_paths: list[str]) -> list[dict]:
     """Propose bounded reads from index anchors; callers review and execute them."""
     deferred = set(deferred_paths)
     result, seen = [], set()
-    for hit in hits:
+    anchors = [anchor for hit in hits for anchor in [hit,*hit.get('targets',[])]]
+    for hit in anchors:
         symbol = hit.get('symbol', '')
         offset = hit.get('byte_offset')
         key = (hit['path'], hit['blob_id'], symbol)
