@@ -40,6 +40,13 @@ class SourceCluesTest(unittest.TestCase):
             clues = source_clues(text, ["CheckInputType"], test=False)
             self.assertEqual("dependency_reference", clues[0]["kind"])
 
+    def test_java_import_does_not_consume_following_same_line_code(self):
+        text='import shared.Widget; class User { void use() { Widget.run(); } }'
+        clues=source_clues(text,['Widget'],test=False)
+        self.assertEqual({'dependency_reference','code_reference'},{c['kind'] for c in clues})
+        body=source_clues('import shared.Guard; class Web { int read() { return 0; } }',['read'],test=False)
+        self.assertEqual('code_reference',body[0]['kind'])
+
     def test_line_numbers_survive_multiline_comment_masking(self):
         clues = source_clues("/* CheckInputType\nclass CheckInputType {} */\nclass CheckInputType {}", ["CheckInputType"], test=False)
         self.assertEqual("type_definition", clues[0]["kind"])

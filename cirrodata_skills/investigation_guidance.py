@@ -11,7 +11,8 @@ from .repair_cycle_bootstrap import sha256_file
 from .replay_workflow import run_directory
 
 
-def investigation_guidance(workspace: Path, run_id: str, *, control_root=None) -> dict:
+def investigation_guidance(workspace: Path, run_id: str, *, control_root=None,
+                           source_path: Path | None = None, source_sha256: str | None = None) -> dict:
     status = action_status(workspace, run_id, control_root=control_root)
     prefix = ['cirrodata-skills', 'replay']
     common = ['--workspace', str(workspace), '--run-id', run_id]
@@ -48,9 +49,25 @@ def investigation_guidance(workspace: Path, run_id: str, *, control_root=None) -
                 command += ['--parent-sha256', resume['parent_sha256']]
             guidance.update(step='read_pending_fragments', command=shlex.join(command),
                             requires_caller_input=False)
+    elif resume['status']=='budget_exhausted':
+        guidance.update(step='review_existing_evidence',requires_caller_input=True,
+                        reason='The read budget is exhausted; do not schedule new reads or reset the ledger.')
     else:
         guidance.update(step='select_explicit_question', requires_caller_input=True,
                         reason='Select an existing generated proposal or prepare an explicit bounded action; previous assessments remain unreviewed.')
+    feedback={}
+    if (source_path is None)!=(source_sha256 is None):
+        raise QualificationError('feedback requires both source report and explicit SHA-256')
+    if source_path is not None:
+        from .investigation_feedback import hypothesis_feedback
+        value=hypothesis_feedback(workspace,run_id,source_path,source_sha256,control_root=control_root)
+        if (value['action_parent_sha256']!=status['parent_sha256']
+                or value['fragment_parent_sha256']!=resume['parent_sha256']):
+            raise QualificationError('feedback snapshot differs from recovery guidance')
+        feedback={'hypothesis_feedback':value}
+        if not pending and resume['status']!='budget_exhausted':
+            guidance.update(step='review_hypothesis_feedback',requires_caller_input=True,
+                            reason='Review caller assessments and choose an uninspected question; no root cause is approved.')
     if action_status(workspace, run_id, control_root=control_root) != status:
         raise QualificationError('investigation changed while preparing recovery guidance')
-    return {**status, 'next_step': guidance}
+    return {**status, **feedback, 'next_step': guidance}

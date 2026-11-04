@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in, source-hash-bound hypothesis feedback to read-only investigation status. Preserve conflicting caller assessments and blocked reasons, keep stale-source feedback separate, and suggest only uninspected existing questions without confirming causes or expanding scope. Narrow Java import references to their statement span; retain producer-drift rejection for older fragment histories.
+
 - Add literal Java HTTP class/method navigation and explicit inheritance candidates with missing/ambiguous targets retained. Generate source-side/target-side review questions from bounded index links rather than directory co-occurrence; preserve legacy v2 reads and expose navigation gaps without granting scope or automatic semantic decisions.
 
 - Freeze the clean b8c5567 17-input comparison, four generated-action recovery cycles, full nine-case repository non-regression and six cross-branch selection comparisons. Preserve the failed comparison reader and reconsume original reports without regeneration; independent responsibility labels and quality acceptance remain pending.

@@ -40,12 +40,13 @@ def source_clues(text: str, terms: list[str], *, test: bool, sql: bool = False) 
             line_end = text.find("\n", offset)
             line_end = len(text) if line_end < 0 else line_end
             line = text[line_start:line_end]
+            dependency = re.match(r"\s*(?:#\s*include\b[^\n]*|import\s+[^;\n]+;?)", line)
             token = next((span for span in spans if span.start() <= offset < span.end()), None)
             if offset in definitions:
                 kind = definitions[offset]
             elif token and token.lastgroup == "comment":
                 kind = "comment_reference"
-            elif re.match(r"\s*(?:#\s*include\b|import\s)", line):
+            elif dependency and offset-line_start < dependency.end():
                 kind = "dependency_reference"
             elif test and ASSERTION.search(code[line_start:line_end]):
                 kind = "assertion_reference"

@@ -1,0 +1,137 @@
+"""Source-bound caller feedback summaries; not truth labels or repair authority."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from .investigation_cycle import action_status
+from .qualification import QualificationError, validate_document
+from .repair_cycle_bootstrap import sha256_file
+from .replay_workflow import run_directory
+
+
+def _digest(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+
+def hypothesis_feedback(workspace: Path, run_id: str, source_path: Path, source_sha256: str,
+                        *, control_root=None) -> dict:
+    try:
+        return _feedback(workspace,run_id,source_path,source_sha256,control_root=control_root)
+    except (OSError,KeyError,TypeError,ValueError) as exc:
+        raise QualificationError('invalid or unavailable hypothesis feedback binding') from exc
+
+
+def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
+    root=control_root or Path(__file__).resolve().parents[1]
+    status=action_status(workspace,run_id,control_root=root)
+    run=run_directory(workspace,run_id)
+    contract_path=run/'repair-cycle-input.json'
+    contract_hash=sha256_file(contract_path)
+    contract=json.loads(contract_path.read_bytes())
+    input_root=Path(contract['input_root']).resolve()
+    source_path=source_path.absolute()
+    if (source_path.is_symlink() or not source_path.resolve().is_relative_to(input_root)
+            or source_path.stat().st_size>4194304 or sha256_file(source_path)!=source_sha256):
+        raise QualificationError('feedback source must be hash-bound inside the current input root')
+    source=validate_document(root,source_path,'localization-investigation-v2.schema.json')
+    if (source['run_id']!=run_id or source['input_sha256']!=contract_hash
+            or source['baseline_commit']!=contract['repository']['base_sha']):
+        raise QualificationError('feedback source belongs to another run, input or baseline')
+    schedule=source['budget'].get('hypothesis_schedule',{})
+    hypotheses=schedule.get('hypotheses',[])
+    if len(hypotheses)>8 or len({h['id'] for h in hypotheses})!=len(hypotheses):
+        raise QualificationError('feedback requires bounded unique hypotheses')
+    for hypothesis in hypotheses:
+        if (not re.fullmatch(r'[a-f0-9]{16}',hypothesis['id'])
+                or hypothesis['status']!='unconfirmed' or hypothesis['editable'] is not False
+                or _digest(hypothesis['evidence'])!=hypothesis['evidence_sha256']):
+            raise QualificationError('feedback hypothesis evidence drift')
+    counters={h['id']:{name:0 for name in ('supports','refutes','inconclusive','terminated_blocked')} for h in hypotheses}
+    events={h['id']:[] for h in hypotheses}
+    touched=set();excluded=[];pending=None
+    directory=run/'investigation-actions'
+    history=sorted(directory.glob('*.json'))
+    hashes={path:sha256_file(path) for path in history}
+    if len(history)!=status['records'] or (hashes[history[-1]] if history else None)!=status['parent_sha256']:
+        raise QualificationError('feedback history changed during inspection')
+    for path in history:
+        value=json.loads(path.read_bytes())
+        if value['state']=='awaiting_fragments':
+            pending=value
+            if value['request']['source_report']['sha256']==source_sha256 and value['hypothesis_id'] in counters:
+                touched.add(value['hypothesis_id'])
+            continue
+        # action_status has verified every transition and fragment citation.
+        if pending is None:
+            raise QualificationError('feedback resolution lacks a verified pending action')
+        hypothesis_id=value['hypothesis_id']
+        if pending['request']['source_report']['sha256']!=source_sha256 or hypothesis_id not in counters:
+            excluded.append({'sequence':value['sequence'],'reason':'different_source_snapshot_or_hypothesis'})
+        else:
+            outcome=value['request'].get('outcome','terminated_blocked')
+            counters[hypothesis_id][outcome]+=1
+            events[hypothesis_id].append({'sequence':value['sequence'],'action_sha256':hashes[path],
+                'outcome':outcome,'fragment_report_sha256':value['request'].get('fragment_report_sha256'),
+                'observation':value['request'].get('observation'),
+                'termination_reason':value['request'].get('terminate_reason')})
+        pending=None
+    rows=[]
+    for hypothesis in hypotheses:
+        counts=counters[hypothesis['id']]
+        if pending and pending['hypothesis_id']==hypothesis['id'] and pending['request']['source_report']['sha256']==source_sha256:
+            state,check='awaiting_action_resolution','complete_or_terminate_the_existing_action'
+        elif counts['supports'] and counts['refutes']:
+            state,check='conflicting_caller_assessments','reconcile_support_and_counterevidence'
+        elif counts['refutes']:
+            state,check='refutation_requires_review','inspect_competing_or_delegated_responsibility'
+        elif counts['supports']:
+            state,check='support_requires_counterevidence','seek_counterevidence_and_other_relation_side'
+        elif counts['inconclusive']:
+            state,check='insufficient_evidence','form_a_new_bounded_question_for_the_remaining_gap'
+        elif counts['terminated_blocked']:
+            state,check='blocked_action','review_blocking_reason_before_any_new_action'
+        else:
+            state,check='not_investigated','inspect_existing_bounded_question'
+        rows.append({'hypothesis_id':hypothesis['id'],'evidence_sha256':hypothesis['evidence_sha256'],
+                     'feedback_state':state,'counts':counts,'events':events[hypothesis['id']],
+                     'next_check':check,'root_cause_confirmed':False,'independent_review':False})
+    related=set()
+    for edge in schedule.get('relation_review',{}).get('edges',[]):
+        left,right=edge['source_group_id'],edge['target_group_id']
+        if left in touched and right not in touched:related.add(right)
+        if right in touched and left not in touched:related.add(left)
+    questions=schedule.get('query_proposals',[])
+    if len(questions)>8 or len({q['id'] for q in questions})!=len(questions):
+        raise QualificationError('feedback requires bounded unique questions')
+    next_questions=[]
+    by_id={h['id']:h for h in hypotheses}
+    for question in questions:
+        if (question['id']!=_digest({k:v for k,v in question.items() if k!='id'})
+                or question['hypothesis_id'] not in counters
+                or question['automatic_execution'] is not False or question['root_cause_confirmed'] is not False):
+            raise QualificationError('feedback question binding drift')
+        owner=by_id[question['hypothesis_id']]
+        if (question['hypothesis_evidence_sha256']!=owner['evidence_sha256']
+                or not any(e['path']==question['path'] and e['blob_id']==question['blob_id'] for e in owner['evidence'])):
+            raise QualificationError('feedback question lacks matching hypothesis evidence')
+        if question['hypothesis_id'] not in touched:
+            next_questions.append({'proposal_id':question['id'],'hypothesis_id':question['hypothesis_id'],
+                                   'reason':'inspect_other_relation_side' if question['hypothesis_id'] in related
+                                            else 'uninspected_existing_question'})
+    next_questions.sort(key=lambda q:(q['reason']!='inspect_other_relation_side',q['proposal_id']))
+    blocked=status['pending'] is not None or status['fragment_resume']['status']=='budget_exhausted'
+    if blocked:next_questions=[]
+    if (source_path.is_symlink() or sha256_file(source_path)!=source_sha256
+            or sha256_file(contract_path)!=contract_hash or sorted(directory.glob('*.json'))!=history
+            or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in hashes.items())
+            or action_status(workspace,run_id,control_root=root)!=status):
+        raise QualificationError('feedback inputs or history changed during inspection')
+    return {'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
+            'fragment_parent_sha256':status['fragment_resume']['parent_sha256'],
+            'hypotheses':rows,'excluded_resolutions':excluded,'next_questions':next_questions,
+            'selection_blocked':blocked,'requires_new_bounded_question':bool(touched and not next_questions and not blocked),
+            'interpretation':'caller_assessments_not_independent_labels','automatic_selection':False,
+            'allowed_files':[],'required_tests':[],'automatic_mutation_authorized':False}

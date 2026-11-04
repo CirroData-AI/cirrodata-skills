@@ -568,7 +568,9 @@ def command_replay_investigation_proposal(args: argparse.Namespace) -> int:
 def command_replay_action_status(args: argparse.Namespace) -> int:
     from .investigation_guidance import investigation_guidance
     require_caller_workspace(args.workspace)
-    print(json.dumps(investigation_guidance(Path(args.workspace), args.run_id, control_root=control_plane_root()), indent=2, ensure_ascii=False))
+    print(json.dumps(investigation_guidance(Path(args.workspace), args.run_id, control_root=control_plane_root(),
+        source_path=Path(args.source_report) if args.source_report else None,
+        source_sha256=args.source_sha256), indent=2, ensure_ascii=False))
     return 0
 
 
@@ -716,6 +718,8 @@ def build_parser() -> argparse.ArgumentParser:
     action_state = replay_commands.add_parser('investigation-status', help='Read pending investigation actions and exact resume hashes')
     add_environment_argument(action_state, '--workspace', 'CIRRODATA_WORKSPACE')
     add_environment_argument(action_state, '--run-id', 'RUN_ID')
+    action_state.add_argument('--source-report', help='Optional hash-bound v2 report inside this run input root for feedback summary')
+    action_state.add_argument('--source-sha256', help='Explicit SHA-256; required together with --source-report')
     action_state.set_defaults(handler=command_replay_action_status)
     for name in ('review-prepare', 'review-approve'):
         review = replay_commands.add_parser(name, help='Review declared candidates or narrow an existing Manifest; never apply source edits')
