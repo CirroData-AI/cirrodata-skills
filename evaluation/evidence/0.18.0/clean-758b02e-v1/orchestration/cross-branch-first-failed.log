@@ -1,0 +1,21 @@
+nine-case formal repository replay PASS
+building branch-3.1
+branch-3.1 fe same
+branch-3.1 be same
+fatal: not a git repository (or any of the parent directories): .git
+Traceback (most recent call last):
+  File "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/replay.py", line 33, in <module>
+    assert git(repo,'rev-parse','HEAD')==baseline and not git(repo,'status','--porcelain')
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/replay.py", line 9, in git
+    def git(repo,*args):return subprocess.check_output(['git','-C',str(repo),*args]).decode().strip()
+                               ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Homebrew/Cellar/python@3.14/3.14.5/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 473, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "/opt/homebrew/Homebrew/Cellar/python@3.14/3.14.5/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', '-C', '/private/tmp/cirrodata-v017-69490-acceptance.Fo3itG/branch-4.0-source', 'rev-parse', 'HEAD']' returned non-zero exit status 128.

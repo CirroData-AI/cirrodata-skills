@@ -1,0 +1,106 @@
+# regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy
+score=144.0 bucket=tests priority=high
+reason=SQL regression validation is required for optimizer/query correctness. | Executable declarative test candidate from create_view_sql_rewrite. | Token overlap: create, create_view_nereids, ddl, ddl_p0, groovy, nereids, regression, regression_test_suites_ddl_p0_create_view_nereids_test_create_view_nereids_groovy, suites, test_create_view_nereids | semantic path term:create_view | semantic path term:view
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_create_view_nereids") {
+   19:     sql "SET enable_nereids_planner=true;"
+   20:     sql "SET enable_fallback_to_original_planner=false;"
+   21:     sql """DROP TABLE IF EXISTS count_distinct_nereids"""
+   22:     sql """
+   23:         CREATE TABLE IF NOT EXISTS count_distinct_nereids
+   24:         (
+   25:             RQ DATE NOT NULL  COMMENT "日期",
+   26:             v1 VARCHAR(100) NOT NULL  COMMENT "字段1",
+   27:             v2 VARCHAR(100) NOT NULL  COMMENT "字段2",
+   28:             v3 VARCHAR(100) REPLACE_IF_NOT_NULL  COMMENT "字段3"
+   29:         )
+   30:         AGGREGATE KEY(RQ,v1,v2)
+   31:         PARTITION BY RANGE(RQ)
+   32:         (
+   33:             PARTITION p20220908 VALUES LESS THAN ('2022-09-09')
+   34:         )
+   35:         DISTRIBUTED BY HASH(v1,v2) BUCKETS 3
+   36:         PROPERTIES(
+
+## lines 58-94: matched task/root-cause token
+   58:         from count_distinct_nereids
+   59:         group by RQ
+   60:     ) aa
+   61:     LEFT JOIN
+   62:     (
+   63:         select RQ, max(v3) as v3
+   64:         from count_distinct_nereids
+   65:         group by RQ
+   66:     ) bb
+   67:     on aa.RQ = bb.RQ;
+   68:     """
+   69: 
+   70:     sql """select * from test_count_distinct_nereids"""
+   71:     sql """DROP VIEW IF EXISTS test_count_distinct_nereids"""
+   72:     sql """DROP TABLE IF EXISTS count_distinct_nereids"""
+   73: 
+   74:     sql """DROP TABLE IF EXISTS test_view_t1"""
+   75:     sql """
+   76:     CREATE TABLE `test_view_t1` (
+   77:         k1 int,
+   78:         k2 date,
+   79:         v1 int
+   80:         ) ENGINE=OLAP
+   81:         UNIQUE KEY(`k1`,`k2`)
+   82:         COMMENT '测试'
+   83:         PARTITION BY RANGE(k2) (
+   84:         PARTITION p1 VALUES [('2023-07-01'), ('2023-07-10')),
+   85:         PARTITION p2 VALUES [('2023-07-11'), ('2023-07-20'))
+   86:         )
+   87:         DISTRIBUTED BY HASH(`k1`) BUCKETS 3
+   88:         PROPERTIES (
+   89:             "replication_allocation" = "tag.location.default: 1"
+   90:         );"""
+   91:     sql """DROP TABLE IF EXISTS test_view_t2"""
+   92:     sql """
+   93:     CREATE TABLE `test_view_t2` (
+   94:         k1 int,
+
+## lines 103-139: matched task/root-cause token
+  103:         )
+  104:         DISTRIBUTED BY HASH(`k1`) BUCKETS 3
+  105:         PROPERTIES (
+  106:             "replication_allocation" = "tag.location.default: 1"
+  107:         ); """
+  108:     sql """
+  109:         CREATE VIEW IF NOT EXISTS my_view_nereids AS
+  110:         SELECT test_view_t1.* FROM test_view_t1 PARTITION(p1) JOIN test_view_t2 PARTITION(p2) ON test_view_t1.k1 = test_view_t2.k1; """
+  111:     sql """SELECT * FROM my_view_nereids"""
+  112:     sql """DROP VIEW IF EXISTS my_view_nereids"""
+  113:     sql """DROP TABLE IF EXISTS test_view_t1"""
+  114:     sql """DROP TABLE IF EXISTS test_view_t2"""
+  115: 
+  116: 
+  117:     sql """DROP TABLE IF EXISTS view_baseall_nereids"""
+  118:     sql """DROP VIEW IF EXISTS test_view7_nereids"""
+  119:     sql """DROP VIEW IF EXISTS test_view8"""
+  120:     sql """
+  121:         CREATE TABLE `view_baseall_nereids` (
+  122:             `k1` int(11) NULL,
+  123:             `k3` array<int> NULL
+  124:         ) ENGINE=OLAP
+  125:         DUPLICATE KEY(`k1`)
+  126:         COMMENT 'OLAP'
+  127:         DISTRIBUTED BY HASH(`k1`) BUCKETS 5
+  128:         PROPERTIES (
+  129:         "replication_allocation" = "tag.location.default: 1",
+  130:         "is_being_synced" = "false",
+  131:         "storage_format" = "V2",
+  132:         "light_schema_change" = "true",
+  133:         "disable_auto_compaction" = "false",
+  134:         "enable_single_replica_compaction" = "false"
+  135:         );
+  136:     """
+  137:     sql """insert into view_baseall_nereids values(1,[1,2,3]);"""
+  138:     sql """insert into view_baseall_nereids values(2,[10,-2,8]);"""
+  139:     sql """insert into view_baseall_nereids values(3,[-1,20,0]);"""

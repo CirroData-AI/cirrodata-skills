@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add evaluator-only consumption of bound independent review receipts and explicitly approved structured responsibility/companion/context labels. Keep missing structure and baseline inapplicability separate; never infer necessary files from citation presence or grant repair authority.
+
+- Preserve an uninspected explicit relation side in a different file sharing the same directory hypothesis. Suppress exact generated questions after feedback while retaining conservative handling of manual actions and the existing eight-question/read budgets.
+
 - Add opt-in, source-hash-bound hypothesis feedback to read-only investigation status. Preserve conflicting caller assessments and blocked reasons, keep stale-source feedback separate, and suggest only uninspected existing questions without confirming causes or expanding scope. Narrow Java import references to their statement span; retain producer-drift rejection for older fragment histories.
 
 - Add literal Java HTTP class/method navigation and explicit inheritance candidates with missing/ambiguous targets retained. Generate source-side/target-side review questions from bounded index links rather than directory co-occurrence; preserve legacy v2 reads and expose navigation gaps without granting scope or automatic semantic decisions.

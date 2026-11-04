@@ -1,0 +1,360 @@
+{
+  "case_id": "issue-51168-create-view-analysis",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "cohort": "known_rule_non_regression",
+  "input_sha256": "45fc0d74447ddc92446575a4401a9e6551b068e8b45fdbce86e7ec0396200f59",
+  "control_commit": "758b02e8b77eb5ce85a75cd193e1212326a3e6c6",
+  "outcome": "report_produced",
+  "status": "evidence_required",
+  "report_sha256": "ac7644d53a97e9626ce6f86c7f5990dd1bbafce56717b379b117726fe3db03ea",
+  "selected_files": 2,
+  "relation_hits": 2,
+  "hypothesis_count": 2,
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 2,
+    "selected_files": 2,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [],
+    "total_search_probes": 0,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 0,
+    "inspected_bytes": 0,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java"
+    ],
+    "excluded_comment_only": [],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": false,
+    "terms_truncated": false,
+    "hit_limit_terms": [],
+    "deferred_navigation": [
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 183,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 8657,
+              "length": 4096,
+              "terms": [
+                "createView"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+        "anchor_line": 2531,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "offset": 121584,
+              "length": 4096,
+              "terms": [
+                "visitCreateView"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      }
+    ],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 2,
+      "scheduled_paths": [
+        "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java"
+      ],
+      "deferred_paths": [],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_and_navigation/v2",
+      "hypotheses": [
+        {
+          "id": "eea26002c32eb06c",
+          "group": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids",
+          "group_basis": "indexed_anchor_not_body",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+              "symbols": [],
+              "anchor_line": 183,
+              "evidence_kind": "indexed_anchor_body_not_read"
+            }
+          ],
+          "evidence_sha256": "d1624dd4519a089b5ba48e555ca66b01dad7f647917316cf2332ce51fa9efb0f",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "grammar_label",
+              "source_anchor_key": "createview",
+              "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+              "source_symbol": "createView",
+              "source_line": 183,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+              "target_symbol": "visitCreateView",
+              "target_line": 2531,
+              "source_group_id": "eea26002c32eb06c",
+              "target_group_id": "94ac89fae02a6a94",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_visitor",
+              "source_anchor_key": "createview",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+              "source_symbol": "visitCreateView",
+              "source_line": 2531,
+              "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+              "target_symbol": "createView",
+              "target_line": 183,
+              "source_group_id": "94ac89fae02a6a94",
+              "target_group_id": "eea26002c32eb06c",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        },
+        {
+          "id": "94ac89fae02a6a94",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser",
+          "group_basis": "indexed_anchor_not_body",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+              "symbols": [],
+              "anchor_line": 2531,
+              "evidence_kind": "indexed_anchor_body_not_read"
+            }
+          ],
+          "evidence_sha256": "c805d098c39fd19029bd048a81648a7ebcfacb707b866db572cc421cbe0c2731",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "grammar_label",
+              "source_anchor_key": "createview",
+              "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+              "source_symbol": "createView",
+              "source_line": 183,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+              "target_symbol": "visitCreateView",
+              "target_line": 2531,
+              "source_group_id": "eea26002c32eb06c",
+              "target_group_id": "94ac89fae02a6a94",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_visitor",
+              "source_anchor_key": "createview",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+              "source_symbol": "visitCreateView",
+              "source_line": 2531,
+              "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+              "target_symbol": "createView",
+              "target_line": 183,
+              "source_group_id": "94ac89fae02a6a94",
+              "target_group_id": "eea26002c32eb06c",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [],
+      "query_proposals": [
+        {
+          "hypothesis_id": "eea26002c32eb06c",
+          "hypothesis_evidence_sha256": "d1624dd4519a089b5ba48e555ca66b01dad7f647917316cf2332ce51fa9efb0f",
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "offset": 8657,
+                "length": 4096,
+                "terms": [
+                  "createView"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the source side of the explicit grammar_label anchor createview from createView in fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4 to visitCreateView in fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java. Check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "distinguishing_relation": {
+            "kind": "grammar_label",
+            "source_anchor_key": "createview",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "createView",
+            "source_line": 183,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "target_symbol": "visitCreateView",
+            "target_line": 2531,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "id": "749c93ae78328e9fe0f94348155ebf34628d26397f3b0018fe2818e8e7d4d228"
+        },
+        {
+          "hypothesis_id": "94ac89fae02a6a94",
+          "hypothesis_evidence_sha256": "c805d098c39fd19029bd048a81648a7ebcfacb707b866db572cc421cbe0c2731",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "offset": 121584,
+                "length": 4096,
+                "terms": [
+                  "visitCreateView"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the target side of the explicit grammar_label anchor createview from createView in fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4 to visitCreateView in fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java. Check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "distinguishing_relation": {
+            "kind": "grammar_label",
+            "source_anchor_key": "createview",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "createView",
+            "source_line": 183,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "target_symbol": "visitCreateView",
+            "target_line": 2531,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "id": "b6be83ebb065545d7cedf87997eef93adc1622f07bdbc4c68efb615ef716ec3b"
+        }
+      ],
+      "cross_group_relations": "lexical_links_pending_semantic_review",
+      "relation_review": {
+        "status": "review_required",
+        "edges": [
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createview",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "createView",
+            "source_line": 183,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "target_symbol": "visitCreateView",
+            "target_line": 2531,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createview",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "source_symbol": "visitCreateView",
+            "source_line": 2531,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "createView",
+            "target_line": 183,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          }
+        ],
+        "edges_truncated": false,
+        "edge_limit": 32,
+        "unresolved": [],
+        "unresolved_truncated": false,
+        "automatic_selection": false
+      },
+      "automatic_selection": false
+    }
+  },
+  "elapsed_seconds": 1.339
+}

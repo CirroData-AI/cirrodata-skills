@@ -1,0 +1,37 @@
+building shared index 7f5ba43de6c7f148e1dacdb7cb838394d2ec1537
+building shared index 5dbec55b399c2c4323f565bb2c6745cacb574416
+issue-50939-numeric-date-cast report_produced clues_found
+issue-51008-distribution-column-length report_produced evidence_required
+issue-51062-modulo-boundary report_produced clues_found
+issue-51168-create-view-analysis report_produced evidence_required
+issue-51188-mysql-local-infile report_produced clues_found
+issue-60213-cloud-restore-state report_produced clues_found
+issue-64803-string-split-return report_produced clues_found
+issue-64828-integer-division-boundary report_produced clues_found
+issue-66419-mysql-load-reserved-identifier report_produced clues_found
+development-68716-41-v1 report_produced clues_found
+development-69490-41-v1 report_produced clues_found
+community-68714-v1 report_produced clues_found
+community-68722-v1 report_produced clues_found
+community-68749-v1 report_produced clues_found
+community-69062-v1 report_produced clues_found
+community-55729-v1 report_produced clues_found
+community-66024-v1 report_produced clues_found
+generated cycle issue-51008-distribution-column-length PASS
+generated cycle issue-51168-create-view-analysis PASS
+generated cycle issue-51188-mysql-local-infile PASS
+generated cycle issue-66419-mysql-load-reserved-identifier PASS
+Traceback (most recent call last):
+  File "/private/tmp/v018-clean-758b02e.t399O5/investigation/replay.py", line 166, in <module>
+    atomic_write(out/'summary.json',{'control_commit':expected,'input_lock_sha256':sha(source/'input-lock.json'),
+                                                                                   ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/v018-clean-758b02e.t399O5/investigation/replay.py", line 28, in sha
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+                          ~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Homebrew/Cellar/python@3.14/3.14.5/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 777, in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Homebrew/Cellar/python@3.14/3.14.5/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+NotADirectoryError: [Errno 20] Not a directory: '/private/tmp/v018-clean-758b02e.t399O5/investigation/workspace/inputs/v018-clean-issue-66419-mysql-load-reserved-identifier/investigation.json/input-lock.json'

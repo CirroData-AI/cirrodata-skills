@@ -51,7 +51,7 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
             raise QualificationError('feedback hypothesis evidence drift')
     counters={h['id']:{name:0 for name in ('supports','refutes','inconclusive','terminated_blocked')} for h in hypotheses}
     events={h['id']:[] for h in hypotheses}
-    touched=set();excluded=[];pending=None
+    touched=set();executed_questions=set();excluded=[];pending=None
     directory=run/'investigation-actions'
     history=sorted(directory.glob('*.json'))
     hashes={path:sha256_file(path) for path in history}
@@ -63,6 +63,8 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
             pending=value
             if value['request']['source_report']['sha256']==source_sha256 and value['hypothesis_id'] in counters:
                 touched.add(value['hypothesis_id'])
+                executed_questions.add((value['hypothesis_id'],value['request']['purpose'],
+                                        value['request']['fragment_request']['sha256']))
             continue
         # action_status has verified every transition and fragment citation.
         if pending is None:
@@ -108,6 +110,13 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
         raise QualificationError('feedback requires bounded unique questions')
     next_questions=[]
     by_id={h['id']:h for h in hypotheses}
+    matched=[]
+    for question in questions:
+        request_sha=hashlib.sha256((json.dumps(question['fragment_request'],indent=2)+'\n').encode()).hexdigest()
+        if (question['hypothesis_id'],question['purpose'],request_sha) in executed_questions:
+            matched.append(question)
+    matched_groups={q['hypothesis_id'] for q in matched}
+    matched_ids={q['id'] for q in matched}
     for question in questions:
         if (question['id']!=_digest({k:v for k,v in question.items() if k!='id'})
                 or question['hypothesis_id'] not in counters
@@ -117,9 +126,16 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
         if (question['hypothesis_evidence_sha256']!=owner['evidence_sha256']
                 or not any(e['path']==question['path'] and e['blob_id']==question['blob_id'] for e in owner['evidence'])):
             raise QualificationError('feedback question lacks matching hypothesis evidence')
-        if question['hypothesis_id'] not in touched:
+        # For manual actions that do not match a generated question, keep the
+        # conservative old group-level suppression. Otherwise suppress the exact
+        # question, not a different explicit side sharing that directory proxy.
+        if question['id'] not in matched_ids and (question['hypothesis_id'] not in touched
+                                                 or question['hypothesis_id'] in matched_groups):
+            other_side=any(q.get('distinguishing_relation')==question.get('distinguishing_relation')
+                           and q.get('distinguishing_relation') is not None
+                           and q['path']!=question['path'] for q in matched)
             next_questions.append({'proposal_id':question['id'],'hypothesis_id':question['hypothesis_id'],
-                                   'reason':'inspect_other_relation_side' if question['hypothesis_id'] in related
+                                   'reason':'inspect_other_relation_side' if question['hypothesis_id'] in related or other_side
                                             else 'uninspected_existing_question'})
     next_questions.sort(key=lambda q:(q['reason']!='inspect_other_relation_side',q['proposal_id']))
     blocked=status['pending'] is not None or status['fragment_resume']['status']=='budget_exhausted'

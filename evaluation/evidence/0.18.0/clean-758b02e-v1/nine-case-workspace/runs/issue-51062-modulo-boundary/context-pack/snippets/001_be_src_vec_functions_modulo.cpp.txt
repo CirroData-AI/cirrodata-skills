@@ -1,0 +1,120 @@
+# be/src/vec/functions/modulo.cpp
+score=353.0 bucket=primary priority=high
+reason=Declarative production candidate from be_integer_modulo_boundary. | BE execution/vectorized module inferred. | Token overlap: bevectorized, bevectorized_functions, cpp, division, function, functions, modulo, result, signed, vec | Exact identifier overlap: modulo | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:mod | semantic path term:modulo | semantic symbol term:apply,mod,modulo,pmod
+
+## lines 19-55: matched function symbol throw_if_division_leads_to_FPE
+   19: // and modified by Doris
+   20: 
+   21: #include <string.h>
+   22: 
+   23: #include <cmath>
+   24: #include <memory>
+   25: #include <utility>
+   26: 
+   27: #include "runtime/decimalv2_value.h"
+   28: #include "vec/columns/column_vector.h"
+   29: #include "vec/core/types.h"
+   30: #include "vec/data_types/number_traits.h"
+   31: #include "vec/functions/function_binary_arithmetic.h"
+   32: #include "vec/functions/simple_function_factory.h"
+   33: 
+   34: namespace doris::vectorized {
+   35: 
+   36: template <typename A, typename B>
+   37: inline void throw_if_division_leads_to_FPE(A a, B b) {
+   38:     // http://avva.livejournal.com/2548306.html
+   39:     // (-9223372036854775808 % -1) will cause coredump directly, so check this case to throw exception, or maybe could return 0 as result
+   40:     if constexpr (std::is_signed_v<A> && std::is_signed_v<B>) {
+   41:         if (b == -1 && a == std::numeric_limits<A>::min()) {
+   42:             throw Exception(ErrorCode::INVALID_ARGUMENT,
+   43:                             "Division of minimal signed number by minus one is an undefined "
+   44:                             "behavior, {} % {}. ",
+   45:                             a, b);
+   46:         }
+   47:     }
+   48: }
+   49: 
+   50: template <typename A, typename B>
+   51: struct ModuloImpl {
+   52:     using ResultType = typename NumberTraits::ResultOfModulo<A, B>::Type;
+   53:     using Traits = NumberTraits::BinaryOperatorTraits<A, B>;
+   54: 
+   55:     template <typename Result = ResultType>
+
+## lines 58-94: matched function symbol apply
+   58:                       typename Traits::ArrayNull& null_map) {
+   59:         size_t size = c.size();
+   60:         UInt8 is_null = b == 0;
+   61:         memset(null_map.data(), is_null, sizeof(UInt8) * size);
+   62: 
+   63:         if (!is_null) {
+   64:             for (size_t i = 0; i < size; i++) {
+   65:                 if constexpr (std::is_floating_point_v<ResultType>) {
+   66:                     c[i] = std::fmod((double)a[i], (double)b);
+   67:                 } else {
+   68:                     throw_if_division_leads_to_FPE(a[i], b);
+   69:                     c[i] = a[i] % b;
+   70:                 }
+   71:             }
+   72:         }
+   73:     }
+   74: 
+   75:     template <typename Result = ResultType>
+   76:     static inline Result apply(A a, B b, UInt8& is_null) {
+   77:         is_null = b == 0;
+   78:         b += is_null;
+   79: 
+   80:         if constexpr (std::is_floating_point_v<Result>) {
+   81:             return std::fmod((double)a, (double)b);
+   82:         } else {
+   83:             throw_if_division_leads_to_FPE(a, b);
+   84:             return a % b;
+   85:         }
+   86:     }
+   87: 
+   88:     template <typename Result = DecimalV2Value>
+   89:     static inline DecimalV2Value apply(DecimalV2Value a, DecimalV2Value b, UInt8& is_null) {
+   90:         is_null = b == DecimalV2Value(0);
+   91:         return a % (b + DecimalV2Value(is_null));
+   92:     }
+   93: };
+   94: 
+
+## lines 103-139: matched function symbol apply
+  103:                       typename Traits::ArrayNull& null_map) {
+  104:         size_t size = c.size();
+  105:         UInt8 is_null = b == 0;
+  106:         memset(null_map.data(), is_null, size);
+  107: 
+  108:         if (!is_null) {
+  109:             for (size_t i = 0; i < size; i++) {
+  110:                 if constexpr (std::is_floating_point_v<ResultType>) {
+  111:                     c[i] = std::fmod(std::fmod((double)a[i], (double)b) + (double)b, double(b));
+  112:                 } else {
+  113:                     throw_if_division_leads_to_FPE(a[i], b);
+  114:                     c[i] = (a[i] % b + b) % b;
+  115:                 }
+  116:             }
+  117:         }
+  118:     }
+  119: 
+  120:     template <typename Result = ResultType>
+  121:     static inline Result apply(A a, B b, UInt8& is_null) {
+  122:         is_null = b == 0;
+  123:         b += is_null;
+  124: 
+  125:         if constexpr (std::is_floating_point_v<Result>) {
+  126:             return std::fmod(std::fmod((double)a, (double)b) + (double)b, (double)b);
+  127:         } else {
+  128:             throw_if_division_leads_to_FPE(a, b);
+  129:             return (a % b + b) % b;
+  130:         }
+  131:     }
+  132: 
+  133:     template <typename Result = DecimalV2Value>
+  134:     static inline DecimalV2Value apply(DecimalV2Value a, DecimalV2Value b, UInt8& is_null) {
+  135:         is_null = b == DecimalV2Value(0);
+  136:         b += DecimalV2Value(is_null);
+  137:         return (a % b + b) % b;
+  138:     }
+  139: };

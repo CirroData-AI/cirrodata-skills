@@ -5,6 +5,34 @@ import hashlib
 import json
 
 
+def _question(hypothesis, candidate, members, links):
+    proposal = {'hypothesis_id': hypothesis['id'],
+                'hypothesis_evidence_sha256': hypothesis['evidence_sha256'],
+                'path': candidate['path'], 'blob_id': candidate['blob_id'],
+                'fragment_request': candidate['request'], 'automatic_execution': False,
+                'review_required': True,
+                'purpose': ('Check whether this entry delegates, is unsupported, or owns the observed operation; '
+                            'look for guards or fallback paths that refute ownership.' if not members else
+                            'Check input-to-output responsibility in this body; seek guards, delegation, '
+                            'or competing owners that would refute this hypothesis.'),
+                'expected_observations': ['implementation_or_delegation', 'counterevidence_or_missing_context'],
+                'interpretation': 'caller_assessment_required', 'root_cause_confirmed': False}
+    related = next((edge for edge in links if candidate['path'] in
+                    (edge['source_path'], edge['target_path'])), None)
+    if related:
+        side = 'source' if candidate['path'] == related['source_path'] else 'target'
+        proposal['question_kind'] = 'compare_explicit_navigation_sides'
+        proposal['distinguishing_relation'] = related
+        proposal['purpose'] = (
+            f"Inspect the {side} side of the explicit {related['kind']} anchor {related['source_anchor_key']} from "
+            f"{related['source_symbol']} in {related['source_path']} to "
+            f"{related['target_symbol']} in {related['target_path']}. "
+            "Check delegation, overrides, guards and counterevidence before assigning responsibility; "
+            "this bounded fragment alone does not establish both sides.")[:2000]
+    proposal['id'] = hashlib.sha256(json.dumps(proposal, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return proposal
+
+
 def schedule_hypotheses(files: list[dict], *, limit: int = 8,
                         navigation: list[dict] | None = None,
                         source_requests: list[dict] | None = None,
@@ -25,7 +53,7 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
         requests.setdefault(item['path'], item)
     from .investigation_relations import comparison_links
     relation_review = comparison_links(relations or [])
-    hypotheses, proposals = [], []
+    hypotheses, proposals, secondary = [], [], []
     for group, members in groups.items():
         evidence = [{'path': item['path'], 'blob_id': item['blob_id'],
                      'symbols': item['symbol_evidence']} for item in members]
@@ -55,30 +83,17 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
         if candidates and len(hypotheses) <= limit:
             related_paths = {edge[key] for edge in links for key in ('source_path','target_path')}
             candidate = next((c for c in candidates if c['path'] in related_paths), candidates[0])
-            fragment_request = candidate['request']
-            proposal = {'hypothesis_id':hypothesis['id'], 'hypothesis_evidence_sha256':fingerprint,
-                        'path':candidate['path'],'blob_id':candidate['blob_id'],
-                        'fragment_request':fragment_request,'automatic_execution':False,'review_required':True,
-                        'purpose':('Check whether this entry delegates, is unsupported, or owns the observed operation; '
-                                   'look for guards or fallback paths that refute ownership.'
-                                   if not members else
-                                   'Check input-to-output responsibility in this body; seek guards, delegation, '
-                                   'or competing owners that would refute this hypothesis.'),
-                        'expected_observations':['implementation_or_delegation','counterevidence_or_missing_context'],
-                        'interpretation':'caller_assessment_required','root_cause_confirmed':False}
-            related = next((edge for edge in links if candidate['path'] in (edge['source_path'],edge['target_path'])),None)
-            if related:
-                side = 'source' if candidate['path']==related['source_path'] else 'target'
-                proposal['question_kind'] = 'compare_explicit_navigation_sides'
-                proposal['distinguishing_relation'] = related
-                proposal['purpose'] = (
-                    f"Inspect the {side} side of the explicit {related['kind']} anchor {related['source_anchor_key']} from "
-                    f"{related['source_symbol']} in {related['source_path']} to "
-                    f"{related['target_symbol']} in {related['target_path']}. "
-                    "Check delegation, overrides, guards and counterevidence before assigning responsibility; "
-                    "this bounded fragment alone does not establish both sides.")[:2000]
-            proposal['id'] = hashlib.sha256(json.dumps(proposal,sort_keys=True,separators=(',',':')).encode()).hexdigest()
-            proposals.append(proposal)
+            primary = _question(hypothesis, candidate, members, links)
+            proposals.append(primary)
+            # Keep one question per direction first. A same-directory relation must
+            # not collapse its other file into an already-inspected directory proxy.
+            relation = primary.get('distinguishing_relation')
+            if relation:
+                other = next((c for c in candidates + deferred if c['path'] != candidate['path']
+                              and c['path'] in (relation['source_path'], relation['target_path'])), None)
+                if other:
+                    secondary.append(_question(hypothesis, other, members, [relation]))
+    proposals.extend(secondary[:8 - len(proposals)])
     return {'strategy': 'evidence_and_navigation/v2' if navigation or source_requests else 'evidence_package_order/v1',
             'hypotheses': hypotheses[:limit],
             'deferred_hypothesis_ids': [item['id'] for item in hypotheses[limit:]],

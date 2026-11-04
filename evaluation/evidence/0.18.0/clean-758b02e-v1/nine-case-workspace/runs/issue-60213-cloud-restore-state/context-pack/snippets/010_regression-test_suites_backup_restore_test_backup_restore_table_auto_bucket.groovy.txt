@@ -1,0 +1,65 @@
+# regression-test/suites/backup_restore/test_backup_restore_table_auto_bucket.groovy
+score=198.0 bucket=supporting priority=high
+reason=Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: auto, backup, backup_restore, backup_restore_table_auto_bucket, bucket, groovy, regression, regression_test_suites_backup_restore_test_backup_restore_table_auto_bucket_groovy, restore, suites | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_backup_restore_table_auto_bucket", "backup_restore") {
+   19:     String suiteName = "test_backup_restore_table_auto_bucket"
+   20:     String repoName = "${suiteName}_repo_" + UUID.randomUUID().toString().replace("-", "")
+   21:     String dbName = "backup_restore_table_with_auto_bucket_db"
+   22:     String tableName = "auto_bucket_table"
+   23: 
+   24:     def syncer = getSyncer()
+   25:     syncer.createS3Repository(repoName)
+   26: 
+   27:     sql "CREATE DATABASE IF NOT EXISTS ${dbName}"
+   28:     sql "DROP TABLE IF EXISTS ${dbName}.${tableName}"
+   29:     sql """
+   30:         CREATE TABLE ${dbName}.${tableName} (
+   31:             `id` LARGEINT NOT NULL,
+   32:             `count` LARGEINT)
+   33:         DISTRIBUTED BY HASH(`id`) BUCKETS AUTO
+   34:         PROPERTIES
+   35:         (
+   36:             "replication_num" = "1"
+
+## lines 50-84: matched task/root-cause token
+   50:     sql """
+   51:         BACKUP SNAPSHOT ${dbName}.${snapshotName}
+   52:         TO `${repoName}`
+   53:         ON (${tableName})
+   54:     """    
+   55: 
+   56:     syncer.waitSnapshotFinish(dbName)
+   57:     def snapshot = syncer.getSnapshotTimestamp(repoName, snapshotName)
+   58:     assertTrue(snapshot != null)
+   59: 
+   60:     sql "DROP TABLE ${dbName}.${tableName} FORCE"
+   61: 
+   62:     sql """
+   63:         RESTORE SNAPSHOT ${dbName}.${snapshotName}
+   64:         FROM `${repoName}`
+   65:         ON (`${tableName}`)
+   66:         PROPERTIES
+   67:         (
+   68:             "backup_timestamp" = "${snapshot}",
+   69:             "reserve_replica" = "true"
+   70:         )
+   71:     """
+   72:     syncer.waitAllRestoreFinish(dbName)
+   73: 
+   74:     def restore_properties = sql "SHOW CREATE TABLE ${dbName}.${tableName}"
+   75: 
+   76:     assertTrue(restore_properties[0][1].contains("DISTRIBUTED BY HASH(`id`) BUCKETS AUTO"))
+   77: 
+   78:     result = sql "SELECT * FROM ${dbName}.${tableName}"
+   79:     assertEquals(result.size(), values.size());
+   80: 
+   81:     sql "DROP TABLE ${dbName}.${tableName} FORCE"
+   82:     sql "DROP DATABASE ${dbName} FORCE"
+   83:     sql "DROP REPOSITORY `${repoName}`"
+   84: }

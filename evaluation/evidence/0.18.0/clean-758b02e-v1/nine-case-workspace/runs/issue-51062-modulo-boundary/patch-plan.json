@@ -1,0 +1,243 @@
+{
+  "version": "2026-10-27-v1.26-reviewed-semantic-families",
+  "task": {
+    "query": "On branch-3.1, vectorized modulo raises INVALID_ARGUMENT for the minimum signed INT value divided by minus one. Modulo should return zero instead of inheriting signed division overflow behavior.\nSELECT MOD(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT));\nDivision of minimal signed number by minus one is an undefined behavior.\n0",
+    "task_type": "wrong_result_bugfix",
+    "classification_reasons": [
+      "explicit task_type=wrong_result_bugfix",
+      "query mentions wrong-result / result mismatch"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "BEVectorizedFunctions",
+      "BEExecution"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "evidence": {
+    "available": [
+      {
+        "id": "task_description",
+        "status": "available",
+        "detail": "Task description or issue text is available.",
+        "source": "query/issue"
+      },
+      {
+        "id": "evidence_file",
+        "status": "available",
+        "detail": "Structured evidence file is available.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "reproduction_status",
+        "status": "available",
+        "detail": "reproduction.status=imported_from_issue",
+        "source": "evidence-file"
+      },
+      {
+        "id": "minimal_reproduction_sql",
+        "status": "available",
+        "detail": "minimal_reproduction_sql provided by structured evidence file.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "expected_result",
+        "status": "available",
+        "detail": "expected_result provided by structured evidence file.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "actual_result",
+        "status": "available",
+        "detail": "actual_result provided by structured evidence file.",
+        "source": "evidence-file"
+      }
+    ],
+    "missing": [
+      {
+        "id": "changed_files",
+        "status": "missing",
+        "detail": "No changed files were provided. Planning will be conservative.",
+        "source": ""
+      },
+      {
+        "id": "route_or_pr_check",
+        "status": "missing",
+        "detail": "No route/pr-check JSON was provided.",
+        "source": ""
+      },
+      {
+        "id": "selected_tests",
+        "status": "missing",
+        "detail": "No dynamic selected-tests plan was provided.",
+        "source": ""
+      },
+      {
+        "id": "test_execution",
+        "status": "missing",
+        "detail": "No test-execution-report.json was provided.",
+        "source": ""
+      },
+      {
+        "id": "explain_nereids_on",
+        "status": "missing",
+        "detail": "EXPLAIN with Nereids enabled is required.",
+        "source": ""
+      },
+      {
+        "id": "explain_nereids_off",
+        "status": "missing",
+        "detail": "Result/plan comparison with Nereids disabled is required.",
+        "source": ""
+      }
+    ]
+  },
+  "candidate_root_causes": [
+    {
+      "id": "be_integer_modulo_boundary",
+      "layer": "BE Integer Modulo",
+      "confidence": "medium",
+      "reason": "Minimal signed integer modulo by minus one must be defined before the host-language remainder operation executes.",
+      "required_next_evidence": [
+        "typed integer boundary unit test",
+        "SQL modulo regression"
+      ],
+      "suggested_context": [
+        "be/src/vec/functions/modulo.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+        "be/test/vec/function/function_arithmetic_test.cpp",
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "production_candidates": [
+        "be/src/vec/functions/modulo.cpp"
+      ],
+      "review_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+        "be/test/vec/function/function_arithmetic_test.cpp"
+      ],
+      "test_candidates": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ]
+    }
+  ],
+  "context_to_read": {
+    "primary": [
+      {
+        "path": "be/src/vec/functions/modulo.cpp",
+        "reason": "Declarative production candidate from be_integer_modulo_boundary.",
+        "priority": "high",
+        "source": "root-cause"
+      }
+    ],
+    "supporting": [
+      {
+        "path": "be/src/",
+        "reason": "BE execution/vectorized module inferred.",
+        "priority": "medium",
+        "source": "heuristic"
+      },
+      {
+        "path": "be/test/vec/function/function_arithmetic_test.cpp",
+        "reason": "Read-only declarative review context from be_integer_modulo_boundary.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+        "reason": "Read-only declarative review context from be_integer_modulo_boundary.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      }
+    ],
+    "tests": [
+      {
+        "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+        "reason": "Executable declarative test candidate from be_integer_modulo_boundary.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      },
+      {
+        "path": "be/test/",
+        "reason": "Prefer fast BE unit tests before heavier regression.",
+        "priority": "medium",
+        "source": "heuristic"
+      }
+    ]
+  },
+  "recommended_actions": [
+    "Create or locate a minimal SQL reproduction before selecting a patch location.",
+    "Compare results with Nereids enabled and disabled.",
+    "Compare EXPLAIN plans and identify whether the wrong result is caused by FE planning or BE execution.",
+    "Do not modify optimizer rules until the wrong plan shape is confirmed.",
+    "Add a SQL regression case under regression-test/suites/ that fails before the fix and passes after it."
+  ],
+  "validation_plan": {
+    "fast": [],
+    "medium": [],
+    "heavy": [],
+    "knowledge_map_recommended_tests": [],
+    "last_execution_summary": {}
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "warnings": [
+    "No selected-tests JSON was available; run select_tests.py before patch planning.",
+    "No test-execution-report JSON was available; run selected tests before patching when possible."
+  ],
+  "inputs": {
+    "route_report": "",
+    "pr_check_report": "",
+    "selected_tests_file": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-51062-modulo-boundary/selected-tests.json",
+    "test_execution_report": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-51062-modulo-boundary/test-runs/test-execution-report.json",
+    "evidence_file": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-51062-modulo-boundary/evidence.yaml",
+    "repo_dir": "/private/tmp/cirrodata-v018-baseline.2CbUNI/doris31",
+    "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "target_branch": "branch-3.1"
+  },
+  "schema_version": "cirrodata.patch-plan/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51062-modulo-boundary",
+    "artifact_type": "patch_plan",
+    "generated_at": "2026-11-04T12:35:50Z",
+    "producer": {
+      "name": "patch_planner.py",
+      "version": "2026-10-27-v1.26-reviewed-semantic-families"
+    },
+    "run_manifest": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-51062-modulo-boundary/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-51062-modulo-boundary/selected-tests.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-51062-modulo-boundary/test-runs/test-execution-report.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-51062-modulo-boundary/evidence.yaml",
+        "exists": true,
+        "sha256": "384e31b9a116a9cb79348d8d0a1eb8474ea3d09923984be3bee8ad758551868a",
+        "size": 1721,
+        "run_id": "issue-51062-modulo-boundary",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "script_version": "2026-07-22-v1.2-task-bound-requirements",
+  "change_id": "2026-11-04-on-branch-3-1-casting-the-fractional-numeric-value-1-01-to-date-incorrectly-retu",
+  "title": "On branch-3.1, casting the fractional numeric value 1.01 to DATE incorrectly returns 2000-01-01. Invalid fractional numeric DATE input should return NULL while valid YYYYMMDD numeric casts remain supported.\nSELECT CAST(1.01 AS DATE);\n2000-01-01\nNULL",
+  "query": "On branch-3.1, casting the fractional numeric value 1.01 to DATE incorrectly returns 2000-01-01. Invalid fractional numeric DATE input should return NULL while valid YYYYMMDD numeric casts remain supported.\nSELECT CAST(1.01 AS DATE);\n2000-01-01\nNULL",
+  "generated_at": "2026-11-04T12:37:20Z",
+  "change_type": "bugfix_wrong_result",
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "candidate_files": [],
+  "tests": [],
+  "requirements": [
+    "- The planner and execution result SHALL match the documented expected result for the minimal reproduction case.",
+    "- Optimizer rewrites SHALL preserve SQL semantics across Nereids and legacy/planner-off comparison paths.",
+    "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+    "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+    "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+    "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-50939-numeric-date-cast/patch-plan.json",
+    "context_pack": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-50939-numeric-date-cast/context-pack/context-pack.json",
+    "evidence": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-50939-numeric-date-cast/evidence.yaml",
+    "regression_report_json": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-50939-numeric-date-cast/evidence-candidates/regression-batch-execution-report.json"
+  },
+  "regression_summary": {},
+  "schema_version": "cirrodata.spec-change/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-50939-numeric-date-cast",
+    "artifact_type": "spec_change",
+    "generated_at": "2026-11-04T12:37:20Z",
+    "producer": {
+      "name": "spec_change.py",
+      "version": "2026-07-22-v1.2-task-bound-requirements"
+    },
+    "run_manifest": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-50939-numeric-date-cast/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-50939-numeric-date-cast/patch-plan.json",
+        "exists": true,
+        "sha256": "2f19f7d734462aef0ecfa11b5d5ed58ea975d36edf76c7c7616013d1fd4a2ae2",
+        "size": 8686,
+        "run_id": "issue-50939-numeric-date-cast",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-50939-numeric-date-cast/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "a66d10f50b73ee4749bf5f4a2491fd4e5303e011ba63e7c3fcf5c1ac5e0f1d96",
+        "size": 89054,
+        "run_id": "issue-50939-numeric-date-cast",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-50939-numeric-date-cast/evidence.yaml",
+        "exists": true,
+        "sha256": "62e6c6a563323d8decb0920dde6047c3256ddd3f607ba7dfaaeb624b42aafc0b",
+        "size": 1640,
+        "run_id": "issue-50939-numeric-date-cast",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-758b02e.t399O5/cross-branch/nine-case-workspace/runs/issue-50939-numeric-date-cast/evidence-candidates/regression-batch-execution-report.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

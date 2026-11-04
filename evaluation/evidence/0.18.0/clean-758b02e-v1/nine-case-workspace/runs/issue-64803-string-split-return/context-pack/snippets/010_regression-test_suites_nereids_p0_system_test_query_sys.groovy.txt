@@ -1,0 +1,37 @@
+# regression-test/suites/nereids_p0/system/test_query_sys.groovy
+score=260.0 bucket=supporting priority=high
+reason=Token overlap: groovy, nereids, nereids_p0, query, query_sys, regression, regression_test_suites_nereids_p0_system_test_query_sys_groovy, split_by_string, suites, sys | Exact identifier overlap: split_by_string | Exact identifier overlap: split_by_string (file content) | semantic path term:nereids | semantic path term:query
+
+## lines 33-64: matched task/root-cause token
+   33:     // sql "select now();"
+   34:     sql "select localtime();"
+   35:     sql "select localtimestamp();"
+   36:     sql "select pi();"
+   37:     sql "select e();"
+   38:     sql "select sleep(2);"
+   39:     sql "select sleep('1.1');"
+   40: 
+   41:     // INFORMATION_SCHEMA
+   42:     sql "SELECT table_name FROM INFORMATION_SCHEMA.TABLES where table_schema=\"nereids_test_query_db\" and TABLE_TYPE = \"BASE TABLE\" order by table_name"
+   43:     sql "SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT FROM INFORMATION_SCHEMA.COLUMNS WHERE table_name = \"${tableName}\" AND table_schema =\"nereids_test_query_db\" AND column_name LIKE \"k%\""
+   44: 
+   45:     test {
+   46:         sql "select random(random());"
+   47:         exception "The param of rand function must be literal"
+   48:     }
+   49: 
+   50:     sql """
+   51:         CREATE TABLE IF NOT EXISTS `test_random` (
+   52:         fcst_emp varchar(128) NOT NULL
+   53:         ) ENGINE=OLAP
+   54:         DISTRIBUTED BY HASH(`fcst_emp`)
+   55:         PROPERTIES(
+   56:         "replication_num" = "1",
+   57:         "compression" = "LZ4" );
+   58:     """
+   59:     sql """ insert into test_random values('123,1233,4123,3131'); """
+   60:     test {
+   61:         sql "select random(1,array_size(split_by_string(fcst_emp,','))) from test_random;"
+   62:         exception "The param of rand function must be literal"
+   63:     }
+   64: }

@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/load/loadv2/BrokerLoadJobTest.java
+score=88.5 bucket=tests priority=medium
+reason=Load-ingestion changes require targeted FE unit tests. | Token overlap: broker, broker_load_job_test, check, error, fe_fe_core_src_test_java_org_apache_doris_load_loadv2_broker_load_job_test_java, info, job, load, loadv2 | semantic path term:load | semantic symbol term:cancel,finish,load
+
+## lines 43-79: matched class symbol BrokerLoadJobTest
+   43: import com.google.common.collect.Lists;
+   44: import com.google.common.collect.Maps;
+   45: import com.google.common.collect.Sets;
+   46: import mockit.Expectations;
+   47: import mockit.Injectable;
+   48: import mockit.Mock;
+   49: import mockit.MockUp;
+   50: import mockit.Mocked;
+   51: import org.junit.Assert;
+   52: import org.junit.BeforeClass;
+   53: import org.junit.Test;
+   54: 
+   55: import java.util.HashMap;
+   56: import java.util.List;
+   57: import java.util.Map;
+   58: import java.util.Optional;
+   59: import java.util.Set;
+   60: 
+   61: public class BrokerLoadJobTest {
+   62: 
+   63:     @BeforeClass
+   64:     public static void start() {
+   65:         MetricRepo.init();
+   66:     }
+   67: 
+   68:     @Test
+   69:     public void testFromLoadStmt(@Injectable LoadStmt loadStmt, @Injectable LabelName labelName,
+   70:                                  @Injectable DataDescription dataDescription, @Mocked Env env, @Mocked InternalCatalog catalog,
+   71:                                  @Injectable Database database) {
+   72:         List<DataDescription> dataDescriptionList = Lists.newArrayList();
+   73:         dataDescriptionList.add(dataDescription);
+   74: 
+   75:         String tableName = "table";
+   76:         String databaseName = "database";
+   77:         new Expectations() {
+   78:             {
+   79:                 loadStmt.getLabel();
+
+## lines 95-131: matched method symbol testFromLoadStmt2
+   95:                 minTimes = 0;
+   96:                 result = tableName;
+   97:                 database.getTableNullable(tableName);
+   98:                 minTimes = 0;
+   99:                 result = null;
+  100:             }
+  101:         };
+  102: 
+  103:         try {
+  104:             BulkLoadJob.fromLoadStmt(loadStmt);
+  105:             Assert.fail();
+  106:         } catch (DdlException e) {
+  107:             System.out.println("could not find table named " + tableName);
+  108:         }
+  109: 
+  110:     }
+  111: 
+  112:     @Test
+  113:     public void testFromLoadStmt2(@Injectable LoadStmt loadStmt, @Injectable DataDescription dataDescription,
+  114:                                   @Injectable LabelName labelName, @Injectable Database database, @Injectable OlapTable olapTable,
+  115:                                   @Mocked Env env, @Mocked InternalCatalog catalog) {
+  116: 
+  117:         String label = "label";
+  118:         long dbId = 1;
+  119:         String tableName = "table";
+  120:         String databaseName = "database";
+  121:         List<DataDescription> dataDescriptionList = Lists.newArrayList();
+  122:         dataDescriptionList.add(dataDescription);
+  123:         BrokerDesc brokerDesc = new BrokerDesc("broker0", Maps.newHashMap());
+  124:         Map<String, String> properties = new HashMap<>();
+  125:         properties.put(LoadStmt.PRIORITY, "HIGH");
+  126: 
+  127:         new Expectations() {
+  128:             {
+  129:                 loadStmt.getLabel();
+  130:                 minTimes = 0;
+  131:                 result = labelName;
+
+## lines 155-191: matched method symbol checkAndCreateSource
+  155:                 result = null;
+  156:                 database.getId();
+  157:                 minTimes = 0;
+  158:                 result = dbId;
+  159:                 loadStmt.getBrokerDesc();
+  160:                 minTimes = 0;
+  161:                 result = brokerDesc;
+  162:                 loadStmt.getEtlJobType();
+  163:                 minTimes = 0;
+  164:                 result = EtlJobType.BROKER;
+  165:                 loadStmt.getProperties();
+  166:                 minTimes = 0;
+  167:                 result = properties;
+  168:             }
+  169:         };
+  170: 
+  171:         new MockUp<LoadExprTransformUtils>() {
+  172:             @Mock
+  173:             public void checkAndCreateSource(Database db, DataDescription dataDescription,
+  174:                                              Map<Long, Map<Long, List<Source>>> tableToPartitionSources, EtlJobType jobType) {
+  175: 
+  176:             }
+  177:         };
+  178: 
+  179:         try {
+  180:             BrokerLoadJob brokerLoadJob = (BrokerLoadJob) BulkLoadJob.fromLoadStmt(loadStmt);
+  181:             Assert.assertEquals(Long.valueOf(dbId), Deencapsulation.getField(brokerLoadJob, "dbId"));
+  182:             Assert.assertEquals(label, Deencapsulation.getField(brokerLoadJob, "label"));
+  183:             Assert.assertEquals(JobState.PENDING, Deencapsulation.getField(brokerLoadJob, "state"));
+  184:             Assert.assertEquals(EtlJobType.BROKER, Deencapsulation.getField(brokerLoadJob, "jobType"));
+  185:             Assert.assertEquals(brokerLoadJob.getPriority(), LoadTask.Priority.HIGH);
+  186:         } catch (DdlException e) {
+  187:             Assert.fail(e.getMessage());
+  188:         }
+  189: 
+  190:     }
+  191: 

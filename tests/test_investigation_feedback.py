@@ -145,3 +145,30 @@ class InvestigationFeedbackTest(unittest.TestCase):
             with patch('cirrodata_skills.investigation_feedback.action_status',side_effect=[snapshot,changed]):
                 with self.assertRaisesRegex(QualificationError,'history changed'):
                     hypothesis_feedback(workspace,'test-run',source,sha256_file(source))
+
+    def test_same_directory_relation_retains_the_uninspected_other_file_after_feedback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            workspace,repo=fixtures.LocalizationInvestigationTest().fixture(root,'GET /api/widgets/42 wrong response',{
+                'shared/Web.java':'package shared; @RequestMapping("/api/widgets") class Web extends Guard { '
+                                  '@GetMapping("/{id}") public int read() { return 0; } }',
+                'shared/Guard.java':'package shared; public class Guard {}',
+            })
+            index=root/'index';build_index(repo,index,512,False,[],True)
+            report=investigate_run(workspace,'test-run',relation_index=index)
+            source=workspace/'inputs/test-run/source.json';source.write_text(json.dumps(report))
+            questions=report['budget']['hypothesis_schedule']['query_proposals']
+            first=next(q for q in questions if q['path']=='shared/Web.java')
+            other=next(q for q in questions if q['path']=='shared/Guard.java')
+            self.assertEqual(first['hypothesis_id'],other['hypothesis_id'])
+            self.assertLessEqual(len(questions),8)
+            selected=prepare_proposal(workspace,'test-run',source,sha256_file(source),first['id'])
+            self.resolve(workspace,source,selected,'supports')
+            feedback=hypothesis_feedback(workspace,'test-run',source,sha256_file(source))
+            ids=[q['proposal_id'] for q in feedback['next_questions']]
+            self.assertNotIn(first['id'],ids)
+            self.assertIn(other['id'],ids)
+            self.assertEqual('inspect_other_relation_side',next(q['reason'] for q in feedback['next_questions']
+                                                               if q['proposal_id']==other['id']))
+            self.assertFalse(feedback['automatic_selection'] or feedback['automatic_mutation_authorized'])
+            self.assertEqual([],feedback['allowed_files'])
