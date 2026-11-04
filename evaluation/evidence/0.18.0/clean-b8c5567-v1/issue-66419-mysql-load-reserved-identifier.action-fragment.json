@@ -1,0 +1,57 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "v018-clean-issue-66419-mysql-load-reserved-identifier",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "1819e15e42ce0e2c76bbd6da8665faa2b740d0fcb5e5bb29512c19db8d4e1f25",
+  "parent_sha256": null,
+  "request_sha256": "3f4d4fc224cd99f2b2d82cd5d3d34658f023a757adaa05c7cc364b5829fb402d",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+      "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+      "offset": 3057,
+      "length": 3241,
+      "terms": [
+        "visitLoad"
+      ],
+      "text": "    public LogicalPlan visitLoad(DorisParser.LoadContext ctx) {\n        if (ctx.withRemoteStorageSystem() != null) {\n            Map<String, String> properties =\n                    new HashMap<>(visitPropertyItemList(ctx.withRemoteStorageSystem().brokerProperties));\n            encryptProperty(properties, ctx.withRemoteStorageSystem().brokerProperties.start.getStartIndex(),\n                    ctx.withRemoteStorageSystem().brokerProperties.stop.getStopIndex());\n        }\n        return super.visitLoad(ctx);\n    }\n\n    // create table clause\n    @Override\n    public LogicalPlan visitCreateTable(DorisParser.CreateTableContext ctx) {\n        // property or ext property\n        if (ctx.propertyClause() != null) {\n            List<DorisParser.PropertyClauseContext> propertyClauseContexts = ctx.propertyClause();\n            for (DorisParser.PropertyClauseContext propertyClauseContext : propertyClauseContexts) {\n                if (propertyClauseContext != null) {\n                    encryptProperty(visitPropertyClause(propertyClauseContext),\n                            propertyClauseContext.fileProperties.start.getStartIndex(),\n                            propertyClauseContext.fileProperties.stop.getStopIndex());\n                }\n            }\n        }\n        return super.visitCreateTable(ctx);\n    }\n\n    // alter storage vault clause\n    @Override\n    public LogicalPlan visitAlterStorageVault(DorisParser.AlterStorageVaultContext ctx) {\n        if (ctx.properties != null && ctx.properties.fileProperties != null) {\n            DorisParser.PropertyClauseContext propertyClauseContext = ctx.properties;\n            encryptProperty(visitPropertyClause(propertyClauseContext),\n                    propertyClauseContext.fileProperties.start.getStartIndex(),\n                    propertyClauseContext.fileProperties.stop.getStopIndex());\n        }\n        return super.visitAlterStorageVault(ctx);\n    }\n\n    // select from tvf\n    @Override\n    public LogicalPlan visitTableValuedFunction(DorisParser.TableValuedFunctionContext ctx) {\n        DorisParser.PropertyItemListContext properties = ctx.properties;\n        if (properties != null) {\n            encryptProperty(visitPropertyItemList(properties), properties.start.getStartIndex(),\n                    properties.stop.getStopIndex());\n        }\n        return super.visitTableValuedFunction(ctx);\n    }\n\n    // create job select tvf\n    @Override\n    public LogicalPlan visitCreateScheduledJob(DorisParser.CreateScheduledJobContext ctx) {\n        SupportedDmlStatementContext supportedDmlStatementContext = ctx.supportedDmlStatement();\n        visitInsertTable((InsertTableContext) supportedDmlStatementContext);\n        return super.visitCreateScheduledJob(ctx);\n    }\n\n    private void encryptProperty(Map<String, String> properties, int start, int stop) {\n        if (MapUtils.isNotEmpty(properties)) {\n            PrintableMap<String, String> printableMap = new PrintableMap<>(properties, \"=\",\n                    true, false, true);\n            indexInSqlToString.put(Pair.of(start, stop), printableMap.toString());\n        }\n    }\n\n    private void encryptPassword(int start, int stop) {\n        indexInSqlToString.put(Pair.of(start, stop), \"'*XXX'\");\n    }\n}\n",
+      "excerpt_sha256": "cbc4a7af40072781722be90d4a0bea9575425393c79a7d69434144bd2fb63c7e",
+      "line_start": 69,
+      "symbols": [
+        {
+          "term": "visitLoad",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "visitLoad",
+          "kind": "code_reference",
+          "line": 8,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "4d70baec8074ea0a3ab91553f97e483cc9e4f869eea7a0f605eed045f4e55596",
+  "round_read_bytes": 6298,
+  "cumulative_read_bytes": 6298,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+      "term": "visitLoad",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

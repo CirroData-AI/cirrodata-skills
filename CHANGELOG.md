@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Freeze the clean b8c5567 17-input comparison, four generated-action recovery cycles, full nine-case repository non-regression and six cross-branch selection comparisons. Preserve the failed comparison reader and reconsume original reports without regeneration; independent responsibility labels and quality acceptance remain pending.
+
 - Generate bounded, hash-bound investigation questions from inspected symbols or deferred grammar anchors and explicitly materialize caller-selected requests into the existing read-only action cycle. Add verified recovery guidance distinguishing pending reads, existing evidence awaiting interpretation and exhausted budgets; retain separate parent chains, unreviewed assessments and empty editing permissions. Independent labels and new clean replay remain pending.
 
 - Archive the 17-input clean investigation comparison and two real repository recovery comparisons, including an actively interrupted process, retained failed orchestration, stale-lock refusal and separately charged cache I/O. Extend the pending independent review packet to 17 assets; qualification and release remain blocked.
