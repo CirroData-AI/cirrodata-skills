@@ -57,6 +57,23 @@ class ReviewConsumptionTest(unittest.TestCase):
         self.assertEqual(record['supersedes_review_sha256'],sha(PACKET/record['supersedes_review_record']))
         self.assertFalse(report['quality_metrics_calculated'] or report['automatic_mutation_authorized'])
 
+    def test_51188_reconfirmation_retains_participant_status_and_original_receipt(self):
+        summary = PACKET / 'review-submissions/2026-11-05-summary-v6.json'
+        data = json.loads(summary.read_bytes())
+        report = consume_reviews(PACKET, summary, sha(summary))
+        self.assertEqual(11, report['independent_responses'])
+        self.assertEqual(0, report['structured_labels_verified'])
+        case = next(c for c in report['cases'] if c['case_id']=='issue-51188-mysql-local-infile')
+        self.assertEqual('participant_response', case['consumption_status'])
+        row = next(c for c in data['records'] if c['case_id']==case['case_id'])
+        record = json.loads((PACKET / row['record']).read_bytes())
+        previous = PACKET / record['supersedes_review_record']
+        self.assertEqual(record['supersedes_review_sha256'], sha(previous))
+        self.assertEqual(record['verbatim_reply'], json.loads(previous.read_bytes())['verbatim_reply'])
+        self.assertTrue(record['participated_in_localization'])
+        self.assertFalse(case['independent_review'])
+        self.assertFalse(report['quality_metrics_calculated'] or report['automatic_mutation_authorized'])
+
     def test_forged_independence_or_identity_cannot_override_bound_human_receipts(self):
         for field, value in [('independent_review', True), ('reviewer', 'another-reviewer')]:
             with self.subTest(field=field), tempfile.TemporaryDirectory() as directory:
