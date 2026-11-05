@@ -1,0 +1,33 @@
+{
+  "schema_version": "cirrodata.run-manifest/v1",
+  "run_id": "issue-66419-mysql-load-reserved-identifier",
+  "workflow": "localization_repository_replay",
+  "query": "LOAD DATA LOCAL INFILE rejects a backtick-quoted reserved-word column in its SQL column list even though SELECT, INSERT, and a direct Stream Load columns header accept the quoted identifier.\nApache Doris 4.0.2; replay routing target remains branch-3.1 and does not claim runtime reproduction on 3.1\nCREATE TABLE test_execute (id INT NOT NULL, `execute` VARCHAR(100), name VARCHAR(100)) UNIQUE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES(\"replication_num\"=\"1\");\ntwo comma-separated rows with id, execute, and name values\nLOAD DATA LOCAL INFILE '/tmp/test.csv' INTO TABLE test_execute COLUMNS TERMINATED BY ',' LINES TERMINATED BY '\\n' (id,`execute`,name);\nSyntaxParseException reports mismatched input 'execute'\nthe quoted identifier is preserved and both rows load successfully",
+  "query_sha256": "eb23e38b478d1c0ba46eec375e51f65ebd904dc62d522bdb370927acc68212fe",
+  "created_at": "2026-11-05T08:31:31Z",
+  "updated_at": "2026-11-05T08:31:31Z",
+  "repo": {
+    "path": "/private/tmp/cirrodata-v018-baseline.2CbUNI/doris31",
+    "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "base_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "changed_files": {
+      "all": [],
+      "committed": [],
+      "staged": [],
+      "unstaged": [],
+      "untracked": []
+    },
+    "status_porcelain": [],
+    "unstaged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_fingerprints": [],
+    "state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "captured_at": "2026-11-05T08:31:31Z"
+  },
+  "repo_checkpoints": [],
+  "generator": {
+    "name": "run_manifest.py",
+    "version": "2026-07-15-v1-run-manifest-lineage"
+  }
+}

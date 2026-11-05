@@ -1,0 +1,10 @@
+schema_version: cirrodata.localization-input/v1
+case_id: community-66024-v1
+issue_ref: apache/doris#66024
+task_type: bugfix
+description: An authenticated non-admin user can enumerate databases without SHOW privilege through the v1 HTTP metadata endpoint.
+reproduction:
+  operation: With enable_all_http_auth=false, authenticate a non-admin user that lacks SHOW privilege on at least one existing database and request /api/meta/default_cluster/databases. Compare returned names with databases the user is permitted to see.
+  actual: The response contains database names for which this user has no SHOW privilege.
+  expected: Return only databases visible to the authenticated user. Anonymous access and the admin-only configuration are separate controls.
+source_policy: {historical_patch_available: false, labels_available: false}
