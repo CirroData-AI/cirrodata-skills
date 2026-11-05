@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add source-only, hash-bound paired investigation quality scoring and rank-blind two-arm role/coverage work. Require complete approved responsibility alternatives with companions, classify both contexts, preserve blocked/unavailable attempts and separate original/extension plus autonomous/assisted metrics. Real labels remain missing; no quality or release acceptance is claimed.
+
+- Specialize investigation counterevidence checks by explicit relation kind and retain bounded two-hop exact-anchor navigation chains with RPC direction metadata. Freeze a seventeen-input dirty-control development probe and four unreviewed action cycles without changing display scope, budgets, permissions or historical predictions.
+
 - Archive and reconsume clean cea00d7 source-only evidence: 17 investigations, four unreviewed action cycles, two real-source recovery comparisons, controlled drift rejection, nine-case repository replay and six cross-branch comparisons. Preserve empty permissions, prior attempts and pending independent quality labels; no runtime, held-out or release claim.
 
 - Preserve explicit same-file relation anchors as distinct bounded investigation questions and retain the uninspected side after exact feedback. Add literal local CMake source and test-include links plus simple local RPC-signature/type navigation; keep dynamic, imported, missing and compiler-dependent relationships unresolved, without granting scope or test coverage.

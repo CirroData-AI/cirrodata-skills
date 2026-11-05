@@ -81,7 +81,8 @@ def validate_structured_label(label, case, reviewer, repositories):
         if (not separator or name.decode() != path or fields[0] not in (b'100644', b'100755')
                 or fields[2].decode() != label['source_blobs'][path]):
             raise ValueError('label path/blob missing or drifted')
-    return {'responsibility_groups': groups, 'relevant_context_paths': label['relevant_context_paths'],
+    return {'responsibility_groups': groups, 'source_blobs':label['source_blobs'],
+            'relevant_context_paths': label['relevant_context_paths'],
             'unrelated_paths': label['unrelated_paths'], 'approved_payload_sha256': payload_digest(payload)}
 
 

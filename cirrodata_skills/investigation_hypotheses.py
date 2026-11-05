@@ -34,6 +34,7 @@ def _question(hypothesis, candidate, members, links):
                 'interpretation': 'caller_assessment_required', 'root_cause_confirmed': False}
     related = next((edge for edge in links if _relation_side(candidate, edge)), None)
     if related:
+        from .investigation_relations import duty_checks
         side = _relation_side(candidate, related)
         proposal['question_kind'] = 'compare_explicit_navigation_sides'
         proposal['relation_side'] = side
@@ -42,8 +43,10 @@ def _question(hypothesis, candidate, members, links):
             f"Inspect the {side} side of the explicit {related['kind']} anchor {related['source_anchor_key']} from "
             f"{related['source_symbol']} in {related['source_path']} to "
             f"{related['target_symbol']} in {related['target_path']}. "
-            "Check delegation, overrides, guards and counterevidence before assigning responsibility; "
+            "Check " + ', '.join(duty_checks(related['kind'])) + "; "
+            "check delegation, overrides, guards and counterevidence before assigning responsibility; "
             "this bounded fragment alone does not establish both sides.")[:2000]
+        proposal['expected_observations'] = duty_checks(related['kind'])
     proposal['id'] = hashlib.sha256(json.dumps(proposal, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return proposal
 

@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/operators/probe_v018_duties.py", line 102, in <module>
+    probe(args.output,mappings)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/operators/probe_v018_duties.py", line 50, in probe
+    contract=create_contract(workspace_value=str(workspace),run_id=run_id,repo_value=str(repo),
+        base_ref=case['baseline_commit'],query=yaml.safe_load(raw.read_bytes())['description'],
+        evidence_values=[str(target)],control_root_value=str(ROOT))
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/repair_cycle_bootstrap.py", line 125, in create_contract
+    raise BootstrapError("CIRRODATA_WORKSPACE must not be inside the read-only control-plane root")
+cirrodata_skills.repair_cycle_bootstrap.BootstrapError: CIRRODATA_WORKSPACE must not be inside the read-only control-plane root
