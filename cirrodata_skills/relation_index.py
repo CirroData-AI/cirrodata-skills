@@ -32,11 +32,26 @@ def route_matches(template: str, actual: str) -> bool:
         for a, b in zip(left, right))
 
 
+def guard_query_matches(record: dict, wanted: set[str]) -> list[str]:
+    """Do not turn ordinary task words into cross-file member evidence.
+
+    A qualified reference is explicit. An unqualified compound identifier is
+    only a lexical clue; plain words (e.g. a verb used as an enum constant)
+    remain available through source search rather than boosting every use.
+    """
+    member = record['referenced_member']
+    owner = record.get('target_qualified_name') or ''
+    qualified = {owner+'.'+member, owner.rsplit('.',1)[-1]+'.'+member} if owner else set()
+    compound = '_' in member or re.search(r'[a-z0-9][A-Z]', member)
+    return sorted(wanted & {key.lower() for key in qualified}
+                  | (wanted & {record['key']} if compound else set()))
+
+
 def extract_anchors(path: str, text: str, blob_id: str, *, complete: bool) -> list[dict]:
     code = TOKENS.sub(lambda m: re.sub(r'[^\n]', ' ', m.group()) if m.lastgroup == 'comment' else m.group(), text)
     records = []
     def emit(kind, key, offset, symbol, **extra):
-        records.append({'kind': kind, 'key': key if kind == 'http_route' else key.lower(), 'path': path, 'line': code.count('\n', 0, offset)+1,
+        records.append({'kind': kind, 'key': key if kind in ('http_route','http_member_delegation') else key.lower(), 'path': path, 'line': code.count('\n', 0, offset)+1,
                         'byte_offset': len(text[:offset].encode('utf-8')),
                         'blob_id': blob_id, 'symbol': symbol, 'confidence': 'lexical', 'source_complete': complete, **extra})
     if path.endswith('.java'):
@@ -88,7 +103,8 @@ def extract_anchors(path: str, text: str, blob_id: str, *, complete: bool) -> li
     return sorted(records, key=lambda r: (r['kind'], r['key'], r['line']))
 
 
-def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None = None) -> list[dict]:
+def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None = None,
+                    source_reader=None, navigation_stats=None) -> list[dict]:
     partners = {'function_registration': {'function_fold', 'function_execution'},
                 'function_fold': {'function_registration', 'function_execution'},
                 'function_execution': {'function_registration', 'function_fold'},
@@ -103,6 +119,13 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
             inherited_by_owner.setdefault((record['path'],record['owner_type']),[]).append(record)
     result = []
     from .literal_dependency_navigation import resolve_dependency
+    from .java_member_navigation import MemberTargets
+    member_targets = MemberTargets(source_reader)
+    # Reserve useful cross-file reads for explicit handlers before ubiquitous
+    # guard uses. Same 64-file/8-MiB ceiling; no issue/path-specific priority.
+    member_records = [r for r in records if r['kind'] in ('http_member_delegation','java_guard_field_reference')]
+    for record in sorted(member_records, key=lambda r:r['kind']!='http_member_delegation'):
+        member_targets.targets(record, by_key.get(record['target_key'].lower(),[]))
     for record in records:
         kinds = partners.get(record['kind'], set())
         lookup = record['symbol'].lower() if record['kind']=='grammar_entry' else record['key']
@@ -113,6 +136,8 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
         if record['kind']=='java_inheritance':
             targets = [r for r in by_key.get(record['target_key'].lower(),[]) if r['kind']=='java_type_definition'
                        and (not record.get('target_qualified_name') or r.get('qualified_name')==record['target_qualified_name'])]
+        elif record['kind'] in ('java_guard_field_reference','http_member_delegation'):
+            targets = member_targets.targets(record, by_key.get(record['target_key'].lower(),[]))
         elif record['kind']=='http_route' and record.get('owner_type'):
             inherited = inherited_by_owner.get((record['path'],record['owner_type']),[])
             targets = [r for edge in inherited for r in by_key.get(edge['target_key'].lower(),[])
@@ -123,6 +148,12 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
                                              **({'byte_offset':r['byte_offset']} if 'byte_offset' in r else {})} for r in targets],
                        'resolution': 'lexical_candidates' if targets else 'unresolved',
                        'semantic_resolution': 'not_evaluated'})
+    if navigation_stats is not None:
+        navigation_stats.update({'target_files_attempted':len(member_targets.cache),
+            'target_source_bytes':member_targets.source_bytes, 'target_file_limit':64,
+            'target_source_byte_limit':8*1024*1024,'member_declaration_limit':4096,
+            'lookup_order':'http_delegation_then_guard_first_use',
+            'runtime_dispatch_resolved':False})
     return result
 
 
@@ -139,10 +170,11 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
     for record in records:
         if record['kind'] == 'inspection_gap':
             continue
-        exact = sorted(key for key in wanted if key == record['key'])
+        exact = (guard_query_matches(record, wanted) if record['kind']=='java_guard_field_reference'
+                 else sorted(key for key in wanted if key == record['key']))
         grammar = sorted(key for key in wanted if record['kind'] in ('grammar_label','grammar_visitor')
                          and record['key'] in (key+'clause', key+'statement'))
-        routes = sorted(key for key in wanted if record['kind'] == 'http_route' and route_matches(record['key'], key))
+        routes = sorted(key for key in wanted if record['kind'] in ('http_route','http_member_delegation') and route_matches(record['key'], key))
         if exact or routes or grammar:
             hits.append({**record, 'query_matches': exact or routes or grammar,
                          'match_basis': 'exact_anchor' if exact else
@@ -153,7 +185,7 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
     return hits, {'binding_schema': RELATION_SCHEMA,
                   'relations_sha256': binding['index_files_sha256']['relations.jsonl'],
                   'inspection_gaps': sum(r['kind'] == 'inspection_gap' for r in records),
-                  'navigation_gaps':sum(r['kind'] in ('java_mapping_gap','build_mapping_gap','protocol_mapping_gap')
+                  'navigation_gaps':sum(r['kind'] in ('java_mapping_gap','java_member_gap','build_mapping_gap','protocol_mapping_gap')
                                         for r in records)}
 
 

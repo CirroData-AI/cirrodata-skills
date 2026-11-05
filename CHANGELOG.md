@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add bounded explicit Java guard-field and HTTP return-delegation navigation with exact declared-type/blob bindings, overload/unknown preservation, kind-specific counterevidence tasks and plain-word query suppression. Preserve budget-starvation and broad-member failures alongside a seventeen-input development comparison; permissions stay empty, independent labels and formal quality/release acceptance remain blocked.
+
 - Keep delegated payload checks distinct from personal independent approval. Preserve the six-case v1 role draft, create an unapproved disjoint-context v2, and verify that read-only/additional relevance cannot satisfy necessary responsibilities or grant edit authority. No new labels or quality acceptance are inferred.
 
 - Prepare an evaluator-only exact-source duty/companion/context supplement for nine pending structured cases and two participant cases awaiting independent review. Archive 58 checked excerpts, 95 complete Git blobs and the 11 original inputs; reject source, input, reviewer-binding and citation drift without inferring labels, test coverage or edit authority. Independent confirmation and quality acceptance remain pending.

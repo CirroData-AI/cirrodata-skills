@@ -15,6 +15,14 @@ def duty_checks(kind: str) -> list[str]:
     if kind in ('http_route','java_inheritance'):
         return ['check_handler_and_inherited_guards', 'trace_explicit_delegation_and_auth_context',
                 'seek_override_or_unregistered_runtime_route']
+    if kind == 'http_member_delegation':
+        return ['compare_handler_return_call_and_declared_method_body',
+                'seek_overload_override_injection_or_different_runtime_receiver',
+                'do_not_treat_declared_type_as_runtime_dispatch']
+    if kind == 'java_guard_field_reference':
+        return ['compare_guard_use_and_exact_static_field_declaration',
+                'check_defaults_runtime_updates_and_other_guard_branches',
+                'do_not_infer_configuration_value_from_declaration_only']
     if kind == 'protocol_type_reference':
         return ['check_request_or_response_field_contract', 'trace_serialization_boundary',
                 'seek_default_value_or_version_mismatch']
@@ -64,7 +72,8 @@ def comparison_links(relations: list[dict], *, limit: int = 32) -> dict:
                         target['path'],target['blob_id'],target['symbol'],target['line'],target.get('byte_offset', -1))
             edges[identity] = {
                 'kind':source['kind'], 'source_anchor_key':source.get('key',''),
-                **({key:source[key] for key in ('signature_role','referenced_type') if key in source}),
+                **({key:source[key] for key in ('signature_role','referenced_type','referenced_member',
+                    'target_qualified_name','receiver_kind','handler_symbol','target_gap') if key in source}),
                 'source_path':source['path'],'source_blob_id':source['blob_id'],
                 'source_symbol':source['symbol'],'source_line':source['line'],
                 'target_path':target['path'],'target_blob_id':target['blob_id'],

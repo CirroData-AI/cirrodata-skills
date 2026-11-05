@@ -1,0 +1,146 @@
+"""Bounded explicit Java member navigation, not runtime dispatch/type solving."""
+from __future__ import annotations
+
+import re
+import hashlib
+
+
+FIELD = re.compile(r'\b(?:(?:public|protected|private|static|final|volatile|transient)\s+)*'
+                   r'([\w.]+)\s+(\w+)\s*(?=[;=])')
+METHOD = re.compile(r'\b(?:(?:public|protected|private|static|final|synchronized|abstract)\s+)*'
+                    r'([\w.<>,?\[\]]+)\s+(\w+)\s*\([^(){};]{0,512}\)\s*'
+                    r'(?:throws\s+[\w., ]+)?\s*\{')
+
+
+def direct_owner(layout, offset):
+    owners = [t for t in layout['types'] if t['opening'] < offset < t['end']]
+    if not owners:
+        return None
+    owner = owners[-1]
+    if any(owner['opening'] < opening < offset < end for opening,end in layout['ends'].items()):
+        return None
+    return owner
+
+
+def qualified_type(name, imports):
+    if '.' in name and name.split('.')[0][:1].islower():
+        return name
+    choices = imports.get(name, [])
+    return choices[0] if len(choices) == 1 else None
+
+
+def fields(layout):
+    result = []
+    for match in FIELD.finditer(layout['code']):
+        owner = direct_owner(layout, match.start())
+        if owner:
+            result.append((match, owner))
+    return result
+
+
+def member_use_anchors(layout, mappings):
+    code, imports = layout['code'], layout['imports']
+    result = []
+    # Only class-qualified members in conditional guards. No unqualified or
+    # wildcard/static-import guessing, getters, or arbitrary reference graph.
+    for guard in re.finditer(r'\bif\s*\(([^;{}]{1,512}?)\)', code):
+        for ref in re.finditer(r'\b([\w.]+)\.(\w+)\b(?!\s*\()', guard[1]):
+            target = qualified_type(ref[1], imports)
+            if not target:
+                continue
+            offset = guard.start(1)+ref.start(2)
+            shadowed = '.' not in ref[1] and bool(re.search(
+                r'\b[\w.<>\[\]]+\s+'+re.escape(ref[1])+r'\b(?=\s*[,)=;])',code))
+            result.append({'kind':'java_guard_field_reference', 'key':ref[2], 'symbol':ref[2],
+                'offset':offset, 'target_key':target.rsplit('.',1)[-1],
+                'target_qualified_name':None if shadowed else target, 'referenced_member':ref[2],
+                'target_gap':'shadowed_type_receiver' if shadowed else '',
+                'link_basis':'explicit_class_qualified_guard_not_configuration_semantics'})
+            if len(result) == 8:
+                result.append({'kind':'java_member_gap','key':ref[2],'symbol':ref[2],
+                    'offset':offset,'reason':'guard_reference_limit_incomplete_scan'})
+                break
+        if len(result) >= 8:
+            break
+    declared = fields(layout)
+    for annotation,owner,method,paths,opening,end in mappings:
+        if paths is None or owner['bases'] is None or end is None:
+            continue
+        body = code[opening+1:end]
+        for call in re.finditer(r'\breturn\s+(this\.)?(\w+)\.(\w+)\s*\(', body):
+            named = [(f,o) for f,o in declared if o is owner and f[2] == call[2]]
+            target = qualified_type(named[0][0][1], imports) if len(named)==1 else None
+            # A parameter/local can shadow the receiver; do not pretend it is
+            # a field unless explicitly written this.receiver.
+            scope = code[annotation.end():opening]+body
+            shadowed = not call[1] and bool(re.search(
+                r'\b[\w.<>\[\]]+\s+'+re.escape(call[2])+r'\b(?=\s*[,)=;])',scope))
+            for base in owner['bases']:
+                for route in paths:
+                    full = base.rstrip('/')+'/'+route.lstrip('/')
+                    result.append({'kind':'http_member_delegation', 'key':full, 'symbol':call[3],
+                        'offset':opening+1+call.start(3), 'owner_type':owner['qualified_name'],
+                        'handler_symbol':method,
+                        'target_key':target.rsplit('.',1)[-1] if target else '',
+                        'target_qualified_name':None if shadowed else target,
+                        'referenced_member':call[3],
+                        'link_basis':'explicit_return_field_call_declared_type_not_runtime_dispatch',
+                        'target_gap':'shadowed_receiver' if shadowed else 'receiver_type_unknown' if not target else ''})
+                    if len(result) >= 24:
+                        result.append({'kind':'java_member_gap','key':method,'symbol':method,
+                            'offset':opening,'reason':'member_delegation_limit_incomplete_scan'})
+                        return result
+    return result
+
+
+def declared_members(text):
+    from .java_navigation import java_layout
+    layout = java_layout(text)
+    result = []
+    for match,owner in fields(layout):
+        if re.search(r'\bstatic\b', match[0]):
+            result.append({'kind':'java_static_field_definition','symbol':match[2],
+                'owner_type':owner['qualified_name'],'offset':match.start(2)})
+    for match in METHOD.finditer(layout['code']):
+        owner = direct_owner(layout,match.start())
+        if owner and match[1] != 'new':
+            result.append({'kind':'java_declared_method','symbol':match[2],
+                'owner_type':owner['qualified_name'],'offset':match.start(2)})
+    return result[:4096]
+
+
+class MemberTargets:
+    """Lazy, bounded target reads; shared declarations are parsed only once."""
+    def __init__(self, source_reader):
+        self.reader, self.cache, self.source_bytes = source_reader, {}, 0
+
+    def targets(self, record, types):
+        if not record.get('target_qualified_name') or record.get('target_gap'):
+            return []
+        expected_kind = ('java_static_field_definition' if record['kind']=='java_guard_field_reference'
+                         else 'java_declared_method')
+        result = []
+        for target in types:
+            if target.get('qualified_name') != record['target_qualified_name']:
+                continue
+            key = (target['path'],target['blob_id'])
+            if key not in self.cache:
+                if self.reader is None or len(self.cache)>=64 or self.source_bytes>=8*1024*1024:
+                    continue
+                text = self.reader(target['path'])
+                if text is None or self.source_bytes+len(text.encode())>8*1024*1024:
+                    self.cache[key]=[]
+                    continue
+                self.source_bytes += len(text.encode())
+                raw = text.encode()
+                if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!=target['blob_id']:
+                    self.cache[key]=[]
+                    continue
+                self.cache[key] = [{**member, 'path':target['path'],'blob_id':target['blob_id'],
+                    'line':text.count('\n',0,member['offset'])+1,
+                    'byte_offset':len(text[:member['offset']].encode())}
+                    for member in declared_members(text)]
+            result.extend(m for m in self.cache[key] if m['kind']==expected_kind
+                          and m['owner_type']==record['target_qualified_name']
+                          and m['symbol']==record['referenced_member'])
+        return result

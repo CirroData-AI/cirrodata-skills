@@ -34,8 +34,8 @@ def _paths(arguments: str) -> list[str] | None:
     return sorted(set(paths))
 
 
-def java_anchors(text: str) -> list[dict]:
-    """Return literal source offsets and explicit links, with ambiguity retained."""
+def java_layout(text: str) -> dict:
+    """Lexical scopes only; shared by declarations and explicit-member navigation."""
     code = TOKENS.sub(lambda m: re.sub(r'[^\n]', ' ', m.group()), text)
     comments_only = TOKENS.sub(lambda m: re.sub(r'[^\n]', ' ', m.group()) if m.lastgroup == 'comment' else m.group(), text)
     stack, ends = [], {}
@@ -71,6 +71,14 @@ def java_anchors(text: str) -> list[dict]:
                             'offset':item.start(1),'owner_type':qualified,
                             'target_key':name.rsplit('.',1)[-1], 'target_qualified_name':explicit,
                             'link_basis':'explicit_extends'})
+    return dict(code=code, comments_only=comments_only, ends=ends, imports=imports,
+                types=types, records=records)
+
+
+def java_anchors(text: str) -> list[dict]:
+    """Return literal source offsets and explicit links, with ambiguity retained."""
+    layout = java_layout(text)
+    code, comments_only, types, records = (layout[k] for k in ('code','comments_only','types','records'))
     mappings = []
     for item in MAPPING.finditer(comments_only):
         if code[item.start():item.start()+1] != '@':
@@ -90,17 +98,18 @@ def java_anchors(text: str) -> list[dict]:
             continue
         owner = owners[-1]
         tail = code[item.end():min(item.end()+2048,owner['end'])]
-        tail = re.sub(r'@\w+(?:\([^()]*\))?', ' ', tail)
+        tail = re.sub(r'@\w+(?:\([^()]*\))?', lambda m: ' ' * len(m[0]), tail)
         method = re.match(r'\s*(?:(?:public|protected|private|static|final|synchronized)\s+)*'
                           r'[\w.<>,?\[\] ]+\s+(\w+)\s*\([^;{}]{0,512}\)\s*'
                           r'(?:throws\s+[\w., ]+)?\s*\{', tail)
         if method:
-            mappings.append((item,owner,method[1],paths))
+            opening = item.end() + method.end() - 1
+            mappings.append((item,owner,method[1],paths,opening,layout['ends'].get(opening)))
         else:
             records.append({'kind':'java_mapping_gap','key':owner['name'],'symbol':owner['name'],
                             'offset':item.start(),'owner_type':owner['qualified_name'],
                             'reason':'method_declaration_not_resolved'})
-    for item,owner,method,paths in mappings:
+    for item,owner,method,paths,opening,end in mappings:
         bases = owner['bases']
         if paths is None or bases is None or len(paths)*len(bases)>64:
             records.append({'kind':'java_mapping_gap','key':owner['name'],'symbol':method,
@@ -113,4 +122,6 @@ def java_anchors(text: str) -> list[dict]:
                 records.append({'kind':'http_route','key':route,'symbol':method,'offset':item.start(),
                                 'owner_type':owner['qualified_name'],'link_basis':'literal_java_mapping',
                                 'http_method':item[1].removesuffix('Mapping').upper() if item[1]!='RequestMapping' else 'UNSPECIFIED'})
+    from .java_member_navigation import member_use_anchors
+    records.extend(member_use_anchors(layout, mappings))
     return records

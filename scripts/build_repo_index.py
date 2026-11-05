@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-11-05-v2.18-literal-build-protocol-navigation"
+VERSION = "2026-11-05-v2.19-explicit-java-member-navigation"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -998,8 +998,13 @@ def build_index(
     write_jsonl(output_dir / "files.jsonl", [asdict(r) for r in file_records])
     write_jsonl(output_dir / "symbols.jsonl", [asdict(r) for r in symbol_records])
     write_jsonl(output_dir / "tests.jsonl", [asdict(r) for r in test_records])
-    write_jsonl(output_dir / "relations.jsonl", resolve_anchors(relation_records, indexed_files=blobs))
+    navigation_stats = {}
+    write_jsonl(output_dir / "relations.jsonl", resolve_anchors(relation_records, indexed_files=blobs,
+        source_reader=lambda relative, remaining: read_text_sample(
+            repo_dir / relative, min(max_file_size_kb, remaining/1024)),
+        navigation_stats=navigation_stats))
     summary = build_summary(repo_dir, file_records, symbol_records, test_records, ts_extractor.status())
+    summary['member_navigation'] = navigation_stats
     summary['repository_binding'] = bind_index(repo_dir, output_dir, before, producer=VERSION, config={
         'max_file_size_kb': max_file_size_kb, 'enable_tree_sitter': enable_tree_sitter,
         'tree_sitter_languages': sorted(tree_sitter_languages), 'fallback_regex': fallback_regex,
