@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep delegated payload checks distinct from personal independent approval. Preserve the six-case v1 role draft, create an unapproved disjoint-context v2, and verify that read-only/additional relevance cannot satisfy necessary responsibilities or grant edit authority. No new labels or quality acceptance are inferred.
+
+- Prepare an evaluator-only exact-source duty/companion/context supplement for nine pending structured cases and two participant cases awaiting independent review. Archive 58 checked excerpts, 95 complete Git blobs and the 11 original inputs; reject source, input, reviewer-binding and citation drift without inferring labels, test coverage or edit authority. Independent confirmation and quality acceptance remain pending.
+
 - Freeze clean e1687df evidence for seventeen investigations, four unreviewed action cycles, two real-source recovery comparisons, controlled drift rejection, nine-case repository non-regression and six cross-branch selections. Consume the fresh paired candidate arm with actual missing labels: blocked, eleven independent responses and zero structured approvals. Preserve the pre-discovery checkout orchestration failure and full rerun; no runtime, held-out or release claim.
 
 - Add source-only, hash-bound paired investigation quality scoring and rank-blind two-arm role/coverage work. Require complete approved responsibility alternatives with companions, classify both contexts, preserve blocked/unavailable attempts and separate original/extension plus autonomous/assisted metrics. Real labels remain missing; no quality or release acceptance is claimed.
