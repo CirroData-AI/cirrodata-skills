@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java
+score=254.0 bucket=primary priority=high
+reason=Declarative production candidate from backup_restore_state_and_replica_semantics. | Read-only declarative review context from backup_restore_state_and_replica_semantics. | Token overlap: auto, backup, check, cloud, cloud_restore_job, job, partition, replay, restore, restore_job | Exact identifier overlap: reserve_replica (file content) | semantic path term:backup | semantic path term:restore | semantic symbol term:close,replay,restore
+
+## lines 55-91: matched class symbol CloudRestoreJob
+   55: import org.apache.doris.qe.ConnectContext;
+   56: import org.apache.doris.task.DownloadTask;
+   57: import org.apache.doris.thrift.TStorageMedium;
+   58: 
+   59: import com.google.common.base.Preconditions;
+   60: import com.google.common.base.Strings;
+   61: import com.google.common.collect.Lists;
+   62: import com.google.gson.annotations.SerializedName;
+   63: import org.apache.logging.log4j.LogManager;
+   64: import org.apache.logging.log4j.Logger;
+   65: 
+   66: import java.io.IOException;
+   67: import java.util.ArrayList;
+   68: import java.util.Collection;
+   69: import java.util.HashMap;
+   70: import java.util.List;
+   71: import java.util.Map;
+   72: 
+   73: public class CloudRestoreJob extends RestoreJob {
+   74: 
+   75:     private static final Logger LOG = LogManager.getLogger(CloudRestoreJob.class);
+   76: 
+   77:     private static final String PROP_STORAGE_VAULT_NAME = RestoreStmt.PROP_STORAGE_VAULT_NAME;
+   78: 
+   79:     @SerializedName("storageVaultName")
+   80:     private String storageVaultName = null;
+   81: 
+   82:     @SerializedName("cloudClusterName")
+   83:     private String cloudClusterName = null;
+   84: 
+   85:     private String storageVaultId = "";
+   86: 
+   87:     private String cloudClusterId = null;
+   88: 
+   89:     private Map<Pair<OlapTable, Partition>, List<Cloud.CreateTabletsRequest.Builder>> tabletRequests = new HashMap<>();
+   90: 
+   91:     public enum MetaSeriviceOperation {
+
+## lines 115-151: matched method symbol buildConnectContext
+  115:             properties.put(PROP_STORAGE_VAULT_NAME, storageVaultName);
+  116:         }
+  117:         ConnectContext context = ConnectContext.get();
+  118:         if (context != null) {
+  119:             String clusterName = "";
+  120:             try {
+  121:                 clusterName = context.getCloudCluster();
+  122:             } catch (ComputeGroupException e) {
+  123:                 LOG.warn("failed to get compute group name", e);
+  124:             }
+  125:             if (!Strings.isNullOrEmpty(clusterName)) {
+  126:                 this.cloudClusterName = clusterName;
+  127:                 this.cloudClusterId = ((CloudSystemInfoService) Env.getCurrentSystemInfo()).getCloudClusterIdByName(
+  128:                         cloudClusterName);
+  129:             }
+  130:         }
+  131:     }
+  132: 
+  133:     private AutoCloseConnectContext buildConnectContext() throws UserException {
+  134:         if (Strings.isNullOrEmpty(cloudClusterName)) {
+  135:             throw new UserException("compute group name is not set.");
+  136:         }
+  137:         if (ConnectContext.get() == null) {
+  138:             ConnectContext ctx = new ConnectContext();
+  139:             ctx.setCloudCluster(cloudClusterName);
+  140:             return new AutoCloseConnectContext(ctx);
+  141:         } else {
+  142:             ConnectContext.get().setCloudCluster(cloudClusterName);
+  143:             return null;
+  144:         }
+  145:     }
+  146: 
+  147:     @Override
+  148:     public synchronized void run() {
+  149:         if (state == RestoreJobState.FINISHED || state == RestoreJobState.CANCELLED) {
+  150:             return;
+  151:         }
+
+## lines 152-188: matched method symbol checkStorageVault
+  152:         try (AutoCloseConnectContext r = buildConnectContext()) {
+  153:             super.run();
+  154:         } catch (UserException e) {
+  155:             LOG.error("failed to run cloud restore job", e);
+  156:         }
+  157:     }
+  158: 
+  159:     @Override
+  160:     public void checkIfNeedCancel() {
+  161:         super.checkIfNeedCancel();
+  162:         if ((cloudClusterId = ((CloudSystemInfoService) Env.getCurrentSystemInfo()).getCloudClusterIdByName(
+  163:                 cloudClusterName)) == null) {
+  164:             status = new Status(Status.ErrCode.NOT_FOUND, "compute group " + cloudClusterName
+  165:                     + " has been removed");
+  166:         }
+  167:     }
+  168: 
+  169:     @Override
+  170:     public void checkStorageVault(OlapTable localTable) {
+  171:         if (((CloudEnv) Env.getCurrentEnv()).getEnableStorageVault()) {
+  172:             Preconditions.checkNotNull(storageVaultName);
+  173:             if (localTable.getStorageVaultId().isEmpty()) {
+  174:                 status = new Status(Status.ErrCode.COMMON_ERROR, "local table " + localTable.getName()
+  175:                         + " has no storage vault.");
+  176:                 return;
+  177:             }
+  178:             String localStorageVaultName = localTable.getStorageVaultName();
+  179:             if (!localStorageVaultName.equals(storageVaultName)) {
+  180:                 // currently we only support unique storage vault name in one restore job
+  181:                 status = new Status(Status.ErrCode.COMMON_ERROR,
+  182:                         "local table " + localTable.getName() + " storage vault is " + localStorageVaultName
+  183:                                 + ", but restore job storage vault is " + storageVaultName);
+  184:             }
+  185:         }
+  186:     }
+  187: 
+  188:     @Override

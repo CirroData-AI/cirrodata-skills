@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/catalog/TableProperty.java
+score=264.0 bucket=supporting priority=high
+reason=Token overlap: allocation, auto, bucket, catalog, dynamic, partition, properties, property, replica, reserve | Exact identifier overlap: reserve_replica | Exact identifier overlap: reserve_replica (file content) | semantic symbol term:estimate,execute,replicaAllocation,restore
+
+## lines 42-78: matched class symbol TableProperty
+   42: import com.google.gson.annotations.SerializedName;
+   43: import org.apache.logging.log4j.LogManager;
+   44: import org.apache.logging.log4j.Logger;
+   45: 
+   46: import java.io.DataInput;
+   47: import java.io.DataOutput;
+   48: import java.io.IOException;
+   49: import java.util.Arrays;
+   50: import java.util.HashMap;
+   51: import java.util.List;
+   52: import java.util.Map;
+   53: 
+   54: /**
+   55:  * TableProperty contains additional information about OlapTable
+   56:  * TableProperty includes properties to persistent the additional information
+   57:  * Different properties is recognized by prefix such as dynamic_partition
+   58:  * If there is different type properties is added, write a method such as buildDynamicProperty to build it.
+   59:  */
+   60: public class TableProperty implements Writable, GsonPostProcessable {
+   61:     private static final Logger LOG = LogManager.getLogger(TableProperty.class);
+   62: 
+   63:     @SerializedName(value = "properties")
+   64:     private Map<String, String> properties;
+   65: 
+   66:     // the follower variables are built from "properties"
+   67:     private DynamicPartitionProperty dynamicPartitionProperty =
+   68:             EnvFactory.getInstance().createDynamicPartitionProperty(Maps.newHashMap());
+   69:     private ReplicaAllocation replicaAlloc = ReplicaAllocation.DEFAULT_ALLOCATION;
+   70:     private boolean isInMemory = false;
+   71:     private short minLoadReplicaNum = -1;
+   72:     private long ttlSeconds = 0L;
+   73:     private boolean isInAtomicRestore = false;
+   74: 
+   75:     private String storagePolicy = "";
+   76:     private Boolean isBeingSynced = null;
+   77:     private BinlogConfig binlogConfig;
+   78: 
+
+## lines 125-161: matched method symbol isSamePrefixProperties
+  125:                                     = PropertyAnalyzer.TIME_SERIES_COMPACTION_TIME_THRESHOLD_SECONDS_DEFAULT_VALUE;
+  126: 
+  127:     private long timeSeriesCompactionEmptyRowsetsThreshold
+  128:                                     = PropertyAnalyzer.TIME_SERIES_COMPACTION_EMPTY_ROWSETS_THRESHOLD_DEFAULT_VALUE;
+  129: 
+  130:     private long timeSeriesCompactionLevelThreshold
+  131:                                     = PropertyAnalyzer.TIME_SERIES_COMPACTION_LEVEL_THRESHOLD_DEFAULT_VALUE;
+  132: 
+  133:     private String autoAnalyzePolicy = PropertyAnalyzer.ENABLE_AUTO_ANALYZE_POLICY;
+  134: 
+  135:     private TEncryptionAlgorithm encryptionAlgorithm = TEncryptionAlgorithm.PLAINTEXT;
+  136: 
+  137:     private DataSortInfo dataSortInfo = new DataSortInfo();
+  138: 
+  139:     public TableProperty(Map<String, String> properties) {
+  140:         this.properties = properties;
+  141:     }
+  142: 
+  143:     public static boolean isSamePrefixProperties(Map<String, String> properties, String prefix) {
+  144:         for (String value : properties.keySet()) {
+  145:             if (!value.startsWith(prefix)) {
+  146:                 return false;
+  147:             }
+  148:         }
+  149:         return true;
+  150:     }
+  151: 
+  152:     public TableProperty buildProperty(short opCode) {
+  153:         switch (opCode) {
+  154:             case OperationType.OP_DYNAMIC_PARTITION:
+  155:                 executeBuildDynamicProperty();
+  156:                 break;
+  157:             case OperationType.OP_MODIFY_REPLICATION_NUM:
+  158:                 buildReplicaAllocation();
+  159:                 break;
+  160:             case OperationType.OP_MODIFY_TABLE_PROPERTIES:
+  161:                 buildInMemory();
+
+## lines 171-207: matched method symbol resetPropertiesForRestore
+  171:                 buildEnableSingleReplicaCompaction();
+  172:                 buildDisableAutoCompaction();
+  173:                 buildTimeSeriesCompactionEmptyRowsetsThreshold();
+  174:                 buildTimeSeriesCompactionLevelThreshold();
+  175:                 buildTTLSeconds();
+  176:                 buildAutoAnalyzeProperty();
+  177:                 break;
+  178:             default:
+  179:                 break;
+  180:         }
+  181:         return this;
+  182:     }
+  183: 
+  184:     /**
+  185:      * Reset properties to correct values.
+  186:      *
+  187:      * @return this for chained
+  188:      */
+  189:     public TableProperty resetPropertiesForRestore(boolean reserveDynamicPartitionEnable, boolean reserveReplica,
+  190:                                                    ReplicaAllocation replicaAlloc) {
+  191:         // disable dynamic partition
+  192:         if (properties.containsKey(DynamicPartitionProperty.ENABLE)) {
+  193:             if (!reserveDynamicPartitionEnable) {
+  194:                 properties.put(DynamicPartitionProperty.ENABLE, "false");
+  195:             }
+  196:             executeBuildDynamicProperty();
+  197:         }
+  198:         if (!reserveReplica) {
+  199:             setReplicaAlloc(replicaAlloc);
+  200:         }
+  201:         // reset storage vault
+  202:         clearStorageVault();
+  203:         return this;
+  204:     }
+  205: 
+  206:     public TableProperty buildDynamicProperty() {
+  207:         executeBuildDynamicProperty();

@@ -1,0 +1,104 @@
+# be/test/vec/function/function_arithmetic_test.cpp
+score=239.5 bucket=tests priority=high
+reason=Read-only declarative review context from be_integer_modulo_boundary. | Prefer fast BE unit tests before heavier regression. | Token overlap: arithmetic, arithmetic_test, be_test_vec_function_function_arithmetic_test_cpp, cpp, function, function_arithmetic_test, vec | Exact identifier overlap: mod (file content) | semantic path term:function | test context preferred for active semantic profile
+
+## lines 1-21: matched task/root-cause token
+    1: // Licensed to the Apache Software Foundation (ASF) under one
+    2: // or more contributor license agreements.  See the NOTICE file
+    3: // distributed with this work for additional information
+    4: // regarding copyright ownership.  The ASF licenses this file
+    5: // to you under the Apache License, Version 2.0 (the
+    6: // "License"); you may not use this file except in compliance
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: #include <stdint.h>
+   19: 
+   20: #include <iomanip>
+   21: #include <string>
+
+## lines 24-60: matched task/root-cause token
+   24: #include "common/status.h"
+   25: #include "function_test_util.h"
+   26: #include "gtest/gtest_pred_impl.h"
+   27: #include "testutil/any_type.h"
+   28: #include "vec/core/types.h"
+   29: #include "vec/data_types/data_type_nullable.h"
+   30: #include "vec/data_types/data_type_number.h"
+   31: 
+   32: namespace doris::vectorized {
+   33: 
+   34: TEST(function_arithmetic_test, function_arithmetic_mod_test) {
+   35:     std::string func_name = "mod";
+   36: 
+   37:     {
+   38:         InputTypeSet input_types = {TypeIndex::Int32, TypeIndex::Int32};
+   39: 
+   40:         DataSet data_set = {{{10, 1}, 0}, {{10, -2}, 0}, {{1234, 33}, 13}, {{1234, 0}, Null()}};
+   41: 
+   42:         static_cast<void>(check_function<DataTypeInt32, true>(func_name, input_types, data_set));
+   43:     }
+   44: }
+   45: 
+   46: TEST(function_arithmetic_test, function_arithmetic_divide_test) {
+   47:     std::string func_name = "divide";
+   48: 
+   49:     {
+   50:         InputTypeSet input_types = {TypeIndex::Int32, TypeIndex::Int32};
+   51:         DataSet data_set = {{{1234, 34}, 36.294117647058826}, {{1234, 0}, Null()}};
+   52:         static_cast<void>(check_function<DataTypeFloat64, true>(func_name, input_types, data_set));
+   53:     }
+   54: 
+   55:     {
+   56:         InputTypeSet input_types = {TypeIndex::Float64, TypeIndex::Float64};
+   57:         DataSet data_set = {{{1234.1, 34.6}, 35.667630057803464}, {{1234.34, 0.0}, Null()}};
+   58:         static_cast<void>(check_function<DataTypeFloat64, true>(func_name, input_types, data_set));
+   59:     }
+   60: }
+
+## lines 61-97: matched task/root-cause token
+   61: 
+   62: TEST(function_arithmetic_test, bitnot_test) {
+   63:     std::string func_name = "bitnot";
+   64: 
+   65:     {
+   66:         InputTypeSet input_types = {TypeIndex::Int32};
+   67: 
+   68:         DataSet data_set = {{{(int32_t)30}, ~(int32_t)30},
+   69:                             {{(int32_t)0}, ~(int32_t)0},
+   70:                             {{(int32_t)-10}, ~(int32_t)-10},
+   71:                             {{(int32_t)-10.44}, ~(int32_t)-10},
+   72:                             {{(int32_t)-999.888}, ~(int32_t)-999}};
+   73: 
+   74:         static_cast<void>(check_function<DataTypeInt32, true>(func_name, input_types, data_set));
+   75:     }
+   76: }
+   77: 
+   78: TEST(function_arithmetic_test, bitand_test) {
+   79:     std::string func_name = "bitand";
+   80: 
+   81:     {
+   82:         InputTypeSet input_types = {TypeIndex::Int32, TypeIndex::Int32};
+   83: 
+   84:         DataSet data_set = {{{(int32_t)30, (int32_t)12}, 30 & 12},
+   85:                             {{(int32_t)0, (int32_t)12}, 0 & 12},
+   86:                             {{(int32_t)-10, (int32_t)111}, -10 & 111},
+   87:                             {{(int32_t)-999, (int32_t)888}, -999 & 888}};
+   88: 
+   89:         static_cast<void>(check_function<DataTypeInt32, true>(func_name, input_types, data_set));
+   90:     }
+   91: }
+   92: 
+   93: TEST(function_arithmetic_test, bitor_test) {
+   94:     std::string func_name = "bitor";
+   95: 
+   96:     {
+   97:         InputTypeSet input_types = {TypeIndex::Int32, TypeIndex::Int32};

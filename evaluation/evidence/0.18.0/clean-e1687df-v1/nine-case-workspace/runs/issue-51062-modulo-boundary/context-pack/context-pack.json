@@ -1,0 +1,1640 @@
+{
+  "version": "2026-10-27-v1.31-semantic-review-contract",
+  "task": {
+    "query": "On branch-3.1, vectorized modulo raises INVALID_ARGUMENT for the minimum signed INT value divided by minus one. Modulo should return zero instead of inheriting signed division overflow behavior.\nSELECT MOD(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT));\nDivision of minimal signed number by minus one is an undefined behavior.\n0",
+    "task_type": "wrong_result_bugfix",
+    "classification_reasons": [
+      "explicit task_type=wrong_result_bugfix",
+      "query mentions wrong-result / result mismatch"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "BEVectorizedFunctions",
+      "BEExecution"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-51062-modulo-boundary/patch-plan.json",
+    "index_dir": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/repo-index",
+    "repo_dir": "/private/tmp/cirrodata-v018-baseline.2CbUNI/doris31",
+    "changed_files_count": 0,
+    "index_source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "index_provenance": "bound",
+    "context_files_count": 11,
+    "tokens_used": [
+      "2147483648",
+      "add",
+      "add_a_sql_regression_case_under_regression_test_suites_that_fails_before_the_fix_and_passes_after_it",
+      "after",
+      "an",
+      "argument",
+      "arithmetic",
+      "arithmetic_test",
+      "be_integer_modulo",
+      "be_integer_modulo_boundary",
+      "be_test_util_bit_stream_utils_test_cpp",
+      "be_test_vec_function_function_arithmetic_test_cpp",
+      "beexecution",
+      "before",
+      "behavior",
+      "bevectorized",
+      "bevectorized_functions",
+      "bit",
+      "bit_stream_utils_test",
+      "boundary",
+      "branch",
+      "bugfix",
+      "case",
+      "cast",
+      "caused",
+      "changed",
+      "changed_files",
+      "check",
+      "compare",
+      "compare_explain_plans_and_identify_whether_the_wrong_result_is_caused_by_fe_planning_or_be_execution",
+      "compare_results_with_nereids_enabled_and_disabled",
+      "comparison",
+      "confirmed",
+      "conservative",
+      "correctness",
+      "correctness_p0",
+      "cpp",
+      "create",
+      "create_or_locate_a_minimal_sql_reproduction_before_selecting_a_patch_location",
+      "defined",
+      "disabled",
+      "divided",
+      "division",
+      "do_not_modify_optimizer_rules_until_the_wrong_plan_shape_is_confirmed",
+      "dynamic",
+      "enabled",
+      "executes",
+      "execution",
+      "expected",
+      "expected_input_types_test",
+      "explain",
+      "explain_nereids_off",
+      "explain_nereids_on",
+      "explain_with_nereids_enabled_is_required",
+      "expressions",
+      "fails",
+      "fe",
+      "fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_expected_input_types_test_java",
+      "files",
+      "fix",
+      "function",
+      "function_arithmetic_test",
+      "functions",
+      "groovy",
+      "high",
+      "host",
+      "identify",
+      "inheriting",
+      "input",
+      "instead",
+      "int",
+      "integer",
+      "invalid",
+      "invalid_argument",
+      "it",
+      "json",
+      "language",
+      "locate",
+      "location",
+      "math"
+    ],
+    "snippets_dir": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-51062-modulo-boundary/context-pack/snippets",
+    "production_expansion_files_count": 7,
+    "context_total_bytes": 68154
+  },
+  "context_files": [
+    {
+      "path": "be/src/vec/functions/modulo.cpp",
+      "score": 353.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+heuristic",
+      "reason": "Declarative production candidate from be_integer_modulo_boundary. | BE execution/vectorized module inferred. | Token overlap: bevectorized, bevectorized_functions, cpp, division, function, functions, modulo, result, signed, vec | Exact identifier overlap: modulo | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:mod | semantic path term:modulo | semantic symbol term:apply,mod,modulo,pmod",
+      "selection_reason": "Declarative production candidate from be_integer_modulo_boundary. | BE execution/vectorized module inferred. | Token overlap: bevectorized, bevectorized_functions, cpp, division, function, functions, modulo, result, signed, vec | Exact identifier overlap: modulo | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:mod | semantic path term:modulo | semantic symbol term:apply,mod,modulo,pmod",
+      "rule_ids": [
+        "be_string_split_return_semantics",
+        "be_integer_modulo_boundary",
+        "be_datetime_scalar_null_semantics",
+        "be_vectorized_function_execution",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "bevectorized",
+        "bevectorized_functions",
+        "cpp",
+        "division",
+        "function",
+        "functions",
+        "modulo",
+        "result",
+        "signed",
+        "vec"
+      ],
+      "symbols": [
+        {
+          "name": "throw_if_division_leads_to_FPE",
+          "kind": "function",
+          "container": null,
+          "line_start": 37,
+          "line_end": 37,
+          "signature": "inline void throw_if_division_leads_to_FPE(A a, B b) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 40,
+          "line_end": 40,
+          "signature": "if constexpr (std::is_signed_v<A> && std::is_signed_v<B>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ModuloImpl",
+          "kind": "struct",
+          "container": null,
+          "line_start": 51,
+          "line_end": 51,
+          "signature": "struct ModuloImpl {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 65,
+          "line_end": 65,
+          "signature": "if constexpr (std::is_floating_point_v<ResultType>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "apply",
+          "kind": "function",
+          "container": null,
+          "line_start": 76,
+          "line_end": 76,
+          "signature": "static inline Result apply(A a, B b, UInt8& is_null) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 80,
+          "line_end": 80,
+          "signature": "if constexpr (std::is_floating_point_v<Result>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 110,
+          "line_end": 110,
+          "signature": "if constexpr (std::is_floating_point_v<ResultType>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "apply",
+          "kind": "function",
+          "container": null,
+          "line_start": 121,
+          "line_end": 121,
+          "signature": "static inline Result apply(A a, B b, UInt8& is_null) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 125,
+          "line_end": 125,
+          "signature": "if constexpr (std::is_floating_point_v<Result>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "NameModulo",
+          "kind": "struct",
+          "container": null,
+          "line_start": 141,
+          "line_end": 141,
+          "signature": "struct NameModulo {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "register_function_modulo",
+          "kind": "function",
+          "container": null,
+          "line_start": 151,
+          "line_end": 151,
+          "signature": "void register_function_modulo(SimpleFunctionFactory& factory) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 19,
+          "end_line": 55,
+          "reason": "matched function symbol throw_if_division_leads_to_FPE",
+          "text": "   19: // and modified by Doris\n   20: \n   21: #include <string.h>\n   22: \n   23: #include <cmath>\n   24: #include <memory>\n   25: #include <utility>\n   26: \n   27: #include \"runtime/decimalv2_value.h\"\n   28: #include \"vec/columns/column_vector.h\"\n   29: #include \"vec/core/types.h\"\n   30: #include \"vec/data_types/number_traits.h\"\n   31: #include \"vec/functions/function_binary_arithmetic.h\"\n   32: #include \"vec/functions/simple_function_factory.h\"\n   33: \n   34: namespace doris::vectorized {\n   35: \n   36: template <typename A, typename B>\n   37: inline void throw_if_division_leads_to_FPE(A a, B b) {\n   38:     // http://avva.livejournal.com/2548306.html\n   39:     // (-9223372036854775808 % -1) will cause coredump directly, so check this case to throw exception, or maybe could return 0 as result\n   40:     if constexpr (std::is_signed_v<A> && std::is_signed_v<B>) {\n   41:         if (b == -1 && a == std::numeric_limits<A>::min()) {\n   42:             throw Exception(ErrorCode::INVALID_ARGUMENT,\n   43:                             \"Division of minimal signed number by minus one is an undefined \"\n   44:                             \"behavior, {} % {}. \",\n   45:                             a, b);\n   46:         }\n   47:     }\n   48: }\n   49: \n   50: template <typename A, typename B>\n   51: struct ModuloImpl {\n   52:     using ResultType = typename NumberTraits::ResultOfModulo<A, B>::Type;\n   53:     using Traits = NumberTraits::BinaryOperatorTraits<A, B>;\n   54: \n   55:     template <typename Result = ResultType>"
+        },
+        {
+          "start_line": 58,
+          "end_line": 94,
+          "reason": "matched function symbol apply",
+          "text": "   58:                       typename Traits::ArrayNull& null_map) {\n   59:         size_t size = c.size();\n   60:         UInt8 is_null = b == 0;\n   61:         memset(null_map.data(), is_null, sizeof(UInt8) * size);\n   62: \n   63:         if (!is_null) {\n   64:             for (size_t i = 0; i < size; i++) {\n   65:                 if constexpr (std::is_floating_point_v<ResultType>) {\n   66:                     c[i] = std::fmod((double)a[i], (double)b);\n   67:                 } else {\n   68:                     throw_if_division_leads_to_FPE(a[i], b);\n   69:                     c[i] = a[i] % b;\n   70:                 }\n   71:             }\n   72:         }\n   73:     }\n   74: \n   75:     template <typename Result = ResultType>\n   76:     static inline Result apply(A a, B b, UInt8& is_null) {\n   77:         is_null = b == 0;\n   78:         b += is_null;\n   79: \n   80:         if constexpr (std::is_floating_point_v<Result>) {\n   81:             return std::fmod((double)a, (double)b);\n   82:         } else {\n   83:             throw_if_division_leads_to_FPE(a, b);\n   84:             return a % b;\n   85:         }\n   86:     }\n   87: \n   88:     template <typename Result = DecimalV2Value>\n   89:     static inline DecimalV2Value apply(DecimalV2Value a, DecimalV2Value b, UInt8& is_null) {\n   90:         is_null = b == DecimalV2Value(0);\n   91:         return a % (b + DecimalV2Value(is_null));\n   92:     }\n   93: };\n   94: "
+        },
+        {
+          "start_line": 103,
+          "end_line": 139,
+          "reason": "matched function symbol apply",
+          "text": "  103:                       typename Traits::ArrayNull& null_map) {\n  104:         size_t size = c.size();\n  105:         UInt8 is_null = b == 0;\n  106:         memset(null_map.data(), is_null, size);\n  107: \n  108:         if (!is_null) {\n  109:             for (size_t i = 0; i < size; i++) {\n  110:                 if constexpr (std::is_floating_point_v<ResultType>) {\n  111:                     c[i] = std::fmod(std::fmod((double)a[i], (double)b) + (double)b, double(b));\n  112:                 } else {\n  113:                     throw_if_division_leads_to_FPE(a[i], b);\n  114:                     c[i] = (a[i] % b + b) % b;\n  115:                 }\n  116:             }\n  117:         }\n  118:     }\n  119: \n  120:     template <typename Result = ResultType>\n  121:     static inline Result apply(A a, B b, UInt8& is_null) {\n  122:         is_null = b == 0;\n  123:         b += is_null;\n  124: \n  125:         if constexpr (std::is_floating_point_v<Result>) {\n  126:             return std::fmod(std::fmod((double)a, (double)b) + (double)b, (double)b);\n  127:         } else {\n  128:             throw_if_division_leads_to_FPE(a, b);\n  129:             return (a % b + b) % b;\n  130:         }\n  131:     }\n  132: \n  133:     template <typename Result = DecimalV2Value>\n  134:     static inline DecimalV2Value apply(DecimalV2Value a, DecimalV2Value b, UInt8& is_null) {\n  135:         is_null = b == DecimalV2Value(0);\n  136:         b += DecimalV2Value(is_null);\n  137:         return (a % b + b) % b;\n  138:     }\n  139: };"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8513
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "score": 340.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "rule-test-candidate",
+      "reason": "Executable declarative test candidate from be_integer_modulo_boundary. | Token overlap: functions, groovy, math, math_functions, mod, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy, sql | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:math_functions | semantic path term:mod | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "selection_reason": "Executable declarative test candidate from be_integer_modulo_boundary. | Token overlap: functions, groovy, math, math_functions, mod, query, query_p0, regression, regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy, sql | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:math_functions | semantic path term:mod | semantic path term:query | semantic path term:sql | test context preferred for active semantic profile",
+      "rule_ids": [
+        "be_integer_modulo_boundary"
+      ],
+      "matched_terms": [
+        "functions",
+        "groovy",
+        "math",
+        "math_functions",
+        "mod",
+        "p0",
+        "query",
+        "query_p0",
+        "regression",
+        "regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_mod"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 4,
+          "end_line": 40,
+          "reason": "matched task/root-cause token",
+          "text": "    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_mod\") {\n   19:     def tableName = \"test_mod\"\n   20:     sql \"set enable_fold_constant_by_be = false;\"\n   21:     sql \"\"\"DROP TABLE IF EXISTS `test_mod`\"\"\"\n   22:     sql \"\"\" CREATE TABLE `test_mod` (\n   23:         `k1` int NULL COMMENT \"用户id\",\n   24:         `k2` bigint COMMENT \"数据灌入日期时间\",\n   25:         `k3` int COMMENT \"数据灌入日期时间\")\n   26:         DUPLICATE KEY(`k1`) DISTRIBUTED BY HASH(`k1`)\n   27:         PROPERTIES ( \"replication_num\" = \"1\" ); \"\"\"\n   28: \n   29:     sql \"\"\" insert into `test_mod` values(1,2,3); \"\"\"\n   30:     sql \"\"\" insert into `test_mod` values(-2147483648,4,-1); \"\"\"\n   31:     sql \"\"\" insert into `test_mod` values(5,-9223372036854775808,-1); \"\"\"\n   32: \n   33:     qt_sql \"\"\"\n   34:         SELECT * from test_mod order by 1;\n   35:     \"\"\"\n   36: \n   37:     test {\n   38:         sql \"select mod(-2147483648,-1); \"\n   39:         exception \"Division of minimal signed number by minus one is an undefined\"\n   40:     }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 3525
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+      "score": 282.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "rule-review-context",
+      "reason": "Read-only declarative review context from be_integer_modulo_boundary. | Token overlap: arithmetic, expressions, mod, nereids, trees | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:mod | semantic path term:nereids | semantic symbol term:mod,nullable",
+      "selection_reason": "Read-only declarative review context from be_integer_modulo_boundary. | Token overlap: arithmetic, expressions, mod, nereids, trees | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:mod | semantic path term:nereids | semantic symbol term:mod,nullable",
+      "rule_ids": [
+        "be_integer_modulo_boundary",
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "arithmetic",
+        "expressions",
+        "fe",
+        "mod",
+        "nereids",
+        "trees"
+      ],
+      "symbols": [
+        {
+          "name": "Mod",
+          "kind": "class",
+          "container": null,
+          "line_start": 35,
+          "line_end": 35,
+          "signature": "public class Mod extends BinaryArithmetic implements AlwaysNullable, PropagateNullLiteral {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 17,
+          "end_line": 53,
+          "reason": "matched class symbol Mod",
+          "text": "   17: \n   18: package org.apache.doris.nereids.trees.expressions;\n   19: \n   20: import org.apache.doris.analysis.ArithmeticExpr.Operator;\n   21: import org.apache.doris.nereids.exceptions.UnboundException;\n   22: import org.apache.doris.nereids.trees.expressions.functions.AlwaysNullable;\n   23: import org.apache.doris.nereids.trees.expressions.functions.PropagateNullLiteral;\n   24: import org.apache.doris.nereids.trees.expressions.visitor.ExpressionVisitor;\n   25: import org.apache.doris.nereids.types.DecimalV3Type;\n   26: \n   27: import com.google.common.base.Preconditions;\n   28: import com.google.common.collect.ImmutableList;\n   29: \n   30: import java.util.List;\n   31: \n   32: /**\n   33:  * Mod Expression.\n   34:  */\n   35: public class Mod extends BinaryArithmetic implements AlwaysNullable, PropagateNullLiteral {\n   36: \n   37:     public Mod(Expression left, Expression right) {\n   38:         super(ImmutableList.of(left, right), Operator.MOD);\n   39:     }\n   40: \n   41:     private Mod(List<Expression> children) {\n   42:         super(children, Operator.MOD);\n   43:     }\n   44: \n   45:     @Override\n   46:     public Expression withChildren(List<Expression> children) {\n   47:         Preconditions.checkArgument(children.size() == 2);\n   48:         return new Mod(children);\n   49:     }\n   50: \n   51:     @Override\n   52:     public DecimalV3Type getDataTypeForDecimalV3(DecimalV3Type t1, DecimalV3Type t2) {\n   53:         int targetScale = Math.max(t1.getScale(), t2.getScale());"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2938
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/plsql/functions/FunctionMisc.java",
+      "score": 279.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: function, functions, modulo | Exact identifier overlap: modulo | Exact identifier overlap: mod, modulo (file content) | semantic path term:function | semantic path term:sql | semantic symbol term:mod,modulo",
+      "selection_reason": "Token overlap: function, functions, modulo | Exact identifier overlap: modulo | Exact identifier overlap: mod, modulo (file content) | semantic path term:function | semantic path term:sql | semantic symbol term:mod,modulo",
+      "rule_ids": [],
+      "matched_terms": [
+        "fe",
+        "function",
+        "functions",
+        "modulo"
+      ],
+      "symbols": [
+        {
+          "name": "FunctionMisc",
+          "kind": "class",
+          "container": null,
+          "line_start": 37,
+          "line_end": 37,
+          "signature": "public class FunctionMisc extends BuiltinFunctions {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "register",
+          "kind": "method",
+          "container": null,
+          "line_start": 46,
+          "line_end": 46,
+          "signature": "public void register(BuiltinFunctions f) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "modulo",
+          "kind": "method",
+          "container": null,
+          "line_start": 246,
+          "line_end": 246,
+          "signature": "public void modulo(Expr_func_paramsContext ctx) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 19,
+          "end_line": 55,
+          "reason": "matched class symbol FunctionMisc",
+          "text": "   19: // and modified by Doris\n   20: \n   21: package org.apache.doris.plsql.functions;\n   22: \n   23: import org.apache.doris.common.AnalysisException;\n   24: import org.apache.doris.nereids.PLParser.Expr_func_paramsContext;\n   25: import org.apache.doris.nereids.PLParser.Expr_spec_funcContext;\n   26: import org.apache.doris.plsql.Conn;\n   27: import org.apache.doris.plsql.Exec;\n   28: import org.apache.doris.plsql.Var;\n   29: import org.apache.doris.plsql.exception.QueryException;\n   30: import org.apache.doris.plsql.executor.QueryExecutor;\n   31: import org.apache.doris.plsql.executor.QueryResult;\n   32: \n   33: import java.util.ArrayList;\n   34: import java.util.HashMap;\n   35: import java.util.Map;\n   36: \n   37: public class FunctionMisc extends BuiltinFunctions {\n   38:     public FunctionMisc(Exec e, QueryExecutor queryExecutor) {\n   39:         super(e, queryExecutor);\n   40:     }\n   41: \n   42:     /**\n   43:      * Register functions\n   44:      */\n   45:     @Override\n   46:     public void register(BuiltinFunctions f) {\n   47:         f.map.put(\"COALESCE\", this::nvl);\n   48:         f.map.put(\"DECODE\", this::decode);\n   49:         f.map.put(\"NVL\", this::nvl);\n   50:         f.map.put(\"NVL2\", this::nvl2);\n   51:         f.map.put(\"PART_COUNT_BY\", this::partCountBy);\n   52:         f.map.put(\"MOD\", this::modulo);\n   53: \n   54:         f.specMap.put(\"ACTIVITY_COUNT\", this::activityCount);\n   55:         f.specMap.put(\"CAST\", this::cast);"
+        },
+        {
+          "start_line": 228,
+          "end_line": 264,
+          "reason": "matched method symbol modulo",
+          "text": "  228:         QueryResult query = queryExecutor.executeQuery(sql.toString(), ctx);\n  229:         if (query.error()) {\n  230:             evalNullClose(query);\n  231:             return;\n  232:         }\n  233:         int result = 0;\n  234:         try {\n  235:             while (query.next()) {\n  236:                 result++;\n  237:             }\n  238:         } catch (Exception e) {\n  239:             evalNullClose(query);\n  240:             return;\n  241:         }\n  242:         evalInt(result);\n  243:         query.close();\n  244:     }\n  245: \n  246:     public void modulo(Expr_func_paramsContext ctx) {\n  247:         if (ctx.func_param().size() == 2) {\n  248:             int a = evalPop(ctx.func_param(0).expr()).intValue();\n  249:             int b = evalPop(ctx.func_param(1).expr()).intValue();\n  250:             evalInt(a % b);\n  251:         } else {\n  252:             evalNull();\n  253:         }\n  254:     }\n  255: \n  256:     /**\n  257:      * PART_COUNT_BY function\n  258:      */\n  259:     public void partCountBy(Expr_func_paramsContext ctx) {\n  260:         int cnt = ctx.func_param().size();\n  261:         if (cnt < 1 || exec.getOffline()) {\n  262:             return;\n  263:         }\n  264:         String tabname = evalPop(ctx.func_param(0).expr()).toString();"
+        },
+        {
+          "start_line": 56,
+          "end_line": 92,
+          "reason": "matched task/root-cause token",
+          "text": "   56:         f.specMap.put(\"CURRENT\", this::current);\n   57:         f.specMap.put(\"CURRENT_USER\", this::currentUser);\n   58:         f.specMap.put(\"PART_COUNT\", this::partCount);\n   59:         f.specMap.put(\"USER\", this::currentUser);\n   60: \n   61:         f.specSqlMap.put(\"CURRENT\", this::currentSql);\n   62:     }\n   63: \n   64:     /**\n   65:      * ACTIVITY_COUNT function (built-in variable)\n   66:      */\n   67:     void activityCount(Expr_spec_funcContext ctx) {\n   68:         evalInt(Long.valueOf(exec.getRowCount()));\n   69:     }\n   70: \n   71:     /**\n   72:      * CAST function\n   73:      */\n   74:     void cast(Expr_spec_funcContext ctx) {\n   75:         if (ctx.expr().size() != 1) {\n   76:             evalNull();\n   77:             return;\n   78:         }\n   79:         String type = ctx.dtype().getText();\n   80:         String len = null;\n   81:         String scale = null;\n   82:         if (ctx.dtype_len() != null) {\n   83:             len = ctx.dtype_len().INTEGER_VALUE(0).getText();\n   84:             if (ctx.dtype_len().INTEGER_VALUE(1) != null) {\n   85:                 scale = ctx.dtype_len().INTEGER_VALUE(1).getText();\n   86:             }\n   87:         }\n   88:         Var var = new Var(null, type, len, scale, null);\n   89:         var.cast(evalPop(ctx.expr(0)));\n   90:         evalVar(var);\n   91:     }\n   92: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5917
+    },
+    {
+      "path": "pytest/qe/palo2/src/test_query_numeric_function.py",
+      "score": 265.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: function, math, mod, numeric, palo2, pytest, pytest_qe_palo2_src_test_query_numeric_function_py, query, query_numeric_function, test_query_numeric_function | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:query | semantic symbol term:mod,pmod",
+      "selection_reason": "Token overlap: function, math, mod, numeric, palo2, pytest, pytest_qe_palo2_src_test_query_numeric_function_py, query, query_numeric_function, test_query_numeric_function | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:query | semantic symbol term:mod,pmod",
+      "rule_ids": [],
+      "matched_terms": [
+        "function",
+        "math",
+        "mod",
+        "numeric",
+        "palo2",
+        "py",
+        "pytest",
+        "pytest_qe_palo2_src_test_query_numeric_function_py",
+        "qe",
+        "query",
+        "query_numeric_function",
+        "test_query_numeric_function"
+      ],
+      "symbols": [
+        {
+          "name": "test_query_math_round",
+          "kind": "function",
+          "container": null,
+          "line_start": 36,
+          "line_end": 36,
+          "signature": "def test_query_math_round():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_truncate",
+          "kind": "function",
+          "container": null,
+          "line_start": 68,
+          "line_end": 68,
+          "signature": "def test_query_math_truncate():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_abs",
+          "kind": "function",
+          "container": null,
+          "line_start": 93,
+          "line_end": 93,
+          "signature": "def test_query_math_abs():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_conv",
+          "kind": "function",
+          "container": null,
+          "line_start": 108,
+          "line_end": 108,
+          "signature": "def test_query_math_conv():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_acos_asin_atan",
+          "kind": "function",
+          "container": null,
+          "line_start": 138,
+          "line_end": 138,
+          "signature": "def test_query_math_acos_asin_atan():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_bin",
+          "kind": "function",
+          "container": null,
+          "line_start": 166,
+          "line_end": 166,
+          "signature": "def test_query_math_bin():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_ceil",
+          "kind": "function",
+          "container": null,
+          "line_start": 184,
+          "line_end": 184,
+          "signature": "def test_query_math_ceil():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_floor",
+          "kind": "function",
+          "container": null,
+          "line_start": 206,
+          "line_end": 206,
+          "signature": "def test_query_math_floor():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_cos_sin_tan",
+          "kind": "function",
+          "container": null,
+          "line_start": 225,
+          "line_end": 225,
+          "signature": "def test_query_math_cos_sin_tan():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_degrees",
+          "kind": "function",
+          "container": null,
+          "line_start": 247,
+          "line_end": 247,
+          "signature": "def test_query_math_degrees():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_math_exp",
+          "kind": "function",
+          "container": null,
+          "line_start": 263,
+          "line_end": 263,
+          "signature": "def test_query_math_exp():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_hex_math_unhex",
+          "kind": "function",
+          "container": null,
+          "line_start": 280,
+          "line_end": 280,
+          "signature": "def test_query_hex_math_unhex():",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 18,
+          "end_line": 54,
+          "reason": "matched function symbol test_query_math_round",
+          "text": "   18: # under the License.\n   19: \n   20: import sys\n   21: sys.path.append(\"../lib/\")\n   22: from palo_qe_client import QueryBase\n   23: \n   24: table_name = \"test\"\n   25: join_name = \"baseall\"\n   26: \n   27: \n   28: def setup_module():\n   29:     \"\"\"\n   30:     init config\n   31:     \"\"\"\n   32:     global runner\n   33:     runner = QueryBase()\n   34:     \n   35:     \n   36: def test_query_math_round():\n   37:     \"\"\"\n   38:     {\n   39:     \"title\": \"test_query_numeric_function.test_query_math_round\",\n   40:     \"describe\": \"test for math function round\",\n   41:     \"tag\": \"function,p0\"\n   42:     }\n   43:     \"\"\"\n   44:     \"\"\"\n   45:     test for math function round\n   46:     \"\"\"\n   47:     line = \"select round(k1, -1), round(k2, -1), round(k3, -1), k3, round(k5, -1), round(k8, -1), round(k9, -1) \" \\\n   48:            \"from %s where abs(k1%%10) != 5 and abs(k2%%10) != 5 and abs(k3%%10) != 5 and \" \\\n   49:            \"abs(abs(k5%%10) - 5) > 0.01 order by k1, k2, k3, k4\" % (table_name)\n   50:     runner.check(line)\n   51:     line = \"select round(k1), round(k2), round(k3), round(k5), round(k8), round(k9) \\\n   52:     \t\t     from %s where abs(k1*10%%10) != 5 and abs(k2*10%%10) != 5 and abs(k3*10%%10) != 5 and abs(abs(k5*10%%10) - 5) > 0.01 \\\n   53: \t\t     order by k1, k2, k3, k4\" % (table_name)\n   54:     runner.check(line)"
+        },
+        {
+          "start_line": 75,
+          "end_line": 111,
+          "reason": "matched function symbol test_query_math_abs",
+          "text": "   75:     \"\"\"\n   76:     \"\"\"\n   77:     test for math function truncate\n   78:     \"\"\"\n   79:     line = \"select truncate(k1, -1), truncate(k2, -1), truncate(k3, -1), k3, truncate(k5, -1), truncate(k8, -1), truncate(k9, -1) \\\n   80:                  from %s where abs(k1%%10) != 5 and abs(k2%%10) != 5 and abs(k3%%10) != 5 and abs(abs(k5%%10) - 5) > 0.01 \\\n   81:              order by k1, k2, k3, k4\" % (table_name)\n   82:     runner.check(line)\n   83:     line = \"select truncate(k1, 0), truncate(k2, 0), truncate(k3, 0), truncate(k5, 0), truncate(k8, 0), truncate(k9, 0) \\\n   84:                  from %s where abs(k1*10%%10) != 5 and abs(k2*10%%10) != 5 and abs(k3*10%%10) != 5 and abs(abs(k5*10%%10) - 5) > 0.01 \\\n   85:              order by k1, k2, k3, k4\" % (table_name)\n   86:     runner.check(line)\n   87:     line = \"select truncate(k1, 1), truncate(k2, 1), truncate(k3, 1), truncate(k5, 1), truncate(k8, 1), truncate(k9, 1) \\\n   88:                  from %s where abs(k1*100%%10) != 5 and abs(k2*100%%10) != 5 and abs(k3*100%%10) != 5 and abs(abs(k5*100%%10) - 5) > 0.01 \\\n   89:              order by k1, k2, k3, k4\" % (table_name)\n   90:     runner.check(line)\n   91: \n   92: \n   93: def test_query_math_abs():\n   94:     \"\"\"\n   95:     {\n   96:     \"title\": \"test_query_numeric_function.test_query_math_abs\",\n   97:     \"describe\": \"test for math function abs\",\n   98:     \"tag\": \"function,p0\"\n   99:     }\n  100:     \"\"\"\n  101:     \"\"\"\n  102:     test for math function abs\n  103:     \"\"\"\n  104:     line = \"select k1, abs(k2), abs(k5), abs(k8), abs(k9) from %s order by k1, k2, k3, k4\" % (table_name)\n  105:     runner.check(line)\n  106: \n  107:     \n  108: def test_query_math_conv():\n  109:     \"\"\"\n  110:     {\n  111:     \"title\": \"test_query_numeric_function.test_query_math_conv\","
+        },
+        {
+          "start_line": 120,
+          "end_line": 156,
+          "reason": "matched function symbol test_query_math_acos_asin_atan",
+          "text": "  120:         line = \"select k1, conv(k%s, 10, 2) from %s order by k1, k2, k3, k4\" % (i, table_name)\n  121:         runner.check(line)\n  122:         line = \"select k1, conv(k%s, 10, 8) from %s order by k1, k2, k3, k4\" % (i, table_name)\n  123:         runner.check(line)\n  124:         line = \"select k1, conv(k%s, 10, 16) from %s order by k1, k2, k3, k4\" % (i, table_name)\n  125:         runner.check(line)\n  126:     for i in (7, 6):\n  127:         line = \"select k1, conv(k%s, 36, 2) from %s where lower(k%s) \\\n  128: \t\t\tregexp '^[a-z]+[0-9]*$' order by k1, k2, k3, k4\" % (i, table_name, i)\n  129:         runner.check(line)\n  130:         line = \"select k1, conv(k%s, 36, 8) from %s where lower(k%s) \\\n  131: \t\t\tregexp '^[a-z]+[0-9]*$' order by k1, k2, k3, k4\" % (i, table_name, i)\n  132:         runner.check(line)\n  133:         line = \"select k1, conv(k%s, 36, 16) from %s where lower(k%s) \\\n  134: \t\t\tregexp '^[a-z]+[0-9]*$' order by k1, k2, k3, k4\" % (i, table_name, i)\n  135:         runner.check(line)\n  136: \n  137: \n  138: def test_query_math_acos_asin_atan():\n  139:     \"\"\"\n  140:     {\n  141:     \"title\": \"test_query_numeric_function.test_query_math_acos_asin_atan\",\n  142:     \"describe\": \"test for math function acos, asin, atan\",\n  143:     \"tag\": \"function,p0\"\n  144:     }\n  145:     \"\"\"\n  146:     \"\"\"\n  147:     test for math function acos, asin, atan\n  148:     \"\"\"\n  149:     line = \"select k1, acos(k8) from %s where abs(k8)<1 order by k1, k2, k3, k4\" % (table_name)\n  150:     runner.check(line)\n  151:     line = \"select k1, asin(k8) from %s where abs(k8)<1 order by k1, k2, k3, k4\" % (table_name)\n  152:     runner.check(line)\n  153:     line = \"select k1, acos(k9) from %s where abs(k9)<1 order by k1, k2, k3, k4\" % (table_name)\n  154:     runner.check(line)\n  155:     line = \"select k1, asin(k9) from %s where abs(k9)<1 order by k1, k2, k3, k4\" % (table_name)\n  156:     runner.check(line)"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9080
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java",
+      "score": 258.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: add, arithmetic, bit, case, cast, comparison, expressions, function, int, integer | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:nereids | semantic symbol term:mod",
+      "selection_reason": "Token overlap: add, arithmetic, bit, case, cast, comparison, expressions, function, int, integer | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:nereids | semantic symbol term:mod",
+      "rule_ids": [
+        "nereids_plan_generation",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "add",
+        "arithmetic",
+        "bit",
+        "case",
+        "cast",
+        "comparison",
+        "expressions",
+        "fe",
+        "function",
+        "int",
+        "integer",
+        "mod",
+        "nereids",
+        "trees"
+      ],
+      "symbols": [
+        {
+          "name": "visitAggregateFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 132,
+          "line_end": 132,
+          "signature": "public R visitAggregateFunction(AggregateFunction aggregateFunction, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitScalarFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 141,
+          "line_end": 141,
+          "signature": "public R visitScalarFunction(ScalarFunction scalarFunction, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitTableValuedFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 146,
+          "line_end": 146,
+          "signature": "public R visitTableValuedFunction(TableValuedFunction tableValuedFunction, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitTableGeneratingFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 151,
+          "line_end": 151,
+          "signature": "public R visitTableGeneratingFunction(TableGeneratingFunction tableGeneratingFunction, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitWindowFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 156,
+          "line_end": 156,
+          "signature": "public R visitWindowFunction(WindowFunction windowFunction, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitBoundFunction",
+          "kind": "method",
+          "container": null,
+          "line_start": 160,
+          "line_end": 160,
+          "signature": "public R visitBoundFunction(BoundFunction boundFunction, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitComparisonPredicate",
+          "kind": "method",
+          "container": null,
+          "line_start": 180,
+          "line_end": 180,
+          "signature": "public R visitComparisonPredicate(ComparisonPredicate cp, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitTinyIntLiteral",
+          "kind": "method",
+          "container": null,
+          "line_start": 264,
+          "line_end": 264,
+          "signature": "public R visitTinyIntLiteral(TinyIntLiteral tinyIntLiteral, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitSmallIntLiteral",
+          "kind": "method",
+          "container": null,
+          "line_start": 268,
+          "line_end": 268,
+          "signature": "public R visitSmallIntLiteral(SmallIntLiteral smallIntLiteral, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitIntegerLiteral",
+          "kind": "method",
+          "container": null,
+          "line_start": 272,
+          "line_end": 272,
+          "signature": "public R visitIntegerLiteral(IntegerLiteral integerLiteral, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitBigIntLiteral",
+          "kind": "method",
+          "container": null,
+          "line_start": 276,
+          "line_end": 276,
+          "signature": "public R visitBigIntLiteral(BigIntLiteral bigIntLiteral, C context) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "visitLargeIntLiteral",
+          "kind": "method",
+          "container": null,
+          "line_start": 280,
+          "line_end": 280,
+          "signature": "public R visitLargeIntLiteral(LargeIntLiteral largeIntLiteral, C context) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 114,
+          "end_line": 150,
+          "reason": "matched method symbol visitAggregateFunction",
+          "text": "  114: import org.apache.doris.nereids.trees.expressions.literal.NullLiteral;\n  115: import org.apache.doris.nereids.trees.expressions.literal.SmallIntLiteral;\n  116: import org.apache.doris.nereids.trees.expressions.literal.StringLiteral;\n  117: import org.apache.doris.nereids.trees.expressions.literal.StructLiteral;\n  118: import org.apache.doris.nereids.trees.expressions.literal.TinyIntLiteral;\n  119: import org.apache.doris.nereids.trees.expressions.literal.VarcharLiteral;\n  120: \n  121: /**\n  122:  * Use the visitor to visit expression and forward to unified method(visitExpression).\n  123:  */\n  124: public abstract class ExpressionVisitor<R, C>\n  125:         implements ScalarFunctionVisitor<R, C>, AggregateFunctionVisitor<R, C>,\n  126:         TableValuedFunctionVisitor<R, C>, TableGeneratingFunctionVisitor<R, C>,\n  127:         WindowFunctionVisitor<R, C> {\n  128: \n  129:     public abstract R visit(Expression expr, C context);\n  130: \n  131:     @Override\n  132:     public R visitAggregateFunction(AggregateFunction aggregateFunction, C context) {\n  133:         return visitBoundFunction(aggregateFunction, context);\n  134:     }\n  135: \n  136:     public R visitLambda(Lambda lambda, C context) {\n  137:         return visit(lambda, context);\n  138:     }\n  139: \n  140:     @Override\n  141:     public R visitScalarFunction(ScalarFunction scalarFunction, C context) {\n  142:         return visitBoundFunction(scalarFunction, context);\n  143:     }\n  144: \n  145:     @Override\n  146:     public R visitTableValuedFunction(TableValuedFunction tableValuedFunction, C context) {\n  147:         return visitBoundFunction(tableValuedFunction, context);\n  148:     }\n  149: \n  150:     @Override"
+        },
+        {
+          "start_line": 162,
+          "end_line": 198,
+          "reason": "matched method symbol visitComparisonPredicate",
+          "text": "  162:     }\n  163: \n  164:     public R visitAggregateExpression(AggregateExpression aggregateExpression, C context) {\n  165:         return visit(aggregateExpression, context);\n  166:     }\n  167: \n  168:     public R visitAlias(Alias alias, C context) {\n  169:         return visitNamedExpression(alias, context);\n  170:     }\n  171: \n  172:     public R visitBinaryOperator(BinaryOperator binaryOperator, C context) {\n  173:         return visit(binaryOperator, context);\n  174:     }\n  175: \n  176:     public R visitUnaryOperator(UnaryOperator unaryOperator, C context) {\n  177:         return visit(unaryOperator, context);\n  178:     }\n  179: \n  180:     public R visitComparisonPredicate(ComparisonPredicate cp, C context) {\n  181:         return visitBinaryOperator(cp, context);\n  182:     }\n  183: \n  184:     public R visitEqualTo(EqualTo equalTo, C context) {\n  185:         return visitComparisonPredicate(equalTo, context);\n  186:     }\n  187: \n  188:     public R visitGreaterThan(GreaterThan greaterThan, C context) {\n  189:         return visitComparisonPredicate(greaterThan, context);\n  190:     }\n  191: \n  192:     public R visitGreaterThanEqual(GreaterThanEqual greaterThanEqual, C context) {\n  193:         return visitComparisonPredicate(greaterThanEqual, context);\n  194:     }\n  195: \n  196:     public R visitLessThan(LessThan lessThan, C context) {\n  197:         return visitComparisonPredicate(lessThan, context);\n  198:     }"
+        },
+        {
+          "start_line": 246,
+          "end_line": 282,
+          "reason": "matched method symbol visitTinyIntLiteral",
+          "text": "  246:     }\n  247: \n  248:     public R visitBooleanLiteral(BooleanLiteral booleanLiteral, C context) {\n  249:         return visitLiteral(booleanLiteral, context);\n  250:     }\n  251: \n  252:     public R visitCharLiteral(CharLiteral charLiteral, C context) {\n  253:         return visitLiteral(charLiteral, context);\n  254:     }\n  255: \n  256:     public R visitVarcharLiteral(VarcharLiteral varcharLiteral, C context) {\n  257:         return visitLiteral(varcharLiteral, context);\n  258:     }\n  259: \n  260:     public R visitStringLiteral(StringLiteral stringLiteral, C context) {\n  261:         return visitLiteral(stringLiteral, context);\n  262:     }\n  263: \n  264:     public R visitTinyIntLiteral(TinyIntLiteral tinyIntLiteral, C context) {\n  265:         return visitLiteral(tinyIntLiteral, context);\n  266:     }\n  267: \n  268:     public R visitSmallIntLiteral(SmallIntLiteral smallIntLiteral, C context) {\n  269:         return visitLiteral(smallIntLiteral, context);\n  270:     }\n  271: \n  272:     public R visitIntegerLiteral(IntegerLiteral integerLiteral, C context) {\n  273:         return visitLiteral(integerLiteral, context);\n  274:     }\n  275: \n  276:     public R visitBigIntLiteral(BigIntLiteral bigIntLiteral, C context) {\n  277:         return visitLiteral(bigIntLiteral, context);\n  278:     }\n  279: \n  280:     public R visitLargeIntLiteral(LargeIntLiteral largeIntLiteral, C context) {\n  281:         return visitLiteral(largeIntLiteral, context);\n  282:     }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8867
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/ExpectedInputTypesTest.java",
+      "score": 258.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: add, comparison, expected, expected_input_types_test, expressions, fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_expected_input_types_test_java, input, mod, nereids, test_mod | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:nereids | semantic symbol term:mod",
+      "selection_reason": "Token overlap: add, comparison, expected, expected_input_types_test, expressions, fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_expected_input_types_test_java, input, mod, nereids, test_mod | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:nereids | semantic symbol term:mod",
+      "rule_ids": [
+        "nereids_plan_generation"
+      ],
+      "matched_terms": [
+        "add",
+        "comparison",
+        "expected",
+        "expected_input_types_test",
+        "expressions",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_expected_input_types_test_java",
+        "input",
+        "mod",
+        "nereids",
+        "test_mod",
+        "trees"
+      ],
+      "symbols": [
+        {
+          "name": "ExpectedInputTypesTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 41,
+          "line_end": 41,
+          "signature": "public class ExpectedInputTypesTest {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testComparisonPredicate",
+          "kind": "method",
+          "container": null,
+          "line_start": 146,
+          "line_end": 146,
+          "signature": "public void testComparisonPredicate() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testMod",
+          "kind": "method",
+          "container": null,
+          "line_start": 343,
+          "line_end": 343,
+          "signature": "public void testMod() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testAdd",
+          "kind": "method",
+          "container": null,
+          "line_start": 412,
+          "line_end": 412,
+          "signature": "public void testAdd() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 23,
+          "end_line": 59,
+          "reason": "matched class symbol ExpectedInputTypesTest",
+          "text": "   23: import org.apache.doris.nereids.trees.expressions.literal.DecimalLiteral;\n   24: import org.apache.doris.nereids.trees.expressions.literal.DoubleLiteral;\n   25: import org.apache.doris.nereids.trees.expressions.literal.FloatLiteral;\n   26: import org.apache.doris.nereids.trees.expressions.literal.IntegerLiteral;\n   27: import org.apache.doris.nereids.trees.expressions.literal.LargeIntLiteral;\n   28: import org.apache.doris.nereids.trees.expressions.literal.NullLiteral;\n   29: import org.apache.doris.nereids.trees.expressions.literal.SmallIntLiteral;\n   30: import org.apache.doris.nereids.trees.expressions.literal.StringLiteral;\n   31: import org.apache.doris.nereids.trees.expressions.literal.TinyIntLiteral;\n   32: import org.apache.doris.nereids.trees.expressions.literal.VarcharLiteral;\n   33: import org.apache.doris.nereids.trees.expressions.typecoercion.TypeCheckResult;\n   34: \n   35: import org.junit.jupiter.api.Assertions;\n   36: import org.junit.jupiter.api.Test;\n   37: \n   38: import java.math.BigDecimal;\n   39: import java.math.BigInteger;\n   40: \n   41: public class ExpectedInputTypesTest {\n   42:     @Test\n   43:     public void testAnd() {\n   44:         TypeCheckResult typeCheckResult;\n   45: \n   46:         And secondInputIsNotBoolean = new And(new IntegerLiteral(1), BooleanLiteral.TRUE);\n   47:         typeCheckResult = secondInputIsNotBoolean.checkInputDataTypes();\n   48:         Assertions.assertTrue(typeCheckResult.failed());\n   49: \n   50:         And firstInputIsNotBoolean = new And(BooleanLiteral.TRUE, new IntegerLiteral(1));\n   51:         typeCheckResult = firstInputIsNotBoolean.checkInputDataTypes();\n   52:         Assertions.assertTrue(typeCheckResult.failed());\n   53: \n   54:         And bothInputAreBoolean = new And(BooleanLiteral.TRUE, BooleanLiteral.FALSE);\n   55:         typeCheckResult = bothInputAreBoolean.checkInputDataTypes();\n   56:         Assertions.assertTrue(typeCheckResult.success());\n   57:     }\n   58: \n   59:     @Test"
+        },
+        {
+          "start_line": 128,
+          "end_line": 164,
+          "reason": "matched method symbol testComparisonPredicate",
+          "text": "  128:         Assertions.assertTrue(typeCheckResult.failed());\n  129:         // this means has two type check error\n  130:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(\",\").length);\n  131: \n  132:         Divide bool = new Divide(BooleanLiteral.FALSE, BooleanLiteral.TRUE);\n  133:         typeCheckResult = bool.checkInputDataTypes();\n  134:         Assertions.assertTrue(typeCheckResult.failed());\n  135:         // this means has two type check error\n  136:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(\",\").length);\n  137: \n  138:         Divide nullType = new Divide(NullLiteral.INSTANCE, NullLiteral.INSTANCE);\n  139:         typeCheckResult = nullType.checkInputDataTypes();\n  140:         Assertions.assertTrue(typeCheckResult.failed());\n  141:         // this means has two type check error\n  142:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(\",\").length);\n  143:     }\n  144: \n  145:     @Test\n  146:     public void testComparisonPredicate() {\n  147:         TypeCheckResult typeCheckResult;\n  148: \n  149:         LessThan tinyInt = new LessThan(new TinyIntLiteral((byte) 1), new TinyIntLiteral((byte) 2));\n  150:         typeCheckResult = tinyInt.checkInputDataTypes();\n  151:         Assertions.assertTrue(typeCheckResult.success());\n  152: \n  153:         LessThan smallInt = new LessThan(new SmallIntLiteral((short) 1), new SmallIntLiteral((short) 2));\n  154:         typeCheckResult = smallInt.checkInputDataTypes();\n  155:         Assertions.assertTrue(typeCheckResult.success());\n  156: \n  157:         LessThan integer = new LessThan(new IntegerLiteral(1), new IntegerLiteral(2));\n  158:         typeCheckResult = integer.checkInputDataTypes();\n  159:         Assertions.assertTrue(typeCheckResult.success());\n  160: \n  161:         LessThan bigint = new LessThan(new BigIntLiteral(1L), new BigIntLiteral(2L));\n  162:         typeCheckResult = bigint.checkInputDataTypes();\n  163:         Assertions.assertTrue(typeCheckResult.success());\n  164: "
+        },
+        {
+          "start_line": 325,
+          "end_line": 361,
+          "reason": "matched method symbol testMod",
+          "text": "  325:         Assertions.assertTrue(typeCheckResult.failed());\n  326:         // this means has two type check error\n  327:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(\",\").length);\n  328: \n  329:         Subtract bool = new Subtract(BooleanLiteral.FALSE, BooleanLiteral.TRUE);\n  330:         typeCheckResult = bool.checkInputDataTypes();\n  331:         Assertions.assertTrue(typeCheckResult.failed());\n  332:         // this means has two type check error\n  333:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(\",\").length);\n  334: \n  335:         Subtract nullType = new Subtract(NullLiteral.INSTANCE, NullLiteral.INSTANCE);\n  336:         typeCheckResult = nullType.checkInputDataTypes();\n  337:         Assertions.assertTrue(typeCheckResult.failed());\n  338:         // this means has two type check error\n  339:         Assertions.assertEquals(4, typeCheckResult.getMessage().split(\",\").length);\n  340:     }\n  341: \n  342:     @Test\n  343:     public void testMod() {\n  344:         TypeCheckResult typeCheckResult;\n  345: \n  346:         Mod tinyInt = new Mod(new TinyIntLiteral((byte) 1), new TinyIntLiteral((byte) 2));\n  347:         typeCheckResult = tinyInt.checkInputDataTypes();\n  348:         Assertions.assertTrue(typeCheckResult.success());\n  349: \n  350:         Mod smallInt = new Mod(new SmallIntLiteral((short) 1), new SmallIntLiteral((short) 2));\n  351:         typeCheckResult = smallInt.checkInputDataTypes();\n  352:         Assertions.assertTrue(typeCheckResult.success());\n  353: \n  354:         Mod integer = new Mod(new IntegerLiteral(1), new IntegerLiteral(2));\n  355:         typeCheckResult = integer.checkInputDataTypes();\n  356:         Assertions.assertTrue(typeCheckResult.success());\n  357: \n  358:         Mod bigint = new Mod(new BigIntLiteral(1L), new BigIntLiteral(2L));\n  359:         typeCheckResult = bigint.checkInputDataTypes();\n  360:         Assertions.assertTrue(typeCheckResult.success());\n  361: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8466
+    },
+    {
+      "path": "pytest/qe/palo2/src/test_query_predicates.py",
+      "score": 256.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: case, function, mod, palo2, predicates, pytest, pytest_qe_palo2_src_test_query_predicates_py, query, query_predicates, test_query_predicates | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:query | semantic symbol term:mod",
+      "selection_reason": "Token overlap: case, function, mod, palo2, predicates, pytest, pytest_qe_palo2_src_test_query_predicates_py, query, query_predicates, test_query_predicates | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:query | semantic symbol term:mod",
+      "rule_ids": [],
+      "matched_terms": [
+        "case",
+        "function",
+        "mod",
+        "palo2",
+        "predicates",
+        "py",
+        "pytest",
+        "pytest_qe_palo2_src_test_query_predicates_py",
+        "qe",
+        "query",
+        "query_predicates",
+        "test_query_predicates",
+        "zero"
+      ],
+      "symbols": [
+        {
+          "name": "test_query_between",
+          "kind": "function",
+          "container": null,
+          "line_start": 36,
+          "line_end": 36,
+          "signature": "def test_query_between():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_cmp",
+          "kind": "function",
+          "container": null,
+          "line_start": 81,
+          "line_end": 81,
+          "signature": "def test_query_cmp():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_in",
+          "kind": "function",
+          "container": null,
+          "line_start": 168,
+          "line_end": 168,
+          "signature": "def test_query_in():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_like",
+          "kind": "function",
+          "container": null,
+          "line_start": 255,
+          "line_end": 255,
+          "signature": "def test_query_like():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_operate",
+          "kind": "function",
+          "container": null,
+          "line_start": 326,
+          "line_end": 326,
+          "signature": "def test_query_operate():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_reg",
+          "kind": "function",
+          "container": null,
+          "line_start": 406,
+          "line_end": 406,
+          "signature": "def test_query_reg():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_not_reg",
+          "kind": "function",
+          "container": null,
+          "line_start": 438,
+          "line_end": 438,
+          "signature": "def test_query_not_reg():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_and_or_xor_mod",
+          "kind": "function",
+          "container": null,
+          "line_start": 462,
+          "line_end": 462,
+          "signature": "def test_query_and_or_xor_mod():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_case",
+          "kind": "function",
+          "container": null,
+          "line_start": 508,
+          "line_end": 508,
+          "signature": "def test_query_case():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_if",
+          "kind": "function",
+          "container": null,
+          "line_start": 576,
+          "line_end": 576,
+          "signature": "def test_query_if():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_ifnull",
+          "kind": "function",
+          "container": null,
+          "line_start": 630,
+          "line_end": 630,
+          "signature": "def test_query_ifnull():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_query_divide_mod_zero",
+          "kind": "function",
+          "container": null,
+          "line_start": 708,
+          "line_end": 708,
+          "signature": "def test_query_divide_mod_zero():",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 18,
+          "end_line": 54,
+          "reason": "matched function symbol test_query_between",
+          "text": "   18: # under the License.\n   19: \n   20: import sys\n   21: sys.path.append(\"../lib/\")\n   22: from palo_qe_client import QueryBase\n   23: \n   24: table_name = \"test\"\n   25: join_name = \"baseall\"\n   26: \n   27: \n   28: def setup_module():\n   29:     \"\"\"\n   30:     init config\n   31:     \"\"\"\n   32:     global runner\n   33:     runner = QueryBase()\n   34: \n   35: \n   36: def test_query_between():\n   37:     \"\"\"\n   38:     {\n   39:     \"title\": \"test_query_predicates.test_query_between\",\n   40:     \"describe\": \"between\",\n   41:     \"tag\": \"function,p0\"\n   42:     }\n   43:     \"\"\"\n   44:     \"\"\"\n   45:     between\n   46:     \"\"\"\n   47:     line = \"select if(k1 between 1 and 2, 2, 0) as wj from %s order by wj\" % (table_name)\n   48:     runner.check(line)\n   49:     line = \"select k1 from %s where k1 between 3 and 4 order by k1, k2, k3, k4\" % (table_name)\n   50:     runner.check(line)\n   51:     line = \"select k2 from %s where k2 between 1980 and 1990 order by k1, k2, k3, k4\" % (table_name)\n   52:     runner.check(line)\n   53:     line = \"select k3 from %s where k3 between 1000 and 2000 order by k1, k2, k3, k4\" % (table_name)\n   54:     runner.check(line)"
+        },
+        {
+          "start_line": 63,
+          "end_line": 99,
+          "reason": "matched function symbol test_query_cmp",
+          "text": "   63:     runner.check(line)\n   64:     line = \"select k8 from %s where k8 between -2 and 0 order by k1, k2, k3, k4\" % (table_name)\n   65:     runner.check(line)\n   66:     line = \"select k10 from %s where k10 between \\\"2015-04-02 00:00:00\\\" \\\n   67: \t\t    and \\\"9999-12-31 12:12:12\\\" order by k1, k2, k3, k4\" % (table_name)\n   68:     runner.check(line)\n   69:     line = \"select k11 from %s where k11 between \\\"2015-04-02 00:00:00\\\" \\\n   70:             and \\\"9999-12-31 12:12:12\\\" order by k1, k2, k3, k4\" % (table_name)\n   71:     runner.check(line)\n   72:     line = \"select k10 from %s where k10 between \\\"2015-04-02\\\" \\\n   73:             and \\\"9999-12-31\\\" order by k1, k2, k3, k4\" % (table_name)\n   74:     runner.check(line)\n   75:     line = \"select k9 from %s where k9 between -1 and 6.333 order by k1, k2, k3, k4\" % (table_name)\n   76:     runner.check(line)\n   77:     line = \"select k5 from %s where k5 between 0 and 1243.5 order by k1, k2, k3, k4\" % (table_name)\n   78:     runner.check(line)\n   79: \n   80: \n   81: def test_query_cmp():\n   82:     \"\"\"\n   83:     {\n   84:     \"title\": \"test_query_predicates.test_query_cmp\",\n   85:     \"describe\": \"query contains where, where contains =, like, <>, <, <=, >, >=, !=\",\n   86:     \"tag\": \"function,p0\"\n   87:     }\n   88:     \"\"\"\n   89:     \"\"\"\n   90:     query contains where\n   91:     where contains =, like, <>, <, <=, >, >=, !=\n   92: \n   93:     \"\"\"\n   94:     \n   95:     line = \"select k1 from %s where k1 < 4 order by k1, k2, k3, k4\" % (table_name)\n   96:     runner.check(line)\n   97:     line = \"select k2 from %s where k2 < 1990 order by k1, k2, k3, k4\" % (table_name)\n   98:     runner.check(line)\n   99:     line = \"select k3 from %s where k3 < 2000 order by k1, k2, k3, k4\" % (table_name)"
+        },
+        {
+          "start_line": 150,
+          "end_line": 186,
+          "reason": "matched function symbol test_query_in",
+          "text": "  150:     line = \"select k8 from %s where k8 != 0 order by k1, k2, k3, k4\" % (table_name)\n  151:     runner.check(line)\n  152:     line = \"select k8 from %s where k8 != 0.1 order by k1, k2, k3, k4\" % (table_name)\n  153:     runner.check(line)\n  154:     line = \"select k9 from %s where k9 != 6.333 order by k1, k2, k3, k4\" % (table_name)\n  155:     runner.check(line)\n  156:     line = \"select k9 from %s where k9 != -365 order by k1, k2, k3, k4\" % (table_name)\n  157:     runner.check(line)\n  158:     line = \"select * from %s where k1<10000000000000000000000000 \\\n  159: \t\t    order by k1, k2, k3, k4\" % (table_name)\n  160:     runner.check(line)\n  161:     line = \"select * from %s where k5=123.123000001\" % (table_name)\n  162:     runner.check(line)\n  163:     line = \"select * from %s where k1=1 or k1>=10 and k6=\\\"true\\\" order by k1, k2, k3, k4\"\\\n  164: \t\t    % (table_name)\n  165:     runner.check(line)\n  166: \n  167: \n  168: def test_query_in():\n  169:     \"\"\"\n  170:     {\n  171:     \"title\": \"test_query_predicates.test_query_in\",\n  172:     \"describe\": \"test for query function in\",\n  173:     \"tag\": \"function,p0\"\n  174:     }\n  175:     \"\"\"\n  176:     \"\"\"\n  177:     test for query function in \n  178:     \"\"\"\n  179:     line = \"select * from %s where k1 in (1, -1, 5, 0.1, 3.000) order by k1, k2, k3, k4\" \\\n  180: \t\t    % (table_name)\n  181:     runner.check(line)\n  182:     line = \"select * from %s where k6 in (\\\"true\\\") order by k1, k2, k3, k4\" % (table_name)\n  183:     runner.check(line)\n  184:     line = \"select * from %s where k7 in (\\\"wangjuoo4\\\") order by k1, k2, k3, k4\" % (table_name)\n  185:     runner.check(line)\n  186:     line = \"select * from %s where k7 in (\\\"wjj\\\") order by k1, k2, k3, k4\" % (table_name)"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8446
+    },
+    {
+      "path": "regression-test/suites/correctness_p0/test_orderby_mod.groovy",
+      "score": 253.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: correctness, correctness_p0, groovy, mod, orderby, orderby_mod, regression, regression_test_suites_correctness_p0_test_orderby_mod_groovy, suites, test_orderby_mod | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:mod",
+      "selection_reason": "Token overlap: correctness, correctness_p0, groovy, mod, orderby, orderby_mod, regression, regression_test_suites_correctness_p0_test_orderby_mod_groovy, suites, test_orderby_mod | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:mod",
+      "rule_ids": [],
+      "matched_terms": [
+        "correctness",
+        "correctness_p0",
+        "groovy",
+        "mod",
+        "orderby",
+        "orderby_mod",
+        "p0",
+        "regression",
+        "regression_test_suites_correctness_p0_test_orderby_mod_groovy",
+        "suites",
+        "test_orderby_mod"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 7,
+          "end_line": 40,
+          "reason": "matched task/root-cause token",
+          "text": "    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_order_by_mod\") {\n   19:     sql \"\"\"set enable_nereids_planner=true\"\"\"\n   20:     sql \"\"\"\n   21:         drop table if exists order_by_mod_t;\n   22:     \"\"\"\n   23: \n   24:     sql \"\"\"\n   25:         create table order_by_mod_t(a int, b float, c int) \n   26:         duplicate key(a)\n   27:         distributed by hash(a) buckets 1\n   28:         properties (\"replication_num\" = \"1\");\n   29:     \"\"\"\n   30: \n   31:     sql \"\"\"\n   32:         insert into order_by_mod_t values (10, 3.3, 3), (20, 3.3, 3);;\n   33:     \"\"\"\n   34:     qt_select_mod \"\"\"\n   35:         select * from order_by_mod_t order by mod(a,c) limit 1;;\n   36:     \"\"\"\n   37:     qt_select_op \"\"\"\n   38:         select * from order_by_mod_t order by a % c limit 1;\n   39:     \"\"\"\n   40: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2520
+    },
+    {
+      "path": "be/test/vec/function/function_arithmetic_test.cpp",
+      "score": 239.5,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "rule-review-context+heuristic",
+      "reason": "Read-only declarative review context from be_integer_modulo_boundary. | Prefer fast BE unit tests before heavier regression. | Token overlap: arithmetic, arithmetic_test, be_test_vec_function_function_arithmetic_test_cpp, cpp, function, function_arithmetic_test, vec | Exact identifier overlap: mod (file content) | semantic path term:function | test context preferred for active semantic profile",
+      "selection_reason": "Read-only declarative review context from be_integer_modulo_boundary. | Prefer fast BE unit tests before heavier regression. | Token overlap: arithmetic, arithmetic_test, be_test_vec_function_function_arithmetic_test_cpp, cpp, function, function_arithmetic_test, vec | Exact identifier overlap: mod (file content) | semantic path term:function | test context preferred for active semantic profile",
+      "rule_ids": [
+        "be_integer_modulo_boundary",
+        "be_datetime_scalar_null_semantics",
+        "be_vectorized_function_execution"
+      ],
+      "matched_terms": [
+        "arithmetic",
+        "arithmetic_test",
+        "be_test_vec_function_function_arithmetic_test_cpp",
+        "cpp",
+        "function",
+        "function_arithmetic_test",
+        "vec"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 1,
+          "end_line": 21,
+          "reason": "matched task/root-cause token",
+          "text": "    1: // Licensed to the Apache Software Foundation (ASF) under one\n    2: // or more contributor license agreements.  See the NOTICE file\n    3: // distributed with this work for additional information\n    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: #include <stdint.h>\n   19: \n   20: #include <iomanip>\n   21: #include <string>"
+        },
+        {
+          "start_line": 24,
+          "end_line": 60,
+          "reason": "matched task/root-cause token",
+          "text": "   24: #include \"common/status.h\"\n   25: #include \"function_test_util.h\"\n   26: #include \"gtest/gtest_pred_impl.h\"\n   27: #include \"testutil/any_type.h\"\n   28: #include \"vec/core/types.h\"\n   29: #include \"vec/data_types/data_type_nullable.h\"\n   30: #include \"vec/data_types/data_type_number.h\"\n   31: \n   32: namespace doris::vectorized {\n   33: \n   34: TEST(function_arithmetic_test, function_arithmetic_mod_test) {\n   35:     std::string func_name = \"mod\";\n   36: \n   37:     {\n   38:         InputTypeSet input_types = {TypeIndex::Int32, TypeIndex::Int32};\n   39: \n   40:         DataSet data_set = {{{10, 1}, 0}, {{10, -2}, 0}, {{1234, 33}, 13}, {{1234, 0}, Null()}};\n   41: \n   42:         static_cast<void>(check_function<DataTypeInt32, true>(func_name, input_types, data_set));\n   43:     }\n   44: }\n   45: \n   46: TEST(function_arithmetic_test, function_arithmetic_divide_test) {\n   47:     std::string func_name = \"divide\";\n   48: \n   49:     {\n   50:         InputTypeSet input_types = {TypeIndex::Int32, TypeIndex::Int32};\n   51:         DataSet data_set = {{{1234, 34}, 36.294117647058826}, {{1234, 0}, Null()}};\n   52:         static_cast<void>(check_function<DataTypeFloat64, true>(func_name, input_types, data_set));\n   53:     }\n   54: \n   55:     {\n   56:         InputTypeSet input_types = {TypeIndex::Float64, TypeIndex::Float64};\n   57:         DataSet data_set = {{{1234.1, 34.6}, 35.667630057803464}, {{1234.34, 0.0}, Null()}};\n   58:         static_cast<void>(check_function<DataTypeFloat64, true>(func_name, input_types, data_set));\n   59:     }\n   60: }"
+        },
+        {
+          "start_line": 61,
+          "end_line": 97,
+          "reason": "matched task/root-cause token",
+          "text": "   61: \n   62: TEST(function_arithmetic_test, bitnot_test) {\n   63:     std::string func_name = \"bitnot\";\n   64: \n   65:     {\n   66:         InputTypeSet input_types = {TypeIndex::Int32};\n   67: \n   68:         DataSet data_set = {{{(int32_t)30}, ~(int32_t)30},\n   69:                             {{(int32_t)0}, ~(int32_t)0},\n   70:                             {{(int32_t)-10}, ~(int32_t)-10},\n   71:                             {{(int32_t)-10.44}, ~(int32_t)-10},\n   72:                             {{(int32_t)-999.888}, ~(int32_t)-999}};\n   73: \n   74:         static_cast<void>(check_function<DataTypeInt32, true>(func_name, input_types, data_set));\n   75:     }\n   76: }\n   77: \n   78: TEST(function_arithmetic_test, bitand_test) {\n   79:     std::string func_name = \"bitand\";\n   80: \n   81:     {\n   82:         InputTypeSet input_types = {TypeIndex::Int32, TypeIndex::Int32};\n   83: \n   84:         DataSet data_set = {{{(int32_t)30, (int32_t)12}, 30 & 12},\n   85:                             {{(int32_t)0, (int32_t)12}, 0 & 12},\n   86:                             {{(int32_t)-10, (int32_t)111}, -10 & 111},\n   87:                             {{(int32_t)-999, (int32_t)888}, -999 & 888}};\n   88: \n   89:         static_cast<void>(check_function<DataTypeInt32, true>(func_name, input_types, data_set));\n   90:     }\n   91: }\n   92: \n   93: TEST(function_arithmetic_test, bitor_test) {\n   94:     std::string func_name = \"bitor\";\n   95: \n   96:     {\n   97:         InputTypeSet input_types = {TypeIndex::Int32, TypeIndex::Int32};"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5853
+    },
+    {
+      "path": "be/test/util/bit_stream_utils_test.cpp",
+      "score": 210.5,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_util_bit_stream_utils_test_cpp, bit, bit_stream_utils_test, cpp, function, int, stream, util, utils | Exact identifier overlap: mod (file content) | test context preferred for active semantic profile",
+      "selection_reason": "Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_util_bit_stream_utils_test_cpp, bit, bit_stream_utils_test, cpp, function, int, stream, util, utils | Exact identifier overlap: mod (file content) | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "be_test_util_bit_stream_utils_test_cpp",
+        "bit",
+        "bit_stream_utils_test",
+        "cpp",
+        "function",
+        "int",
+        "stream",
+        "util",
+        "utils"
+      ],
+      "symbols": [
+        {
+          "name": "TestBitStreamUtil",
+          "kind": "class",
+          "container": null,
+          "line_start": 39,
+          "line_end": 39,
+          "signature": "class TestBitStreamUtil : public testing::Test {};",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "TestBitArrayValues",
+          "kind": "function",
+          "container": null,
+          "line_start": 102,
+          "line_end": 102,
+          "signature": "void TestBitArrayValues(int bit_width, int num_vals) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 21,
+          "end_line": 57,
+          "reason": "matched class symbol TestBitStreamUtil",
+          "text": "   21: #include <gtest/gtest-test-part.h>\n   22: \n   23: #include <boost/utility/binary.hpp>\n   24: #include <cstdint>\n   25: #include <string>\n   26: #include <vector>\n   27: \n   28: #include \"gtest/gtest_pred_impl.h\"\n   29: #include \"util/bit_stream_utils.inline.h\"\n   30: #include \"util/bit_util.h\"\n   31: #include \"util/faststring.h\"\n   32: \n   33: using std::string;\n   34: using std::vector;\n   35: \n   36: namespace doris {\n   37: \n   38: const int kMaxWidth = 64;\n   39: class TestBitStreamUtil : public testing::Test {};\n   40: \n   41: TEST(TestBitStreamUtil, TestBool) {\n   42:     const int len_bytes = 2;\n   43:     faststring buffer(len_bytes);\n   44: \n   45:     BitWriter writer(&buffer);\n   46: \n   47:     // Write alternating 0's and 1's\n   48:     for (int i = 0; i < 8; ++i) {\n   49:         writer.PutValue(i % 2, 1);\n   50:     }\n   51:     writer.Flush();\n   52:     EXPECT_EQ(buffer[0], BOOST_BINARY(1 0 1 0 1 0 1 0));\n   53: \n   54:     // Write 00110011\n   55:     for (int i = 0; i < 8; ++i) {\n   56:         switch (i) {\n   57:         case 0:"
+        },
+        {
+          "start_line": 84,
+          "end_line": 120,
+          "reason": "matched function symbol TestBitArrayValues",
+          "text": "   84:         bool val = false;\n   85:         bool result = reader.GetValue(1, &val);\n   86:         EXPECT_TRUE(result);\n   87:         switch (i) {\n   88:         case 0:\n   89:         case 1:\n   90:         case 4:\n   91:         case 5:\n   92:             EXPECT_EQ(val, false);\n   93:             break;\n   94:         default:\n   95:             EXPECT_EQ(val, true);\n   96:             break;\n   97:         }\n   98:     }\n   99: }\n  100: \n  101: // Writes 'num_vals' values with width 'bit_width' and reads them back.\n  102: void TestBitArrayValues(int bit_width, int num_vals) {\n  103:     const int kTestLen = BitUtil::Ceil(bit_width * num_vals, 8);\n  104:     const uint64_t mod = bit_width == 64 ? 1 : 1LL << bit_width;\n  105: \n  106:     faststring buffer(kTestLen);\n  107:     BitWriter writer(&buffer);\n  108:     for (int i = 0; i < num_vals; ++i) {\n  109:         writer.PutValue(i % mod, bit_width);\n  110:     }\n  111:     writer.Flush();\n  112:     EXPECT_EQ(writer.bytes_written(), kTestLen);\n  113: \n  114:     BitReader reader(buffer.data(), kTestLen);\n  115:     for (int i = 0; i < num_vals; ++i) {\n  116:         int64_t val = 0;\n  117:         bool result = reader.GetValue(bit_width, &val);\n  118:         EXPECT_TRUE(result);\n  119:         EXPECT_EQ(val, i % mod);\n  120:     }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4029
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_on",
+      "status": "missing",
+      "detail": "EXPLAIN with Nereids enabled is required.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_off",
+      "status": "missing",
+      "detail": "Result/plan comparison with Nereids disabled is required.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Create or locate a minimal SQL reproduction before selecting a patch location.",
+    "Compare results with Nereids enabled and disabled.",
+    "Compare EXPLAIN plans and identify whether the wrong result is caused by FE planning or BE execution.",
+    "Do not modify optimizer rules until the wrong plan shape is confirmed.",
+    "Add a SQL regression case under regression-test/suites/ that fails before the fix and passes after it."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "be_integer_modulo_boundary"
+    ],
+    "domains": [
+      "arithmetic_semantics"
+    ],
+    "production_candidates": [
+      {
+        "path": "be/src/vec/functions/modulo.cpp",
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+        "executable": true,
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "semantic_review_required": false,
+    "regression_authoring": [
+      {
+        "rule_id": "be_integer_modulo_boundary",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "auto"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/ExpectedInputTypesTest.java",
+      "pytest/qe/palo2/src/test_query_predicates.py",
+      "pytest/qe/palo2/src/test_query_numeric_function.py",
+      "regression-test/suites/correctness_p0/test_orderby_mod.groovy",
+      "be/test/vec/function/function_arithmetic_test.cpp",
+      "be/test/util/bit_stream_utils_test.cpp"
+    ],
+    "sql_hints": [
+      "test_mod",
+      "test_order_by_mod"
+    ],
+    "terms": [
+      "arithmetic",
+      "arithmetic_test",
+      "be_test_util_bit_stream_utils_test_cpp",
+      "be_test_vec_function_function_arithmetic_test_cpp",
+      "bit",
+      "bit_stream_utils_test",
+      "correctness",
+      "correctness_p0",
+      "cpp",
+      "expected",
+      "expected_input_types_test",
+      "expressions",
+      "fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_expected_input_types_test_java",
+      "function",
+      "function_arithmetic_test",
+      "functions",
+      "groovy",
+      "input",
+      "math",
+      "math_functions",
+      "mod",
+      "numeric",
+      "order",
+      "order_by_mod",
+      "orderby",
+      "orderby_mod",
+      "palo2",
+      "predicates",
+      "pytest",
+      "pytest_qe_palo2_src_test_query_numeric_function_py",
+      "pytest_qe_palo2_src_test_query_predicates_py",
+      "query_numeric_function",
+      "query_p0",
+      "query_predicates",
+      "regression_test_suites_correctness_p0_test_orderby_mod_groovy",
+      "regression_test_suites_query_p0_sql_functions_math_functions_test_mod_groovy",
+      "sql_functions",
+      "stream",
+      "test_mod",
+      "test_order_by_mod",
+      "test_orderby_mod",
+      "test_query_numeric_function",
+      "test_query_predicates",
+      "trees",
+      "util",
+      "utils",
+      "vec"
+    ],
+    "active_profiles": [
+      "sql_correctness",
+      "optimizer_planning",
+      "arithmetic_semantics",
+      "execution_engine",
+      "performance",
+      "load_ingestion",
+      "scalar_function_semantics"
+    ],
+    "active_profile_weights": {
+      "sql_correctness": "high",
+      "optimizer_planning": "medium",
+      "arithmetic_semantics": "high",
+      "execution_engine": "low",
+      "performance": "low",
+      "load_ingestion": "medium",
+      "scalar_function_semantics": "medium"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: trees | production expansion symbol terms: function, functions | matched production symbols: getAggregateFunctions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: trees | production expansion symbol terms: expressions, stream | matched production symbols: getGroupByExpressions, getOutputExpressions, getPartitionExpressions, isMaybeUsingStream, getExpressions, withPartitionExpressions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+          "score": 104.0,
+          "reason": "production expansion path terms: trees | production expansion symbol terms: function, functions | matched production symbols: supportedFunctions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/MaterializedViewUtils.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: utils | production expansion symbol terms: expressions, function, utils | matched production symbols: MaterializedViewUtils, extractNondeterministicFunction, checkPartition | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalPartitionTopN.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: trees | production expansion symbol terms: expressions, function, order | matched production symbols: getFunction, getOrderKeys, getExpressions, withPartitionKeysAndOrderKeys | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalPartitionTopN.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: trees | production expansion symbol terms: expressions, function, order | matched production symbols: getFunction, getOrderKeys, getExpressions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: arithmetic, function | production expansion symbol terms: arithmetic, function | matched production symbols: ArithmeticFunctionBinder, isBinaryArithmetic, bindBinaryArithmetic | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/insert/InsertUtils.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: trees, utils | production expansion symbol terms: function, utils | matched production symbols: InsertUtils, visitUnboundFunction | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/visitor/NondeterministicFunctionCollector.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: function, trees | production expansion symbol terms: expressions, function | matched production symbols: NondeterministicFunctionCollector, visit | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/rollup/ContainDistinctFunctionRollupHandler.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: function | production expansion symbol terms: function | matched production symbols: ContainDistinctFunctionRollupHandler, canRollup, doRollup | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/DistinctPredicatesRule.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: predicates | production expansion symbol terms: predicates | matched production symbols: DistinctPredicatesRule | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalAggregate.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: trees | production expansion symbol terms: expressions | matched production symbols: getGroupByExpressions, getOutputExpressions, getExpressions | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        }
+      ],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/util/ExpressionUtils.java",
+          "score": 82.5,
+          "reason": "production expansion path terms: util, utils | production expansion symbol terms: bit, expressions, function, input, numeric, predicates, utils | matched production symbols: ExpressionUtils, optionalAnd, and, optionalOr, or, shuttleExpressionWithLineage | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/util/PlanUtils.java",
+          "score": 75.0,
+          "reason": "production expansion path terms: util, utils | production expansion symbol terms: expressions, function, functions, input, predicates, utils | matched production symbols: PlanUtils, filter, filterOrSelf, fastGetInputSlots, collect, doCollect | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+          "score": 75.0,
+          "reason": "production expansion path terms: util, utils | production expansion symbol terms: arithmetic, bit, expected, function, input, utils | matched production symbols: TypeCoercionUtils, implicitCast, implicitCastPrimitive, implicitCastPrimitiveInternal, castIfNotMatchType, matchesType | semantic supporting candidate"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_bitmap.h",
+          "score": 74.0,
+          "reason": "production expansion path terms: function, functions, vec | production expansion symbol terms: bit, function, stream, vec | matched production symbols: AggregateFunctionBitmapUnionOp, AggregateFunctionBitmapIntersectOp, AggregateFunctionGroupBitmapXorOp, AggregateFunctionBitmapData, write, read | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+          "score": 73.5,
+          "reason": "production expansion symbol terms: expressions, function, functions, input, predicates | matched production symbols: select, aggFuncsDiff, extractAggFunctionAndReplaceSlot, replaceAggFuncInput, checkPreAggStatus, checkAggregateFunctions | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_bit.cpp",
+          "score": 71.0,
+          "reason": "production expansion path terms: bit, cpp, function, functions, vec | production expansion symbol terms: bit, function | matched production symbols: register_aggregate_function_bit | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/NumericArithmetic.java",
+          "score": 70.5,
+          "reason": "production expansion path terms: arithmetic, expressions, functions, numeric, trees | production expansion symbol terms: arithmetic, input, numeric | matched production symbols: NumericArithmetic, inputOutOfBound, checkOutputBoundary | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java",
+          "score": 67.5,
+          "reason": "production expansion path terms: expressions, trees | production expansion symbol terms: arithmetic, bit, function, mod, order | matched production symbols: visitAggregateFunction, visitScalarFunction, visitTableValuedFunction, visitTableGeneratingFunction, visitWindowFunction, visitBoundFunction | semantic supporting candidate"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_bitmap_agg.h",
+          "score": 66.5,
+          "reason": "production expansion path terms: function, functions, vec | production expansion symbol terms: bit, function, stream | matched production symbols: AggregateFunctionBitmapAggData, merge, write, read, AggregateFunctionBitmapAgg | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+          "score": 66.0,
+          "reason": "production expansion symbol terms: expressions, function, functions, stream | matched production symbols: normalizeArguments, checkWhetherPushDownMinMax, maybeUsingStreamAgg, getHashAggregatePartitionExpressions, tryConvertToMultiDistinct | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_bit.h",
+          "score": 65.0,
+          "reason": "production expansion path terms: bit, function, functions, vec | production expansion symbol terms: bit, function | matched production symbols: AggregateFunctionBaseData, write, read, get, AggregateFunctionGroupBitOrData, add | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_corr.cpp",
+          "score": 65.0,
+          "reason": "production expansion path terms: cpp, function, functions, vec | production expansion symbol terms: function, functions | matched production symbols: register_aggregate_functions_corr, register_aggregate_functions_corr_welford | BE aggregate function surface inferred from aggregate semantics"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/exec/olap_utils.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: utils | production expansion symbol terms: function | matched production symbols: to_olap_filter_type | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/exec/tablet_info.h",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: function, input | matched production symbols: partial_update_input_columns, get_partition_function | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/common/agg_utils.h",
+          "score": -71.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: utils | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/common/data_gen_functions/vdata_gen_function_inf.h",
+          "score": -65.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: VDataGenFunctionInf | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/common/data_gen_functions/vnumbers_tvf.cpp",
+          "score": -65.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp, functions | production expansion symbol terms: function | matched production symbols: VDataGenFunctionInf | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/common/data_gen_functions/vnumbers_tvf.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: function | matched production symbols: VNumbersTVF | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/aggregation_sink_operator.cpp",
+          "score": -71.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/aggregation_source_operator.cpp",
+          "score": -71.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/analytic_source_operator.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp | production expansion symbol terms: order | matched production symbols: AnalyticLocalState::_update_order_by_range | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/distinct_streaming_aggregation_operator.cpp",
+          "score": -63.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp | production expansion symbol terms: input | matched production symbols: DistinctStreamingAggOperatorX::need_more_input_data | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/exchange_sink_operator.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp | production expansion symbol terms: input | matched production symbols: ExchangeSinkLocalState::_send_new_partition_batch | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/hashjoin_probe_operator.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cpp | production expansion symbol terms: input | matched production symbols: HashJoinProbeOperatorX::need_more_input_data | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        }
+      ]
+    },
+    "deferred_be_candidates": [
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_reader_first_last.h",
+        "score": 59.0,
+        "reason": "Deferred BE runtime/reader/block/runtime_state/vexpr candidate until BE evidence exists. production expansion path terms: function, functions, vec | production expansion symbol terms: function, vec | matched production symbols: CopiedValue, ReaderFunctionFirstData, ReaderFunctionFirstNonNullData, ReaderFunctionLastData, ReaderFunctionLastNonNullData, ReaderFunctionData | BE aggregate function surface inferred from aggregate semantics"
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_reader.cpp",
+        "score": 57.5,
+        "reason": "Deferred BE runtime/reader/block/runtime_state/vexpr candidate until BE evidence exists. production expansion path terms: cpp, function, functions, vec | production expansion symbol terms: function | matched production symbols: register_aggregate_function_reader_load, register_aggregate_function_replace_reader_load | BE aggregate function surface inferred from aggregate semantics"
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_reader.h",
+        "score": 51.5,
+        "reason": "Deferred BE runtime/reader/block/runtime_state/vexpr candidate until BE evidence exists. production expansion path terms: function, functions, vec | production expansion symbol terms: function | matched production symbols: AggregateFunctionSimpleFactory | BE aggregate function surface inferred from aggregate semantics"
+      }
+    ],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+      "be/src/vec/aggregate_functions/aggregate_function_bitmap.h",
+      "be/src/vec/aggregate_functions/aggregate_function_bit.cpp",
+      "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+      "fe/fe-common/src/main/java/org/apache/doris/common/io/FastByteArrayInputStream.java"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/algebra/Aggregate.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalStorageLayerAggregate.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_bitmap.h",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_bit.cpp",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 68154,
+    "remaining_bytes": 193990,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": true,
+      "scored_files": 18639,
+      "trimmed_files": 18576,
+      "evidence_score_floor": 130.0,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [
+        {
+          "candidate": "be/test/runtime/load_stream_test.cpp",
+          "ranking_score": 103.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "be/test/vec/aggregate_functions/agg_replace_test.cpp",
+          "ranking_score": 90.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "be/test/runtime/routine_load_task_executor_test.cpp",
+          "ranking_score": 88.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "be/src/pipeline/exec/operator.h",
+          "ranking_score": 88.0,
+          "reason": "weak_context_below_direct_evidence"
+        }
+      ],
+      "trimmed_sample_truncated": true,
+      "authorization_granted": false,
+      "omitted_source_candidates": 29,
+      "direct_evidence_files": 11,
+      "protected_files": 10
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51062-modulo-boundary",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-11-05T03:19:11Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-27-v1.31-semantic-review-contract"
+    },
+    "run_manifest": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-51062-modulo-boundary/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-51062-modulo-boundary/patch-plan.json",
+        "exists": true,
+        "sha256": "b04aa488d1d21a4e05fb35323bb1a18e7fb5e449af6d377ecb67542e96defb9f",
+        "size": 9168,
+        "run_id": "issue-51062-modulo-boundary",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/repo-index/summary.json",
+        "exists": true,
+        "sha256": "d1a0844d0e445a971d684842898f35442daebf0d694c6b0cfec2024042a4289c",
+        "size": 3653
+      },
+      {
+        "path": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/repo-index/files.jsonl",
+        "exists": true,
+        "sha256": "0622c1c89d1d1be1525fd88121cea20fb7497c26b54432a06bcabfeb626150a4",
+        "size": 15894715
+      },
+      {
+        "path": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/repo-index/symbols.jsonl",
+        "exists": true,
+        "sha256": "3d62ee91ba423ae87e4ec3be75e995f14cd3d28c5eb707960cdd6b0a68bbd916",
+        "size": 29120842
+      },
+      {
+        "path": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/repo-index/tests.jsonl",
+        "exists": true,
+        "sha256": "099a95c4dbf65e9e8bf70825c73672f2fa33f56ca9d0b9df1e2435b3811efbce",
+        "size": 7145229
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

@@ -1,0 +1,27 @@
+# be/src/vec/functions/function_cast.cpp
+score=343.5 bucket=primary priority=high
+reason=Declarative production candidate from be_numeric_date_cast_semantics. | Read-only declarative review context from be_numeric_date_cast_semantics. | direct_hint_match. Inferred from selected tests / SQL hints. production expansion path terms: cast, function, functions | production expansion symbol terms: cast, function | matched production symbols: register_function_cast | typed numeric/decimal-to-date conversion maps to the vectorized CAST implementation | Token overlap: cast, function, functions | semantic path term:cast | semantic path term:function | semantic path term:function_cast | semantic path token group:cast,function
+
+## lines 7-28: matched function symbol register_function_cast
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: // This file is copied from
+   18: // https://github.com/ClickHouse/ClickHouse/blob/master/src/Functions/FunctionsConversion.h
+   19: // and modified by Doris
+   20: #include "vec/functions/function_cast.h"
+   21: 
+   22: #include "vec/functions/simple_function_factory.h"
+   23: 
+   24: namespace doris::vectorized {
+   25: void register_function_cast(SimpleFunctionFactory& factory) {
+   26:     factory.register_function<FunctionBuilderCast>();
+   27: }
+   28: } // namespace doris::vectorized

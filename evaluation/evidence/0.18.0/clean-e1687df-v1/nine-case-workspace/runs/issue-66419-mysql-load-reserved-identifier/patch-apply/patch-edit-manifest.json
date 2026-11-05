@@ -1,0 +1,311 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-27-v2.6-reviewed-mapped-scope",
+  "generated_at": "2026-11-05T03:21:30Z",
+  "mode": "patch_manifest",
+  "blocked_reasons": [],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-76b485461ea4",
+        "group_key": "authoritative-root-cause:fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "score": 250,
+        "files": [
+          "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=362",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "production path"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-76b485461ea4",
+    "human_selection_required": false,
+    "decision": "resolved"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "LOAD DATA LOCAL INFILE rejects a backtick-quoted reserved-word column in its SQL column list even though SELECT, INSERT, and a direct Stream Load columns header accept the quoted identifier.\nApache Doris 4.0.2; replay routing target remains branch-3.1 and does not claim runtime reproduction on 3.1\nCREATE TABLE test_execute (id INT NOT NULL, `execute` VARCHAR(100), name VARCHAR(100)) UNIQUE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES(\"replication_num\"=\"1\");\ntwo comma-separated rows with id, execute, and name values\nLOAD DATA LOCAL INFILE '/tmp/test.csv' INTO TABLE test_execute COLUMNS TERMINATED BY ',' LINES TERMINATED BY '\\n' (id,`execute`,name);\nSyntaxParseException reports mismatched input 'execute'\nthe quoted identifier is preserved and both rows load successfully",
+      "exact_identifiers": [
+        "test_execute",
+        "execute",
+        "replication_num",
+        "syntax_parse_exception",
+        "varchar",
+        "key",
+        "hash",
+        "properties"
+      ],
+      "active_profiles": [
+        "load_ingestion",
+        "backup_restore"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "symbols": [
+          "MysqlLoadManager",
+          "MySqlLoadContext",
+          "getRequest",
+          "setRequest",
+          "MySqlLoadFailRecord",
+          "executeMySqlLoadJobFromStmt",
+          "cancelMySqlLoad",
+          "getErrorUrlByLoadId",
+          "extractTimeOut",
+          "getColumns"
+        ],
+        "matched_terms": [
+          "columns",
+          "exception",
+          "execute",
+          "fe",
+          "id",
+          "input",
+          "insert",
+          "int",
+          "job",
+          "load",
+          "loadv2",
+          "my",
+          "mysql",
+          "request",
+          "select",
+          "sql",
+          "stream",
+          "table"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-76b485461ea4"
+    ],
+    "selected_group_id": "localization-76b485461ea4",
+    "required_test_mappings": [
+      {
+        "test_path": "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+        "group_ids": [
+          "localization-76b485461ea4"
+        ],
+        "source_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+        ],
+        "semantic_identifiers": [],
+        "reasons": [
+          "issue-level regression contract",
+          "active issue identifier occurrences=14",
+          "from context_pack",
+          "context relevance score=300.5",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "test path"
+        ]
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 86932,
+      "remaining_bytes": 175212,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": [],
+      "relevance_filter": {
+        "policy": "direct_evidence_weak_context_filter/v1",
+        "active": true,
+        "scored_files": 18687,
+        "trimmed_files": 10896,
+        "evidence_score_floor": 130.0,
+        "competitive_score_gap": 10,
+        "trimmed_sample": [
+          {
+            "candidate": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadManager.java",
+            "ranking_score": 88.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "be/src/runtime/runtime_state.h",
+            "ranking_score": 82.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "fe/fe-core/src/main/java/org/apache/doris/load/DeleteHandler.java",
+            "ranking_score": 80.5,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "fe/fe-core/src/main/java/org/apache/doris/load/ExportMgr.java",
+            "ranking_score": 80.5,
+            "reason": "weak_context_below_direct_evidence"
+          }
+        ],
+        "trimmed_sample_truncated": true,
+        "authorization_granted": false,
+        "omitted_source_candidates": 2225,
+        "direct_evidence_files": 11,
+        "protected_files": 11
+      }
+    }
+  },
+  "allowed_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+  ],
+  "allowed_test_files": [
+    "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+    "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/LoadJobTest.java",
+    "be/test/olap/segments_key_bounds_truncation_test.cpp",
+    "regression-test/data/load_p0/mysql_load/test_mysql_load.out"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/IngestionLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BrokerLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BulkLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManager.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/routineload/KafkaRoutineLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadManager.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/DeleteJob.java",
+    "fe/fe-common/src/main/java/org/apache/doris/common/io/Roaring64Map.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/InsertLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/datasource/property/fileformat/CsvFileFormatProperties.java"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy"
+  ],
+  "regression_test_policy": {
+    "action": "modify_existing",
+    "decision_source": "declarative_rule",
+    "rule_ids": [
+      "mysql_local_load_request_semantics"
+    ],
+    "test_files": [
+      "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy"
+    ],
+    "expected_output_files": [
+      "regression-test/data/load_p0/mysql_load/test_mysql_load.out"
+    ],
+    "golden_output": "auto",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "same_test_fail_before_pass_after"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/patch-plan.json",
+    "context_pack": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/spec-change/spec-change.json",
+    "evidence": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/evidence.yaml",
+    "candidate_patch": null
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-66419-mysql-load-reserved-identifier",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-11-05T03:21:30Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-27-v2.6-reviewed-mapped-scope"
+    },
+    "run_manifest": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/patch-plan.json",
+        "exists": true,
+        "sha256": "c2dd50ad0928f5f40c6203e41425b0ffccaf871e588f35770c5491eb5c7926c5",
+        "size": 9290,
+        "run_id": "issue-66419-mysql-load-reserved-identifier",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "ffd5ea87aa277645a85dbec41efc33d5c383c1abfb454b890961049fa7b53253",
+        "size": 117341,
+        "run_id": "issue-66419-mysql-load-reserved-identifier",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "e4ba45a261ec9ba977e441667c89b4be4ee150e7f9c3e065b7ba6f33a3796bcb",
+        "size": 5916,
+        "run_id": "issue-66419-mysql-load-reserved-identifier",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-quality.SvHoIv/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/evidence.yaml",
+        "exists": true,
+        "sha256": "1535617fe4b0be1660e16a9b441075ec234206efa07fe2fc3666108eeb2b1183",
+        "size": 1915,
+        "run_id": "issue-66419-mysql-load-reserved-identifier",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

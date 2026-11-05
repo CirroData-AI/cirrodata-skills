@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java
+score=184.0 bucket=supporting priority=high
+reason=Token overlap: analysis, check, code, collect, fe_fe_core_src_test_java_org_apache_doris_nereids_rules_analysis_generate_function_java, function, functions, generate, generate_function, int | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic path term:function | semantic path term:nereids | semantic symbol term:nullable,source
+
+## lines 80-116: matched class symbol GenerateFunction
+   80: import java.io.IOException;
+   81: import java.lang.reflect.Field;
+   82: import java.lang.reflect.Modifier;
+   83: import java.nio.charset.StandardCharsets;
+   84: import java.util.Arrays;
+   85: import java.util.Collection;
+   86: import java.util.Collections;
+   87: import java.util.Comparator;
+   88: import java.util.Iterator;
+   89: import java.util.List;
+   90: import java.util.Map;
+   91: import java.util.Map.Entry;
+   92: import java.util.Optional;
+   93: import java.util.Set;
+   94: import java.util.TreeMap;
+   95: import java.util.function.Supplier;
+   96: import java.util.stream.Collectors;
+   97: 
+   98: public class GenerateFunction {
+   99: 
+  100:     static final Set<String> unaryArithmeticOperators = Arrays.stream(ArithmeticExpr.Operator.values())
+  101:             .filter(ArithmeticExpr.Operator::isUnary)
+  102:             .map(Operator::getName)
+  103:             .collect(Collectors.toSet());
+  104: 
+  105:     static final Set<String> binaryArithmeticOperators = Arrays.stream(ArithmeticExpr.Operator.values())
+  106:             .filter(ArithmeticExpr.Operator::isBinary)
+  107:             .map(Operator::getName)
+  108:             .collect(Collectors.toSet());
+  109: 
+  110:     static final Set<String> binaryComparisonOperators = Arrays.stream(BinaryPredicate.Operator.values())
+  111:             .map(BinaryPredicate.Operator::getName)
+  112:             .collect(Collectors.toSet());
+  113: 
+  114:     static final Set<String> binaryCompoundPredicateOperators = ImmutableSet.of("and", "or");
+  115: 
+  116:     static final Set<String> unaryCompoundPredicateOperators = ImmutableSet.of("not");
+
+## lines 238-274: matched method symbol isIdenticalSignature
+  238:             new ImmutableSortedSet.Builder(String.CASE_INSENSITIVE_ORDER)
+  239:                     .add("min").add("max").add("lead").add("lag")
+  240:                     .add("first_value").add("last_value").add("abs")
+  241:                     .add("positive").add("negative").build();
+  242: 
+  243:     private static final ImmutableSet<String> DECIMAL_WIDER_TYPE_SET =
+  244:             new ImmutableSortedSet.Builder(String.CASE_INSENSITIVE_ORDER)
+  245:                     .add("sum").add("avg").add("multi_distinct_sum").build();
+  246: 
+  247:     private static final Set<String> onlyUsedInAnalyticFunction = ImmutableSet.of(
+  248:             "lag", "lead", "dense_rank", "rank", "row_number", "first_value", "last_value", "first_value_rewrite",
+  249:             "ntile"
+  250:     );
+  251: 
+  252:     private static final Set<String> distinctFunctions = ImmutableSet.of(
+  253:             "approx_count_distinct", "multi_distinct_count", "multi_distinct_sum", "sum_distinct"
+  254:     );
+  255: 
+  256:     static boolean isIdenticalSignature(String functionName) {
+  257:         return functionName.startsWith("castto") || identicalSignatureFunctions.contains(functionName);
+  258:     }
+  259: 
+  260:     static boolean isNullOrIdenticalSignature(String functionName) {
+  261:         return nullOrIdenticalSignatureFunctions.contains(functionName);
+  262:     }
+  263: 
+  264:     static boolean isImplicitlyCastableSignature(String functionName) {
+  265:         return implicitlyCastableSignatureFunctions.contains(functionName);
+  266:     }
+  267: 
+  268:     static boolean isArrayFunction(Function function) {
+  269:         return function.getReturnType().isArrayType() || Arrays.stream(function.getArgs()).anyMatch(Type::isArrayType);
+  270:     }
+  271: 
+  272:     @Test
+  273:     @Disabled
+  274:     @Developing
+
+## lines 286-322: matched method symbol generateFunctionsFile
+  286:                  .collect(ImmutableMap.toImmutableMap(Entry::getKey, Entry::getValue)); */
+  287: 
+  288:         // Pair<className, Pair<functionName, code>>
+  289:         List<Pair<String, Pair<String, String>>> codeInfos = functionCodes.entrySet()
+  290:                 .stream()
+  291:                 .map(kv -> Pair.of(getClassName(kv.getKey()), Pair.of(kv.getKey(), kv.getValue())))
+  292:                 .sorted(Comparator.comparing(Pair::key))
+  293:                 .collect(Collectors.toList());
+  294: 
+  295:         // System.out.println(codeInfos.stream().map(kv -> kv.second.first).collect(Collectors.joining("\n")));
+  296: 
+  297:         generateFunctionsFile(catalogFunctionType, codeInfos);
+  298: 
+  299:         generateFunctionVisitorFile(catalogFunctionType, codeInfos);
+  300: 
+  301:         generateBuiltinFunctionsFile(catalogFunctionType, codeInfos);
+  302:     }
+  303: 
+  304:     private void generateFunctionsFile(Class catalogFunctionType, List<Pair<String, Pair<String, String>>> codesInfo) throws IOException {
+  305:         File generatedFunPath = new File(getClass().getResource("/").getFile(),
+  306:                 "../generated-sources/org/apache/doris/nereids/trees/expressions/functions/" + getPackageType(catalogFunctionType));
+  307:         // File funPath = new File(getClass().getResource("/").getFile(),
+  308:         //         "../../src/main/java/org/apache/doris/nereids/trees/expressions/functions/" + getPackageType(catalogFunctionType));
+  309:         generatedFunPath.mkdirs();
+  310:         for (Pair<String, Pair<String, String>> codeInfo : codesInfo) {
+  311:             String className = codeInfo.key();
+  312:             String code = codeInfo.value().value();
+  313:             File generatedFunctionFile = new File(generatedFunPath, className + ".java");
+  314:             // File functionFile = new File(funPath, className + ".java");
+  315:             if (!generatedFunctionFile.exists()) {
+  316:                 generatedFunctionFile.createNewFile();
+  317:                 FileUtils.writeStringToFile(generatedFunctionFile, code, StandardCharsets.UTF_8);
+  318:             }
+  319:         }
+  320:     }
+  321: 
+  322:     private void generateBuiltinFunctionsFile(

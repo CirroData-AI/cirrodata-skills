@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Freeze clean e1687df evidence for seventeen investigations, four unreviewed action cycles, two real-source recovery comparisons, controlled drift rejection, nine-case repository non-regression and six cross-branch selections. Consume the fresh paired candidate arm with actual missing labels: blocked, eleven independent responses and zero structured approvals. Preserve the pre-discovery checkout orchestration failure and full rerun; no runtime, held-out or release claim.
+
 - Add source-only, hash-bound paired investigation quality scoring and rank-blind two-arm role/coverage work. Require complete approved responsibility alternatives with companions, classify both contexts, preserve blocked/unavailable attempts and separate original/extension plus autonomous/assisted metrics. Real labels remain missing; no quality or release acceptance is claimed.
 
 - Specialize investigation counterevidence checks by explicit relation kind and retain bounded two-hop exact-anchor navigation chains with RPC direction metadata. Freeze a seventeen-input dirty-control development probe and four unreviewed action cycles without changing display scope, budgets, permissions or historical predictions.
