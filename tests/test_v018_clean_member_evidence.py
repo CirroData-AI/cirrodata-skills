@@ -26,9 +26,11 @@ class CleanMemberEvidenceTest(unittest.TestCase):
         base=ROOT/'evaluation/global-investigation-labels-v4/review-requests/2026-11-05-clean-570fb18-context-v1'
         inventory=json.loads((base/'inventory.json').read_bytes())
         actual={str(p.relative_to(base)) for p in base.rglob('*') if p.is_file() and p!=base/'inventory.json'}
-        self.assertEqual(actual,{r['path'] for r in inventory['files']})
+        # Only the filled human form is mutable. Its exact original must stay
+        # bound by the pre-fill backup; source bytes and inventory are not reset.
+        self.assertEqual(actual,{r['path'] for r in inventory['files']}|{'review-form.pre-fill.bak.md'})
         for item in inventory['files']:
-            path=base/item['path']
+            path=base/('review-form.pre-fill.bak.md' if item['path']=='review-form.md' else item['path'])
             self.assertEqual(item['size_bytes'],path.stat().st_size)
             self.assertEqual(item['sha256'],hashlib.sha256(path.read_bytes()).hexdigest())
         packet=json.loads((base/'source-review.json').read_bytes())

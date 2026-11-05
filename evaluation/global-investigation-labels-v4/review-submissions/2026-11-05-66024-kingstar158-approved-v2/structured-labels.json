@@ -1,0 +1,60 @@
+{
+  "format": "investigation-structured-labels/v1",
+  "summary_sha256": "da4cfa7140539a46a5efa9263f4f7fbc5afa5dd591d69f94433105bcecb2583c",
+  "cases": [
+    {
+      "case_id": "community-66024-v1",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "63eb9c9add694b743f9573b6a650f8a7f8a2372e292552b436b88c26b587c734",
+      "responsibility_groups": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/MetaInfoAction.java"
+          ],
+          "required_companions": [
+            "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/QueryStatsAction.java",
+            "regression-test/suites/auth_p0/test_http_meta_databases_auth.groovy"
+          ],
+          "read_only_context": [
+            "fe/fe-core/src/main/java/org/apache/doris/httpv2/meta/MetaService.java",
+            "fe/fe-core/src/main/java/org/apache/doris/system/SystemInfoService.java",
+            "regression-test/suites/auth_p0/test_http_meta_tables_auth.groovy"
+          ]
+        }
+      ],
+      "relevant_context_paths": [],
+      "unrelated_paths": [
+        "be/src/http/http_handler_with_auth.cpp",
+        "be/src/service/http_service.cpp",
+        "be/test/http/http_auth_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowCacheHotSpotStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/BootstrapFinishAction.java",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/restv2/AddStoragePolicyAction.java",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/restv2/ESCatalogAction.java",
+        "fe/fe-core/src/main/java/org/apache/doris/resource/Tag.java"
+      ],
+      "source_blobs": {
+        "be/src/http/http_handler_with_auth.cpp": "ae5c024e76d09399ef90af9dc4c9ab15924d8d8f",
+        "be/src/service/http_service.cpp": "3fae307b7ad627b45b671805b40e559c8b77239f",
+        "be/test/http/http_auth_test.cpp": "f39e61aa6e2cf7cec2d05b8f1fa6ebfd502f58af",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowCacheHotSpotStmt.java": "c6dc1fe4d7ad395a6974324a223d1e37b2cf454d",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/meta/MetaService.java": "225516bdd1733dbec759fd1124fd9619b9e2c472",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/BootstrapFinishAction.java": "6ea4977aaec9238d484c5472b76394c4cccb3aeb",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/MetaInfoAction.java": "81216fe2007098316acaee7d823b2324ec4222ee",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/QueryStatsAction.java": "6907961bee94caf7081cbf2374e00f71cbe1dff2",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/restv2/AddStoragePolicyAction.java": "d1d1aee62d9e94f5c8ec637189735e82d2e962a7",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/restv2/ESCatalogAction.java": "05afa3a151d80931924d703406ec0befc63da2c0",
+        "fe/fe-core/src/main/java/org/apache/doris/resource/Tag.java": "17b7db694efa84da7734eaff9b0fedb79c0a36d9",
+        "fe/fe-core/src/main/java/org/apache/doris/system/SystemInfoService.java": "07535da3953f77a5b598b9dee533b318d5f038f8",
+        "regression-test/suites/auth_p0/test_http_meta_databases_auth.groovy": "c515b5c83ea722ee20544c537047a196abc333b8",
+        "regression-test/suites/auth_p0/test_http_meta_tables_auth.groovy": "b2fd5914352808ca139ea50d5b7b0c51ee6c21e3"
+      },
+      "human_approval": {
+        "reviewer": "kingstar158",
+        "independence_attested": true,
+        "source": "explicit_human_response",
+        "approved_payload_sha256": "a55ecc593fd25541237b681c51bed00270d9fcf53bdb5233a16e0c996bc6de81"
+      }
+    }
+  ]
+}

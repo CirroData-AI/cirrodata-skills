@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record kingstar158's exact single-case #66024 source-responsibility payload approval append-only. Strict consumption verifies one structured label while preserving eleven independent cases, unavailable baseline contract, no runtime/coverage approval and blocked paired quality with zero scored cases. Retain the null draft, other pending cases and failed first export; grant no repair or release authority.
+
 - Freeze clean 570fb18 seventeen-input investigations, four unreviewed action cycles, two real-source recoveries, controlled drift rejection, nine-case replay and six cross-branch non-regression comparisons. Preserve 524 hash-bound files, 738 clean-control tests and blocked paired quality consumption; provide rank-blind changed-context source material without inferring independent approval, correctness or release readiness.
 
 - Add bounded explicit Java guard-field and HTTP return-delegation navigation with exact declared-type/blob bindings, overload/unknown preservation, kind-specific counterevidence tasks and plain-word query suppression. Preserve budget-starvation and broad-member failures alongside a seventeen-input development comparison; permissions stay empty, independent labels and formal quality/release acceptance remain blocked.
