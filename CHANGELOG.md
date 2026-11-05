@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Preserve explicit same-file relation anchors as distinct bounded investigation questions and retain the uninspected side after exact feedback. Add literal local CMake source and test-include links plus simple local RPC-signature/type navigation; keep dynamic, imported, missing and compiler-dependent relationships unresolved, without granting scope or test coverage.
+
+- Append the 2026-11-05 #51008 participant supplement with its predecessor binding. Independent responses remain eleven, structured labels and quality metrics remain pending; do not promote repeated participant support into independent review.
+
+- Prepare rank-blind, evaluator-only structured review worklists from bound raw issue inputs, run contracts and frozen reports. Preserve all attempts, keep citation paths unclassified and role/approval fields empty; reject drift, truncated inventories and nonempty investigation permissions. Actual labels and quality metrics remain pending.
+
 - Add evaluator-only consumption of bound independent review receipts and explicitly approved structured responsibility/companion/context labels. Keep missing structure and baseline inapplicability separate; never infer necessary files from citation presence or grant repair authority.
 
 - Preserve an uninspected explicit relation side in a different file sharing the same directory hypothesis. Suppress exact generated questions after feedback while retaining conservative handling of manual actions and the existing eight-question/read budgets.

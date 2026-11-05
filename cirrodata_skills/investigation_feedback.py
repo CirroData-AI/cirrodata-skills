@@ -133,7 +133,10 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
                                                  or question['hypothesis_id'] in matched_groups):
             other_side=any(q.get('distinguishing_relation')==question.get('distinguishing_relation')
                            and q.get('distinguishing_relation') is not None
-                           and q['path']!=question['path'] for q in matched)
+                           and (q['path']!=question['path']
+                                or (q.get('relation_side') is not None
+                                    and question.get('relation_side') is not None
+                                    and q['relation_side']!=question['relation_side'])) for q in matched)
             next_questions.append({'proposal_id':question['id'],'hypothesis_id':question['hypothesis_id'],
                                    'reason':'inspect_other_relation_side' if question['hypothesis_id'] in related or other_side
                                             else 'uninspected_existing_question'})

@@ -18,13 +18,16 @@ def comparison_links(relations: list[dict], *, limit: int = 32) -> dict:
                                'kind':source['kind'],'symbol':source['symbol']})
         for target in source.get('targets', []):
             identity = (source['path'],source['blob_id'],source['symbol'],source['kind'],source.get('key',''),
-                        target['path'],target['blob_id'],target['symbol'])
+                        source['line'], source.get('byte_offset', -1),
+                        target['path'],target['blob_id'],target['symbol'],target['line'],target.get('byte_offset', -1))
             edges[identity] = {
                 'kind':source['kind'], 'source_anchor_key':source.get('key',''),
                 'source_path':source['path'],'source_blob_id':source['blob_id'],
                 'source_symbol':source['symbol'],'source_line':source['line'],
                 'target_path':target['path'],'target_blob_id':target['blob_id'],
                 'target_symbol':target['symbol'],'target_line':target['line'],
+                **({'source_byte_offset':source['byte_offset']} if 'byte_offset' in source else {}),
+                **({'target_byte_offset':target['byte_offset']} if 'byte_offset' in target else {}),
                 'source_group_id':group_id(source['path']),'target_group_id':group_id(target['path']),
                 'basis':'explicit_index_navigation_not_semantic_ownership',
                 'root_cause_confirmed':False}

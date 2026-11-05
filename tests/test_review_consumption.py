@@ -41,6 +41,22 @@ class ReviewConsumptionTest(unittest.TestCase):
         self.assertIsNone(report['responsibility_recall'])
         self.assertFalse(report['prediction_input'] or report['automatic_mutation_authorized'])
 
+    def test_51008_supplement_is_append_only_participant_feedback_not_a_twelfth_independent_review(self):
+        summary = PACKET / 'review-submissions/2026-11-05-summary-v5.json'
+        data = json.loads(summary.read_bytes())
+        report = consume_reviews(PACKET,summary,sha(summary))
+        self.assertEqual(11,report['independent_responses'])
+        self.assertEqual(9,report['independent_supports'])
+        self.assertEqual(0,report['structured_labels_verified'])
+        case = next(c for c in report['cases'] if c['case_id']=='issue-51008-distribution-column-length')
+        self.assertEqual('participant_response',case['consumption_status'])
+        self.assertFalse(case['independent_review'])
+        row = next(c for c in data['records'] if c['case_id']==case['case_id'])
+        record = json.loads((PACKET/row['record']).read_bytes())
+        self.assertIn('参与此例定位',record['verbatim_reply'])
+        self.assertEqual(record['supersedes_review_sha256'],sha(PACKET/record['supersedes_review_record']))
+        self.assertFalse(report['quality_metrics_calculated'] or report['automatic_mutation_authorized'])
+
     def test_forged_independence_or_identity_cannot_override_bound_human_receipts(self):
         for field, value in [('independent_review', True), ('reviewer', 'another-reviewer')]:
             with self.subTest(field=field), tempfile.TemporaryDirectory() as directory:

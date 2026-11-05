@@ -76,28 +76,40 @@ def extract_anchors(path: str, text: str, blob_id: str, *, complete: bool) -> li
             key = m[1] + (second[1] if second else '')
             emit('grammar_entry', key, m.start(), m[3])
     if path.endswith(('.proto', '.thrift')):
-        for m in re.finditer(r'\b(?:message|struct|service|enum)\s+(\w+)\s*\{', code):
+        from .literal_dependency_navigation import protocol_code
+        declarations = protocol_code(path, text)
+        for m in re.finditer(r'\b(?:message|struct|service|enum)\s+(\w+)\s*\{', declarations):
             emit('protocol_declaration', m[1], m.start(), m[1])
+    from .literal_dependency_navigation import dependency_anchors
+    for anchor in dependency_anchors(path, text):
+        fields = dict(anchor)
+        kind, key, offset, symbol = (fields.pop(name) for name in ('kind','key','offset','symbol'))
+        emit(kind, key, offset, symbol, **fields)
     return sorted(records, key=lambda r: (r['kind'], r['key'], r['line']))
 
 
-def resolve_anchors(records: list[dict]) -> list[dict]:
+def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None = None) -> list[dict]:
     partners = {'function_registration': {'function_fold', 'function_execution'},
                 'function_fold': {'function_registration', 'function_execution'},
                 'function_execution': {'function_registration', 'function_fold'},
                 'grammar_label': {'grammar_visitor'}, 'grammar_visitor': {'grammar_label'},
                 'grammar_entry': {'grammar_visitor'}}
-    by_key = {}
+    by_key, by_path = {}, {}
     inherited_by_owner = {}
     for record in records:
         by_key.setdefault(record['key'], []).append(record)
+        by_path.setdefault(record['path'], []).append(record)
         if record['kind']=='java_inheritance':
             inherited_by_owner.setdefault((record['path'],record['owner_type']),[]).append(record)
     result = []
+    from .literal_dependency_navigation import resolve_dependency
     for record in records:
         kinds = partners.get(record['kind'], set())
         lookup = record['symbol'].lower() if record['kind']=='grammar_entry' else record['key']
         targets = [r for r in by_key.get(lookup,[]) if r['kind'] in kinds] if kinds else []
+        literal_targets = resolve_dependency(record, by_path, indexed_files or {})
+        if literal_targets is not None:
+            targets = literal_targets
         if record['kind']=='java_inheritance':
             targets = [r for r in by_key.get(record['target_key'].lower(),[]) if r['kind']=='java_type_definition'
                        and (not record.get('target_qualified_name') or r.get('qualified_name')==record['target_qualified_name'])]
@@ -141,27 +153,41 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
     return hits, {'binding_schema': RELATION_SCHEMA,
                   'relations_sha256': binding['index_files_sha256']['relations.jsonl'],
                   'inspection_gaps': sum(r['kind'] == 'inspection_gap' for r in records),
-                  'navigation_gaps':sum(r['kind']=='java_mapping_gap' for r in records)}
+                  'navigation_gaps':sum(r['kind'] in ('java_mapping_gap','build_mapping_gap','protocol_mapping_gap')
+                                        for r in records)}
 
 
-def deferred_navigation(hits: list[dict], deferred_paths: list[str]) -> list[dict]:
-    """Propose bounded reads from index anchors; callers review and execute them."""
-    deferred = set(deferred_paths)
+def anchor_navigation(hits: list[dict], eligible_paths: list[str], *, inspected: bool = False) -> list[dict]:
+    """Keep distinct literal anchors, even two symbols in the same source blob.
+
+    Metadata only: this neither reads a blob nor interprets a relation. The
+    existing eight-question/fragment execution budgets remain authoritative.
+    """
+    eligible = set(eligible_paths)
     result, seen = [], set()
     anchors = [anchor for hit in hits for anchor in [hit,*hit.get('targets',[])]]
     for hit in anchors:
         symbol = hit.get('symbol', '')
         offset = hit.get('byte_offset')
-        key = (hit['path'], hit['blob_id'], symbol)
-        if (hit['path'] not in deferred or key in seen or type(offset) is not int
-                or offset < 0 or not symbol.isidentifier() or len(symbol) > 80):
+        line = hit.get('line')
+        key = (hit['path'], hit['blob_id'], symbol, line, offset)
+        if (hit['path'] not in eligible or key in seen or type(offset) is not int
+                or offset < 0 or type(line) is not int or line < 1
+                or not symbol.isidentifier() or len(symbol) > 80):
             continue
         seen.add(key)
-        result.append({'path':hit['path'], 'blob_id':hit['blob_id'], 'anchor_line':hit['line'],
+        result.append({'path':hit['path'], 'blob_id':hit['blob_id'], 'anchor_line':line,
+                       'anchor_symbol':symbol, 'anchor_byte_offset':offset,
                        'request':{'fragments':[{'path':hit['path'], 'offset':offset,
                                                'length':4096, 'terms':[symbol]}]},
-                       'reason':'indexed_anchor_in_deferred_source', 'review_required':True,
+                       'reason':'indexed_anchor_in_inspected_source' if inspected else 'indexed_anchor_in_deferred_source',
+                       'review_required':True,
                        'automatic_execution':False, 'root_cause_confirmed':False})
         if len(result) == 8:
             break
     return result
+
+
+def deferred_navigation(hits: list[dict], deferred_paths: list[str]) -> list[dict]:
+    """Compatibility entry for anchors whose bodies were not initially read."""
+    return anchor_navigation(hits, deferred_paths)

@@ -172,3 +172,42 @@ class InvestigationFeedbackTest(unittest.TestCase):
                                                                if q['proposal_id']==other['id']))
             self.assertFalse(feedback['automatic_selection'] or feedback['automatic_mutation_authorized'])
             self.assertEqual([],feedback['allowed_files'])
+
+    def test_same_file_explicit_anchors_keep_both_questions_and_resume_without_reconfirming_ownership(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            workspace,repo=fixtures.LocalizationInvestigationTest().fixture(root,'widget_fn(1) returns wrong value',{
+                'src/Registry.java': 'class Registry {\n'
+                    '  void register() { scalar(Widget.class, "widget_fn"); }\n'
+                    '  @ExecFunction(name = "widget_fn")\n'
+                    '  static int widget_fn(int value) { return value; }\n}\n',
+            })
+            index=root/'index';build_index(repo,index,512,False,[],True)
+            report=investigate_run(workspace,'test-run',relation_index=index)
+            source=workspace/'inputs/test-run/source.json';source.write_text(json.dumps(report))
+            questions=report['budget']['hypothesis_schedule']['query_proposals']
+            pair=[q for q in questions if q['path']=='src/Registry.java']
+            self.assertEqual(2,len(pair))
+            self.assertEqual({'source','target'},{q['relation_side'] for q in pair})
+            self.assertEqual(1,len({q['hypothesis_id'] for q in pair}))
+            self.assertEqual(2,len({q['id'] for q in pair}))
+            self.assertNotEqual(pair[0]['fragment_request'],pair[1]['fragment_request'])
+            self.assertEqual(pair[0]['distinguishing_relation'],pair[1]['distinguishing_relation'])
+            self.assertLessEqual(len(questions),8)
+            self.assertEqual(65536,report['budget']['max_blob_bytes'])
+            self.assertEqual(262144,report['budget']['max_source_bytes'])
+            first=prepare_proposal(workspace,'test-run',source,sha256_file(source),pair[0]['id'])
+            resolved,read=self.resolve(workspace,source,first,'supports')
+            feedback=hypothesis_feedback(workspace,'test-run',source,sha256_file(source))
+            remaining=next(q for q in feedback['next_questions'] if q['proposal_id']==pair[1]['id'])
+            self.assertEqual('inspect_other_relation_side',remaining['reason'])
+            self.assertNotIn(pair[0]['id'],[q['proposal_id'] for q in feedback['next_questions']])
+            second=prepare_proposal(workspace,'test-run',source,sha256_file(source),pair[1]['id'])
+            _,second_read=self.resolve(workspace,source,second,'inconclusive',
+                                      action_parent=resolved['sha256'],fragment_parent=read['sha256'])
+            self.assertEqual(0,second_read['report']['round_read_bytes'])
+            feedback=hypothesis_feedback(workspace,'test-run',source,sha256_file(source))
+            self.assertFalse({q['id'] for q in pair} & {q['proposal_id'] for q in feedback['next_questions']})
+            self.assertTrue(all(not h['root_cause_confirmed'] for h in feedback['hypotheses']))
+            self.assertFalse(feedback['automatic_selection'] or feedback['automatic_mutation_authorized'])
+            self.assertEqual([],feedback['allowed_files'])

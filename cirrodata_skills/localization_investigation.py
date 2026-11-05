@@ -275,6 +275,16 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             clues = source_clues(text, sorted(candidates[path] | set(native_symbols)),
                                  test=is_test(path), sql=path.endswith(".sql"))
             if relation_index is not None and not is_test(path):
+                from .relation_index import anchor_navigation
+                # Reuse the already charged bytes. Keep exact distinct index
+                # anchors instead of forcing every symbol into one file request.
+                for request in anchor_navigation(relation_hits, [path], inspected=True):
+                    offset = request['anchor_byte_offset']
+                    if (request['blob_id'] != blob or offset >= len(content)
+                            or content[:offset].count(b'\n') + 1 != request['anchor_line']):
+                        continue
+                    request['request']['fragments'][0]['length'] = min(4096, len(content) - offset)
+                    source_requests.append(request)
                 actionable = [clue for clue in clues if clue['kind'] in ('function_definition','type_definition','code_reference')
                               and clue['term'].isidentifier() and len(clue['term']) <= 80]
                 if actionable:

@@ -57,6 +57,28 @@ class RelationIndexTest(unittest.TestCase):
         self.assertEqual([],deferred_navigation([{k:v for k,v in hit.items() if k!='byte_offset'}],['src/a.java']))
         self.assertEqual([],deferred_navigation([hit],[]))
 
+    def test_same_symbol_at_distinct_literal_offsets_is_not_collapsed_or_invented(self):
+        from cirrodata_skills.relation_index import anchor_navigation
+        from cirrodata_skills.investigation_relations import comparison_links
+        hit={'path':'src/a.java','blob_id':'a'*40,'line':1,'symbol':'handler','byte_offset':0}
+        other={**hit,'line':3,'byte_offset':80}
+        requests=anchor_navigation([hit,hit,other],['src/a.java'],inspected=True)
+        self.assertEqual([0,80],[q['anchor_byte_offset'] for q in requests])
+        self.assertTrue(all(q['reason']=='indexed_anchor_in_inspected_source' for q in requests))
+        self.assertTrue(all(not q['automatic_execution'] and not q['root_cause_confirmed'] for q in requests))
+        anchors=[{**hit,'line':number+1,'byte_offset':number*10} for number in range(12)]
+        self.assertEqual(8,len(anchor_navigation(anchors,['src/a.java'])))
+        self.assertEqual([],anchor_navigation([{**hit,'byte_offset':None},{**hit,'line':True}],['src/a.java']))
+        # Two declaration sites with the same spelling still remain two links.
+        target={**hit,'path':'src/b.java','blob_id':'b'*40}
+        relations=[{**anchor,'kind':'function_registration','key':'handler','targets':[target]}
+                   for anchor in (hit,other)]
+        linked=comparison_links(relations)
+        self.assertEqual(2,len(linked['edges']))
+        self.assertEqual({0,80},{e['source_byte_offset'] for e in linked['edges']})
+        self.assertTrue(all(e['basis']=='explicit_index_navigation_not_semantic_ownership'
+                            and not e['root_cause_confirmed'] for e in linked['edges']))
+
     def test_behavior_yaml_dates_preserved_and_non_json_types_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             p = Path(directory)/'input.yaml'

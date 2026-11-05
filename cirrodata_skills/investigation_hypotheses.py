@@ -5,6 +5,21 @@ import hashlib
 import json
 
 
+def _relation_side(candidate, edge):
+    for side in ('source', 'target'):
+        if (candidate['path'] != edge[side + '_path']
+                or candidate['blob_id'] != edge[side + '_blob_id']):
+            continue
+        if 'anchor_symbol' in candidate:
+            if (candidate['anchor_symbol'] != edge[side + '_symbol']
+                    or candidate['anchor_line'] != edge[side + '_line']
+                    or (side + '_byte_offset' in edge
+                        and candidate['anchor_byte_offset'] != edge[side + '_byte_offset'])):
+                continue
+        return side
+    return None
+
+
 def _question(hypothesis, candidate, members, links):
     proposal = {'hypothesis_id': hypothesis['id'],
                 'hypothesis_evidence_sha256': hypothesis['evidence_sha256'],
@@ -17,11 +32,11 @@ def _question(hypothesis, candidate, members, links):
                             'or competing owners that would refute this hypothesis.'),
                 'expected_observations': ['implementation_or_delegation', 'counterevidence_or_missing_context'],
                 'interpretation': 'caller_assessment_required', 'root_cause_confirmed': False}
-    related = next((edge for edge in links if candidate['path'] in
-                    (edge['source_path'], edge['target_path'])), None)
+    related = next((edge for edge in links if _relation_side(candidate, edge)), None)
     if related:
-        side = 'source' if candidate['path'] == related['source_path'] else 'target'
+        side = _relation_side(candidate, related)
         proposal['question_kind'] = 'compare_explicit_navigation_sides'
+        proposal['relation_side'] = side
         proposal['distinguishing_relation'] = related
         proposal['purpose'] = (
             f"Inspect the {side} side of the explicit {related['kind']} anchor {related['source_anchor_key']} from "
@@ -46,11 +61,13 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
         group = item['path'].rpartition('/')[0] or '.'
         groups.setdefault(group, []).append(item)
     navigation = navigation or []
-    requests = {item['path']:item for item in (source_requests or [])}
+    requests = {}
+    for item in source_requests or []:
+        requests.setdefault(item['path'], []).append(item)
     for item in navigation:
         group = item['path'].rpartition('/')[0] or '.'
         groups.setdefault(group, [])
-        requests.setdefault(item['path'], item)
+        requests.setdefault(item['path'], []).append(item)
     from .investigation_relations import comparison_links
     relation_review = comparison_links(relations or [])
     hypotheses, proposals, secondary = [], [], []
@@ -79,18 +96,18 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
             hypothesis['navigation_comparisons'] = links
             hypothesis['review_tasks'].append('compare_explicit_source_and_target_responsibilities')
         hypotheses.append(hypothesis)
-        candidates = [requests[item['path']] for item in members if item['path'] in requests] or deferred
+        candidates = [request for item in members for request in requests.get(item['path'], [])] or deferred
         if candidates and len(hypotheses) <= limit:
-            related_paths = {edge[key] for edge in links for key in ('source_path','target_path')}
-            candidate = next((c for c in candidates if c['path'] in related_paths), candidates[0])
+            candidate = next((c for c in candidates if any(_relation_side(c, edge) for edge in links)), candidates[0])
             primary = _question(hypothesis, candidate, members, links)
             proposals.append(primary)
-            # Keep one question per direction first. A same-directory relation must
-            # not collapse its other file into an already-inspected directory proxy.
+            # Keep one question per direction first. Neither a directory nor a
+            # file is a substitute for inspecting a distinct explicit anchor.
             relation = primary.get('distinguishing_relation')
             if relation:
-                other = next((c for c in candidates + deferred if c['path'] != candidate['path']
-                              and c['path'] in (relation['source_path'], relation['target_path'])), None)
+                other = next((c for c in candidates + deferred if _relation_side(c, relation)
+                              and _relation_side(c, relation) != primary['relation_side']
+                              and c['request'] != candidate['request']), None)
                 if other:
                     secondary.append(_question(hypothesis, other, members, [relation]))
     proposals.extend(secondary[:8 - len(proposals)])

@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-11-04-v2.17-java-route-inheritance-navigation"
+VERSION = "2026-11-05-v2.18-literal-build-protocol-navigation"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -998,7 +998,7 @@ def build_index(
     write_jsonl(output_dir / "files.jsonl", [asdict(r) for r in file_records])
     write_jsonl(output_dir / "symbols.jsonl", [asdict(r) for r in symbol_records])
     write_jsonl(output_dir / "tests.jsonl", [asdict(r) for r in test_records])
-    write_jsonl(output_dir / "relations.jsonl", resolve_anchors(relation_records))
+    write_jsonl(output_dir / "relations.jsonl", resolve_anchors(relation_records, indexed_files=blobs))
     summary = build_summary(repo_dir, file_records, symbol_records, test_records, ts_extractor.status())
     summary['repository_binding'] = bind_index(repo_dir, output_dir, before, producer=VERSION, config={
         'max_file_size_kb': max_file_size_kb, 'enable_tree_sitter': enable_tree_sitter,
