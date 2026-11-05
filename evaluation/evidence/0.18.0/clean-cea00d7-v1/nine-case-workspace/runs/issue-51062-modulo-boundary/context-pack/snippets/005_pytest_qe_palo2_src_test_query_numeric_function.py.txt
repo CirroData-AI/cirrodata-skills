@@ -1,0 +1,120 @@
+# pytest/qe/palo2/src/test_query_numeric_function.py
+score=265.0 bucket=supporting priority=high
+reason=Token overlap: function, math, mod, numeric, palo2, pytest, pytest_qe_palo2_src_test_query_numeric_function_py, query, query_numeric_function, test_query_numeric_function | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:function | semantic path term:query | semantic symbol term:mod,pmod
+
+## lines 18-54: matched function symbol test_query_math_round
+   18: # under the License.
+   19: 
+   20: import sys
+   21: sys.path.append("../lib/")
+   22: from palo_qe_client import QueryBase
+   23: 
+   24: table_name = "test"
+   25: join_name = "baseall"
+   26: 
+   27: 
+   28: def setup_module():
+   29:     """
+   30:     init config
+   31:     """
+   32:     global runner
+   33:     runner = QueryBase()
+   34:     
+   35:     
+   36: def test_query_math_round():
+   37:     """
+   38:     {
+   39:     "title": "test_query_numeric_function.test_query_math_round",
+   40:     "describe": "test for math function round",
+   41:     "tag": "function,p0"
+   42:     }
+   43:     """
+   44:     """
+   45:     test for math function round
+   46:     """
+   47:     line = "select round(k1, -1), round(k2, -1), round(k3, -1), k3, round(k5, -1), round(k8, -1), round(k9, -1) " \
+   48:            "from %s where abs(k1%%10) != 5 and abs(k2%%10) != 5 and abs(k3%%10) != 5 and " \
+   49:            "abs(abs(k5%%10) - 5) > 0.01 order by k1, k2, k3, k4" % (table_name)
+   50:     runner.check(line)
+   51:     line = "select round(k1), round(k2), round(k3), round(k5), round(k8), round(k9) \
+   52:     		     from %s where abs(k1*10%%10) != 5 and abs(k2*10%%10) != 5 and abs(k3*10%%10) != 5 and abs(abs(k5*10%%10) - 5) > 0.01 \
+   53: 		     order by k1, k2, k3, k4" % (table_name)
+   54:     runner.check(line)
+
+## lines 75-111: matched function symbol test_query_math_abs
+   75:     """
+   76:     """
+   77:     test for math function truncate
+   78:     """
+   79:     line = "select truncate(k1, -1), truncate(k2, -1), truncate(k3, -1), k3, truncate(k5, -1), truncate(k8, -1), truncate(k9, -1) \
+   80:                  from %s where abs(k1%%10) != 5 and abs(k2%%10) != 5 and abs(k3%%10) != 5 and abs(abs(k5%%10) - 5) > 0.01 \
+   81:              order by k1, k2, k3, k4" % (table_name)
+   82:     runner.check(line)
+   83:     line = "select truncate(k1, 0), truncate(k2, 0), truncate(k3, 0), truncate(k5, 0), truncate(k8, 0), truncate(k9, 0) \
+   84:                  from %s where abs(k1*10%%10) != 5 and abs(k2*10%%10) != 5 and abs(k3*10%%10) != 5 and abs(abs(k5*10%%10) - 5) > 0.01 \
+   85:              order by k1, k2, k3, k4" % (table_name)
+   86:     runner.check(line)
+   87:     line = "select truncate(k1, 1), truncate(k2, 1), truncate(k3, 1), truncate(k5, 1), truncate(k8, 1), truncate(k9, 1) \
+   88:                  from %s where abs(k1*100%%10) != 5 and abs(k2*100%%10) != 5 and abs(k3*100%%10) != 5 and abs(abs(k5*100%%10) - 5) > 0.01 \
+   89:              order by k1, k2, k3, k4" % (table_name)
+   90:     runner.check(line)
+   91: 
+   92: 
+   93: def test_query_math_abs():
+   94:     """
+   95:     {
+   96:     "title": "test_query_numeric_function.test_query_math_abs",
+   97:     "describe": "test for math function abs",
+   98:     "tag": "function,p0"
+   99:     }
+  100:     """
+  101:     """
+  102:     test for math function abs
+  103:     """
+  104:     line = "select k1, abs(k2), abs(k5), abs(k8), abs(k9) from %s order by k1, k2, k3, k4" % (table_name)
+  105:     runner.check(line)
+  106: 
+  107:     
+  108: def test_query_math_conv():
+  109:     """
+  110:     {
+  111:     "title": "test_query_numeric_function.test_query_math_conv",
+
+## lines 120-156: matched function symbol test_query_math_acos_asin_atan
+  120:         line = "select k1, conv(k%s, 10, 2) from %s order by k1, k2, k3, k4" % (i, table_name)
+  121:         runner.check(line)
+  122:         line = "select k1, conv(k%s, 10, 8) from %s order by k1, k2, k3, k4" % (i, table_name)
+  123:         runner.check(line)
+  124:         line = "select k1, conv(k%s, 10, 16) from %s order by k1, k2, k3, k4" % (i, table_name)
+  125:         runner.check(line)
+  126:     for i in (7, 6):
+  127:         line = "select k1, conv(k%s, 36, 2) from %s where lower(k%s) \
+  128: 			regexp '^[a-z]+[0-9]*$' order by k1, k2, k3, k4" % (i, table_name, i)
+  129:         runner.check(line)
+  130:         line = "select k1, conv(k%s, 36, 8) from %s where lower(k%s) \
+  131: 			regexp '^[a-z]+[0-9]*$' order by k1, k2, k3, k4" % (i, table_name, i)
+  132:         runner.check(line)
+  133:         line = "select k1, conv(k%s, 36, 16) from %s where lower(k%s) \
+  134: 			regexp '^[a-z]+[0-9]*$' order by k1, k2, k3, k4" % (i, table_name, i)
+  135:         runner.check(line)
+  136: 
+  137: 
+  138: def test_query_math_acos_asin_atan():
+  139:     """
+  140:     {
+  141:     "title": "test_query_numeric_function.test_query_math_acos_asin_atan",
+  142:     "describe": "test for math function acos, asin, atan",
+  143:     "tag": "function,p0"
+  144:     }
+  145:     """
+  146:     """
+  147:     test for math function acos, asin, atan
+  148:     """
+  149:     line = "select k1, acos(k8) from %s where abs(k8)<1 order by k1, k2, k3, k4" % (table_name)
+  150:     runner.check(line)
+  151:     line = "select k1, asin(k8) from %s where abs(k8)<1 order by k1, k2, k3, k4" % (table_name)
+  152:     runner.check(line)
+  153:     line = "select k1, acos(k9) from %s where abs(k9)<1 order by k1, k2, k3, k4" % (table_name)
+  154:     runner.check(line)
+  155:     line = "select k1, asin(k9) from %s where abs(k9)<1 order by k1, k2, k3, k4" % (table_name)
+  156:     runner.check(line)

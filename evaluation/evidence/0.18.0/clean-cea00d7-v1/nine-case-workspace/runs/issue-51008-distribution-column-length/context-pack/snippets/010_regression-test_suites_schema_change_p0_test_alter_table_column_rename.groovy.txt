@@ -1,0 +1,28 @@
+# regression-test/suites/schema_change_p0/test_alter_table_column_rename.groovy
+score=316.5 bucket=supporting priority=high
+reason=Token overlap: alter, change, column, groovy, regression, schema, schema_change_p0, suites, table | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_alter_table_column_rename") {
+   19:     def tbName = "alter_table_column_rename"
+   20: 
+   21:     sql "DROP TABLE IF EXISTS ${tbName}"
+   22:     sql """
+   23:             CREATE TABLE IF NOT EXISTS ${tbName} (
+   24:                 k1 INT NOT NULL,
+   25:                 value1 varchar(16) NOT NULL,
+   26:                 value2 int NOT NULL
+   27:             )
+   28:             DUPLICATE KEY (k1)
+   29:             DISTRIBUTED BY HASH(k1) BUCKETS 1 properties("replication_num" = "1");
+   30:         """
+   31: 
+   32:     sql """ insert into ${tbName} values (1, 'a', 2) """
+   33:     sql """ select * from ${tbName} """
+   34: 
+   35:     // rename column name
+   36:     sql """ ALTER TABLE ${tbName} RENAME COLUMN value2 new_col """

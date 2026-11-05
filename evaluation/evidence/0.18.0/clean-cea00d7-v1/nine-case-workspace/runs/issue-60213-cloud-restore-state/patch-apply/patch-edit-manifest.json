@@ -1,0 +1,311 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-27-v2.6-reviewed-mapped-scope",
+  "generated_at": "2026-11-05T01:29:57Z",
+  "mode": "investigation_only",
+  "blocked_reasons": [
+    "regression_test_authoring_required: declarative policy is missing or requires human selection"
+  ],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-7f91582e6571",
+        "group_key": "authoritative-root-cause:fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+        "score": 250,
+        "files": [
+          "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=254",
+          "high-priority context candidate",
+          "exact identifier context match",
+          "production path"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-7f91582e6571",
+    "human_selection_required": false,
+    "decision": "resolved"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "Cloud restore must preserve source replica allocation and persist reserve_replica through FE replay.\nrestore a cloud table with reserve_replica, restart FE, and resume loading\nrestored replica allocation is lost after metadata replay\nrestored replica allocation and reserve_replica remain stable",
+      "exact_identifiers": [
+        "reserve_replica"
+      ],
+      "active_profiles": [
+        "optimizer_planning",
+        "execution_engine",
+        "performance",
+        "backup_restore"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+        "symbols": [
+          "CloudRestoreJob",
+          "buildConnectContext",
+          "checkIfNeedCancel",
+          "checkStorageVault",
+          "prepareAndSendSnapshotTaskForOlapTable",
+          "createDownloadTask",
+          "cleanMetaObjects",
+          "resetPartitionForRestore",
+          "resetTabletForRestore",
+          "createReplicas",
+          "handleOlapTableMeta"
+        ],
+        "matched_terms": [
+          "auto",
+          "backup",
+          "check",
+          "cloud",
+          "cloud_restore_job",
+          "db",
+          "fe",
+          "job",
+          "partition",
+          "replay",
+          "restore",
+          "restore_job",
+          "table"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-7f91582e6571"
+    ],
+    "selected_group_id": "localization-7f91582e6571",
+    "required_test_mappings": [
+      {
+        "test_path": "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java",
+        "group_ids": [
+          "localization-7f91582e6571"
+        ],
+        "source_files": [
+          "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java"
+        ],
+        "semantic_identifiers": [],
+        "reasons": [
+          "direct unit-test relationship to selected production surface",
+          "from context_pack",
+          "context relevance score=128",
+          "high-priority context candidate",
+          "test path",
+          "active exact identifier occurrences=0"
+        ]
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 78847,
+      "remaining_bytes": 183297,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": [],
+      "relevance_filter": {
+        "policy": "direct_evidence_weak_context_filter/v1",
+        "active": true,
+        "scored_files": 17913,
+        "trimmed_files": 17829,
+        "evidence_score_floor": 137.0,
+        "competitive_score_gap": 10,
+        "trimmed_sample": [
+          {
+            "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupJob.java",
+            "ranking_score": 68.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "fe/fe-core/src/test/java/org/apache/doris/backup/RestoreJobTest.java",
+            "ranking_score": 67.5,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "fe/fe-core/src/main/java/org/apache/doris/backup/BackupJobInfo.java",
+            "ranking_score": 64.0,
+            "reason": "weak_context_below_direct_evidence"
+          },
+          {
+            "candidate": "regression-test/suites/backup_restore/test_MoW_backup_restore.groovy",
+            "ranking_score": 57.0,
+            "reason": "weak_context_below_direct_evidence"
+          }
+        ],
+        "trimmed_sample_truncated": true,
+        "authorization_granted": false,
+        "omitted_source_candidates": 5,
+        "direct_evidence_files": 10,
+        "protected_files": 6
+      }
+    }
+  },
+  "allowed_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java"
+  ],
+  "allowed_test_files": [
+    "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java",
+    "regression-test/suites/backup_restore/test_backup_restore_reserve_dynamic_partition_false.groovy",
+    "regression-test/suites/backup_restore/test_backup_restore_reserve_dynamic_partition_true.groovy",
+    "regression-test/suites/backup_restore/test_backup_restore_table_auto_bucket.groovy",
+    "regression-test/suites/backup_restore/test_backup_store_with_db_properties.groovy"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/RestoreStmt.java",
+    "fe/fe-core/src/main/java/org/apache/doris/backup/BackupHandler.java",
+    "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/TableProperty.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanBucketOlapTableJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateTableInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/PartitionTableInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/CheckRestorePartition.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/insert/InsertOverwriteTableCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedJobBuilder.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanSingleOlapTableJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/job/UnassignedScanSingleRemoteTableJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalOlapTableSink.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/PartitionCompensator.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/PartitionPruner.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PruneEmptyPartition.java",
+    "fe/fe-core/src/main/java/org/apache/doris/backup/BackupJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/backup/BackupJobInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/statistics/AnalysisManager.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/implementation/AggregateStrategies.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ExportCommand.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BulkLoadDataDesc.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateMTMVInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalDeferMaterializeOlapScan.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/physical/PhysicalHashAggregate.java"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java"
+  ],
+  "regression_test_policy": {
+    "action": "required",
+    "decision_source": "missing_declarative_policy",
+    "rule_ids": [],
+    "test_files": [],
+    "expected_output_files": [],
+    "golden_output": "auto",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "not_applicable"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/v018-clean-cea00d7.7bJ9fz/non-regression/nine-case-workspace/runs/issue-60213-cloud-restore-state/patch-plan.json",
+    "context_pack": "/private/tmp/v018-clean-cea00d7.7bJ9fz/non-regression/nine-case-workspace/runs/issue-60213-cloud-restore-state/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/v018-clean-cea00d7.7bJ9fz/non-regression/nine-case-workspace/runs/issue-60213-cloud-restore-state/spec-change/spec-change.json",
+    "evidence": "/private/tmp/v018-clean-cea00d7.7bJ9fz/non-regression/nine-case-workspace/runs/issue-60213-cloud-restore-state/evidence.yaml",
+    "candidate_patch": null
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-60213-cloud-restore-state",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-11-05T01:29:57Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-27-v2.6-reviewed-mapped-scope"
+    },
+    "run_manifest": "/private/tmp/v018-clean-cea00d7.7bJ9fz/non-regression/nine-case-workspace/runs/issue-60213-cloud-restore-state/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-clean-cea00d7.7bJ9fz/non-regression/nine-case-workspace/runs/issue-60213-cloud-restore-state/patch-plan.json",
+        "exists": true,
+        "sha256": "519cca57b8f78c93be3813d2d60fa2390f57eaf9f9dfbbff2b5e02b3f3f7dd66",
+        "size": 9246,
+        "run_id": "issue-60213-cloud-restore-state",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-cea00d7.7bJ9fz/non-regression/nine-case-workspace/runs/issue-60213-cloud-restore-state/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "c938511b8110a54162e13d899f591372ed64eef1be2e75c7c1360a9b1192a1b5",
+        "size": 121067,
+        "run_id": "issue-60213-cloud-restore-state",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-cea00d7.7bJ9fz/non-regression/nine-case-workspace/runs/issue-60213-cloud-restore-state/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "c36e2fb1e99eec8e4c3278f9e78aacc1855c218b098b96942fed6ea3b9e84c82",
+        "size": 5087,
+        "run_id": "issue-60213-cloud-restore-state",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-cea00d7.7bJ9fz/non-regression/nine-case-workspace/runs/issue-60213-cloud-restore-state/evidence.yaml",
+        "exists": true,
+        "sha256": "2a93db87e94106dadb6484e9bb789e1aa345bcf45e41d2af8d247669c4381a5b",
+        "size": 1800,
+        "run_id": "issue-60213-cloud-restore-state",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

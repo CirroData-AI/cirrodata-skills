@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Archive and reconsume clean cea00d7 source-only evidence: 17 investigations, four unreviewed action cycles, two real-source recovery comparisons, controlled drift rejection, nine-case repository replay and six cross-branch comparisons. Preserve empty permissions, prior attempts and pending independent quality labels; no runtime, held-out or release claim.
+
 - Preserve explicit same-file relation anchors as distinct bounded investigation questions and retain the uninspected side after exact feedback. Add literal local CMake source and test-include links plus simple local RPC-signature/type navigation; keep dynamic, imported, missing and compiler-dependent relationships unresolved, without granting scope or test coverage.
 
 - Append the 2026-11-05 #51008 participant supplement with its predecessor binding. Independent responses remain eleven, structured labels and quality metrics remain pending; do not promote repeated participant support into independent review.

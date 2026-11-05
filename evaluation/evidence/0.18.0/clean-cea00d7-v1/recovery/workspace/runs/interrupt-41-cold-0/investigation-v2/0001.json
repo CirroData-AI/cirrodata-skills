@@ -1,0 +1,42 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "interrupt-41-cold-0",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "input_sha256": "26019536db42be96a8156547a228cef1a51390e7881d4a3f1518680a2398b62b",
+  "parent_sha256": null,
+  "request_sha256": "ed24599026674e0ecb94e016394fd06f086f1bb2189354f62404e31b37d58d3b",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+      "blob_id": "4a287143db0c26fd4d69606c5bf10e8ffe3146af",
+      "offset": 0,
+      "length": 4096,
+      "terms": [
+        "uncheckedCastTo"
+      ],
+      "text": "// Licensed to the Apache Software Foundation (ASF) under one\n// or more contributor license agreements.  See the NOTICE file\n// distributed with this work for additional information\n// regarding copyright ownership.  The ASF licenses this file\n// to you under the Apache License, Version 2.0 (the\n// \"License\"); you may not use this file except in compliance\n// with the License.  You may obtain a copy of the License at\n//\n//   http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing,\n// software distributed under the License is distributed on an\n// \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n// KIND, either express or implied.  See the License for the\n// specific language governing permissions and limitations\n// under the License.\n\npackage org.apache.doris.nereids.trees.expressions.literal;\n\nimport org.apache.doris.nereids.exceptions.AnalysisException;\nimport org.apache.doris.nereids.exceptions.CastException;\nimport org.apache.doris.nereids.trees.expressions.Expression;\nimport org.apache.doris.nereids.trees.expressions.literal.format.FractionalFormat;\nimport org.apache.doris.nereids.types.DataType;\n\nimport java.math.BigDecimal;\nimport java.math.RoundingMode;\n\n/**\n * float/double/decimal\n */\npublic abstract class FractionalLiteral extends NumericLiteral {\n    /**\n     * Constructor for FractionalLiteral.\n     *\n     * @param dataType logical data type in Nereids\n     */\n    public FractionalLiteral(DataType dataType) {\n        super(dataType);\n    }\n\n    @Override\n    protected Expression uncheckedCastTo(DataType targetType) throws AnalysisException {\n        if (this.dataType.equals(targetType)) {\n            return this;\n        }\n        if (targetType.isIntegralType()) {\n            Object value = getValue();\n            // finite == true means the value is neither NaN nor infinite.\n            boolean isFinite = value instanceof Float && Float.isFinite((Float) value)\n                    || value instanceof Double && Double.isFinite((Double) value)\n                    || value instanceof BigDecimal;\n            if (!isFinite) {\n                throw new CastException(String.format(\"%s can't cast to %s in strict mode.\", getValue(), targetType));\n            }\n            BigDecimal decimal = new BigDecimal(value.toString());\n            if (numericOverflow(decimal, targetType)) {\n                throw new CastException(String.format(\"%s can't cast to %s in strict mode.\", getValue(), targetType));\n            }\n            BigDecimal intValue = decimal.setScale(0, RoundingMode.DOWN);\n            if (targetType.isTinyIntType()) {\n                return new TinyIntLiteral((byte) intValue.intValue());\n            } else if (targetType.isSmallIntType()) {\n                return new SmallIntLiteral((short) intValue.intValue());\n            } else if (targetType.isIntegerType()) {\n                return new IntegerLiteral(intValue.intValue());\n            } else if (targetType.isBigIntType()) {\n                return new BigIntLiteral(intValue.longValue());\n            } else if (targetType.isLargeIntType()) {\n                return new LargeIntLiteral(intValue.toBigInteger());\n            }\n        } else if (targetType.isDateLikeType()) {\n            BigDecimal decimal = new BigDecimal(getValue().toString());\n            long longValue = integralValueToLong(decimal.toBigInteger());\n            if (!validCastToDate(longValue)) {\n                throw new CastException(String.format(\"%s can't cast to %s in strict mode.\", getValue(), targetType));\n            }\n            String s = getDateTimeString(longValue);\n            if (decimal.stripTrailingZeros().scale() > 0) {\n                s = String.format(\"%s.%s\", s, decimal.toString().split(\"\\\\.\")[1]);\n            }\n            return getDateLikeLiteral(s, targetType);\n        } else if (targetType.isFloatType()) {\n            return new FloatLiteral(((BigDecimal) getValue()).floatValue());\n        } else if (targetType.isDoubleType()) {\n            return new DoubleLiteral(((BigDecimal) getValue()).doubleValue());\n ",
+      "excerpt_sha256": "50f7c60c93b2cce01ddea565d02136b18a13226b0443f225b122f16cfd344baf",
+      "line_start": 1,
+      "symbols": [
+        {
+          "term": "uncheckedCastTo",
+          "kind": "function_definition",
+          "line": 43,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "88fd23fee06e003174dcf874470ede1bf108d824486e80a0bfda283711a4d0f7",
+  "round_read_bytes": 5333,
+  "cumulative_read_bytes": 5333,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": []
+}

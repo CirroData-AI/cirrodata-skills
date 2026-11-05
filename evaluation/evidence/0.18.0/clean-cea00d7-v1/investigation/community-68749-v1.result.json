@@ -1,0 +1,617 @@
+{
+  "case_id": "community-68749-v1",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "cohort": "cross_family_diagnostic",
+  "input_sha256": "8eeed5d471605e78793459ca962aa654f3df6f781d9cee4397f6c84e26038f9f",
+  "control_commit": "cea00d731769497beb62074000bffdd2da279ecb",
+  "outcome": "report_produced",
+  "status": "clues_found",
+  "report_sha256": "cef09ce27a3691358a154b2049e338136aef3b157cf0cb9bc0adda35fee07bc3",
+  "selected_files": 3,
+  "relation_hits": 4,
+  "hypothesis_count": 2,
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 3,
+    "selected_files": 3,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [],
+    "total_search_probes": 0,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 1,
+    "inspected_bytes": 11006,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java"
+    ],
+    "excluded_comment_only": [],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": false,
+    "terms_truncated": false,
+    "hit_limit_terms": [],
+    "deferred_navigation": [
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+        "anchor_line": 207,
+        "anchor_symbol": "createTable",
+        "anchor_byte_offset": 11060,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 11060,
+              "length": 4096,
+              "terms": [
+                "createTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+        "anchor_line": 4016,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 208319,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "offset": 208319,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      }
+    ],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 2,
+      "scheduled_paths": [
+        "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java"
+      ],
+      "deferred_paths": [],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_and_navigation/v2",
+      "hypotheses": [
+        {
+          "id": "94ac89fae02a6a94",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "symbols": [
+                {
+                  "term": "visitCreateTable",
+                  "kind": "function_definition",
+                  "line": 118,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "visitCreateTable",
+                  "kind": "code_reference",
+                  "line": 130,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+              "symbols": [],
+              "anchor_line": 4016,
+              "evidence_kind": "indexed_anchor_body_not_read"
+            }
+          ],
+          "evidence_sha256": "8f63f4635f34cdb71df4e3e2665d66d01c29ddc79643292e007c6ddd20e91d39",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "grammar_label",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "source_symbol": "createTable",
+              "source_line": 207,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "target_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+              "target_symbol": "visitCreateTable",
+              "target_line": 4016,
+              "source_byte_offset": 11060,
+              "target_byte_offset": 208319,
+              "source_group_id": "eea26002c32eb06c",
+              "target_group_id": "94ac89fae02a6a94",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_label",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "source_symbol": "createTable",
+              "source_line": 207,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "target_symbol": "visitCreateTable",
+              "target_line": 118,
+              "source_byte_offset": 11060,
+              "target_byte_offset": 5125,
+              "source_group_id": "eea26002c32eb06c",
+              "target_group_id": "94ac89fae02a6a94",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_label",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "source_symbol": "createTable",
+              "source_line": 207,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "target_symbol": "visitCreateTable",
+              "target_line": 130,
+              "source_byte_offset": 11060,
+              "target_byte_offset": 5831,
+              "source_group_id": "eea26002c32eb06c",
+              "target_group_id": "94ac89fae02a6a94",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_visitor",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "source_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+              "source_symbol": "visitCreateTable",
+              "source_line": 4016,
+              "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "target_symbol": "createTable",
+              "target_line": 207,
+              "source_byte_offset": 208319,
+              "target_byte_offset": 11060,
+              "source_group_id": "94ac89fae02a6a94",
+              "target_group_id": "eea26002c32eb06c",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_visitor",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "source_symbol": "visitCreateTable",
+              "source_line": 118,
+              "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "target_symbol": "createTable",
+              "target_line": 207,
+              "source_byte_offset": 5125,
+              "target_byte_offset": 11060,
+              "source_group_id": "94ac89fae02a6a94",
+              "target_group_id": "eea26002c32eb06c",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_visitor",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "source_symbol": "visitCreateTable",
+              "source_line": 130,
+              "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "target_symbol": "createTable",
+              "target_line": 207,
+              "source_byte_offset": 5831,
+              "target_byte_offset": 11060,
+              "source_group_id": "94ac89fae02a6a94",
+              "target_group_id": "eea26002c32eb06c",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        },
+        {
+          "id": "eea26002c32eb06c",
+          "group": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids",
+          "group_basis": "indexed_anchor_not_body",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "symbols": [],
+              "anchor_line": 207,
+              "evidence_kind": "indexed_anchor_body_not_read"
+            }
+          ],
+          "evidence_sha256": "52ec094bb2f3296e888358aa5eee27bc33c661686909cc115f868245d8ffb2de",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "grammar_label",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "source_symbol": "createTable",
+              "source_line": 207,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "target_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+              "target_symbol": "visitCreateTable",
+              "target_line": 4016,
+              "source_byte_offset": 11060,
+              "target_byte_offset": 208319,
+              "source_group_id": "eea26002c32eb06c",
+              "target_group_id": "94ac89fae02a6a94",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_label",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "source_symbol": "createTable",
+              "source_line": 207,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "target_symbol": "visitCreateTable",
+              "target_line": 118,
+              "source_byte_offset": 11060,
+              "target_byte_offset": 5125,
+              "source_group_id": "eea26002c32eb06c",
+              "target_group_id": "94ac89fae02a6a94",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_label",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "source_symbol": "createTable",
+              "source_line": 207,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "target_symbol": "visitCreateTable",
+              "target_line": 130,
+              "source_byte_offset": 11060,
+              "target_byte_offset": 5831,
+              "source_group_id": "eea26002c32eb06c",
+              "target_group_id": "94ac89fae02a6a94",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_visitor",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "source_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+              "source_symbol": "visitCreateTable",
+              "source_line": 4016,
+              "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "target_symbol": "createTable",
+              "target_line": 207,
+              "source_byte_offset": 208319,
+              "target_byte_offset": 11060,
+              "source_group_id": "94ac89fae02a6a94",
+              "target_group_id": "eea26002c32eb06c",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_visitor",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "source_symbol": "visitCreateTable",
+              "source_line": 118,
+              "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "target_symbol": "createTable",
+              "target_line": 207,
+              "source_byte_offset": 5125,
+              "target_byte_offset": 11060,
+              "source_group_id": "94ac89fae02a6a94",
+              "target_group_id": "eea26002c32eb06c",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "grammar_visitor",
+              "source_anchor_key": "createtable",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+              "source_symbol": "visitCreateTable",
+              "source_line": 130,
+              "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+              "target_symbol": "createTable",
+              "target_line": 207,
+              "source_byte_offset": 5831,
+              "target_byte_offset": 11060,
+              "source_group_id": "94ac89fae02a6a94",
+              "target_group_id": "eea26002c32eb06c",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [],
+      "query_proposals": [
+        {
+          "hypothesis_id": "94ac89fae02a6a94",
+          "hypothesis_evidence_sha256": "8f63f4635f34cdb71df4e3e2665d66d01c29ddc79643292e007c6ddd20e91d39",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "offset": 5125,
+                "length": 4096,
+                "terms": [
+                  "visitCreateTable"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the target side of the explicit grammar_label anchor createtable from createTable in fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4 to visitCreateTable in fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java. Check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "relation_side": "target",
+          "distinguishing_relation": {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "source_symbol": "createTable",
+            "source_line": 207,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+            "target_symbol": "visitCreateTable",
+            "target_line": 118,
+            "source_byte_offset": 11060,
+            "target_byte_offset": 5125,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "id": "0c34cc073631ebe6bf89f277b884ea3967916ab86cb574ee39c544dc2dffe7ba"
+        },
+        {
+          "hypothesis_id": "eea26002c32eb06c",
+          "hypothesis_evidence_sha256": "52ec094bb2f3296e888358aa5eee27bc33c661686909cc115f868245d8ffb2de",
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "offset": 11060,
+                "length": 4096,
+                "terms": [
+                  "createTable"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the source side of the explicit grammar_label anchor createtable from createTable in fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4 to visitCreateTable in fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java. Check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "relation_side": "source",
+          "distinguishing_relation": {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "source_symbol": "createTable",
+            "source_line": 207,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+            "target_symbol": "visitCreateTable",
+            "target_line": 4016,
+            "source_byte_offset": 11060,
+            "target_byte_offset": 208319,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "id": "321001ddd9e9773315d98ef7fff00b3391579491366dc48d7f7478eb027082bd"
+        }
+      ],
+      "cross_group_relations": "lexical_links_pending_semantic_review",
+      "relation_review": {
+        "status": "review_required",
+        "edges": [
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "source_symbol": "createTable",
+            "source_line": 207,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+            "target_symbol": "visitCreateTable",
+            "target_line": 4016,
+            "source_byte_offset": 11060,
+            "target_byte_offset": 208319,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "source_symbol": "createTable",
+            "source_line": 207,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+            "target_symbol": "visitCreateTable",
+            "target_line": 118,
+            "source_byte_offset": 11060,
+            "target_byte_offset": 5125,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "source_symbol": "createTable",
+            "source_line": 207,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+            "target_symbol": "visitCreateTable",
+            "target_line": 130,
+            "source_byte_offset": 11060,
+            "target_byte_offset": 5831,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "source_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+            "source_symbol": "visitCreateTable",
+            "source_line": 4016,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "target_symbol": "createTable",
+            "target_line": 207,
+            "source_byte_offset": 208319,
+            "target_byte_offset": 11060,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+            "source_symbol": "visitCreateTable",
+            "source_line": 118,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "target_symbol": "createTable",
+            "target_line": 207,
+            "source_byte_offset": 5125,
+            "target_byte_offset": 11060,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+            "source_symbol": "visitCreateTable",
+            "source_line": 130,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "target_symbol": "createTable",
+            "target_line": 207,
+            "source_byte_offset": 5831,
+            "target_byte_offset": 11060,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          }
+        ],
+        "edges_truncated": false,
+        "edge_limit": 32,
+        "unresolved": [],
+        "unresolved_truncated": false,
+        "automatic_selection": false
+      },
+      "automatic_selection": false
+    }
+  },
+  "elapsed_seconds": 2.124
+}
