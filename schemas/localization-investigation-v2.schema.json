@@ -470,6 +470,18 @@
         "navigation_gaps": {
           "type": "integer",
           "minimum": 0
+        },
+        "navigation_expansion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["added_records", "record_limit", "truncated", "additional_depth", "automatic_selection"],
+          "properties": {
+            "added_records": {"type": "integer", "minimum": 0, "maximum": 32},
+            "record_limit": {"const": 32},
+            "truncated": {"type": "boolean"},
+            "additional_depth": {"const": 1},
+            "automatic_selection": {"const": false}
+          }
         }
       },
       "additionalProperties": false

@@ -68,6 +68,97 @@ class InvestigationFeedbackTest(unittest.TestCase):
             self.assertEqual([],feedback['allowed_files'])
             self.assertEqual(before,{str(p):sha256_file(p) for p in workspace.rglob('*') if p.is_file()})
 
+    def test_fragment_grounded_followup_is_fresh_selectable_and_preserves_original_prediction(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace,source,report,question,selected=self.fixture(directory)
+            source_hash=sha256_file(source)
+            resolved,read=self.resolve(workspace,source,selected,'supports')
+            feedback=hypothesis_feedback(workspace,'test-run',source,source_hash)
+            followups=feedback['continuation_proposals']
+            self.assertEqual(1,len(followups))
+            followup=followups[0]
+            self.assertEqual('evidence_driven_relation_countercheck',followup['question_kind'])
+            self.assertEqual('shared/Guard.java',followup['path'])
+            self.assertEqual(read['sha256'],followup['discriminating_evidence']['fragment_report_sha256'])
+            self.assertEqual(resolved['sha256'],followup['continuation_binding']['action_parent_sha256'])
+            self.assertEqual('supports',followup['discriminating_evidence']['caller_outcome'])
+            self.assertEqual('explicit_anchor_present',followup['discriminating_evidence']['observation'])
+            self.assertFalse(followup['automatic_execution'] or followup['root_cause_confirmed'])
+            original=next(q for q in report['budget']['hypothesis_schedule']['query_proposals']
+                          if q['id']==followup['continuation_of'])
+            self.assertEqual(original['fragment_request'],followup['fragment_request'])
+            self.assertNotEqual(original['id'],followup['id'])
+            second=prepare_proposal(workspace,'test-run',source,source_hash,followup['id'])
+            stored=json.loads((Path(second['fragment_request']).parent/'proposal.json').read_bytes())
+            self.assertEqual(followup,stored)
+            self.resolve(workspace,source,second,'inconclusive',action_parent=resolved['sha256'],
+                         fragment_parent=read['sha256'])
+            after=hypothesis_feedback(workspace,'test-run',source,source_hash)
+            self.assertEqual([],after['continuation_proposals'])
+            self.assertEqual([],after['next_questions'])
+            self.assertTrue(after['requires_new_bounded_question'])
+            self.assertEqual(source_hash,sha256_file(source))
+            self.assertEqual([],after['allowed_files'])
+            self.assertFalse(after['automatic_mutation_authorized'])
+
+    def test_continuation_id_cannot_be_reused_after_action_state_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace,source,_,_,selected=self.fixture(directory)
+            resolved,read=self.resolve(workspace,source,selected,'supports')
+            previous=hypothesis_feedback(workspace,'test-run',source,sha256_file(source))['continuation_proposals'][0]
+            self.resolve(workspace,source,selected,'refutes',action_parent=resolved['sha256'],fragment_parent=read['sha256'])
+            with self.assertRaisesRegex(QualificationError,'exactly one existing generated proposal'):
+                prepare_proposal(workspace,'test-run',source,sha256_file(source),previous['id'])
+            current=hypothesis_feedback(workspace,'test-run',source,sha256_file(source))['continuation_proposals'][0]
+            self.assertNotEqual(previous['id'],current['id'])
+            self.assertEqual('refutes',current['discriminating_evidence']['caller_outcome'])
+
+    def test_truncated_http_delegate_anchor_refines_the_unread_implementation_question_conservatively(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            workspace,repo=fixtures.LocalizationInvestigationTest().fixture(root,'GET /api/widgets/42 wrong response',{
+                'api/Web.java':'package api; import backend.Service; @RequestMapping("/api/widgets") '
+                    'class Web { private Service service; @GetMapping("/{id}") '
+                    'public String read() { return service.render(); } }',
+                'backend/Service.java':'package backend; public class Service { '
+                    'public String render() { return "ok"; } }',
+            })
+            index=root/'index';build_index(repo,index,512,False,[],True)
+            report=investigate_run(workspace,'test-run',relation_index=index)
+            source=workspace/'inputs/test-run/source.json';source.write_text(json.dumps(report))
+            first=next(q for q in report['budget']['hypothesis_schedule']['query_proposals']
+                       if q.get('relation_side')=='source' and q['distinguishing_relation']['kind']=='http_member_delegation')
+            selected=prepare_proposal(workspace,'test-run',source,sha256_file(source),first['id'])
+            self.resolve(workspace,source,selected,'refutes')
+            feedback=hypothesis_feedback(workspace,'test-run',source,sha256_file(source))
+            refined=next(q for q in feedback['continuation_proposals'] if q['path']=='backend/Service.java')
+            # The indexed range starts at render(), after the receiver/dot.
+            # Do not claim that the fragment alone proved a call expression.
+            self.assertEqual('explicit_anchor_present',refined['discriminating_evidence']['observation'])
+            self.assertEqual('refutes',refined['discriminating_evidence']['caller_outcome'])
+            self.assertIn('different_runtime_path_or_missing_contract',refined['competing_explanations'])
+            self.assertFalse(refined['root_cause_confirmed'])
+
+    def test_comments_or_wrong_fragment_offsets_cannot_ground_new_questions(self):
+        from cirrodata_skills.investigation_discrimination import continuation_questions
+        with tempfile.TemporaryDirectory() as directory:
+            workspace,source,report,question,selected=self.fixture(directory)
+            _,read=self.resolve(workspace,source,selected,'supports')
+            feedback=hypothesis_feedback(workspace,'test-run',source,sha256_file(source))
+            parameters=dict(source_sha256=sha256_file(source),action_parent_sha256=feedback['action_parent_sha256'],
+                            fragment_parent_sha256=feedback['fragment_parent_sha256'])
+            changed=copy.deepcopy(read['report'])
+            fragment=changed['fragments'][0]
+            fragment['text']='// '+question['distinguishing_relation']['source_symbol']
+            fragment['offset']=question['distinguishing_relation']['source_byte_offset']
+            questions=continuation_questions(report['budget']['hypothesis_schedule'],feedback['hypotheses'],
+                [question],feedback['next_questions'],{read['sha256']:changed},**parameters)
+            self.assertEqual([],questions)
+            fragment['text']=question['distinguishing_relation']['source_symbol']
+            fragment['offset']+=10000
+            self.assertEqual([],continuation_questions(report['budget']['hypothesis_schedule'],feedback['hypotheses'],
+                [question],feedback['next_questions'],{read['sha256']:changed},**parameters))
+
     def test_conflicting_feedback_preserves_both_events_and_never_drops_the_hypothesis(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace,source,_,question,selected=self.fixture(directory)
@@ -99,6 +190,7 @@ class InvestigationFeedbackTest(unittest.TestCase):
             feedback=hypothesis_feedback(workspace,'test-run',source,sha256_file(source))
             self.assertTrue(feedback['selection_blocked'])
             self.assertEqual([],feedback['next_questions'])
+            self.assertEqual([],feedback['continuation_proposals'])
             own=next(h for h in feedback['hypotheses'] if h['hypothesis_id']==question['hypothesis_id'])
             self.assertEqual('awaiting_action_resolution',own['feedback_state'])
 

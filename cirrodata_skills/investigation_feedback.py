@@ -111,9 +111,12 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
     next_questions=[]
     by_id={h['id']:h for h in hypotheses}
     matched=[]
+    executed_fragments={(hypothesis_id,request_sha) for hypothesis_id,_,request_sha in executed_questions}
     for question in questions:
         request_sha=hashlib.sha256((json.dumps(question['fragment_request'],indent=2)+'\n').encode()).hexdigest()
-        if (question['hypothesis_id'],question['purpose'],request_sha) in executed_questions:
+        # A refined question can reuse this exact bounded read with a different
+        # purpose. Do not reoffer an already-read side under another question ID.
+        if (question['hypothesis_id'],request_sha) in executed_fragments:
             matched.append(question)
     matched_groups={q['hypothesis_id'] for q in matched}
     matched_ids={q['id'] for q in matched}
@@ -143,14 +146,32 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
     next_questions.sort(key=lambda q:(q['reason']!='inspect_other_relation_side',q['proposal_id']))
     blocked=status['pending'] is not None or status['fragment_resume']['status']=='budget_exhausted'
     if blocked:next_questions=[]
+    # Already verified fragment history only: no new blob reads or hidden truth.
+    from .investigation_discrimination import continuation_questions
+    needed={event['fragment_report_sha256'] for row in rows for event in row['events']
+            if event.get('fragment_report_sha256')}
+    reports={};report_hashes={}
+    if needed and not blocked:
+        for number in range(1,status['fragment_resume']['completed_rounds']+1):
+            path=run/'investigation-v2'/f'{number:04d}.json'
+            if path.is_symlink() or path.stat().st_size>4194304:
+                raise QualificationError('feedback fragment report must be bounded and regular')
+            raw=path.read_bytes();digest=hashlib.sha256(raw).hexdigest()
+            report_hashes[path]=digest
+            if digest in needed:reports[digest]=json.loads(raw)
+    continuations=continuation_questions(schedule,rows,matched,next_questions,reports,
+        source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
+        fragment_parent_sha256=status['fragment_resume']['parent_sha256']) if not blocked else []
     if (source_path.is_symlink() or sha256_file(source_path)!=source_sha256
             or sha256_file(contract_path)!=contract_hash or sorted(directory.glob('*.json'))!=history
             or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in hashes.items())
+            or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in report_hashes.items())
             or action_status(workspace,run_id,control_root=root)!=status):
         raise QualificationError('feedback inputs or history changed during inspection')
     return {'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
             'fragment_parent_sha256':status['fragment_resume']['parent_sha256'],
             'hypotheses':rows,'excluded_resolutions':excluded,'next_questions':next_questions,
+            'continuation_proposals':continuations,'continuation_limit':4,
             'selection_blocked':blocked,'requires_new_bounded_question':bool(touched and not next_questions and not blocked),
             'interpretation':'caller_assessments_not_independent_labels','automatic_selection':False,
             'allowed_files':[],'required_tests':[],'automatic_mutation_authorized':False}

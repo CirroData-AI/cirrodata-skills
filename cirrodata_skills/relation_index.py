@@ -90,11 +90,6 @@ def extract_anchors(path: str, text: str, blob_id: str, *, complete: bool) -> li
             second = re.match(r'\s+([A-Z][A-Z_]+)\b', m[2])
             key = m[1] + (second[1] if second else '')
             emit('grammar_entry', key, m.start(), m[3])
-    if path.endswith(('.proto', '.thrift')):
-        from .literal_dependency_navigation import protocol_code
-        declarations = protocol_code(path, text)
-        for m in re.finditer(r'\b(?:message|struct|service|enum)\s+(\w+)\s*\{', declarations):
-            emit('protocol_declaration', m[1], m.start(), m[1])
     from .literal_dependency_navigation import dependency_anchors
     for anchor in dependency_anchors(path, text):
         fields = dict(anchor)
@@ -119,6 +114,10 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
             inherited_by_owner.setdefault((record['path'],record['owner_type']),[]).append(record)
     result = []
     from .literal_dependency_navigation import resolve_dependency
+    from .cmake_navigation import BuildTargets
+    build_targets = BuildTargets(by_path,indexed_files or {})
+    from .rpc_implementation_navigation import RpcTargets
+    rpc_targets = RpcTargets(by_key,by_path,indexed_files or {})
     from .java_member_navigation import MemberTargets
     member_targets = MemberTargets(source_reader)
     # Reserve useful cross-file reads for explicit handlers before ubiquitous
@@ -133,6 +132,10 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
         literal_targets = resolve_dependency(record, by_path, indexed_files or {})
         if literal_targets is not None:
             targets = literal_targets
+        build = build_targets.resolve(record)
+        if build is not None:targets = build
+        rpc = rpc_targets.resolve(record)
+        if rpc is not None:targets = rpc
         if record['kind']=='java_inheritance':
             targets = [r for r in by_key.get(record['target_key'].lower(),[]) if r['kind']=='java_type_definition'
                        and (not record.get('target_qualified_name') or r.get('qualified_name')==record['target_qualified_name'])]
@@ -175,17 +178,28 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
         grammar = sorted(key for key in wanted if record['kind'] in ('grammar_label','grammar_visitor')
                          and record['key'] in (key+'clause', key+'statement'))
         routes = sorted(key for key in wanted if record['kind'] in ('http_route','http_member_delegation') and route_matches(record['key'], key))
-        if exact or routes or grammar:
-            hits.append({**record, 'query_matches': exact or routes or grammar,
+        referenced = []
+        if record['kind'] in ('build_target_reference','build_test_reference'):
+            referenced = sorted(wanted & {record['target_key'].lower()})
+        elif record['kind']=='protocol_type_reference':
+            referenced = sorted(wanted & {record['referenced_type'].lstrip('.').lower()})
+        elif record['kind']=='build_variable_reference':
+            referenced = sorted(wanted & {record['target_variable'].lower()})
+        if exact or routes or grammar or referenced:
+            hits.append({**record, 'query_matches': exact or routes or grammar or referenced,
                          'match_basis': 'exact_anchor' if exact else
-                                        ('literal_route_template' if routes else 'grammar_suffix_anchor')})
+                                        ('literal_route_template' if routes else
+                                         ('grammar_suffix_anchor' if grammar else 'explicit_reference_target'))})
+    from .relation_query_navigation import continue_anchors
+    hits, expansion = continue_anchors(records,hits)
     after = validate_index(repo, index, baseline)
     if after != binding:
         raise IndexBindingError('RELATION_INDEX_DRIFT: index changed during query')
     return hits, {'binding_schema': RELATION_SCHEMA,
+                  'navigation_expansion':expansion,
                   'relations_sha256': binding['index_files_sha256']['relations.jsonl'],
                   'inspection_gaps': sum(r['kind'] == 'inspection_gap' for r in records),
-                  'navigation_gaps':sum(r['kind'] in ('java_mapping_gap','java_member_gap','build_mapping_gap','protocol_mapping_gap')
+                  'navigation_gaps':sum(r['kind'] in ('java_mapping_gap','java_member_gap','build_mapping_gap','protocol_mapping_gap') or bool(r.get('target_gap'))
                                         for r in records)}
 
 

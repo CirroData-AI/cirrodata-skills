@@ -9,7 +9,7 @@
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
 | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
-| `build_repo_index.py` | `2026-11-05-v2.19-explicit-java-member-navigation` | 稳定 |
+| `build_repo_index.py` | `2026-11-06-v2.22-unique-protocol-signature-binding` | 稳定 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
 | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
 | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | 稳定 |

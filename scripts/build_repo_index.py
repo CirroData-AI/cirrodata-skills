@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-11-05-v2.19-explicit-java-member-navigation"
+VERSION = "2026-11-06-v2.22-unique-protocol-signature-binding"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -1005,6 +1005,13 @@ def build_index(
         navigation_stats=navigation_stats))
     summary = build_summary(repo_dir, file_records, symbol_records, test_records, ts_extractor.status())
     summary['member_navigation'] = navigation_stats
+    from cirrodata_skills.cmake_navigation import GLOB_PATTERN_LIMIT, GLOB_FILE_LIMIT
+    summary['dependency_navigation'] = {
+        'glob_candidates_per_pattern':GLOB_PATTERN_LIMIT,
+        'glob_candidates_per_cmake_file':GLOB_FILE_LIMIT,
+        'glob_source':'bound_git_tree_regular_blobs_only',
+        'build_configuration_evaluated':False,'rpc_runtime_dispatch_resolved':False,
+        'rpc_basis':'explicit_generic_service_override_and_body_signatures'}
     summary['repository_binding'] = bind_index(repo_dir, output_dir, before, producer=VERSION, config={
         'max_file_size_kb': max_file_size_kb, 'enable_tree_sitter': enable_tree_sitter,
         'tree_sitter_languages': sorted(tree_sitter_languages), 'fallback_regex': fallback_regex,

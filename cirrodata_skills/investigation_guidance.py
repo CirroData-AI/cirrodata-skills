@@ -67,7 +67,7 @@ def investigation_guidance(workspace: Path, run_id: str, *, control_root=None,
         feedback={'hypothesis_feedback':value}
         if not pending and resume['status']!='budget_exhausted':
             guidance.update(step='review_hypothesis_feedback',requires_caller_input=True,
-                            reason='Review caller assessments and choose an uninspected question; no root cause is approved.')
+                            reason='Review caller assessments and fragment-grounded continuation proposals, then explicitly choose a question; no root cause is approved.')
     if action_status(workspace, run_id, control_root=control_root) != status:
         raise QualificationError('investigation changed while preparing recovery guidance')
     return {**status, **feedback, 'next_step': guidance}

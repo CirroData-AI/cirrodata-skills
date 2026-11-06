@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Reject duplicate protocol declaration anchors before signature matching, even when qualified names are identical. Add a negative binding test and record the local precommit review without rewriting earlier development archives or claiming fresh clean-control quality evidence.
+
+- Trace explicit protobuf generic-service signatures through C++ overrides to qualified method bodies, and record CMake variable/glob/conditional-exclusion provenance against the bound Git tree. Add a strictly bounded one-layer anchor continuation so investigation consumes these links, preserving parent edges under fanout and old-v2 readability. Keep runtime configuration, dispatch, test coverage and independent quality unclaimed; retain development comparisons and failures without granting repair authority.
+
+- Add explicit local protocol-import/type navigation, literal same-file build/test target chains and fragment-grounded countercheck proposals. Bind fresh follow-up selection to verified reports and current history, retain old predictions, unknown configurations and all permission gates. Preserve source-only development comparisons and failed preparations; independent labels, quality thresholds and formal clean replay remain required.
+
 - Record kingstar158's exact single-case #66024 source-responsibility payload approval append-only. Strict consumption verifies one structured label while preserving eleven independent cases, unavailable baseline contract, no runtime/coverage approval and blocked paired quality with zero scored cases. Retain the null draft, other pending cases and failed first export; grant no repair or release authority.
 
 - Freeze clean 570fb18 seventeen-input investigations, four unreviewed action cycles, two real-source recoveries, controlled drift rejection, nine-case replay and six cross-branch non-regression comparisons. Preserve 524 hash-bound files, 738 clean-control tests and blocked paired quality consumption; provide rank-blind changed-context source material without inferring independent approval, correctness or release readiness.

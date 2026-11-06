@@ -38,6 +38,11 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
         raise QualificationError('proposal belongs to another run, input or baseline')
     schedule=source['budget'].get('hypothesis_schedule',{})
     matches=[p for p in schedule.get('query_proposals',[]) if p.get('id')==proposal_id]
+    continuation=None
+    if not matches:
+        from .investigation_feedback import hypothesis_feedback
+        continuation=hypothesis_feedback(workspace,run_id,source_path,source_sha256,control_root=root)
+        matches=[p for p in continuation['continuation_proposals'] if p['id']==proposal_id]
     if len(matches)!=1:
         raise QualificationError('select exactly one existing generated proposal')
     proposal=matches[0]
@@ -73,6 +78,13 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     if (sha256_file(source_path)!=source_sha256 or sha256_file(contract_path)!=input_hash
             or fragment_status(workspace,run_id,control_root=root)!=snapshot):
         raise QualificationError('proposal inputs or history changed during preparation')
+    if continuation is not None:
+        from .investigation_cycle import action_status
+        current=action_status(workspace,run_id,control_root=root)
+        if (current['parent_sha256']!=continuation['action_parent_sha256']
+                or current['fragment_resume']['parent_sha256']!=continuation['fragment_parent_sha256']
+                or current['pending'] is not None):
+            raise QualificationError('continuation history changed during preparation')
     directory=input_root/'investigation-proposals'
     if directory.is_symlink():raise QualificationError('proposal directory cannot be a symlink')
     directory.mkdir(exist_ok=True)
@@ -80,6 +92,9 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     try:output.mkdir()
     except FileExistsError as exc:raise QualificationError('proposal already materialized; preserve existing requests') from exc
     fragment_path=output/'fragments.json'
+    # Keep the exact selected question and its evidence/parent bindings, rather
+    # than treating a feedback-derived question as part of the old prediction.
+    publish_report(output/'proposal.json',(json.dumps(proposal,indent=2)+'\n').encode())
     raw=(json.dumps(fragments,indent=2)+'\n').encode();publish_report(fragment_path,raw)
     request={'source_report':{'path':str(source_path),'sha256':source_sha256},
              'hypothesis_id':proposal['hypothesis_id'],'purpose':proposal['purpose'],

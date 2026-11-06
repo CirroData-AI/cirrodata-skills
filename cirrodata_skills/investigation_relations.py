@@ -23,12 +23,25 @@ def duty_checks(kind: str) -> list[str]:
         return ['compare_guard_use_and_exact_static_field_declaration',
                 'check_defaults_runtime_updates_and_other_guard_branches',
                 'do_not_infer_configuration_value_from_declaration_only']
-    if kind == 'protocol_type_reference':
+    if kind in ('protocol_type_reference','protocol_import'):
         return ['check_request_or_response_field_contract', 'trace_serialization_boundary',
+                'check_explicit_import_package_and_include_root',
                 'seek_default_value_or_version_mismatch']
-    if kind in ('test_include','source_include','build_file_reference'):
+    if kind in ('protocol_rpc_method','rpc_override_declaration','rpc_method_definition'):
+        return ['compare_protocol_package_service_and_both_parameter_types',
+                'inspect_declared_override_and_exact_qualified_method_body',
+                'seek_alternate_subclass_codegen_options_and_runtime_registration',
+                'do_not_treat_signature_match_as_runtime_dispatch_or_root_cause']
+    if kind in ('test_include','source_include','build_file_reference',
+                'build_target_reference','build_test_reference'):
         return ['check_literal_dependency_and_build_conditions', 'seek_runtime_implementation_owner',
+                'check_actual_configured_target_and_test_command',
                 'do_not_infer_test_assertion_coverage_from_dependency']
+    if kind in ('build_variable_reference','build_variable_file_reference','build_source_pattern',
+                'build_source_exclusion'):
+        return ['trace_ordered_variable_definitions_and_mutations',
+                'check_conditions_exclusions_and_actual_configuration',
+                'do_not_treat_git_glob_candidate_as_compiled_source_or_test_coverage']
     return ['verify_implementation_responsibility', 'seek_competing_owner_and_counterevidence']
 
 
@@ -73,7 +86,10 @@ def comparison_links(relations: list[dict], *, limit: int = 32) -> dict:
             edges[identity] = {
                 'kind':source['kind'], 'source_anchor_key':source.get('key',''),
                 **({key:source[key] for key in ('signature_role','referenced_type','referenced_member',
-                    'target_qualified_name','receiver_kind','handler_symbol','target_gap') if key in source}),
+                    'target_qualified_name','receiver_kind','handler_symbol','target_gap',
+                    'literal_path','target_key','link_basis','build_conditions','configuration_status',
+                    'target_variable','operation','recursive','service_type','owner_type','request_type','response_type',
+                    'navigation_parent','reference_role') if key in source}),
                 'source_path':source['path'],'source_blob_id':source['blob_id'],
                 'source_symbol':source['symbol'],'source_line':source['line'],
                 'target_path':target['path'],'target_blob_id':target['blob_id'],
@@ -84,6 +100,13 @@ def comparison_links(relations: list[dict], *, limit: int = 32) -> dict:
                 'basis':'explicit_index_navigation_not_semantic_ownership',
                 'root_cause_confirmed':False}
     ordered = [edges[key] for key in sorted(edges)]
+    # A many-file glob must not crowd its own explicit variable-use edge out
+    # of the existing 32-edge budget. Keep original query edges before their
+    # single bounded continuation; legacy reports without continuations retain
+    # the previous ordering. This is navigation, not source ownership ranking.
+    if any('navigation_parent' in edge for edge in ordered):
+        ordered=[edge for edge in ordered if 'navigation_parent' not in edge]+[
+            edge for edge in ordered if 'navigation_parent' in edge]
     return {'status':'review_required' if ordered or unresolved else 'no_explicit_links',
             'edges':ordered[:limit],'edges_truncated':len(ordered)>limit,'edge_limit':limit,
             'unresolved':unresolved[:limit],'unresolved_truncated':len(unresolved)>limit,

@@ -1,0 +1,49 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "issue-51008-distribution-column-length",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "c365dd9998474753e13fdba483ee4fd0c69265906b2360191625fc6d8e999fc3",
+  "parent_sha256": null,
+  "request_sha256": "91c058d48a9e583bfd36da06bc913bd5a31220ad5b8031a74dd56baa7875f0f2",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+      "offset": 5664,
+      "length": 4096,
+      "terms": [
+        "addConstraint"
+      ],
+      "text": "    : ALTER TABLE table=multipartIdentifier\n        ADD CONSTRAINT constraintName=errorCapturingIdentifier\n        constraint                                                        #addConstraint\n    | ALTER TABLE table=multipartIdentifier\n        DROP CONSTRAINT constraintName=errorCapturingIdentifier           #dropConstraint\n    | SHOW CONSTRAINTS FROM table=multipartIdentifier                     #showConstraint\n    ;\n\noptSpecBranch\n    : ATSIGN BRANCH LEFT_PAREN name=identifier RIGHT_PAREN\n    ;\n\nsupportedDmlStatement\n    : explain? cte? INSERT (INTO | OVERWRITE TABLE)\n        (tableName=multipartIdentifier (optSpecBranch)? | DORIS_INTERNAL_TABLE_ID LEFT_PAREN tableId=INTEGER_VALUE RIGHT_PAREN)\n        partitionSpec?  // partition define\n        (WITH LABEL labelName=identifier)? cols=identifierList?  // label and columns define\n        (LEFT_BRACKET hints=identifierSeq RIGHT_BRACKET)?  // hint define\n        query                                                          #insertTable\n    | explain? cte? UPDATE tableName=multipartIdentifier tableAlias\n        SET updateAssignmentSeq\n        fromClause?\n        whereClause?                                                   #update\n    | explain? cte? DELETE FROM tableName=multipartIdentifier\n        partitionSpec? tableAlias\n        (USING relations)?\n        whereClause?                                                   #delete\n    | LOAD LABEL lableName=multipartIdentifier\n        LEFT_PAREN dataDescs+=dataDesc (COMMA dataDescs+=dataDesc)* RIGHT_PAREN\n        (withRemoteStorageSystem)?\n        propertyClause?\n        (commentSpec)?                                                 #load\n    | EXPORT TABLE tableName=multipartIdentifier\n        (PARTITION partition=identifierList)?\n        (whereClause)?\n        TO filePath=STRING_LITERAL\n        (propertyClause)?\n        (withRemoteStorageSystem)?                                     #export\n    | replayCommand                                                    #replay\n    ;\n\nsupportedCreateStatement\n    : CREATE (EXTERNAL | TEMPORARY)? TABLE (IF NOT EXISTS)? name=multipartIdentifier\n        ((ctasCols=identifierList)? | (LEFT_PAREN columnDefs (COMMA indexDefs)? COMMA? RIGHT_PAREN))\n        (ENGINE EQ engine=identifier)?\n        ((AGGREGATE | UNIQUE | DUPLICATE) KEY keys=identifierList\n        (CLUSTER BY clusterKeys=identifierList)?)?\n        (COMMENT STRING_LITERAL)?\n        (partition=partitionTable)?\n        (DISTRIBUTED BY (HASH hashKeys=identifierList | RANDOM)\n        (BUCKETS (INTEGER_VALUE | autoBucket=AUTO))?)?\n        (ROLLUP LEFT_PAREN rollupDefs RIGHT_PAREN)?\n        properties=propertyClause?\n        (BROKER extProperties=propertyClause)?\n        (AS? query)?                                                      #createTable\n    | CREATE (OR REPLACE)? VIEW (IF NOT EXISTS)? name=multipartIdentifier\n        (LEFT_PAREN cols=simpleColumnDefs RIGHT_PAREN)?\n        (COMMENT STRING_LITERAL)? AS? query                               #createView\n    | CREATE (EXTERNAL | TEMPORARY)? TABLE (IF NOT EXISTS)? name=multipartIdentifier\n        LIKE existedTable=multipartIdentifier\n        (WITH ROLLUP (rollupNames=identifierList)?)?                      #createTableLike\n    | CREATE ROW POLICY (IF NOT EXISTS)? name=identifier\n        ON table=multipartIdentifier\n        AS type=(RESTRICTIVE | PERMISSIVE)\n        TO (user=userIdentify | ROLE roleName=identifier)\n        USING LEFT_PAREN booleanExpression RIGHT_PAREN                 #createRowPolicy\n    | CREATE INVERTED INDEX ANALYZER (IF NOT EXISTS)?\n        name=identifier properties=propertyClause?                                  #createIndexAnalyzer\n    | CREATE INVERTED INDEX TOKENIZER (IF NOT EXISTS)?\n        name=identifier properties=propertyClause?                                  #createIndexTokenizer\n    | CREATE INVERTED INDEX TOKEN_FILTER (IF NOT EXISTS)?\n        name=identifier properties=propertyClause?                                  #createIndexTokenFilter\n    | CREATE INVERTED INDEX CHAR_FILTER (IF NOT EXISTS)?\n        name=identifier properties=property",
+      "excerpt_sha256": "e4858be41be08b5a1c38ab89b07bb55e468a3142d148eb13a2cfc0089578640d",
+      "line_start": 126,
+      "symbols": [
+        {
+          "term": "addConstraint",
+          "kind": "code_reference",
+          "line": 3,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "88fd23fee06e003174dcf874470ede1bf108d824486e80a0bfda283711a4d0f7",
+  "round_read_bytes": 87846,
+  "cumulative_read_bytes": 87846,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "term": "addConstraint",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

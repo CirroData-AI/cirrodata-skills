@@ -1,0 +1,116 @@
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/scripts/validate_artifact_contract.py:418: DeprecationWarning: jsonschema.RefResolver is deprecated as of v4.18.0, in favor of the https://github.com/python-jsonschema/referencing library, which provides more compliant referencing behavior as well as more flexible APIs for customization. A future release will remove RefResolver. Please file a feature request (on referencing) if you are missing an API for the kind of customization you need.
+  resolver = jsonschema.RefResolver(base_uri=schema_path.as_uri(), referrer=schema)
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/scripts/validate_artifact_contract.py:418: DeprecationWarning: jsonschema.RefResolver is deprecated as of v4.18.0, in favor of the https://github.com/python-jsonschema/referencing library, which provides more compliant referencing behavior as well as more flexible APIs for customization. A future release will remove RefResolver. Please file a feature request (on referencing) if you are missing an API for the kind of customization you need.
+  resolver = jsonschema.RefResolver(base_uri=schema_path.as_uri(), referrer=schema)
+======================================================================
+ERROR: test_protocol_to_body_is_consumed_by_shared_index_and_investigation_without_scope (tests.test_provenance_investigation.ProvenanceInvestigationTest.test_protocol_to_body_is_consumed_by_shared_index_and_investigation_without_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/qualification.py", line 53, in validate_document
+    jsonschema.Draft202012Validator(document(root / "schemas" / schema)).validate(value)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/lib/python3.14/site-packages/jsonschema/validators.py", line 450, in validate
+    raise error
+jsonschema.exceptions.ValidationError: Additional properties are not allowed ('navigation_expansion' was unexpected)
+
+Failed validating 'additionalProperties' in schema['properties']['relation_binding']:
+    {'type': 'object',
+     'required': ['binding_schema', 'relations_sha256', 'inspection_gaps'],
+     'properties': {'binding_schema': {'const': 'cirrodata.repository-index-binding/v2'},
+                    'relations_sha256': {'type': 'string',
+                                         'pattern': '^[a-f0-9]{64}$'},
+                    'inspection_gaps': {'type': 'integer', 'minimum': 0},
+                    'navigation_gaps': {'type': 'integer', 'minimum': 0}},
+     'additionalProperties': False}
+
+On instance['relation_binding']:
+    {'binding_schema': 'cirrodata.repository-index-binding/v2',
+     'navigation_expansion': {'added_records': 0,
+                              'record_limit': 32,
+                              'truncated': False,
+                              'additional_depth': 1,
+                              'automatic_selection': False},
+     'relations_sha256': '0165bda2e9b603a4da85453c65bc15c3566ab08c55fee443f6dcda257f59c181',
+     'inspection_gaps': 0,
+     'navigation_gaps': 0}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_provenance_investigation.py", line 35, in test_protocol_to_body_is_consumed_by_shared_index_and_investigation_without_scope
+    validate_document(ROOT,target,'localization-investigation-v2.schema.json')
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/qualification.py", line 55, in validate_document
+    raise QualificationError(f"invalid {path.name}: {exc.message}") from exc
+cirrodata_skills.qualification.QualificationError: invalid report.json: Additional properties are not allowed ('navigation_expansion' was unexpected)
+
+======================================================================
+ERROR: test_real_shared_index_and_investigation_consume_literal_proto_anchors_without_scope (tests.test_literal_dependency_navigation.LiteralDependencyNavigationTest.test_real_shared_index_and_investigation_consume_literal_proto_anchors_without_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/qualification.py", line 53, in validate_document
+    jsonschema.Draft202012Validator(document(root / "schemas" / schema)).validate(value)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/lib/python3.14/site-packages/jsonschema/validators.py", line 450, in validate
+    raise error
+jsonschema.exceptions.ValidationError: Additional properties are not allowed ('navigation_expansion' was unexpected)
+
+Failed validating 'additionalProperties' in schema['properties']['relation_binding']:
+    {'type': 'object',
+     'required': ['binding_schema', 'relations_sha256', 'inspection_gaps'],
+     'properties': {'binding_schema': {'const': 'cirrodata.repository-index-binding/v2'},
+                    'relations_sha256': {'type': 'string',
+                                         'pattern': '^[a-f0-9]{64}$'},
+                    'inspection_gaps': {'type': 'integer', 'minimum': 0},
+                    'navigation_gaps': {'type': 'integer', 'minimum': 0}},
+     'additionalProperties': False}
+
+On instance['relation_binding']:
+    {'binding_schema': 'cirrodata.repository-index-binding/v2',
+     'navigation_expansion': {'added_records': 0,
+                              'record_limit': 32,
+                              'truncated': False,
+                              'additional_depth': 1,
+                              'automatic_selection': False},
+     'relations_sha256': '6d4e92bd816ab04274540b1a46034b51fcc9d891efa34d91cb4ecb57dcecc9a3',
+     'inspection_gaps': 0,
+     'navigation_gaps': 0}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_literal_dependency_navigation.py", line 198, in test_real_shared_index_and_investigation_consume_literal_proto_anchors_without_scope
+    validate_document(ROOT,path,'localization-investigation-v2.schema.json')
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/qualification.py", line 55, in validate_document
+    raise QualificationError(f"invalid {path.name}: {exc.message}") from exc
+cirrodata_skills.qualification.QualificationError: invalid report.json: Additional properties are not allowed ('navigation_expansion' was unexpected)
+
+======================================================================
+FAIL: test_large_grammar_anchor_proposes_explicit_fragment_without_budget_expansion (tests.test_relation_index.RelationIndexTest.test_large_grammar_anchor_proposes_explicit_fragment_without_budget_expansion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_relation_index.py", line 46, in test_large_grammar_anchor_proposes_explicit_fragment_without_budget_expansion
+    self.assertEqual('pass',validate_path(self.write_report(Path(directory),report),ROOT/'schemas')['status'])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'pass' != 'failure'
+- pass
++ failure
+
+
+======================================================================
+FAIL: test_shared_index_consumed_by_behavior_v2_and_drift_is_rejected (tests.test_relation_index.RelationIndexTest.test_shared_index_consumed_by_behavior_v2_and_drift_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_relation_index.py", line 217, in test_shared_index_consumed_by_behavior_v2_and_drift_is_rejected
+    self.assertEqual('pass',validate_path(output,ROOT/'schemas')['status'])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'pass' != 'failure'
+- pass
++ failure
+
+
+----------------------------------------------------------------------
+Ran 37 tests in 6.225s
+
+FAILED (failures=2, errors=2)

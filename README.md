@@ -16,6 +16,9 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 详见[发布说明](docs/v0.17.0-release-notes.md)和[发布验收](docs/v0.17.0-release-acceptance.md)。
 使用入口见[评估操作说明](docs/evaluation-intake.md)，修复主流程沿用 [0.14.0 操作入口](docs/v0.14.0-operator-guide.md)。
 
+0.18.0 仍在开发，尚未发布；通用调查、后续问题和质量验收的当前状态见
+[开发核销入口](docs/v0.18.0-precommit-review-2026-11-06.md)，不改变上述稳定版能力声明。
+
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
 
 九案例及受影响 3.1/4.0/4.1 范围回放已完成；静态回放不等于九例数据库运行。

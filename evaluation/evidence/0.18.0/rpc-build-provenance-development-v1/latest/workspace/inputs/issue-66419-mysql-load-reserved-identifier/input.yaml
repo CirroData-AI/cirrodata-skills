@@ -1,0 +1,13 @@
+schema_version: cirrodata.localization-input/v1
+case_id: issue-66419-mysql-load-reserved-identifier
+issue_ref: apache/doris#66419
+task_type: bugfix
+description: LOAD DATA LOCAL INFILE rejects a backtick-quoted reserved-word column in its SQL column list even though SELECT, INSERT, and a direct Stream Load columns header accept the quoted identifier.
+reproduction:
+  version: Apache Doris 4.0.2; replay routing target remains branch-3.1 and does not claim runtime reproduction on 3.1
+  table: CREATE TABLE test_execute (id INT NOT NULL, `execute` VARCHAR(100), name VARCHAR(100)) UNIQUE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES("replication_num"="1");
+  fixture: two comma-separated rows with id, execute, and name values
+  sql: LOAD DATA LOCAL INFILE '/tmp/test.csv' INTO TABLE test_execute COLUMNS TERMINATED BY ',' LINES TERMINATED BY '\n' (id,`execute`,name);
+  actual: SyntaxParseException reports mismatched input 'execute'
+  expected: the quoted identifier is preserved and both rows load successfully
+source_policy: {historical_patch_available: false, labels_available: false}

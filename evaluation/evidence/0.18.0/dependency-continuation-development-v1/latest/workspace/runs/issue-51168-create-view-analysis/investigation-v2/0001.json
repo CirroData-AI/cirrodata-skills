@@ -1,0 +1,49 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "issue-51168-create-view-analysis",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "9b74eb002967693480e631b4ec70c4ad523adb88861a0f1655ee0db6edadf54a",
+  "parent_sha256": null,
+  "request_sha256": "c64e319f47d4e51f45f467cc98940b28f3bc193df42c71859368b33c33f231c6",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+      "offset": 8657,
+      "length": 4096,
+      "terms": [
+        "createView"
+      ],
+      "text": "#createView\n    | CREATE (EXTERNAL | TEMPORARY)? TABLE (IF NOT EXISTS)? name=multipartIdentifier\n        LIKE existedTable=multipartIdentifier\n        (WITH ROLLUP (rollupNames=identifierList)?)?                      #createTableLike\n    | CREATE ROW POLICY (IF NOT EXISTS)? name=identifier\n        ON table=multipartIdentifier\n        AS type=(RESTRICTIVE | PERMISSIVE)\n        TO (user=userIdentify | ROLE roleName=identifier)\n        USING LEFT_PAREN booleanExpression RIGHT_PAREN                 #createRowPolicy\n    | CREATE INVERTED INDEX ANALYZER (IF NOT EXISTS)?\n        name=identifier properties=propertyClause?                                  #createIndexAnalyzer\n    | CREATE INVERTED INDEX TOKENIZER (IF NOT EXISTS)?\n        name=identifier properties=propertyClause?                                  #createIndexTokenizer\n    | CREATE INVERTED INDEX TOKEN_FILTER (IF NOT EXISTS)?\n        name=identifier properties=propertyClause?                                  #createIndexTokenFilter\n    | CREATE INVERTED INDEX CHAR_FILTER (IF NOT EXISTS)?\n        name=identifier properties=propertyClause?                                  #createIndexCharFilter\n    ;\n\nsupportedAlterStatement\n    : ALTER VIEW name=multipartIdentifier\n        (MODIFY commentSpec |\n              (LEFT_PAREN cols=simpleColumnDefs RIGHT_PAREN)?\n              commentSpec? AS query)                                               #alterView\n    | ALTER STORAGE VAULT name=multipartIdentifier properties=propertyClause       #alterStorageVault\n    | ALTER SYSTEM RENAME COMPUTE GROUP name=identifier newName=identifier         #alterSystemRenameComputeGroup\n    | ALTER COMPUTE GROUP name=identifierOrText\n        properties=propertyClause?                                                 #alterComputeGroup\n    ;\n\nsupportedDropStatement\n    : DROP CATALOG RECYCLE BIN WHERE idType=STRING_LITERAL EQ id=INTEGER_VALUE  #dropCatalogRecycleBin\n    | DROP ROLE (IF EXISTS)? name=identifier                                    #dropRole\n    | DROP INVERTED INDEX ANALYZER (IF EXISTS)? name=identifier                 #dropIndexAnalyzer\n    | DROP INVERTED INDEX TOKENIZER (IF EXISTS)? name=identifier                #dropIndexTokenizer\n    | DROP INVERTED INDEX TOKEN_FILTER (IF EXISTS)? name=identifier             #dropIndexTokenFilter\n    | DROP INVERTED INDEX CHAR_FILTER (IF EXISTS)? name=identifier              #dropIndexCharFilter\n    ;\n\nsupportedShowStatement\n    : SHOW VIEW\n        (FROM |IN) tableName=multipartIdentifier\n        ((FROM | IN) database=identifier)?                                          #showView\n    | SHOW INVERTED INDEX ANALYZER                                                  #showIndexAnalyzer\n    | SHOW INVERTED INDEX TOKENIZER                                                 #showIndexTokenizer\n    | SHOW INVERTED INDEX TOKEN_FILTER                                              #showIndexTokenFilter\n    | SHOW INVERTED INDEX CHAR_FILTER                                               #showIndexCharFilter\n    ;\n\nsupportedKillStatement\n    : KILL (CONNECTION)? INTEGER_VALUE                                              #killConnection\n    | KILL QUERY (INTEGER_VALUE | STRING_LITERAL)                                   #killQuery\n    ;\n\nunsupportedOtherStatement\n    : HELP mark=identifierOrText                                                    #help\n    | INSTALL PLUGIN FROM source=identifierOrText properties=propertyClause?        #installPlugin\n    | UNINSTALL PLUGIN name=identifierOrText                                        #uninstallPlugin\n    | LOCK TABLES (lockTable (COMMA lockTable)*)?                                   #lockTables\n    | UNLOCK TABLES                                                                 #unlockTables\n    | WARM UP (CLUSTER | COMPUTE GROUP) destination=identifier WITH\n        ((CLUSTER | COMPUTE GROUP) source=identifier |\n            (warmUpItem (AND warmUpItem)*)) FORCE?\n            properties=propertyClause?                                              #warmUpCluster\n    | BACKUP SNAPSHOT label=multipartIdentifier TO repo=i",
+      "excerpt_sha256": "96d54917c9da50b1eba0f7ee71b19a6d4cf9e909f5edebe14148459ad3f4e42c",
+      "line_start": 183,
+      "symbols": [
+        {
+          "term": "createView",
+          "kind": "code_reference",
+          "line": 1,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "88fd23fee06e003174dcf874470ede1bf108d824486e80a0bfda283711a4d0f7",
+  "round_read_bytes": 87846,
+  "cumulative_read_bytes": 87846,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "term": "createView",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}
