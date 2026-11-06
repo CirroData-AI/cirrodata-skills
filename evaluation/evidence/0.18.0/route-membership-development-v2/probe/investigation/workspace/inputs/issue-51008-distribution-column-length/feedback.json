@@ -1,0 +1,228 @@
+{
+  "source_report_sha256": "ebf79fec5b984ac72beafcfb4ac66782bff242580897637c3bd6b76f166b5453",
+  "action_parent_sha256": "f01b681eacb37a3b0644a3b6c958aa29ab3c032a0096ab9370343bb61c242b63",
+  "fragment_parent_sha256": "4a486eec74a3d46134695dba8c986bd597f09e907980c004e232e3055026cbe3",
+  "hypotheses": [
+    {
+      "hypothesis_id": "eea26002c32eb06c",
+      "evidence_sha256": "581f2291cbb21203730d5d45e70139f8fea718b3ac7649a0d0a58b6ac8e05b26",
+      "feedback_state": "insufficient_evidence",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 1,
+        "terminated_blocked": 0
+      },
+      "events": [
+        {
+          "sequence": 2,
+          "action_sha256": "f01b681eacb37a3b0644a3b6c958aa29ab3c032a0096ab9370343bb61c242b63",
+          "outcome": "inconclusive",
+          "fragment_report_sha256": "4a486eec74a3d46134695dba8c986bd597f09e907980c004e232e3055026cbe3",
+          "observation": "Development operator read the bounded anchor; semantic responsibility remains unreviewed.",
+          "explanation_assessments": [],
+          "termination_reason": null
+        }
+      ],
+      "next_check": "form_a_new_bounded_question_for_the_remaining_gap",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "94ac89fae02a6a94",
+      "evidence_sha256": "3c4ed10ba05503ae98eb753606e1552414cada7f83d485c07ef2dd49d6de6612",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    }
+  ],
+  "excluded_resolutions": [],
+  "next_questions": [
+    {
+      "proposal_id": "ceb040f9450b7cb4cc60a4e9268d591c293e9065907171b099342114d71a38f9",
+      "hypothesis_id": "94ac89fae02a6a94",
+      "reason": "inspect_other_relation_side"
+    }
+  ],
+  "continuation_proposals": [
+    {
+      "hypothesis_id": "94ac89fae02a6a94",
+      "hypothesis_evidence_sha256": "3c4ed10ba05503ae98eb753606e1552414cada7f83d485c07ef2dd49d6de6612",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+      "fragment_request": {
+        "fragments": [
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "offset": 54902,
+            "length": 4096,
+            "terms": [
+              "visitAddConstraint"
+            ]
+          }
+        ]
+      },
+      "automatic_execution": false,
+      "review_required": true,
+      "purpose": "Previously read addConstraint in fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4 contains explicit_anchor_present; the caller assessment is inconclusive, not independent truth. Inspect the target side fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java to distinguish entry/guard responsibility from the declared target or a different runtime path. Check the actual input/field contract, delegation conditions and a counterexample; record which explanation is contradicted or still unknown, not an automatic rejection. Evidence report 4a486eec74a3d46134695dba8c986bd597f09e907980c004e232e3055026cbe3; action parent f01b681eacb37a3b0644a3b6c958aa29ab3c032a0096ab9370343bb61c242b63.",
+      "expected_observations": [
+        "trace_parsed_clause_to_visitor",
+        "check_validation_before_delegation",
+        "seek_alternate_statement_or_analysis_path"
+      ],
+      "interpretation": "caller_assessment_required",
+      "root_cause_confirmed": false,
+      "question_kind": "evidence_driven_relation_countercheck",
+      "relation_side": "target",
+      "distinguishing_relation": {
+        "kind": "grammar_entry",
+        "source_anchor_key": "altertable",
+        "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "source_symbol": "addConstraint",
+        "source_line": 126,
+        "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+        "target_symbol": "visitAddConstraint",
+        "target_line": 994,
+        "source_byte_offset": 5664,
+        "target_byte_offset": 54902,
+        "source_group_id": "eea26002c32eb06c",
+        "target_group_id": "94ac89fae02a6a94",
+        "basis": "explicit_index_navigation_not_semantic_ownership",
+        "root_cause_confirmed": false
+      },
+      "responsibility_comparison": {
+        "group_basis": "exact_relation_endpoints_not_directory",
+        "endpoints": {
+          "entry_or_guard_owns_behavior": {
+            "anchor": {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+              "symbol": "addConstraint",
+              "line": 126,
+              "byte_offset": 5664
+            },
+            "group_id": "f3a59726540bb5f470ac70abe82a9a16008953e6eebfddf16ac2bf32b397cb5d",
+            "status": "unconfirmed",
+            "automatic_rejection": false
+          },
+          "declared_target_owns_behavior": {
+            "anchor": {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+              "symbol": "visitAddConstraint",
+              "line": 994,
+              "byte_offset": 54902
+            },
+            "group_id": "5aa7706fbfedaed3c46370dc001fe671128fbd9942acab62b0594090c7f422a0",
+            "status": "unconfirmed",
+            "automatic_rejection": false
+          }
+        },
+        "different_runtime_path_or_missing_contract": {
+          "status": "unknown",
+          "automatic_rejection": false
+        },
+        "conditions": [],
+        "independent_review": false,
+        "automatic_selection": false
+      },
+      "continuation_of": "ceb040f9450b7cb4cc60a4e9268d591c293e9065907171b099342114d71a38f9",
+      "continuation_binding": {
+        "source_report_sha256": "ebf79fec5b984ac72beafcfb4ac66782bff242580897637c3bd6b76f166b5453",
+        "action_parent_sha256": "f01b681eacb37a3b0644a3b6c958aa29ab3c032a0096ab9370343bb61c242b63",
+        "fragment_parent_sha256": "4a486eec74a3d46134695dba8c986bd597f09e907980c004e232e3055026cbe3"
+      },
+      "discriminating_evidence": {
+        "action_sequence": 2,
+        "action_sha256": "f01b681eacb37a3b0644a3b6c958aa29ab3c032a0096ab9370343bb61c242b63",
+        "fragment_report_sha256": "4a486eec74a3d46134695dba8c986bd597f09e907980c004e232e3055026cbe3",
+        "excerpt_sha256": "e4858be41be08b5a1c38ab89b07bb55e468a3142d148eb13a2cfc0089578640d",
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_symbol": "addConstraint",
+        "anchor_byte_offset": 5664,
+        "observation": "explicit_anchor_present",
+        "caller_outcome": "inconclusive",
+        "interpretation": "lexical_presence_not_runtime_reachability"
+      },
+      "competing_explanations": [
+        "entry_or_guard_owns_behavior",
+        "declared_target_owns_behavior",
+        "different_runtime_path_or_missing_contract"
+      ],
+      "discrimination_checks": [
+        "trace_parsed_clause_to_visitor",
+        "check_validation_before_delegation",
+        "seek_alternate_statement_or_analysis_path"
+      ],
+      "explicit_relation_constraints": {},
+      "constraint_basis": "index_metadata_not_observed_fragment_semantics",
+      "caller_explanation_assessments": [],
+      "id": "6d5d64cb991e0bb649b6a1c4ba546a50f4b6cc63213d26182ccc9ca792067f9b"
+    }
+  ],
+  "continuation_limit": 4,
+  "selection_blocked": false,
+  "requires_new_bounded_question": false,
+  "interpretation": "caller_assessments_not_independent_labels",
+  "automatic_selection": false,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false
+}

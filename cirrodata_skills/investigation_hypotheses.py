@@ -39,6 +39,8 @@ def _question(hypothesis, candidate, members, links):
         proposal['question_kind'] = 'compare_explicit_navigation_sides'
         proposal['relation_side'] = side
         proposal['distinguishing_relation'] = related
+        from .relation_distinctions import comparison_axes
+        proposal['responsibility_comparison'] = comparison_axes(related)
         proposal['purpose'] = (
             f"Inspect the {side} side of the explicit {related['kind']} anchor {related['source_anchor_key']} from "
             f"{related['source_symbol']} in {related['source_path']} to "

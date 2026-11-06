@@ -34,6 +34,8 @@ SOURCES+=('schemas/localization-investigation-v2.schema.json',)
 SOURCES+=tuple('cirrodata_skills/'+name+'.py' for name in (
     'java_member_navigation','java_duty_navigation','build_test_navigation','investigation_explanations'))
 SOURCES+=('schemas/investigation-action.schema.json',)
+SOURCES+=tuple('cirrodata_skills/'+name+'.py' for name in (
+    'build_source_membership','test_registration_navigation','relation_distinctions','java_navigation'))
 
 
 def sha(path):

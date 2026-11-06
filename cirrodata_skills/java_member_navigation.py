@@ -68,6 +68,34 @@ def member_use_anchors(layout, mappings):
         if paths is None or owner['bases'] is None or end is None:
             continue
         body = code[opening+1:end]
+        # A route key must retain guards in its own handler, not just calls in
+        # another target body. Never infer the configured value or branch taken.
+        for guard in re.finditer(r'\bif\s*\(([^;{}]{1,512}?)\)', body):
+            for ref in re.finditer(r'\b([\w.]+)\.(\w+)\b(?!\s*\()', guard[1]):
+                target = qualified_type(ref[1], imports)
+                if not target:
+                    continue
+                scope = code[annotation.end():opening]+body
+                shadowed = '.' not in ref[1] and bool(re.search(
+                    r'\b[\w.<>\[\]]+\s+'+re.escape(ref[1])+r'\b(?=\s*[,)=;])',scope))
+                for base in owner['bases']:
+                    for route in paths:
+                        result.append({'kind':'http_guard_field_reference',
+                            'key':base.rstrip('/')+'/'+route.lstrip('/'), 'symbol':ref[2],
+                            'offset':opening+1+guard.start(1)+ref.start(2),
+                            'owner_type':owner['qualified_name'],'handler_symbol':method,
+                            'target_key':target.rsplit('.',1)[-1],
+                            'target_qualified_name':None if shadowed else target,
+                            'referenced_member':ref[2], 'guard_expression':guard[1].strip(),
+                            'configuration_status':'not_evaluated',
+                            'guard_polarity':('negated_reference' if re.fullmatch(r'\s*!\s*'+re.escape(ref[0])+r'\s*',guard[1])
+                                              else 'positive_reference' if guard[1].strip()==ref[0] else 'compound_unknown'),
+                            'target_gap':'shadowed_type_receiver' if shadowed else '',
+                            'link_basis':'literal_route_handler_guard_not_configured_branch'})
+                        if len(result)>=24:
+                            result.append({'kind':'java_member_gap','key':method,'symbol':method,
+                                'offset':opening,'reason':'member_delegation_limit_incomplete_scan'})
+                            return result
         for call in re.finditer(r'(?<![\w.])(this\.)?(\w+)\.(\w+)\s*\(', body):
             named = [(f,o) for f,o in declared if o is owner and f[2] == call[2]]
             target = (qualified_type(named[0][0][1], imports) if len(named)==1 else
@@ -161,7 +189,7 @@ class MemberTargets:
         if not record.get('target_qualified_name') or record.get('target_gap'):
             return []
         expected_kind = ('java_static_field_definition' if record['kind'] in
-                         ('java_guard_field_reference','java_method_guard_reference')
+                         ('java_guard_field_reference','java_method_guard_reference','http_guard_field_reference')
                          else 'java_declared_method')
         result = []
         for target in types:

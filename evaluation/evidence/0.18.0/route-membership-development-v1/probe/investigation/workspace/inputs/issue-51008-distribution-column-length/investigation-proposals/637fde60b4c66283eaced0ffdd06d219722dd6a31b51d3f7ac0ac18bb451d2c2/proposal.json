@@ -1,0 +1,85 @@
+{
+  "hypothesis_id": "eea26002c32eb06c",
+  "hypothesis_evidence_sha256": "581f2291cbb21203730d5d45e70139f8fea718b3ac7649a0d0a58b6ac8e05b26",
+  "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+  "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+  "fragment_request": {
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "offset": 5664,
+        "length": 4096,
+        "terms": [
+          "addConstraint"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Inspect the source side of the explicit grammar_entry anchor altertable from addConstraint in fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4 to visitAddConstraint in fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java. Check trace_parsed_clause_to_visitor, check_validation_before_delegation, seek_alternate_statement_or_analysis_path; check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+  "expected_observations": [
+    "trace_parsed_clause_to_visitor",
+    "check_validation_before_delegation",
+    "seek_alternate_statement_or_analysis_path"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "compare_explicit_navigation_sides",
+  "relation_side": "source",
+  "distinguishing_relation": {
+    "kind": "grammar_entry",
+    "source_anchor_key": "altertable",
+    "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+    "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+    "source_symbol": "addConstraint",
+    "source_line": 126,
+    "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+    "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+    "target_symbol": "visitAddConstraint",
+    "target_line": 994,
+    "source_byte_offset": 5664,
+    "target_byte_offset": 54902,
+    "source_group_id": "eea26002c32eb06c",
+    "target_group_id": "94ac89fae02a6a94",
+    "basis": "explicit_index_navigation_not_semantic_ownership",
+    "root_cause_confirmed": false
+  },
+  "responsibility_comparison": {
+    "group_basis": "exact_relation_endpoints_not_directory",
+    "endpoints": {
+      "entry_or_guard_owns_behavior": {
+        "anchor": {
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+          "symbol": "addConstraint",
+          "line": 126,
+          "byte_offset": 5664
+        },
+        "group_id": "f3a59726540bb5f470ac70abe82a9a16008953e6eebfddf16ac2bf32b397cb5d",
+        "status": "unconfirmed",
+        "automatic_rejection": false
+      },
+      "declared_target_owns_behavior": {
+        "anchor": {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+          "symbol": "visitAddConstraint",
+          "line": 994,
+          "byte_offset": 54902
+        },
+        "group_id": "5aa7706fbfedaed3c46370dc001fe671128fbd9942acab62b0594090c7f422a0",
+        "status": "unconfirmed",
+        "automatic_rejection": false
+      }
+    },
+    "different_runtime_path_or_missing_contract": {
+      "status": "unknown",
+      "automatic_rejection": false
+    },
+    "conditions": [],
+    "independent_review": false,
+    "automatic_selection": false
+  },
+  "id": "637fde60b4c66283eaced0ffdd06d219722dd6a31b51d3f7ac0ac18bb451d2c2"
+}

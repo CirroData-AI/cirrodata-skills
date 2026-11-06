@@ -116,7 +116,7 @@ def cmake_anchors(path,text):
             target=parts[0]
             if not target.isidentifier():gap(target,offset,'nonidentifier_target');continue
             if command in ('add_library','add_executable'):
-                emit('build_target_declaration',target,offset)
+                emit('build_target_declaration',target,offset,target_command=command)
             values(target,parts[1:],offset,kind='build_target_reference' if command=='target_link_libraries' else 'build_file_reference')
         elif command=='add_test':
             if parts[0].upper()=='NAME':

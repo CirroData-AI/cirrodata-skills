@@ -19,7 +19,8 @@ def navigation_keys(problem: str) -> list[str]:
     # LOAD's concrete production may be labelled through a nonterminal rather
     # than named after the SQL words. Keep that literal entry for grammar lookup.
     entries = ['load'] if re.search(r'\bLOAD\s+DATA\b', problem, re.I) else []
-    return sorted(set(routes + grammar + entries))[:32]
+    paths = re.findall(r'(?<![\w/.])(?:[\w.-]+/)+[\w.-]+\.(?:cpp|cc|h|hpp|java|groovy|cmake|txt)\b', problem)
+    return sorted(set(routes + grammar + entries + paths))[:32]
 
 
 def route_matches(template: str, actual: str) -> bool:
@@ -51,7 +52,7 @@ def extract_anchors(path: str, text: str, blob_id: str, *, complete: bool) -> li
     code = TOKENS.sub(lambda m: re.sub(r'[^\n]', ' ', m.group()) if m.lastgroup == 'comment' else m.group(), text)
     records = []
     def emit(kind, key, offset, symbol, **extra):
-        records.append({'kind': kind, 'key': key if kind in ('http_route','http_member_delegation') else key.lower(), 'path': path, 'line': code.count('\n', 0, offset)+1,
+        records.append({'kind': kind, 'key': key if kind in ('http_route','http_member_delegation','http_guard_field_reference') else key.lower(), 'path': path, 'line': code.count('\n', 0, offset)+1,
                         'byte_offset': len(text[:offset].encode('utf-8')),
                         'blob_id': blob_id, 'symbol': symbol, 'confidence': 'lexical', 'source_complete': complete, **extra})
     if path.endswith('.java'):
@@ -122,8 +123,10 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
     member_targets = MemberTargets(source_reader)
     # Reserve useful cross-file reads for explicit handlers before ubiquitous
     # guard uses. Same 64-file/8-MiB ceiling; no issue/path-specific priority.
-    member_records = [r for r in records if r['kind'] in ('http_member_delegation','java_guard_field_reference')]
-    for record in sorted(member_records, key=lambda r:r['kind']!='http_member_delegation'):
+    member_records = [r for r in records if r['kind'] in
+                      ('http_guard_field_reference','http_member_delegation','java_guard_field_reference')]
+    order={'http_guard_field_reference':0,'http_member_delegation':1,'java_guard_field_reference':2}
+    for record in sorted(member_records, key=lambda r:order[r['kind']]):
         member_targets.targets(record, by_key.get(record['target_key'].lower(),[]))
     continuations = member_targets.continuations(member_records, by_key)
     records = records + continuations
@@ -142,7 +145,7 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
             targets = [r for r in by_key.get(record['target_key'].lower(),[]) if r['kind']=='java_type_definition'
                        and (not record.get('target_qualified_name') or r.get('qualified_name')==record['target_qualified_name'])]
         elif record['kind'] in ('java_guard_field_reference','http_member_delegation',
-                                'java_method_guard_reference','java_method_delegation'):
+                                'java_method_guard_reference','java_method_delegation','http_guard_field_reference'):
             targets = member_targets.targets(record, by_key.get(record['target_key'].lower(),[]))
         elif record['kind']=='http_route' and record.get('owner_type'):
             inherited = inherited_by_owner.get((record['path'],record['owner_type']),[])
@@ -161,7 +164,7 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
         navigation_stats.update({'target_files_attempted':len(member_targets.cache),
             'target_source_bytes':member_targets.source_bytes, 'target_file_limit':64,
             'target_source_byte_limit':8*1024*1024,'member_declaration_limit':4096,
-            'lookup_order':'http_delegation_then_guard_first_use',
+            'lookup_order':'route_guard_then_http_delegation_then_global_guard',
             'http_body_continuations':len(continuations),
             'http_body_continuation_limit':32,
             'http_body_continuations_truncated':member_targets.continuation_truncated,
@@ -190,7 +193,8 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
                  else sorted(key for key in wanted if key == record['key']))
         grammar = sorted(key for key in wanted if record['kind'] in ('grammar_label','grammar_visitor')
                          and record['key'] in (key+'clause', key+'statement'))
-        routes = sorted(key for key in wanted if record['kind'] in ('http_route','http_member_delegation') and route_matches(record['key'], key))
+        routes = sorted(key for key in wanted if record['kind'] in
+                        ('http_route','http_member_delegation','http_guard_field_reference') and route_matches(record['key'], key))
         referenced = []
         if record['kind'] in ('build_target_reference','build_test_reference'):
             referenced = sorted(wanted & {record['target_key'].lower()})
@@ -205,6 +209,12 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
                                          ('grammar_suffix_anchor' if grammar else 'explicit_reference_target'))})
     from .relation_query_navigation import continue_anchors
     hits, expansion = continue_anchors(records,hits)
+    from .build_source_membership import explicit_memberships
+    memberships, membership_truncated = explicit_memberships(repo,index,baseline,records,keys,
+        limit=32-expansion['added_records'])
+    hits.extend(memberships)
+    expansion['added_records'] += len(memberships)
+    expansion['truncated'] |= membership_truncated
     after = validate_index(repo, index, baseline)
     if after != binding:
         raise IndexBindingError('RELATION_INDEX_DRIFT: index changed during query')

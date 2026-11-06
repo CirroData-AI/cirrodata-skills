@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bind literal HTTP routes to their own configuration guards, and expose exact-anchor responsibility alternatives with branch, registration and exclusion counterchecks. Check a caller-explicit Git file against executable/source patterns without expanding broad globs, preserving matching exclusions and gtest registration-only metadata. Keep runtime values, configured membership, assertion coverage and issue quality unclaimed; retain earlier predictions and independent approval gates.
+
 - Preserve clean 6e08091 investigation/recovery/non-regression evidence and consume the existing single approved source-role label without scoring blocked cases. Add a bounded HTTP target-body hop, explicit assignment/statement delegation, same-file test/target/source provenance and excerpt-bound caller explanation assessments. Retain conflicting interpretations, unresolved dispatch/configuration/coverage and development failures; no edit or release authority is granted.
 
 - Reject duplicate protocol declaration anchors before signature matching, even when qualified names are identical. Add a negative binding test and record the local precommit review without rewriting earlier development archives or claiming fresh clean-control quality evidence.

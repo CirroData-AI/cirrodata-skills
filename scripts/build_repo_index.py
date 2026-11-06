@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-11-06-v2.23-bounded-duty-evidence-chains"
+VERSION = "2026-11-06-v2.24-route-guards-and-explicit-test-membership"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -174,6 +174,7 @@ class TestRecord:
     tier: str
     confidence: str
     extraction_method: str = "rule"
+    registration_anchors: List[Dict[str, Any]] = field(default_factory=list)
 
 @dataclass
 class TreeSitterStatus:
@@ -979,6 +980,7 @@ def build_index(
             extraction_method=extraction_method,
         ))
         if test_flag and test_type:
+            from cirrodata_skills.test_registration_navigation import registrations
             related_modules = infer_related_modules_for_test(rel, module, tokens)
             confidence = "medium" if test_type == "regression" else "low"
             if extraction_method == "tree-sitter":
@@ -993,6 +995,7 @@ def build_index(
                 tier=test_tier(test_type),
                 confidence=confidence,
                 extraction_method="tree-sitter" if extraction_method == "tree-sitter" else "rule",
+                registration_anchors=registrations(content or '') if ext in ('.cpp','.cc','.hpp','.h') else [],
             ))
 
     write_jsonl(output_dir / "files.jsonl", [asdict(r) for r in file_records])
