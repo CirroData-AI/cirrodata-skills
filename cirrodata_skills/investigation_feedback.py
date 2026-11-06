@@ -78,6 +78,7 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
             events[hypothesis_id].append({'sequence':value['sequence'],'action_sha256':hashes[path],
                 'outcome':outcome,'fragment_report_sha256':value['request'].get('fragment_report_sha256'),
                 'observation':value['request'].get('observation'),
+                'explanation_assessments':value['request'].get('explanation_assessments', []),
                 'termination_reason':value['request'].get('terminate_reason')})
         pending=None
     rows=[]
@@ -97,9 +98,11 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
             state,check='blocked_action','review_blocking_reason_before_any_new_action'
         else:
             state,check='not_investigated','inspect_existing_bounded_question'
+        from .investigation_explanations import explanation_summary
         rows.append({'hypothesis_id':hypothesis['id'],'evidence_sha256':hypothesis['evidence_sha256'],
                      'feedback_state':state,'counts':counts,'events':events[hypothesis['id']],
-                     'next_check':check,'root_cause_confirmed':False,'independent_review':False})
+                     'next_check':check,'explanations':explanation_summary(events[hypothesis['id']]),
+                     'root_cause_confirmed':False,'independent_review':False})
     related=set()
     for edge in schedule.get('relation_review',{}).get('edges',[]):
         left,right=edge['source_group_id'],edge['target_group_id']

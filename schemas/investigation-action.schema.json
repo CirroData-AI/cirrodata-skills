@@ -41,6 +41,16 @@
       "required": ["outcome", "observation", "fragment_report_sha256"],
       "properties": {"outcome": {"enum": ["supports", "refutes", "inconclusive"]},
         "observation": {"type": "string", "minLength": 1, "maxLength": 4000},
-        "fragment_report_sha256": {"$ref": "#/$defs/hash"}}}
+        "fragment_report_sha256": {"$ref": "#/$defs/hash"},
+        "explanation_assessments": {"type": "array", "maxItems": 3,
+          "items": {"type": "object", "additionalProperties": false,
+            "required": ["explanation_id", "state", "reason", "fragment_index", "excerpt_sha256"],
+            "properties": {
+              "explanation_id": {"enum": ["entry_or_guard_owns_behavior", "declared_target_owns_behavior", "different_runtime_path_or_missing_contract"]},
+              "state": {"enum": ["supported_by_caller", "contradicted_by_caller", "unknown"]},
+              "reason": {"type": "string", "minLength": 1, "maxLength": 2000},
+              "fragment_index": {"type": "integer", "minimum": 0, "maximum": 7},
+              "excerpt_sha256": {"$ref": "#/$defs/hash"}
+            }}}}}
   }
 }

@@ -6,6 +6,8 @@ import json
 import re
 
 from .source_clues import TOKENS
+from .investigation_explanations import EXPLANATIONS
+from .investigation_relations import duty_checks
 
 
 def digest(value):
@@ -69,8 +71,14 @@ def continuation_questions(schedule, rows, matched, next_questions, reports, *,
                         'action_parent_sha256':action_parent_sha256,
                         'fragment_parent_sha256':fragment_parent_sha256},
                     discriminating_evidence=evidence,
-                    competing_explanations=['entry_or_guard_owns_behavior','declared_target_owns_behavior',
-                                           'different_runtime_path_or_missing_contract'],
+                    competing_explanations=list(EXPLANATIONS),
+                    discrimination_checks=duty_checks(relation['kind']),
+                    explicit_relation_constraints={key:relation[key] for key in
+                        ('guard_expression','configuration_status','receiver_kind','referenced_member',
+                         'target_qualified_name','request_type','response_type','build_conditions',
+                         'reference_role','target_gap','reference_byte_offset') if key in relation},
+                    constraint_basis='index_metadata_not_observed_fragment_semantics',
+                    caller_explanation_assessments=event.get('explanation_assessments', []),
                     purpose=(f"Previously read {symbol} in {fragment['path']} contains {observation}; "
                         f"the caller assessment is {event['outcome']}, not independent truth. "
                         f"Inspect the {other['relation_side']} side {other['path']} to distinguish "

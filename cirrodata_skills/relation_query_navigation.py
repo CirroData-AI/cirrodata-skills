@@ -5,7 +5,7 @@ import hashlib
 import json
 
 KINDS={'build_variable_definition','build_target_declaration','rpc_override_declaration',
-       'rpc_method_definition','protocol_rpc_method'}
+       'rpc_method_definition','protocol_rpc_method','java_declared_method'}
 
 
 def node(record):
@@ -14,7 +14,8 @@ def node(record):
 
 def identity(record):
     return node(record)+(record['kind'],record['key'],record.get('literal_path'),
-        record.get('signature_role'),record.get('referenced_type'),record.get('target_key'),record.get('target_variable'))
+        record.get('signature_role'),record.get('referenced_type'),record.get('target_key'),record.get('target_variable'),
+        record.get('reference_byte_offset'))
 
 
 def continue_anchors(records,hits,*,limit=32):

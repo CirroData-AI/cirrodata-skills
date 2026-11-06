@@ -68,11 +68,16 @@ def member_use_anchors(layout, mappings):
         if paths is None or owner['bases'] is None or end is None:
             continue
         body = code[opening+1:end]
-        for call in re.finditer(r'\breturn\s+(this\.)?(\w+)\.(\w+)\s*\(', body):
+        for call in re.finditer(r'(?<![\w.])(this\.)?(\w+)\.(\w+)\s*\(', body):
             named = [(f,o) for f,o in declared if o is owner and f[2] == call[2]]
             target = (qualified_type(named[0][0][1], imports) if len(named)==1 else
                       qualified_type(call[2], imports) if not named and not call[1] else None)
-            receiver_kind = 'declared_field' if named else 'explicit_static_type'
+            # Parameters/locals and fluent-call results need type flow; do not
+            # index arbitrary receiver words. A declared field with a missing
+            # import remains an explicit unresolved reference.
+            if not named and target is None and not call[1]:
+                continue
+            receiver_kind = 'declared_field' if named or call[1] else 'explicit_static_type'
             # A parameter/local can shadow the receiver; do not pretend it is
             # a field unless explicitly written this.receiver.
             scope = code[annotation.end():opening]+body
@@ -88,7 +93,7 @@ def member_use_anchors(layout, mappings):
                         'target_key':target.rsplit('.',1)[-1] if target else '',
                         'target_qualified_name':None if shadowed else target,
                         'referenced_member':call[3],
-                        'link_basis':'explicit_return_field_call_declared_type_not_runtime_dispatch',
+                        'link_basis':'explicit_field_or_static_call_declared_type_not_runtime_dispatch',
                         'target_gap':'shadowed_receiver' if shadowed else 'receiver_type_unknown' if not target else ''})
                     if len(result) >= 24:
                         result.append({'kind':'java_member_gap','key':method,'symbol':method,
@@ -118,11 +123,45 @@ class MemberTargets:
     """Lazy, bounded target reads; shared declarations are parsed only once."""
     def __init__(self, source_reader):
         self.reader, self.cache, self.source_bytes = source_reader, {}, 0
+        self.texts = {}
+        self.continuation_truncated = False
+
+    def continuations(self, records, by_key):
+        from .java_duty_navigation import body_references, CONTINUATION_LIMIT
+        result, seen = [], set()
+        # Only directly resolved HTTP targets seed one body hop. Do not expand
+        # every declared method, walk recursively, or reread a target blob.
+        for record in records:
+            if record['kind'] != 'http_member_delegation':
+                continue
+            targets = self.targets(record, by_key.get(record['target_key'].lower(), []))
+            for member in targets:
+                key = (member['path'], member['blob_id'], member['offset'])
+                if key in seen:
+                    continue
+                seen.add(key)
+                text = self.texts.get(key[:2])
+                if text is None:
+                    continue
+                references, truncated = body_references(text, member)
+                self.continuation_truncated |= truncated
+                for reference in references:
+                    if len(result) == CONTINUATION_LIMIT:
+                        self.continuation_truncated = True
+                        break
+                    offset = reference.pop('offset')
+                    result.append({**reference, 'path': member['path'], 'blob_id': member['blob_id'],
+                        'byte_offset': len(text[:offset].encode()), 'line': text.count('\n', 0, offset) + 1,
+                        'confidence': 'lexical', 'source_complete': True,
+                        'discovered_from': {'path': record['path'], 'blob_id': record['blob_id'],
+                                            'byte_offset': record['byte_offset']}})
+        return result
 
     def targets(self, record, types):
         if not record.get('target_qualified_name') or record.get('target_gap'):
             return []
-        expected_kind = ('java_static_field_definition' if record['kind']=='java_guard_field_reference'
+        expected_kind = ('java_static_field_definition' if record['kind'] in
+                         ('java_guard_field_reference','java_method_guard_reference')
                          else 'java_declared_method')
         result = []
         for target in types:
@@ -131,15 +170,18 @@ class MemberTargets:
             path = PurePosixPath(target['path'])
             if (path.is_absolute() or '..' in path.parts or '\\' in target['path']
                     or str(path)!=target['path'] or not re.fullmatch('[0-9a-f]{40}',target['blob_id'])):
+                record['target_lookup_gap'] = 'unsafe_declaration_binding'
                 continue
             key = (target['path'],target['blob_id'])
             if key not in self.cache:
                 if self.reader is None or len(self.cache)>=64 or self.source_bytes>=8*1024*1024:
+                    record['target_lookup_gap'] = 'source_reader_missing_or_budget_exhausted'
                     continue
                 remaining = 8*1024*1024-self.source_bytes
                 text = self.reader(target['path'], remaining)
                 if text is None:
                     self.cache[key]=[]
+                    record['target_lookup_gap'] = 'bound_source_unavailable'
                     continue
                 raw = text.encode()
                 # A bounded reader must reject before reading an oversized
@@ -149,7 +191,9 @@ class MemberTargets:
                 self.source_bytes += len(raw)
                 if hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()!=target['blob_id']:
                     self.cache[key]=[]
+                    record['target_lookup_gap'] = 'source_blob_mismatch'
                     continue
+                self.texts[key] = text
                 self.cache[key] = [{**member, 'path':target['path'],'blob_id':target['blob_id'],
                     'line':text.count('\n',0,member['offset'])+1,
                     'byte_offset':len(text[:member['offset']].encode())}
@@ -158,4 +202,8 @@ class MemberTargets:
                           and m['owner_type']==record['target_qualified_name']
                           and m['symbol']==record['referenced_member']
                           and (record.get('receiver_kind')!='explicit_static_type' or m.get('is_static')))
+        if len(result) > 1:
+            record['target_lookup_gap'] = 'multiple_declared_members_not_disambiguated'
+        elif not result and not record.get('target_lookup_gap'):
+            record['target_lookup_gap'] = 'exact_declared_member_unavailable'
         return result

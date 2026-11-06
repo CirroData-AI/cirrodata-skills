@@ -1,0 +1,81 @@
+{
+  "hypothesis_id": "94ac89fae02a6a94",
+  "hypothesis_evidence_sha256": "3c4ed10ba05503ae98eb753606e1552414cada7f83d485c07ef2dd49d6de6612",
+  "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+  "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+  "fragment_request": {
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "offset": 54902,
+        "length": 4096,
+        "terms": [
+          "visitAddConstraint"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Previously read addConstraint in fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4 contains explicit_anchor_present; the caller assessment is inconclusive, not independent truth. Inspect the target side fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java to distinguish entry/guard responsibility from the declared target or a different runtime path. Check the actual input/field contract, delegation conditions and a counterexample; record which explanation is contradicted or still unknown, not an automatic rejection. Evidence report 433343cb1ab33f0ed1175b55349105d3033dd1b7ad0efc3018c0d3faea4f8e65; action parent aed25c48cc1391f34ffb2d36a2adf84938f2c3b42065e0d1a6ee3c927625e6f4.",
+  "expected_observations": [
+    "trace_parsed_clause_to_visitor",
+    "check_validation_before_delegation",
+    "seek_alternate_statement_or_analysis_path"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "evidence_driven_relation_countercheck",
+  "relation_side": "target",
+  "distinguishing_relation": {
+    "kind": "grammar_entry",
+    "source_anchor_key": "altertable",
+    "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+    "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+    "source_symbol": "addConstraint",
+    "source_line": 126,
+    "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+    "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+    "target_symbol": "visitAddConstraint",
+    "target_line": 994,
+    "source_byte_offset": 5664,
+    "target_byte_offset": 54902,
+    "source_group_id": "eea26002c32eb06c",
+    "target_group_id": "94ac89fae02a6a94",
+    "basis": "explicit_index_navigation_not_semantic_ownership",
+    "root_cause_confirmed": false
+  },
+  "continuation_of": "6b8e38aeb8d1bf5e3966f2675ff1d399f56b6ef64203c15d12a9e581a0554856",
+  "continuation_binding": {
+    "source_report_sha256": "9227d70a5e4c9792b69b86843e252ba4c057c14383c0de5449ad437debcc0f58",
+    "action_parent_sha256": "aed25c48cc1391f34ffb2d36a2adf84938f2c3b42065e0d1a6ee3c927625e6f4",
+    "fragment_parent_sha256": "433343cb1ab33f0ed1175b55349105d3033dd1b7ad0efc3018c0d3faea4f8e65"
+  },
+  "discriminating_evidence": {
+    "action_sequence": 2,
+    "action_sha256": "aed25c48cc1391f34ffb2d36a2adf84938f2c3b42065e0d1a6ee3c927625e6f4",
+    "fragment_report_sha256": "433343cb1ab33f0ed1175b55349105d3033dd1b7ad0efc3018c0d3faea4f8e65",
+    "excerpt_sha256": "e4858be41be08b5a1c38ab89b07bb55e468a3142d148eb13a2cfc0089578640d",
+    "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+    "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+    "anchor_symbol": "addConstraint",
+    "anchor_byte_offset": 5664,
+    "observation": "explicit_anchor_present",
+    "caller_outcome": "inconclusive",
+    "interpretation": "lexical_presence_not_runtime_reachability"
+  },
+  "competing_explanations": [
+    "entry_or_guard_owns_behavior",
+    "declared_target_owns_behavior",
+    "different_runtime_path_or_missing_contract"
+  ],
+  "discrimination_checks": [
+    "trace_parsed_clause_to_visitor",
+    "check_validation_before_delegation",
+    "seek_alternate_statement_or_analysis_path"
+  ],
+  "explicit_relation_constraints": {},
+  "constraint_basis": "index_metadata_not_observed_fragment_semantics",
+  "caller_explanation_assessments": [],
+  "id": "d1fbfcd2c01a3fac9f3b9273b15e1bc2713f1a6afb2241848fcb527d64c83639"
+}

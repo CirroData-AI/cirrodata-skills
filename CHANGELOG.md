@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve clean 6e08091 investigation/recovery/non-regression evidence and consume the existing single approved source-role label without scoring blocked cases. Add a bounded HTTP target-body hop, explicit assignment/statement delegation, same-file test/target/source provenance and excerpt-bound caller explanation assessments. Retain conflicting interpretations, unresolved dispatch/configuration/coverage and development failures; no edit or release authority is granted.
+
 - Reject duplicate protocol declaration anchors before signature matching, even when qualified names are identical. Add a negative binding test and record the local precommit review without rewriting earlier development archives or claiming fresh clean-control quality evidence.
 
 - Trace explicit protobuf generic-service signatures through C++ overrides to qualified method bodies, and record CMake variable/glob/conditional-exclusion provenance against the bound Git tree. Add a strictly bounded one-layer anchor continuation so investigation consumes these links, preserving parent edges under fanout and old-v2 readability. Keep runtime configuration, dispatch, test coverage and independent quality unclaimed; retain development comparisons and failures without granting repair authority.

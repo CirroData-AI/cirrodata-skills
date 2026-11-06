@@ -31,13 +31,17 @@ SOURCES=tuple('cirrodata_skills/'+name+'.py' for name in (
     'investigation_proposals','investigation_cycle','investigation_session','investigation_guidance'))+(
     'scripts/build_repo_index.py','evaluation/operators/probe_v018_dependency_navigation.py')
 SOURCES+=('schemas/localization-investigation-v2.schema.json',)
+SOURCES+=tuple('cirrodata_skills/'+name+'.py' for name in (
+    'java_member_navigation','java_duty_navigation','build_test_navigation','investigation_explanations'))
+SOURCES+=('schemas/investigation-action.schema.json',)
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def probe(output,mappings):
+def probe(output,mappings,comparison_root=None):
+    comparison_root = comparison_root or ROOT/'evaluation/evidence/0.18.0/clean-570fb18-v1/investigation'
     output.mkdir(parents=True,exist_ok=False)
     sources={path:sha(ROOT/path) for path in SOURCES}
     for path in sources:
@@ -74,6 +78,8 @@ def probe(output,mappings):
             'records_by_kind':dict(Counter(r['kind'] for r in records)),
             'cross_file_protocol_reference_count':len(cross),'protocol_examples':examples[:8],
             'build_examples':build,'rpc_implementation_examples':rpc,'counts_are_not_correctness':True})
+        index_checks[-1]['duty_examples']={kind:[r for r in records if r['kind']==kind][:4]
+            for kind in ('java_method_guard_reference','java_method_delegation','build_test_source_candidate')}
         assert (index/'relations.jsonl').stat().st_size<=33554432
         atomic_write(output/'index-metadata'/(commit+'.json'),json.loads((index/'summary.json').read_bytes()))
     rows=[];cycles=[]
@@ -90,7 +96,7 @@ def probe(output,mappings):
             report=investigate_run(workspace,cid,relation_index=index,control_root=ROOT)
             report_path=target.parent/'source.json';atomic_write(report_path,report)
             validate_document(ROOT,report_path,'localization-investigation-v2.schema.json')
-            old_path=ROOT/'evaluation/evidence/0.18.0/clean-570fb18-v1/investigation'/(cid+'.report.json')
+            old_path=comparison_root/(cid+'.report.json')
             old=json.loads(old_path.read_bytes())
             old_contract=json.loads(old_path.with_name(cid+'.contract.json').read_bytes())
             assert json.loads(contract.read_bytes())['query']==old_contract['query']
@@ -131,6 +137,7 @@ def probe(output,mappings):
     assert sources=={path:sha(ROOT/path) for path in SOURCES}
     assert bindings=={commit:validate_index(repo,index,commit) for commit,(repo,index) in mappings.items()}
     atomic_write(output/'summary.json',{'status':'dirty_control_development_not_acceptance',
+        'comparison_root':str(comparison_root),
         'control_head':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD']).decode().strip(),
         'product_source_sha256':sources,'index_bindings':bindings,'index_checks':index_checks,
         'cases':rows,'continuation_cycles':cycles,'source_worktrees_unchanged':True,
@@ -144,9 +151,10 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--source-index',action='append',required=True)
+    parser.add_argument('--comparison-root',type=Path)
     args=parser.parse_args();mappings={}
     for value in args.source_index:
         commit,repo,index=value.split('=',2)
         if commit in mappings:raise ValueError('duplicate baseline mapping')
         mappings[commit]=(Path(repo),Path(index))
-    probe(args.output,mappings)
+    probe(args.output,mappings,args.comparison_root)

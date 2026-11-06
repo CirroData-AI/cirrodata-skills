@@ -1,0 +1,22 @@
+schema_version: cirrodata.localization-input/v1
+case_id: development-68716-41-v1
+issue_ref: apache/doris#68716
+task_type: wrong_result_bugfix
+description: substring_index with negative count and a self-overlapping delimiter
+  returns different values for literal and column arguments in FE constant folding
+  versus BE execution.
+reproduction:
+  version: 4.1.4 (reported); static replay targets exact 4.1.4.1 source commit; runtime
+    applicability unconfirmed
+  sql: "CREATE TABLE t(id INT, s1 STRING, s2 STRING)\n  DISTRIBUTED BY HASH(id) BUCKETS\
+    \ 1 PROPERTIES('replication_num' = '1');\nINSERT INTO t VALUES (1, 'aaa', 'aa');\n\
+    \nSET enable_sql_cache = false;\nSELECT substring_index('aaa', 'aa', -1) AS fe,\
+    \ substring_index(s1, s2, -1) AS be FROM t;\nSET debug_skip_fold_constant = true;\n\
+    SELECT substring_index('aaa', 'aa', -1);"
+  actual: FE literal call returns 'a'; column call and debug_skip_fold_constant=true
+    return the empty string.
+  expected: Same function arguments should have consistent results for literal folding
+    and column execution; intended delimiter semantics require review.
+source_policy:
+  historical_patch_available: false
+  labels_available: false

@@ -1,0 +1,353 @@
+{
+  "case_id": "issue-64828-integer-division-boundary",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "cohort": "known_rule_non_regression",
+  "input_sha256": "4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2",
+  "control_commit": "6e08091309c420dc9c1dcead4729bb6a8f1fc50b",
+  "outcome": "report_produced",
+  "status": "clues_found",
+  "report_sha256": "2cf82268a4027e3f3c5b0360da8248788f8165959af8269454b4a2926083ed24",
+  "selected_files": 8,
+  "relation_hits": 1,
+  "hypothesis_count": 4,
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 8,
+    "selected_files": 8,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [],
+    "total_search_probes": 1,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 7,
+    "inspected_bytes": 84165,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java"
+    ],
+    "excluded_comment_only": [],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": false,
+    "terms_truncated": false,
+    "hit_limit_terms": [],
+    "deferred_navigation": [],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 7,
+      "scheduled_paths": [
+        "be/src/vec/functions/int_div.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+        "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+        "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/FunctionTest.java",
+        "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java"
+      ],
+      "deferred_paths": [],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_and_navigation/v2",
+      "hypotheses": [
+        {
+          "id": "1eb46dcd4c50dc9d",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/analysis",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+              "blob_id": "92f303efdb08a06ee40db1d4b5d40357430a8117",
+              "symbols": [
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 294,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 313,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 318,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+              "blob_id": "a3405462b93c57f4a791d84d83d600230c6a208b",
+              "symbols": [
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 62,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 62,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 206,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 384,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 541,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "int_divide",
+                  "kind": "string_reference",
+                  "line": 62,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "b644f1825b7282c3d136b82f1c78cb2a4e4033e8bc67cb9d5f00b29818221ff4",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "d9cb944412b41d15",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+              "blob_id": "a7783dcfb1e0e7a92d8ffb07cb4b432b5dc19671",
+              "symbols": [
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 37,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "INT_DIVIDE",
+                  "kind": "code_reference",
+                  "line": 41,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "1ada5ec123656beb93e175ecea7a6fc495df172a4c144e7f3185337d189ac2c7",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "dc15fbace4c9dcae",
+          "group": "be/src/vec/functions",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/vec/functions/int_div.cpp",
+              "blob_id": "9696bebf72b24ba401af37702eaf280391050c8f",
+              "symbols": [
+                {
+                  "term": "int_divide",
+                  "kind": "string_reference",
+                  "line": 31,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "56f671a81dc6c954c65381ba47e0a3c04e2e75c0110d0c0004cca5260b4e55f9",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "4185d85ba01044c9",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+              "blob_id": "102637a2abcd4e3ed84aa34f5b8ef5825aacb51f",
+              "symbols": [
+                {
+                  "term": "int_divide",
+                  "kind": "string_reference",
+                  "line": 51,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "b8b09dd0bdcd8a02a8890095e9ccea04ecacb9453b92312e3d9892f9b828c47d",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [],
+      "query_proposals": [
+        {
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "hypothesis_evidence_sha256": "b644f1825b7282c3d136b82f1c78cb2a4e4033e8bc67cb9d5f00b29818221ff4",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+          "blob_id": "92f303efdb08a06ee40db1d4b5d40357430a8117",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+                "offset": 9998,
+                "length": 8192,
+                "terms": [
+                  "INT_DIVIDE"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "f2c5a467e46b1ea8411bfe4e5d3bca577e53d30ec066548015f5998357d8b1d4"
+        },
+        {
+          "hypothesis_id": "d9cb944412b41d15",
+          "hypothesis_evidence_sha256": "1ada5ec123656beb93e175ecea7a6fc495df172a4c144e7f3185337d189ac2c7",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+          "blob_id": "a7783dcfb1e0e7a92d8ffb07cb4b432b5dc19671",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+                "offset": 1514,
+                "length": 712,
+                "terms": [
+                  "INT_DIVIDE"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "c4d9e4294a4b3c60ead6c2390c9a2f6ea8e0673362bdf2be6eb506ae01ad89e0"
+        },
+        {
+          "hypothesis_id": "dc15fbace4c9dcae",
+          "hypothesis_evidence_sha256": "56f671a81dc6c954c65381ba47e0a3c04e2e75c0110d0c0004cca5260b4e55f9",
+          "path": "be/src/vec/functions/int_div.cpp",
+          "blob_id": "9696bebf72b24ba401af37702eaf280391050c8f",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "be/src/vec/functions/int_div.cpp",
+                "offset": 1153,
+                "length": 284,
+                "terms": [
+                  "int_divide"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "aa555b27953df3197a3c91285ca820ac78f301a10be91c226e91a7a644008a93"
+        }
+      ],
+      "cross_group_relations": "not_evaluated",
+      "relation_review": {
+        "status": "review_required",
+        "edges": [],
+        "edges_truncated": false,
+        "edge_limit": 32,
+        "unresolved": [
+          {
+            "path": "be/src/vec/functions/int_div.cpp",
+            "blob_id": "9696bebf72b24ba401af37702eaf280391050c8f",
+            "kind": "function_execution",
+            "symbol": "int_divide"
+          }
+        ],
+        "unresolved_truncated": false,
+        "automatic_selection": false,
+        "chains": [],
+        "chains_truncated": false,
+        "chain_limit": 16
+      },
+      "automatic_selection": false
+    }
+  },
+  "elapsed_seconds": 2.237
+}

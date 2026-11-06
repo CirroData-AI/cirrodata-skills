@@ -125,6 +125,8 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
     member_records = [r for r in records if r['kind'] in ('http_member_delegation','java_guard_field_reference')]
     for record in sorted(member_records, key=lambda r:r['kind']!='http_member_delegation'):
         member_targets.targets(record, by_key.get(record['target_key'].lower(),[]))
+    continuations = member_targets.continuations(member_records, by_key)
+    records = records + continuations
     for record in records:
         kinds = partners.get(record['kind'], set())
         lookup = record['symbol'].lower() if record['kind']=='grammar_entry' else record['key']
@@ -139,7 +141,8 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
         if record['kind']=='java_inheritance':
             targets = [r for r in by_key.get(record['target_key'].lower(),[]) if r['kind']=='java_type_definition'
                        and (not record.get('target_qualified_name') or r.get('qualified_name')==record['target_qualified_name'])]
-        elif record['kind'] in ('java_guard_field_reference','http_member_delegation'):
+        elif record['kind'] in ('java_guard_field_reference','http_member_delegation',
+                                'java_method_guard_reference','java_method_delegation'):
             targets = member_targets.targets(record, by_key.get(record['target_key'].lower(),[]))
         elif record['kind']=='http_route' and record.get('owner_type'):
             inherited = inherited_by_owner.get((record['path'],record['owner_type']),[])
@@ -151,11 +154,20 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
                                              **({'byte_offset':r['byte_offset']} if 'byte_offset' in r else {})} for r in targets],
                        'resolution': 'lexical_candidates' if targets else 'unresolved',
                        'semantic_resolution': 'not_evaluated'})
+    from .build_test_navigation import test_source_candidates, TEST_SOURCE_LIMIT
+    test_links, test_links_truncated = test_source_candidates(result)
+    result.extend(test_links)
     if navigation_stats is not None:
         navigation_stats.update({'target_files_attempted':len(member_targets.cache),
             'target_source_bytes':member_targets.source_bytes, 'target_file_limit':64,
             'target_source_byte_limit':8*1024*1024,'member_declaration_limit':4096,
             'lookup_order':'http_delegation_then_guard_first_use',
+            'http_body_continuations':len(continuations),
+            'http_body_continuation_limit':32,
+            'http_body_continuations_truncated':member_targets.continuation_truncated,
+            'build_test_source_candidates':len(test_links),
+            'build_test_source_candidate_limit':TEST_SOURCE_LIMIT,
+            'build_test_source_candidates_truncated':test_links_truncated,
             'runtime_dispatch_resolved':False})
     return result
 
@@ -173,7 +185,8 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
     for record in records:
         if record['kind'] == 'inspection_gap':
             continue
-        exact = (guard_query_matches(record, wanted) if record['kind']=='java_guard_field_reference'
+        exact = (guard_query_matches(record, wanted) if record['kind'] in
+                 ('java_guard_field_reference','java_method_guard_reference')
                  else sorted(key for key in wanted if key == record['key']))
         grammar = sorted(key for key in wanted if record['kind'] in ('grammar_label','grammar_visitor')
                          and record['key'] in (key+'clause', key+'statement'))
@@ -200,7 +213,7 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
                   'relations_sha256': binding['index_files_sha256']['relations.jsonl'],
                   'inspection_gaps': sum(r['kind'] == 'inspection_gap' for r in records),
                   'navigation_gaps':sum(r['kind'] in ('java_mapping_gap','java_member_gap','build_mapping_gap','protocol_mapping_gap') or bool(r.get('target_gap'))
-                                        for r in records)}
+                                        or bool(r.get('target_lookup_gap')) for r in records)}
 
 
 def anchor_navigation(hits: list[dict], eligible_paths: list[str], *, inspected: bool = False) -> list[dict]:

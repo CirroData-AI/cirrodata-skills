@@ -9,6 +9,7 @@ from .investigation_session import digest, fragment_status, publish_report
 from .qualification import QualificationError
 from .repair_cycle_bootstrap import sha256_file
 from .replay_workflow import run_directory
+from .investigation_explanations import validate_assessments
 
 
 def append_action(workspace: Path, run_id: str, request_path: Path, *, parent_sha256=None,
@@ -62,7 +63,8 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
     request, request_hash = read_input(request_path) if not status_only else ({}, None)
     schema_raw = (root/'schemas/investigation-action.schema.json').read_bytes()
     validator = jsonschema.Draft202012Validator(json.loads(schema_raw))
-    producer = digest(Path(__file__).read_bytes() + schema_raw)
+    producer = digest(Path(__file__).read_bytes() + schema_raw +
+                      Path(__file__).with_name('investigation_explanations.py').read_bytes())
     directory = run/'investigation-actions'
     if directory.is_symlink():
         raise QualificationError('action history cannot be a symlink')
@@ -99,6 +101,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
                 evidence = evidence_by_hash.get(value['request']['fragment_report_sha256'])
                 if not evidence or evidence['request_sha256'] != last['request']['fragment_request']['sha256']:
                     raise QualificationError('historical assessment lacks matching fragment evidence')
+                validate_assessments(value['request'], evidence)
             elif not value['request']['terminate_reason'].strip():
                 raise QualificationError('historical termination has no meaningful reason')
         counts[value['state']] += 1
@@ -139,7 +142,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
         if fragment_hash != request['fragment_request']['sha256'] or set(fragments) != {'fragments'}:
             raise QualificationError('fragment request binding drift')
         state, hypothesis = 'awaiting_fragments', matches[0]['id']
-    elif set(request) == {'outcome', 'observation', 'fragment_report_sha256'}:
+    elif (set(request) - {'explanation_assessments'} == {'outcome', 'observation', 'fragment_report_sha256'}):
         if not last or last['state'] != 'awaiting_fragments':
             raise QualificationError('assessment needs one pending action')
         if request['outcome'] not in ('supports', 'refutes', 'inconclusive') or not isinstance(request['observation'], str) or not 1 <= len(request['observation']) <= 4000:
@@ -150,6 +153,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
         evidence = json.loads(evidence_path.read_bytes())
         if evidence['request_sha256'] != last['request']['fragment_request']['sha256']:
             raise QualificationError('fragment evidence does not execute the pending request')
+        validate_assessments(request, evidence)
         state, hypothesis = 'assessed_unreviewed', last['hypothesis_id']
     elif set(request) == {'terminate_reason'}:
         if not last or last['state'] != 'awaiting_fragments':
