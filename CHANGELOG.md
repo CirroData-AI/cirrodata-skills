@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add bounded SQL-to-declared-business navigation, typed literal inheritance candidates and one-hop getter/accessor companion comparisons without issue-specific paths. Preserve parser-priority, starvation and companion-ranking failures alongside same-input development probes; keep source budgets and all permission gates unchanged. Freeze two auth/transaction semantic scenarios separately from real-defect/held-out gates. New context remains unclassified; no formal quality, runtime or release claim.
+
 - Bind literal HTTP routes to their own configuration guards, and expose exact-anchor responsibility alternatives with branch, registration and exclusion counterchecks. Check a caller-explicit Git file against executable/source patterns without expanding broad globs, preserving matching exclusions and gtest registration-only metadata. Keep runtime values, configured membership, assertion coverage and issue quality unclaimed; retain earlier predictions and independent approval gates.
 
 - Preserve clean 6e08091 investigation/recovery/non-regression evidence and consume the existing single approved source-role label without scoring blocked cases. Add a bounded HTTP target-body hop, explicit assignment/statement delegation, same-file test/target/source provenance and excerpt-bound caller explanation assessments. Retain conflicting interpretations, unresolved dispatch/configuration/coverage and development failures; no edit or release authority is granted.

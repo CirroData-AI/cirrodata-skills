@@ -1,0 +1,480 @@
+"""Bounded identifier discovery in one verified Git tree; never edit authority."""
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path, PurePosixPath
+
+import yaml
+
+from .qualification import QualificationError, document, validate_document
+from .repair_cycle_bootstrap import verify_contract, sha256_file
+from .replay_workflow import run_directory
+from .source_clues import source_clues, clue_strength, operation_symbols
+from .sql_problem_features import project_problem
+from .semantic_retrieval import operation_candidates
+from .scope_test_assessment import assess_scope_and_tests
+from .implementation_evidence import implementation_evidence
+from .sql_assertion_evidence import literal_queries, relevant_query, golden_path, bind_golden
+
+SOURCE_PATTERNS = ("*.java", "*.cpp", "*.cc", "*.c", "*.h", "*.hpp", "*.groovy", "*.sql")
+IGNORED_CALLS = {"values", "in", "key", "hash", "range", "if", "while", "for", "cast", "properties"}
+
+
+def identifier_terms(text: str) -> list[str]:
+    """Use named calls, snake_case and CamelCase; generic prose is not evidence."""
+    values = re.findall(r"\b([A-Za-z][A-Za-z0-9_]{2,79})\s*\(", text)
+    values += re.findall(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b", text)
+    values += [word for word in re.findall(r"\b[A-Z][A-Za-z0-9]+\b", text)
+               if any(char.islower() for char in word) and sum(char.isupper() for char in word) >= 2]
+    return sorted({value for value in values if value.lower() not in IGNORED_CALLS}, key=lambda value: (value.lower(), value))
+
+
+def git_output(repo: Path, *args: str, missing_ok: bool = False, input_bytes: bytes | None = None) -> bytes:
+    try:
+        result = subprocess.run(["git", "--no-replace-objects", "-C", str(repo), *args], input=input_bytes, capture_output=True, timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise QualificationError("investigation Git lookup failed or timed out; no scope authorized") from exc
+    if result.returncode and not (missing_ok and result.returncode == 1):
+        raise QualificationError("investigation Git lookup failed; verify the bound baseline")
+    return result.stdout
+
+
+def is_test(path: str) -> bool:
+    parts = PurePosixPath(path).parts
+    return "test" in parts or "tests" in parts or path.endswith((".groovy", ".sql"))
+
+
+def bound_problem(contract: dict, *, behavior: bool = False) -> tuple[str, str | None, dict]:
+    """Use only an explicitly bound, label-free localization input, if present.
+
+    Keep original SQL newlines: flattening the command query would turn a SQL
+    line comment into a comment over all subsequent statements. No discovery,
+    linked documents, prior run files or evaluator records are consumed.
+    """
+    inputs = []
+    for item in contract['evidence']:
+        path = Path(item['path'])
+        if path.suffix.lower() not in {'.json', '.yaml', '.yml'}:
+            continue
+        if path.stat().st_size > 262144:
+            raise QualificationError('structured investigation evidence exceeds 256 KiB; no scope authorized')
+        if sha256_file(path) != item['sha256']:
+            raise QualificationError('bound investigation evidence changed before projection')
+        try:
+            value = yaml.safe_load(path.read_text(encoding='utf-8'))
+        except (UnicodeError, yaml.YAMLError) as exc:
+            raise QualificationError('cannot project bound structured evidence') from exc
+        if not isinstance(value, dict) or value.get('schema_version') != 'cirrodata.localization-input/v1':
+            continue
+        allowed = {'schema_version', 'case_id', 'issue_ref', 'task_type', 'description', 'reproduction', 'source_policy'}
+        source_policy = value.get('source_policy', {})
+        if (set(value) - allowed or not isinstance(source_policy, dict)
+                or source_policy.get('labels_available') is not False
+                or source_policy.get('historical_patch_available') is not False):
+            raise QualificationError('structured investigation input must exclude labels and historical patches')
+        reproduction = value.get('reproduction', {})
+        sql = reproduction.get('sql') if isinstance(reproduction, dict) else None
+        if (not isinstance(sql, str) or not sql.strip()) and not behavior:
+            raise QualificationError('structured investigation input requires explicit reproduction.sql')
+        description = value.get('description')
+        if not isinstance(description, str):
+            raise QualificationError('structured investigation input requires a description')
+        if behavior:
+            if not isinstance(reproduction, dict):
+                raise QualificationError('behavior reproduction must be structured')
+            import json
+            selected = {key: reproduction[key] for key in ('operation', 'actual', 'expected', 'error', 'stacktrace', 'response') if key in reproduction}
+            if isinstance(reproduction.get('stream_load'), dict):
+                selected['stream_load'] = {key: reproduction['stream_load'][key] for key in
+                    ('format', 'read_json_by_line', 'payload_json_lines', 'response') if key in reproduction['stream_load']}
+            sql = sql if isinstance(sql, str) and sql.strip() else None
+            if sql is None and not any(selected.values()):
+                raise QualificationError('behavior investigation requires concrete observed evidence')
+            # Safe YAML loads unquoted ISO dates/timestamps as typed values.
+            # Preserve their semantic text without stringifying arbitrary objects.
+            from datetime import date, datetime
+            def observed_scalar(value):
+                if isinstance(value, (date, datetime)):
+                    return value.isoformat()
+                raise TypeError('unsupported observed evidence scalar')
+            try:
+                detail = json.dumps(selected, ensure_ascii=False, sort_keys=True,
+                                    default=observed_scalar)
+            except (TypeError, ValueError) as exc:
+                raise QualificationError('behavior evidence must contain JSON-compatible values or ISO dates') from exc
+            if len(detail.encode()) > 32768:
+                raise QualificationError('behavior projection exceeds 32 KiB')
+            inputs.append((description + '\n' + (sql or '') + '\n' + detail, sql,
+                           {'kind': 'bound_behavior_input', 'sha256': item['sha256']}))
+        else:
+            inputs.append((description + '\n' + sql, sql, {'kind': 'bound_localization_input', 'sha256': item['sha256']}))
+    if len(inputs) > 1:
+        raise QualificationError('multiple structured SQL inputs are ambiguous; no scope authorized')
+    return inputs[0] if inputs else (contract['query'], None, {'kind': 'frozen_query'})
+
+
+def package_round_robin(paths: list[str]) -> list[str]:
+    """Fair inspection order, not a responsibility or edit-authorization ranking.
+
+    Parent directories are lexical package proxies, not inferred semantic modules.
+    Preserve relevance order within each package and first-seen package order.
+    """
+    from collections import deque
+
+    groups = {}
+    for path in paths:
+        groups.setdefault(path.rpartition('/')[0] or '.', deque()).append(path)
+    active = deque(groups.values())
+    ordered = []
+    while active:
+        group = active.popleft()
+        ordered.append(group.popleft())
+        if group:
+            active.append(group)
+    return ordered
+
+
+def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_terms: int = 12,
+                    control_root: Path | None = None, relation_index: Path | None = None) -> dict:
+    if not 1 <= max_files <= 32 or not 1 <= max_terms <= 12:
+        raise QualificationError("investigation budgets require 1..32 files and 1..12 terms")
+    run = run_directory(workspace, run_id)
+    contract_path = run / "repair-cycle-input.json"
+    if contract_path.is_symlink():
+        raise QualificationError("investigation input cannot be a symlink")
+    input_hash = sha256_file(contract_path)
+    contract = document(contract_path)
+    binding = contract["repository"]
+    verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding["path"],
+                    base_ref=binding["base_ref"])
+    repo = Path(binding["path"])
+    baseline = binding["base_sha"]
+    # Only the frozen query or its explicitly hash-bound issue SQL is consumed.
+    root = control_root or Path(__file__).resolve().parents[1]
+    policy_path = root / "knowledge-map/investigation-semantics.yaml"
+    if policy_path.is_symlink():
+        raise QualificationError("investigation semantics policy cannot be a symlink")
+    policy_hash = sha256_file(policy_path)
+    policy = validate_document(root, policy_path, "investigation-semantics.schema.json")
+    problem, sql, query_source = bound_problem(contract, behavior=relation_index is not None)
+    features = project_problem(problem, policy, identifier_terms(problem), sql_text=sql)
+    from .sql_problem_features import identifier_parts
+    features['focus_terms'] = sorted(identifier_parts(contract['query']))[:64]
+    features['query_source'] = query_source
+    all_terms = features["direct_terms"]
+    terms = all_terms[:max_terms]
+    candidates: dict[str, set[str]] = {}
+    truncated_terms = []
+    broad_terms = []
+    for term in terms:
+        insensitive = ["-i"] if term.lower() in features["function_calls"] else []
+        raw = git_output(repo, "grep", "--no-textconv", "-l", "-z", "-I", "-F", "-w", *insensitive, "-e", term,
+                         baseline, "--", *SOURCE_PATTERNS, missing_ok=True)
+        paths = sorted({item.decode("utf-8").removeprefix(baseline + ":")
+                        for item in raw.split(b"\0") if item})
+        if len(paths) > 64:
+            truncated_terms.append(term)
+            broad_terms.append({"term": term, "matched_files": len(paths),
+                                "action": "not_ranked_common_reference"})
+            continue
+        for path in paths[:64]:
+            candidates.setdefault(path, set()).add(term)
+
+    def semantic_lookup(term: str) -> set[str]:
+        raw = git_output(repo, "grep", "--no-textconv", "-l", "-z", "-I", "-i", "-F", "-e", term,
+                         baseline, "--", *SOURCE_PATTERNS, missing_ok=True)
+        return {item.decode("utf-8").removeprefix(baseline + ":") for item in raw.split(b"\0") if item}
+
+    relation_hits, relation_binding = [], None
+    business = None
+    business_candidates = {}
+    companion_records = []
+    if relation_index is not None:
+        from .business_navigation import BusinessSymbols
+        business = BusinessSymbols(repo, relation_index, baseline, features)
+        business_candidates = business.candidates
+        from .relation_index import query_relations, navigation_keys
+        relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
+                                                         features['function_calls'] + terms + navigation_keys(problem) + business.type_keys)
+        business_candidates.update(business.inheritance_candidates(relation_hits))
+        for anchor in relation_hits:
+            candidates.setdefault(anchor['path'], set()).add(anchor['symbol'] or anchor['key'])
+            for target in anchor['targets']:
+                candidates.setdefault(target['path'], set()).add(target['symbol'])
+    direct_matches = {path: set(matched) for path, matched in candidates.items()}
+    proposals, semantic_probes = operation_candidates(features, semantic_lookup, budget=max_terms - len(terms))
+    for path, evidence in business_candidates.items():
+        if evidence['score'] >= proposals.get(path, {}).get('score', -1):
+            proposals[path] = evidence
+    for path, proposal in proposals.items():
+        candidates.setdefault(path, set()).update(proposal["operation_tokens"])
+        candidates[path].update(r['symbol'] for r in proposal.get('indexed_declarations', []))
+    ranked = sorted(candidates, key=lambda path: (path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
+                                                -len(candidates[path]), path))
+    # Directory diversity must not postpone a bounded declared-business group
+    # behind dozens of parser/reference packages and silently lose inheritance.
+    inspection_order = ([p for p in ranked if p in business_candidates]
+        + package_round_robin([p for p in ranked if p not in business_candidates])) if relation_index is not None else ranked
+    files = []
+    inspected_bytes = 0
+    inspected_files = 0
+    inspection_deferred = []
+    excluded_comment_only = []
+    excluded_no_operation_evidence = []
+    golden_cache = {}
+    golden_files = 0
+    golden_bytes = 0
+    golden_deferred = []
+    source_requests = []
+
+    def read_golden(path: str) -> tuple[dict, str | None]:
+        nonlocal inspected_bytes, golden_files, golden_bytes
+        if path in golden_cache:
+            return golden_cache[path]
+        entry = git_output(repo, "ls-tree", "-z", baseline, "--", path).split(b"\0")[0]
+        metadata, separator, name = entry.partition(b"\t")
+        fields = metadata.split()
+        result = ({"path": path, "status": "file_missing"}, None)
+        if separator and len(fields) == 3:
+            if name.decode("utf-8") != path or fields[0] not in (b"100644", b"100755"):
+                result = ({"path": path, "status": "unsupported_tree_entry"}, None)
+            else:
+                blob = fields[2].decode("ascii")
+                size = int(git_output(repo, "cat-file", "-s", blob))
+                evidence = {"path": path, "blob_id": blob, "status": "deferred_budget"}
+                if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
+                    content = git_output(repo, "cat-file", "blob", blob)
+                    inspected_bytes += len(content)
+                    golden_bytes += len(content)
+                    golden_files += 1
+                    try:
+                        text = content.decode("utf-8")
+                        evidence["status"] = "present"
+                    except UnicodeDecodeError:
+                        text = None
+                        evidence["status"] = "unsupported_encoding"
+                    result = (evidence, text)
+                else:
+                    golden_deferred.append(path)
+                    result = (evidence, None)
+        golden_cache[path] = result
+        return result
+    # Git objects, not working-tree bytes or historical patches, bind each clue.
+    inspected_paths = set()
+    companion_paths = set()
+    business_priority_paths = set()
+    getter_companions_truncated = False
+    for position in range(64):
+        if position >= len(inspection_order):
+            break
+        path = inspection_order[position]
+        inspected_paths.add(path)
+        entry = git_output(repo, "ls-tree", "-z", baseline, "--", path).split(b"\0")[0]
+        metadata, separator, name = entry.partition(b"\t")
+        fields = metadata.split()
+        if not separator or len(fields) != 3 or fields[0] not in (b"100644", b"100755"):
+            inspection_deferred.append(path)
+            continue
+        if name.decode("utf-8") != path:
+            raise QualificationError("investigation tree path mismatch")
+        blob = fields[2].decode("ascii")
+        size = int(git_output(repo, "cat-file", "-s", blob))
+        clues = []
+        native_symbols = []
+        responsibility = []
+        sql_evidence = []
+        sql_scan = {"unresolved_calls": 0, "queries_truncated": False}
+        inspection = "deferred_budget"
+        if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
+            content = git_output(repo, "cat-file", "blob", blob)
+            inspected_bytes += len(content)
+            inspected_files += 1
+            text = content.decode("utf-8", errors="replace")
+            if business is not None and path in business_candidates and path not in companion_paths:
+                getter_related, truncated = business.getter_companions(text, path)
+                accessor_related, accessor_truncated = business.accessor_companions(text, path)
+                related = (accessor_related + getter_related)[:4]
+                truncated |= accessor_truncated or len(accessor_related + getter_related) > 4
+                getter_companions_truncated |= truncated
+                companion_records.extend({'source_path': path, **record} for record in related)
+                for record in related:
+                    target = record['path']
+                    if target in inspected_paths:
+                        continue
+                    if target in inspection_order:
+                        inspection_order.remove(target)
+                    inspection_order.insert(position + 1, target)
+                    companion_paths.add(target)
+                    candidates.setdefault(target, set()).add(record['symbol'])
+                    proposals.setdefault(target, {**proposals[path], 'companion_origin': record,
+                        'confidence': record['confidence']})
+            native_symbols = operation_symbols(text, proposals[path]["operation_tokens"]) if path in proposals else []
+            call_keys = {word.replace('_', '').lower() for word in features['function_calls']}
+            actual_spellings = {word for word in re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", text)
+                                if word.replace('_', '').lower() in call_keys}
+            native_symbols = sorted(set(native_symbols) | actual_spellings)[:16]
+            clues = source_clues(text, sorted(candidates[path] | set(native_symbols)),
+                                 test=is_test(path), sql=path.endswith(".sql"))
+            if path in business_candidates:
+                declared = {r['symbol'] for r in business_candidates[path]['indexed_declarations']}
+                if (any(c['kind'] == 'function_definition' and c['term'] in declared for c in clues)
+                        or any(c['kind'] == 'type_definition' and c['term'] == business_candidates[path].get('indexed_type') for c in clues)):
+                    business_priority_paths.add(path)
+                elif clue_strength(clues) < 3:
+                    excluded_no_operation_evidence.append(path)
+                    continue
+            if relation_index is not None and not is_test(path):
+                from .relation_index import anchor_navigation
+                # Reuse the already charged bytes. Keep exact distinct index
+                # anchors instead of forcing every symbol into one file request.
+                for request in anchor_navigation(relation_hits, [path], inspected=True):
+                    offset = request['anchor_byte_offset']
+                    if (request['blob_id'] != blob or offset >= len(content)
+                            or content[:offset].count(b'\n') + 1 != request['anchor_line']):
+                        continue
+                    request['request']['fragments'][0]['length'] = min(4096, len(content) - offset)
+                    source_requests.append(request)
+                actionable = [clue for clue in clues if clue['kind'] in ('function_definition','type_definition','code_reference')
+                              and clue['term'].isidentifier() and len(clue['term']) <= 80]
+                if actionable:
+                    anchor = max(actionable, key=lambda clue: clue_strength([clue]))
+                    starts = [0] + [m.end() for m in re.finditer(b'\n',content)]
+                    offset = starts[anchor['line']-1]
+                    source_requests.append({'path':path,'blob_id':blob,'anchor_line':anchor['line'],
+                        'request':{'fragments':[{'path':path,'offset':offset,
+                            'length':min(8192,len(content)-offset),'terms':[anchor['term']]}]}})
+            if not is_test(path):
+                responsibility = implementation_evidence(text, clues, features)
+            elif path.endswith(".groovy"):
+                extracted = literal_queries(text)
+                sql_scan = {key: extracted[key] for key in ("unresolved_calls", "queries_truncated")}
+                for query in extracted["queries"]:
+                    if not relevant_query(query["query"], features, policy):
+                        continue
+                    output_path = golden_path(path)
+                    golden, output = read_golden(output_path) if output_path else ({"status": "unsupported_layout"}, None)
+                    golden = dict(golden)
+                    if output is not None:
+                        golden.update(bind_golden(query, output))
+                    sql_evidence.append({key: query[key] for key in ("tag", "line", "query_sha256", "tag_unique_in_source")} | {
+                        "golden": golden, "semantic_match": "features_only",
+                        "coverage": "unreviewed", "layout": "default_suite_data_layout",
+                        "control_flow": "not_evaluated"})
+            inspection = "inspected_lexically"
+            if path in proposals and not clues:
+                excluded_no_operation_evidence.append(path)
+                continue
+            if clues and clue_strength(clues) == 0:
+                excluded_comment_only.append(path)
+                continue
+        else:
+            inspection_deferred.append(path)
+            if path in business_candidates:
+                business_priority_paths.add(path)  # Declaration metadata only; body remains deferred.
+        direct_terms = direct_matches.get(path, set())
+        direct_strength = clue_strength([item for item in clues if item["term"].lower() in {term.lower() for term in direct_terms}])
+        implementation_incomplete = (len(responsibility) >= 16
+                                     or any(record["status"] != "body_inspected" for record in responsibility)
+                                     or any(sum(clue["kind"] == "function_definition" and clue["term"] == term
+                                                for clue in clues) >= 6 for term in candidates[path] | set(native_symbols)))
+        files.append({"path": path, "blob_id": blob,
+                      "kind": "test" if is_test(path) else "source",
+                      "matched_terms": sorted(candidates[path]), "editable": False,
+                      "evidence_kind": "semantic_text_cooccurrence" if path in proposals else "exact_identifier_reference",
+                      "semantic_role": "unreviewed", "operation_evidence": proposals.get(path, {}),
+                      "native_symbol_candidates": native_symbols,
+                      "direct_term_matches": sorted(direct_terms),
+                      "direct_evidence_strength": direct_strength,
+                      "inspection_status": inspection, "symbol_evidence": clues,
+                      "implementation_evidence": responsibility, "sql_assertion_evidence": sql_evidence,
+                      "implementation_evidence_incomplete": implementation_incomplete,
+                      "sql_assertion_scan": sql_scan,
+                      "assertion_coverage": "unreviewed"})
+    files.sort(key=lambda item: (item['path'] not in business_priority_paths and item['path'] not in companion_paths,
+                                -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
+                                -(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),
+                                -item["operation_evidence"].get("score", 0), -clue_strength(item["symbol_evidence"]),
+                                item["kind"] == "test", -len(item["matched_terms"]), item["path"]))
+    semantic_terms = ({token for operation in features["operations"] for token in operation["symbol_tokens"]}
+                      | set(features["conversion_target_types"][:4]))
+    assessment = assess_scope_and_tests(files, features, incomplete=bool(
+        (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
+        truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
+        or any(item["implementation_evidence_incomplete"] for item in files if item["kind"] == "source")
+        or semantic_terms - set(semantic_probes) or len(features["conversion_target_types"]) > 4))
+    # Reserve a test-review clue only when it cannot displace the sole source slot.
+    selected = files[:max_files]
+    test_clues = [item for item in files if item["kind"] == "test" and item["symbol_evidence"]]
+    if max_files >= 2 and test_clues and not any(item["kind"] == "test" for item in selected):
+        selected = selected[:max_files - 1] + test_clues[:1]
+    hypothesis_schedule = None
+    if relation_index is not None:
+        from .investigation_hypotheses import schedule_hypotheses
+        from .relation_index import deferred_navigation
+        hypothesis_schedule = schedule_hypotheses(files,
+            navigation=deferred_navigation(relation_hits,inspection_deferred),source_requests=source_requests,
+            relations=relation_hits)
+    files = selected
+    # Detect input/source drift during the read; no reports or original artifacts are written.
+    verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding["path"],
+                    base_ref=binding["base_ref"])
+    if sha256_file(contract_path) != input_hash or sha256_file(policy_path) != policy_hash:
+        raise QualificationError("investigation input or semantics policy changed during retrieval; no report authorized")
+    if relation_index is not None:
+        from .index_binding import validate_index
+        final_binding = validate_index(repo, relation_index, baseline)
+        if final_binding['index_files_sha256']['relations.jsonl'] != relation_binding['relations_sha256']:
+            raise QualificationError('relation index changed during source inspection')
+    report = {"schema_version": "cirrodata.localization-investigation/v1", "run_id": run_id,
+            "mode": "investigation_only", "baseline_commit": baseline,
+            "input_sha256": input_hash,
+            "status": "clues_found" if any(item["symbol_evidence"] for item in files) else "evidence_required",
+            "search_terms": terms, "files": files,
+            "problem_features": features,
+            "semantics_policy_sha256": policy_hash,
+            "review_assessment": assessment,
+            "broad_terms": broad_terms,
+            "test_review_candidates": [item["path"] for item in files if item["kind"] == "test"],
+            "budget": {"max_files": max_files, "max_terms": max_terms, "max_hits_per_term": 64,
+                       "matched_files": len(candidates), "selected_files": len(files),
+                       "matched_files_is_lower_bound": bool(truncated_terms),
+                       "semantic_probe_terms": semantic_probes,
+                       "total_search_probes": len(terms) + len(semantic_probes),
+                       "semantic_probes_truncated": bool(
+                           ({token for operation in features["operations"] for token in operation["symbol_tokens"]}
+                            | set(features["conversion_target_types"][:4])) - set(semantic_probes)),
+                       "semantic_type_budget_truncated": len(features["conversion_target_types"]) > 4,
+                       "max_inspected_files": 64, "max_blob_bytes": 65536, "max_source_bytes": 262144,
+                       "inspected_files": inspected_files, "inspected_bytes": inspected_bytes,
+                       "golden_files": golden_files, "golden_bytes": golden_bytes,
+                       "golden_deferred": golden_deferred,
+                       "inspection_deferred": inspection_deferred, "excluded_comment_only": excluded_comment_only,
+                       "excluded_no_operation_evidence": excluded_no_operation_evidence,
+                       "files_truncated": len(ranked) > max_files,
+                       "terms_truncated": len(all_terms) > max_terms, "hit_limit_terms": truncated_terms},
+            "allowed_files": [], "allowed_test_files": [], "required_tests": [],
+            "automatic_mutation_authorized": False, "semantic_correctness": "not_evaluated",
+            "next_action": "Review source responsibility and assertion coverage; mapping and Manifest gates remain required."
+                           if files else "Provide a concrete function/symbol in a new frozen task input; preserve this run.",
+            "claim": "Read-only lexical definition/reference clues, not an AST, Context Pack, Manifest, confirmed root cause or test coverage."}
+    if relation_index is not None:
+        from .relation_index import deferred_navigation
+        report['budget']['deferred_navigation'] = deferred_navigation(relation_hits, inspection_deferred)
+        report['budget']['candidate_sampling'] = {
+            'strategy': 'parent_directory_round_robin/v1',
+            'group_semantics': 'lexical_path_parent_not_confirmed_module',
+            'candidate_groups': len({path.rpartition('/')[0] or '.' for path in ranked}),
+            'scheduled_paths': inspection_order[:64],
+            'deferred_paths': inspection_order[64:],
+            'final_selection': 'evidence_ranked_not_group_quota',
+        }
+        report['budget']['hypothesis_schedule'] = hypothesis_schedule
+        report['budget']['business_navigation'] = {**business.stats(), 'getter_companions': [r for r in companion_records if r['confidence'] == 'declared_getter_return_candidate'],
+            'accessor_pair_companions': [r for r in companion_records if r['confidence'] == 'lexical_accessor_pair_candidate'],
+            'getter_companions_truncated': getter_companions_truncated,
+            'getter_companions_are_necessary_files': False, 'max_companions_per_source': 4,
+            'companion_additional_depth': 1}
+        report.update(schema_version='cirrodata.localization-investigation/v2', relation_evidence=relation_hits,
+                      relation_binding=relation_binding, input_projection='behavior-v1')
+    return report

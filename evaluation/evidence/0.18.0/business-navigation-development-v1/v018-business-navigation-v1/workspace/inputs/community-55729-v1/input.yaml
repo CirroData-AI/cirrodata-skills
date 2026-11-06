@@ -1,0 +1,14 @@
+schema_version: cirrodata.localization-input/v1
+case_id: community-55729-v1
+issue_ref: apache/doris#55729
+task_type: bugfix
+description: SHOW TRANSACTION for a non-existent label throws a NullPointerException instead of a normal transaction-not-found error.
+reproduction:
+  sql: |
+    CREATE TABLE t (id INT, x INT) PROPERTIES("replication_num" = "1");
+    INSERT INTO t WITH LABEL label_a VALUES (1, 2);
+    SHOW TRANSACTION WHERE label = 'label_a';
+    SHOW TRANSACTION WHERE label = 'label_b';
+  actual: Existing label works; absent label returns error 1105 with NullPointerException.
+  expected: The absent label returns a normal transaction-not-found error, consistent with a missing transaction ID.
+source_policy: {historical_patch_available: false, labels_available: false}

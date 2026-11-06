@@ -1,0 +1,1747 @@
+{
+  "version": "2026-10-27-v1.31-semantic-review-contract",
+  "task": {
+    "query": "LOAD DATA LOCAL INFILE to a missing partition can disconnect the current MySQL connection.\nload a 126 MiB local file into missing partition p3 and issue the next command\nconnection disconnects probabilistically\nstable missing-partition error and reusable connection",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "medium_high",
+    "inferred_modules": [
+      "Load",
+      "Catalog",
+      "FE"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/patch-plan.json",
+    "index_dir": "/private/tmp/v018-business-repository-v2/repo-index",
+    "repo_dir": "/private/tmp/v018-protocol-build.Q96p9J/doris31",
+    "changed_files_count": 0,
+    "index_source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "index_provenance": "bound",
+    "context_files_count": 11,
+    "tokens_used": [
+      "126",
+      "around",
+      "before",
+      "broker",
+      "broker_load_job_test",
+      "buffer",
+      "bugfix",
+      "byte",
+      "byte_buffer_network_input_stream_test",
+      "can",
+      "catalog",
+      "changed",
+      "changed_files",
+      "check",
+      "checks",
+      "command",
+      "common",
+      "completion",
+      "connection",
+      "conservative",
+      "current",
+      "deterministic",
+      "deterministic_one_reader_unit_test",
+      "disconnect",
+      "disconnects",
+      "draining",
+      "dynamic",
+      "error",
+      "execution",
+      "failure",
+      "failures",
+      "fe",
+      "fe_fe_common_src_test_java_org_apache_doris_common_io_byte_buffer_network_input_stream_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_loadv2_broker_load_job_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_partition_load_info_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_job_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_scheduler_test_java",
+      "fe_log_around_failure_and_next_command",
+      "fe_my_sql_load_protocol",
+      "files",
+      "generating",
+      "high",
+      "infile",
+      "info",
+      "input",
+      "io",
+      "issue",
+      "job",
+      "json",
+      "large",
+      "large_file_connection_reuse",
+      "lifecycle",
+      "load",
+      "load_data_local_infile_to_a_missing_partition_can_disconnect_the_current_my_sql_connection_load_a_126_mi_b_local_file_into_missing_partition_p3_and_issue_the_next_command_connection_disconnects_probabilistically_stable_missing_partition_error_and_reusable_connection",
+      "load_job_test",
+      "loadv2",
+      "local",
+      "local_infile_failures_require_packet_ownership_producer_completion_and_error_path_draining_checks",
+      "log",
+      "medium",
+      "medium_high",
+      "mi",
+      "mi_b",
+      "missing",
+      "my",
+      "my_sql",
+      "mysql",
+      "mysql_local_infile_packet_lifecycle",
+      "network",
+      "next",
+      "no",
+      "no_changed_files_were_provided_planning_will_be_conservative",
+      "no_dynamic_selected_tests_plan_was_provided",
+      "no_route_pr_check_json_was_provided",
+      "no_test_execution_report_json_was_provided",
+      "one",
+      "ownership",
+      "p3",
+      "packet"
+    ],
+    "snippets_dir": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/context-pack/snippets",
+    "production_expansion_files_count": 4,
+    "context_total_bytes": 83683
+  },
+  "context_files": [
+    {
+      "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+      "score": 140.5,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+test-to-production-expansion",
+      "reason": "Declarative production candidate from mysql_local_infile_packet_lifecycle. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: buffer, byte, common, input, network, stream | production expansion symbol terms: buffer, byte, input, network, stream | matched production symbols: ByteBufferNetworkInputStream, fillByteBuffer, bytesCopy, getNextByteArrayStream, read | semantic supporting candidate | Token overlap: buffer, byte, common, input, network, next, stream | semantic path term:network | semantic symbol term:finish,read",
+      "selection_reason": "Declarative production candidate from mysql_local_infile_packet_lifecycle. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: buffer, byte, common, input, network, stream | production expansion symbol terms: buffer, byte, input, network, stream | matched production symbols: ByteBufferNetworkInputStream, fillByteBuffer, bytesCopy, getNextByteArrayStream, read | semantic supporting candidate | Token overlap: buffer, byte, common, input, network, next, stream | semantic path term:network | semantic symbol term:finish,read",
+      "rule_ids": [
+        "mysql_local_infile_packet_lifecycle"
+      ],
+      "matched_terms": [
+        "buffer",
+        "byte",
+        "common",
+        "fe",
+        "input",
+        "io",
+        "network",
+        "next",
+        "stream"
+      ],
+      "symbols": [
+        {
+          "name": "ByteBufferNetworkInputStream",
+          "kind": "class",
+          "container": null,
+          "line_start": 27,
+          "line_end": 27,
+          "signature": "public class ByteBufferNetworkInputStream extends InputStream {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "fillByteBuffer",
+          "kind": "method",
+          "container": null,
+          "line_start": 41,
+          "line_end": 41,
+          "signature": "public void fillByteBuffer(ByteBuffer buffer) throws IOException, InterruptedException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "bytesCopy",
+          "kind": "method",
+          "container": null,
+          "line_start": 49,
+          "line_end": 49,
+          "signature": "public byte[] bytesCopy(ByteBuffer buffer) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getNextByteArrayStream",
+          "kind": "method",
+          "container": null,
+          "line_start": 59,
+          "line_end": 59,
+          "signature": "private ByteArrayInputStream getNextByteArrayStream() throws IOException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "read",
+          "kind": "method",
+          "container": null,
+          "line_start": 87,
+          "line_end": 87,
+          "signature": "public int read(byte[] b, int off, int len) throws IOException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "read",
+          "kind": "method",
+          "container": null,
+          "line_start": 95,
+          "line_end": 95,
+          "signature": "public int read(byte[] b) throws IOException {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 9,
+          "end_line": 45,
+          "reason": "matched class symbol ByteBufferNetworkInputStream",
+          "text": "    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: package org.apache.doris.common.io;\n   19: \n   20: import java.io.ByteArrayInputStream;\n   21: import java.io.IOException;\n   22: import java.io.InputStream;\n   23: import java.nio.ByteBuffer;\n   24: import java.util.concurrent.ArrayBlockingQueue;\n   25: import java.util.concurrent.TimeUnit;\n   26: \n   27: public class ByteBufferNetworkInputStream extends InputStream {\n   28:     private ArrayBlockingQueue<ByteArrayInputStream> queue;\n   29:     private ByteArrayInputStream currentInputStream;\n   30:     private volatile boolean finished = false;\n   31:     private volatile boolean closed = false;\n   32: \n   33:     public ByteBufferNetworkInputStream() {\n   34:         this(32);\n   35:     }\n   36: \n   37:     public ByteBufferNetworkInputStream(int capacity) {\n   38:         this.queue = new ArrayBlockingQueue<>(capacity);\n   39:     }\n   40: \n   41:     public void fillByteBuffer(ByteBuffer buffer) throws IOException, InterruptedException {\n   42:         if (closed) {\n   43:             throw new IOException(\"Stream is already closed.\");\n   44:         }\n   45:         ByteArrayInputStream inputStream = new ByteArrayInputStream(bytesCopy(buffer));"
+        },
+        {
+          "start_line": 69,
+          "end_line": 105,
+          "reason": "matched method symbol read",
+          "text": "   69:                     throw new IOException(\"Failed to get next stream\");\n   70:                 }\n   71:             }\n   72:             return null;\n   73:         }\n   74:         return currentInputStream;\n   75:     }\n   76: \n   77:     @Override\n   78:     public int read() throws IOException {\n   79:         ByteArrayInputStream stream = getNextByteArrayStream();\n   80:         if (stream == null) {\n   81:             return -1;\n   82:         }\n   83: \n   84:         return stream.read();\n   85:     }\n   86: \n   87:     public int read(byte[] b, int off, int len) throws IOException {\n   88:         ByteArrayInputStream stream = getNextByteArrayStream();\n   89:         if (stream == null) {\n   90:             return -1;\n   91:         }\n   92:         return stream.read(b, off, len);\n   93:     }\n   94: \n   95:     public int read(byte[] b) throws IOException {\n   96:         return read(b, 0, b.length);\n   97:     }\n   98: \n   99:     public void close() throws IOException {\n  100:         closed = true;\n  101:         ByteArrayInputStream stream = getNextByteArrayStream();\n  102:         if (stream == null) {\n  103:             return;\n  104:         }\n  105:         stream.close();"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5974
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+      "score": 138.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+heuristic",
+      "reason": "Declarative production candidate from mysql_local_infile_packet_lifecycle. | FE load-ingestion module inferred. | Token overlap: buffer, byte, error, input, job, load, loadv2, mysql, network, sql | semantic path term:load | semantic path term:mysql | semantic symbol term:cancel,finish,load,read",
+      "selection_reason": "Declarative production candidate from mysql_local_infile_packet_lifecycle. | FE load-ingestion module inferred. | Token overlap: buffer, byte, error, input, job, load, loadv2, mysql, network, sql | semantic path term:load | semantic path term:mysql | semantic symbol term:cancel,finish,load,read",
+      "rule_ids": [
+        "mysql_local_infile_packet_lifecycle",
+        "mysql_local_load_request_semantics"
+      ],
+      "matched_terms": [
+        "buffer",
+        "byte",
+        "error",
+        "fe",
+        "input",
+        "job",
+        "load",
+        "loadv2",
+        "my",
+        "mysql",
+        "network",
+        "sql",
+        "stream"
+      ],
+      "symbols": [
+        {
+          "name": "MysqlLoadManager",
+          "kind": "class",
+          "container": null,
+          "line_start": 78,
+          "line_end": 78,
+          "signature": "public class MysqlLoadManager {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "MySqlLoadContext",
+          "kind": "class",
+          "container": null,
+          "line_start": 83,
+          "line_end": 83,
+          "signature": "private static class MySqlLoadContext {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "MySqlLoadFailRecord",
+          "kind": "class",
+          "container": null,
+          "line_start": 118,
+          "line_end": 118,
+          "signature": "private static class MySqlLoadFailRecord {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getErrorUrl",
+          "kind": "method",
+          "container": null,
+          "line_start": 134,
+          "line_end": 134,
+          "signature": "public String getErrorUrl() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "executeMySqlLoadJobFromStmt",
+          "kind": "method",
+          "container": null,
+          "line_start": 162,
+          "line_end": 162,
+          "signature": "public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, LoadStmt stmt, String loadId)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "executeMySqlLoadJobFromStmt",
+          "kind": "method",
+          "container": null,
+          "line_start": 167,
+          "line_end": 167,
+          "signature": "public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, DataDescription dataDesc, String loadId)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "executeMySqlLoadJobFromStmt",
+          "kind": "method",
+          "container": null,
+          "line_start": 234,
+          "line_end": 234,
+          "signature": "public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, InsertStmt insertStmt, String loadId)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "cancelMySqlLoad",
+          "kind": "method",
+          "container": null,
+          "line_start": 239,
+          "line_end": 239,
+          "signature": "public void cancelMySqlLoad(String loadId) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getErrorUrlByLoadId",
+          "kind": "method",
+          "container": null,
+          "line_start": 249,
+          "line_end": 249,
+          "signature": "public String getErrorUrlByLoadId(String loadId) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getInputStreamEntity",
+          "kind": "method",
+          "container": null,
+          "line_start": 290,
+          "line_end": 290,
+          "signature": "private InputStreamEntity getInputStreamEntity(",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "fillByteBufferAsync",
+          "kind": "method",
+          "container": null,
+          "line_start": 317,
+          "line_end": 317,
+          "signature": "private void fillByteBufferAsync(ConnectContext context, ByteBufferNetworkInputStream inputStream, String loadId) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "generateRequestForMySqlLoad",
+          "kind": "method",
+          "container": null,
+          "line_start": 340,
+          "line_end": 340,
+          "signature": "public HttpPut generateRequestForMySqlLoad(",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 60,
+          "end_line": 96,
+          "reason": "matched class symbol MysqlLoadManager",
+          "text": "   60: import org.apache.logging.log4j.LogManager;\n   61: import org.apache.logging.log4j.Logger;\n   62: \n   63: import java.io.IOException;\n   64: import java.io.InputStream;\n   65: import java.nio.ByteBuffer;\n   66: import java.nio.file.Files;\n   67: import java.nio.file.Paths;\n   68: import java.util.ArrayList;\n   69: import java.util.List;\n   70: import java.util.Map;\n   71: import java.util.Optional;\n   72: import java.util.concurrent.ConcurrentHashMap;\n   73: import java.util.concurrent.Executors;\n   74: import java.util.concurrent.ScheduledExecutorService;\n   75: import java.util.concurrent.ThreadPoolExecutor;\n   76: import java.util.concurrent.TimeUnit;\n   77: \n   78: public class MysqlLoadManager {\n   79:     private static final Logger LOG = LogManager.getLogger(MysqlLoadManager.class);\n   80: \n   81:     private  ThreadPoolExecutor mysqlLoadPool;\n   82: \n   83:     private static class MySqlLoadContext {\n   84:         private boolean finished;\n   85:         private HttpPut request;\n   86:         private boolean isCancelled;\n   87: \n   88:         public MySqlLoadContext() {\n   89:             this.finished = false;\n   90:             this.isCancelled = false;\n   91:         }\n   92: \n   93:         public boolean isFinished() {\n   94:             return finished;\n   95:         }\n   96: "
+        },
+        {
+          "start_line": 100,
+          "end_line": 136,
+          "reason": "matched class symbol MySqlLoadFailRecord",
+          "text": "  100: \n  101:         public HttpPut getRequest() {\n  102:             return request;\n  103:         }\n  104: \n  105:         public void setRequest(HttpPut request) {\n  106:             this.request = request;\n  107:         }\n  108: \n  109:         public boolean isCancelled() {\n  110:             return isCancelled;\n  111:         }\n  112: \n  113:         public void setCancelled(boolean cancelled) {\n  114:             isCancelled = cancelled;\n  115:         }\n  116:     }\n  117: \n  118:     private static class MySqlLoadFailRecord {\n  119:         private final String label;\n  120: \n  121:         private final String errorUrl;\n  122:         private final long startTime;\n  123: \n  124:         public MySqlLoadFailRecord(String label, String errorUrl) {\n  125:             this.label = label;\n  126:             this.errorUrl = errorUrl;\n  127:             this.startTime = System.currentTimeMillis();\n  128:         }\n  129: \n  130:         public String getLabel() {\n  131:             return label;\n  132:         }\n  133: \n  134:         public String getErrorUrl() {\n  135:             return errorUrl;\n  136:         }"
+        },
+        {
+          "start_line": 144,
+          "end_line": 180,
+          "reason": "matched method symbol executeMySqlLoadJobFromStmt",
+          "text": "  144:     private final Map<String, MySqlLoadContext> loadContextMap = new ConcurrentHashMap<>();\n  145:     private  EvictingQueue<MySqlLoadFailRecord> failedRecords;\n  146:     private ScheduledExecutorService periodScheduler;\n  147: \n  148:     public MysqlLoadManager() {\n  149:     }\n  150: \n  151:     public void start() {\n  152:         this.periodScheduler = Executors.newScheduledThreadPool(1,\n  153:                 new CustomThreadFactory(\"mysql-load-fail-record-cleaner\"));\n  154:         int poolSize = Config.mysql_load_thread_pool;\n  155:         // MySqlLoad pool can accept 4 + 4 * 5 = 24  requests by default.\n  156:         this.mysqlLoadPool = ThreadPoolManager.newDaemonFixedThreadPool(poolSize, poolSize * 5,\n  157:                 \"Mysql Load\", true);\n  158:         this.failedRecords = EvictingQueue.create(Config.mysql_load_in_memory_record);\n  159:         this.periodScheduler.scheduleAtFixedRate(this::cleanFailedRecords, 1, 24, TimeUnit.HOURS);\n  160:     }\n  161: \n  162:     public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, LoadStmt stmt, String loadId)\n  163:             throws IOException, UserException {\n  164:         return executeMySqlLoadJobFromStmt(context, stmt.getDataDescriptions().get(0), loadId);\n  165:     }\n  166: \n  167:     public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, DataDescription dataDesc, String loadId)\n  168:             throws IOException, UserException {\n  169:         LoadJobRowResult loadResult = new LoadJobRowResult();\n  170:         List<String> filePaths = dataDesc.getFilePaths();\n  171:         String database = ClusterNamespace.getNameFromFullName(dataDesc.getDbName());\n  172:         String table = dataDesc.getTableName();\n  173:         int oldTimeout = context.getExecTimeout();\n  174:         int newTimeOut = extractTimeOut(dataDesc);\n  175:         if (newTimeOut > oldTimeout) {\n  176:             // set query timeout avoid by killed TimeoutChecker\n  177:             SessionVariable sessionVariable = context.getSessionVariable();\n  178:             sessionVariable.setIsSingleSetVar(true);\n  179:             VariableMgr.setVar(sessionVariable,\n  180:                     new SetVar(SessionVariable.QUERY_TIMEOUT, new StringLiteral(String.valueOf(newTimeOut))));"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8916
+    },
+    {
+      "path": "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java",
+      "score": 84.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "rule-test-candidate",
+      "reason": "Executable declarative test candidate from mysql_local_infile_packet_lifecycle. | Token overlap: buffer, byte, byte_buffer_network_input_stream_test, common, fe_fe_common_src_test_java_org_apache_doris_common_io_byte_buffer_network_input_stream_test_java, input, network, stream | semantic path term:network | semantic symbol term:read",
+      "selection_reason": "Executable declarative test candidate from mysql_local_infile_packet_lifecycle. | Token overlap: buffer, byte, byte_buffer_network_input_stream_test, common, fe_fe_common_src_test_java_org_apache_doris_common_io_byte_buffer_network_input_stream_test_java, input, network, stream | semantic path term:network | semantic symbol term:read",
+      "rule_ids": [
+        "mysql_local_infile_packet_lifecycle"
+      ],
+      "matched_terms": [
+        "buffer",
+        "byte",
+        "byte_buffer_network_input_stream_test",
+        "common",
+        "fe",
+        "fe_fe_common_src_test_java_org_apache_doris_common_io_byte_buffer_network_input_stream_test_java",
+        "input",
+        "io",
+        "network",
+        "stream"
+      ],
+      "symbols": [
+        {
+          "name": "ByteBufferNetworkInputStreamTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 28,
+          "line_end": 28,
+          "signature": "public class ByteBufferNetworkInputStreamTest {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testMultiByteBuffer",
+          "kind": "method",
+          "container": null,
+          "line_start": 30,
+          "line_end": 30,
+          "signature": "public void testMultiByteBuffer() throws IOException, InterruptedException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testMultiThreadByteBuffer",
+          "kind": "method",
+          "container": null,
+          "line_start": 45,
+          "line_end": 45,
+          "signature": "public void testMultiThreadByteBuffer() throws IOException, InterruptedException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testMultiThreadByteBuffer2",
+          "kind": "method",
+          "container": null,
+          "line_start": 85,
+          "line_end": 85,
+          "signature": "public void testMultiThreadByteBuffer2() throws IOException, InterruptedException {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 10,
+          "end_line": 46,
+          "reason": "matched class symbol ByteBufferNetworkInputStreamTest",
+          "text": "   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: package org.apache.doris.common.io;\n   19: \n   20: import org.junit.Assert;\n   21: import org.junit.Test;\n   22: \n   23: import java.io.BufferedReader;\n   24: import java.io.IOException;\n   25: import java.io.InputStreamReader;\n   26: import java.nio.ByteBuffer;\n   27: \n   28: public class ByteBufferNetworkInputStreamTest {\n   29:     @Test\n   30:     public void testMultiByteBuffer() throws IOException, InterruptedException {\n   31:         ByteBufferNetworkInputStream inputStream = new ByteBufferNetworkInputStream(2);\n   32: \n   33:         inputStream.fillByteBuffer(ByteBuffer.wrap(\"1\\t2\\n\".getBytes()));\n   34:         inputStream.fillByteBuffer(ByteBuffer.wrap(\"2\\t3\\n\".getBytes()));\n   35:         inputStream.markFinished();\n   36: \n   37:         BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));\n   38:         Assert.assertEquals(bufferedReader.readLine(), \"1\\t2\");\n   39:         Assert.assertEquals(bufferedReader.readLine(), \"2\\t3\");\n   40:         Assert.assertNull(bufferedReader.readLine());\n   41:         bufferedReader.close();\n   42:     }\n   43: \n   44:     @Test\n   45:     public void testMultiThreadByteBuffer() throws IOException, InterruptedException {\n   46:         int num = 5;"
+        },
+        {
+          "start_line": 67,
+          "end_line": 103,
+          "reason": "matched method symbol testMultiThreadByteBuffer2",
+          "text": "   67:                 while (line != null) {\n   68:                     Assert.assertEquals(line, String.format(\"%d\\t%d\", count, count + 1));\n   69:                     count++;\n   70:                     line = bufferedReader.readLine();\n   71:                 }\n   72:                 Assert.assertEquals(count, num);\n   73:             } catch (Exception e) {\n   74:                 e.printStackTrace();\n   75:             }\n   76:         });\n   77:         thread2.start();\n   78:         thread2.join();\n   79:         Assert.assertFalse(thread1.isAlive());\n   80:         inputStream.close();\n   81:     }\n   82: \n   83: \n   84:     @Test\n   85:     public void testMultiThreadByteBuffer2() throws IOException, InterruptedException {\n   86:         int num = 5;\n   87:         ByteBufferNetworkInputStream inputStream = new ByteBufferNetworkInputStream(2);\n   88:         Thread thread1 = new Thread(() -> {\n   89:             try {\n   90:                 for (int i = 0; i < num; i++) {\n   91:                     inputStream.fillByteBuffer(ByteBuffer.wrap(String.format(\"%d\\t%d\\n\", i, i + 1).getBytes()));\n   92:                 }\n   93:                 inputStream.markFinished();\n   94:             } catch (Exception e) {\n   95:                 e.printStackTrace();\n   96:             }\n   97:         });\n   98:         thread1.start();\n   99: \n  100: \n  101:         Thread thread2 = new Thread(() -> {\n  102:             try {\n  103:                 BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5690
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+      "score": 147.0,
+      "bucket": "primary",
+      "priority": "medium",
+      "source": "heuristic+test-to-production-expansion",
+      "reason": "FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load, routine, routineload | production expansion symbol terms: byte, info, job, load, partition, routine, stream | matched production symbols: RoutineLoadJob, JobState, setOptional, setRoutineLoadDesc, getRoutineLoadStatistic, getState | semantic supporting candidate | Token overlap: byte, current, error, info, job, json, load, log, partition, routine | semantic path term:load | semantic symbol term:cancel,load,read",
+      "selection_reason": "FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load, routine, routineload | production expansion symbol terms: byte, info, job, load, partition, routine, stream | matched production symbols: RoutineLoadJob, JobState, setOptional, setRoutineLoadDesc, getRoutineLoadStatistic, getState | semantic supporting candidate | Token overlap: byte, current, error, info, job, json, load, log, partition, routine | semantic path term:load | semantic symbol term:cancel,load,read",
+      "rule_ids": [],
+      "matched_terms": [
+        "byte",
+        "current",
+        "error",
+        "fe",
+        "info",
+        "job",
+        "json",
+        "load",
+        "log",
+        "partition",
+        "routine",
+        "routineload"
+      ],
+      "symbols": [
+        {
+          "name": "RoutineLoadJob",
+          "kind": "class",
+          "container": null,
+          "line_start": 113,
+          "line_end": 113,
+          "signature": "public abstract class RoutineLoadJob",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "JobState",
+          "kind": "enum",
+          "container": null,
+          "line_start": 160,
+          "line_end": 160,
+          "signature": "public enum JobState {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setOptional",
+          "kind": "method",
+          "container": null,
+          "line_start": 364,
+          "line_end": 364,
+          "signature": "protected void setOptional(CreateRoutineLoadStmt stmt) throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setRoutineLoadDesc",
+          "kind": "method",
+          "container": null,
+          "line_start": 434,
+          "line_end": 434,
+          "signature": "private void setRoutineLoadDesc(RoutineLoadDesc routineLoadDesc) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getPauseReason",
+          "kind": "method",
+          "container": null,
+          "line_start": 518,
+          "line_end": 518,
+          "signature": "public ErrorReason getPauseReason() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getRoutineLoadStatistic",
+          "kind": "method",
+          "container": null,
+          "line_start": 522,
+          "line_end": 522,
+          "signature": "public RoutineLoadStatistic getRoutineLoadStatistic() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getState",
+          "kind": "method",
+          "container": null,
+          "line_start": 550,
+          "line_end": 550,
+          "signature": "public JobState getState() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getJobStatistic",
+          "kind": "method",
+          "container": null,
+          "line_start": 562,
+          "line_end": 562,
+          "signature": "public RoutineLoadStatistic getJobStatistic() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getPartitions",
+          "kind": "method",
+          "container": null,
+          "line_start": 566,
+          "line_end": 566,
+          "signature": "public PartitionNames getPartitions() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getEnclose",
+          "kind": "method",
+          "container": null,
+          "line_start": 616,
+          "line_end": 616,
+          "signature": "public byte getEnclose() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getEscape",
+          "kind": "method",
+          "container": null,
+          "line_start": 620,
+          "line_end": 620,
+          "signature": "public byte getEscape() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getProgress",
+          "kind": "method",
+          "container": null,
+          "line_start": 663,
+          "line_end": 663,
+          "signature": "public RoutineLoadProgress getProgress() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 95,
+          "end_line": 131,
+          "reason": "matched class symbol RoutineLoadJob",
+          "text": "   95: import java.io.DataOutput;\n   96: import java.io.IOException;\n   97: import java.io.StringReader;\n   98: import java.util.ArrayList;\n   99: import java.util.List;\n  100: import java.util.Map;\n  101: import java.util.Optional;\n  102: import java.util.Queue;\n  103: import java.util.UUID;\n  104: import java.util.concurrent.locks.ReentrantReadWriteLock;\n  105: \n  106: /**\n  107:  * Routine load job is a function which stream load data from streaming medium to doris.\n  108:  * This function is suitable for streaming load job which loading data continuously\n  109:  * The properties include stream load properties and job properties.\n  110:  * The desireTaskConcurrentNum means that user expect the number of concurrent stream load\n  111:  * The routine load job support different streaming medium such as KAFKA\n  112:  */\n  113: public abstract class RoutineLoadJob\n  114:         extends AbstractTxnStateChangeCallback\n  115:         implements Writable, LoadTaskInfo, GsonPostProcessable {\n  116:     private static final Logger LOG = LogManager.getLogger(RoutineLoadJob.class);\n  117: \n  118:     public static final long DEFAULT_MAX_ERROR_NUM = 0;\n  119:     public static final double DEFAULT_MAX_FILTER_RATIO = 1.0;\n  120: \n  121:     public static final long DEFAULT_MAX_INTERVAL_SECOND = 60;\n  122:     public static final long DEFAULT_MAX_BATCH_ROWS = 20000000;\n  123:     public static final long DEFAULT_MAX_BATCH_SIZE = 1024 * 1024 * 1024; // 1GB\n  124:     public static final long DEFAULT_EXEC_MEM_LIMIT = 2 * 1024 * 1024 * 1024L;\n  125:     public static final boolean DEFAULT_STRICT_MODE = false; // default is false\n  126:     public static final int DEFAULT_SEND_BATCH_PARALLELISM = 1;\n  127:     public static final boolean DEFAULT_LOAD_TO_SINGLE_TABLET = false;\n  128: \n  129:     protected static final String STAR_STRING = \"*\";\n  130: \n  131:     public static final String WORKLOAD_GROUP = \"workload_group\";"
+        },
+        {
+          "start_line": 142,
+          "end_line": 178,
+          "reason": "matched enum symbol JobState",
+          "text": "  142:          v           +-----------------+           ^\n  143:          |                                         |\n  144:     +------------+   user(system)pause job +-------+----+\n  145:     |  RUNNING   |                         |  PAUSED    |\n  146:     |            +-----------------------> |            |\n  147:     +----+-------+                         +-------+----+\n  148:     |    |                                         |\n  149:     |    |           +---------------+             |\n  150:     |    |           | STOPPED       |             |\n  151:     |    +---------> |               | <-----------+\n  152:     |   user stop job+---------------+    user stop job\n  153:     |\n  154:     |\n  155:     |               +---------------+\n  156:     |               | CANCELLED     |\n  157:     +-------------> |               |\n  158:     system error    +---------------+\n  159:     */\n  160:     public enum JobState {\n  161:         NEED_SCHEDULE,\n  162:         RUNNING,\n  163:         PAUSED,\n  164:         STOPPED,\n  165:         CANCELLED;\n  166: \n  167:         public boolean isFinalState() {\n  168:             return this == STOPPED || this == CANCELLED;\n  169:         }\n  170:     }\n  171: \n  172:     @SerializedName(\"id\")\n  173:     protected long id;\n  174:     @SerializedName(\"n\")\n  175:     protected String name;\n  176:     @SerializedName(\"dbid\")\n  177:     protected long dbId;\n  178:     @SerializedName(\"tbid\")"
+        },
+        {
+          "start_line": 346,
+          "end_line": 382,
+          "reason": "matched method symbol setOptional",
+          "text": "  346:         this.userIdentity = userIdentity;\n  347:         this.isMultiTable = true;\n  348: \n  349:         if (ConnectContext.get() != null) {\n  350:             SessionVariable var = ConnectContext.get().getSessionVariable();\n  351:             sessionVariables.put(SessionVariable.SQL_MODE, Long.toString(var.getSqlMode()));\n  352:             this.memtableOnSinkNode = ConnectContext.get().getSessionVariable().enableMemtableOnSinkNode;\n  353:             try {\n  354:                 this.cloudCluster = ConnectContext.get().getCloudCluster();\n  355:             } catch (ComputeGroupException e) {\n  356:                 LOG.warn(\"failed to get cloud cluster\", e);\n  357:             }\n  358:         } else {\n  359:             sessionVariables.put(SessionVariable.SQL_MODE, String.valueOf(SqlModeHelper.MODE_DEFAULT));\n  360:         }\n  361:     }\n  362: \n  363: \n  364:     protected void setOptional(CreateRoutineLoadStmt stmt) throws UserException {\n  365:         setRoutineLoadDesc(stmt.getRoutineLoadDesc());\n  366:         if (stmt.getDesiredConcurrentNum() != -1) {\n  367:             this.desireTaskConcurrentNum = stmt.getDesiredConcurrentNum();\n  368:         }\n  369:         if (stmt.getMaxErrorNum() != -1) {\n  370:             this.maxErrorNum = stmt.getMaxErrorNum();\n  371:         }\n  372:         if (stmt.getMaxFilterRatio() != -1) {\n  373:             this.maxFilterRatio = stmt.getMaxFilterRatio();\n  374:         }\n  375:         if (stmt.getMaxBatchIntervalS() != -1) {\n  376:             this.maxBatchIntervalS = stmt.getMaxBatchIntervalS();\n  377:         }\n  378:         if (stmt.getMaxBatchRows() != -1) {\n  379:             this.maxBatchRows = stmt.getMaxBatchRows();\n  380:         }\n  381:         if (stmt.getMaxBatchSize() != -1) {\n  382:             this.maxBatchSizeBytes = stmt.getMaxBatchSize();"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9480
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/KafkaRoutineLoadJob.java",
+      "score": 143.0,
+      "bucket": "primary",
+      "priority": "medium",
+      "source": "heuristic+test-to-production-expansion",
+      "reason": "FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load, routine, routineload | production expansion symbol terms: broker, info, input, job, load, partition, routine | matched production symbols: KafkaRoutineLoadJob, getBrokerList, divideRoutineLoadJob, checkCommitInfo, unprotectRenewTask, fromCreateStmt | semantic supporting candidate | Token overlap: broker, changed, check, current, info, input, job, json, load, log | semantic path term:load | semantic symbol term:load,read",
+      "selection_reason": "FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load, routine, routineload | production expansion symbol terms: broker, info, input, job, load, partition, routine | matched production symbols: KafkaRoutineLoadJob, getBrokerList, divideRoutineLoadJob, checkCommitInfo, unprotectRenewTask, fromCreateStmt | semantic supporting candidate | Token overlap: broker, changed, check, current, info, input, job, json, load, log | semantic path term:load | semantic symbol term:load,read",
+      "rule_ids": [],
+      "matched_terms": [
+        "broker",
+        "changed",
+        "check",
+        "current",
+        "fe",
+        "info",
+        "input",
+        "job",
+        "json",
+        "load",
+        "log",
+        "partition",
+        "routine",
+        "routineload"
+      ],
+      "symbols": [
+        {
+          "name": "KafkaRoutineLoadJob",
+          "kind": "class",
+          "container": null,
+          "line_start": 82,
+          "line_end": 82,
+          "signature": "public class KafkaRoutineLoadJob extends RoutineLoadJob {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getBrokerList",
+          "kind": "method",
+          "container": null,
+          "line_start": 143,
+          "line_end": 143,
+          "signature": "public String getBrokerList() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "divideRoutineLoadJob",
+          "kind": "method",
+          "container": null,
+          "line_start": 225,
+          "line_end": 225,
+          "signature": "public void divideRoutineLoadJob(int currentConcurrentTaskNum) throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "calculateCurrentConcurrentTaskNum",
+          "kind": "method",
+          "container": null,
+          "line_start": 289,
+          "line_end": 289,
+          "signature": "public int calculateCurrentConcurrentTaskNum() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkCommitInfo",
+          "kind": "method",
+          "container": null,
+          "line_start": 307,
+          "line_end": 307,
+          "signature": "protected boolean checkCommitInfo(RLTaskTxnCommitAttachment rlTaskTxnCommitAttachment,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "unprotectRenewTask",
+          "kind": "method",
+          "container": null,
+          "line_start": 357,
+          "line_end": 357,
+          "signature": "protected RoutineLoadTaskInfo unprotectRenewTask(RoutineLoadTaskInfo routineLoadTaskInfo, boolean delaySchedule) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isKafkaPartitionsChanged",
+          "kind": "method",
+          "container": null,
+          "line_start": 427,
+          "line_end": 427,
+          "signature": "private boolean isKafkaPartitionsChanged() throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "fromCreateStmt",
+          "kind": "method",
+          "container": null,
+          "line_start": 497,
+          "line_end": 497,
+          "signature": "public static KafkaRoutineLoadJob fromCreateStmt(CreateRoutineLoadStmt stmt) throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkCustomPartition",
+          "kind": "method",
+          "container": null,
+          "line_start": 524,
+          "line_end": 524,
+          "signature": "private void checkCustomPartition() throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkCustomProperties",
+          "kind": "method",
+          "container": null,
+          "line_start": 537,
+          "line_end": 537,
+          "signature": "private void checkCustomProperties() throws DdlException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "updateNewPartitionProgress",
+          "kind": "method",
+          "container": null,
+          "line_start": 551,
+          "line_end": 551,
+          "signature": "private void updateNewPartitionProgress() throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getNewPartitionOffsetsFromDefaultOffset",
+          "kind": "method",
+          "container": null,
+          "line_start": 579,
+          "line_end": 579,
+          "signature": "private List<Pair<Integer, Long>> getNewPartitionOffsetsFromDefaultOffset(List<Integer> newPartitions)",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 64,
+          "end_line": 100,
+          "reason": "matched class symbol KafkaRoutineLoadJob",
+          "text": "   64: import org.apache.logging.log4j.Logger;\n   65: \n   66: import java.io.DataInput;\n   67: import java.io.IOException;\n   68: import java.util.ArrayList;\n   69: import java.util.Collections;\n   70: import java.util.HashMap;\n   71: import java.util.HashSet;\n   72: import java.util.List;\n   73: import java.util.Map;\n   74: import java.util.TimeZone;\n   75: import java.util.UUID;\n   76: \n   77: \n   78: /**\n   79:  * KafkaRoutineLoadJob is a kind of RoutineLoadJob which fetch data from kafka.\n   80:  * The progress which is super class property is seems like \"{\"partition1\": offset1, \"partition2\": offset2}\"\n   81:  */\n   82: public class KafkaRoutineLoadJob extends RoutineLoadJob {\n   83:     private static final Logger LOG = LogManager.getLogger(KafkaRoutineLoadJob.class);\n   84: \n   85:     public static final String KAFKA_FILE_CATALOG = \"kafka\";\n   86:     public static final String PROP_GROUP_ID = \"group.id\";\n   87: \n   88:     @SerializedName(\"bl\")\n   89:     private String brokerList;\n   90:     @SerializedName(\"tp\")\n   91:     private String topic;\n   92:     // optional, user want to load partitions.\n   93:     @SerializedName(\"cskp\")\n   94:     private List<Integer> customKafkaPartitions = Lists.newArrayList();\n   95:     // current kafka partitions is the actual partition which will be fetched\n   96:     private List<Integer> currentKafkaPartitions = Lists.newArrayList();\n   97:     // optional, user want to set default offset when new partition add or offset not set.\n   98:     // kafkaDefaultOffSet has two formats, one is the time format, eg: \"2021-10-10 11:00:00\",\n   99:     // the other is string value, including OFFSET_END and OFFSET_BEGINNING.\n  100:     // We should check it by calling isOffsetForTimes() method before use it."
+        },
+        {
+          "start_line": 125,
+          "end_line": 161,
+          "reason": "matched method symbol getBrokerList",
+          "text": "  125:         this.topic = topic;\n  126:         this.progress = new KafkaProgress();\n  127:     }\n  128: \n  129:     public KafkaRoutineLoadJob(Long id, String name,\n  130:                                long dbId, String brokerList, String topic,\n  131:                                UserIdentity userIdentity, boolean isMultiTable) {\n  132:         super(id, name, dbId, LoadDataSourceType.KAFKA, userIdentity);\n  133:         this.brokerList = brokerList;\n  134:         this.topic = topic;\n  135:         this.progress = new KafkaProgress();\n  136:         setMultiTable(isMultiTable);\n  137:     }\n  138: \n  139:     public String getTopic() {\n  140:         return topic;\n  141:     }\n  142: \n  143:     public String getBrokerList() {\n  144:         return brokerList;\n  145:     }\n  146: \n  147:     public Map<String, String> getConvertedCustomProperties() {\n  148:         return convertedCustomProperties;\n  149:     }\n  150: \n  151:     private boolean isOffsetForTimes() {\n  152:         long offset = TimeUtils.timeStringToLong(this.kafkaDefaultOffSet);\n  153:         return offset != -1;\n  154:     }\n  155: \n  156:     private long convertedDefaultOffsetToTimestamp() {\n  157:         TimeZone timeZone = TimeUtils.getOrSystemTimeZone(getTimezone());\n  158:         return TimeUtils.timeStringToLong(this.kafkaDefaultOffSet, timeZone);\n  159:     }\n  160: \n  161:     private long convertedDefaultOffsetToLong() {"
+        },
+        {
+          "start_line": 207,
+          "end_line": 243,
+          "reason": "matched method symbol divideRoutineLoadJob",
+          "text": "  207:         }\n  208: \n  209:         // This is mainly for compatibility. In the previous version, we directly obtained the value of the\n  210:         // KAFKA_DEFAULT_OFFSETS attribute. In the new version, we support date time as the value of\n  211:         // KAFKA_DEFAULT_OFFSETS, and this attribute will be converted into a timestamp during the analyzing phase,\n  212:         // thus losing some information. So we use KAFKA_ORIGIN_DEFAULT_OFFSETS to store the original datetime\n  213:         // formatted KAFKA_DEFAULT_OFFSETS value\n  214:         if (convertedCustomProperties.containsKey(KafkaConfiguration.KAFKA_ORIGIN_DEFAULT_OFFSETS.getName())) {\n  215:             kafkaDefaultOffSet = convertedCustomProperties\n  216:                     .remove(KafkaConfiguration.KAFKA_ORIGIN_DEFAULT_OFFSETS.getName());\n  217:             return;\n  218:         }\n  219:         if (convertedCustomProperties.containsKey(KafkaConfiguration.KAFKA_DEFAULT_OFFSETS.getName())) {\n  220:             kafkaDefaultOffSet = convertedCustomProperties.remove(KafkaConfiguration.KAFKA_DEFAULT_OFFSETS.getName());\n  221:         }\n  222:     }\n  223: \n  224:     @Override\n  225:     public void divideRoutineLoadJob(int currentConcurrentTaskNum) throws UserException {\n  226:         List<RoutineLoadTaskInfo> result = new ArrayList<>();\n  227:         writeLock();\n  228:         try {\n  229:             if (state == JobState.NEED_SCHEDULE) {\n  230:                 // divide kafkaPartitions into tasks\n  231:                 for (int i = 0; i < currentConcurrentTaskNum; i++) {\n  232:                     Map<Integer, Long> taskKafkaProgress = Maps.newHashMap();\n  233:                     for (int j = i; j < currentKafkaPartitions.size(); j = j + currentConcurrentTaskNum) {\n  234:                         int kafkaPartition = currentKafkaPartitions.get(j);\n  235:                         taskKafkaProgress.put(kafkaPartition,\n  236:                                 ((KafkaProgress) progress).getOffsetByPartition(kafkaPartition));\n  237:                     }\n  238:                     KafkaTaskInfo kafkaTaskInfo = new KafkaTaskInfo(UUID.randomUUID(), id,\n  239:                             getTimeout() * 1000, taskKafkaProgress, isMultiTable(), -1, false);\n  240:                     routineLoadTaskInfoList.add(kafkaTaskInfo);\n  241:                     result.add(kafkaTaskInfo);\n  242:                 }\n  243:                 // change job state to running"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10458
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/BrokerLoadJobTest.java",
+      "score": 88.5,
+      "bucket": "tests",
+      "priority": "medium",
+      "source": "heuristic",
+      "reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: broker, broker_load_job_test, check, error, fe_fe_core_src_test_java_org_apache_doris_load_loadv2_broker_load_job_test_java, info, job, load, loadv2 | semantic path term:load | semantic symbol term:cancel,finish,load",
+      "selection_reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: broker, broker_load_job_test, check, error, fe_fe_core_src_test_java_org_apache_doris_load_loadv2_broker_load_job_test_java, info, job, load, loadv2 | semantic path term:load | semantic symbol term:cancel,finish,load",
+      "rule_ids": [],
+      "matched_terms": [
+        "broker",
+        "broker_load_job_test",
+        "check",
+        "error",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_load_loadv2_broker_load_job_test_java",
+        "info",
+        "job",
+        "load",
+        "loadv2"
+      ],
+      "symbols": [
+        {
+          "name": "BrokerLoadJobTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 61,
+          "line_end": 61,
+          "signature": "public class BrokerLoadJobTest {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testFromLoadStmt",
+          "kind": "method",
+          "container": null,
+          "line_start": 69,
+          "line_end": 69,
+          "signature": "public void testFromLoadStmt(@Injectable LoadStmt loadStmt, @Injectable LabelName labelName,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testFromLoadStmt2",
+          "kind": "method",
+          "container": null,
+          "line_start": 113,
+          "line_end": 113,
+          "signature": "public void testFromLoadStmt2(@Injectable LoadStmt loadStmt, @Injectable DataDescription dataDescription,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkAndCreateSource",
+          "kind": "method",
+          "container": null,
+          "line_start": 173,
+          "line_end": 173,
+          "signature": "public void checkAndCreateSource(Database db, DataDescription dataDescription,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testGetTableNames",
+          "kind": "method",
+          "container": null,
+          "line_start": 193,
+          "line_end": 193,
+          "signature": "public void testGetTableNames(@Injectable BrokerFileGroupAggInfo fileGroupAggInfo,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testExecuteJob",
+          "kind": "method",
+          "container": null,
+          "line_start": 232,
+          "line_end": 232,
+          "signature": "public void testExecuteJob(@Mocked MasterTaskExecutor masterTaskExecutor) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testPendingTaskOnFinishedWithJobCancelled",
+          "kind": "method",
+          "container": null,
+          "line_start": 241,
+          "line_end": 241,
+          "signature": "public void testPendingTaskOnFinishedWithJobCancelled(@Injectable BrokerPendingTaskAttachment attachment) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testPendingTaskOnFinishedWithDuplicated",
+          "kind": "method",
+          "container": null,
+          "line_start": 251,
+          "line_end": 251,
+          "signature": "public void testPendingTaskOnFinishedWithDuplicated(@Injectable BrokerPendingTaskAttachment attachment) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testPendingTaskOnFinished",
+          "kind": "method",
+          "container": null,
+          "line_start": 272,
+          "line_end": 272,
+          "signature": "public void testPendingTaskOnFinished(@Injectable BrokerPendingTaskAttachment attachment, @Mocked Env env,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testLoadingTaskOnFinishedWithUnfinishedTask",
+          "kind": "method",
+          "container": null,
+          "line_start": 333,
+          "line_end": 333,
+          "signature": "public void testLoadingTaskOnFinishedWithUnfinishedTask(@Injectable BrokerLoadingTaskAttachment attachment,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testLoadingTaskOnFinishedWithErrorNum",
+          "kind": "method",
+          "container": null,
+          "line_start": 367,
+          "line_end": 367,
+          "signature": "public void testLoadingTaskOnFinishedWithErrorNum(@Injectable BrokerLoadingTaskAttachment attachment1,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testLoadingTaskOnFinished",
+          "kind": "method",
+          "container": null,
+          "line_start": 414,
+          "line_end": 414,
+          "signature": "public void testLoadingTaskOnFinished(@Injectable BrokerLoadingTaskAttachment attachment1,",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 43,
+          "end_line": 79,
+          "reason": "matched class symbol BrokerLoadJobTest",
+          "text": "   43: import com.google.common.collect.Lists;\n   44: import com.google.common.collect.Maps;\n   45: import com.google.common.collect.Sets;\n   46: import mockit.Expectations;\n   47: import mockit.Injectable;\n   48: import mockit.Mock;\n   49: import mockit.MockUp;\n   50: import mockit.Mocked;\n   51: import org.junit.Assert;\n   52: import org.junit.BeforeClass;\n   53: import org.junit.Test;\n   54: \n   55: import java.util.HashMap;\n   56: import java.util.List;\n   57: import java.util.Map;\n   58: import java.util.Optional;\n   59: import java.util.Set;\n   60: \n   61: public class BrokerLoadJobTest {\n   62: \n   63:     @BeforeClass\n   64:     public static void start() {\n   65:         MetricRepo.init();\n   66:     }\n   67: \n   68:     @Test\n   69:     public void testFromLoadStmt(@Injectable LoadStmt loadStmt, @Injectable LabelName labelName,\n   70:                                  @Injectable DataDescription dataDescription, @Mocked Env env, @Mocked InternalCatalog catalog,\n   71:                                  @Injectable Database database) {\n   72:         List<DataDescription> dataDescriptionList = Lists.newArrayList();\n   73:         dataDescriptionList.add(dataDescription);\n   74: \n   75:         String tableName = \"table\";\n   76:         String databaseName = \"database\";\n   77:         new Expectations() {\n   78:             {\n   79:                 loadStmt.getLabel();"
+        },
+        {
+          "start_line": 95,
+          "end_line": 131,
+          "reason": "matched method symbol testFromLoadStmt2",
+          "text": "   95:                 minTimes = 0;\n   96:                 result = tableName;\n   97:                 database.getTableNullable(tableName);\n   98:                 minTimes = 0;\n   99:                 result = null;\n  100:             }\n  101:         };\n  102: \n  103:         try {\n  104:             BulkLoadJob.fromLoadStmt(loadStmt);\n  105:             Assert.fail();\n  106:         } catch (DdlException e) {\n  107:             System.out.println(\"could not find table named \" + tableName);\n  108:         }\n  109: \n  110:     }\n  111: \n  112:     @Test\n  113:     public void testFromLoadStmt2(@Injectable LoadStmt loadStmt, @Injectable DataDescription dataDescription,\n  114:                                   @Injectable LabelName labelName, @Injectable Database database, @Injectable OlapTable olapTable,\n  115:                                   @Mocked Env env, @Mocked InternalCatalog catalog) {\n  116: \n  117:         String label = \"label\";\n  118:         long dbId = 1;\n  119:         String tableName = \"table\";\n  120:         String databaseName = \"database\";\n  121:         List<DataDescription> dataDescriptionList = Lists.newArrayList();\n  122:         dataDescriptionList.add(dataDescription);\n  123:         BrokerDesc brokerDesc = new BrokerDesc(\"broker0\", Maps.newHashMap());\n  124:         Map<String, String> properties = new HashMap<>();\n  125:         properties.put(LoadStmt.PRIORITY, \"HIGH\");\n  126: \n  127:         new Expectations() {\n  128:             {\n  129:                 loadStmt.getLabel();\n  130:                 minTimes = 0;\n  131:                 result = labelName;"
+        },
+        {
+          "start_line": 155,
+          "end_line": 191,
+          "reason": "matched method symbol checkAndCreateSource",
+          "text": "  155:                 result = null;\n  156:                 database.getId();\n  157:                 minTimes = 0;\n  158:                 result = dbId;\n  159:                 loadStmt.getBrokerDesc();\n  160:                 minTimes = 0;\n  161:                 result = brokerDesc;\n  162:                 loadStmt.getEtlJobType();\n  163:                 minTimes = 0;\n  164:                 result = EtlJobType.BROKER;\n  165:                 loadStmt.getProperties();\n  166:                 minTimes = 0;\n  167:                 result = properties;\n  168:             }\n  169:         };\n  170: \n  171:         new MockUp<LoadExprTransformUtils>() {\n  172:             @Mock\n  173:             public void checkAndCreateSource(Database db, DataDescription dataDescription,\n  174:                                              Map<Long, Map<Long, List<Source>>> tableToPartitionSources, EtlJobType jobType) {\n  175: \n  176:             }\n  177:         };\n  178: \n  179:         try {\n  180:             BrokerLoadJob brokerLoadJob = (BrokerLoadJob) BulkLoadJob.fromLoadStmt(loadStmt);\n  181:             Assert.assertEquals(Long.valueOf(dbId), Deencapsulation.getField(brokerLoadJob, \"dbId\"));\n  182:             Assert.assertEquals(label, Deencapsulation.getField(brokerLoadJob, \"label\"));\n  183:             Assert.assertEquals(JobState.PENDING, Deencapsulation.getField(brokerLoadJob, \"state\"));\n  184:             Assert.assertEquals(EtlJobType.BROKER, Deencapsulation.getField(brokerLoadJob, \"jobType\"));\n  185:             Assert.assertEquals(brokerLoadJob.getPriority(), LoadTask.Priority.HIGH);\n  186:         } catch (DdlException e) {\n  187:             Assert.fail(e.getMessage());\n  188:         }\n  189: \n  190:     }\n  191: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9246
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadJob.java",
+      "score": 88.0,
+      "bucket": "primary",
+      "priority": "medium",
+      "source": "heuristic",
+      "reason": "FE load-ingestion module inferred. | Token overlap: before, check, command, error, info, input, job, json, load, loadv2 | semantic path term:load | semantic symbol term:cancel,finish,load,read",
+      "selection_reason": "FE load-ingestion module inferred. | Token overlap: before, check, command, error, info, input, job, json, load, loadv2 | semantic path term:load | semantic symbol term:cancel,finish,load,read",
+      "rule_ids": [],
+      "matched_terms": [
+        "before",
+        "check",
+        "command",
+        "error",
+        "fe",
+        "info",
+        "input",
+        "job",
+        "json",
+        "load",
+        "loadv2",
+        "log"
+      ],
+      "symbols": [
+        {
+          "name": "LoadJob",
+          "kind": "class",
+          "container": null,
+          "line_start": 88,
+          "line_end": 88,
+          "signature": "public abstract class LoadJob extends AbstractTxnStateChangeCallback",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getState",
+          "kind": "method",
+          "container": null,
+          "line_start": 214,
+          "line_end": 214,
+          "signature": "public JobState getState() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getJobType",
+          "kind": "method",
+          "container": null,
+          "line_start": 218,
+          "line_end": 218,
+          "signature": "public EtlJobType getJobType() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "initLoadProgress",
+          "kind": "method",
+          "container": null,
+          "line_start": 242,
+          "line_end": 242,
+          "signature": "public void initLoadProgress(TUniqueId loadId, Set<TUniqueId> fragmentIds, List<Long> relatedBackendIds) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "updateProgress",
+          "kind": "method",
+          "container": null,
+          "line_start": 246,
+          "line_end": 246,
+          "signature": "public void updateProgress(Long beId, TUniqueId loadId, TUniqueId fragmentId, long scannedRows,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setLoadFileInfo",
+          "kind": "method",
+          "container": null,
+          "line_start": 251,
+          "line_end": 251,
+          "signature": "public void setLoadFileInfo(int fileNum, long fileSize) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setJobProperties",
+          "kind": "method",
+          "container": null,
+          "line_start": 285,
+          "line_end": 285,
+          "signature": "public void setJobProperties(Map<String, String> properties) throws DdlException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getUserInfo",
+          "kind": "method",
+          "container": null,
+          "line_start": 313,
+          "line_end": 313,
+          "signature": "public UserIdentity getUserInfo() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "initDefaultJobProperties",
+          "kind": "method",
+          "container": null,
+          "line_start": 321,
+          "line_end": 321,
+          "signature": "private void initDefaultJobProperties() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "isJobTypeRead",
+          "kind": "method",
+          "container": null,
+          "line_start": 352,
+          "line_end": 352,
+          "signature": "public void isJobTypeRead(boolean jobTypeRead) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "execute",
+          "kind": "method",
+          "container": null,
+          "line_start": 369,
+          "line_end": 369,
+          "signature": "public void execute() throws LoadException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "unprotectedExecute",
+          "kind": "method",
+          "container": null,
+          "line_start": 378,
+          "line_end": 378,
+          "signature": "public void unprotectedExecute() throws LoadException {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 70,
+          "end_line": 106,
+          "reason": "matched class symbol LoadJob",
+          "text": "   70: import com.google.common.collect.Lists;\n   71: import com.google.common.collect.Maps;\n   72: import com.google.common.collect.Sets;\n   73: import com.google.gson.Gson;\n   74: import com.google.gson.GsonBuilder;\n   75: import com.google.gson.annotations.SerializedName;\n   76: import org.apache.logging.log4j.LogManager;\n   77: import org.apache.logging.log4j.Logger;\n   78: \n   79: import java.io.DataInput;\n   80: import java.io.DataOutput;\n   81: import java.io.IOException;\n   82: import java.util.List;\n   83: import java.util.Map;\n   84: import java.util.Optional;\n   85: import java.util.Set;\n   86: import java.util.concurrent.locks.ReentrantReadWriteLock;\n   87: \n   88: public abstract class LoadJob extends AbstractTxnStateChangeCallback\n   89:                 implements LoadTaskCallback, Writable, GsonPostProcessable {\n   90: \n   91:     private static final Logger LOG = LogManager.getLogger(LoadJob.class);\n   92: \n   93:     public static final String DPP_NORMAL_ALL = \"dpp.norm.ALL\";\n   94:     public static final String DPP_ABNORMAL_ALL = \"dpp.abnorm.ALL\";\n   95:     public static final String UNSELECTED_ROWS = \"unselected.rows\";\n   96: \n   97:     @SerializedName(\"id\")\n   98:     protected long id;\n   99:     // input params\n  100:     @SerializedName(\"did\")\n  101:     protected long dbId;\n  102:     @SerializedName(\"lb\")\n  103:     protected String label;\n  104:     @SerializedName(\"st\")\n  105:     protected JobState state = JobState.PENDING;\n  106:     @SerializedName(\"jt\")"
+        },
+        {
+          "start_line": 196,
+          "end_line": 232,
+          "reason": "matched method symbol getState",
+          "text": "  196:     }\n  197: \n  198:     public long getId() {\n  199:         return id;\n  200:     }\n  201: \n  202:     public Database getDb() throws MetaNotFoundException {\n  203:         return Env.getCurrentInternalCatalog().getDbOrMetaException(dbId);\n  204:     }\n  205: \n  206:     public long getDbId() {\n  207:         return dbId;\n  208:     }\n  209: \n  210:     public String getLabel() {\n  211:         return label;\n  212:     }\n  213: \n  214:     public JobState getState() {\n  215:         return state;\n  216:     }\n  217: \n  218:     public EtlJobType getJobType() {\n  219:         return jobType;\n  220:     }\n  221: \n  222:     public long getCreateTimestamp() {\n  223:         return createTimestamp;\n  224:     }\n  225: \n  226:     protected long getDeadlineMs() {\n  227:         return createTimestamp + getTimeout() * 1000;\n  228:     }\n  229: \n  230:     private boolean isTimeout() {\n  231:         return System.currentTimeMillis() > getDeadlineMs();\n  232:     }"
+        },
+        {
+          "start_line": 233,
+          "end_line": 269,
+          "reason": "matched method symbol setLoadFileInfo",
+          "text": "  233: \n  234:     public long getFinishTimestamp() {\n  235:         return finishTimestamp;\n  236:     }\n  237: \n  238:     public long getTransactionId() {\n  239:         return transactionId;\n  240:     }\n  241: \n  242:     public void initLoadProgress(TUniqueId loadId, Set<TUniqueId> fragmentIds, List<Long> relatedBackendIds) {\n  243:         loadStatistic.initLoad(loadId, fragmentIds, relatedBackendIds);\n  244:     }\n  245: \n  246:     public void updateProgress(Long beId, TUniqueId loadId, TUniqueId fragmentId, long scannedRows,\n  247:                                long scannedBytes, boolean isDone) {\n  248:         loadStatistic.updateLoadProgress(beId, loadId, fragmentId, scannedRows, scannedBytes, isDone);\n  249:     }\n  250: \n  251:     public void setLoadFileInfo(int fileNum, long fileSize) {\n  252:         this.loadStatistic.fileNum = fileNum;\n  253:         this.loadStatistic.totalFileSizeB = fileSize;\n  254:     }\n  255: \n  256:     /**\n  257:      * Show table names for frontend\n  258:      * If table name could not be found by id, the table id will be used instead.\n  259:      *\n  260:      * @return\n  261:      */\n  262:     abstract Set<String> getTableNamesForShow();\n  263: \n  264:     /**\n  265:      * Return the real table names by table ids.\n  266:      * The method is invoked by 'checkAuth' when authorization info is null in job.\n  267:      * Also it is invoked by 'gatherAuthInfo' which saves the auth info in the constructor of job.\n  268:      * Throw MetaNofFoundException when table name could not be found.\n  269:      *"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7723
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadJobTest.java",
+      "score": 84.0,
+      "bucket": "tests",
+      "priority": "medium",
+      "source": "heuristic",
+      "reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: broker, catalog, changed, error, fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_job_test_java, info, job, load, partition, routine | semantic path term:load | semantic symbol term:load",
+      "selection_reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: broker, catalog, changed, error, fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_job_test_java, info, job, load, partition, routine | semantic path term:load | semantic symbol term:load",
+      "rule_ids": [],
+      "matched_terms": [
+        "broker",
+        "catalog",
+        "changed",
+        "error",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_job_test_java",
+        "info",
+        "job",
+        "load",
+        "partition",
+        "routine",
+        "routine_load_job_test",
+        "routineload"
+      ],
+      "symbols": [
+        {
+          "name": "RoutineLoadJobTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 55,
+          "line_end": 55,
+          "signature": "public class RoutineLoadJobTest {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testGetShowInfo",
+          "kind": "method",
+          "container": null,
+          "line_start": 184,
+          "line_end": 184,
+          "signature": "public void testGetShowInfo(@Mocked KafkaProgress kafkaProgress, @Injectable UserIdentity userIdentity) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testUpdateWhileDbDeleted",
+          "kind": "method",
+          "container": null,
+          "line_start": 206,
+          "line_end": 206,
+          "signature": "public void testUpdateWhileDbDeleted(@Mocked Env env, @Mocked InternalCatalog catalog) throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testUpdateWhileTableDeleted",
+          "kind": "method",
+          "container": null,
+          "line_start": 230,
+          "line_end": 230,
+          "signature": "public void testUpdateWhileTableDeleted(@Mocked Env env, @Mocked InternalCatalog catalog,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testUpdateWhilePartitionChanged",
+          "kind": "method",
+          "container": null,
+          "line_start": 252,
+          "line_end": 252,
+          "signature": "public void testUpdateWhilePartitionChanged(@Mocked Env env, @Mocked InternalCatalog catalog,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getAllKafkaPartitions",
+          "kind": "method",
+          "container": null,
+          "line_start": 274,
+          "line_end": 274,
+          "signature": "public List<Integer> getAllKafkaPartitions(String brokerList, String topic,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getRealOffsets",
+          "kind": "method",
+          "container": null,
+          "line_start": 282,
+          "line_end": 282,
+          "signature": "public List<Pair<Integer, Long>> getRealOffsets(String brokerList, String topic,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testUpdateNumOfDataErrorRowMoreThanMax",
+          "kind": "method",
+          "container": null,
+          "line_start": 300,
+          "line_end": 300,
+          "signature": "public void testUpdateNumOfDataErrorRowMoreThanMax(@Mocked Env env) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testGetBeIdToConcurrentTaskNum",
+          "kind": "method",
+          "container": null,
+          "line_start": 328,
+          "line_end": 328,
+          "signature": "public void testGetBeIdToConcurrentTaskNum(@Injectable RoutineLoadTaskInfo routineLoadTaskInfo,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testGetShowCreateInfo",
+          "kind": "method",
+          "container": null,
+          "line_start": 352,
+          "line_end": 352,
+          "signature": "public void testGetShowCreateInfo() throws UserException {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 37,
+          "end_line": 73,
+          "reason": "matched class symbol RoutineLoadJobTest",
+          "text": "   37: \n   38: import com.google.common.base.Strings;\n   39: import com.google.common.collect.Lists;\n   40: import com.google.common.collect.Maps;\n   41: import java_cup.runtime.Symbol;\n   42: import mockit.Expectations;\n   43: import mockit.Injectable;\n   44: import mockit.Mock;\n   45: import mockit.MockUp;\n   46: import mockit.Mocked;\n   47: import org.apache.kafka.common.PartitionInfo;\n   48: import org.junit.Assert;\n   49: import org.junit.Test;\n   50: \n   51: import java.util.ArrayList;\n   52: import java.util.List;\n   53: import java.util.Map;\n   54: \n   55: public class RoutineLoadJobTest {\n   56: \n   57:     @Mocked\n   58:     EditLog editLog;\n   59:     @Mocked\n   60:     SqlParser sqlParser;\n   61:     @Mocked\n   62:     CreateRoutineLoadStmt createRoutineLoadStmt;\n   63:     @Mocked\n   64:     Symbol symbol;\n   65: \n   66:     @Test\n   67:     public void testAfterAbortedReasonOffsetOutOfRange(@Mocked Env env,\n   68:                                                        @Injectable TransactionState transactionState,\n   69:                                                        @Injectable RoutineLoadTaskInfo routineLoadTaskInfo)\n   70:             throws UserException {\n   71: \n   72:         List<RoutineLoadTaskInfo> routineLoadTaskInfoList = Lists.newArrayList();\n   73:         routineLoadTaskInfoList.add(routineLoadTaskInfo);"
+        },
+        {
+          "start_line": 166,
+          "end_line": 202,
+          "reason": "matched method symbol testGetShowInfo",
+          "text": "  166:         new MockUp<RoutineLoadJob>() {\n  167:             @Mock\n  168:             void writeUnlock() {\n  169:             }\n  170:         };\n  171: \n  172:         RoutineLoadJob routineLoadJob = new KafkaRoutineLoadJob();\n  173:         Deencapsulation.setField(routineLoadJob, \"state\", RoutineLoadJob.JobState.RUNNING);\n  174:         Deencapsulation.setField(routineLoadJob, \"routineLoadTaskInfoList\", routineLoadTaskInfoList);\n  175:         Deencapsulation.setField(routineLoadJob, \"progress\", progress);\n  176:         try {\n  177:             routineLoadJob.afterCommitted(transactionState, true);\n  178:         } catch (TransactionException e) {\n  179:             Assert.fail();\n  180:         }\n  181:     }\n  182: \n  183:     @Test\n  184:     public void testGetShowInfo(@Mocked KafkaProgress kafkaProgress, @Injectable UserIdentity userIdentity) {\n  185:         new Expectations() {\n  186:             {\n  187:                 userIdentity.getQualifiedUser();\n  188:                 minTimes = 0;\n  189:                 result = \"root\";\n  190:             }\n  191:         };\n  192:         RoutineLoadJob routineLoadJob = new KafkaRoutineLoadJob();\n  193:         Deencapsulation.setField(routineLoadJob, \"state\", RoutineLoadJob.JobState.PAUSED);\n  194:         ErrorReason errorReason = new ErrorReason(InternalErrorCode.INTERNAL_ERR,\n  195:                 TransactionState.TxnStatusChangeReason.OFFSET_OUT_OF_RANGE.toString());\n  196:         Deencapsulation.setField(routineLoadJob, \"pauseReason\", errorReason);\n  197:         Deencapsulation.setField(routineLoadJob, \"progress\", kafkaProgress);\n  198:         Deencapsulation.setField(routineLoadJob, \"userIdentity\", userIdentity);\n  199: \n  200:         List<String> showInfo = routineLoadJob.getShowInfo();\n  201:         Assert.assertEquals(true, showInfo.stream().filter(entity -> !Strings.isNullOrEmpty(entity))\n  202:                 .anyMatch(entity -> entity.equals(errorReason.toString())));"
+        },
+        {
+          "start_line": 212,
+          "end_line": 248,
+          "reason": "matched method symbol testUpdateWhileTableDeleted",
+          "text": "  212:             }\n  213:         };\n  214: \n  215:         new Expectations() {\n  216:             {\n  217:                 catalog.getDbNullable(anyLong);\n  218:                 minTimes = 0;\n  219:                 result = null;\n  220:             }\n  221:         };\n  222: \n  223:         RoutineLoadJob routineLoadJob = new KafkaRoutineLoadJob();\n  224:         routineLoadJob.update();\n  225: \n  226:         Assert.assertEquals(RoutineLoadJob.JobState.CANCELLED, routineLoadJob.getState());\n  227:     }\n  228: \n  229:     @Test\n  230:     public void testUpdateWhileTableDeleted(@Mocked Env env, @Mocked InternalCatalog catalog,\n  231:             @Injectable Database database) throws UserException {\n  232:         new Expectations() {\n  233:             {\n  234:                 env.getInternalCatalog();\n  235:                 minTimes = 0;\n  236:                 result = catalog;\n  237:                 catalog.getDbNullable(anyLong);\n  238:                 minTimes = 0;\n  239:                 result = database;\n  240:                 database.getTableNullable(anyLong);\n  241:                 minTimes = 0;\n  242:                 result = null;\n  243:             }\n  244:         };\n  245:         RoutineLoadJob routineLoadJob = new KafkaRoutineLoadJob();\n  246:         routineLoadJob.update();\n  247: \n  248:         Assert.assertEquals(RoutineLoadJob.JobState.CANCELLED, routineLoadJob.getState());"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 8691
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/LoadJobTest.java",
+      "score": 79.5,
+      "bucket": "tests",
+      "priority": "medium",
+      "source": "heuristic",
+      "reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: error, fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java, job, load, load_job_test, loadv2, log | semantic path term:load | semantic symbol term:finish,load",
+      "selection_reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: error, fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java, job, load, load_job_test, loadv2, log | semantic path term:load | semantic symbol term:finish,load",
+      "rule_ids": [],
+      "matched_terms": [
+        "error",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java",
+        "job",
+        "load",
+        "load_job_test",
+        "loadv2",
+        "log"
+      ],
+      "symbols": [
+        {
+          "name": "LoadJobTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 50,
+          "line_end": 50,
+          "signature": "public class LoadJobTest {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testSetJobPropertiesWithErrorTimeout",
+          "kind": "method",
+          "container": null,
+          "line_start": 58,
+          "line_end": 58,
+          "signature": "public void testSetJobPropertiesWithErrorTimeout() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testSetJobProperties",
+          "kind": "method",
+          "container": null,
+          "line_start": 71,
+          "line_end": 71,
+          "signature": "public void testSetJobProperties() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testProcessTimeout",
+          "kind": "method",
+          "container": null,
+          "line_start": 142,
+          "line_end": 142,
+          "signature": "public void testProcessTimeout(@Mocked Env env, @Mocked EditLog editLog) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 32,
+          "end_line": 68,
+          "reason": "matched class symbol LoadJobTest",
+          "text": "   32: import org.apache.doris.persist.EditLog;\n   33: import org.apache.doris.task.MasterTaskExecutor;\n   34: import org.apache.doris.thrift.TUniqueId;\n   35: import org.apache.doris.transaction.BeginTransactionException;\n   36: import org.apache.doris.transaction.GlobalTransactionMgr;\n   37: import org.apache.doris.transaction.TransactionState;\n   38: \n   39: import com.google.common.collect.Lists;\n   40: import com.google.common.collect.Maps;\n   41: import mockit.Expectations;\n   42: import mockit.Injectable;\n   43: import mockit.Mocked;\n   44: import org.junit.Assert;\n   45: import org.junit.BeforeClass;\n   46: import org.junit.Test;\n   47: \n   48: import java.util.Map;\n   49: \n   50: public class LoadJobTest {\n   51: \n   52:     @BeforeClass\n   53:     public static void start() {\n   54:         MetricRepo.init();\n   55:     }\n   56: \n   57:     @Test\n   58:     public void testSetJobPropertiesWithErrorTimeout() {\n   59:         Map<String, String> jobProperties = Maps.newHashMap();\n   60:         jobProperties.put(LoadStmt.TIMEOUT_PROPERTY, \"abc\");\n   61:         LoadJob loadJob = new BrokerLoadJob();\n   62:         try {\n   63:             loadJob.setJobProperties(jobProperties);\n   64:             Assert.fail();\n   65:         } catch (DdlException e) {\n   66:             // CHECKSTYLE IGNORE THIS LINE\n   67:         }\n   68:     }"
+        },
+        {
+          "start_line": 124,
+          "end_line": 160,
+          "reason": "matched method symbol testProcessTimeout",
+          "text": "  124:     public void testProcessTimeoutWithIsCommitting() {\n  125:         LoadJob loadJob = new BrokerLoadJob();\n  126:         Deencapsulation.setField(loadJob, \"isCommitting\", true);\n  127:         Deencapsulation.setField(loadJob, \"state\", JobState.LOADING);\n  128: \n  129:         loadJob.processTimeout();\n  130:         Assert.assertEquals(JobState.LOADING, loadJob.getState());\n  131:     }\n  132: \n  133:     @Test\n  134:     public void testProcessTimeoutWithLongTimeoutSecond() {\n  135:         LoadJob loadJob = new BrokerLoadJob();\n  136:         loadJob.setTimeout(1000L);\n  137:         loadJob.processTimeout();\n  138:         Assert.assertEquals(JobState.PENDING, loadJob.getState());\n  139:     }\n  140: \n  141:     @Test\n  142:     public void testProcessTimeout(@Mocked Env env, @Mocked EditLog editLog) {\n  143:         LoadJob loadJob = new BrokerLoadJob();\n  144:         loadJob.setTimeout(0);\n  145:         new Expectations() {\n  146:             {\n  147:                 env.getEditLog();\n  148:                 minTimes = 0;\n  149:                 result = editLog;\n  150:             }\n  151:         };\n  152: \n  153:         loadJob.processTimeout();\n  154:         Assert.assertEquals(JobState.CANCELLED, loadJob.getState());\n  155:     }\n  156: \n  157:     @Test\n  158:     public void testUpdateStateToLoading() {\n  159:         LoadJob loadJob = new BrokerLoadJob();\n  160:         loadJob.updateState(JobState.LOADING);"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4847
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadSchedulerTest.java",
+      "score": 78.0,
+      "bucket": "tests",
+      "priority": "medium",
+      "source": "heuristic",
+      "reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: catalog, fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_scheduler_test_java, load, one, routine, routine_load_scheduler_test, routineload, scheduler | semantic path term:load | semantic symbol term:load",
+      "selection_reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: catalog, fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_scheduler_test_java, load, one, routine, routine_load_scheduler_test, routineload, scheduler | semantic path term:load | semantic symbol term:load",
+      "rule_ids": [],
+      "matched_terms": [
+        "catalog",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_scheduler_test_java",
+        "load",
+        "one",
+        "routine",
+        "routine_load_scheduler_test",
+        "routineload",
+        "scheduler"
+      ],
+      "symbols": [
+        {
+          "name": "RoutineLoadSchedulerTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 49,
+          "line_end": 49,
+          "signature": "public class RoutineLoadSchedulerTest {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testNormalRunOneCycle",
+          "kind": "method",
+          "container": null,
+          "line_start": 57,
+          "line_end": 57,
+          "signature": "public void testNormalRunOneCycle(@Mocked Env env, @Mocked InternalCatalog catalog,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "functionTest",
+          "kind": "method",
+          "container": null,
+          "line_start": 129,
+          "line_end": 129,
+          "signature": "public void functionTest(@Mocked Env env, @Mocked InternalCatalog catalog,",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 31,
+          "end_line": 67,
+          "reason": "matched class symbol RoutineLoadSchedulerTest",
+          "text": "   31: import org.apache.doris.planner.StreamLoadPlanner;\n   32: import org.apache.doris.qe.ConnectContext;\n   33: import org.apache.doris.system.SystemInfoService;\n   34: import org.apache.doris.thrift.TResourceInfo;\n   35: \n   36: import com.google.common.collect.Lists;\n   37: import com.google.common.collect.Sets;\n   38: import mockit.Expectations;\n   39: import mockit.Injectable;\n   40: import mockit.Mocked;\n   41: import org.junit.Assert;\n   42: import org.junit.Test;\n   43: \n   44: import java.util.ArrayList;\n   45: import java.util.List;\n   46: import java.util.concurrent.ExecutorService;\n   47: \n   48: \n   49: public class RoutineLoadSchedulerTest {\n   50: \n   51:     @Mocked\n   52:     ConnectContext connectContext;\n   53:     @Mocked\n   54:     TResourceInfo tResourceInfo;\n   55: \n   56:     @Test\n   57:     public void testNormalRunOneCycle(@Mocked Env env, @Mocked InternalCatalog catalog,\n   58:             @Injectable RoutineLoadManager routineLoadManager, @Injectable SystemInfoService systemInfoService,\n   59:             @Injectable Database database, @Injectable RoutineLoadDesc routineLoadDesc,\n   60:             @Mocked StreamLoadPlanner planner, @Injectable OlapTable olapTable)\n   61:             throws LoadException, MetaNotFoundException {\n   62:         List<Long> beIds = Lists.newArrayList();\n   63:         beIds.add(1L);\n   64:         beIds.add(2L);\n   65: \n   66:         List<Integer> partitions = Lists.newArrayList();\n   67:         partitions.add(100);"
+        },
+        {
+          "start_line": 111,
+          "end_line": 147,
+          "reason": "matched method symbol functionTest",
+          "text": "  111: \n  112:         RoutineLoadScheduler routineLoadScheduler = new RoutineLoadScheduler();\n  113:         Deencapsulation.setField(routineLoadScheduler, \"routineLoadManager\", routineLoadManager);\n  114:         routineLoadScheduler.runAfterCatalogReady();\n  115: \n  116:         List<RoutineLoadTaskInfo> routineLoadTaskInfoList =\n  117:                 Deencapsulation.getField(kafkaRoutineLoadJob, \"routineLoadTaskInfoList\");\n  118:         for (RoutineLoadTaskInfo routineLoadTaskInfo : routineLoadTaskInfoList) {\n  119:             KafkaTaskInfo kafkaTaskInfo = (KafkaTaskInfo) routineLoadTaskInfo;\n  120:             if (kafkaTaskInfo.getPartitions().size() == 2) {\n  121:                 Assert.assertTrue(kafkaTaskInfo.getPartitions().contains(100));\n  122:                 Assert.assertTrue(kafkaTaskInfo.getPartitions().contains(300));\n  123:             } else {\n  124:                 Assert.assertTrue(kafkaTaskInfo.getPartitions().contains(200));\n  125:             }\n  126:         }\n  127:     }\n  128: \n  129:     public void functionTest(@Mocked Env env, @Mocked InternalCatalog catalog,\n  130:             @Mocked SystemInfoService systemInfoService, @Injectable Database database)\n  131:             throws UserException, InterruptedException {\n  132:         new Expectations() {\n  133:             {\n  134:                 minTimes = 0;\n  135:                 result = tResourceInfo;\n  136:             }\n  137:         };\n  138: \n  139:         KafkaRoutineLoadJob kafkaRoutineLoadJob = new KafkaRoutineLoadJob(1L, \"test\", 1L, 1L,\n  140:                 \"10.74.167.16:8092\", \"test\", UserIdentity.ADMIN);\n  141:         RoutineLoadManager routineLoadManager = new RoutineLoadManager();\n  142:         routineLoadManager.addRoutineLoadJob(kafkaRoutineLoadJob, \"db\", \"table\");\n  143: \n  144:         List<Long> backendIds = new ArrayList<>();\n  145:         backendIds.add(1L);\n  146: \n  147:         new Expectations() {"
+        },
+        {
+          "start_line": 70,
+          "end_line": 106,
+          "reason": "matched task/root-cause token",
+          "text": "   70: \n   71:         RoutineLoadTaskScheduler routineLoadTaskScheduler = new RoutineLoadTaskScheduler(routineLoadManager);\n   72:         Deencapsulation.setField(env, \"routineLoadTaskScheduler\", routineLoadTaskScheduler);\n   73: \n   74:         KafkaRoutineLoadJob kafkaRoutineLoadJob = new KafkaRoutineLoadJob(1L, \"test\", 1L, 1L,\n   75:                 \"xxx\", \"test\", UserIdentity.ADMIN);\n   76:         Deencapsulation.setField(kafkaRoutineLoadJob, \"state\", RoutineLoadJob.JobState.NEED_SCHEDULE);\n   77:         List<RoutineLoadJob> routineLoadJobList = new ArrayList<>();\n   78:         routineLoadJobList.add(kafkaRoutineLoadJob);\n   79: \n   80:         Deencapsulation.setField(kafkaRoutineLoadJob, \"customKafkaPartitions\", partitions);\n   81:         Deencapsulation.setField(kafkaRoutineLoadJob, \"desireTaskConcurrentNum\", 3);\n   82: \n   83:         new Expectations() {\n   84:             {\n   85:                 env.getRoutineLoadManager();\n   86:                 minTimes = 0;\n   87:                 result = routineLoadManager;\n   88:                 routineLoadManager.getRoutineLoadJobByState(Sets.newHashSet(RoutineLoadJob.JobState.NEED_SCHEDULE));\n   89:                 minTimes = 0;\n   90:                 result = routineLoadJobList;\n   91:                 env.getInternalCatalog();\n   92:                 minTimes = 0;\n   93:                 result = catalog;\n   94:                 catalog.getDbNullable(anyLong);\n   95:                 minTimes = 0;\n   96:                 result = database;\n   97:                 database.getTableNullable(1L);\n   98:                 minTimes = 0;\n   99:                 result = olapTable;\n  100:                 systemInfoService.getAllBackendIds(true);\n  101:                 minTimes = 0;\n  102:                 result = beIds;\n  103:                 routineLoadManager.getSizeOfIdToRoutineLoadTask();\n  104:                 minTimes = 0;\n  105:                 result = 1;\n  106:                 routineLoadManager.getTotalMaxConcurrentTaskNum();"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7664
+    },
+    {
+      "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/DataInputBuffer.java",
+      "score": 77.5,
+      "bucket": "supporting",
+      "priority": "medium",
+      "source": "test-to-production-expansion",
+      "reason": "semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: buffer, common, input | production expansion symbol terms: buffer, byte, input, stream | matched production symbols: DataInputBuffer, Buffer, reset, getData | semantic supporting candidate | Token overlap: buffer, byte, common, input, stream",
+      "selection_reason": "semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: buffer, common, input | production expansion symbol terms: buffer, byte, input, stream | matched production symbols: DataInputBuffer, Buffer, reset, getData | semantic supporting candidate | Token overlap: buffer, byte, common, input, stream",
+      "rule_ids": [],
+      "matched_terms": [
+        "buffer",
+        "byte",
+        "common",
+        "fe",
+        "input",
+        "io",
+        "stream"
+      ],
+      "symbols": [
+        {
+          "name": "DataInputBuffer",
+          "kind": "class",
+          "container": null,
+          "line_start": 46,
+          "line_end": 46,
+          "signature": "public class DataInputBuffer extends DataInputStream {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "Buffer",
+          "kind": "class",
+          "container": null,
+          "line_start": 47,
+          "line_end": 47,
+          "signature": "private static class Buffer extends ByteArrayInputStream {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "reset",
+          "kind": "method",
+          "container": null,
+          "line_start": 52,
+          "line_end": 52,
+          "signature": "public void reset(byte[] input, int start, int length) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getData",
+          "kind": "method",
+          "container": null,
+          "line_start": 59,
+          "line_end": 59,
+          "signature": "public byte[] getData() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "reset",
+          "kind": "method",
+          "container": null,
+          "line_start": 85,
+          "line_end": 85,
+          "signature": "public void reset(byte[] input, int length) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "reset",
+          "kind": "method",
+          "container": null,
+          "line_start": 90,
+          "line_end": 90,
+          "signature": "public void reset(byte[] input, int start, int length) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getData",
+          "kind": "method",
+          "container": null,
+          "line_start": 94,
+          "line_end": 94,
+          "signature": "public byte[] getData() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 28,
+          "end_line": 64,
+          "reason": "matched class symbol DataInputBuffer",
+          "text": "   28:  * This saves memory over creating a new DataInputStream and\n   29:  * ByteArrayInputStream each time data is read.\n   30:  *\n   31:  * <p>\n   32:  * Typical usage is something like the following:\n   33:  *\n   34:  * <pre>\n   35:  *\n   36:  * DataInputBuffer buffer = new DataInputBuffer();\n   37:  * while (... loop condition ...) {\n   38:  *   byte[] data = ... get data ...;\n   39:  *   int dataLength = ... get data length ...;\n   40:  *   buffer.reset(data, dataLength);\n   41:  *   ... read buffer using DataInput methods ...\n   42:  * }\n   43:  * </pre>\n   44:  *\n   45:  */\n   46: public class DataInputBuffer extends DataInputStream {\n   47:     private static class Buffer extends ByteArrayInputStream {\n   48:         public Buffer() {\n   49:             super(new byte[] {});\n   50:         }\n   51: \n   52:         public void reset(byte[] input, int start, int length) {\n   53:             this.buf = input;\n   54:             this.count = start + length;\n   55:             this.mark = start;\n   56:             this.pos = start;\n   57:         }\n   58: \n   59:         public byte[] getData() {\n   60:             return buf;\n   61:         }\n   62: \n   63:         public int getPosition() {\n   64:             return pos;"
+        },
+        {
+          "start_line": 67,
+          "end_line": 103,
+          "reason": "matched method symbol reset",
+          "text": "   67:         public int getLength() {\n   68:             return count;\n   69:         }\n   70:     }\n   71: \n   72:     private Buffer buffer;\n   73: \n   74:     /** Constructs a new empty buffer. */\n   75:     public DataInputBuffer() {\n   76:         this(new Buffer());\n   77:     }\n   78: \n   79:     private DataInputBuffer(Buffer buffer) {\n   80:         super(buffer);\n   81:         this.buffer = buffer;\n   82:     }\n   83: \n   84:     /** Resets the data that the buffer reads. */\n   85:     public void reset(byte[] input, int length) {\n   86:         buffer.reset(input, 0, length);\n   87:     }\n   88: \n   89:     /** Resets the data that the buffer reads. */\n   90:     public void reset(byte[] input, int start, int length) {\n   91:         buffer.reset(input, start, length);\n   92:     }\n   93: \n   94:     public byte[] getData() {\n   95:         return buffer.getData();\n   96:     }\n   97: \n   98:     /** Returns the current position in the input. */\n   99:     public int getPosition() {\n  100:         return buffer.getPosition();\n  101:     }\n  102: \n  103:     /** Returns the length of the input. */"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4994
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Review changed files, selected tests, and risks before generating a patch."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "mysql_local_infile_packet_lifecycle"
+    ],
+    "domains": [
+      "load_ingestion"
+    ],
+    "production_candidates": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "build_cost_class": "fe_full"
+      },
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+        "build_cost_class": "fe_full"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java",
+        "executable": true,
+        "build_cost_class": "fe_full"
+      }
+    ],
+    "semantic_review_required": false,
+    "regression_authoring": []
+  },
+  "production_expansion": {
+    "source_tests": [
+      "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/BrokerLoadJobTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadJobTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/LoadJobTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadSchedulerTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/load/PartitionLoadInfoTest.java"
+    ],
+    "sql_hints": [],
+    "terms": [
+      "broker",
+      "broker_load_job_test",
+      "buffer",
+      "byte",
+      "byte_buffer_network_input_stream_test",
+      "common",
+      "fe_fe_common_src_test_java_org_apache_doris_common_io_byte_buffer_network_input_stream_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_loadv2_broker_load_job_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_partition_load_info_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_job_test_java",
+      "fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_scheduler_test_java",
+      "info",
+      "input",
+      "job",
+      "load",
+      "load_job_test",
+      "loadv2",
+      "network",
+      "partition",
+      "partition_load_info_test",
+      "routine",
+      "routine_load_job_test",
+      "routine_load_scheduler_test",
+      "routineload",
+      "scheduler",
+      "stream"
+    ],
+    "active_profiles": [
+      "load_ingestion"
+    ],
+    "active_profile_weights": {
+      "load_ingestion": "high"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/KafkaRoutineLoadJob.java",
+          "score": 94.5,
+          "reason": "production expansion path terms: job, load, routine, routineload | production expansion symbol terms: broker, info, input, job, load, partition, routine | matched production symbols: KafkaRoutineLoadJob, getBrokerList, divideRoutineLoadJob, checkCommitInfo, unprotectRenewTask, fromCreateStmt | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+          "score": 94.5,
+          "reason": "production expansion path terms: job, load, routine, routineload | production expansion symbol terms: byte, info, job, load, partition, routine, stream | matched production symbols: RoutineLoadJob, JobState, setOptional, setRoutineLoadDesc, getRoutineLoadStatistic, getState | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+          "score": 91.5,
+          "reason": "production expansion path terms: buffer, byte, common, input, network, stream | production expansion symbol terms: buffer, byte, input, network, stream | matched production symbols: ByteBufferNetworkInputStream, fillByteBuffer, bytesCopy, getNextByteArrayStream, read | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "score": 82.5,
+          "reason": "production expansion path terms: load, loadv2 | production expansion symbol terms: buffer, byte, input, job, load, network, stream | matched production symbols: MysqlLoadManager, MySqlLoadContext, MySqlLoadFailRecord, executeMySqlLoadJobFromStmt, cancelMySqlLoad, getErrorUrlByLoadId | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BulkLoadJob.java",
+          "score": 73.5,
+          "reason": "production expansion path terms: job, load, loadv2 | production expansion symbol terms: broker, info, input, job, load | matched production symbols: BulkLoadJob, fromLoadStmt, checkAndSetDataSourceInfo, gatherAuthInfo, rebuildAuthorizationInfo, readFields | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/IngestionLoadJob.java",
+          "score": 73.5,
+          "reason": "production expansion path terms: job, load, loadv2 | production expansion symbol terms: info, input, job, load, partition | matched production symbols: IngestionLoadJob, cancelJobWithoutCheck, cancelJob, getLoadTableIds, getLoadMeta, checkState | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadManager.java",
+          "score": 73.5,
+          "reason": "production expansion path terms: load, routine, routineload | production expansion symbol terms: info, input, job, load, routine | matched production symbols: RoutineLoadManager, getAllRoutineLoadJobs, getActiveRoutineLoadJobs, addMultiLoadTaskTxnIdToRoutineLoadJobId, getRoutineLoadJobByMultiLoadTaskTxnId, removeMultiLoadTaskTxnIdToRoutineLoadJobId | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BrokerLoadJob.java",
+          "score": 72.0,
+          "reason": "production expansion path terms: broker, job, load, loadv2 | production expansion symbol terms: broker, info, job, load | matched production symbols: BrokerLoadJob, unprotectedExecuteJob, createPendingTask, onPendingTaskFinished, createTask, createLoadingTask | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadScheduler.java",
+          "score": 72.0,
+          "reason": "production expansion path terms: load, routine, routineload, scheduler | production expansion symbol terms: job, load, routine, scheduler | matched production symbols: RoutineLoadScheduler, getNeedScheduleRoutineJobs | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadTaskInfo.java",
+          "score": 72.0,
+          "reason": "production expansion path terms: info, load, routine, routineload | production expansion symbol terms: info, job, load, routine | matched production symbols: RoutineLoadTaskInfo, getJobId, createRoutineLoadTask, getTaskShowInfo | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadTaskScheduler.java",
+          "score": 72.0,
+          "reason": "production expansion path terms: load, routine, routineload, scheduler | production expansion symbol terms: info, load, routine, scheduler | matched production symbols: RoutineLoadTaskScheduler, scheduleOneTask, handleSubmitTaskFailure, addTaskInQueue, addTasksInQueue, submitTask | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/DataInputBuffer.java",
+          "score": 66.0,
+          "reason": "production expansion path terms: buffer, common, input | production expansion symbol terms: buffer, byte, input, stream | matched production symbols: DataInputBuffer, Buffer, reset, getData | semantic supporting candidate"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": []
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/load/routineload/KafkaRoutineLoadJob.java",
+      "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+      "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+      "fe/fe-common/src/main/java/org/apache/doris/common/io/DataInputBuffer.java"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/KafkaRoutineLoadJob.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/DataInputBuffer.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 83683,
+    "remaining_bytes": 178461,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": false,
+      "scored_files": 18456,
+      "trimmed_files": 0,
+      "evidence_score_floor": null,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [],
+      "trimmed_sample_truncated": false,
+      "authorization_granted": false,
+      "omitted_source_candidates": 7213,
+      "direct_evidence_files": 0,
+      "protected_files": 6
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51188-mysql-local-infile",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-11-06T09:39:47Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-27-v1.31-semantic-review-contract"
+    },
+    "run_manifest": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/patch-plan.json",
+        "exists": true,
+        "sha256": "e691a4b9395da9d5cb51fdad9d6d136904ed25ab2f1ba280ad5933400db5a8f0",
+        "size": 7791,
+        "run_id": "issue-51188-mysql-local-infile",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-business-repository-v2/repo-index/summary.json",
+        "exists": true,
+        "sha256": "36e741270aa52e71c4033ab5f64380f72c444dd954ce9fd6a9537c684ece8ae1",
+        "size": 4560
+      },
+      {
+        "path": "/private/tmp/v018-business-repository-v2/repo-index/files.jsonl",
+        "exists": true,
+        "sha256": "0622c1c89d1d1be1525fd88121cea20fb7497c26b54432a06bcabfeb626150a4",
+        "size": 15894715
+      },
+      {
+        "path": "/private/tmp/v018-business-repository-v2/repo-index/symbols.jsonl",
+        "exists": true,
+        "sha256": "3d62ee91ba423ae87e4ec3be75e995f14cd3d28c5eb707960cdd6b0a68bbd916",
+        "size": 29120842
+      },
+      {
+        "path": "/private/tmp/v018-business-repository-v2/repo-index/tests.jsonl",
+        "exists": true,
+        "sha256": "7c5b1e4b9f93b6c801073af34a26b9ed5a81c920a5c457d614fbf294801b7dca",
+        "size": 7924792
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

@@ -159,6 +159,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     policy = validate_document(root, policy_path, "investigation-semantics.schema.json")
     problem, sql, query_source = bound_problem(contract, behavior=relation_index is not None)
     features = project_problem(problem, policy, identifier_terms(problem), sql_text=sql)
+    from .sql_problem_features import identifier_parts
+    features['focus_terms'] = sorted(identifier_parts(contract['query']))[:64]
     features['query_source'] = query_source
     all_terms = features["direct_terms"]
     terms = all_terms[:max_terms]
@@ -185,21 +187,35 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         return {item.decode("utf-8").removeprefix(baseline + ":") for item in raw.split(b"\0") if item}
 
     relation_hits, relation_binding = [], None
+    business = None
+    business_candidates = {}
+    companion_records = []
     if relation_index is not None:
+        from .business_navigation import BusinessSymbols
+        business = BusinessSymbols(repo, relation_index, baseline, features)
+        business_candidates = business.candidates
         from .relation_index import query_relations, navigation_keys
         relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
-                                                         features['function_calls'] + terms + navigation_keys(problem))
+                                                         features['function_calls'] + terms + navigation_keys(problem) + business.type_keys)
+        business_candidates.update(business.inheritance_candidates(relation_hits))
         for anchor in relation_hits:
             candidates.setdefault(anchor['path'], set()).add(anchor['symbol'] or anchor['key'])
             for target in anchor['targets']:
                 candidates.setdefault(target['path'], set()).add(target['symbol'])
     direct_matches = {path: set(matched) for path, matched in candidates.items()}
     proposals, semantic_probes = operation_candidates(features, semantic_lookup, budget=max_terms - len(terms))
+    for path, evidence in business_candidates.items():
+        if evidence['score'] >= proposals.get(path, {}).get('score', -1):
+            proposals[path] = evidence
     for path, proposal in proposals.items():
         candidates.setdefault(path, set()).update(proposal["operation_tokens"])
-    ranked = sorted(candidates, key=lambda path: (path not in direct_matches, -proposals.get(path, {}).get("score", 0),
+        candidates[path].update(r['symbol'] for r in proposal.get('indexed_declarations', []))
+    ranked = sorted(candidates, key=lambda path: (path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
                                                 -len(candidates[path]), path))
-    inspection_order = package_round_robin(ranked) if relation_index is not None else ranked
+    # Directory diversity must not postpone a bounded declared-business group
+    # behind dozens of parser/reference packages and silently lose inheritance.
+    inspection_order = ([p for p in ranked if p in business_candidates]
+        + package_round_robin([p for p in ranked if p not in business_candidates])) if relation_index is not None else ranked
     files = []
     inspected_bytes = 0
     inspected_files = 0
@@ -245,7 +261,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         golden_cache[path] = result
         return result
     # Git objects, not working-tree bytes or historical patches, bind each clue.
-    for path in inspection_order[:64]:
+    inspected_paths = set()
+    companion_paths = set()
+    business_priority_paths = set()
+    getter_companions_truncated = False
+    for position in range(64):
+        if position >= len(inspection_order):
+            break
+        path = inspection_order[position]
+        inspected_paths.add(path)
         entry = git_output(repo, "ls-tree", "-z", baseline, "--", path).split(b"\0")[0]
         metadata, separator, name = entry.partition(b"\t")
         fields = metadata.split()
@@ -267,6 +291,25 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             inspected_bytes += len(content)
             inspected_files += 1
             text = content.decode("utf-8", errors="replace")
+            if business is not None and path in business_candidates and path not in companion_paths:
+                getter_related, truncated = business.getter_companions(text, path)
+                accessor_related, accessor_truncated = business.accessor_companions(text, path)
+                related = (accessor_related + getter_related)[:4]
+                truncated |= accessor_truncated or len(accessor_related + getter_related) > 4
+                getter_companions_truncated |= truncated
+                companion_records.extend({'source_path': path, **record} for record in related)
+                for record in related:
+                    target = record['path']
+                    companion_paths.add(target)
+                    proposals[target] = {**proposals.get(target, proposals[path]),
+                        'score': max(proposals.get(target, {}).get('score', 0), proposals[path]['score']),
+                        'companion_origin': record, 'confidence': record['confidence']}
+                    if target in inspected_paths:
+                        continue
+                    if target in inspection_order:
+                        inspection_order.remove(target)
+                    inspection_order.insert(position + 1, target)
+                    candidates.setdefault(target, set()).add(record['symbol'])
             native_symbols = operation_symbols(text, proposals[path]["operation_tokens"]) if path in proposals else []
             call_keys = {word.replace('_', '').lower() for word in features['function_calls']}
             actual_spellings = {word for word in re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", text)
@@ -274,6 +317,14 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             native_symbols = sorted(set(native_symbols) | actual_spellings)[:16]
             clues = source_clues(text, sorted(candidates[path] | set(native_symbols)),
                                  test=is_test(path), sql=path.endswith(".sql"))
+            if path in business_candidates:
+                declared = {r['symbol'] for r in business_candidates[path]['indexed_declarations']}
+                if (any(c['kind'] == 'function_definition' and c['term'] in declared for c in clues)
+                        or any(c['kind'] == 'type_definition' and c['term'] == business_candidates[path].get('indexed_type') for c in clues)):
+                    business_priority_paths.add(path)
+                elif clue_strength(clues) < 3:
+                    excluded_no_operation_evidence.append(path)
+                    continue
             if relation_index is not None and not is_test(path):
                 from .relation_index import anchor_navigation
                 # Reuse the already charged bytes. Keep exact distinct index
@@ -320,6 +371,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 continue
         else:
             inspection_deferred.append(path)
+            if path in business_candidates:
+                business_priority_paths.add(path)  # Declaration metadata only; body remains deferred.
         direct_terms = direct_matches.get(path, set())
         direct_strength = clue_strength([item for item in clues if item["term"].lower() in {term.lower() for term in direct_terms}])
         implementation_incomplete = (len(responsibility) >= 16
@@ -339,7 +392,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       "implementation_evidence_incomplete": implementation_incomplete,
                       "sql_assertion_scan": sql_scan,
                       "assertion_coverage": "unreviewed"})
-    files.sort(key=lambda item: (-(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),
+    files.sort(key=lambda item: (item['path'] not in business_priority_paths and item['path'] not in companion_paths,
+                                -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
+                                -(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),
                                 -item["operation_evidence"].get("score", 0), -clue_strength(item["symbol_evidence"]),
                                 item["kind"] == "test", -len(item["matched_terms"]), item["path"]))
     semantic_terms = ({token for operation in features["operations"] for token in operation["symbol_tokens"]}
@@ -416,6 +471,11 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             'final_selection': 'evidence_ranked_not_group_quota',
         }
         report['budget']['hypothesis_schedule'] = hypothesis_schedule
+        report['budget']['business_navigation'] = {**business.stats(), 'getter_companions': [r for r in companion_records if r['confidence'] == 'declared_getter_return_candidate'],
+            'accessor_pair_companions': [r for r in companion_records if r['confidence'] == 'lexical_accessor_pair_candidate'],
+            'getter_companions_truncated': getter_companions_truncated,
+            'getter_companions_are_necessary_files': False, 'max_companions_per_source': 4,
+            'companion_additional_depth': 1}
         report.update(schema_version='cirrodata.localization-investigation/v2', relation_evidence=relation_hits,
                       relation_binding=relation_binding, input_projection='behavior-v1')
     return report

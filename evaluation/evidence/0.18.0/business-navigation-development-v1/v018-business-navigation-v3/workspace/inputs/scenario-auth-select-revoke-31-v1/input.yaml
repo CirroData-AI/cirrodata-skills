@@ -1,0 +1,17 @@
+schema_version: cirrodata.localization-input/v1
+case_id: scenario-auth-select-revoke-31-v1
+issue_ref: existing-regression-semantic-scenario
+task_type: bugfix
+description: A table-level SELECT privilege must become unusable for a non-admin user after REVOKE, while an unrelated control user's privileges remain unchanged.
+reproduction:
+  sql: |
+    CREATE DATABASE v018_auth_case;
+    CREATE TABLE v018_auth_case.t(k INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES('replication_num'='1');
+    INSERT INTO v018_auth_case.t VALUES(1);
+    CREATE USER 'v018_reader' IDENTIFIED BY 'EPHEMERAL_TEST_PASSWORD';
+    GRANT SELECT_PRIV ON v018_auth_case.t TO 'v018_reader';
+    REVOKE SELECT_PRIV ON v018_auth_case.t FROM 'v018_reader';
+  operation: Use a privileged setup connection. In a fresh v018_reader connection SELECT COUNT(*) FROM v018_auth_case.t must succeed after GRANT and fail after REVOKE. Use another authorized connection as a positive control. Cleanup the temporary user and database only after preserving evidence.
+  actual: Not executed in this asset freeze; this is an existing-regression semantic scenario, not a newly reproduced defect.
+  expected: Permission denial after REVOKE; successful count of one after GRANT; no change to another user's access.
+source_policy: {historical_patch_available: false, labels_available: false}

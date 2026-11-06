@@ -1,0 +1,292 @@
+{
+  "schema_version": "cirrodata.patch-edit-manifest/v2",
+  "script_version": "2026-10-27-v2.6-reviewed-mapped-scope",
+  "generated_at": "2026-11-06T09:39:47Z",
+  "mode": "investigation_only",
+  "blocked_reasons": [
+    "regression_test_authoring_required: declarative policy is missing or requires human selection"
+  ],
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "human_review_required": true,
+  "localization": {
+    "ambiguity_score_gap": 10,
+    "candidate_groups": [
+      {
+        "group_id": "localization-0348e75d44d9",
+        "group_key": "authoritative-root-cause:fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java|fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "score": 120,
+        "files": [
+          "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+          "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+        ],
+        "reasons": [
+          "from context_pack",
+          "context relevance score=140.5",
+          "high-priority context candidate",
+          "production path",
+          "context relevance score=138"
+        ],
+        "authoritative_root_cause": true,
+        "score_gap_from_top": 0
+      }
+    ],
+    "selected_group_id": "localization-0348e75d44d9",
+    "human_selection_required": false,
+    "decision": "resolved"
+  },
+  "localization_trace": {
+    "problem_semantics": {
+      "query": "LOAD DATA LOCAL INFILE to a missing partition can disconnect the current MySQL connection.\nload a 126 MiB local file into missing partition p3 and issue the next command\nconnection disconnects probabilistically\nstable missing-partition error and reusable connection",
+      "exact_identifiers": [],
+      "active_profiles": [
+        "load_ingestion"
+      ]
+    },
+    "source_symbols": [
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+        "symbols": [
+          "ByteBufferNetworkInputStream",
+          "fillByteBuffer",
+          "bytesCopy",
+          "getNextByteArrayStream",
+          "read"
+        ],
+        "matched_terms": [
+          "buffer",
+          "byte",
+          "common",
+          "fe",
+          "input",
+          "io",
+          "network",
+          "next",
+          "stream"
+        ]
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "symbols": [
+          "MysqlLoadManager",
+          "MySqlLoadContext",
+          "MySqlLoadFailRecord",
+          "getErrorUrl",
+          "executeMySqlLoadJobFromStmt",
+          "cancelMySqlLoad",
+          "getErrorUrlByLoadId",
+          "getInputStreamEntity",
+          "fillByteBufferAsync",
+          "generateRequestForMySqlLoad"
+        ],
+        "matched_terms": [
+          "buffer",
+          "byte",
+          "error",
+          "fe",
+          "input",
+          "job",
+          "load",
+          "loadv2",
+          "my",
+          "mysql",
+          "network",
+          "sql",
+          "stream"
+        ]
+      }
+    ],
+    "candidate_group_ids": [
+      "localization-0348e75d44d9"
+    ],
+    "selected_group_id": "localization-0348e75d44d9",
+    "required_test_mappings": [
+      {
+        "test_path": "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java",
+        "group_ids": [
+          "localization-0348e75d44d9"
+        ],
+        "source_files": [
+          "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+          "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+        ],
+        "semantic_identifiers": [],
+        "reasons": [
+          "direct unit-test relationship to selected production surface",
+          "from context_pack",
+          "context relevance score=84",
+          "high-priority context candidate",
+          "test path"
+        ]
+      }
+    ],
+    "unmapped_required_tests": [],
+    "context_budget": {
+      "measurement": "serialized_context_files_json_entries",
+      "max_total_bytes": 262144,
+      "used_total_bytes": 83683,
+      "remaining_bytes": 178461,
+      "max_file_read_bytes": 300000,
+      "ranked_files_considered": 11,
+      "files_included": 11,
+      "snippet_trimmed_files": [],
+      "dropped_files": [],
+      "relevance_filter": {
+        "policy": "direct_evidence_weak_context_filter/v1",
+        "active": false,
+        "scored_files": 18456,
+        "trimmed_files": 0,
+        "evidence_score_floor": null,
+        "competitive_score_gap": 10,
+        "trimmed_sample": [],
+        "trimmed_sample_truncated": false,
+        "authorization_granted": false,
+        "omitted_source_candidates": 7213,
+        "direct_evidence_files": 0,
+        "protected_files": 6
+      }
+    }
+  },
+  "allowed_files": [
+    "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+  ],
+  "allowed_test_files": [
+    "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java",
+    "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/BrokerLoadJobTest.java",
+    "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadJobTest.java",
+    "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/LoadJobTest.java",
+    "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadSchedulerTest.java"
+  ],
+  "forbidden_files": [],
+  "review_context_files": [
+    "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/routineload/KafkaRoutineLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadJob.java",
+    "fe/fe-common/src/main/java/org/apache/doris/common/io/DataInputBuffer.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BrokerLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BulkLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/IngestionLoadJob.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadManager.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadScheduler.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadTaskInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadTaskScheduler.java"
+  ],
+  "rejected_path_candidates": [],
+  "required_tests": [
+    "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java"
+  ],
+  "regression_test_policy": {
+    "action": "required",
+    "decision_source": "missing_declarative_policy",
+    "rule_ids": [],
+    "test_files": [],
+    "expected_output_files": [],
+    "golden_output": "auto",
+    "waiver": {
+      "reason": "",
+      "reviewer": "",
+      "reviewed_at": ""
+    },
+    "validation": "not_applicable"
+  },
+  "path_selection_policy": {
+    "max_allowed_files": 6,
+    "max_allowed_test_files": 12,
+    "min_allowed_file_score": 35,
+    "notes": [
+      "Non-repository labels such as query/issue, evidence-file, repo-index, and issue_or_ci are ignored.",
+      "Only high-confidence production paths are editable; lower-confidence related files are review_context_files.",
+      "Different high-confidence implementation groups within the ambiguity score gap block source edits until one stable group_id is selected by a human.",
+      "A coding agent must not expand allowed_files without regenerating the manifest or human approval.",
+      "The normal Candidate Patch flow treats this manifest as an editable upper bound; proposal and executor bind the exact patch subset.",
+      "Exact identifiers named by the issue focus required tests on suites with substantial active call coverage.",
+      "Checked-in .out files paired with selected Groovy suites are supplemental editable artifacts and are not executable required tests.",
+      "Legacy/manual candidate_patch input narrows editable scope to its paths and is not part of the normal generation sequence."
+    ]
+  },
+  "edit_constraints": [
+    "Do not edit files outside allowed_files or allowed_test_files.",
+    "Use review_context_files for reading only unless the manifest is regenerated.",
+    "Do not change generated files, thirdparty code, build output, docs, or .skill-runs artifacts unless explicitly allowed.",
+    "For wrong-result issues, preserve SQL semantics and add/keep regression validation.",
+    "Re-run post-patch checks before considering the patch complete."
+  ],
+  "review_focus": [
+    "evidence gate is satisfied before code changes",
+    "patch scope is minimal",
+    "allowed_files are high-confidence implementation candidates, not every related file",
+    "required regression tests cover the issue behavior",
+    "planner/runtime semantics are preserved"
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/patch-plan.json",
+    "context_pack": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/context-pack/context-pack.json",
+    "spec_change": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/spec-change/spec-change.json",
+    "evidence": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/evidence.yaml",
+    "candidate_patch": null
+  },
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51188-mysql-local-infile",
+    "artifact_type": "patch_edit_manifest",
+    "generated_at": "2026-11-06T09:39:47Z",
+    "producer": {
+      "name": "apply_patch_plan.py",
+      "version": "2026-10-27-v2.6-reviewed-mapped-scope"
+    },
+    "run_manifest": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/patch-plan.json",
+        "exists": true,
+        "sha256": "e691a4b9395da9d5cb51fdad9d6d136904ed25ab2f1ba280ad5933400db5a8f0",
+        "size": 7791,
+        "run_id": "issue-51188-mysql-local-infile",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "0b43f66a5737f94d69508c888c7b2de6c6a37de1d1f77ffc2a22c52dc0284552",
+        "size": 113549,
+        "run_id": "issue-51188-mysql-local-infile",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/spec-change/spec-change.json",
+        "exists": true,
+        "sha256": "40e96974dd809b43cfefa12d9c6da066e4e70f7519de8c17275942a5b13890c2",
+        "size": 4405,
+        "run_id": "issue-51188-mysql-local-infile",
+        "schema_version": "cirrodata.spec-change/v1"
+      },
+      {
+        "path": "/private/tmp/v018-business-repository-v2/runs/issue-51188-mysql-local-infile/evidence.yaml",
+        "exists": true,
+        "sha256": "0e10915276174fab6a85f2c7ccd448c3156fbda765c0454ef32eb70c9e4c2c98",
+        "size": 1673,
+        "run_id": "issue-51188-mysql-local-infile",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

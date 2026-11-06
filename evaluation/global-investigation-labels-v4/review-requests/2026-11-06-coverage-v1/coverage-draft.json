@@ -1,0 +1,84 @@
+{
+  "format": "investigation-quality-coverage/v1",
+  "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+  "cases": [
+    {
+      "case_id": "community-66024-v1",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "63eb9c9add694b743f9573b6a650f8a7f8a2372e292552b436b88c26b587c734",
+      "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+      "domain": "auth/transaction",
+      "problem_family": "http_metadata_privilege_filtering",
+      "without_dedicated_path_rule": true,
+      "cross_layer": false,
+      "assistance": "autonomous",
+      "basis": "已认证非管理员的HTTP数据库枚举未按SHOW权限过滤，主领域为auth而非通用HTTP。职责在FE；原始契约unavailable、未运行、不计完整两臂成功限制不变。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。",
+      "human_approval": null
+    },
+    {
+      "case_id": "community-68714-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "4b50c732e5d0a262c24165a813bf8245224c58a84db2be5248afefb723888cba",
+      "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+      "domain": "FE analysis/rewrite",
+      "problem_family": "fractional_literal_boolean_underflow_parity",
+      "without_dedicated_path_rule": true,
+      "cross_layer": true,
+      "assistance": "autonomous",
+      "basis": "极小DOUBLE的FE常量折叠与BE列执行真值语义不同；主职责是FE FractionalLiteral，BE cast作为明确的跨层对照。跨层不表示双方都要修改，也不是运行通过。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。",
+      "human_approval": null
+    },
+    {
+      "case_id": "community-68749-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "8eeed5d471605e78793459ca962aa654f3df6f781d9cee4397f6c84e26038f9f",
+      "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+      "domain": "catalog/schema-change",
+      "problem_family": "hash_distribution_unsupported_type_validation",
+      "without_dedicated_path_rule": true,
+      "cross_layer": false,
+      "assistance": "autonomous",
+      "basis": "CREATE TABLE的分布键类型校验属于catalog/DDL职责；HashDistributionInfo与HashDistributionDesc为已批准职责。Nereids替代方案取舍保留，不把同FE调用链当作跨层案例。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。",
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-51008-distribution-column-length",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "f4ce1e0f79446e1c6ac3457f2dfaa1a49683bdaf56436e8b99efeb7c7d19ba4f",
+      "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+      "domain": "catalog/schema-change",
+      "problem_family": "light_schema_change_distribution_key_validation",
+      "without_dedicated_path_rule": false,
+      "cross_layer": false,
+      "assistance": "autonomous",
+      "basis": "FE轻量MODIFY COLUMN分流绕过分布列校验；职责为SchemaChangeHandler。表属性前提未运行核实，主领域不因SQL入口改为FE analysis。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。",
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-51188-mysql-local-infile",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20",
+      "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+      "domain": "LOAD/protocol",
+      "problem_family": "local_infile_packet_reader_ownership",
+      "without_dedicated_path_rule": false,
+      "cross_layer": false,
+      "assistance": "autonomous",
+      "basis": "LOCAL INFILE收包与失败排空涉及同一MySQL通道的读取所有权；主职责在FE load/protocol。未排除其他断开原因，不把单FE协议竞态推定为FE/BE联合职责。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。",
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "bc8a2bac492b207b72fa62b3a5f86d98df28448d73d13c61880fb2d6096c7e02",
+      "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+      "domain": "LOAD/protocol",
+      "problem_family": "local_load_identifier_quoting_transport",
+      "without_dedicated_path_rule": false,
+      "cross_layer": false,
+      "assistance": "autonomous",
+      "basis": "FE把SQL列标识符转换为columns请求头，再由StreamLoadTask解析，必要职责均在FE。BE只读对照不等于跨FE/BE职责；4.0.2报错与3.1源码适用性及未运行限制保留。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。",
+      "human_approval": null
+    }
+  ]
+}

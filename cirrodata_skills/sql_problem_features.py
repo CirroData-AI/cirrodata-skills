@@ -6,7 +6,7 @@ import re
 from .source_clues import SQL_TOKENS
 
 AS_TYPE = re.compile(r"\bAS\s+([A-Za-z][A-Za-z0-9_]*)", re.I)
-SQL_START = re.compile(r"\b(?:select\b|create\s+table\b|alter\s+table\b|insert\s+into\b|load\s+data\b)", re.I)
+SQL_START = re.compile(r"\b(?:select\b|create\s+(?:table|user|role)\b|alter\s+table\b|insert\s+into\b|load\s+data\b|grant\b|revoke\b|begin\b|commit\b|rollback\b)", re.I)
 
 
 def sql_statements(masked: str) -> str:
@@ -84,6 +84,7 @@ def project_problem(text: str, policy: dict, raw_terms: list[str], *, sql_text: 
         context = [word for word in operation["context_tokens"] if re.search(r"\b" + re.escape(word) + r"\b", masked, re.I)]
         projected = {"id": operation["id"], "calls": active,
                      "symbol_tokens": operation["symbol_tokens"], "context_tokens": context}
+        projected['retrieval_context_tokens'] = operation['context_tokens']
         if operation.get('require_all_symbols'):
             projected['require_all_symbols'] = True
         operations.append(projected)

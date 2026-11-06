@@ -1,0 +1,391 @@
+{
+  "format": "coverage-review-evidence/v1",
+  "status": "pending_independent_confirmation",
+  "review_summary": {
+    "path": "evaluation/global-investigation-labels-v4/review-submissions/2026-11-06-personal-import-v2/summary-v9.json",
+    "sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c"
+  },
+  "source_labels": {
+    "path": "evaluation/global-investigation-labels-v4/review-submissions/2026-11-06-personal-import-v2/structured-labels.json",
+    "sha256": "3b1df09ea2dd81ae72c2c30f5d7c0450983b3cc36298919d804a6eef63f15aff"
+  },
+  "rules": {
+    "knowledge-map/localization-rules.yaml": {
+      "baseline_control": "0d6317bfff5cca18b2976a8a799b19dca196087a",
+      "candidate_control": "3e39b40ec3c37d869ace945588f36f5889685ed4",
+      "same_bytes": true,
+      "sha256": "2d072a8ba050f5d026ce5550cd344dc004979cb15be540d2454157a961555881",
+      "snapshot": "rule-snapshot/knowledge-map/localization-rules.yaml"
+    },
+    "knowledge-map/branch-overlays.yaml": {
+      "baseline_control": "0d6317bfff5cca18b2976a8a799b19dca196087a",
+      "candidate_control": "3e39b40ec3c37d869ace945588f36f5889685ed4",
+      "same_bytes": true,
+      "sha256": "c81b7f3d406ecfd969b1ce47999e465d763658a4e08e3cd38684b30c8ba8aef3",
+      "snapshot": "rule-snapshot/knowledge-map/branch-overlays.yaml"
+    },
+    "scripts/patch_planner.py": {
+      "baseline_control": "0d6317bfff5cca18b2976a8a799b19dca196087a",
+      "candidate_control": "3e39b40ec3c37d869ace945588f36f5889685ed4",
+      "same_bytes": true,
+      "sha256": "244655f560880494c142a7b8e57c80903c45664a899b1f65b5d8b88fdd6041f6",
+      "snapshot": "rule-snapshot/scripts/patch_planner.py"
+    },
+    "scripts/localization_rules.py": {
+      "baseline_control": "0d6317bfff5cca18b2976a8a799b19dca196087a",
+      "candidate_control": "3e39b40ec3c37d869ace945588f36f5889685ed4",
+      "same_bytes": true,
+      "sha256": "23794016adfb5151a2b217b643a633c252c0cea686ea1b08fa9b133f650d563e",
+      "snapshot": "rule-snapshot/scripts/localization_rules.py"
+    },
+    "cirrodata_skills/sql_problem_features.py": {
+      "baseline_control": "0d6317bfff5cca18b2976a8a799b19dca196087a",
+      "candidate_control": "3e39b40ec3c37d869ace945588f36f5889685ed4",
+      "same_bytes": true,
+      "sha256": "bbe102e6eecc9d280891c87bdf2b5188470842471df1c133b4c42184a90869ea",
+      "snapshot": "rule-snapshot/cirrodata_skills/sql_problem_features.py"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "community-66024-v1",
+      "reviewer_required": "kingstar158",
+      "payload_sha256": "d570cacb1440731d27adc6716b7ca67eaab750d96a8c21b12b17d232319fb779",
+      "input": {
+        "path": "evaluation/global-investigation-v2/inputs/community-66024-v1.yaml",
+        "sha256": "63eb9c9add694b743f9573b6a650f8a7f8a2372e292552b436b88c26b587c734"
+      },
+      "contract": {
+        "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/community-66024-v1.contract.json",
+        "sha256": "ba97325ea87614c1ffb234ba3c8cc29425f374cdb6da36a81ab4f071e3e1506f"
+      },
+      "source_role_payload_sha256": "a55ecc593fd25541237b681c51bed00270d9fcf53bdb5233a16e0c996bc6de81",
+      "rule_probe_text_sha256": "34404f4bd3f112be51be0d6aba667ad8968442f7f56d72fed66bde4e235c3d17",
+      "rule_probe_modules": [
+        "Auth",
+        "Cloud",
+        "BEExecution",
+        "BEVectorizedFunctions"
+      ],
+      "rule_probe_policy": "description + original SQL + selected behavior; post-prediction evaluator audit, not a new planning prediction",
+      "semantic_matches": [
+        {
+          "id": "localized_code_change",
+          "branch_applicable": true,
+          "production_paths": []
+        }
+      ],
+      "applicable_dedicated_path_rules": [],
+      "cross_layer_rubric": "Explicit FE-folding versus BE-row semantic boundary; not every same-FE caller/callee or read-only BE neighbor.",
+      "assistance_basis": {
+        "scope": "original frozen initial arms only",
+        "contract_source_policy": {
+          "filesystem_discovery_allowed": false,
+          "prior_run_used": false,
+          "prior_candidate_used": false,
+          "historical_fix_used": false
+        },
+        "orchestrator": {
+          "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/replay.py",
+          "sha256": "59afddc97bb60cfa2284d931ad571898b5ab9fd2d0d86c8bde864fb8e25d9194"
+        },
+        "post_prediction_manual_review_not_used_as_input": true,
+        "assisted_recovery_is_separate": true
+      },
+      "remaining_actual_quality_gaps": [
+        "original_contract_or_attempt_unavailable",
+        "approved_coverage_required"
+      ],
+      "analyst_proposal_not_independent_approval": true
+    },
+    {
+      "case_id": "community-68714-v1",
+      "reviewer_required": "gaotianpeng",
+      "payload_sha256": "7e2bae57a0644113572b3199548f8a49bd94d2b317119534443757e39807be29",
+      "input": {
+        "path": "evaluation/global-investigation-v1/inputs/community-68714-v1.yaml",
+        "sha256": "4b50c732e5d0a262c24165a813bf8245224c58a84db2be5248afefb723888cba"
+      },
+      "contract": {
+        "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/community-68714-v1.contract.json",
+        "sha256": "c409e9546bb3dec9f7937f0f851be727bb46c0fd80bfffba282724707f048ce3"
+      },
+      "source_role_payload_sha256": "b5952742812d3d76fa5c2a0de4ac7f9d380d6d2f24c412eb881c0ede1debce80",
+      "rule_probe_text_sha256": "52280baf67ff6a5479a64544a408e12a28bd8da7c649d49615f8196f88b56c8c",
+      "rule_probe_modules": [
+        "BEExecution",
+        "BEVectorizedFunctions"
+      ],
+      "rule_probe_policy": "description + original SQL + selected behavior; post-prediction evaluator audit, not a new planning prediction",
+      "semantic_matches": [
+        {
+          "id": "be_execution_semantics",
+          "branch_applicable": false,
+          "production_paths": []
+        },
+        {
+          "id": "localized_code_change",
+          "branch_applicable": false,
+          "production_paths": []
+        }
+      ],
+      "applicable_dedicated_path_rules": [],
+      "cross_layer_rubric": "Explicit FE-folding versus BE-row semantic boundary; not every same-FE caller/callee or read-only BE neighbor.",
+      "assistance_basis": {
+        "scope": "original frozen initial arms only",
+        "contract_source_policy": {
+          "filesystem_discovery_allowed": false,
+          "prior_run_used": false,
+          "prior_candidate_used": false,
+          "historical_fix_used": false
+        },
+        "orchestrator": {
+          "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/replay.py",
+          "sha256": "59afddc97bb60cfa2284d931ad571898b5ab9fd2d0d86c8bde864fb8e25d9194"
+        },
+        "post_prediction_manual_review_not_used_as_input": true,
+        "assisted_recovery_is_separate": true
+      },
+      "remaining_actual_quality_gaps": [
+        "approved_coverage_required"
+      ],
+      "analyst_proposal_not_independent_approval": true
+    },
+    {
+      "case_id": "community-68749-v1",
+      "reviewer_required": "gaotianpeng",
+      "payload_sha256": "aeeb66fc227b6d41c8ca9447ffe5d04a4628b4d9b889353e68e3a0bea7d50e65",
+      "input": {
+        "path": "evaluation/global-investigation-v1/inputs/community-68749-v1.yaml",
+        "sha256": "8eeed5d471605e78793459ca962aa654f3df6f781d9cee4397f6c84e26038f9f"
+      },
+      "contract": {
+        "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/community-68749-v1.contract.json",
+        "sha256": "9bf9160ac8e951f1ecae863cc60ced3740ccb70ed83562e1120086a4d450b50c"
+      },
+      "source_role_payload_sha256": "460126d3afb1f75d7e3c34be523c42bcacaf60c36827de6c232b1d4ae6aa98d5",
+      "rule_probe_text_sha256": "d1541e9ab714e8bafec1c860732b18d98691045cba465f11827da3e6ea767822",
+      "rule_probe_modules": [
+        "SQLAnalysis",
+        "BEExecution"
+      ],
+      "rule_probe_policy": "description + original SQL + selected behavior; post-prediction evaluator audit, not a new planning prediction",
+      "semantic_matches": [
+        {
+          "id": "fe_sql_name_resolution",
+          "branch_applicable": false,
+          "production_paths": []
+        },
+        {
+          "id": "localized_code_change",
+          "branch_applicable": false,
+          "production_paths": []
+        }
+      ],
+      "applicable_dedicated_path_rules": [],
+      "cross_layer_rubric": "Explicit FE-folding versus BE-row semantic boundary; not every same-FE caller/callee or read-only BE neighbor.",
+      "assistance_basis": {
+        "scope": "original frozen initial arms only",
+        "contract_source_policy": {
+          "filesystem_discovery_allowed": false,
+          "prior_run_used": false,
+          "prior_candidate_used": false,
+          "historical_fix_used": false
+        },
+        "orchestrator": {
+          "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/replay.py",
+          "sha256": "59afddc97bb60cfa2284d931ad571898b5ab9fd2d0d86c8bde864fb8e25d9194"
+        },
+        "post_prediction_manual_review_not_used_as_input": true,
+        "assisted_recovery_is_separate": true
+      },
+      "remaining_actual_quality_gaps": [
+        "approved_coverage_required"
+      ],
+      "analyst_proposal_not_independent_approval": true
+    },
+    {
+      "case_id": "issue-51008-distribution-column-length",
+      "reviewer_required": "gaotianpeng",
+      "payload_sha256": "9000a6f07f55ff9e5c5fedb3196753be652ff192cc4e29ff7db6deb3577dece3",
+      "input": {
+        "path": "evaluation/global-investigation-v1/inputs/issue-51008-distribution-column-length.yaml",
+        "sha256": "f4ce1e0f79446e1c6ac3457f2dfaa1a49683bdaf56436e8b99efeb7c7d19ba4f"
+      },
+      "contract": {
+        "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/issue-51008-distribution-column-length.contract.json",
+        "sha256": "b5458a8e31773932eb2f8a0c3f26c30e965ec0008799c553364449c80570572a"
+      },
+      "source_role_payload_sha256": "361ae50549b607ea6f8f4f110b4dfad97c8f14d05e5ce6639ec79bcc31826197",
+      "rule_probe_text_sha256": "1c6aa007b3e1eaefc9805a59b9c9a669d9bd8c53286a8e9f4ac2fe11614e5fef",
+      "rule_probe_modules": [
+        "Catalog",
+        "SchemaChange"
+      ],
+      "rule_probe_policy": "description + original SQL + selected behavior; post-prediction evaluator audit, not a new planning prediction",
+      "semantic_matches": [
+        {
+          "id": "fe_schema_change_column_validation",
+          "branch_applicable": true,
+          "production_paths": [
+            "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java"
+          ]
+        },
+        {
+          "id": "localized_code_change",
+          "branch_applicable": true,
+          "production_paths": []
+        }
+      ],
+      "applicable_dedicated_path_rules": [
+        "fe_schema_change_column_validation"
+      ],
+      "cross_layer_rubric": "Explicit FE-folding versus BE-row semantic boundary; not every same-FE caller/callee or read-only BE neighbor.",
+      "assistance_basis": {
+        "scope": "original frozen initial arms only",
+        "contract_source_policy": {
+          "filesystem_discovery_allowed": false,
+          "prior_run_used": false,
+          "prior_candidate_used": false,
+          "historical_fix_used": false
+        },
+        "orchestrator": {
+          "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/replay.py",
+          "sha256": "59afddc97bb60cfa2284d931ad571898b5ab9fd2d0d86c8bde864fb8e25d9194"
+        },
+        "post_prediction_manual_review_not_used_as_input": true,
+        "assisted_recovery_is_separate": true
+      },
+      "remaining_actual_quality_gaps": [
+        "approved_coverage_required"
+      ],
+      "analyst_proposal_not_independent_approval": true
+    },
+    {
+      "case_id": "issue-51188-mysql-local-infile",
+      "reviewer_required": "gaotianpeng",
+      "payload_sha256": "1e2bcd1c1533733fad8144501e44b9679c0bb7e06965ad8d6e32f8d33b62d287",
+      "input": {
+        "path": "evaluation/global-investigation-v1/inputs/issue-51188-mysql-local-infile.yaml",
+        "sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20"
+      },
+      "contract": {
+        "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/issue-51188-mysql-local-infile.contract.json",
+        "sha256": "694fb5b418204883972a64f4caabea5750031c2b01fe9ad817dcd8301418a3b9"
+      },
+      "source_role_payload_sha256": "bbb96e1b9ab57c9dbb6c275f12d82b85bc9c9f11e4a3c7cfe02b7c673295d08b",
+      "rule_probe_text_sha256": "861a9807d4aa9f6ecf79ea94c09f5a237b1e9c60a49dc41d65ab4099f5b05b36",
+      "rule_probe_modules": [
+        "Load",
+        "Catalog",
+        "FE"
+      ],
+      "rule_probe_policy": "description + original SQL + selected behavior; post-prediction evaluator audit, not a new planning prediction",
+      "semantic_matches": [
+        {
+          "id": "mysql_local_infile_packet_lifecycle",
+          "branch_applicable": true,
+          "production_paths": [
+            "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+            "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java"
+          ]
+        },
+        {
+          "id": "localized_code_change",
+          "branch_applicable": true,
+          "production_paths": []
+        }
+      ],
+      "applicable_dedicated_path_rules": [
+        "mysql_local_infile_packet_lifecycle"
+      ],
+      "cross_layer_rubric": "Explicit FE-folding versus BE-row semantic boundary; not every same-FE caller/callee or read-only BE neighbor.",
+      "assistance_basis": {
+        "scope": "original frozen initial arms only",
+        "contract_source_policy": {
+          "filesystem_discovery_allowed": false,
+          "prior_run_used": false,
+          "prior_candidate_used": false,
+          "historical_fix_used": false
+        },
+        "orchestrator": {
+          "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/replay.py",
+          "sha256": "59afddc97bb60cfa2284d931ad571898b5ab9fd2d0d86c8bde864fb8e25d9194"
+        },
+        "post_prediction_manual_review_not_used_as_input": true,
+        "assisted_recovery_is_separate": true
+      },
+      "remaining_actual_quality_gaps": [
+        "approved_coverage_required"
+      ],
+      "analyst_proposal_not_independent_approval": true
+    },
+    {
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "reviewer_required": "gaotianpeng",
+      "payload_sha256": "cf321b8267dcd256268b3a4a2e0dbdca2e1dbf9cdd4144633c929a4002d491e6",
+      "input": {
+        "path": "evaluation/global-investigation-v1/inputs/issue-66419-mysql-load-reserved-identifier.yaml",
+        "sha256": "bc8a2bac492b207b72fa62b3a5f86d98df28448d73d13c61880fb2d6096c7e02"
+      },
+      "contract": {
+        "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/issue-66419-mysql-load-reserved-identifier.contract.json",
+        "sha256": "ccfd0a083460b797cf1f1606e4da031fe7cb8a3db8639c687b842a5d8f6639d9"
+      },
+      "source_role_payload_sha256": "df06a65788e825f3de03df5b6c709ea075fc20c13c61ba0a5be4b1da47389e3c",
+      "rule_probe_text_sha256": "10165916d527f07088791c94d9b627eeaf239f8c51f18da65de4a87a5b92559a",
+      "rule_probe_modules": [
+        "SQLAnalysis",
+        "Load",
+        "FE"
+      ],
+      "rule_probe_policy": "description + original SQL + selected behavior; post-prediction evaluator audit, not a new planning prediction",
+      "semantic_matches": [
+        {
+          "id": "mysql_local_load_request_semantics",
+          "branch_applicable": true,
+          "production_paths": [
+            "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+          ]
+        },
+        {
+          "id": "fe_sql_name_resolution",
+          "branch_applicable": true,
+          "production_paths": []
+        },
+        {
+          "id": "localized_code_change",
+          "branch_applicable": true,
+          "production_paths": []
+        }
+      ],
+      "applicable_dedicated_path_rules": [
+        "mysql_local_load_request_semantics"
+      ],
+      "cross_layer_rubric": "Explicit FE-folding versus BE-row semantic boundary; not every same-FE caller/callee or read-only BE neighbor.",
+      "assistance_basis": {
+        "scope": "original frozen initial arms only",
+        "contract_source_policy": {
+          "filesystem_discovery_allowed": false,
+          "prior_run_used": false,
+          "prior_candidate_used": false,
+          "historical_fix_used": false
+        },
+        "orchestrator": {
+          "path": "evaluation/evidence/0.18.0/clean-3e39b40-v1/investigation/replay.py",
+          "sha256": "59afddc97bb60cfa2284d931ad571898b5ab9fd2d0d86c8bde864fb8e25d9194"
+        },
+        "post_prediction_manual_review_not_used_as_input": true,
+        "assisted_recovery_is_separate": true
+      },
+      "remaining_actual_quality_gaps": [
+        "approved_coverage_required"
+      ],
+      "analyst_proposal_not_independent_approval": true
+    }
+  ],
+  "metrics_calculated": false,
+  "prediction_input": false,
+  "allowed_files": [],
+  "automatic_mutation_authorized": false
+}

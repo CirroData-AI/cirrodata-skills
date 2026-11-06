@@ -1,0 +1,120 @@
+# pytest/qe/palo2/src/test_query_predicates.py
+score=256.0 bucket=supporting priority=high
+reason=Token overlap: case, function, mod, palo2, predicates, pytest, pytest_qe_palo2_src_test_query_predicates_py, query, query_predicates, test_query_predicates | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:query | semantic symbol term:mod
+
+## lines 18-54: matched function symbol test_query_between
+   18: # under the License.
+   19: 
+   20: import sys
+   21: sys.path.append("../lib/")
+   22: from palo_qe_client import QueryBase
+   23: 
+   24: table_name = "test"
+   25: join_name = "baseall"
+   26: 
+   27: 
+   28: def setup_module():
+   29:     """
+   30:     init config
+   31:     """
+   32:     global runner
+   33:     runner = QueryBase()
+   34: 
+   35: 
+   36: def test_query_between():
+   37:     """
+   38:     {
+   39:     "title": "test_query_predicates.test_query_between",
+   40:     "describe": "between",
+   41:     "tag": "function,p0"
+   42:     }
+   43:     """
+   44:     """
+   45:     between
+   46:     """
+   47:     line = "select if(k1 between 1 and 2, 2, 0) as wj from %s order by wj" % (table_name)
+   48:     runner.check(line)
+   49:     line = "select k1 from %s where k1 between 3 and 4 order by k1, k2, k3, k4" % (table_name)
+   50:     runner.check(line)
+   51:     line = "select k2 from %s where k2 between 1980 and 1990 order by k1, k2, k3, k4" % (table_name)
+   52:     runner.check(line)
+   53:     line = "select k3 from %s where k3 between 1000 and 2000 order by k1, k2, k3, k4" % (table_name)
+   54:     runner.check(line)
+
+## lines 63-99: matched function symbol test_query_cmp
+   63:     runner.check(line)
+   64:     line = "select k8 from %s where k8 between -2 and 0 order by k1, k2, k3, k4" % (table_name)
+   65:     runner.check(line)
+   66:     line = "select k10 from %s where k10 between \"2015-04-02 00:00:00\" \
+   67: 		    and \"9999-12-31 12:12:12\" order by k1, k2, k3, k4" % (table_name)
+   68:     runner.check(line)
+   69:     line = "select k11 from %s where k11 between \"2015-04-02 00:00:00\" \
+   70:             and \"9999-12-31 12:12:12\" order by k1, k2, k3, k4" % (table_name)
+   71:     runner.check(line)
+   72:     line = "select k10 from %s where k10 between \"2015-04-02\" \
+   73:             and \"9999-12-31\" order by k1, k2, k3, k4" % (table_name)
+   74:     runner.check(line)
+   75:     line = "select k9 from %s where k9 between -1 and 6.333 order by k1, k2, k3, k4" % (table_name)
+   76:     runner.check(line)
+   77:     line = "select k5 from %s where k5 between 0 and 1243.5 order by k1, k2, k3, k4" % (table_name)
+   78:     runner.check(line)
+   79: 
+   80: 
+   81: def test_query_cmp():
+   82:     """
+   83:     {
+   84:     "title": "test_query_predicates.test_query_cmp",
+   85:     "describe": "query contains where, where contains =, like, <>, <, <=, >, >=, !=",
+   86:     "tag": "function,p0"
+   87:     }
+   88:     """
+   89:     """
+   90:     query contains where
+   91:     where contains =, like, <>, <, <=, >, >=, !=
+   92: 
+   93:     """
+   94:     
+   95:     line = "select k1 from %s where k1 < 4 order by k1, k2, k3, k4" % (table_name)
+   96:     runner.check(line)
+   97:     line = "select k2 from %s where k2 < 1990 order by k1, k2, k3, k4" % (table_name)
+   98:     runner.check(line)
+   99:     line = "select k3 from %s where k3 < 2000 order by k1, k2, k3, k4" % (table_name)
+
+## lines 150-186: matched function symbol test_query_in
+  150:     line = "select k8 from %s where k8 != 0 order by k1, k2, k3, k4" % (table_name)
+  151:     runner.check(line)
+  152:     line = "select k8 from %s where k8 != 0.1 order by k1, k2, k3, k4" % (table_name)
+  153:     runner.check(line)
+  154:     line = "select k9 from %s where k9 != 6.333 order by k1, k2, k3, k4" % (table_name)
+  155:     runner.check(line)
+  156:     line = "select k9 from %s where k9 != -365 order by k1, k2, k3, k4" % (table_name)
+  157:     runner.check(line)
+  158:     line = "select * from %s where k1<10000000000000000000000000 \
+  159: 		    order by k1, k2, k3, k4" % (table_name)
+  160:     runner.check(line)
+  161:     line = "select * from %s where k5=123.123000001" % (table_name)
+  162:     runner.check(line)
+  163:     line = "select * from %s where k1=1 or k1>=10 and k6=\"true\" order by k1, k2, k3, k4"\
+  164: 		    % (table_name)
+  165:     runner.check(line)
+  166: 
+  167: 
+  168: def test_query_in():
+  169:     """
+  170:     {
+  171:     "title": "test_query_predicates.test_query_in",
+  172:     "describe": "test for query function in",
+  173:     "tag": "function,p0"
+  174:     }
+  175:     """
+  176:     """
+  177:     test for query function in 
+  178:     """
+  179:     line = "select * from %s where k1 in (1, -1, 5, 0.1, 3.000) order by k1, k2, k3, k4" \
+  180: 		    % (table_name)
+  181:     runner.check(line)
+  182:     line = "select * from %s where k6 in (\"true\") order by k1, k2, k3, k4" % (table_name)
+  183:     runner.check(line)
+  184:     line = "select * from %s where k7 in (\"wangjuoo4\") order by k1, k2, k3, k4" % (table_name)
+  185:     runner.check(line)
+  186:     line = "select * from %s where k7 in (\"wjj\") order by k1, k2, k3, k4" % (table_name)

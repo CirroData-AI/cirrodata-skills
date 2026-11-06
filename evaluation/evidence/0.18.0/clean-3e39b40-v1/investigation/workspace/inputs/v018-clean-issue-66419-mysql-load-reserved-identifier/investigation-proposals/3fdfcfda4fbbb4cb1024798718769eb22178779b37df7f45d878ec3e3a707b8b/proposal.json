@@ -1,0 +1,85 @@
+{
+  "hypothesis_id": "94ac89fae02a6a94",
+  "hypothesis_evidence_sha256": "955f3cb14321b1384aaf4795640ca993ce1ea4ff1c7ddccb717e5a9dd20b3781",
+  "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+  "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+  "fragment_request": {
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "offset": 3080,
+        "length": 3218,
+        "terms": [
+          "visitLoad"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Inspect the target side of the explicit grammar_label anchor load from load in fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4 to visitLoad in fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java. Check trace_parsed_clause_to_visitor, check_validation_before_delegation, seek_alternate_statement_or_analysis_path; check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+  "expected_observations": [
+    "trace_parsed_clause_to_visitor",
+    "check_validation_before_delegation",
+    "seek_alternate_statement_or_analysis_path"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "compare_explicit_navigation_sides",
+  "relation_side": "target",
+  "distinguishing_relation": {
+    "kind": "grammar_label",
+    "source_anchor_key": "load",
+    "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+    "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+    "source_symbol": "load",
+    "source_line": 157,
+    "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+    "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+    "target_symbol": "visitLoad",
+    "target_line": 69,
+    "source_byte_offset": 7326,
+    "target_byte_offset": 3080,
+    "source_group_id": "eea26002c32eb06c",
+    "target_group_id": "94ac89fae02a6a94",
+    "basis": "explicit_index_navigation_not_semantic_ownership",
+    "root_cause_confirmed": false
+  },
+  "responsibility_comparison": {
+    "group_basis": "exact_relation_endpoints_not_directory",
+    "endpoints": {
+      "entry_or_guard_owns_behavior": {
+        "anchor": {
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+          "symbol": "load",
+          "line": 157,
+          "byte_offset": 7326
+        },
+        "group_id": "b06b6c85f382a3fdf8a4d5b8043982e98e4dfaf9649c4fe7713993416856082c",
+        "status": "unconfirmed",
+        "automatic_rejection": false
+      },
+      "declared_target_owns_behavior": {
+        "anchor": {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+          "symbol": "visitLoad",
+          "line": 69,
+          "byte_offset": 3080
+        },
+        "group_id": "0ba17d17ab34e6e376873bdf10005482e66279997311ada05e59618004638fc7",
+        "status": "unconfirmed",
+        "automatic_rejection": false
+      }
+    },
+    "different_runtime_path_or_missing_contract": {
+      "status": "unknown",
+      "automatic_rejection": false
+    },
+    "conditions": [],
+    "independent_review": false,
+    "automatic_selection": false
+  },
+  "id": "3fdfcfda4fbbb4cb1024798718769eb22178779b37df7f45d878ec3e3a707b8b"
+}

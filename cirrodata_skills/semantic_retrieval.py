@@ -25,8 +25,8 @@ def operation_candidates(features: dict, lookup: Callable[[str], set[str]], *, b
             types = sorted(token for token, paths in type_paths.items() if path in paths)
             stem_tokens = identifier_parts(Path(path).stem)
             path_operation = sorted(stem_tokens & set(operation["symbol_tokens"]))
-            context = sorted(stem_tokens & set(operation["context_tokens"]))
-            if not types and not path_operation:
+            context = sorted(stem_tokens & set(operation.get('retrieval_context_tokens', operation["context_tokens"])))
+            if not types and not path_operation and not (context and operation.get('require_all_symbols')):
                 continue
             score = 2 * len(types) + 4 * len(context) + 2 * (len(path_operation) if operation.get('require_all_symbols') else bool(path_operation))
             proposal = {"operation_id": operation["id"], "operation_tokens": operation["symbol_tokens"],

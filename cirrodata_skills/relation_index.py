@@ -144,6 +144,11 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
         if record['kind']=='java_inheritance':
             targets = [r for r in by_key.get(record['target_key'].lower(),[]) if r['kind']=='java_type_definition'
                        and (not record.get('target_qualified_name') or r.get('qualified_name')==record['target_qualified_name'])]
+            if not record.get('target_qualified_name') and '.' in record['owner_type']:
+                local = record['owner_type'].rpartition('.')[0] + '.' + record['target_key']
+                same_package = [r for r in targets if r.get('qualified_name') == local]
+                if len(same_package) == 1:
+                    targets = same_package
         elif record['kind'] in ('java_guard_field_reference','http_member_delegation',
                                 'java_method_guard_reference','java_method_delegation','http_guard_field_reference'):
             targets = member_targets.targets(record, by_key.get(record['target_key'].lower(),[]))
@@ -184,10 +189,19 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> 
         raise IndexBindingError('RELATION_INDEX_BUDGET: relation file exceeds 32 MiB')
     wanted = {key if key.startswith('/api/') else key.lower() for key in keys}
     records = [json.loads(line) for line in path.read_text().splitlines() if line]
+    qualified_types = {}
+    for item in records:
+        if item['kind'] == 'java_type_definition':
+            qualified_types.setdefault(item.get('qualified_name'), set()).add(item['path'])
     hits = []
     for record in records:
         if record['kind'] == 'inspection_gap':
             continue
+        if record['kind'] == 'java_inheritance' and not record.get('target_qualified_name') and '.' in record['owner_type']:
+            local = record['owner_type'].rpartition('.')[0] + '.' + record['target_key']
+            choices = qualified_types.get(local, set())
+            if len(choices) == 1:
+                record = {**record, 'targets': [t for t in record['targets'] if t['path'] in choices]}
         exact = (guard_query_matches(record, wanted) if record['kind'] in
                  ('java_guard_field_reference','java_method_guard_reference')
                  else sorted(key for key in wanted if key == record['key']))

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "investigation-semantics.schema.json",
+  "type": "object", "required": ["schema_version", "sql_types", "non_function_calls", "operations"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.investigation-semantics/v1"},
+    "sql_types": {"$ref": "#/$defs/tokens"},
+    "non_function_calls": {"$ref": "#/$defs/tokens"},
+    "operations": {"type": "array", "maxItems": 8, "items": {
+      "type": "object", "required": ["id", "sql_calls", "symbol_tokens", "context_tokens"],
+      "properties": {"id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "sql_calls": {"$ref": "#/$defs/tokens"}, "symbol_tokens": {"$ref": "#/$defs/tokens"},
+        "context_tokens": {"$ref": "#/$defs/tokens"},
+        "sql_keywords_all": {"$ref": "#/$defs/tokens"}, "sql_keywords_any": {"$ref": "#/$defs/tokens"},
+        "min_selects": {"type": "integer", "minimum": 0, "maximum": 8},
+        "require_all_symbols": {"type": "boolean"}}, "additionalProperties": false
+    }}
+  },
+  "$defs": {"tokens": {"type": "array", "maxItems": 40, "uniqueItems": true,
+    "items": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z][a-z0-9_]*$"}}},
+  "additionalProperties": false
+}

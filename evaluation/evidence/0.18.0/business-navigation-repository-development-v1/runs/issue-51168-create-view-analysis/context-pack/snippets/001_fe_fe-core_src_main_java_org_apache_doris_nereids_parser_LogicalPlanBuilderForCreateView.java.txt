@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java
+score=260.0 bucket=primary priority=high
+reason=Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | test_path_inferred. Inferred from selected tests / SQL hints. production expansion path terms: create, view | production expansion symbol terms: create, star, view | matched production symbols: LogicalPlanBuilderForCreateView, withGenerate, visitStar | FE Nereids rule/planner path inferred from selected test path and suite signals | Token overlap: clause, column, create, nereids, plan, projection, query, select, star, view | semantic path term:parser | semantic path term:view | semantic symbol term:star
+
+## lines 41-77: matched class symbol LogicalPlanBuilderForCreateView
+   41: import org.apache.doris.nereids.analyzer.UnboundStar;
+   42: import org.apache.doris.nereids.trees.expressions.Expression;
+   43: import org.apache.doris.nereids.trees.expressions.NamedExpression;
+   44: import org.apache.doris.nereids.trees.plans.Plan;
+   45: import org.apache.doris.nereids.trees.plans.logical.LogicalHaving;
+   46: import org.apache.doris.nereids.trees.plans.logical.LogicalPlan;
+   47: import org.apache.doris.nereids.trees.plans.logical.LogicalProject;
+   48: import org.apache.doris.nereids.trees.plans.logical.LogicalSubQueryAlias;
+   49: import org.apache.doris.nereids.util.Utils;
+   50: import org.apache.doris.qe.ConnectContext;
+   51: 
+   52: import com.google.common.collect.ImmutableList;
+   53: import org.antlr.v4.runtime.ParserRuleContext;
+   54: 
+   55: import java.util.Map;
+   56: import java.util.Optional;
+   57: 
+   58: /**LogicalPlanBuilderForCreateView*/
+   59: public class LogicalPlanBuilderForCreateView extends LogicalPlanBuilder {
+   60:     public LogicalPlanBuilderForCreateView(Map<Integer, ParserRuleContext> selectHintMap) {
+   61:         super(selectHintMap);
+   62:     }
+   63: 
+   64:     @Override
+   65:     protected LogicalPlan withGenerate(LogicalPlan plan, LateralViewContext ctx) {
+   66:         ConnectContext.get().getStatementContext().addIndexInSqlToString(
+   67:                 Pair.of(ctx.tableName.start.getStartIndex(),
+   68:                         ctx.tableName.stop.getStopIndex()),
+   69:                 Utils.qualifiedNameWithBackquote(ImmutableList.of(ctx.tableName.getText())));
+   70:         for (IdentifierContext colCtx : ctx.columnNames) {
+   71:             ConnectContext.get().getStatementContext().addIndexInSqlToString(
+   72:                     Pair.of(colCtx.start.getStartIndex(),
+   73:                             colCtx.stop.getStopIndex()),
+   74:                     Utils.qualifiedNameWithBackquote(ImmutableList.of(colCtx.getText())));
+   75:         }
+   76:         return super.withGenerate(plan, ctx);
+   77:     }
+
+## lines 79-115: matched method symbol withSelectQuerySpecification
+   79:     @Override
+   80:     public LogicalSubQueryAlias<Plan> visitAliasQuery(AliasQueryContext ctx) {
+   81:         ConnectContext.get().getStatementContext().addIndexInSqlToString(
+   82:                 Pair.of(ctx.identifier().start.getStartIndex(),
+   83:                         ctx.identifier().stop.getStopIndex()),
+   84:                 Utils.qualifiedNameWithBackquote(ImmutableList.of(ctx.identifier().getText())));
+   85:         if (ctx.columnAliases() != null) {
+   86:             for (IdentifierContext colCtx : ctx.columnAliases().identifier()) {
+   87:                 ConnectContext.get().getStatementContext().addIndexInSqlToString(
+   88:                         Pair.of(colCtx.start.getStartIndex(),
+   89:                                 colCtx.stop.getStopIndex()),
+   90:                         Utils.qualifiedNameWithBackquote(ImmutableList.of(colCtx.getText())));
+   91:             }
+   92:         }
+   93:         return super.visitAliasQuery(ctx);
+   94:     }
+   95: 
+   96:     @Override
+   97:     protected LogicalPlan withSelectQuerySpecification(
+   98:             ParserRuleContext ctx,
+   99:             LogicalPlan inputRelation,
+  100:             SelectClauseContext selectClause,
+  101:             Optional<WhereClauseContext> whereClause,
+  102:             Optional<AggClauseContext> aggClause,
+  103:             Optional<HavingClauseContext> havingClause) {
+  104:         LogicalPlan plan = super.withSelectQuerySpecification(ctx, inputRelation, selectClause, whereClause,
+  105:                 aggClause, havingClause);
+  106:         SelectColumnClauseContext selectColumnCtx = selectClause.selectColumnClause();
+  107:         if ((!aggClause.isPresent() || isRepeat(aggClause.get())) && havingClause.isPresent()
+  108:                 && selectColumnCtx.EXCEPT() != null
+  109:                 && plan instanceof LogicalHaving && plan.child(0) instanceof LogicalProject) {
+  110:             LogicalHaving<LogicalProject<Plan>> having = (LogicalHaving) plan;
+  111:             LogicalProject<Plan> project = having.child();
+  112:             UnboundStar star = (UnboundStar) project.getProjects().get(0);
+  113:             star = star.withIndexInSql(Pair.of(selectColumnCtx.start.getStartIndex(),
+  114:                     selectColumnCtx.stop.getStopIndex()));
+  115:             project = project.withProjects(ImmutableList.of(star));
+
+## lines 119-155: matched method symbol withTableAlias
+  119:         }
+  120:     }
+  121: 
+  122:     @Override
+  123:     protected LogicalPlan withProjection(LogicalPlan input, SelectColumnClauseContext selectCtx,
+  124:             Optional<AggClauseContext> aggCtx, boolean isDistinct) {
+  125:         LogicalPlan plan = super.withProjection(input, selectCtx, aggCtx, isDistinct);
+  126:         if (!aggCtx.isPresent() && selectCtx.EXCEPT() != null && plan instanceof LogicalProject) {
+  127:             LogicalProject<Plan> project = (LogicalProject) plan;
+  128:             UnboundStar star = (UnboundStar) project.getProjects().get(0);
+  129:             star = star.withIndexInSql(Pair.of(selectCtx.start.getStartIndex(), selectCtx.stop.getStopIndex()));
+  130:             return project.withProjects(ImmutableList.of(star));
+  131:         } else {
+  132:             return plan;
+  133:         }
+  134:     }
+  135: 
+  136:     @Override
+  137:     protected LogicalPlan withTableAlias(LogicalPlan plan, TableAliasContext ctx) {
+  138:         if (ctx.strictIdentifier() == null) {
+  139:             return plan;
+  140:         }
+  141:         String alias = ctx.strictIdentifier().getText();
+  142:         ConnectContext.get().getStatementContext().addIndexInSqlToString(
+  143:                 Pair.of(ctx.strictIdentifier().start.getStartIndex(),
+  144:                         ctx.strictIdentifier().stop.getStopIndex()),
+  145:                 Utils.qualifiedNameWithBackquote(ImmutableList.of(alias)));
+  146:         return super.withTableAlias(plan, ctx);
+  147:     }
+  148: 
+  149:     @Override
+  150:     public LogicalPlan visitTableName(TableNameContext ctx) {
+  151:         LogicalPlan plan = super.visitTableName(ctx);
+  152:         MultipartIdentifierContext identifier = ctx.multipartIdentifier();
+  153:         return (LogicalPlan) plan.rewriteDownShortCircuit(node -> {
+  154:             if (node instanceof UnboundRelation) {
+  155:                 UnboundRelation relation = (UnboundRelation) node;
