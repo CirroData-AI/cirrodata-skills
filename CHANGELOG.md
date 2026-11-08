@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve clean `1c27a95` approval-consumption evidence (900 tests), unchanged two-arm predictions and unknown judgments. Add explicit retrieval-scoring protocol v2: retain source top-5, all necessary companions and frozen thresholds; require the same responsibility alternative's source and exact test/golden evidence jointly, without claiming assertion coverage or runtime. Archive four exact-baseline historical domain duty chains and a narrow extracted-method signed-zero probe, preserving competing explanations and missing evidence rather than adding labels or routing paths.
+
 - Replace repeated evaluator forms with stable, source/input-bound fact approvals and frozen delta batches. Reuse existing responsibility, context and coverage judgments across control-code changes and reruns; display only new/disputed changes, bind one batch confirmation and retain unknown/rejected items without granting authority. Verify append-only approval ancestry and consume explicit case-decision revisions separately from source labels; old participant records and quality gates remain intact. No new human approval or quality pass is inferred.
 
 - Correct evaluator review handoffs that conflated absent reports with absent input contracts. Append a twenty-case hash-bound provenance audit without rewriting sealed packets, source payloads or human responses; keep post-prediction label work distinct from predictor assistance. Block source-only scoring when necessary test/golden roles need an explicitly reviewed scoring protocol, rather than silently dropping them or reporting an impossible match as a localization failure. No approval, metric improvement or release readiness is inferred.

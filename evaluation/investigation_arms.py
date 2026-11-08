@@ -7,6 +7,7 @@ from pathlib import Path
 
 from cirrodata_skills.repair_cycle_bootstrap import sha256_object
 from evaluation.review_consumption import digest, paths
+from evaluation.investigation_scoring import bound_test_evidence
 
 
 class BoundReader:
@@ -39,7 +40,7 @@ class BoundReader:
                 raise ValueError('arm material changed during consumption')
 
 
-def load_arm(reader, manifest_ref, cases):
+def load_arm(reader, manifest_ref, cases, *, include_test_evidence=False):
     manifest = reader.read(manifest_ref)
     if (set(manifest) != {'format', 'arm', 'cases'}
             or manifest['format'] != 'investigation-evaluation-arm/v1'
@@ -80,7 +81,7 @@ def load_arm(reader, manifest_ref, cases):
         report = reader.read(ref['report']) if ref['report'] is not None else None
         contract = reader.read(ref['contract']) if ref['contract'] is not None else None
         result = reader.read(ref['result']) if ref['result'] is not None else None
-        context, budget, query = [], None, None
+        context, budget, query, test_evidence = [], None, None, []
         if report is not None:
             if (report.get('schema_version') not in ('cirrodata.localization-investigation/v1',
                                                     'cirrodata.localization-investigation/v2')
@@ -99,6 +100,8 @@ def load_arm(reader, manifest_ref, cases):
                         or item.get('kind') not in ('source','test')):
                     raise ValueError('exact read-only context required')
                 context.append({k:item[k] for k in ('path','blob_id','kind')})
+            if include_test_evidence:
+                test_evidence = bound_test_evidence(selected)
             budget = {k:report['budget'][k] for k in
                       ('max_files','max_terms','max_inspected_files','max_blob_bytes','max_source_bytes')}
             if (any(type(value) is not int or value < 1 for value in budget.values())
@@ -135,16 +138,16 @@ def load_arm(reader, manifest_ref, cases):
         if ref['outcome'] == 'unavailable' and result is None and report is None:
             raise ValueError('unavailable attempt requires retained evidence')
         out[cid] = {'outcome':ref['outcome'], 'control_commit':ref['control_commit'],
-                    'context':context, 'budget':budget, 'query':query,
+                    'context':context, 'budget':budget, 'query':query, 'test_evidence':test_evidence,
                     'report_sha256':ref['report']['sha256'] if ref['report'] else None,
                     'input_sha256':digest(raw), 'baseline_commit':case['baseline_commit']}
     reader.verify()
     return manifest['arm'], out
 
 
-def compare_arms(reader, baseline_ref, candidate_ref, cases):
-    left_name, left = load_arm(reader, baseline_ref, cases)
-    right_name, right = load_arm(reader, candidate_ref, cases)
+def compare_arms(reader, baseline_ref, candidate_ref, cases, *, include_test_evidence=False):
+    left_name, left = load_arm(reader, baseline_ref, cases, include_test_evidence=include_test_evidence)
+    right_name, right = load_arm(reader, candidate_ref, cases, include_test_evidence=include_test_evidence)
     if (left_name, right_name) != ('baseline','candidate'):
         raise ValueError('explicit baseline/candidate arms required')
     rows = {}

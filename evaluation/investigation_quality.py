@@ -8,6 +8,7 @@ import re
 
 from evaluation.investigation_arms import BoundReader, compare_arms
 from evaluation.review_consumption import consume_reviews, payload_digest, digest
+from evaluation.investigation_scoring import validate_protocol, score_separated
 
 DOMAINS = ('FE analysis/rewrite','BE scalar/execution','LOAD/protocol',
            'storage/recovery','catalog/schema-change','auth/transaction')
@@ -116,6 +117,12 @@ def aggregate(rows):
                         'responsibility_hits':hits,'case_denominator':len(rows),
                         'unrelated_context_fraction':unrelated/total if total else 0.0,
                         'unrelated_files':unrelated,'context_denominator':total}
+        if all('source_responsibility_hit' in row[arm] for row in rows):
+            metrics[arm]['source_responsibility_recall'] = sum(
+                row[arm]['source_responsibility_hit'] for row in rows) / len(rows)
+            metrics[arm]['necessary_test_evidence_recall'] = sum(
+                row[arm]['necessary_test_evidence_hit'] for row in rows) / len(rows)
+            metrics[arm]['test_evidence_scope'] = 'retrieval_not_assertion_coverage_or_runtime'
     metrics['recall_delta'] = metrics['candidate']['responsibility_group_recall']-metrics['baseline']['responsibility_group_recall']
     metrics['unrelated_context_delta'] = metrics['candidate']['unrelated_context_fraction']-metrics['baseline']['unrelated_context_fraction']
     return metrics
@@ -142,15 +149,18 @@ def stratified_metrics(eligible, incomplete, original_ids):
 
 def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candidate_ref,
              thresholds_ref, input_lock_ref, *, structured_path=None, structured_sha=None,
-             coverage_ref=None, repositories=None, review_batch_ref=None, review_receipt_ref=None):
+             coverage_ref=None, repositories=None, review_batch_ref=None, review_receipt_ref=None,
+             scoring_protocol_ref=None):
     """Validate raw arms and actual receipts before calculating any correctness."""
     reader = BoundReader(root)
     modules = (Path(__file__), Path(__file__).with_name('investigation_arms.py'),
                Path(__file__).with_name('review_consumption.py'),
-               Path(__file__).with_name('review_batches.py'))
+               Path(__file__).with_name('review_batches.py'),
+               Path(__file__).with_name('investigation_scoring.py'))
     implementation = {p.name:digest(p.read_bytes()) for p in modules}
     thresholds = reader.read(thresholds_ref)
     lock = reader.read(input_lock_ref)
+    protocol = validate_protocol(reader, scoring_protocol_ref) if scoring_protocol_ref else None
     if (thresholds_ref['sha256'] != FROZEN_THRESHOLDS_V1
             or thresholds.get('format') != 'investigation-evaluation-thresholds/v1'
             or input_lock_ref['sha256'] != thresholds['baseline_input_lock_sha256']
@@ -167,7 +177,7 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
         if (by_id[row['case_id']]['input_sha256'] != row['sha256']
                 or by_id[row['case_id']]['baseline_commit'] != row['baseline_commit']):
             raise ValueError('review packet differs from original frozen input lock')
-    pairs = compare_arms(reader, baseline_ref, candidate_ref, by_id)
+    pairs = compare_arms(reader, baseline_ref, candidate_ref, by_id, include_test_evidence=protocol is not None)
     coverage = validate_coverage(reader.read(coverage_ref),summary_sha,by_id) if coverage_ref else {}
     for cid, row in reviews.get('delta_review', {}).get('coverage', {}).items():
         if (cid not in by_id or not by_id[cid]['independent_review'] or
@@ -198,7 +208,8 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
         else:
             gaps.append(review['consumption_status'])
         if label is not None:
-            gaps.extend(source_scoring_protocol_gaps(label, pair['baseline'], pair['candidate']))
+            if protocol is None:
+                gaps.extend(source_scoring_protocol_gaps(label, pair['baseline'], pair['candidate']))
             unknown = sorted(classify_context(label,pair))
             if unknown:
                 gaps.append('two_arm_context_classification_incomplete')
@@ -210,7 +221,8 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
                'assistance':coverage[cid]['assistance'] if cid in coverage else 'unconfirmed'}
         if positive and not gaps:
             for arm in ('baseline','candidate'):
-                row[arm] = score_arm(label,pair[arm],gates['top_k'])
+                scorer = score_separated if protocol else score_arm
+                row[arm] = scorer(label,pair[arm],gates['top_k'])
             eligible.append(row)
         elif positive:
             incomplete.append(cid)
@@ -244,8 +256,10 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
         raise ValueError('human labels changed during scoring')
     if implementation != {p.name:digest(p.read_bytes()) for p in modules}:
         raise ValueError('scoring implementation changed during consumption')
-    return {'format':'investigation-paired-quality/v1','status':'blocked' if blocked else 'passed' if all(checks.values()) else 'failed',
-            'scoring_protocol':'complete_alternative_with_companions_in_top5_parent_proxies/v1',
+    return {'format':'investigation-paired-quality/v2' if protocol else 'investigation-paired-quality/v1',
+            'status':'blocked' if blocked else 'passed' if all(checks.values()) else 'failed',
+            'scoring_protocol':protocol if protocol else 'complete_alternative_with_companions_in_top5_parent_proxies/v1',
+            'scoring_protocol_sha256': scoring_protocol_ref['sha256'] if protocol else None,
             'summary_sha256':summary_sha,'baseline_manifest_sha256':baseline_ref['sha256'],
             'scoring_implementation_sha256':implementation,
             'candidate_manifest_sha256':candidate_ref['sha256'],'thresholds_sha256':thresholds_ref['sha256'],
@@ -275,12 +289,16 @@ def main():
     parser.add_argument('--repo',action='append',default=[])
     parser.add_argument('--review-batch', help='packet-relative path=SHA256')
     parser.add_argument('--review-receipt', help='packet-relative path=SHA256')
+    parser.add_argument('--scoring-protocol', type=Path)
+    parser.add_argument('--scoring-protocol-sha256')
     args=parser.parse_args()
     def ref(name):
         return {'path':str(getattr(args,name).resolve().relative_to(args.root.resolve())),
                 'sha256':getattr(args,name+'_sha256')}
     if (args.coverage is None)!=(args.coverage_sha256 is None):
         parser.error('coverage requires path and hash together')
+    if (args.scoring_protocol is None)!=(args.scoring_protocol_sha256 is None):
+        parser.error('scoring protocol requires path and hash together')
     repositories={}
     for value in args.repo:
         commit,path=value.split('=',1)
@@ -294,7 +312,8 @@ def main():
         structured_path=args.structured_labels,structured_sha=args.structured_sha256,
         coverage_ref=ref('coverage') if args.coverage else None,repositories=repositories,
         review_batch_ref=review_ref(args.review_batch) if args.review_batch else None,
-        review_receipt_ref=review_ref(args.review_receipt) if args.review_receipt else None),indent=2,ensure_ascii=False))
+        review_receipt_ref=review_ref(args.review_receipt) if args.review_receipt else None,
+        scoring_protocol_ref=ref('scoring_protocol') if args.scoring_protocol else None),indent=2,ensure_ascii=False))
 
 
 if __name__=='__main__':
