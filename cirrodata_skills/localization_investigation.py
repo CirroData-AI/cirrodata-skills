@@ -158,7 +158,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     policy_hash = sha256_file(policy_path)
     policy = validate_document(root, policy_path, "investigation-semantics.schema.json")
     problem, sql, query_source = bound_problem(contract, behavior=relation_index is not None)
-    features = project_problem(problem, policy, identifier_terms(problem), sql_text=sql)
+    features = project_problem(problem, policy, identifier_terms(problem), sql_text=sql,
+                               focus_text=contract['query'])
     from .sql_problem_features import identifier_parts
     features['focus_terms'] = sorted(identifier_parts(contract['query']))[:64]
     features['query_source'] = query_source
@@ -205,12 +206,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     direct_matches = {path: set(matched) for path, matched in candidates.items()}
     proposals, semantic_probes = operation_candidates(features, semantic_lookup, budget=max_terms - len(terms))
     for path, evidence in business_candidates.items():
-        if evidence['score'] >= proposals.get(path, {}).get('score', -1):
+        previous = proposals.get(path)
+        if previous is None or (evidence.get('retrieval_priority', 0), -evidence['score']) <= (
+                previous.get('retrieval_priority', 0), -previous['score']):
             proposals[path] = evidence
     for path, proposal in proposals.items():
         candidates.setdefault(path, set()).update(proposal["operation_tokens"])
         candidates[path].update(r['symbol'] for r in proposal.get('indexed_declarations', []))
-    ranked = sorted(candidates, key=lambda path: (path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
+    ranked = sorted(candidates, key=lambda path: (proposals.get(path, {}).get('retrieval_priority', 0),
+                                                path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
                                                 -len(candidates[path]), path))
     # Directory diversity must not postpone a bounded declared-business group
     # behind dozens of parser/reference packages and silently lose inheritance.
@@ -392,7 +396,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       "implementation_evidence_incomplete": implementation_incomplete,
                       "sql_assertion_scan": sql_scan,
                       "assertion_coverage": "unreviewed"})
-    files.sort(key=lambda item: (item['path'] not in business_priority_paths and item['path'] not in companion_paths,
+    files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
+                                item['path'] not in business_priority_paths and item['path'] not in companion_paths,
                                 -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
                                 -(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),
                                 -item["operation_evidence"].get("score", 0), -clue_strength(item["symbol_evidence"]),

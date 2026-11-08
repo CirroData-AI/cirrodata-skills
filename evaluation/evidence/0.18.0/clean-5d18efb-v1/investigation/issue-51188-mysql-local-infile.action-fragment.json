@@ -1,0 +1,91 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "v018-clean-issue-51188-mysql-local-infile",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "a464d6c5374ed18a81992196ab917c1ec6ff9270325b075af49249f9ef63ae2e",
+  "parent_sha256": null,
+  "request_sha256": "55df6dff8cc955f1232c1ea4545ba51a5e2ae4755c23637fc9eef98372db2a61",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+      "blob_id": "86d587bc9f653c037162daef657325540ace1da7",
+      "offset": 3407,
+      "length": 8192,
+      "terms": [
+        "MySqlLoadContext"
+      ],
+      "text": "    private static class MySqlLoadContext {\n        private boolean finished;\n        private HttpPut request;\n        private boolean isCancelled;\n\n        public MySqlLoadContext() {\n            this.finished = false;\n            this.isCancelled = false;\n        }\n\n        public boolean isFinished() {\n            return finished;\n        }\n\n        public void setFinished(boolean finished) {\n            this.finished = finished;\n        }\n\n        public HttpPut getRequest() {\n            return request;\n        }\n\n        public void setRequest(HttpPut request) {\n            this.request = request;\n        }\n\n        public boolean isCancelled() {\n            return isCancelled;\n        }\n\n        public void setCancelled(boolean cancelled) {\n            isCancelled = cancelled;\n        }\n    }\n\n    private static class MySqlLoadFailRecord {\n        private final String label;\n\n        private final String errorUrl;\n        private final long startTime;\n\n        public MySqlLoadFailRecord(String label, String errorUrl) {\n            this.label = label;\n            this.errorUrl = errorUrl;\n            this.startTime = System.currentTimeMillis();\n        }\n\n        public String getLabel() {\n            return label;\n        }\n\n        public String getErrorUrl() {\n            return errorUrl;\n        }\n\n        public boolean isExpired() {\n            // hard code the expired value for one day.\n            return System.currentTimeMillis() > startTime + 24 * 60 * 60 * 1000;\n        }\n    }\n\n    private final Map<String, MySqlLoadContext> loadContextMap = new ConcurrentHashMap<>();\n    private  EvictingQueue<MySqlLoadFailRecord> failedRecords;\n    private ScheduledExecutorService periodScheduler;\n\n    public MysqlLoadManager() {\n    }\n\n    public void start() {\n        this.periodScheduler = Executors.newScheduledThreadPool(1,\n                new CustomThreadFactory(\"mysql-load-fail-record-cleaner\"));\n        int poolSize = Config.mysql_load_thread_pool;\n        // MySqlLoad pool can accept 4 + 4 * 5 = 24  requests by default.\n        this.mysqlLoadPool = ThreadPoolManager.newDaemonFixedThreadPool(poolSize, poolSize * 5,\n                \"Mysql Load\", true);\n        this.failedRecords = EvictingQueue.create(Config.mysql_load_in_memory_record);\n        this.periodScheduler.scheduleAtFixedRate(this::cleanFailedRecords, 1, 24, TimeUnit.HOURS);\n    }\n\n    public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, LoadStmt stmt, String loadId)\n            throws IOException, UserException {\n        return executeMySqlLoadJobFromStmt(context, stmt.getDataDescriptions().get(0), loadId);\n    }\n\n    public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, DataDescription dataDesc, String loadId)\n            throws IOException, UserException {\n        LoadJobRowResult loadResult = new LoadJobRowResult();\n        List<String> filePaths = dataDesc.getFilePaths();\n        String database = ClusterNamespace.getNameFromFullName(dataDesc.getDbName());\n        String table = dataDesc.getTableName();\n        int oldTimeout = context.getExecTimeout();\n        int newTimeOut = extractTimeOut(dataDesc);\n        if (newTimeOut > oldTimeout) {\n            // set query timeout avoid by killed TimeoutChecker\n            SessionVariable sessionVariable = context.getSessionVariable();\n            sessionVariable.setIsSingleSetVar(true);\n            VariableMgr.setVar(sessionVariable,\n                    new SetVar(SessionVariable.QUERY_TIMEOUT, new StringLiteral(String.valueOf(newTimeOut))));\n        }\n        String token = Env.getCurrentEnv().getTokenManager().acquireToken();\n        boolean clientLocal = dataDesc.isClientLocal();\n        MySqlLoadContext loadContext = new MySqlLoadContext();\n        loadContextMap.put(loadId, loadContext);\n        LOG.info(\"Executing mysql load with id: {}.\", loadId);\n        try (final CloseableHttpClient httpclient = HttpClients.createDefault()) {\n            for (String file : filePaths) {\n                InputStreamEntity entity = getInputStreamEntity(context, clientLocal, file, loadId);\n                HttpPut request = generateRequestForMySqlLoad(entity, dataDesc, database, table, token);\n                loadContext.setRequest(request);\n                try (final CloseableHttpResponse response = httpclient.execute(request)) {\n                    String body = EntityUtils.toString(response.getEntity());\n                    JsonObject result = JsonParser.parseString(body).getAsJsonObject();\n                    if (!result.get(\"Status\").getAsString().equalsIgnoreCase(\"Success\")) {\n                        String errorUrl = Optional.ofNullable(result.get(\"ErrorURL\"))\n                                .map(JsonElement::getAsString).orElse(\"\");\n                        failedRecords.offer(new MySqlLoadFailRecord(loadId, errorUrl));\n                        LOG.warn(\"Execute mysql load failed with request: {} and response: {}, job id: {}\",\n                                request, body, loadId);\n                        throw new LoadException(result.get(\"Message\").getAsString() + \" with load id \" + loadId);\n                    }\n                    loadResult.incRecords(result.get(\"NumberLoadedRows\").getAsLong());\n                    loadResult.incSkipped(result.get(\"NumberFilteredRows\").getAsInt());\n                }\n            }\n        } catch (Throwable t) {\n            LOG.warn(\"Execute mysql load {} failed, msg: {}\", loadId, t);\n            // drain the data from client conn util empty packet received, otherwise the connection will be reset\n            if (clientLocal && loadContextMap.containsKey(loadId) && !loadContextMap.get(loadId).isFinished()) {\n                LOG.warn(\"Not drained yet, try reading left data from client connection for load {}.\", loadId);\n                ByteBuffer buffer = context.getMysqlChannel().fetchOnePacket();\n                // MySql client will send an empty packet when eof\n                while (buffer != null && buffer.limit() != 0) {\n                    buffer = context.getMysqlChannel().fetchOnePacket();\n                }\n                if (LOG.isDebugEnabled()) {\n                    LOG.debug(\"Finished reading the left bytes.\");\n                }\n            }\n            // make cancel message to user\n            if (loadContextMap.containsKey(loadId) && loadContextMap.get(loadId).isCancelled()) {\n                throw new LoadException(\"Cancelled\");\n            } else {\n                throw t;\n            }\n        } finally {\n            LOG.info(\"Mysql load job {} finished, loaded records: {}\", loadId, loadResult.getRecords());\n            loadContextMap.remove(loadId);\n        }\n        return loadResult;\n    }\n\n    public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, InsertStmt insertStmt, String loadId)\n            throws UserException, IOException {\n        return executeMySqlLoadJobFromStmt(context, (DataDescription) insertStmt.getDataDescList().get(0), loadId);\n    }\n\n    public void cancelMySqlLoad(String loadId) {\n        if (loadContextMap.containsKey(loadId)) {\n            loadContextMap.get(loadId).setCancelled(true);\n            loadContextMap.get(loadId).getRequest().abort();\n            LOG.info(\"Cancel MySqlLoad with id {}\", loadId);\n        } else {\n            LOG.info(\"Load id: {} may be already finished.\", loadId);\n        }\n    }\n\n    public String getErrorUrlByLoadId(String loadId) {\n        for (MySqlLoadFailRecord record : failedRecords) {\n            if (loadId.equals(record.getLabel())) {\n                return record.getErrorUrl();\n            }\n        }\n        return null;\n    }\n\n    private void cleanFailedRecords() {\n        while (!failedRecords.isEmpty() && failedRecords.peek().isExpired()) {\n            failedRecords.poll();\n        }\n    }\n\n    private int extractTimeOut(DataDescription desc) {\n        if (desc.getProperties() != null && desc.getProperties().containsKey(LoadStmt.TIMEOUT_PROPERTY)) {\n            return Integer.parseInt(desc.getProperties().get(LoadStmt.TIMEOUT_PROPERTY));\n        }\n        return -1;\n    }\n\n    private String getColumns(DataDescription desc) {\n        if (d",
+      "excerpt_sha256": "3b156763e55784cd07f5a51b4ea6ee5d715b7364b935783b04c90be9c3a2bbca",
+      "line_start": 83,
+      "symbols": [
+        {
+          "term": "MySqlLoadContext",
+          "kind": "type_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MySqlLoadContext",
+          "kind": "function_definition",
+          "line": 6,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MySqlLoadContext",
+          "kind": "code_reference",
+          "line": 62,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MySqlLoadContext",
+          "kind": "code_reference",
+          "line": 102,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MySqlLoadContext",
+          "kind": "code_reference",
+          "line": 102,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "88fd23fee06e003174dcf874470ede1bf108d824486e80a0bfda283711a4d0f7",
+  "round_read_bytes": 20285,
+  "cumulative_read_bytes": 20285,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+      "term": "MySqlLoadContext",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+      "term": "MySqlLoadContext",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+      "term": "MySqlLoadContext",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

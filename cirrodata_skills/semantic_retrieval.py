@@ -28,11 +28,15 @@ def operation_candidates(features: dict, lookup: Callable[[str], set[str]], *, b
             context = sorted(stem_tokens & set(operation.get('retrieval_context_tokens', operation["context_tokens"])))
             if not types and not path_operation and not (context and operation.get('require_all_symbols')):
                 continue
+            if (not types and not operation.get('require_all_symbols') and path_operation
+                    and set(path_operation) <= set(context) and not set(context) - set(path_operation)):
+                continue
             score = 2 * len(types) + 4 * len(context) + 2 * (len(path_operation) if operation.get('require_all_symbols') else bool(path_operation))
             proposal = {"operation_id": operation["id"], "operation_tokens": operation["symbol_tokens"],
+                        "retrieval_priority": operation.get('retrieval_priority', 0),
                         "type_references": types, "filename_context": context,
                         "filename_operation": path_operation, "score": score,
                         "confidence": "text_cooccurrence_only"}
-            if path not in proposals or proposal["score"] > proposals[path]["score"]:
+            if path not in proposals or (proposal['retrieval_priority'], -proposal['score']) < (proposals[path]['retrieval_priority'], -proposals[path]['score']):
                 proposals[path] = proposal
     return proposals, list(cache)

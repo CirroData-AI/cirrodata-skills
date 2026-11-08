@@ -1,0 +1,690 @@
+{
+  "format": "investigation-remaining-coverage-agent-draft/v1",
+  "status": "agent_draft_unsigned",
+  "reviewer": null,
+  "control_commit": "5d18efb224fcf1652fc15809dafbe90a014e0886",
+  "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+  "quality_baseline_control": "0d6317bfff5cca18b2976a8a799b19dca196087a",
+  "payload_digest": "sha256(json.dumps(payload, sort_keys=True, separators=(\",\",\":\")).encode())，不含human_approval",
+  "independence_note": "Agent起草前未读取历史上游修复补丁/PR或预测排名之外的答案；两臂上下文仅用于覆盖分类。本草稿不是独立人工审查。",
+  "gates_unmet": {
+    "reviewed_real_cases_min": 12,
+    "domain_groups_min": 6,
+    "cases_per_group_min": 2,
+    "without_dedicated_path_rule_families_min": 3,
+    "cross_layer_families_min": 1
+  },
+  "release_ready": false,
+  "held_out_claim": false,
+  "cases": [
+    {
+      "case_id": "issue-60213-cloud-restore-state",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "5fe508f69bc4e15fd4e5589db39576a4af5dfaaa09f038dbb391daaeb9c5620d",
+      "structured_label": {
+        "status": "agent_draft_unsigned",
+        "evidence_sufficiency": "sufficient_static_inference_not_runtime",
+        "basis": "CloudRestoreJob.gsonPostProcess(541行)只恢复storageVaultName且未调用super.gsonPostProcess()；RestoreJob.gsonPostProcess(2801行)才从@SerializedName(\"prop\")恢复reserveReplica等标志。云模式Gson回放后reserveReplica=false，replayCheckAndPrepareMeta改用replicaAlloc而非源分配，与\"回放后丢失\"一致。RestoreStmt仅解析属性，BackupHandler在云模式创建CloudRestoreJob，均只读。是否仅修CloudRestoreJob（补super调用）还是同时改RestoreJob属人工判断；未运行。",
+        "payload": {
+          "case_id": "issue-60213-cloud-restore-state",
+          "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+          "input_sha256": "5fe508f69bc4e15fd4e5589db39576a4af5dfaaa09f038dbb391daaeb9c5620d",
+          "responsibility_groups": [
+            {
+              "required_files": [
+                "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java"
+              ],
+              "required_companions": [],
+              "read_only_context": [
+                "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java",
+                "fe/fe-core/src/main/java/org/apache/doris/backup/BackupHandler.java",
+                "fe/fe-core/src/main/java/org/apache/doris/analysis/RestoreStmt.java"
+              ]
+            }
+          ],
+          "relevant_context_paths": [],
+          "unrelated_paths": [],
+          "source_blobs": {
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/RestoreStmt.java": "ddbf9110593d0f8da6aa90d97ae3feeda405e73f",
+            "fe/fe-core/src/main/java/org/apache/doris/backup/BackupHandler.java": "384cdd078601df23dbba61ab8071ff5dbfae27d8",
+            "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java": "cbddef392614b8acdb84a7fe30c231c4d2f7be70",
+            "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java": "4f0a7bce1b9b5bd28b5a901a358996343cfa03a1"
+          }
+        },
+        "payload_sha256": "8ffa09870de279c96129e23bea5512e7673d682b9d067df01c9b02a03cab35fd",
+        "human_approval": null
+      },
+      "coverage": {
+        "status": "agent_draft_unsigned",
+        "payload": {
+          "case_id": "issue-60213-cloud-restore-state",
+          "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+          "input_sha256": "5fe508f69bc4e15fd4e5589db39576a4af5dfaaa09f038dbb391daaeb9c5620d",
+          "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+          "domain": "storage/recovery",
+          "problem_family": "cloud_restore_replay_reserve_replica_state",
+          "without_dedicated_path_rule": false,
+          "cross_layer": false,
+          "assistance": "autonomous",
+          "basis": "云模式FE元数据回放中CloudRestoreJob未恢复reserve_replica状态；仅FE，不跨层。命中专用规则backup_restore_state_and_replica_semantics(CloudRestoreJob)，故非规则外。 自主仅指冻结首轮输入无人工源码提示且契约source_policy全false；不含后续辅助恢复。"
+        },
+        "payload_sha256": "adcf32860cd1a638a94d6ddf6014ef7ad0f8060aa6baf001275c0813aea6aa32",
+        "human_approval": null,
+        "rule_probe": {
+          "control_commit": "5d18efb224fcf1652fc15809dafbe90a014e0886",
+          "branch": "branch-3.1",
+          "applicable_dedicated_rules": [
+            "backup_restore_state_and_replica_semantics"
+          ],
+          "owner_rules": [
+            "backup_restore_state_and_replica_semantics"
+          ]
+        }
+      },
+      "investigation_validity": {
+        "arms": {
+          "baseline": {
+            "outcome": "blocked",
+            "complete_responsibility_hit": false,
+            "ranked_parent_groups": [],
+            "unrelated_files": 0,
+            "context_files": 0
+          },
+          "candidate": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": false,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/analysis"
+            ],
+            "unrelated_files": 0,
+            "context_files": 1
+          }
+        },
+        "could_be_scorable": true,
+        "blockers": [
+          "independent_human_approval_of_exact_label_payload",
+          "independent_human_approval_of_exact_coverage_payload",
+          "baseline_arm_blocked_counts_as_miss",
+          "no_runtime_reproduction"
+        ],
+        "aggregate_recall_computed": false
+      }
+    },
+    {
+      "case_id": "issue-64828-integer-division-boundary",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2",
+      "structured_label": {
+        "status": "agent_draft_unsigned",
+        "evidence_sufficiency": "sufficient_static_inference_not_runtime",
+        "basis": "DivideIntegralImpl::apply标量路径为a/(b+is_null)且无INT_MIN/-1保护；vector_constant带null_map走数组apply，Int64经libdivide分支，同样无该保护。职责唯一在int_div.h；int_div.cpp注册、function_binary_arithmetic.h调度为只读。FE IntegralDivide/ArithmeticExpr/ArithmeticFunctionBinder仅是函数入口/绑定，标为相关上下文而非职责；AnalyticExpr与两个FE测试辅助无关。",
+        "payload": {
+          "case_id": "issue-64828-integer-division-boundary",
+          "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+          "input_sha256": "4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2",
+          "responsibility_groups": [
+            {
+              "required_files": [
+                "be/src/vec/functions/int_div.h"
+              ],
+              "required_companions": [],
+              "read_only_context": [
+                "be/src/vec/functions/int_div.cpp",
+                "be/src/vec/functions/function_binary_arithmetic.h"
+              ]
+            }
+          ],
+          "relevant_context_paths": [
+            "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java"
+          ],
+          "unrelated_paths": [
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/FunctionTest.java",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java"
+          ],
+          "source_blobs": {
+            "be/src/vec/functions/function_binary_arithmetic.h": "c20d27767cd01a2d95dd4e70a5754599e5ff9a09",
+            "be/src/vec/functions/int_div.cpp": "9696bebf72b24ba401af37702eaf280391050c8f",
+            "be/src/vec/functions/int_div.h": "91952a3db258701af822476bd4e77c44cfc56fb0",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java": "92f303efdb08a06ee40db1d4b5d40357430a8117",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java": "0c189a7ca6a2c6e7ad001ec387921aa91ed86919",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/FunctionTest.java": "6a5289d018b54cf5cf988e3e4055e28c9f2d1875"
+          }
+        },
+        "payload_sha256": "9c90bce2bca799ed3d30ed7ac4831cdc751e9f4975f4ff3171709f8329709610",
+        "human_approval": null
+      },
+      "coverage": {
+        "status": "agent_draft_unsigned",
+        "payload": {
+          "case_id": "issue-64828-integer-division-boundary",
+          "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+          "input_sha256": "4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2",
+          "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+          "domain": "BE scalar/execution",
+          "problem_family": "integer_division_min_by_minus_one_overflow",
+          "without_dedicated_path_rule": false,
+          "cross_layer": false,
+          "assistance": "autonomous",
+          "basis": "BE整数除法INT_MIN/-1溢出；仅BE。专用规则be_integer_division_boundary(int_div.h)命中，故非规则外。 自主仅指冻结首轮输入无人工源码提示且契约source_policy全false；不含后续辅助恢复。"
+        },
+        "payload_sha256": "372a9091ec8546df6cf8b23e29878ca1ef516cf7a5819d7567126233183f118e",
+        "human_approval": null,
+        "rule_probe": {
+          "control_commit": "5d18efb224fcf1652fc15809dafbe90a014e0886",
+          "branch": "branch-3.1",
+          "applicable_dedicated_rules": [
+            "be_integer_division_boundary"
+          ],
+          "owner_rules": [
+            "be_integer_division_boundary"
+          ]
+        }
+      },
+      "investigation_validity": {
+        "arms": {
+          "baseline": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": false,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/analysis",
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions",
+              "be/src/vec/functions",
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis"
+            ],
+            "unrelated_files": 3,
+            "context_files": 8
+          },
+          "candidate": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": false,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/analysis",
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions",
+              "be/src/vec/functions",
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis"
+            ],
+            "unrelated_files": 3,
+            "context_files": 8
+          }
+        },
+        "could_be_scorable": true,
+        "blockers": [
+          "independent_human_approval_of_exact_label_payload",
+          "independent_human_approval_of_exact_coverage_payload",
+          "no_runtime_reproduction"
+        ],
+        "aggregate_recall_computed": false
+      }
+    },
+    {
+      "case_id": "development-68716-41-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+      "structured_label": {
+        "status": "agent_draft_unsigned",
+        "evidence_sufficiency": "alternatives_semantics_undecided",
+        "basis": "FE StringArithmetic.substringIndex用Pattern.quote切分后取末段；BE function_string_search.cpp从右rfind且offset-1回退，自重叠分隔符下两者分歧。规范语义未定（证据不足决定哪侧为准），故给FE/BE两个互斥备选。BuiltinScalarFunctions仅注册、测试为相关上下文；候选臂分布/目录类文件与问题无关。",
+        "payload": {
+          "case_id": "development-68716-41-v1",
+          "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+          "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+          "responsibility_groups": [
+            {
+              "required_files": [
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+              ],
+              "required_companions": [],
+              "read_only_context": [
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+                "be/src/exprs/function/function_string_search.cpp"
+              ]
+            },
+            {
+              "required_files": [
+                "be/src/exprs/function/function_string_search.cpp"
+              ],
+              "required_companions": [],
+              "read_only_context": [
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+              ]
+            }
+          ],
+          "relevant_context_paths": [
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+            "regression-test/suites/function_p0/test_substring_index.groovy",
+            "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+            "regression-test/suites/function_p0/test_substring_index_simple.groovy",
+            "regression-test/suites/nereids_function_p0/scalar_function/S.groovy",
+            "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+            "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+            "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy"
+          ],
+          "unrelated_paths": [
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+            "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+            "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+            "regression-test/suites/jsonb_p0/test_jsonb_distribution_column.groovy",
+            "be/src/exec/sink/vrow_distribution.cpp"
+          ],
+          "source_blobs": {
+            "be/src/exec/sink/vrow_distribution.cpp": "460467d74e1c1bb170a57c23d11cdbd7c97f28b7",
+            "be/src/exprs/function/function_string_search.cpp": "a7e3fa0cbf3b977563a70c5fc262f3117944d7f8",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java": "6fbc931341d5498fc054972292be3095e38d4b08",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java": "4ffc24fdb19a2c52f75156e4731f2f71cafb307e",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java": "5aa46f8a57b10a9f32a32fbc5323098e0e3b5d58",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java": "ef9a823fd01e3199c19cf47d2d432355a2099f36",
+            "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java": "6a08bfab63a5ab22d1849c57f8999850022eb1b8",
+            "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java": "a727d4386f774ac30e72e2389fac5eb660d27373",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java": "0995c68c55924738d16aacf790c303dbf85daf1a",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java": "b9312f65f02d17ee30218ac9f997d6a005986633",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+            "regression-test/suites/jsonb_p0/test_jsonb_distribution_column.groovy": "e26616e0d4050253aeb00226de0a93a7a48e6227"
+          }
+        },
+        "payload_sha256": "6d208d2b355148d79281146d4c1a9cad30dac73523aaab8949b4734ce9a3b550",
+        "human_approval": null
+      },
+      "coverage": {
+        "status": "agent_draft_unsigned",
+        "payload": {
+          "case_id": "development-68716-41-v1",
+          "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+          "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+          "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+          "domain": "BE scalar/execution",
+          "problem_family": "substring_index_overlapping_delimiter_fe_be_parity",
+          "without_dedicated_path_rule": false,
+          "cross_layer": true,
+          "assistance": "autonomous",
+          "basis": "FE常量折叠与BE执行的substring_index语义分歧，跨FE/BE；主领域沿用暂定BE scalar/execution，规范侧未定。专用规则fe_string_scalar_folding_consistency(StringArithmetic)命中备选A，故非规则外。 自主仅指冻结首轮输入无人工源码提示且契约source_policy全false；不含后续辅助恢复。"
+        },
+        "payload_sha256": "a0d7b83db39812a7c0ab990d4f545bdc8f07c4e1bfd792a28356252bddb16cea",
+        "human_approval": null,
+        "rule_probe": {
+          "control_commit": "5d18efb224fcf1652fc15809dafbe90a014e0886",
+          "branch": "branch-4.1",
+          "applicable_dedicated_rules": [
+            "fe_string_scalar_folding_consistency"
+          ],
+          "owner_rules": [
+            "fe_string_scalar_folding_consistency"
+          ]
+        }
+      },
+      "investigation_validity": {
+        "arms": {
+          "baseline": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": true,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable",
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar",
+              "be/src/exprs/function",
+              "fe/fe-core/src/main/java/org/apache/doris/catalog"
+            ],
+            "unrelated_files": 0,
+            "context_files": 11
+          },
+          "candidate": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": false,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/catalog",
+              "fe/fe-core/src/main/java/org/apache/doris/analysis",
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info",
+              "fe/fe-core/src/main/java/org/apache/doris/datasource/hive",
+              "fe/fe-core/src/main/java/org/apache/doris/datasource"
+            ],
+            "unrelated_files": 11,
+            "context_files": 11
+          }
+        },
+        "could_be_scorable": true,
+        "blockers": [
+          "independent_human_approval_of_exact_label_payload",
+          "independent_human_approval_of_exact_coverage_payload",
+          "canonical_semantics_undecided",
+          "no_runtime_reproduction"
+        ],
+        "aggregate_recall_computed": false
+      }
+    },
+    {
+      "case_id": "community-68722-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "817d36743a45a0ae6367b31e496635352273a102c84f549ca28143df11c8427e",
+      "structured_label": {
+        "status": "agent_draft_unsigned",
+        "evidence_sufficiency": "证据不足",
+        "basis": "FractionalLiteral.uncheckedCastTo对整型目标用new BigDecimal(value.toString())，按最短十进制串\"1.0E38\"截断得10^38；BE cast按double精确二进制值转换得99999999999999997748809823456034029568。哪侧为规范语义未定（证据不足），给FE/BE两备选。DoubleLiteral无LARGEINT分支，委托父类。Date/DateTime/Boolean/IntegerLike/StringLike字面量及其测试、分布类文件无关。",
+        "payload": {
+          "case_id": "community-68722-v1",
+          "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+          "input_sha256": "817d36743a45a0ae6367b31e496635352273a102c84f549ca28143df11c8427e",
+          "responsibility_groups": [
+            {
+              "required_files": [
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java"
+              ],
+              "required_companions": [],
+              "read_only_context": [
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/NumericLiteral.java",
+                "be/src/exprs/function/cast/cast_to_basic_number_common.h"
+              ]
+            },
+            {
+              "required_files": [
+                "be/src/exprs/function/cast/cast_to_basic_number_common.h"
+              ],
+              "required_companions": [],
+              "read_only_context": [
+                "be/src/exprs/function/cast/cast_to_int.h",
+                "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java"
+              ]
+            }
+          ],
+          "relevant_context_paths": [
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnBE.java"
+          ],
+          "unrelated_paths": [
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteral.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteral.java",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteralTest.java",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteralTest.java",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteralTest.java",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java"
+          ],
+          "source_blobs": {
+            "be/src/exprs/function/cast/cast_to_basic_number_common.h": "e79fbf06407c15e8da3eb6a2a040ffe0aeb2bc0c",
+            "be/src/exprs/function/cast/cast_to_int.h": "d1c1ce47851fd8f70d0bf607420cb3207777ed66",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java": "6fbc931341d5498fc054972292be3095e38d4b08",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java": "4ffc24fdb19a2c52f75156e4731f2f71cafb307e",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteral.java": "81517d3eae29652be2797b0608b207a161aacaf8",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java": "cbec0669eb6c474a05dc83e1b3795a743969b77e",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java": "113cb7824e10824be8723a59cb002217d81eb8c3",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java": "964aa06ff6cbeca7235bf417f7ab6f4269eb56d9",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java": "4a287143db0c26fd4d69606c5bf10e8ffe3146af",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java": "62d90bea06cbe999e5a8ed7da0b6ee5babc311b5",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java": "0260ba2e391bf97b49260f30922bc580cb265ac2",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/NumericLiteral.java": "c871a7dc03cc7a4e9b0b33333c1e40db4bb14afb",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteral.java": "148c3efb8529beaba9ff164c458a664628e10402",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteralTest.java": "5320e8a66586b0618db911cce943fc2fc03f2b4b",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteralTest.java": "cfdbb0c30cf90242a8922ba8eeaebc802ce6506d",
+            "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteralTest.java": "94499f1faa284bc1332af0446a57db67439ff033"
+          }
+        },
+        "payload_sha256": "ed09a1284f6bbbcc33460c6842e637484384e2ce04fae2aac9e939166c3f97c7",
+        "human_approval": null
+      },
+      "coverage": {
+        "status": "agent_draft_unsigned",
+        "payload": {
+          "case_id": "community-68722-v1",
+          "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+          "input_sha256": "817d36743a45a0ae6367b31e496635352273a102c84f549ca28143df11c8427e",
+          "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+          "domain": "FE analysis/rewrite",
+          "problem_family": "double_to_largeint_literal_column_parity",
+          "without_dedicated_path_rule": true,
+          "cross_layer": true,
+          "assistance": "autonomous",
+          "basis": "DOUBLE→LARGEINT的FE字面量折叠与BE列转换不一致，跨FE/BE；无4.1适用的专用路径规则，规则外。 自主仅指冻结首轮输入无人工源码提示且契约source_policy全false；不含后续辅助恢复。"
+        },
+        "payload_sha256": "5a80b91039a7647ec935066cc6db52ecf2cd4aa1352fb481008c83100bfdf52b",
+        "human_approval": null,
+        "rule_probe": {
+          "control_commit": "5d18efb224fcf1652fc15809dafbe90a014e0886",
+          "branch": "branch-4.1",
+          "applicable_dedicated_rules": [],
+          "owner_rules": []
+        }
+      },
+      "investigation_validity": {
+        "arms": {
+          "baseline": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": true,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal"
+            ],
+            "unrelated_files": 8,
+            "context_files": 11
+          },
+          "candidate": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": true,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal",
+              "fe/fe-core/src/main/java/org/apache/doris/catalog",
+              "fe/fe-core/src/main/java/org/apache/doris/analysis",
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info",
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules"
+            ],
+            "unrelated_files": 7,
+            "context_files": 11
+          }
+        },
+        "could_be_scorable": true,
+        "blockers": [
+          "independent_human_approval_of_exact_label_payload",
+          "independent_human_approval_of_exact_coverage_payload",
+          "responsibility_evidence_insufficient",
+          "no_runtime_reproduction"
+        ],
+        "aggregate_recall_computed": false
+      }
+    },
+    {
+      "case_id": "community-69062-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "858ca033a26fb20687b72d6df1a5c89d25f083f3a03599441df4f7fafbe8f6a2",
+      "structured_label": {
+        "status": "agent_draft_unsigned",
+        "evidence_sufficiency": "证据不足",
+        "basis": "InvertedIndexColumnWriter::add_values对未分词字符串调用new_inverted_index_field/add_document，CLuceneError经add_document转成INVERTED_INDEX_CLUCENE_ERROR返回并使整批失败。拒绝NUL的保护在第三方CLucene（输入前提），Doris侧是捕获并降级还是预先转义尚不能由源码裁定（证据不足）。观察到的全部路径均为分布/目录类，与问题无关。",
+        "payload": {
+          "case_id": "community-69062-v1",
+          "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+          "input_sha256": "858ca033a26fb20687b72d6df1a5c89d25f083f3a03599441df4f7fafbe8f6a2",
+          "responsibility_groups": [
+            {
+              "required_files": [
+                "be/src/storage/index/inverted/inverted_index_writer.cpp"
+              ],
+              "required_companions": [],
+              "read_only_context": [
+                "be/src/storage/segment/column_writer.cpp"
+              ]
+            }
+          ],
+          "relevant_context_paths": [],
+          "unrelated_paths": [
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+            "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+            "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+            "regression-test/suites/jsonb_p0/test_jsonb_distribution_column.groovy",
+            "be/src/exec/sink/vrow_distribution.cpp",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/DistributionInfo.java"
+          ],
+          "source_blobs": {
+            "be/src/exec/sink/vrow_distribution.cpp": "460467d74e1c1bb170a57c23d11cdbd7c97f28b7",
+            "be/src/storage/index/inverted/inverted_index_writer.cpp": "8e4730cc063a733ab49699ad0cd9c7239872f193",
+            "be/src/storage/segment/column_writer.cpp": "691d7e13f71ec209be5d42ec726ba1660339f84c",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java": "6fbc931341d5498fc054972292be3095e38d4b08",
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java": "4ffc24fdb19a2c52f75156e4731f2f71cafb307e",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/DistributionInfo.java": "955b692a2fcfa01fe9646ec9a869445073d5d8a7",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java": "5aa46f8a57b10a9f32a32fbc5323098e0e3b5d58",
+            "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java": "6a08bfab63a5ab22d1849c57f8999850022eb1b8",
+            "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java": "a727d4386f774ac30e72e2389fac5eb660d27373",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+            "regression-test/suites/jsonb_p0/test_jsonb_distribution_column.groovy": "e26616e0d4050253aeb00226de0a93a7a48e6227"
+          }
+        },
+        "payload_sha256": "9bb172ddecc47fd9f079325358482388828e503ace7a1e9d5041fa88f96a7f28",
+        "human_approval": null
+      },
+      "coverage": {
+        "status": "agent_draft_unsigned",
+        "payload": {
+          "case_id": "community-69062-v1",
+          "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+          "input_sha256": "858ca033a26fb20687b72d6df1a5c89d25f083f3a03599441df4f7fafbe8f6a2",
+          "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+          "domain": "storage/recovery",
+          "problem_family": "inverted_index_untokenized_embedded_nul_write",
+          "without_dedicated_path_rule": true,
+          "cross_layer": false,
+          "assistance": "autonomous",
+          "basis": "未分词倒排索引写入遇NUL的CLucene异常使整批失败；仅Doris BE（CLucene为第三方，不计Doris跨层）。无4.1适用专用规则，规则外。主领域storage而非LOAD为Agent判断。 自主仅指冻结首轮输入无人工源码提示且契约source_policy全false；不含后续辅助恢复。"
+        },
+        "payload_sha256": "f40b6b5b4ba89537965d5abeb1d5decc7fe4bf331fd07292b0034afe01abe1fb",
+        "human_approval": null,
+        "rule_probe": {
+          "control_commit": "5d18efb224fcf1652fc15809dafbe90a014e0886",
+          "branch": "branch-4.1",
+          "applicable_dedicated_rules": [],
+          "owner_rules": []
+        }
+      },
+      "investigation_validity": {
+        "arms": {
+          "baseline": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": false,
+            "ranked_parent_groups": [],
+            "unrelated_files": 0,
+            "context_files": 0
+          },
+          "candidate": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": false,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/catalog",
+              "fe/fe-core/src/main/java/org/apache/doris/analysis",
+              "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info",
+              "fe/fe-core/src/main/java/org/apache/doris/datasource/hive",
+              "fe/fe-core/src/main/java/org/apache/doris/datasource"
+            ],
+            "unrelated_files": 11,
+            "context_files": 11
+          }
+        },
+        "could_be_scorable": true,
+        "blockers": [
+          "independent_human_approval_of_exact_label_payload",
+          "independent_human_approval_of_exact_coverage_payload",
+          "responsibility_evidence_insufficient",
+          "baseline_arm_empty_context_counts_as_miss",
+          "no_runtime_reproduction"
+        ],
+        "aggregate_recall_computed": false
+      }
+    },
+    {
+      "case_id": "community-66024-v1",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "63eb9c9add694b743f9573b6a650f8a7f8a2372e292552b436b88c26b587c734",
+      "structured_label": {
+        "status": "existing_exact_approval_preserved_not_redrafted",
+        "approved_payload_sha256": "a55ecc593fd25541237b681c51bed00270d9fcf53bdb5233a16e0c996bc6de81",
+        "payload": null,
+        "payload_sha256": null,
+        "human_approval": null
+      },
+      "coverage": {
+        "status": "agent_draft_unsigned",
+        "payload": {
+          "case_id": "community-66024-v1",
+          "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+          "input_sha256": "63eb9c9add694b743f9573b6a650f8a7f8a2372e292552b436b88c26b587c734",
+          "summary_sha256": "e5c43e7993d319231d029432e3cfeca2ff3a10bfed38d08c6b2fe1ac7e4b6c6c",
+          "domain": "auth/transaction",
+          "problem_family": "http_metadata_privilege_filtering",
+          "without_dedicated_path_rule": true,
+          "cross_layer": false,
+          "assistance": "unknown",
+          "basis": "HTTP元数据接口未按SHOW权限过滤；仅FE。无专用规则。原始契约unavailable，assistance无法确认为autonomous/assisted，validate_coverage不接受unknown，本行不可消费。"
+        },
+        "payload_sha256": "c7accd25a69bfa2d69ce5caee4062e6d7d54119a9f5f4f2e818dc733b3ca1a4f",
+        "human_approval": null,
+        "rule_probe": {
+          "control_commit": "5d18efb224fcf1652fc15809dafbe90a014e0886",
+          "branch": "branch-3.1",
+          "applicable_dedicated_rules": [],
+          "owner_rules": []
+        }
+      },
+      "investigation_validity": {
+        "arms": {
+          "baseline": {
+            "outcome": "unavailable",
+            "complete_responsibility_hit": false,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest",
+              "be/src/http",
+              "be/src/service",
+              "fe/fe-core/src/main/java/org/apache/doris/httpv2/meta",
+              "fe/fe-core/src/main/java/org/apache/doris/httpv2/restv2"
+            ],
+            "unrelated_files": 7,
+            "context_files": 11
+          },
+          "candidate": {
+            "outcome": "report_produced",
+            "complete_responsibility_hit": false,
+            "ranked_parent_groups": [
+              "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest",
+              "fe/fe-core/src/main/java/org/apache/doris/resource",
+              "fe/fe-core/src/main/java/org/apache/doris/system",
+              "be/src/http",
+              "be/src/service"
+            ],
+            "unrelated_files": 6,
+            "context_files": 11
+          }
+        },
+        "could_be_scorable": false,
+        "blockers": [
+          "original_contract_or_attempt_unavailable",
+          "assistance_unknown_not_consumable",
+          "independent_human_approval_of_exact_coverage_payload",
+          "required_companion_is_test_kind_never_selected",
+          "no_runtime_reproduction"
+        ],
+        "aggregate_recall_computed": false
+      }
+    }
+  ]
+}

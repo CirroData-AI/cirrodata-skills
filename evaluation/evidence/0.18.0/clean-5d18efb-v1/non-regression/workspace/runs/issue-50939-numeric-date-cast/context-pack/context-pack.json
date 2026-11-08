@@ -1,0 +1,1299 @@
+{
+  "version": "2026-10-27-v1.31-semantic-review-contract",
+  "task": {
+    "query": "On branch-3.1, casting the fractional numeric value 1.01 to DATE incorrectly returns 2000-01-01. Invalid fractional numeric DATE input should return NULL while valid YYYYMMDD numeric casts remain supported.\nSELECT CAST(1.01 AS DATE);\n2000-01-01\nNULL",
+    "task_type": "wrong_result_bugfix",
+    "classification_reasons": [
+      "explicit task_type=wrong_result_bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "SQLCorrectness"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-50939-numeric-date-cast/patch-plan.json",
+    "index_dir": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/repo-index",
+    "repo_dir": "/private/tmp/v018-protocol-build.Q96p9J/doris31",
+    "changed_files_count": 0,
+    "index_source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "index_provenance": "bound",
+    "context_files_count": 11,
+    "tokens_used": [
+      "01",
+      "2000",
+      "add",
+      "add_a_sql_regression_case_under_regression_test_suites_that_fails_before_the_fix_and_passes_after_it",
+      "after",
+      "array",
+      "be_numeric_date_cast_semantics",
+      "be_numeric_to_date_cast",
+      "before",
+      "belongs",
+      "branch",
+      "bugfix",
+      "case",
+      "cast",
+      "cast_array_function",
+      "cast_array_functions_by_literal",
+      "cast_date_decimal",
+      "cast_function",
+      "cast_string_to_array",
+      "cast_to_datetime",
+      "casting",
+      "casts",
+      "caused",
+      "changed",
+      "changed_files",
+      "check",
+      "compare",
+      "compare_explain_plans_and_identify_whether_the_wrong_result_is_caused_by_fe_planning_or_be_execution",
+      "compare_results_with_nereids_enabled_and_disabled",
+      "comparison",
+      "confirmed",
+      "conservative",
+      "controls",
+      "conversion",
+      "correctness",
+      "correctness_p0",
+      "create",
+      "create_or_locate_a_minimal_sql_reproduction_before_selecting_a_patch_location",
+      "date",
+      "datetime",
+      "decimal",
+      "disabled",
+      "do_not_modify_optimizer_rules_until_the_wrong_plan_shape_is_confirmed",
+      "dynamic",
+      "enabled",
+      "execution",
+      "explain",
+      "explain_nereids_off",
+      "explain_nereids_on",
+      "explain_with_nereids_enabled_is_required",
+      "fails",
+      "fe",
+      "files",
+      "fix",
+      "fractional",
+      "fractional_numeric_to_date_conversion_validity_belongs_to_the_be_vectorized_cast_implementation",
+      "function",
+      "functions",
+      "groovy",
+      "high",
+      "identify",
+      "implementation",
+      "incorrectly",
+      "input",
+      "invalid",
+      "invalid_fractional_input_regression",
+      "it",
+      "json",
+      "literal",
+      "locate",
+      "location",
+      "minimal",
+      "modify",
+      "nereids",
+      "nereids_p0",
+      "no",
+      "no_changed_files_were_provided_planning_will_be_conservative",
+      "no_dynamic_selected_tests_plan_was_provided",
+      "no_route_pr_check_json_was_provided",
+      "no_test_execution_report_json_was_provided"
+    ],
+    "snippets_dir": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-50939-numeric-date-cast/context-pack/snippets",
+    "production_expansion_files_count": 7,
+    "context_total_bytes": 49573
+  },
+  "context_files": [
+    {
+      "path": "be/src/vec/functions/function_cast.h",
+      "score": 367.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+rule-review-context+test-to-production-expansion",
+      "reason": "Declarative production candidate from be_numeric_date_cast_semantics. | Read-only declarative review context from be_numeric_date_cast_semantics. | direct_hint_match. Inferred from selected tests / SQL hints. production expansion path terms: cast, function, functions | production expansion symbol terms: cast, date, decimal, function | matched production symbols: DateLUTImpl, ColumnDecimal, extract_to_decimal_scale, TimeCast, static_cast_set, constexpr | typed numeric/decimal-to-date conversion maps to the vectorized CAST implementation | Token overlap: cast, date, decimal, function, functions, result | semantic path term:cast | semantic path term:function | semantic path term:function_cast | semantic path token group:cast,function | semantic symbol term:ColumnDecimal,convertImplToTimeType,execute,scale",
+      "selection_reason": "Declarative production candidate from be_numeric_date_cast_semantics. | Read-only declarative review context from be_numeric_date_cast_semantics. | direct_hint_match. Inferred from selected tests / SQL hints. production expansion path terms: cast, function, functions | production expansion symbol terms: cast, date, decimal, function | matched production symbols: DateLUTImpl, ColumnDecimal, extract_to_decimal_scale, TimeCast, static_cast_set, constexpr | typed numeric/decimal-to-date conversion maps to the vectorized CAST implementation | Token overlap: cast, date, decimal, function, functions, result | semantic path term:cast | semantic path term:function | semantic path term:function_cast | semantic path token group:cast,function | semantic symbol term:ColumnDecimal,convertImplToTimeType,execute,scale",
+      "rule_ids": [
+        "be_string_split_return_semantics",
+        "be_numeric_date_cast_semantics",
+        "be_datetime_scalar_null_semantics",
+        "be_vectorized_function_execution",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "cast",
+        "date",
+        "decimal",
+        "function",
+        "functions",
+        "result"
+      ],
+      "symbols": [
+        {
+          "name": "DateLUTImpl",
+          "kind": "class",
+          "container": null,
+          "line_start": 96,
+          "line_end": 96,
+          "signature": "class DateLUTImpl;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ColumnDecimal",
+          "kind": "class",
+          "container": null,
+          "line_start": 100,
+          "line_end": 100,
+          "signature": "class ColumnDecimal;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "extract_to_decimal_scale",
+          "kind": "function",
+          "container": null,
+          "line_start": 104,
+          "line_end": 104,
+          "signature": "inline UInt32 extract_to_decimal_scale(const ColumnWithTypeAndName& named_column) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "TimeCast",
+          "kind": "struct",
+          "container": null,
+          "line_start": 127,
+          "line_end": 127,
+          "signature": "struct TimeCast {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "static_cast_set",
+          "kind": "function",
+          "container": null,
+          "line_start": 256,
+          "line_end": 256,
+          "signature": "static void static_cast_set(ToFieldType& to, const FromFieldType& from) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 277,
+          "line_end": 277,
+          "signature": "if constexpr (IsDataTypeDecimal<FromDataType> || IsDataTypeDecimal<ToDataType>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 291,
+          "line_end": 291,
+          "signature": "if constexpr (IsDataTypeDecimal<FromDataType>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 303,
+          "line_end": 303,
+          "signature": "if constexpr (IsDataTypeDecimal<ToDataType>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 332,
+          "line_end": 332,
+          "signature": "if constexpr (IsDataTypeDecimal<FromDataType> || IsDataTypeDecimal<ToDataType>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 374,
+          "line_end": 374,
+          "signature": "if constexpr (IsDateTimeType<ToDataType>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 392,
+          "line_end": 392,
+          "signature": "if constexpr (IsDateTimeV2Type<ToDataType> && IsDateV2Type<FromDataType>) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 402,
+          "line_end": 402,
+          "signature": "if constexpr (IsDateTimeType<ToDataType> && IsDateV2Type<FromDataType>) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 78,
+          "end_line": 114,
+          "reason": "matched class symbol DateLUTImpl",
+          "text": "   78: #include \"vec/data_types/data_type_ipv4.h\"\n   79: #include \"vec/data_types/data_type_ipv6.h\"\n   80: #include \"vec/data_types/data_type_jsonb.h\"\n   81: #include \"vec/data_types/data_type_map.h\"\n   82: #include \"vec/data_types/data_type_nullable.h\"\n   83: #include \"vec/data_types/data_type_number.h\"\n   84: #include \"vec/data_types/data_type_object.h\"\n   85: #include \"vec/data_types/data_type_string.h\"\n   86: #include \"vec/data_types/data_type_struct.h\"\n   87: #include \"vec/data_types/data_type_time.h\"\n   88: #include \"vec/data_types/data_type_time_v2.h\"\n   89: #include \"vec/data_types/serde/data_type_serde.h\"\n   90: #include \"vec/functions/function.h\"\n   91: #include \"vec/functions/function_helpers.h\"\n   92: #include \"vec/io/reader_buffer.h\"\n   93: #include \"vec/runtime/time_value.h\"\n   94: #include \"vec/runtime/vdatetime_value.h\"\n   95: \n   96: class DateLUTImpl;\n   97: \n   98: namespace doris::vectorized {\n   99: template <typename T>\n  100: class ColumnDecimal;\n  101: /** Type conversion functions.\n  102:   * toType - conversion in \"natural way\";\n  103:   */\n  104: inline UInt32 extract_to_decimal_scale(const ColumnWithTypeAndName& named_column) {\n  105:     const auto* arg_type = named_column.type.get();\n  106:     bool ok = check_and_get_data_type<DataTypeUInt64>(arg_type) ||\n  107:               check_and_get_data_type<DataTypeUInt32>(arg_type) ||\n  108:               check_and_get_data_type<DataTypeUInt16>(arg_type) ||\n  109:               check_and_get_data_type<DataTypeUInt8>(arg_type);\n  110:     if (!ok) {\n  111:         throw doris::Exception(ErrorCode::INVALID_ARGUMENT, \"Illegal type of toDecimal() scale {}\",\n  112:                                named_column.type->get_name());\n  113:     }\n  114: "
+        },
+        {
+          "start_line": 238,
+          "end_line": 274,
+          "reason": "matched function symbol static_cast_set",
+          "text": "  238:         return true;\n  239:     }\n  240: };\n  241: \n  242: /** Conversion of number types to each other, enums to numbers, dates and datetimes to numbers and back: done by straight assignment.\n  243:   *  (Date is represented internally as number of days from some day; DateTime - as unix timestamp)\n  244:   */\n  245: template <typename FromDataType, typename ToDataType, typename Name>\n  246: struct ConvertImpl {\n  247:     using FromFieldType = typename FromDataType::FieldType;\n  248:     using ToFieldType = typename ToDataType::FieldType;\n  249: \n  250:     // `static_cast_set` is introduced to wrap `static_cast` and handle special cases.\n  251:     // Doris uses `uint8` to represent boolean values internally.\n  252:     // Directly `static_cast` to `uint8` can result in non-0/1 values,\n  253:     // To address this, `static_cast_set` performs an additional check:\n  254:     //  For `uint8` types, it explicitly uses `static_cast<bool>` to ensure\n  255:     //  the result is either 0 or 1.\n  256:     static void static_cast_set(ToFieldType& to, const FromFieldType& from) {\n  257:         // uint8_t now use as boolean in doris\n  258:         if constexpr (std::is_same_v<uint8_t, ToFieldType>) {\n  259:             to = static_cast<bool>(from);\n  260:         } else {\n  261:             to = static_cast<ToFieldType>(from);\n  262:         }\n  263:     }\n  264: \n  265:     template <typename Additions = void*>\n  266:     static Status execute(FunctionContext* context, Block& block, const ColumnNumbers& arguments,\n  267:                           size_t result, size_t input_rows_count,\n  268:                           Additions additions = Additions()) {\n  269:         const ColumnWithTypeAndName& named_from = block.get_by_position(arguments[0]);\n  270: \n  271:         using ColVecFrom =\n  272:                 std::conditional_t<IsDecimalNumber<FromFieldType>, ColumnDecimal<FromFieldType>,\n  273:                                    ColumnVector<FromFieldType>>;\n  274:         using ColVecTo = std::conditional_t<IsDecimalNumber<ToFieldType>,"
+        },
+        {
+          "start_line": 285,
+          "end_line": 321,
+          "reason": "matched function symbol constexpr",
+          "text": "  285:         if (const ColVecFrom* col_from =\n  286:                     check_and_get_column<ColVecFrom>(named_from.column.get())) {\n  287:             typename ColVecTo::MutablePtr col_to = nullptr;\n  288:             UInt32 from_precision = NumberTraits::max_ascii_len<FromFieldType>();\n  289:             UInt32 from_scale = 0;\n  290: \n  291:             if constexpr (IsDataTypeDecimal<FromDataType>) {\n  292:                 const auto& from_decimal_type = assert_cast<const FromDataType&>(*named_from.type);\n  293:                 from_precision = from_decimal_type.get_precision();\n  294:                 from_scale = from_decimal_type.get_scale();\n  295:             }\n  296: \n  297:             UInt32 to_max_digits = 0;\n  298:             UInt32 to_precision = 0;\n  299:             UInt32 to_scale = 0;\n  300: \n  301:             ToFieldType max_result {0};\n  302:             ToFieldType min_result {0};\n  303:             if constexpr (IsDataTypeDecimal<ToDataType>) {\n  304:                 to_max_digits = NumberTraits::max_ascii_len<typename ToFieldType::NativeType>();\n  305: \n  306:                 to_precision = ((PrecisionScaleArg)additions).precision;\n  307:                 ToDataType::check_type_precision(to_precision);\n  308: \n  309:                 to_scale = ((PrecisionScaleArg)additions).scale;\n  310:                 ToDataType::check_type_scale(to_scale);\n  311:                 col_to = ColVecTo::create(0, to_scale);\n  312: \n  313:                 max_result = ToDataType::get_max_digits_number(to_precision);\n  314:                 min_result = -max_result;\n  315:             } else {\n  316:                 col_to = ColVecTo::create();\n  317:             }\n  318:             if constexpr (IsDataTypeNumber<ToDataType>) {\n  319:                 max_result = type_limit<ToFieldType>::max();\n  320:                 min_result = type_limit<ToFieldType>::min();\n  321:             }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10782
+    },
+    {
+      "path": "be/src/vec/functions/function_cast.cpp",
+      "score": 343.5,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+rule-review-context+test-to-production-expansion",
+      "reason": "Declarative production candidate from be_numeric_date_cast_semantics. | Read-only declarative review context from be_numeric_date_cast_semantics. | direct_hint_match. Inferred from selected tests / SQL hints. production expansion path terms: cast, function, functions | production expansion symbol terms: cast, function | matched production symbols: register_function_cast | typed numeric/decimal-to-date conversion maps to the vectorized CAST implementation | Token overlap: cast, function, functions | semantic path term:cast | semantic path term:function | semantic path term:function_cast | semantic path token group:cast,function",
+      "selection_reason": "Declarative production candidate from be_numeric_date_cast_semantics. | Read-only declarative review context from be_numeric_date_cast_semantics. | direct_hint_match. Inferred from selected tests / SQL hints. production expansion path terms: cast, function, functions | production expansion symbol terms: cast, function | matched production symbols: register_function_cast | typed numeric/decimal-to-date conversion maps to the vectorized CAST implementation | Token overlap: cast, function, functions | semantic path term:cast | semantic path term:function | semantic path term:function_cast | semantic path token group:cast,function",
+      "rule_ids": [
+        "be_string_split_return_semantics",
+        "be_numeric_date_cast_semantics",
+        "be_datetime_scalar_null_semantics",
+        "be_vectorized_function_execution",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "cast",
+        "function",
+        "functions"
+      ],
+      "symbols": [
+        {
+          "name": "register_function_cast",
+          "kind": "function",
+          "container": null,
+          "line_start": 25,
+          "line_end": 25,
+          "signature": "void register_function_cast(SimpleFunctionFactory& factory) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 7,
+          "end_line": 28,
+          "reason": "matched function symbol register_function_cast",
+          "text": "    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: // This file is copied from\n   18: // https://github.com/ClickHouse/ClickHouse/blob/master/src/Functions/FunctionsConversion.h\n   19: // and modified by Doris\n   20: #include \"vec/functions/function_cast.h\"\n   21: \n   22: #include \"vec/functions/simple_function_factory.h\"\n   23: \n   24: namespace doris::vectorized {\n   25: void register_function_cast(SimpleFunctionFactory& factory) {\n   26:     factory.register_function<FunctionBuilderCast>();\n   27: }\n   28: } // namespace doris::vectorized"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 3167
+    },
+    {
+      "path": "be/src/vec/functions/simple_function_factory.h",
+      "score": 343.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "direct-include-companion",
+      "reason": "Direct repository header included by be/src/vec/functions/function_cast.cpp; companion of a high-confidence C/C++ implementation candidate.",
+      "selection_reason": "Direct repository header included by be/src/vec/functions/function_cast.cpp; companion of a high-confidence C/C++ implementation candidate.",
+      "rule_ids": [
+        "be_string_split_return_semantics",
+        "be_numeric_date_cast_semantics",
+        "be_datetime_scalar_null_semantics",
+        "be_vectorized_function_execution",
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "cast",
+        "function",
+        "functions"
+      ],
+      "symbols": [
+        {
+          "name": "SimpleFunctionFactory",
+          "kind": "class",
+          "container": null,
+          "line_start": 33,
+          "line_end": 33,
+          "signature": "class SimpleFunctionFactory;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "SimpleFunctionFactory",
+          "kind": "class",
+          "container": null,
+          "line_start": 115,
+          "line_end": 115,
+          "signature": "class SimpleFunctionFactory {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "register_function",
+          "kind": "function",
+          "container": null,
+          "line_start": 128,
+          "line_end": 128,
+          "signature": "void register_function(const std::string& name, const Creator& ptr) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "Function",
+          "kind": "class",
+          "container": null,
+          "line_start": 143,
+          "line_end": 143,
+          "signature": "template <class Function>",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "register_function",
+          "kind": "function",
+          "container": null,
+          "line_start": 144,
+          "line_end": 144,
+          "signature": "void register_function() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "constexpr",
+          "kind": "function",
+          "container": null,
+          "line_start": 145,
+          "line_end": 145,
+          "signature": "if constexpr (std::is_base_of<IFunction, Function>::value) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "Function",
+          "kind": "class",
+          "container": null,
+          "line_start": 152,
+          "line_end": 152,
+          "signature": "template <class Function>",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "register_function",
+          "kind": "function",
+          "container": null,
+          "line_start": 153,
+          "line_end": 153,
+          "signature": "void register_function(std::string name) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "Function",
+          "kind": "class",
+          "container": null,
+          "line_start": 158,
+          "line_end": 158,
+          "signature": "template <class Function>",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "register_alternative_function",
+          "kind": "function",
+          "container": null,
+          "line_start": 159,
+          "line_end": 159,
+          "signature": "void register_alternative_function(std::string name) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "createDefaultFunction",
+          "kind": "function",
+          "container": null,
+          "line_start": 224,
+          "line_end": 224,
+          "signature": "static FunctionBuilderPtr createDefaultFunction() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "temporary_function_update",
+          "kind": "function",
+          "container": null,
+          "line_start": 229,
+          "line_end": 229,
+          "signature": "void temporary_function_update(int fe_version_now, std::string& name) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 15,
+          "end_line": 51,
+          "reason": "matched class symbol SimpleFunctionFactory",
+          "text": "   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: // This file is copied from\n   18: // https://github.com/ClickHouse/ClickHouse/blob/master/src/Functions/registerFunctions.h\n   19: // and modified by Doris\n   20: \n   21: #pragma once\n   22: \n   23: #include <mutex>\n   24: #include <string>\n   25: \n   26: #include \"agent/be_exec_version_manager.h\"\n   27: #include \"vec/functions/function.h\"\n   28: \n   29: namespace doris::vectorized {\n   30: \n   31: constexpr auto DECIMAL256_FUNCTION_SUFFIX {\"_decimal256\"};\n   32: \n   33: class SimpleFunctionFactory;\n   34: \n   35: void register_function_size(SimpleFunctionFactory& factory);\n   36: void register_function_comparison(SimpleFunctionFactory& factory);\n   37: void register_function_comparison_eq_for_null(SimpleFunctionFactory& factory);\n   38: void register_function_hll(SimpleFunctionFactory& factory);\n   39: void register_function_logical(SimpleFunctionFactory& factory);\n   40: void register_function_case(SimpleFunctionFactory& factory);\n   41: void register_function_cast(SimpleFunctionFactory& factory);\n   42: void register_function_encode_varchar(SimpleFunctionFactory& factory);\n   43: void register_function_conv(SimpleFunctionFactory& factory);\n   44: void register_function_decode_as_varchar(SimpleFunctionFactory& factory);\n   45: void register_function_plus(SimpleFunctionFactory& factory);\n   46: void register_function_minus(SimpleFunctionFactory& factory);\n   47: void register_function_multiply(SimpleFunctionFactory& factory);\n   48: void register_function_divide(SimpleFunctionFactory& factory);\n   49: void register_function_int_div(SimpleFunctionFactory& factory);\n   50: void register_function_bit(SimpleFunctionFactory& factory);\n   51: void register_function_bit_count(SimpleFunctionFactory& factory);"
+        },
+        {
+          "start_line": 97,
+          "end_line": 133,
+          "reason": "matched class symbol SimpleFunctionFactory",
+          "text": "   97: void register_function_variant_element(SimpleFunctionFactory& factory);\n   98: void register_function_geo(SimpleFunctionFactory& factory);\n   99: void register_function_multi_string_position(SimpleFunctionFactory& factory);\n  100: void register_function_multi_string_search(SimpleFunctionFactory& factory);\n  101: void register_function_width_bucket(SimpleFunctionFactory& factory);\n  102: void register_function_ignore(SimpleFunctionFactory& factory);\n  103: void register_function_encryption(SimpleFunctionFactory& factory);\n  104: void register_function_regexp_extract(SimpleFunctionFactory& factory);\n  105: void register_function_hex_variadic(SimpleFunctionFactory& factory);\n  106: void register_function_match(SimpleFunctionFactory& factory);\n  107: void register_function_tokenize(SimpleFunctionFactory& factory);\n  108: void register_function_url(SimpleFunctionFactory& factory);\n  109: void register_function_ip(SimpleFunctionFactory& factory);\n  110: void register_function_multi_match(SimpleFunctionFactory& factory);\n  111: void register_function_assert_true(SimpleFunctionFactory& factory);\n  112: void register_function_split_by_regexp(SimpleFunctionFactory& factory);\n  113: void register_function_variant_type(SimpleFunctionFactory& factory);\n  114: \n  115: class SimpleFunctionFactory {\n  116:     using Creator = std::function<FunctionBuilderPtr()>;\n  117:     using FunctionCreators = phmap::flat_hash_map<std::string, Creator>;\n  118:     using FunctionIsVariadic = phmap::flat_hash_set<std::string>;\n  119:     /// @TEMPORARY: for be_exec_version=5.\n  120:     /// whenever change this, please make sure old functions was all cleared. otherwise the version now-1 will think it should do replacement\n  121:     /// which actually should be done by now-2 version.\n  122:     constexpr static int NEWEST_VERSION_FUNCTION_SUBSTITUTE = 5;\n  123: \n  124:     /// @TEMPORARY: for be_exec_version=8.\n  125:     constexpr static int NEWEST_VERSION_EXPLODE_MULTI_PARAM = 8;\n  126: \n  127: public:\n  128:     void register_function(const std::string& name, const Creator& ptr) {\n  129:         DataTypes types = ptr()->get_variadic_argument_types();\n  130:         // types.empty() means function is not variadic\n  131:         if (!types.empty()) {\n  132:             function_variadic_set.insert(name);\n  133:         }"
+        },
+        {
+          "start_line": 134,
+          "end_line": 170,
+          "reason": "matched class symbol Function",
+          "text": "  134:         std::string key_str = name;\n  135:         if (!types.empty()) {\n  136:             for (const auto& type : types) {\n  137:                 key_str.append(type->get_family_name());\n  138:             }\n  139:         }\n  140:         function_creators[key_str] = ptr;\n  141:     }\n  142: \n  143:     template <class Function>\n  144:     void register_function() {\n  145:         if constexpr (std::is_base_of<IFunction, Function>::value) {\n  146:             register_function(Function::name, &createDefaultFunction<Function>);\n  147:         } else {\n  148:             register_function(Function::name, &Function::create);\n  149:         }\n  150:     }\n  151: \n  152:     template <class Function>\n  153:     void register_function(std::string name) {\n  154:         register_function(name, &createDefaultFunction<Function>);\n  155:     }\n  156: \n  157:     /// @TEMPORARY: for be_exec_version=8\n  158:     template <class Function>\n  159:     void register_alternative_function(std::string name) {\n  160:         static std::string suffix {\"_old\"};\n  161:         function_to_replace[name] = name + suffix;\n  162:         register_function(name + suffix, &createDefaultFunction<Function>);\n  163:     }\n  164: \n  165:     void register_alias(const std::string& name, const std::string& alias) {\n  166:         function_alias[alias] = name;\n  167:     }\n  168: \n  169:     FunctionBasePtr get_function(const std::string& name, const ColumnsWithTypeAndName& arguments,\n  170:                                  const DataTypePtr& return_type, const FunctionAttr& attr = {},"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9284
+    },
+    {
+      "path": "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "score": 235.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic+rule-test-candidate",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from be_numeric_date_cast_semantics. | Token overlap: cast, cast_date_decimal, correctness, correctness_p0, date, decimal, groovy, regression, regression_test_suites_correctness_p0_test_cast_date_decimal_groovy, suites | semantic path term:cast | semantic path term:date | semantic path term:decimal | semantic path token group:cast,date,decimal | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from be_numeric_date_cast_semantics. | Token overlap: cast, cast_date_decimal, correctness, correctness_p0, date, decimal, groovy, regression, regression_test_suites_correctness_p0_test_cast_date_decimal_groovy, suites | semantic path term:cast | semantic path term:date | semantic path term:decimal | semantic path token group:cast,date,decimal | test context preferred for active semantic profile",
+      "rule_ids": [
+        "be_numeric_date_cast_semantics"
+      ],
+      "matched_terms": [
+        "cast",
+        "cast_date_decimal",
+        "correctness",
+        "correctness_p0",
+        "date",
+        "decimal",
+        "groovy",
+        "p0",
+        "regression",
+        "regression_test_suites_correctness_p0_test_cast_date_decimal_groovy",
+        "suites",
+        "test_cast_date_decimal"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_cast_date_decimal\") {\n   19:     qt_sql1 \"\"\"\n   20:         select cast('2020-02-02' as date ) between cast('2020-02-02' as date ) and cast('2020-02-02' as date ) + 1.0;\n   21:     \"\"\"\n   22: \n   23:     qt_sql2 \"\"\"\n   24:         select cast('2024-12-12' as date);\n   25:     \"\"\"\n   26: \n   27:     qt_sql3 \"\"\"\n   28:         select cast('2024.12.12' as date);\n   29:     \"\"\"\n   30: \n   31:     qt_sql4 \"\"\"\n   32:         select cast('24.12.12' as date);\n   33:     \"\"\"\n   34: \n   35:     qt_sql5 \"\"\"\n   36:         select cast('123.123' as date);"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2451
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_to_datetime.groovy",
+      "score": 201.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: cast, cast_function, cast_to_datetime, datetime, function, functions, groovy, query, query_p0, regression | semantic path term:cast | semantic path term:date | semantic path term:datetime | semantic path term:function | semantic path term:query | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: cast, cast_function, cast_to_datetime, datetime, function, functions, groovy, query, query_p0, regression | semantic path term:cast | semantic path term:date | semantic path term:datetime | semantic path term:function | semantic path term:query | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "cast",
+        "cast_function",
+        "cast_to_datetime",
+        "datetime",
+        "function",
+        "functions",
+        "groovy",
+        "p0",
+        "query",
+        "query_p0",
+        "regression",
+        "regression_test_suites_query_p0_sql_functions_cast_function_test_cast_to_datetime_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_cast_to_datetime"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_cast_to_datetime\", \"nonConcurrent\") {\n   19:     // cast string of invalid datetime to datetime\n   20:     qt_cast_string_to_datetime_invalid0 \"\"\" select cast(\"627492340\" as datetime); \"\"\"\n   21:     qt_cast_string_to_datetime_invalid1 \"\"\" select cast(\"\" as datetime); \"\"\"\n   22:     qt_cast_string_to_datetime_invalid2 \"\"\" select cast(\"1\" as datetime); \"\"\"\n   23:     qt_cast_string_to_datetime_invalid3 \"\"\" select cast(\"a\" as datetime); \"\"\"\n   24:     qt_cast_string_to_datetime_invalid4 \"\"\" select cast(\"null\" as datetime); \"\"\"\n   25:     qt_cast_string_to_datetime_invalid5 \"\"\" select cast(null as datetime); \"\"\"\n   26: \n   27:     sql \"\"\" drop table if exists test_cast_to_datetime1; \"\"\"\n   28:     sql \"\"\" drop table if exists test_cast_to_datetime2; \"\"\"\n   29:     sql \"\"\" \n   30:         create table test_cast_to_datetime1 (k1 int, k2 date) distributed by hash(k1) properties(\"replication_num\"=\"1\");\n   31:     \"\"\"\n   32:     sql \"\"\"\n   33:         create table test_cast_to_datetime2 (k1 int, k2 date) distributed by hash(k1) properties(\"replication_num\"=\"1\");\n   34:     \"\"\"\n   35:     sql \"\"\" insert into test_cast_to_datetime2 values(1, null); \"\"\"\n   36:     sql \"\"\" set enable_insert_strict=true; \"\"\""
+        },
+        {
+          "start_line": 38,
+          "end_line": 74,
+          "reason": "matched task/root-cause token",
+          "text": "   38:         insert into test_cast_to_datetime1 select k1, cast(cast(k2 as char) as date) from test_cast_to_datetime2;\n   39:     \"\"\"\n   40:     qt_select_cast_date1 \"\"\" select * from  test_cast_to_datetime1; \"\"\"\n   41: \n   42:     sql \"\"\" drop table if exists test_cast_to_datetime1; \"\"\"\n   43:     sql \"\"\" drop table if exists test_cast_to_datetime2; \"\"\"\n   44:     sql \"\"\"\n   45:         create table test_cast_to_datetime1 (k1 int, k2 datetime) distributed by hash(k1) properties(\"replication_num\"=\"1\");\n   46:     \"\"\"\n   47:     sql \"\"\"\n   48:         create table test_cast_to_datetime2 (k1 int, k2 datetime) distributed by hash(k1) properties(\"replication_num\"=\"1\");\n   49:     \"\"\"\n   50:     sql \"\"\" insert into test_cast_to_datetime2 values(1, null); \"\"\"\n   51:     sql \"\"\"\n   52:         insert into test_cast_to_datetime1 select k1, cast(cast(k2 as char) as datetime) from test_cast_to_datetime2;\n   53:     \"\"\"\n   54:     qt_select_cast_date2 \"\"\" select * from  test_cast_to_datetime1; \"\"\"\n   55: \n   56:     sql \"\"\" ADMIN SET FRONTEND CONFIG (\"enable_date_conversion\" = \"false\"); \"\"\"\n   57:     sql \"\"\" ADMIN SET FRONTEND CONFIG (\"disable_datev1\" = \"false\"); \"\"\"\n   58: \n   59:     sql \"\"\" drop table if exists test_cast_to_datetime1; \"\"\"\n   60:     sql \"\"\" drop table if exists test_cast_to_datetime2; \"\"\"\n   61:     sql \"\"\"\n   62:         create table test_cast_to_datetime1 (k1 int, k2 date) distributed by hash(k1) properties(\"replication_num\"=\"1\");\n   63:     \"\"\"\n   64:     sql \"\"\"\n   65:         create table test_cast_to_datetime2 (k1 int, k2 date) distributed by hash(k1) properties(\"replication_num\"=\"1\");\n   66:     \"\"\"\n   67:     sql \"\"\" insert into test_cast_to_datetime2 values(1, null); \"\"\"\n   68:     sql \"\"\" set enable_insert_strict=true; \"\"\"\n   69:     sql \"\"\"\n   70:         insert into test_cast_to_datetime1 select k1, cast(cast(k2 as char) as date) from test_cast_to_datetime2;\n   71:     \"\"\"\n   72:     qt_select_cast_date3 \"\"\" select * from  test_cast_to_datetime1; \"\"\"\n   73: \n   74:     sql \"\"\" drop table if exists test_cast_to_datetime1; \"\"\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5455
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/cast_function/test_nullable_functions.groovy",
+      "score": 195.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: cast, cast_function, function, functions, groovy, query, query_p0, regression, sql, sql_functions | semantic path term:cast | semantic path term:function | semantic path term:nullable | semantic path term:query | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: cast, cast_function, function, functions, groovy, query, query_p0, regression, sql, sql_functions | semantic path term:cast | semantic path term:function | semantic path term:nullable | semantic path term:query | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "cast",
+        "cast_function",
+        "function",
+        "functions",
+        "groovy",
+        "p0",
+        "query",
+        "query_p0",
+        "regression",
+        "sql",
+        "sql_functions",
+        "suites"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 5,
+          "end_line": 41,
+          "reason": "matched task/root-cause token",
+          "text": "    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_nullable_functions\", \"query\") {\n   19:     def tableName = \"test_nullable_functions\"\n   20: \n   21:     sql \"\"\"DROP TABLE IF EXISTS ${tableName}\"\"\"\n   22:     sql \"\"\"\n   23:             CREATE TABLE IF NOT EXISTS ${tableName} (\n   24:               `k1` int(11) NULL COMMENT \"\",\n   25:               `k2` ARRAY<int(11)> NULL COMMENT \"\",\n   26:               `k3` ARRAY<VARCHAR(11)> NULL COMMENT \"\",\n   27:               `k4` ARRAY<decimal(27,9)> NOT NULL COMMENT \"\",\n   28:               `k5` int(11) NOT NULL,\n   29:               `k6` int(11) NULL\n   30:             ) ENGINE=OLAP\n   31:             DUPLICATE KEY(`k1`)\n   32:             DISTRIBUTED BY HASH(`k1`) BUCKETS 1\n   33:             PROPERTIES (\n   34:                 \"replication_allocation\" = \"tag.location.default: 1\",\n   35:                 \"storage_format\" = \"V2\"\n   36:             )\n   37:         \"\"\"\n   38:     sql \"\"\" INSERT INTO ${tableName} VALUES(1, [1, 2, 3], [\"a\", \"b\", \"c\"], [1.3, 2.14], 1, 1) \"\"\"\n   39:     sql \"\"\" INSERT INTO ${tableName} VALUES(2, [], [], [1.3, 2.14], 2, 2) \"\"\"\n   40:     sql \"\"\" INSERT INTO ${tableName} VALUES(3, [1, 2, 3], [], [1.3, 2.14], 3, 3) \"\"\"\n   41:     sql \"\"\" INSERT INTO ${tableName} VALUES(4, [], [\"a\", \"b\", \"c\"], [1.3, 2.14], 4, null) \"\"\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 3399
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+      "score": 189.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: array, cast, cast_array_function, cast_function, function, functions, groovy, nereids, nereids_p0, regression | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: array, cast, cast_array_function, cast_function, function, functions, groovy, nereids, nereids_p0, regression | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "array",
+        "cast",
+        "cast_array_function",
+        "cast_function",
+        "function",
+        "functions",
+        "groovy",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "regression",
+        "regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_array_function_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_cast_array_function"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_cast_array_function\", \"query\") {\n   19:     sql \"SET enable_nereids_planner=true\"\n   20:     sql \"SET enable_fallback_to_original_planner=false\"\n   21:     def tableName = \"tbl_test_cast_array_function\"\n   22:     // array functions only supported in vectorized engine\n   23: \n   24:     sql \"\"\"DROP TABLE IF EXISTS ${tableName}\"\"\"\n   25:     sql \"\"\"\n   26:             CREATE TABLE IF NOT EXISTS ${tableName} (\n   27:               `k1` int(11) NULL COMMENT \"\",\n   28:               `k2` ARRAY<int(11)> NOT NULL COMMENT \"\",\n   29:               `k3` ARRAY<VARCHAR(20)> NULL COMMENT \"\",\n   30:               `k4` ARRAY<decimal(27,9)> NULL COMMENT \"\"\n   31:             ) ENGINE=OLAP\n   32:             DUPLICATE KEY(`k1`)\n   33:             DISTRIBUTED BY HASH(`k1`) BUCKETS 1\n   34:             PROPERTIES (\n   35:             \"replication_allocation\" = \"tag.location.default: 1\",\n   36:             \"storage_format\" = \"V2\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2671
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+      "score": 189.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: array, cast, cast_array_functions_by_literal, cast_function, function, functions, groovy, literal, nereids, nereids_p0 | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: array, cast, cast_array_functions_by_literal, cast_function, function, functions, groovy, literal, nereids, nereids_p0 | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "array",
+        "cast",
+        "cast_array_functions_by_literal",
+        "cast_function",
+        "function",
+        "functions",
+        "groovy",
+        "literal",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "regression",
+        "regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_array_functions_by_literal_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_cast_array_functions_by_literal"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_cast_array_functions_by_literal\") {\n   19:     sql \"SET enable_nereids_planner=true\"\n   20:     sql \"SET enable_fallback_to_original_planner=false\"\n   21:     // array functions only supported in vectorized engine\n   22:     test {\n   23:         // char to int is ok\n   24:         sql \"select cast(cast('1' as char) as int)\"\n   25: \n   26:         // check return 1 rows\n   27:         rowNum 1\n   28: \n   29:         result(\n   30:             [[1]]\n   31:         )\n   32:     }\n   33: \n   34:     //  ========== cast scalar to array===========\n   35:     // string/varchar/char is allowed to convert to array\n   36:     // Nereids does't support array function"
+        },
+        {
+          "start_line": 40,
+          "end_line": 76,
+          "reason": "matched task/root-cause token",
+          "text": "   40:     // Nereids does't support array function\n   41:     // qt_sql3 \"select cast(cast('x' as varchar) as array<int>)\"\n   42:     // Nereids does't support array function\n   43:     // qt_sql4 \"select cast('[1,2,3]' as array<int>)\"\n   44:     // Nereids does't support array function\n   45:     // qt_sql5 \"select cast('[]' as array<int>)\"\n   46:     // Nereids does't support array function\n   47:     // qt_sql6 \"\"\"select cast('[\"a\", \"b\", \"c\"]' as array<int>)\"\"\"\n   48:     // Nereids does't support array function\n   49:     // qt_sql7 \"\"\"select cast('[\"a\", \"b\", \"c\"]' as array<string>)\"\"\"\n   50: \n   51:     // Nereids does't support array function\n   52:     // test {\n   53:     //     sql \"select cast(NULL as array<int>)\"\n   54:     //     // check exception message contains\n   55:     //     exception \"errCode = 2,\"\n   56:     // }\n   57: \n   58:     // Nereids does't support array function\n   59:     // test {\n   60:     //     sql \"select cast(1 as array<int>)\"\n   61:     //     // check exception message contains\n   62:     //     exception \"errCode = 2,\"\n   63:     // }\n   64: \n   65:     // Nereids does't support array function\n   66:     // test {\n   67:     //     sql \"select cast(999.999 as array<double>)\"\n   68:     //     // check exception message contains\n   69:     //     exception \"errCode = 2,\"\n   70:     // }\n   71: \n   72:     // Nereids does't support array function\n   73:     // test {\n   74:     //     sql \"select cast(cast(999.999 as double) as array<double>)\"\n   75:     //     // check exception message contains\n   76:     //     exception \"errCode = 2,\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4241
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_function.groovy",
+      "score": 189.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: cast, cast_function, function, functions, groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_function_groovy, sql | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: cast, cast_function, function, functions, groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_function_groovy, sql | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "cast",
+        "cast_function",
+        "function",
+        "functions",
+        "groovy",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "regression",
+        "regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_function_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_cast_function"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 35,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_cast_function\") {\n   19:     sql \"SET enable_nereids_planner=true\"\n   20:     sql \"SET enable_fallback_to_original_planner=false\"\n   21:     qt_sql \"\"\" select cast (1 as BIGINT) \"\"\"\n   22:     qt_sql \"\"\" select cast(cast (\"11.2\" as double) as bigint) \"\"\"\n   23:     qt_sql \"\"\" select cast (\"0.0101031417\" as datetime) \"\"\"\n   24:     qt_sql \"\"\" select cast (\"0.0000031417\" as datetime) \"\"\"\n   25:     qt_sql \"\"\" select cast (NULL AS CHAR(1)); \"\"\"\n   26:     qt_sql \"\"\" select cast ('20190101' AS CHAR(2)); \"\"\"\n   27:     qt_sql \"\"\" select cast(cast(10000.00001 as double) as string); \"\"\"\n   28:     qt_sql \"\"\" select cast('123.123' as float); \"\"\"\n   29:     qt_sql_null_cast_bitmap \"\"\" select cast (case when BITMAP_EMPTY() is NULL then null else null end as bitmap) is NULL; \"\"\"\n   30:     qt_sql_to_tiny \"\"\" select cast('1212.31' as tinyint);\"\"\" \n   31:     qt_sql_to_small \"\"\" select cast('1212.31' as smallint);\"\"\" \n   32:     qt_sql_to_int \"\"\" select cast('1212.31' as int);\"\"\" \n   33:     qt_sql_to_big \"\"\" select cast('1212.31' as bigint);\"\"\" \n   34: }\n   35: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2949
+    },
+    {
+      "path": "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_string_to_array.groovy",
+      "score": 189.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: array, cast, cast_function, cast_string_to_array, function, functions, groovy, nereids, nereids_p0, regression | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: array, cast, cast_function, cast_string_to_array, function, functions, groovy, nereids, nereids_p0, regression | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "array",
+        "cast",
+        "cast_function",
+        "cast_string_to_array",
+        "function",
+        "functions",
+        "groovy",
+        "nereids",
+        "nereids_p0",
+        "p0",
+        "regression",
+        "regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_string_to_array_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_cast_string_to_array"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_cast_string_to_array\") {\n   19:     sql \"SET enable_nereids_planner=true\"\n   20:     sql \"SET enable_fallback_to_original_planner=false\"\n   21:     // cast string to array<int>\n   22:     // Nereids does't support array function\n   23:     // qt_sql \"\"\" select cast (\"[1,2,3]\" as array<int>) \"\"\"\n   24: \n   25:     // cast string to array<string>\n   26:     // Nereids does't support array function\n   27:     // qt_sql \"\"\" select cast (\"['a','b','c']\" as array<string>) \"\"\"\n   28: \n   29:     // cast string to array<double>\n   30:     // Nereids does't support array function\n   31:     // qt_sql \"\"\" select cast (\"[1.34,2.001]\" as array<double>) \"\"\"\n   32: \n   33:     // cast string to array<decimal>\n   34:     // Nereids does't support array function\n   35:     // qt_sql \"\"\" select cast (\"[1.34,2.001]\" as array<decimal>) \"\"\"\n   36: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2596
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+      "score": 189.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: array, cast, cast_array_function, cast_function, function, functions, groovy, query, query_p0, regression | semantic path term:cast | semantic path term:function | semantic path term:query | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: array, cast, cast_array_function, cast_function, function, functions, groovy, query, query_p0, regression | semantic path term:cast | semantic path term:function | semantic path term:query | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile",
+      "rule_ids": [],
+      "matched_terms": [
+        "array",
+        "cast",
+        "cast_array_function",
+        "cast_function",
+        "function",
+        "functions",
+        "groovy",
+        "p0",
+        "query",
+        "query_p0",
+        "regression",
+        "regression_test_suites_query_p0_sql_functions_cast_function_test_cast_array_function_groovy",
+        "sql",
+        "sql_functions",
+        "suites",
+        "test_cast_array_function"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_cast_array_function\", \"query\") {\n   19:     def tableName = \"tbl_test_cast_array_function\"\n   20:     // array functions only supported in vectorized engine\n   21: \n   22:     sql \"\"\"DROP TABLE IF EXISTS ${tableName}\"\"\"\n   23:     sql \"\"\"\n   24:             CREATE TABLE IF NOT EXISTS ${tableName} (\n   25:               `k1` int(11) NULL COMMENT \"\",\n   26:               `k2` ARRAY<int(11)> NOT NULL COMMENT \"\",\n   27:               `k3` ARRAY<VARCHAR(20)> NULL COMMENT \"\",\n   28:               `k4` ARRAY<decimal(27,9)> NULL COMMENT \"\"\n   29:             ) ENGINE=OLAP\n   30:             DUPLICATE KEY(`k1`)\n   31:             DISTRIBUTED BY HASH(`k1`) BUCKETS 1\n   32:             PROPERTIES (\n   33:             \"replication_allocation\" = \"tag.location.default: 1\",\n   34:             \"storage_format\" = \"V2\"\n   35:             )\n   36:         \"\"\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2578
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_on",
+      "status": "missing",
+      "detail": "EXPLAIN with Nereids enabled is required.",
+      "source": ""
+    },
+    {
+      "id": "explain_nereids_off",
+      "status": "missing",
+      "detail": "Result/plan comparison with Nereids disabled is required.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Create or locate a minimal SQL reproduction before selecting a patch location.",
+    "Compare results with Nereids enabled and disabled.",
+    "Compare EXPLAIN plans and identify whether the wrong result is caused by FE planning or BE execution.",
+    "Do not modify optimizer rules until the wrong plan shape is confirmed.",
+    "Add a SQL regression case under regression-test/suites/ that fails before the fix and passes after it."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "be_numeric_date_cast_semantics"
+    ],
+    "domains": [
+      "typed_date_conversion"
+    ],
+    "production_candidates": [
+      {
+        "path": "be/src/vec/functions/function_cast.h",
+        "build_cost_class": "be_incremental"
+      },
+      {
+        "path": "be/src/vec/functions/function_cast.cpp",
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+        "executable": true,
+        "build_cost_class": "be_incremental"
+      }
+    ],
+    "semantic_review_required": false,
+    "regression_authoring": [
+      {
+        "rule_id": "be_numeric_date_cast_semantics",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "auto"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_to_datetime.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_function.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_string_to_array.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy"
+    ],
+    "sql_hints": [
+      "test_cast_date_decimal",
+      "test_cast_to_datetime",
+      "test_cast_array_function",
+      "test_cast_array_functions_by_literal",
+      "test_cast_function",
+      "test_cast_string_to_array"
+    ],
+    "terms": [
+      "array",
+      "cast",
+      "cast_array_function",
+      "cast_array_functions_by_literal",
+      "cast_date_decimal",
+      "cast_function",
+      "cast_string_to_array",
+      "cast_to_datetime",
+      "correctness",
+      "correctness_p0",
+      "date",
+      "datetime",
+      "decimal",
+      "function",
+      "functions",
+      "groovy",
+      "literal",
+      "nereids_p0",
+      "query_p0",
+      "regression_test_suites_correctness_p0_test_cast_date_decimal_groovy",
+      "regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_array_function_groovy",
+      "regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_array_functions_by_literal_groovy",
+      "regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_function_groovy",
+      "regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_string_to_array_groovy",
+      "regression_test_suites_query_p0_sql_functions_cast_function_test_cast_array_function_groovy",
+      "regression_test_suites_query_p0_sql_functions_cast_function_test_cast_array_functions_by_literal_groovy",
+      "regression_test_suites_query_p0_sql_functions_cast_function_test_cast_to_datetime_groovy",
+      "sql_functions",
+      "test_cast_array_function",
+      "test_cast_array_functions_by_literal",
+      "test_cast_date_decimal",
+      "test_cast_function",
+      "test_cast_string_to_array",
+      "test_cast_to_datetime"
+    ],
+    "active_profiles": [
+      "sql_correctness",
+      "optimizer_planning",
+      "execution_engine",
+      "performance",
+      "scalar_function_semantics",
+      "typed_date_conversion"
+    ],
+    "active_profile_weights": {
+      "sql_correctness": "high",
+      "optimizer_planning": "medium",
+      "execution_engine": "low",
+      "performance": "low",
+      "scalar_function_semantics": "medium",
+      "typed_date_conversion": "high"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [
+        {
+          "path": "be/src/vec/functions/function_cast.h",
+          "score": 158.0,
+          "reason": "production expansion path terms: cast, function, functions | production expansion symbol terms: cast, date, decimal, function | matched production symbols: DateLUTImpl, ColumnDecimal, extract_to_decimal_scale, TimeCast, static_cast_set, constexpr | typed numeric/decimal-to-date conversion maps to the vectorized CAST implementation"
+        },
+        {
+          "path": "be/src/vec/functions/function_cast.cpp",
+          "score": 143.0,
+          "reason": "production expansion path terms: cast, function, functions | production expansion symbol terms: cast, function | matched production symbols: register_function_cast | typed numeric/decimal-to-date conversion maps to the vectorized CAST implementation"
+        }
+      ],
+      "test_path_inferred": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/DatetimeFunctionBinder.java",
+          "score": 117.0,
+          "reason": "production expansion path terms: datetime, function | production expansion symbol terms: array, date, datetime, function | matched production symbols: DatetimeFunctionBinder, isDatetimeFunction, isDatetimeArithmeticFunction, bind, processDateAdd, processDateSub | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyDecimalV3Comparison.java",
+          "score": 103.5,
+          "reason": "production expansion path terms: decimal | production expansion symbol terms: cast, decimal, literal | matched production symbols: SimplifyDecimalV3Comparison, doProcess | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/DateFunctionRewrite.java",
+          "score": 102.0,
+          "reason": "production expansion path terms: date, function | production expansion symbol terms: date, function | matched production symbols: DateFunctionRewrite | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/exploration/mv/rollup/ContainDistinctFunctionRollupHandler.java",
+          "score": 96.5,
+          "reason": "production expansion path terms: function | production expansion symbol terms: function | matched production symbols: ContainDistinctFunctionRollupHandler, canRollup, doRollup | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SupportJavaDateFormatter.java",
+          "score": 96.0,
+          "reason": "production expansion path terms: date | production expansion symbol terms: date, function | matched production symbols: SupportJavaDateFormatter, rewriteDateFormat, translateJavaFormatter | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/AggScalarSubQueryToWindowFunction.java",
+          "score": 96.0,
+          "reason": "production expansion path terms: function | production expansion symbol terms: function, literal | matched production symbols: AggScalarSubQueryToWindowFunction, createWindowFunction, visitLiteral | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/CountLiteralRewrite.java",
+          "score": 96.0,
+          "reason": "production expansion path terms: literal | production expansion symbol terms: function, literal | matched production symbols: CountLiteralRewrite, rewriteCountLiteral, isCountLiteral | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/MergePercentileToArray.java",
+          "score": 96.0,
+          "reason": "production expansion path terms: array | production expansion symbol terms: array, function | matched production symbols: MergePercentileToArray, getPercentileArrays, collectFuncMap | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SumLiteralRewrite.java",
+          "score": 96.0,
+          "reason": "production expansion path terms: literal | production expansion symbol terms: function, literal | matched production symbols: SumLiteralRewrite, removeOneSumLiteral, rewriteSumLiteral, constructSum, constructCount | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+          "score": 88.5,
+          "reason": "production expansion path terms: function | production expansion symbol terms: function | matched production symbols: ArithmeticFunctionBinder, isBinaryArithmetic, bindBinaryArithmetic | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/VariableToLiteral.java",
+          "score": 88.5,
+          "reason": "production expansion path terms: literal | production expansion symbol terms: literal | matched production symbols: VariableToLiteral | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/WindowFunctionChecker.java",
+          "score": 88.5,
+          "reason": "production expansion path terms: function | production expansion symbol terms: function | matched production symbols: WindowFunctionChecker, checkWindowFunction, checkAndCompleteWindowFrame | FE Nereids rule/planner path inferred from selected test path and suite signals"
+        }
+      ],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+          "score": 70.0,
+          "reason": "production expansion path terms: date, literal | production expansion symbol terms: cast, date, datetime, literal | matched production symbols: DateLiteral, DateLiteralType, createMinValue, copy, compareLiteral, isDateType | semantic supporting candidate"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_group_array_intersect.h",
+          "score": 66.5,
+          "reason": "production expansion path terms: array, function, functions | production expansion symbol terms: array, date, function | matched production symbols: NullableNumericOrDateSet, AggregateFunctionGroupArrayIntersectData, value, AggregateFunctionGroupArrayIntersect, AggregateFunctionGroupArrayIntersectGenericData, AggregateFunctionGroupArrayIntersectGeneric | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "score": 65.5,
+          "reason": "production expansion symbol terms: array, cast, date, function, literal | matched production symbols: visitTableValuedFunction, visitCurrentDate, visitCast, visitExtract, visitCharFunction, visitCastDataType | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java",
+          "score": 65.5,
+          "reason": "production expansion symbol terms: array, cast, date, function, literal | matched production symbols: visitLiteral, visitCast, safeToCast, visitBoundFunction, visitArray, visitDate | FE Nereids rule/planner semantic supporting surface"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java",
+          "score": 63.0,
+          "reason": "production expansion symbol terms: array, cast, date, decimal, function, literal | matched production symbols: visitAggregateFunction, visitScalarFunction, visitTableValuedFunction, visitTableGeneratingFunction, visitWindowFunction, visitBoundFunction | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/ArrayLiteral.java",
+          "score": 62.5,
+          "reason": "production expansion path terms: array, literal | production expansion symbol terms: array, cast, literal | matched production symbols: ArrayLiteral, compareLiteral, read, convertTo, uncheckedCastTo | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DecimalLiteral.java",
+          "score": 62.5,
+          "reason": "production expansion path terms: decimal, literal | production expansion symbol terms: cast, decimal, literal | matched production symbols: DecimalLiteral, getBigDecimalPrecision, getBigDecimalScale, init, getValue, compareLiteral | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+          "score": 61.5,
+          "reason": "production expansion path terms: functions | production expansion symbol terms: array, cast, date, decimal, literal | matched production symbols: castStringLikeLiteral, concatVarchar, substringVarcharIntInt, lengthVarchar, lowerVarchar, upperVarchar | semantic supporting candidate"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_collect.h",
+          "score": 60.5,
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: array, decimal, function | matched production symbols: AggregateFunctionCollectSetData, AggregateFunctionCollectListData, merge, AggregateFunctionArrayAggData, constexpr, AggregateFunctionCollect | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_min_max.h",
+          "score": 60.5,
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: decimal, function, functions | matched production symbols: ColumnDecimal, SingleValueDataDecimal, AggregateFunctionMaxData, AggregateFunctionMinData, AggregateFunctionAnyData, AggregateFunctionsSingleValue | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "be/src/vec/aggregate_functions/aggregate_function_topn.h",
+          "score": 60.5,
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: array, decimal, function | matched production symbols: ColumnDecimal, AggregateFunctionTopNData, merge, AggregateFunctionTopNImplInt, AggregateFunctionTopNImplIntInt, AggregateFunctionTopNImplArray | BE aggregate function surface inferred from aggregate semantics"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/DateTimeExtractAndTransform.java",
+          "score": 60.0,
+          "reason": "production expansion path terms: date, functions | production expansion symbol terms: date, datetime, decimal, literal | matched production symbols: DateTimeExtractAndTransform, dateV2, year, quarter, month, day | semantic supporting candidate"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/exec/olap_common.h",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: cast, date | matched production symbols: cast_to_string, constexpr | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/common/data_gen_functions/vdata_gen_function_inf.h",
+          "score": -65.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: VDataGenFunctionInf | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/common/data_gen_functions/vnumbers_tvf.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: function | matched production symbols: VDataGenFunctionInf | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/common/data_gen_functions/vnumbers_tvf.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: functions | production expansion symbol terms: function | matched production symbols: VNumbersTVF | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/multi_cast_data_stream_sink.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cast | production expansion symbol terms: cast | matched production symbols: MultiCastDataStreamSinkLocalState::name_suffix, MultiCastDataStreamSinkOperatorX::create_shared_state | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/multi_cast_data_stream_sink.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cast | production expansion symbol terms: cast | matched production symbols: MultiCastDataStreamSinkOperatorX, MultiCastDataStreamSinkLocalState, DataSinkOperatorX, sink_node | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/multi_cast_data_stream_source.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cast | production expansion symbol terms: cast | matched production symbols: MultiCastDataStreamSourceLocalState::init, MultiCastDataStreamSourceLocalState::open, MultiCastDataStreamSourceLocalState::close | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/multi_cast_data_stream_source.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cast | production expansion symbol terms: cast | matched production symbols: MultiCastDataStreamer, MultiCastDataStreamerSourceOperatorX, MultiCastDataStreamSourceLocalState | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/multi_cast_data_streamer.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cast | production expansion symbol terms: cast | matched production symbols: MultiCastDataStreamer::pull, MultiCastDataStreamer::_copy_block, MultiCastDataStreamer::_wait_copy_block, MultiCastDataStreamer::push, MultiCastDataStreamer::_set_ready_for_read, MultiCastDataStreamer::_block_reading | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/multi_cast_data_streamer.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: cast | production expansion symbol terms: cast | matched production symbols: MultiCastBlock, MultiCastDataStreamer | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/operator.cpp",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: cast, function | matched production symbols: StatefulOperatorX, PipelineXSinkLocalState, PipelineXLocalState | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/pipeline/exec/table_function_operator.cpp",
+          "score": -64.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: function | production expansion symbol terms: function, functions | matched production symbols: TableFunctionLocalState::init, TableFunctionLocalState::open, TableFunctionLocalState::_find_last_fn_eos_idx, TableFunctionLocalState::_roll_table_functions, TableFunctionLocalState::_is_inner_and_empty, TableFunctionLocalState::process_next_child_row | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        }
+      ]
+    },
+    "deferred_be_candidates": [
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_reader.cpp",
+        "score": 45.5,
+        "reason": "Deferred BE runtime/reader/block/runtime_state/vexpr candidate until BE evidence exists. production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: register_aggregate_function_reader_load, register_aggregate_function_replace_reader_load | BE aggregate function surface inferred from aggregate semantics"
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_reader.h",
+        "score": 45.5,
+        "reason": "Deferred BE runtime/reader/block/runtime_state/vexpr candidate until BE evidence exists. production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: AggregateFunctionSimpleFactory | BE aggregate function surface inferred from aggregate semantics"
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_reader_first_last.h",
+        "score": 45.5,
+        "reason": "Deferred BE runtime/reader/block/runtime_state/vexpr candidate until BE evidence exists. production expansion path terms: function, functions | production expansion symbol terms: function | matched production symbols: ReaderFunctionFirstData, ReaderFunctionFirstNonNullData, ReaderFunctionLastData, ReaderFunctionLastNonNullData, ReaderFunctionData, AggregateFunctionTemplate | BE aggregate function surface inferred from aggregate semantics"
+      }
+    ],
+    "selected_production_paths": [
+      "be/src/vec/functions/function_cast.h",
+      "be/src/vec/functions/function_cast.cpp",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/DatetimeFunctionBinder.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyDecimalV3Comparison.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/DateFunctionRewrite.java",
+      "be/src/vec/aggregate_functions/aggregate_function_group_array_intersect.h",
+      "be/src/vec/aggregate_functions/aggregate_function_collect.h"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "be/src/vec/functions/function_cast.h",
+        "why": "Direct match from SQL/CBO hint; inspect rule semantics before patching."
+      },
+      {
+        "path": "be/src/vec/functions/function_cast.cpp",
+        "why": "Direct match from SQL/CBO hint; inspect rule semantics before patching."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/DatetimeFunctionBinder.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyDecimalV3Comparison.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/DateFunctionRewrite.java",
+        "why": "Likely production code inferred from selected tests and path semantics."
+      },
+      {
+        "path": "be/src/vec/aggregate_functions/aggregate_function_group_array_intersect.h",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      }
+    ],
+    "direct_include_companions": [
+      {
+        "source": "be/src/vec/functions/function_cast.cpp",
+        "path": "be/src/vec/functions/simple_function_factory.h"
+      }
+    ],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 49573,
+    "remaining_bytes": 212571,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": false,
+      "scored_files": 18526,
+      "trimmed_files": 0,
+      "evidence_score_floor": null,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [],
+      "trimmed_sample_truncated": false,
+      "authorization_granted": false,
+      "omitted_source_candidates": 7219,
+      "direct_evidence_files": 0,
+      "protected_files": 3
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-50939-numeric-date-cast",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-11-06T10:31:22Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-27-v1.31-semantic-review-contract"
+    },
+    "run_manifest": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-50939-numeric-date-cast/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-50939-numeric-date-cast/patch-plan.json",
+        "exists": true,
+        "sha256": "30712550527c6ca55ebe24140e3204d32ff52f080db59a87ab05f54d39a2de43",
+        "size": 8696,
+        "run_id": "issue-50939-numeric-date-cast",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/repo-index/summary.json",
+        "exists": true,
+        "sha256": "36e741270aa52e71c4033ab5f64380f72c444dd954ce9fd6a9537c684ece8ae1",
+        "size": 4560
+      },
+      {
+        "path": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/repo-index/files.jsonl",
+        "exists": true,
+        "sha256": "0622c1c89d1d1be1525fd88121cea20fb7497c26b54432a06bcabfeb626150a4",
+        "size": 15894715
+      },
+      {
+        "path": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/repo-index/symbols.jsonl",
+        "exists": true,
+        "sha256": "3d62ee91ba423ae87e4ec3be75e995f14cd3d28c5eb707960cdd6b0a68bbd916",
+        "size": 29120842
+      },
+      {
+        "path": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/repo-index/tests.jsonl",
+        "exists": true,
+        "sha256": "7c5b1e4b9f93b6c801073af34a26b9ed5a81c920a5c457d614fbf294801b7dca",
+        "size": 7924792
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

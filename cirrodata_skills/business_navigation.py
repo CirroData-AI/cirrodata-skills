@@ -58,11 +58,20 @@ class BusinessSymbols:
                 if not matched or (operation.get('require_all_symbols') and not tokens <= method):
                     continue
                 context = stem & set(operation.get('retrieval_context_tokens', operation['context_tokens']))
+                operation_context = set(operation.get('retrieval_context_tokens', operation['context_tokens']))
+                qualifiers = (stem | method) & operation_context - matched
+                # A domain word shared by method and class is not a subtype or
+                # protocol qualifier (e.g. executeLoad on a LoadStatistic).
+                # Names remain review candidates only with another explicit
+                # class/method qualifier; no path or issue-ID exclusions.
+                if (not operation.get('require_all_symbols') and matched <= operation_context
+                        and not qualifiers and not stem & types):
+                    continue
                 # A one-word LOAD/getColumns match is useful only with semantic
                 # class context. Explicit multi-word method names stand alone.
-                if len(tokens) > 1 and not operation.get('require_all_symbols') and not context and not stem & types:
+                if len(tokens) > 1 and not operation.get('require_all_symbols') and not (context or qualifiers) and not stem & types:
                     continue
-                score = 2 * len(matched) + 2 * len(context) + 3 * len(stem & types)
+                score = 2 * len(matched) + 2 * len(context | qualifiers) + 3 * len(stem & types)
                 if focus & (tokens | set(operation.get('retrieval_context_tokens', operation['context_tokens']))):
                     score += 8
                 if name.startswith(('visit', 'parse')):
@@ -70,16 +79,19 @@ class BusinessSymbols:
                 evidence = {'operation_id': operation['id'], 'operation_tokens': operation['symbol_tokens'],
                     'type_references': sorted(stem & types), 'filename_context': sorted(context),
                     'filename_operation': sorted(stem & tokens), 'score': score,
+                    'retrieval_priority': operation.get('retrieval_priority', 0),
+                    'declaration_context_qualifiers': sorted(qualifiers),
                     'confidence': 'indexed_method_name_only',
                     'indexed_declarations': [{'symbol': name, 'line': row['line'],
                         'extraction_method': row['extraction_method']}],
                     'runtime_dispatch_resolved': False}
                 old = self.candidates.get(row['path'])
-                if old is None or old['score'] < score:
+                if old is None or (evidence['retrieval_priority'], -score) < (old['retrieval_priority'], -old['score']):
                     self.candidates[row['path']] = evidence
-                elif old['score'] == score and len(old['indexed_declarations']) < 6:
+                elif (old['score'] == score and old['retrieval_priority'] == evidence['retrieval_priority']
+                      and old['operation_id'] == evidence['operation_id'] and len(old['indexed_declarations']) < 6):
                     old['indexed_declarations'].extend(evidence['indexed_declarations'])
-        ordered = sorted(self.candidates, key=lambda p: (-self.candidates[p]['score'], p))
+        ordered = sorted(self.candidates, key=lambda p: (self.candidates[p]['retrieval_priority'], -self.candidates[p]['score'], p))
         self.truncated = len(ordered) > 32
         self.candidates = {p: self.candidates[p] for p in ordered[:32]}
         self.type_keys = sorted({row['name'] for rows in self.classes.values() for row in rows

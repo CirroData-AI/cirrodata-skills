@@ -17,6 +17,30 @@ POLICY = yaml.safe_load((ROOT / "knowledge-map/investigation-semantics.yaml").re
 
 
 class SqlProblemFeaturesTest(unittest.TestCase):
+    def test_setup_priority_is_description_bound_and_never_discards_ddl(self):
+        sql = 'CREATE TABLE t(c DOUBLE) DISTRIBUTED BY HASH(c); SELECT CAST(c AS BOOLEAN) FROM t;'
+        def priorities(description):
+            return {r['id']: r['retrieval_priority'] for r in
+                    project_problem(description + '\n' + sql, POLICY, [], sql_text=sql,
+                                    focus_text=description)['operations']}
+        self.assertEqual({'type_conversion': 0, 'distribution_definition': 1},
+                         priorities('DOUBLE literal casts disagree with column casts'))
+        self.assertEqual({'type_conversion': 0, 'distribution_definition': 0},
+                         priorities('CREATE TABLE accepts an unsupported distribution key'))
+        self.assertEqual({'type_conversion': 0, 'distribution_definition': 0}, priorities('Wrong result'))
+        only_ddl = project_problem('CREATE TABLE has a bug', POLICY, [],
+            sql_text='CREATE TABLE t(k INT) DISTRIBUTED BY HASH(k);', focus_text='CREATE TABLE has a bug')
+        self.assertEqual(0, only_ddl['operations'][0]['retrieval_priority'])
+
+    def test_domain_word_only_does_not_identify_specific_local_protocol(self):
+        features = self.features("LOAD DATA LOCAL INFILE '/tmp/input' INTO TABLE t;")
+        lookup = {'load': {'src/BackendLoadStatistic.java', 'src/LocalLoad.java', 'src/MysqlLoad.java'},
+                  'column': set(), 'packet': set()}
+        proposals, _ = operation_candidates(features, lambda term: lookup.get(term, set()), budget=3)
+        self.assertNotIn('src/BackendLoadStatistic.java', proposals)
+        self.assertIn('src/LocalLoad.java', proposals)
+        self.assertIn('src/MysqlLoad.java', proposals)
+
     def test_by_before_parenthesized_sql_list_is_not_a_function(self):
         for sql in ("LOAD DATA LOCAL INFILE '/tmp/data.csv' INTO TABLE t LINES TERMINATED BY '\\n' (id,name);",
                     "SELECT value FROM t ORDER BY (value);",

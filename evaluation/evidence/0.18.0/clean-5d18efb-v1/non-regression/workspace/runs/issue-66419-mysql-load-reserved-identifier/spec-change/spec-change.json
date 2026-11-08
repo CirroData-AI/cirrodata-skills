@@ -1,0 +1,85 @@
+{
+  "script_version": "2026-07-22-v1.2-task-bound-requirements",
+  "change_id": "2026-11-06-load-data-local-infile-rejects-a-backtick-quoted-reserved-word-column-in-its-sql",
+  "title": "LOAD DATA LOCAL INFILE rejects a backtick-quoted reserved-word column in its SQL column list even though SELECT, INSERT, and a direct Stream Load columns header accept the quoted identifier.\nApache Doris 4.0.2; replay routing target remains branch-3.1 and does not claim runtime reproduction on 3.1\nCREATE TABLE test_execute (id INT NOT NULL, `execute` VARCHAR(100), name VARCHAR(100)) UNIQUE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES(\"replication_num\"=\"1\");\ntwo comma-separated rows with id, execute, and name values\nLOAD DATA LOCAL INFILE '/tmp/test.csv' INTO TABLE test_execute COLUMNS TERMINATED BY ',' LINES TERMINATED BY '\\n' (id,`execute`,name);\nSyntaxParseException reports mismatched input 'execute'\nthe quoted identifier is preserved and both rows load successfully",
+  "query": "LOAD DATA LOCAL INFILE rejects a backtick-quoted reserved-word column in its SQL column list even though SELECT, INSERT, and a direct Stream Load columns header accept the quoted identifier.\nApache Doris 4.0.2; replay routing target remains branch-3.1 and does not claim runtime reproduction on 3.1\nCREATE TABLE test_execute (id INT NOT NULL, `execute` VARCHAR(100), name VARCHAR(100)) UNIQUE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES(\"replication_num\"=\"1\");\ntwo comma-separated rows with id, execute, and name values\nLOAD DATA LOCAL INFILE '/tmp/test.csv' INTO TABLE test_execute COLUMNS TERMINATED BY ',' LINES TERMINATED BY '\\n' (id,`execute`,name);\nSyntaxParseException reports mismatched input 'execute'\nthe quoted identifier is preserved and both rows load successfully",
+  "generated_at": "2026-11-06T10:32:54Z",
+  "change_type": "bugfix",
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "candidate_files": [],
+  "tests": [],
+  "requirements": [
+    "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+    "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+    "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+    "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/patch-plan.json",
+    "context_pack": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/context-pack/context-pack.json",
+    "evidence": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/evidence.yaml",
+    "regression_report_json": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/evidence-candidates/regression-batch-execution-report.json"
+  },
+  "regression_summary": {},
+  "schema_version": "cirrodata.spec-change/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-66419-mysql-load-reserved-identifier",
+    "artifact_type": "spec_change",
+    "generated_at": "2026-11-06T10:32:54Z",
+    "producer": {
+      "name": "spec_change.py",
+      "version": "2026-07-22-v1.2-task-bound-requirements"
+    },
+    "run_manifest": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/patch-plan.json",
+        "exists": true,
+        "sha256": "3d02508b663e26cfdda1c42ab7013831232ac61013c5594e96e362b85d590ab5",
+        "size": 9286,
+        "run_id": "issue-66419-mysql-load-reserved-identifier",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "158e3e88ca27cf28a9e925d5ecf3638e312db70e20b5360d6fb90aa1a281b498",
+        "size": 117337,
+        "run_id": "issue-66419-mysql-load-reserved-identifier",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/evidence.yaml",
+        "exists": true,
+        "sha256": "d5e7ccc34d7fcf75677867c3dbbc55d3b204624b4dd7605703e0bf978f4ab272",
+        "size": 1915,
+        "run_id": "issue-66419-mysql-load-reserved-identifier",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/v018-clean-5d18efb.9MLCDg/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/evidence-candidates/regression-batch-execution-report.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

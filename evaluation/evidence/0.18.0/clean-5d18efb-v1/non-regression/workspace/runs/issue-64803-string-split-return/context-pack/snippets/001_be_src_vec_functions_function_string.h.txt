@@ -1,0 +1,120 @@
+# be/src/vec/functions/function_string.h
+score=354.0 bucket=primary priority=high
+reason=Declarative production candidate from be_string_split_return_semantics. | BE execution/vectorized module inferred. | Read-only declarative review context from be_string_split_return_semantics. | Token overlap: bevectorized, bevectorized_functions, create, empty, function, functions, one, result, return, scalar | Exact identifier overlap: split_by_string | Exact identifier overlap: split_by_string (file content) | semantic path term:function
+
+## lines 313-349: matched class symbol FunctionStrcmp
+  313:             int len_value = is_const ? len[0] : len[i];
+  314: 
+  315:             if (start_value > str_size || start_value < -str_size || str_size == 0 ||
+  316:                 len_value <= 0) {
+  317:                 StringOP::push_empty_string(i, res_chars, res_offsets);
+  318:                 continue;
+  319:             }
+  320:             int fixed_pos = start_value - 1;
+  321:             if (fixed_pos < 0) {
+  322:                 fixed_pos = str_size + fixed_pos + 1;
+  323:             }
+  324:             size_t fixed_len = std::min(str_size - fixed_pos, len_value);
+  325:             StringOP::push_value_string_reserved_and_allow_overflow(
+  326:                     {str_data + fixed_pos, fixed_len}, i, res_chars, res_offsets);
+  327:         }
+  328:     }
+  329: };
+  330: 
+  331: class FunctionStrcmp : public IFunction {
+  332: public:
+  333:     static constexpr auto name = "strcmp";
+  334: 
+  335:     static FunctionPtr create() { return std::make_shared<FunctionStrcmp>(); }
+  336: 
+  337:     String get_name() const override { return name; }
+  338: 
+  339:     size_t get_number_of_arguments() const override { return 2; }
+  340: 
+  341:     DataTypePtr get_return_type_impl(const DataTypes& arguments) const override {
+  342:         return std::make_shared<DataTypeInt8>();
+  343:     }
+  344: 
+  345:     Status execute_impl(FunctionContext* context, Block& block, const ColumnNumbers& arguments,
+  346:                         size_t result, size_t input_rows_count) const override {
+  347:         const auto& [arg0_column, arg0_const] =
+  348:                 unpack_if_const(block.get_by_position(arguments[0]).column);
+  349:         const auto& [arg1_column, arg1_const] =
+
+## lines 353-389: matched function symbol scalar_vector
+  353: 
+  354:         if (auto arg0 = check_and_get_column<ColumnString>(arg0_column.get())) {
+  355:             if (auto arg1 = check_and_get_column<ColumnString>(arg1_column.get())) {
+  356:                 if (arg0_const) {
+  357:                     scalar_vector(arg0->get_data_at(0), *arg1, *result_column);
+  358:                 } else if (arg1_const) {
+  359:                     vector_scalar(*arg0, arg1->get_data_at(0), *result_column);
+  360:                 } else {
+  361:                     vector_vector(*arg0, *arg1, *result_column);
+  362:                 }
+  363:             }
+  364:         }
+  365: 
+  366:         block.replace_by_position(result, std::move(result_column));
+  367:         return Status::OK();
+  368:     }
+  369: 
+  370: private:
+  371:     static void scalar_vector(const StringRef str, const ColumnString& vec1, ColumnInt8& res) {
+  372:         size_t size = vec1.size();
+  373:         for (size_t i = 0; i < size; ++i) {
+  374:             res.get_data()[i] = str.compare(vec1.get_data_at(i));
+  375:         }
+  376:     }
+  377: 
+  378:     static void vector_scalar(const ColumnString& vec0, const StringRef str, ColumnInt8& res) {
+  379:         size_t size = vec0.size();
+  380:         for (size_t i = 0; i < size; ++i) {
+  381:             res.get_data()[i] = vec0.get_data_at(i).compare(str);
+  382:         }
+  383:     }
+  384: 
+  385:     static void vector_vector(const ColumnString& vec0, const ColumnString& vec1, ColumnInt8& res) {
+  386:         size_t size = vec0.size();
+  387:         for (size_t i = 0; i < size; ++i) {
+  388:             res.get_data()[i] = vec0.get_data_at(i).compare(vec1.get_data_at(i));
+  389:         }
+
+## lines 607-643: matched class symbol FunctionSubstring
+  607:             } else if (!strncmp(range_type, "minute", 6)) {
+  608:                 curr_len += _copy_date_str_of_len_to_res_data(res_data, res_offset, date_str, i, 5);
+  609:             } else if (!strncmp(range_type, "second", 6)) {
+  610:                 curr_len += _copy_date_str_of_len_to_res_data(res_data, res_offset, date_str, i, 6);
+  611:             }
+  612: 
+  613:             // fill in zero
+  614:             int zero = 15 - curr_len;
+  615:             std::fill_n(&res_data[res_offset[i - 1]] + curr_len, zero, '0');
+  616:             curr_len += zero;
+  617:             res_offset[i] = res_offset[i - 1] + curr_len;
+  618:         }
+  619:         block.get_by_position(result).column = std::move(res);
+  620:         return Status::OK();
+  621:     }
+  622: };
+  623: 
+  624: template <typename Impl>
+  625: class FunctionSubstring : public IFunction {
+  626: public:
+  627:     static constexpr auto name = SubstringUtil::name;
+  628:     String get_name() const override { return name; }
+  629:     static FunctionPtr create() { return std::make_shared<FunctionSubstring<Impl>>(); }
+  630: 
+  631:     DataTypePtr get_return_type_impl(const DataTypes& arguments) const override {
+  632:         return std::make_shared<DataTypeString>();
+  633:     }
+  634:     DataTypes get_variadic_argument_types_impl() const override {
+  635:         return Impl::get_variadic_argument_types();
+  636:     }
+  637:     size_t get_number_of_arguments() const override {
+  638:         return get_variadic_argument_types_impl().size();
+  639:     }
+  640: 
+  641:     Status execute_impl(FunctionContext* context, Block& block, const ColumnNumbers& arguments,
+  642:                         size_t result, size_t input_rows_count) const override {
+  643:         return Impl::execute_impl(context, block, arguments, result, input_rows_count);

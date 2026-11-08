@@ -16,6 +16,25 @@ POLICY = yaml.safe_load((ROOT / 'knowledge-map/investigation-semantics.yaml').re
 
 
 class BusinessNavigationTest(unittest.TestCase):
+    def test_load_domain_word_is_not_a_protocol_qualifier(self):
+        from cirrodata_skills.business_navigation import BusinessSymbols
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, repo = fixtures.LocalizationInvestigationTest().fixture(root, 'LOCAL INFILE disconnects', {
+                'stats/LoadStatistic.java': 'class LoadStatistic {\n public void executeLoad() {}\n}',
+                'ingest/LocalLoad.java': 'class LocalLoad {\n public void executeLoad() {}\n}',
+                'wire/Dispatcher.java': 'class Dispatcher {\n public void executeMysqlLoad() {}\n}',
+            })
+            index = root / 'index'
+            build_index(repo, index, 512, False, [], True)
+            import subprocess
+            baseline = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip()
+            features = project_problem('LOAD DATA LOCAL INFILE', POLICY, [])
+            business = BusinessSymbols(repo, index, baseline, features)
+            self.assertNotIn('stats/LoadStatistic.java', business.candidates)
+            self.assertIn('ingest/LocalLoad.java', business.candidates)
+            self.assertIn('wire/Dispatcher.java', business.candidates)
+
     def report(self, directory, description, sql, sources):
         root = Path(directory)
         workspace, repo = fixtures.LocalizationInvestigationTest().fixture(root, description, sources)

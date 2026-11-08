@@ -1,0 +1,24 @@
+schema_version: cirrodata.localization-input/v1
+case_id: scenario-transaction-rollback-31-v1
+issue_ref: existing-regression-semantic-scenario
+task_type: bugfix
+description: Explicit transaction ROLLBACK must discard its inserted rows and leave a later independent COMMIT usable in the same session.
+reproduction:
+  sql: |
+    CREATE DATABASE v018_txn_case;
+    USE v018_txn_case;
+    CREATE TABLE t(k INT) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES('replication_num'='1');
+    BEGIN;
+    INSERT INTO t VALUES(1);
+    ROLLBACK;
+    SYNC;
+    SELECT COUNT(*) FROM t;
+    BEGIN;
+    INSERT INTO t VALUES(2);
+    COMMIT;
+    SYNC;
+    SELECT COUNT(*) FROM t;
+  operation: Keep the transaction statements on one connection; make assertions only after ending each transaction. Preserve the two counts before cleaning up the isolated temporary database.
+  actual: Not executed in this asset freeze; this is an existing-regression semantic scenario, not an injected or newly reproduced defect.
+  expected: Zero rows after ROLLBACK, one row after the later COMMIT, and no stuck transaction state.
+source_policy: {historical_patch_available: false, labels_available: false}

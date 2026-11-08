@@ -1,0 +1,3841 @@
+{
+  "case_id": "issue-51188-mysql-local-infile",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "cohort": "known_rule_non_regression",
+  "input_sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20",
+  "control_commit": "5d18efb224fcf1652fc15809dafbe90a014e0886",
+  "outcome": "report_produced",
+  "status": "clues_found",
+  "report_sha256": "54b5d5441879360132f61038e5883a61812199eb1c8a6ea83ba60544e3d164c9",
+  "selected_files": 11,
+  "relation_hits": 5,
+  "hypothesis_count": 8,
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 929,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": true,
+    "semantic_probe_terms": [
+      "load",
+      "column",
+      "packet"
+    ],
+    "total_search_probes": 4,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 12,
+    "inspected_bytes": 261967,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "pytest/sys/test_sys_delete_load.py",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/GeneratedColumnInfo.java",
+      "be/src/runtime/load_channel_mgr.cpp",
+      "be/src/runtime/load_path_mgr.cpp",
+      "be/src/runtime/load_stream_mgr.h",
+      "be/src/runtime/stream_load/stream_load_context.cpp",
+      "be/src/vec/sink/load_stream_stub.h",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadColumnsInfo.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/UnifiedLoadStmt.java",
+      "fe/fe-core/src/main/java/org/apache/doris/common/proc/LoadProcDir.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/LoadScanProvider.java",
+      "fe/fe-core/src/main/java/org/apache/doris/load/PartitionLoadInfo.java",
+      "be/src/cloud/cloud_stream_load_executor.cpp",
+      "be/src/http/action/load_stream_action.cpp",
+      "be/src/runtime/load_channel.h",
+      "be/src/runtime/load_path_mgr.h",
+      "be/src/runtime/load_stream.cpp",
+      "be/src/runtime/load_stream_mgr.cpp",
+      "be/src/runtime/stream_load/stream_load_executor.cpp",
+      "be/src/vec/sink/load_stream_map_pool.cpp",
+      "fe/fe-common/src/main/java/org/apache/doris/catalog/MysqlColType.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/CancelLoadStmt.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowStreamLoadStmt.java",
+      "fe/fe-core/src/main/java/org/apache/doris/httpv2/util/LoadSubmitter.java",
+      "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "regression-test/suites/auth_call/test_dml_mysql_load_auth.groovy",
+      "regression-test/suites/ddl_p0/test_create_table_generated_column/stream_load_and_mysql_load.groovy",
+      "regression-test/suites/doc/data-operate/import/import-way/mysql-load-manual.md.groovy",
+      "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+      "be/src/cloud/cloud_stream_load_executor.h",
+      "be/src/exec/schema_scanner/schema_routine_load_job_scanner.cpp",
+      "be/src/http/action/load_stream_action.h",
+      "be/src/io/fs/stream_load_pipe.cpp",
+      "be/src/olap/task/engine_batch_load_task.cpp",
+      "be/src/runtime/load_channel.cpp",
+      "be/src/runtime/routine_load/routine_load_task_executor.cpp",
+      "be/src/runtime/stream_load/new_load_stream_mgr.cpp",
+      "be/src/util/load_util.cpp",
+      "be/src/vec/sink/load_stream_map_pool.h",
+      "be/test/http/stream_load_test.cpp",
+      "be/test/runtime/load_stream_test.cpp",
+      "be/test/util/load_util_test.cpp",
+      "be/test/vec/exec/load_stream_stub_map_test.cpp",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/AlterLoadErrorUrlClause.java",
+      "fe/fe-core/src/main/java/org/apache/doris/clone/BeLoadRebalancer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudBrokerLoadJob.java",
+      "fe/fe-core/src/main/java/org/apache/doris/cloud/planner/CloudStreamLoadPlanner.java",
+      "fe/fe-core/src/main/java/org/apache/doris/common/proc/BackendLoadStatisticProcNode.java",
+      "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/CancelLoadAction.java",
+      "fe/fe-core/src/main/java/org/apache/doris/load/LoadErrorHub.java",
+      "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BrokerLoadJob.java"
+    ],
+    "excluded_comment_only": [],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": [
+      "MySQL"
+    ],
+    "deferred_navigation": [
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 378,
+        "anchor_symbol": "mysqlLoad",
+        "anchor_byte_offset": 23728,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 23728,
+              "length": 4096,
+              "terms": [
+                "mysqlLoad"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 157,
+        "anchor_symbol": "load",
+        "anchor_byte_offset": 7326,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 7326,
+              "length": 4096,
+              "terms": [
+                "load"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+        "anchor_line": 1178,
+        "anchor_symbol": "visitLoad",
+        "anchor_byte_offset": 63894,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "offset": 63894,
+              "length": 4096,
+              "terms": [
+                "visitLoad"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      }
+    ],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 323,
+      "scheduled_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+        "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+        "pytest/sys/test_sys_delete_load.py",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/LoadAction.java",
+        "fe/fe-core/src/main/java/org/apache/doris/clone/LoadStatisticForTag.java",
+        "extension/DataX/doriswriter/src/main/java/com/alibaba/datax/plugin/writer/doriswriter/DorisStreamLoadObserver.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateRoutineLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/clone/BackendLoadStatistic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudLoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudRoutineLoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/LoadExprTransformUtils.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/GeneratedColumnInfo.java",
+        "be/src/runtime/load_channel_mgr.cpp",
+        "be/src/runtime/load_path_mgr.cpp",
+        "be/src/runtime/load_stream_mgr.h",
+        "be/src/runtime/stream_load/stream_load_context.cpp",
+        "be/src/vec/sink/load_stream_stub.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadColumnsInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/UnifiedLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/proc/LoadProcDir.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/LoadScanProvider.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/PartitionLoadInfo.java",
+        "be/src/cloud/cloud_stream_load_executor.cpp",
+        "be/src/http/action/load_stream_action.cpp",
+        "be/src/runtime/load_channel.h",
+        "be/src/runtime/load_path_mgr.h",
+        "be/src/runtime/load_stream.cpp",
+        "be/src/runtime/load_stream_mgr.cpp",
+        "be/src/runtime/stream_load/stream_load_executor.cpp",
+        "be/src/vec/sink/load_stream_map_pool.cpp",
+        "fe/fe-common/src/main/java/org/apache/doris/catalog/MysqlColType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/CancelLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowStreamLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/util/LoadSubmitter.java",
+        "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "regression-test/suites/auth_call/test_dml_mysql_load_auth.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/stream_load_and_mysql_load.groovy",
+        "regression-test/suites/doc/data-operate/import/import-way/mysql-load-manual.md.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+        "be/src/cloud/cloud_stream_load_executor.h",
+        "be/src/exec/schema_scanner/schema_routine_load_job_scanner.cpp",
+        "be/src/http/action/load_stream_action.h",
+        "be/src/io/fs/stream_load_pipe.cpp",
+        "be/src/olap/task/engine_batch_load_task.cpp",
+        "be/src/runtime/load_channel.cpp",
+        "be/src/runtime/routine_load/routine_load_task_executor.cpp",
+        "be/src/runtime/stream_load/new_load_stream_mgr.cpp",
+        "be/src/util/load_util.cpp",
+        "be/src/vec/sink/load_stream_map_pool.h",
+        "be/test/http/stream_load_test.cpp",
+        "be/test/runtime/load_stream_test.cpp",
+        "be/test/util/load_util_test.cpp",
+        "be/test/vec/exec/load_stream_stub_map_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/AlterLoadErrorUrlClause.java",
+        "fe/fe-core/src/main/java/org/apache/doris/clone/BeLoadRebalancer.java",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudBrokerLoadJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/planner/CloudStreamLoadPlanner.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/LoadException.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/proc/BackendLoadStatisticProcNode.java",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/CancelLoadAction.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/LoadErrorHub.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BrokerLoadJob.java"
+      ],
+      "deferred_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/KafkaRoutineLoadJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlAuthPacket.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/LoadCommand.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BulkLoadDataDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/distribute/worker/LoadBalanceScanWorkerSelector.java",
+        "fe/fe-core/src/main/java/org/apache/doris/persist/AlterRoutineLoadJobOperationLog.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/FileLoadScanNode.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plugin/audit/LoadAuditEvent.java",
+        "fe/fe-core/src/main/java/org/apache/doris/task/LoadEtlTask.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/AlterRoutineLoadStmtTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/clone/ClusterLoadStatisticsTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/cloud/load/CopyLoadPendingTaskTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/LoadJobRowResultTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/BrokerLoadJobTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/routineload/KafkaRoutineLoadJobTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlAuthPacketTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/persist/AlterRoutineLoadOperationLogTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/planner/StreamLoadPlannerTest.java",
+        "regression-test/framework/src/main/groovy/org/apache/doris/regression/action/StreamLoadAction.groovy",
+        "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/RoutineLoadTestUtils.groovy",
+        "regression-test/java-udf-src/src/main/java/org/apache/doris/udf/IntLoadTest.java",
+        "regression-test/suites/auth_call/ddl/test_dml_multi_routine_load_auth_tb1.sql",
+        "regression-test/suites/auth_p0/test_show_stream_load_auth.groovy",
+        "regression-test/suites/auth_up_down_p0/load.groovy",
+        "regression-test/suites/aws_iam_role_p0/test_s3_load_with_role.groovy",
+        "regression-test/suites/brown_p2/load.groovy",
+        "regression-test/suites/cloud_p0/cache/ddl/customer_load.sql",
+        "regression-test/suites/cloud_p0/cache/load.groovy",
+        "regression-test/suites/cloud_p0/cache/multi_cluster/read_write/ddl/customer_load.sql",
+        "regression-test/suites/cloud_p0/cache/multi_cluster/warm_up/ddl/customer_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/async_copy_into/async_load.groovy",
+        "regression-test/suites/cloud_p0/multi_cluster/multi_cluster_s3_load/ddl/customer_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/multi_cluster_s3_load/load.groovy",
+        "regression-test/suites/cloud_p0/multi_cluster/routine_load/test_routine_load.groovy",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/customer_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/stream_load/stream_load.groovy",
+        "regression-test/suites/cloud_p0/multi_cluster/virtual_compute_group/ddl/nation_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/virtual_compute_group/load_trigger_failover.groovy",
+        "regression-test/suites/cloud_p0/schema_change/ddl/date_load.sql",
+        "regression-test/suites/cold_heat_separation_p2/load_colddata_to_hdfs.groovy",
+        "regression-test/suites/compaction/ddl/column_witdh_array_load.sql",
+        "regression-test/suites/compression_p0/load.groovy",
+        "regression-test/suites/compression_p1/load.groovy",
+        "regression-test/suites/correctness/test_dup_table_without_keys_load.groovy",
+        "regression-test/suites/data_model_p0/unique/test_unique_table_auto_inc_partial_update_consistency_stream_load.groovy",
+        "regression-test/suites/datatype_p0/complex_types/test_load_with_functions.groovy",
+        "regression-test/suites/datatype_p0/datetimev1/test_datetimev1_load.groovy",
+        "regression-test/suites/datatype_p0/datev1/test_datev1_load.groovy",
+        "regression-test/suites/datatype_p0/decimalv2/test_decimalv2_load.groovy",
+        "regression-test/suites/datatype_p0/decimalv3/test_decimal256_load.groovy",
+        "regression-test/suites/datatype_p0/ip/test_ip_stream_load.groovy",
+        "regression-test/suites/datatype_p0/nested_types/load.groovy",
+        "regression-test/suites/datatype_p0/nested_types/query/array_functions/load.groovy",
+        "regression-test/suites/datatype_p0/scalar_types/load.groovy",
+        "regression-test/suites/datatype_p2/scalar_types/load.groovy",
+        "regression-test/suites/demo_p0/streamLoad_action.groovy",
+        "regression-test/suites/empty_relation/load.groovy",
+        "regression-test/suites/external_table_p0/broker_load/test_broker_load_func.groovy",
+        "regression-test/suites/external_table_p0/hive/test_autoinc_broker_load.groovy",
+        "regression-test/suites/external_table_p0/refactor_storage_param/hdfs_load_default_file_format.groovy",
+        "regression-test/suites/external_table_p0/tvf/upgrade/load.groovy",
+        "regression-test/suites/external_table_p0/upgrade/load.groovy",
+        "regression-test/suites/fault_injection_p0/cloud/test_cloud_load_compaction_on_different_be.groovy",
+        "regression-test/suites/fault_injection_p0/test_duplicated_load_id.groovy",
+        "regression-test/suites/github_events_p2/load.groovy",
+        "regression-test/suites/hdfs_vault_p2/default_vault_p2/load.groovy",
+        "regression-test/suites/hdfs_vault_p2/multi_vault_p2/load.groovy",
+        "regression-test/suites/hdfs_vault_p2/ssb_sf1_p2/load.groovy",
+        "regression-test/suites/index_p0/load.groovy",
+        "regression-test/suites/inject_hdfs_vault_p0/inject_hdfs_load_error.groovy",
+        "regression-test/suites/insert_p2/test_group_commit_stream_load_lineitem_multiple_client.groovy",
+        "regression-test/suites/inverted_index_p0/load/test_spark_load.groovy",
+        "regression-test/suites/inverted_index_p0/ssb_unique_sql_zstd/load.groovy",
+        "regression-test/suites/inverted_index_p0/test_array_inverted_index/load.groovy",
+        "regression-test/suites/inverted_index_p1/tpcds_sf1_index/load.groovy",
+        "regression-test/suites/inverted_index_p2/load_with_inverted_index_p2/test_stream_load_with_inverted_index.groovy",
+        "regression-test/suites/javaudf_p0/function_meta/load.groovy",
+        "regression-test/suites/javaudf_p0/null/load.groovy",
+        "regression-test/suites/javaudf_p0/test_javaudf_static_load_test.groovy",
+        "regression-test/suites/job_p0/job_meta/load.groovy",
+        "regression-test/suites/json_p0/test_json_load_and_function.groovy",
+        "regression-test/suites/jsonb_p0/test_jsonb_load_and_function.groovy",
+        "regression-test/suites/load/insert/test_min_load_replica_num_complicate.groovy",
+        "regression-test/suites/load_p0/broker_load/test_array_load.groovy",
+        "regression-test/suites/load_p0/ingestion_load/test_ingestion_load.groovy",
+        "regression-test/suites/load_p0/insert/load.groovy",
+        "regression-test/suites/load_p0/routine_load/test_disable_load.groovy",
+        "regression-test/suites/load_p0/stream_load/load_json_column_exclude_schema_without_jsonpath.groovy",
+        "regression-test/suites/load_p0/stream_load/load_json_parse_failed/load_error_json.groovy",
+        "regression-test/suites/load_p0/test_stream_load_close_wait_hang.groovy",
+        "regression-test/suites/load_p1/stream_load/test_stream_load_big_file_with_special_delimiter.groovy",
+        "regression-test/suites/load_p2/broker_load/test_broker_load.groovy",
+        "regression-test/suites/load_p2/broker_load/tvf/test_tvf_based_broker_load.groovy",
+        "regression-test/suites/load_p2/routine_load/test_routine_load.groovy",
+        "regression-test/suites/load_p2/test_single_replica_load.groovy",
+        "regression-test/suites/mv_p0/routine_load_hll/routine_load_hll.groovy",
+        "regression-test/suites/mv_p0/routine_load_mapping/routine_load_mapping.groovy",
+        "regression-test/suites/mysql_fulltext/load.groovy",
+        "regression-test/suites/mysql_fulltext_array_contains/load.groovy",
+        "regression-test/suites/nereids_arith_p0/load.groovy",
+        "regression-test/suites/nereids_function_p0/load.groovy",
+        "regression-test/suites/nereids_p0/empty_table/load.groovy",
+        "regression-test/suites/nereids_p0/expression/fold_constant/load.groovy",
+        "regression-test/suites/nereids_p0/infer_expr_name/load.groovy",
+        "regression-test/suites/nereids_p0/insert_into_table/load.groovy",
+        "regression-test/suites/nereids_p0/join/load.groovy",
+        "regression-test/suites/nereids_p0/limit/load.groovy",
+        "regression-test/suites/nereids_p0/load.groovy",
+        "regression-test/suites/nereids_p0/set_operations/load.groovy",
+        "regression-test/suites/nereids_p0/sql_functions/string_functions/load.groovy",
+        "regression-test/suites/nereids_p0/sql_functions/window_functions/load.groovy",
+        "regression-test/suites/nereids_rules_p0/load.groovy",
+        "regression-test/suites/nereids_rules_p0/unique_function/load.groovy",
+        "regression-test/suites/nereids_syntax_p0/load.groovy",
+        "regression-test/suites/nereids_syntax_p0/mv/load.groovy",
+        "regression-test/suites/nereids_syntax_p1/mv/load.groovy",
+        "regression-test/suites/nereids_tpch_p0/load.groovy",
+        "regression-test/suites/opensky_p2/load.groovy",
+        "regression-test/suites/partition_p0/auto_partition/test_auto_partition_load.groovy",
+        "regression-test/suites/partition_p1/auto_partition/sql/multi_thread_load.groovy",
+        "regression-test/suites/partition_p2/auto_partition/ddl/small_data_high_concurrrent_load.sql",
+        "regression-test/suites/partition_p2/auto_partition/high_concur_load/stress_test_high_concurrency_load.groovy",
+        "regression-test/suites/partition_p2/auto_partition/two_stream_load/stress_test_two_stream_load.groovy",
+        "regression-test/suites/point_query_p0/load.groovy",
+        "regression-test/suites/postgres/load.groovy",
+        "regression-test/suites/query_p0/empty_table/load.groovy",
+        "regression-test/suites/query_p0/join/load.groovy",
+        "regression-test/suites/query_p0/limit/load.groovy",
+        "regression-test/suites/query_p0/load.groovy",
+        "regression-test/suites/query_p0/set_operations/load.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/load.groovy",
+        "regression-test/suites/query_p0/sql_functions/window_functions/load.groovy",
+        "regression-test/suites/query_p2/lateral_view/load_from_big_lateral_view.groovy",
+        "regression-test/suites/query_profile/s3_load_profile_test.groovy",
+        "regression-test/suites/rollup_p0/test_materialized_view_load_open.groovy",
+        "regression-test/suites/row_store/load.groovy",
+        "regression-test/suites/s3_vault/default_vault_p2/load.groovy",
+        "regression-test/suites/s3_vault/multi_vault_p2/load.groovy",
+        "regression-test/suites/s3_vault/ssb_sf1_p2/load.groovy",
+        "regression-test/suites/schema_change_p0/ddl/lineorder_load.sql",
+        "regression-test/suites/shape_check/clickbench/load.groovy",
+        "regression-test/suites/shape_check/ssb_sf100/load.groovy",
+        "regression-test/suites/shape_check/tpcds_sf100/constraints/load.groovy",
+        "regression-test/suites/shape_check/tpcds_sf100/load.groovy",
+        "regression-test/suites/shape_check/tpcds_sf1000/load.groovy",
+        "regression-test/suites/shape_check/tpcds_sf10t_orc/load.groovy",
+        "regression-test/suites/shape_check/tpch_sf1000/load.groovy",
+        "regression-test/suites/ssb_sf0.1_p1/load.groovy",
+        "regression-test/suites/ssb_sf100_p2/ddl/customer_load.sql",
+        "regression-test/suites/ssb_sf100_p2/load.groovy",
+        "regression-test/suites/ssb_sf1_p2/load.groovy",
+        "regression-test/suites/statistics/analyze_stats_partition_first_load.groovy",
+        "regression-test/suites/stats_up_down/load.groovy",
+        "regression-test/suites/tpcds_sf1000_p2/load.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/call_center_load.sql",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/load.groovy",
+        "regression-test/suites/tpcds_sf100_p2/ddl/call_center_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/load.groovy",
+        "regression-test/suites/tpcds_sf1_p1/load.groovy",
+        "regression-test/suites/tpcds_sf1_p2/load.groovy",
+        "regression-test/suites/tpcds_sf1_unique_p1/load.groovy",
+        "regression-test/suites/tpch_sf0.1_p1/load.groovy",
+        "regression-test/suites/tpch_sf0.1_unique_p1/load.groovy",
+        "regression-test/suites/tpch_sf100_p2/ddl/customer_load.sql",
+        "regression-test/suites/tpch_sf100_p2/load.groovy",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/customer_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/load_four_step/load.groovy",
+        "regression-test/suites/tpch_sf100_unique_p2/load_one_step/load.groovy",
+        "regression-test/suites/tpch_sf100_unique_p2/load_three_step/load.groovy",
+        "regression-test/suites/tpch_sf100_unique_p2/load_two_step/load.groovy",
+        "regression-test/suites/tpch_sf100_unique_sql_p2/ddl/customer_load.sql",
+        "regression-test/suites/tpch_sf100_unique_sql_p2/load.groovy",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/customer_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/load_four_step/load.groovy",
+        "regression-test/suites/tpch_sf10_unique_p2/load_one_step/load.groovy",
+        "regression-test/suites/tpch_sf10_unique_p2/load_three_step/load.groovy",
+        "regression-test/suites/tpch_sf10_unique_p2/load_two_step/load.groovy",
+        "regression-test/suites/tpch_sf1_p2/load.groovy",
+        "regression-test/suites/tpch_sf1_unique_p2/load.groovy",
+        "regression-test/suites/tpch_unique_sql_zstd_bucket1_p0/load.groovy",
+        "regression-test/suites/trino_p0/load.groovy",
+        "regression-test/suites/unique_with_mow_p0/partial_update/test_partial_update_s3_load.groovy",
+        "regression-test/suites/unique_with_mow_p0/ssb_unique_load_zstd/four/load_four_step.groovy",
+        "regression-test/suites/unique_with_mow_p0/ssb_unique_load_zstd/one/load_one_step.groovy",
+        "regression-test/suites/unique_with_mow_p0/ssb_unique_load_zstd/three/load_three_step.groovy",
+        "regression-test/suites/unique_with_mow_p0/ssb_unique_load_zstd/two/load_two_step.groovy",
+        "regression-test/suites/unique_with_mow_p0/ssb_unique_sql_zstd/load.groovy",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_load_zstd/ddl/customer_load.sql",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_load_zstd/four/load_four_step.groovy",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_load_zstd/one/load_one_step.groovy",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_load_zstd/three/load_three_step.groovy",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_load_zstd/two/load_two_step.groovy",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_sql_zstd/load.groovy",
+        "regression-test/suites/variant_gharchive_schema_nonConcurrent_p2/load.groovy",
+        "regression-test/suites/variant_github_events_new_p0/load.groovy",
+        "regression-test/suites/variant_github_events_nonConcurrent_p2/load.groovy",
+        "regression-test/suites/variant_github_events_nonConcurrent_upgrade_p2/load.groovy",
+        "regression-test/suites/variant_log_data_p2/load.groovy",
+        "regression-test/suites/variant_p0/load.groovy",
+        "regression-test/suites/variant_p0/nested/load.groovy",
+        "regression-test/suites/variant_p0/predefine/load.groovy",
+        "regression-test/suites/variant_p0/tpch/load.groovy",
+        "regression-test/suites/variant_p0/with_index/load.groovy",
+        "regression-test/suites/variant_p1/predefine/load.groovy",
+        "regression-test/suites/variant_p2/load.groovy",
+        "regression-test/suites/variant_p2/tpch_upgrade/load.groovy",
+        "regression-test/suites/with_clause_p0/load.groovy",
+        "regression-test/suites/yandex_metrica_p2/load.groovy",
+        "samples/doris-demo/flink-demo/src/main/java/org/apache/doris/demo/flink/DorisStreamLoad.java",
+        "samples/doris-demo/spark-demo/src/main/java/org/apache/doris/demo/spark/util/DorisStreamLoad.java",
+        "samples/stream_load/java/DorisStreamLoad.java",
+        "be/src/olap/block_column_predicate.cpp",
+        "be/src/olap/rowset/segment_v2/column_reader.cpp",
+        "be/src/olap/rowset/segment_v2/variant/sparse_column_extract_iterator.h",
+        "be/src/vec/columns/column.cpp",
+        "be/src/vec/core/column_numbers.h",
+        "be/src/vec/exec/format/column_type_convert.cpp",
+        "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+        "be/src/vec/utils/arrow_column_to_doris_column.cpp",
+        "be/test/olap/bitmap_filter_column_predicate_test.cpp",
+        "be/test/olap/rowset/segment_v2/column_reader_cache_test.cpp",
+        "be/test/testutil/column_helper.h",
+        "be/test/vec/columns/column_fixed_length_object_test.cpp",
+        "be/test/vec/core/column_array_test.cpp",
+        "be/test/vec/exec/orc/orc_reader_init_column_test.cpp",
+        "be/test/vec/utils/arrow_column_to_doris_column_test.cpp",
+        "fe/be-java-extensions/avro-scanner/src/main/java/org/apache/doris/avro/AvroColumnValue.java",
+        "fe/be-java-extensions/hadoop-hudi-scanner/src/main/java/org/apache/doris/hudi/HadoopHudiColumnValue.java",
+        "fe/be-java-extensions/iceberg-metadata-scanner/src/main/java/org/apache/doris/iceberg/IcebergSysTableColumnValue.java",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/ColumnType.java",
+        "fe/be-java-extensions/max-compute-scanner/src/main/java/org/apache/doris/maxcompute/MaxComputeColumnValue.java",
+        "fe/be-java-extensions/paimon-scanner/src/main/java/org/apache/doris/paimon/PaimonColumnValue.java",
+        "fe/be-java-extensions/trino-connector-scanner/src/main/java/org/apache/doris/trinoconnector/TrinoConnectorColumnValue.java",
+        "fe/fe-common/src/main/java/org/apache/doris/trinoconnector/TrinoColumnMetadata.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/util/GeneratedColumnUtil.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HiveColumnStatistics.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ColumnAliasGenerator.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/QueryColumnCollector.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/ColumnBound.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/ColumnPruning.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ColumnStatsAdjustVisitor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionColumnFilterConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/Column.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/executor/ColumnMeta.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/ColumnStatistic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/query/ColumnStatsDelta.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/ColumnGsonSerializationTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/datasource/ColumnPrivTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/ColumnPruningTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/statistics/FollowerColumnSenderTest.java",
+        "regression-test/suites/alter_p0/test_alter_add_column_default_value.groovy",
+        "regression-test/suites/backup_restore/test_backup_restore_force_replace_diff_column.groovy",
+        "regression-test/suites/bloom_filter_p0/test_bloom_filter_drop_column.groovy",
+        "regression-test/suites/cloud_p0/recycler/test_recycler_with_drop_column.groovy",
+        "regression-test/suites/compaction/compaction_width_array_column.groovy",
+        "regression-test/suites/correctness_p0/test_colocate_join_of_column_order.groovy",
+        "regression-test/suites/ddl_p0/test_current_timestamp_as_column_default_value.groovy",
+        "regression-test/suites/delete_p0/test_array_column_delete.groovy",
+        "regression-test/suites/external_table_p0/iceberg/test_iceberg_upper_case_column_name.groovy",
+        "regression-test/suites/external_table_p2/hive/test_upper_case_column_name.groovy",
+        "regression-test/suites/fault_injection_p0/partial_update/test_partial_update_column_num_fault_injection.groovy",
+        "regression-test/suites/insert_p0/transaction/txn_insert_with_specify_columns_schema_change_add_key_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_change/test_add_drop_index_ignore_case_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_format_v2/test_drop_column_with_format_v2.groovy",
+        "regression-test/suites/inverted_index_p0/test_index_chinese_column.groovy",
+        "regression-test/suites/load_p0/tvf/test_tvf_error_column.groovy",
+        "regression-test/suites/load_p2/broker_load/ddl/path_column_create.sql",
+        "regression-test/suites/mtmv_p0/same_column_name_check/same_column_name_check.groovy",
+        "regression-test/suites/mtmv_p0/test_column_type_mtmv.groovy",
+        "regression-test/suites/nereids_p0/authorization/column_authorization.groovy",
+        "regression-test/suites/nereids_p0/cte/test_cte_column_pruning.groovy",
+        "regression-test/suites/nereids_p0/stats/column_stats.groovy",
+        "regression-test/suites/nereids_rules_p0/column_pruning/union_const_expr_column_pruning.groovy",
+        "regression-test/suites/nereids_rules_p0/partition_prune/multi_column_range_partition.groovy",
+        "regression-test/suites/nereids_syntax_p0/ddl/add_column.groovy",
+        "regression-test/suites/partition_p0/multi_partition/test_multi_column_partition.groovy",
+        "regression-test/suites/query_p0/casesensetive_column/join_with_column_casesensetive.groovy",
+        "regression-test/suites/query_p0/sql_functions/array_functions/test_array_map_function_with_column.groovy",
+        "regression-test/suites/ranger_p2/test_ranger_access_resource_column.groovy",
+        "regression-test/suites/schema_change/test_alter_table_column_with_delete_drop_column_dup_key.groovy",
+        "regression-test/suites/schema_change_p0/modify_col_type_agg/schema_change_modify_mv_column_type_agg.groovy",
+        "regression-test/suites/schema_change_p0/modify_col_type_dup/schema_change_modify_mv_column_type.groovy",
+        "regression-test/suites/schema_change_p0/modify_col_type_dup2/schema_change_modify_mv_column_type2.groovy",
+        "regression-test/suites/schema_change_p0/test_add_rename_column.groovy",
+        "regression-test/suites/show_data_p2/test_table_modification/test_cloud_schema_change_add_and_drop_column_show_data.groovy",
+        "regression-test/suites/table_p0/test_negative_default_column_value.groovy",
+        "regression-test/suites/variant_p0/schema_change/test_alter_add_drop_column.groovy",
+        "regression-test/suites/variant_p1/compaction/compaction_sparse_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "regression-test/suites/auth_call/test_dml_broker_load_auth.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_load_delete_generated_column.groovy",
+        "regression-test/suites/doc/data-operate/import/import-way/load-high-availability.md.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_big_file.groovy",
+        "be/src/exec/schema_scanner/schema_routine_load_job_scanner.h",
+        "be/src/http/action/stream_load.cpp",
+        "be/src/io/fs/stream_load_pipe.h",
+        "be/src/olap/task/engine_batch_load_task.h",
+        "be/src/runtime/load_channel_mgr.h",
+        "be/src/runtime/routine_load/routine_load_task_executor.h",
+        "be/src/runtime/stream_load/new_load_stream_mgr.h",
+        "be/src/util/load_util.h",
+        "be/src/vec/sink/load_stream_stub.cpp",
+        "be/test/runtime/routine_load_task_executor_test.cpp",
+        "be/test/vec/exec/column_type_convert_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/AlterRoutineLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/clone/LoadBalanceException.java",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudLoadLoadingTask.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/ColumnAliasGenerator.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/proc/ClusterLoadStatByTag.java",
+        "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/GetStreamLoadState.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/LoadJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BrokerLoadPendingTask.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/LoadDataSourceType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlAuthSwitchPacket.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/ColumnDefinition.java",
+        "fe/fe-core/src/main/java/org/apache/doris/persist/RoutineLoadOperation.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/StreamLoadPlanner.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plugin/audit/StreamLoadAuditEvent.java",
+        "fe/fe-core/src/main/java/org/apache/doris/task/LoadTaskInfo.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/BulkLoadDataDescTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/clone/RootPathLoadStatisticTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/PartitionLoadInfoTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/BrokerLoadPendingTaskTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadJobTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlEofPacketTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/persist/LoadJobV2PersistTest.java",
+        "regression-test/java-udf-src/src/main/java/org/apache/doris/udf/StringLoadTest.java",
+        "regression-test/suites/auth_call/ddl/test_dml_multi_routine_load_auth_tb2.sql",
+        "regression-test/suites/auth_p0/test_select_column_auth.groovy",
+        "regression-test/suites/cloud_p0/cache/ddl/customer_ttl_load.sql",
+        "regression-test/suites/cloud_p0/cache/multi_cluster/warm_up/ddl/supplier_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/multi_cluster_s3_load/ddl/lineitem_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/customer_load_sequence.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/stream_load/stream_load_2pc.groovy",
+        "regression-test/suites/cloud_p0/multi_cluster/virtual_compute_group/use_vcg_read_write_routine_load.groovy",
+        "regression-test/suites/compaction/ddl/column_witdh_array.sql",
+        "regression-test/suites/correctness/test_column_nullable_cache.groovy",
+        "regression-test/suites/data_model_p0/unique/test_sequence_column.groovy",
+        "regression-test/suites/datatype_p0/decimalv3/test_load.groovy",
+        "regression-test/suites/external_table_p0/hive/test_partial_update_broker_load.groovy",
+        "regression-test/suites/external_table_p0/refactor_storage_param/s3_load.groovy",
+        "regression-test/suites/fault_injection_p0/cloud/test_cloud_mow_broker_load_with_retry.groovy",
+        "regression-test/suites/fault_injection_p0/test_load_stream_back_pressure_fault_injection.groovy",
+        "regression-test/suites/insert_p2/test_group_commit_stream_load_lineitem_multiple_table.groovy",
+        "regression-test/suites/inverted_index_p0/load/test_stream_load.groovy",
+        "regression-test/suites/json_p0/test_json_load_double.groovy",
+        "regression-test/suites/jsonb_p0/test_jsonb_load_unique_key_and_function.groovy",
+        "regression-test/suites/load_p0/broker_load/test_broker_load_seq.groovy",
+        "regression-test/suites/load_p0/ingestion_load/test_ingestion_load_alter_column.groovy",
+        "regression-test/suites/load_p0/insert/test_min_load_replica_num_simple.groovy",
+        "regression-test/suites/load_p0/routine_load/test_multi_table_load_data_quality_error.groovy",
+        "regression-test/suites/load_p0/stream_load/load_json_null_to_nullable.groovy",
+        "regression-test/suites/load_p0/stream_load/load_json_parse_failed/load_json_parse_failed.groovy",
+        "regression-test/suites/load_p2/broker_load/test_parquet_large_metadata_load.groovy",
+        "regression-test/suites/nereids_syntax_p0/column_prune.groovy",
+        "regression-test/suites/partition_p2/auto_partition/ddl/stream_load_list_test_table.sql",
+        "regression-test/suites/rollup_p0/test_rollup_add_column.groovy",
+        "regression-test/suites/ssb_sf100_p2/ddl/date_load.sql",
+        "regression-test/suites/statistics/test_update_rows_and_partition_first_load.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/catalog_page_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/catalog_page_load.sql",
+        "regression-test/suites/tpch_sf100_p2/ddl/lineitem_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/customer_load_sequence.sql",
+        "regression-test/suites/tpch_sf100_unique_sql_p2/ddl/lineitem_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/customer_load_sequence.sql",
+        "regression-test/suites/unique_with_mow_p0/partial_update/test_partial_update_with_row_column.groovy",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_load_zstd/ddl/date_load.sql",
+        "regression-test/suites/variant_p0/column_name.groovy",
+        "regression-test/suites/variant_p0/predefine/test_prdefine_typed_column_sparse_column.groovy",
+        "be/src/olap/block_column_predicate.h",
+        "be/src/olap/rowset/segment_v2/column_reader.h",
+        "be/src/olap/rowset/segment_v2/variant/sparse_column_merge_iterator.cpp",
+        "be/src/vec/columns/column.h",
+        "be/src/vec/core/column_with_type_and_name.cpp",
+        "be/src/vec/exec/format/column_type_convert.h",
+        "be/src/vec/exec/format/parquet/parquet_column_convert.h",
+        "be/src/vec/utils/arrow_column_to_doris_column.h",
+        "be/test/olap/block_column_predicate_test.cpp",
+        "be/test/olap/rowset/segment_v2/column_reader_writer_test.cpp",
+        "be/test/vec/columns/column_hash_func_test.cpp",
+        "be/test/vec/core/column_complex_test.cpp",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/ColumnValue.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/ColumnIdFlushDaemon.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/ColumnRange.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/ColumnDefinition.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/ColumnStatisticBuilder.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/ColumnStatTest.java",
+        "regression-test/suites/alter_p0/test_alter_add_column_default_value_str.groovy",
+        "regression-test/suites/bloom_filter_p0/test_bloom_filter_hit_with_renamed_column.groovy",
+        "regression-test/suites/correctness_p0/test_column_prune_in_hash_join.groovy",
+        "regression-test/suites/delete_p0/test_map_column_delete.groovy",
+        "regression-test/suites/insert_p0/transaction/txn_insert_with_specify_columns_schema_change_add_value_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_change/test_index_change_on_new_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_format_v2/test_rename_column_with_format_v2.groovy",
+        "regression-test/suites/inverted_index_p0/test_single_column_multi_index.groovy",
+        "regression-test/suites/load_p2/broker_load/ddl/path_column_drop.sql",
+        "regression-test/suites/mtmv_p0/test_row_column_mtmv.groovy",
+        "regression-test/suites/nereids_rules_p0/column_pruning/window_column_pruning.groovy",
+        "regression-test/suites/schema_change/test_alter_table_column_with_delete_drop_column_unique_key.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_column.groovy",
+        "regression-test/suites/show_data_p2/test_table_modification/test_cloud_schema_change_reorder_column_show_data.groovy",
+        "regression-test/suites/variant_p0/schema_change/test_alter_table_column_with_delete.groovy",
+        "regression-test/suites/auth_call/test_dml_multi_routine_load_auth.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_routine_load_generated_column.groovy",
+        "regression-test/suites/doc/data-operate/import/import-way/routine-load-manual.md.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_skip_lines.groovy",
+        "be/src/http/action/stream_load.h",
+        "be/src/runtime/load_stream.h",
+        "be/src/runtime/stream_load/stream_load_context.h",
+        "be/test/runtime/stream_load_parquet_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/clone/RootPathLoadStatistic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CopyLoadPendingTask.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/proc/ClusterLoadStatByTagAndMedium.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/LoadJobRowResult.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BulkLoadJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadDataSourcePropertyFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlClearTextPacket.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/GeneratedColumnDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/persist/TableRenameColumnInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/TabletLoadIndexRecorderMgr.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/CancelLoadStmtTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/TabletLoadInfoTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/InsertLoadJobTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadManagerTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlErrPacketTest.java",
+        "regression-test/suites/cloud_p0/cache/ddl/nation_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/multi_cluster_s3_load/ddl/nation_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/lineitem_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/stream_load/stream_load_lb.groovy",
+        "regression-test/suites/cloud_p0/multi_cluster/virtual_compute_group/use_vcg_read_write_s3_load.groovy",
+        "regression-test/suites/correctness/test_exceed_max_pushdown_conditions_per_column.groovy",
+        "regression-test/suites/external_table_p0/hive/test_different_column_orders.groovy",
+        "regression-test/suites/fault_injection_p0/cloud/test_cloud_mow_stale_resp_load_compaction_conflict.groovy",
+        "regression-test/suites/fault_injection_p0/test_load_stream_fault_injection.groovy",
+        "regression-test/suites/insert_p2/test_group_commit_stream_load_lineitem_normal.groovy",
+        "regression-test/suites/json_p0/test_json_load_unique_key_and_function.groovy",
+        "regression-test/suites/load_p0/broker_load/test_broker_load_with_merge.groovy",
+        "regression-test/suites/load_p0/ingestion_load/test_ingestion_load_alter_partition.groovy",
+        "regression-test/suites/load_p0/routine_load/test_multi_table_load_error.groovy",
+        "regression-test/suites/load_p0/stream_load/load_json_with_jsonpath.groovy",
+        "regression-test/suites/load_p2/broker_load/test_s3_load_properties.groovy",
+        "regression-test/suites/partition_p2/auto_partition/ddl/stream_load_range_test_table.sql",
+        "regression-test/suites/ssb_sf100_p2/ddl/lineorder_load.sql",
+        "regression-test/suites/statistics/test_skip_agg_table_value_column.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/catalog_returns_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/catalog_returns_load.sql",
+        "regression-test/suites/tpch_sf100_p2/ddl/nation_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/lineitem_load.sql",
+        "regression-test/suites/tpch_sf100_unique_sql_p2/ddl/nation_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/lineitem_load.sql",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_load_zstd/ddl/lineorder_load.sql",
+        "regression-test/suites/variant_p0/column_size_limit.groovy",
+        "be/src/olap/column_mapping.h",
+        "be/src/olap/rowset/segment_v2/column_reader_cache.cpp",
+        "be/src/olap/rowset/segment_v2/variant/sparse_column_merge_iterator.h",
+        "be/src/vec/columns/column_array.cpp",
+        "be/src/vec/core/column_with_type_and_name.h",
+        "be/src/vec/exec/format/parquet/vparquet_column_chunk_reader.cpp",
+        "be/test/olap/tablet_column_object_pool_test.cpp",
+        "be/test/olap/rowset/segment_v2/variant_column_writer_reader_test.cpp",
+        "be/test/vec/columns/column_nullable_seriazlization_test.cpp",
+        "be/test/vec/core/column_map_test.cpp",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/ColumnValueConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/ColumnStats.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/MultiColumnBound.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/ColumnMap.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/ColumnStatisticsCacheLoader.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/ColumnTest.java",
+        "regression-test/suites/alter_p0/test_alter_column_comment.groovy",
+        "regression-test/suites/delete_p0/test_struct_column_delete.groovy",
+        "regression-test/suites/insert_p0/transaction/txn_insert_with_specify_columns_schema_change_reorder_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_change/test_index_change_on_renamed_column.groovy",
+        "regression-test/suites/inverted_index_p0/test_single_column_multi_index1.groovy",
+        "regression-test/suites/mtmv_p0/test_sequence_column_mtmv.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_column_nullable.groovy",
+        "regression-test/suites/variant_p0/schema_change/test_column_reorder.groovy",
+        "regression-test/suites/auth_call/test_dml_routine_load_auth.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/alter_column_test_generated_column.groovy",
+        "regression-test/suites/doc/data-operate/import/import-way/stream-load-manual.md.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_tiny_file.groovy",
+        "be/src/http/action/stream_load_2pc.cpp",
+        "be/src/runtime/load_stream_writer.cpp",
+        "be/src/runtime/stream_load/stream_load_executor.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/proc/ClusterLoadStatisticProcDir.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/RoutineLoadDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/IngestionLoadJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlEofPacket.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/SimpleColumnDefinition.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/ColumnBound.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/CreateRoutineLoadStmtTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/LoadJobTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadSchedulerTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlHandshakePacketTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/multi_cluster_s3_load/ddl/orders_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/lineitem_load_sequence.sql",
+        "regression-test/suites/external_table_p0/hive/test_hive_orc_add_column.groovy",
+        "regression-test/suites/fault_injection_p0/cloud/test_cloud_mow_stale_resp_load_load_conflict.groovy",
+        "regression-test/suites/fault_injection_p0/test_load_stream_stub_close_wait_fault_injection.groovy",
+        "regression-test/suites/insert_p2/test_group_commit_stream_load_lineitem_schema_change.groovy",
+        "regression-test/suites/load_p0/broker_load/test_broker_load_with_partition.groovy",
+        "regression-test/suites/load_p0/ingestion_load/test_ingestion_load_drop_table.groovy",
+        "regression-test/suites/load_p0/routine_load/test_multi_table_load_restart.groovy",
+        "regression-test/suites/load_p0/stream_load/load_object_array_json.groovy",
+        "regression-test/suites/load_p2/broker_load/test_s3_load_with_load_parallelism.groovy",
+        "regression-test/suites/ssb_sf100_p2/ddl/part_load.sql",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/catalog_sales_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/catalog_sales_load.sql",
+        "regression-test/suites/tpch_sf100_p2/ddl/orders_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/lineitem_load_sequence.sql",
+        "regression-test/suites/tpch_sf100_unique_sql_p2/ddl/orders_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/lineitem_load_sequence.sql",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_load_zstd/ddl/part_load.sql",
+        "be/src/olap/column_predicate.h",
+        "be/src/olap/rowset/segment_v2/column_reader_cache.h",
+        "be/src/olap/rowset/segment_v2/variant/variant_column_reader.cpp",
+        "be/src/vec/columns/column_array.h",
+        "be/src/vec/exec/format/parquet/vparquet_column_chunk_reader.h",
+        "be/test/vec/columns/column_nullable_test.cpp",
+        "be/test/vec/core/column_nullable_test.cpp",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/NativeColumnValue.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/ColumnType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/ColumnType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/FollowerColumnSender.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/ColumnTypeTest.java",
+        "regression-test/suites/alter_p0/test_alter_muti_modify_column.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_column_rename.groovy",
+        "regression-test/suites/auth_call/test_dml_stream_load_auth.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_delete_generated_column.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_trim_quotes.groovy",
+        "be/src/http/action/stream_load_2pc.h",
+        "be/src/runtime/load_stream_writer.h",
+        "be/src/runtime/stream_load/stream_load_recorder.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/PauseRoutineLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/proc/LoadJobProcNode.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/StreamLoadHandler.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/InsertLoadJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlErrPacket.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/ColumnRange.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/LoadStmtTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/LoadManagerTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadTaskSchedulerTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlOkPacketTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/multi_cluster_s3_load/ddl/part_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/nation_load.sql",
+        "regression-test/suites/external_table_p0/hive/test_hive_parquet_add_column.groovy",
+        "regression-test/suites/fault_injection_p0/cloud/test_cloud_mow_stream_load_with_timeout.groovy",
+        "regression-test/suites/fault_injection_p0/test_load_stream_stub_failure_injection.groovy",
+        "regression-test/suites/load_p0/broker_load/test_broker_load_with_properties.groovy",
+        "regression-test/suites/load_p0/ingestion_load/test_ingestion_load_multi_table.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routin_load_abnormal_job_monitor.groovy",
+        "regression-test/suites/load_p0/stream_load/test_array_with_func_load.groovy",
+        "regression-test/suites/ssb_sf100_p2/ddl/supplier_load.sql",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/customer_address_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/customer_address_load.sql",
+        "regression-test/suites/tpch_sf100_p2/ddl/part_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/nation_load.sql",
+        "regression-test/suites/tpch_sf100_unique_sql_p2/ddl/part_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/nation_load.sql",
+        "regression-test/suites/unique_with_mow_p2/ssb_unique_load_zstd/ddl/supplier_load.sql",
+        "be/src/olap/like_column_predicate.cpp",
+        "be/src/olap/rowset/segment_v2/column_writer.cpp",
+        "be/src/olap/rowset/segment_v2/variant/variant_column_reader.h",
+        "be/src/vec/columns/column_complex.h",
+        "be/src/vec/exec/format/parquet/vparquet_column_reader.cpp",
+        "be/test/vec/columns/column_nullable_test.h",
+        "be/test/vec/core/column_string_test.cpp",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/VectorColumn.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/PartitionColumnStatistic.java",
+        "regression-test/suites/schema_change_p0/test_alter_table_column_with_delete.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_generated_column_nereids.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_unified.groovy",
+        "be/src/http/action/stream_load_forward_handler.cpp",
+        "be/src/runtime/stream_load/stream_load_recorder.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ResumeRoutineLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/proc/RoutineLoadProcNode.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/StreamLoadRecord.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadEtlChecker.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadProgress.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlHandshakePacket.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/PartitionColumnFilter.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/ShowCreateLoadStmtTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/multi_cluster_s3_load/ddl/partsupp_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/nation_load_sequence.sql",
+        "regression-test/suites/external_table_p0/hive/test_hive_parquet_alter_column.groovy",
+        "regression-test/suites/fault_injection_p0/cloud/test_cloud_mow_stream_load_with_txn_conflict.groovy",
+        "regression-test/suites/fault_injection_p0/test_mem_gc_when_load_fault_injection.groovy",
+        "regression-test/suites/load_p0/broker_load/test_broker_load_with_where.groovy",
+        "regression-test/suites/load_p0/ingestion_load/test_ingestion_load_with_inverted_index.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load.groovy",
+        "regression-test/suites/load_p0/stream_load/test_cloud_stream_load_2pc_mow.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/customer_demographics_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/customer_demographics_load.sql",
+        "regression-test/suites/tpch_sf100_p2/ddl/partsupp_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/nation_load_sequence.sql",
+        "regression-test/suites/tpch_sf100_unique_sql_p2/ddl/partsupp_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/nation_load_sequence.sql",
+        "be/src/olap/like_column_predicate.h",
+        "be/src/olap/rowset/segment_v2/column_writer.h",
+        "be/src/vec/columns/column_const.cpp",
+        "be/src/vec/exec/format/parquet/vparquet_column_reader.h",
+        "be/test/vec/columns/column_object_test.cpp",
+        "be/test/vec/core/column_struct_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/PartitionColumnStatisticBuilder.java",
+        "regression-test/suites/schema_change_p0/test_alter_table_drop_column.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_insert_overwrite_generated_column.groovy",
+        "be/src/http/action/stream_load_forward_handler.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowCreateLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/proc/StreamLoadProcNode.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/StreamLoadRecordMgr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadScheduler.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlOkPacket.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/ShowLoadStmtTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/multi_cluster_s3_load/ddl/region_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/orders_load.sql",
+        "regression-test/suites/external_table_p0/hive/test_hive_partition_column_analyze.groovy",
+        "regression-test/suites/fault_injection_p0/test_s3_load_progressive_scanned_rows.groovy",
+        "regression-test/suites/load_p0/broker_load/test_broker_load_without_filepath.groovy",
+        "regression-test/suites/load_p0/ingestion_load/test_ingestion_load_with_partition.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_alter.groovy",
+        "regression-test/suites/load_p0/stream_load/test_get_stream_load_state.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/customer_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/customer_load.sql",
+        "regression-test/suites/tpch_sf100_p2/ddl/region_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/orders_load.sql",
+        "regression-test/suites/tpch_sf100_unique_sql_p2/ddl/region_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/orders_load.sql",
+        "be/src/olap/tablet_column_object_pool.cpp",
+        "be/src/olap/rowset/segment_v2/indexed_column_reader.cpp",
+        "be/src/vec/columns/column_const.h",
+        "be/test/vec/columns/column_resize_test.cpp",
+        "be/test/vec/core/column_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/PartitionColumnStatisticCacheKey.java",
+        "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_partial_update_generated_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowCreateRoutineLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/TableLoadInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadJobFinalOperation.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadStatistic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlPacket.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/AddColumnClauseTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/multi_cluster_s3_load/ddl/supplier_load.sql",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/orders_load_sequence.sql",
+        "regression-test/suites/external_table_p0/hive/test_hive_rename_column_orc_parquet.groovy",
+        "regression-test/suites/load_p0/broker_load/test_broker_load_without_seq.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_condition.groovy",
+        "regression-test/suites/load_p0/stream_load/test_group_commit_stream_load.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/date_dim_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/date_dim_load.sql",
+        "regression-test/suites/tpch_sf100_p2/ddl/supplier_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/orders_load_sequence.sql",
+        "regression-test/suites/tpch_sf100_unique_sql_p2/ddl/supplier_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/orders_load_sequence.sql",
+        "be/src/olap/tablet_column_object_pool.h",
+        "be/src/olap/rowset/segment_v2/indexed_column_reader.h",
+        "be/src/vec/columns/column_decimal.cpp",
+        "be/test/vec/columns/column_variant_test.cpp",
+        "be/test/vec/core/column_vector_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/PartitionColumnStatisticCacheLoader.java",
+        "regression-test/suites/schema_change_p0/test_merge_dropped_column.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_update_generated_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowLoadProfileStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/TabletLoadInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadJobScheduler.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadTaskInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlSslPacket.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/AddColumnCommentTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/part_load.sql",
+        "regression-test/suites/external_table_p0/hive/test_hive_struct_add_column.groovy",
+        "regression-test/suites/load_p0/broker_load/test_csv_with_enclose_and_escapeS3_load.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_delay_schedule.groovy",
+        "regression-test/suites/load_p0/stream_load/test_group_commit_stream_load_with_nonexist_db_and_table.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/dbgen_version_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/dbgen_version_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/part_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/part_load.sql",
+        "be/src/olap/rowset/segment_v2/indexed_column_writer.cpp",
+        "be/src/vec/columns/column_decimal.h",
+        "be/test/vec/columns/common_column_test.h",
+        "be/test/vec/core/column_with_type_and_name_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/QueryColumn.java",
+        "regression-test/suites/schema_change_p0/test_modify_reorder_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadLoadingChecker.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadTaskScheduler.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/AddColumnDefaultValueTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/part_load_sequence.sql",
+        "regression-test/suites/external_table_p0/hive/test_upper_case_column_name.groovy",
+        "regression-test/suites/load_p0/broker_load/test_load_data_from_path.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_eof.groovy",
+        "regression-test/suites/load_p0/stream_load/test_hdfs_json_load.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/household_demographics_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/household_demographics_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/part_load_sequence.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/part_load_sequence.sql",
+        "be/src/olap/rowset/segment_v2/indexed_column_writer.h",
+        "be/src/vec/columns/column_dictionary.h",
+        "regression-test/suites/schema_change_p0/test_move_column_with_cast.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowLoadWarningsStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadLoadingTask.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/ColumnDefTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/partsupp_load.sql",
+        "regression-test/suites/load_p0/broker_load/test_multi_table_load.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_error.groovy",
+        "regression-test/suites/load_p0/stream_load/test_json_load.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/income_band_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/income_band_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/partsupp_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/partsupp_load.sql",
+        "be/src/olap/rowset/segment_v2/variant_column_writer_impl.cpp",
+        "be/src/vec/columns/column_dummy.h",
+        "regression-test/suites/schema_change_p0/test_rename_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowRoutineLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManager.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/ColumnPositionTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/partsupp_load_sequence.sql",
+        "regression-test/suites/load_p0/broker_load/test_s3_load.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_error_info.groovy",
+        "regression-test/suites/load_p0/stream_load/test_json_load_default_behavior.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/inventory_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/inventory_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/partsupp_load_sequence.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/partsupp_load_sequence.sql",
+        "be/src/olap/rowset/segment_v2/variant_column_writer_impl.h",
+        "be/src/vec/columns/column_filter_helper.cpp",
+        "regression-test/suites/schema_change_p0/test_rename_partition_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowRoutineLoadTaskStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManagerAdapter.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/DropColumnClauseTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/region_load.sql",
+        "regression-test/suites/load_p0/broker_load/test_s3_load_with_no_file.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_follower_fe.groovy",
+        "regression-test/suites/load_p0/stream_load/test_json_load_default_number_value.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/item_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/item_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/region_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/region_load.sql",
+        "be/src/vec/columns/column_filter_helper.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/StopRoutineLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadStatistic.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/ModifyColumnClauseTest.java",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/region_load_sequence.sql",
+        "regression-test/suites/load_p0/broker_load/test_s3_load_without_aksk.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_job_info_system_table.groovy",
+        "regression-test/suites/load_p0/stream_load/test_json_load_default_value.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/promotion_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/promotion_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/region_load_sequence.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/region_load_sequence.sql",
+        "be/src/vec/columns/column_fixed_length_object.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/AddColumnClause.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadTask.java",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/supplier_load.sql",
+        "regression-test/suites/load_p0/broker_load/test_seq_load.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_job_schedule.groovy",
+        "regression-test/suites/load_p0/stream_load/test_load_block_to_single_tablet.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/reason_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/reason_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/supplier_load.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/supplier_load.sql",
+        "be/src/vec/columns/column_impl.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/AlterColumnStatsStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadTaskCallback.java",
+        "regression-test/suites/cloud_p0/multi_cluster/smooth_upgrade/ddl/supplier_load_sequence.sql",
+        "regression-test/suites/load_p0/broker_load/test_show_create_load.groovy",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_jsonpath_dollar.groovy",
+        "regression-test/suites/load_p0/stream_load/test_load_to_single_tablet.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/ship_mode_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/ship_mode_load.sql",
+        "regression-test/suites/tpch_sf100_unique_p2/ddl/supplier_load_sequence.sql",
+        "regression-test/suites/tpch_sf10_unique_p2/ddl/supplier_load_sequence.sql",
+        "be/src/vec/columns/column_map.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnDef.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MiniLoadTxnCommitAttachment.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_metrics.groovy",
+        "regression-test/suites/load_p0/stream_load/test_load_with_decimal.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/store_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/store_load.sql",
+        "be/src/vec/columns/column_map.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnNullableType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/SparkLoadAppHandle.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_name.groovy",
+        "regression-test/suites/load_p0/stream_load/test_load_with_map_nested_array.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/store_returns_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/store_returns_load.sql",
+        "be/src/vec/columns/column_nothing.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnPosition.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/SparkLoadJob.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_offset.groovy",
+        "regression-test/suites/load_p0/stream_load/test_load_with_transfer_encoding.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/store_sales_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/store_sales_load.sql",
+        "be/src/vec/columns/column_nullable.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnRefExpr.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_partial_update.groovy",
+        "regression-test/suites/load_p0/stream_load/test_map_load_and_compaction.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/time_dim_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/time_dim_load.sql",
+        "be/src/vec/columns/column_nullable.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnRenameClause.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_partial_update_new_key_behavior.groovy",
+        "regression-test/suites/load_p0/stream_load/test_map_load_and_function.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/warehouse_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/warehouse_load.sql",
+        "be/src/vec/columns/column_object.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DropColumnClause.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_progress.groovy",
+        "regression-test/suites/load_p0/stream_load/test_steam_load_with_data_quality.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/web_page_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/web_page_load.sql",
+        "be/src/vec/columns/column_object.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ImportColumnDesc.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_property.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/web_returns_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/web_returns_load.sql",
+        "be/src/vec/columns/column_set.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ModifyColumnClause.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_restart_fe.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_2pc.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/web_sales_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/web_sales_load.sql",
+        "be/src/vec/columns/column_string.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ModifyColumnCommentClause.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_schedule.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_2pc_with_schema_change.groovy",
+        "regression-test/suites/tpcds_sf100_dup_without_key_p2/ddl/web_site_load.sql",
+        "regression-test/suites/tpcds_sf100_p2/ddl/web_site_load.sql",
+        "be/src/vec/columns/column_string.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowColumnHistStmt.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_timeout_value.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_cast.groovy",
+        "be/src/vec/columns/column_struct.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowColumnStatsStmt.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_topic_change.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_empty_file.groovy",
+        "be/src/vec/columns/column_struct.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowColumnStmt.java",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_with_sc.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_endpoint.groovy",
+        "be/src/vec/columns/column_vector.cpp",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_with_udf.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_err_log_limit.groovy",
+        "be/src/vec/columns/column_vector.h",
+        "regression-test/suites/load_p0/routine_load/test_routine_load_with_user.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_error_url.groovy",
+        "be/src/vec/columns/predicate_column.h",
+        "regression-test/suites/load_p0/routine_load/test_show_routine_load.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_illegal_skip_lines.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_illegal_timeout.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_include_where_expr.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_job_status.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_keyword.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_move_memtable.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_new.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_new_move_memtable.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_properties.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_record.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_with_filtered_rows.groovy",
+        "regression-test/suites/load_p0/stream_load/test_stream_load_with_udf.groovy"
+      ],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_and_navigation/v2",
+      "hypotheses": [
+        {
+          "id": "f537fbed22b53cda",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+              "blob_id": "86d587bc9f653c037162daef657325540ace1da7",
+              "symbols": [
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 201,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 223,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 345,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 355,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 423,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 426,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 162,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 167,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 169,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 169,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 234,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "dependency_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "type_definition",
+                  "line": 83,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "function_definition",
+                  "line": 88,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "code_reference",
+                  "line": 144,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "code_reference",
+                  "line": 184,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "code_reference",
+                  "line": 184,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "type_definition",
+                  "line": 118,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "function_definition",
+                  "line": 124,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "code_reference",
+                  "line": 145,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "code_reference",
+                  "line": 198,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "code_reference",
+                  "line": 250,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlLoadManager",
+                  "kind": "type_definition",
+                  "line": 78,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlLoadManager",
+                  "kind": "function_definition",
+                  "line": 148,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlLoadManager",
+                  "kind": "code_reference",
+                  "line": 79,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "cancelMySqlLoad",
+                  "kind": "function_definition",
+                  "line": 239,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 162,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 167,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 234,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "code_reference",
+                  "line": 164,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "code_reference",
+                  "line": 236,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "code_reference",
+                  "line": 212,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "code_reference",
+                  "line": 215,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "code_reference",
+                  "line": 321,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "code_reference",
+                  "line": 325,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "generateRequestForMySqlLoad",
+                  "kind": "function_definition",
+                  "line": 340,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "generateRequestForMySqlLoad",
+                  "kind": "code_reference",
+                  "line": 190,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnMappingList",
+                  "kind": "code_reference",
+                  "line": 277,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnMappingList",
+                  "kind": "code_reference",
+                  "line": 280,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 396,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumns",
+                  "kind": "function_definition",
+                  "line": 271,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumns",
+                  "kind": "code_reference",
+                  "line": 400,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getErrorUrlByLoadId",
+                  "kind": "function_definition",
+                  "line": 249,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "code_reference",
+                  "line": 18,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 37,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 153,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 186,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 199,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "needLoadAvailable",
+                  "kind": "code_reference",
+                  "line": 447,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "string_reference",
+                  "line": 331,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "comment_reference",
+                  "line": 209,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "comment_reference",
+                  "line": 213,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "comment_reference",
+                  "line": 322,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "selectBackendForMySqlLoad",
+                  "kind": "function_definition",
+                  "line": 435,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "selectBackendForMySqlLoad",
+                  "kind": "code_reference",
+                  "line": 346,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "5a58d02a4e0b9e8cbc0b08c0944abf67aa0d412f68c9653b667d763060c564e6",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "8485d00332113c03",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/task",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+              "blob_id": "23117ec8d4aa8682482844cac1266b2a7ecf587a",
+              "symbols": [
+                {
+                  "term": "ImportColumnDescs",
+                  "kind": "code_reference",
+                  "line": 67,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDescs",
+                  "kind": "code_reference",
+                  "line": 67,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDescs",
+                  "kind": "code_reference",
+                  "line": 138,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "type_definition",
+                  "line": 50,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "function_definition",
+                  "line": 103,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "code_reference",
+                  "line": 52,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "code_reference",
+                  "line": 340,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "code_reference",
+                  "line": 341,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "code_reference",
+                  "line": 341,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fromTStreamLoadPutRequest",
+                  "kind": "function_definition",
+                  "line": 340,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnExprDescs",
+                  "kind": "function_definition",
+                  "line": 138,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "function_definition",
+                  "line": 150,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 354,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 376,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadId",
+                  "kind": "code_reference",
+                  "line": 341,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadToSingleTablet",
+                  "kind": "function_definition",
+                  "line": 186,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadToSingleTablet",
+                  "kind": "code_reference",
+                  "line": 365,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadToSingleTablet",
+                  "kind": "code_reference",
+                  "line": 458,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isSetColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 375,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isSetLoadToSingleTablet",
+                  "kind": "code_reference",
+                  "line": 457,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 32,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 79,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 499,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumnSeparator",
+                  "kind": "function_definition",
+                  "line": 553,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 376,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumnToColumnExpr",
+                  "kind": "function_definition",
+                  "line": 500,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumnToColumnExpr",
+                  "kind": "code_reference",
+                  "line": 370,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "c48046653b920f2d990cf6af9f8ba1445fe03831c8f66fd1deb747d847551827",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "8369bb5deff41b5b",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/mysql",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+              "blob_id": "27a057817085263d284ae9b17f41bad56878c74c",
+              "symbols": [
+                {
+                  "term": "MysqlChannel",
+                  "kind": "type_definition",
+                  "line": 45,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlChannel",
+                  "kind": "function_definition",
+                  "line": 89,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlChannel",
+                  "kind": "function_definition",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlChannel",
+                  "kind": "code_reference",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "expandPacket",
+                  "kind": "function_definition",
+                  "line": 424,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "expandPacket",
+                  "kind": "code_reference",
+                  "line": 341,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "expandPacket",
+                  "kind": "code_reference",
+                  "line": 384,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "expandPacket",
+                  "kind": "code_reference",
+                  "line": 385,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "function_definition",
+                  "line": 300,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPacketBufferSize",
+                  "kind": "code_reference",
+                  "line": 154,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "function_definition",
+                  "line": 169,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 335,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 336,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 360,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 361,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 362,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "function_definition",
+                  "line": 174,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 306,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 324,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 324,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 339,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 339,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sendOnePacket",
+                  "kind": "function_definition",
+                  "line": 527,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sendOnePacket",
+                  "kind": "function_definition",
+                  "line": 554,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sendOnePacket",
+                  "kind": "code_reference",
+                  "line": 563,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sendOnePacket",
+                  "kind": "code_reference",
+                  "line": 567,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "49c2daf8e8f0a44776e3697a70921733324641eda38e9a215ab65b197bc3bb2b",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "4793451a056599aa",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/LoadAction.java",
+              "blob_id": "5af0f0e4990f7769f5183f082ccb48b5ca289797",
+              "symbols": [
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 405,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 410,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 419,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 424,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 431,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 448,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadForwardException",
+                  "kind": "type_definition",
+                  "line": 1075,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadForwardException",
+                  "kind": "function_definition",
+                  "line": 1078,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadForwardException",
+                  "kind": "code_reference",
+                  "line": 339,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadForwardException",
+                  "kind": "code_reference",
+                  "line": 1064,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadForwardException",
+                  "kind": "comment_reference",
+                  "line": 1026,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadForwardException",
+                  "kind": "comment_reference",
+                  "line": 1056,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createIngestionLoad",
+                  "kind": "function_definition",
+                  "line": 757,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createIngestionLoadJob",
+                  "kind": "code_reference",
+                  "line": 826,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeCreateAndStartIngestionLoad",
+                  "kind": "code_reference",
+                  "line": 803,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeCreateAndStartIngestionLoad",
+                  "kind": "code_reference",
+                  "line": 815,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadJob",
+                  "kind": "code_reference",
+                  "line": 827,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadJob",
+                  "kind": "code_reference",
+                  "line": 845,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadJob",
+                  "kind": "code_reference",
+                  "line": 909,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadManager",
+                  "kind": "code_reference",
+                  "line": 825,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadManager",
+                  "kind": "code_reference",
+                  "line": 845,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadManager",
+                  "kind": "code_reference",
+                  "line": 909,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadMeta",
+                  "kind": "code_reference",
+                  "line": 833,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "handleStreamLoadRedirect",
+                  "kind": "function_definition",
+                  "line": 1029,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "handleStreamLoadRedirect",
+                  "kind": "code_reference",
+                  "line": 329,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "function_definition",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 41,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 42,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 43,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 44,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 45,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "needLoadAvailable",
+                  "kind": "code_reference",
+                  "line": 439,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "redirectToStreamLoadForward",
+                  "kind": "function_definition",
+                  "line": 960,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "redirectToStreamLoadForward",
+                  "kind": "code_reference",
+                  "line": 1058,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "streamLoad",
+                  "kind": "function_definition",
+                  "line": 122,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "streamLoadWithSql",
+                  "kind": "function_definition",
+                  "line": 166,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "updateIngestionLoad",
+                  "kind": "function_definition",
+                  "line": 878,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "96b98788de1b81913bf3db3d57c8838488937b38f2cd98e657eb96a95d3bc6d4",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "7855bc5739c4209e",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/clone",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/clone/LoadStatisticForTag.java",
+              "blob_id": "60a0d147917f6f69cc49035434d318a97cbe631e",
+              "symbols": [
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 67,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 98,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 98,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 129,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 145,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 156,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadStatisticForTag",
+                  "kind": "type_definition",
+                  "line": 49,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadStatisticForTag",
+                  "kind": "function_definition",
+                  "line": 72,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadStatisticForTag",
+                  "kind": "code_reference",
+                  "line": 50,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "classifyBackendByLoad",
+                  "kind": "function_definition",
+                  "line": 185,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "classifyBackendByLoad",
+                  "kind": "code_reference",
+                  "line": 151,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBackendLoadStatistic",
+                  "kind": "function_definition",
+                  "line": 457,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBackendLoadStatistics",
+                  "kind": "function_definition",
+                  "line": 466,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBackendLoadStatistics",
+                  "kind": "code_reference",
+                  "line": 289,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBackendLoadStatistics",
+                  "kind": "code_reference",
+                  "line": 309,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBackendLoadStatistics",
+                  "kind": "code_reference",
+                  "line": 329,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBackendLoadStatistics",
+                  "kind": "code_reference",
+                  "line": 486,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 191,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 221,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 223,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 227,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 229,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 231,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getSortedBeLoadStats",
+                  "kind": "function_definition",
+                  "line": 606,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 254,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 254,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 405,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 155,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 183,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 350,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/clone/BackendLoadStatistic.java",
+              "blob_id": "1856d91a716beeebb86c6c67734d508b8b4df286",
+              "symbols": [
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "type_definition",
+                  "line": 45,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "function_definition",
+                  "line": 174,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 46,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 49,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 57,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 57,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BePathLoadStatPair",
+                  "kind": "type_definition",
+                  "line": 73,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BePathLoadStatPair",
+                  "kind": "code_reference",
+                  "line": 77,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BePathLoadStatPair",
+                  "kind": "code_reference",
+                  "line": 100,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BePathLoadStatPair",
+                  "kind": "code_reference",
+                  "line": 104,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BePathLoadStatPair",
+                  "kind": "code_reference",
+                  "line": 107,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BePathLoadStatPair",
+                  "kind": "code_reference",
+                  "line": 125,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BePathLoadStatPairComparator",
+                  "kind": "type_definition",
+                  "line": 100,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BePathLoadStatPairComparator",
+                  "kind": "code_reference",
+                  "line": 104,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadBalanceException",
+                  "kind": "code_reference",
+                  "line": 241,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadBalanceException",
+                  "kind": "code_reference",
+                  "line": 244,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadScore",
+                  "kind": "type_definition",
+                  "line": 155,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadScore",
+                  "kind": "code_reference",
+                  "line": 159,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadScore",
+                  "kind": "code_reference",
+                  "line": 159,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadScore",
+                  "kind": "code_reference",
+                  "line": 169,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadScore",
+                  "kind": "code_reference",
+                  "line": 340,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadScore",
+                  "kind": "code_reference",
+                  "line": 357,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RootPathLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 75,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RootPathLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 77,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RootPathLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 86,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RootPathLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 108,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RootPathLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 131,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RootPathLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 172,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "classifyPathByLoad",
+                  "kind": "function_definition",
+                  "line": 294,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "classifyPathByLoad",
+                  "kind": "code_reference",
+                  "line": 287,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBackendLoadStatistic",
+                  "kind": "function_definition",
+                  "line": 82,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBackendLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 130,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "function_definition",
+                  "line": 206,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 58,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 59,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 93,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadScore",
+                  "kind": "code_reference",
+                  "line": 132,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getMixLoadScore",
+                  "kind": "function_definition",
+                  "line": 213,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getMixLoadScore",
+                  "kind": "code_reference",
+                  "line": 67,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getMixLoadScore",
+                  "kind": "code_reference",
+                  "line": 68,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPathLoadStatistic",
+                  "kind": "function_definition",
+                  "line": 86,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPathLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 108,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPathLoadStatistic",
+                  "kind": "code_reference",
+                  "line": 131,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadAvailable",
+                  "kind": "code_reference",
+                  "line": 247,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 330,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 350,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 510,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 48,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 48,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 143,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "0e90720cb235dcfd0dcc6331ddc2b0a40ce7b164bcb9b0dfb0e8cdb2e24efae1",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "65a9abf5115eecf0",
+          "group": "extension/DataX/doriswriter/src/main/java/com/alibaba/datax/plugin/writer/doriswriter",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "extension/DataX/doriswriter/src/main/java/com/alibaba/datax/plugin/writer/doriswriter/DorisStreamLoadObserver.java",
+              "blob_id": "2a23a07fac4c776fa94c91aae1db1d4f5ad635ef",
+              "symbols": [
+                {
+                  "term": "DorisStreamLoadObserver",
+                  "kind": "type_definition",
+                  "line": 48,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DorisStreamLoadObserver",
+                  "kind": "function_definition",
+                  "line": 63,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DorisStreamLoadObserver",
+                  "kind": "code_reference",
+                  "line": 49,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkStreamLoadState",
+                  "kind": "function_definition",
+                  "line": 110,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkStreamLoadState",
+                  "kind": "code_reference",
+                  "line": 106,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadHost",
+                  "kind": "function_definition",
+                  "line": 241,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadHost",
+                  "kind": "code_reference",
+                  "line": 80,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadProps",
+                  "kind": "code_reference",
+                  "line": 157,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadProps",
+                  "kind": "code_reference",
+                  "line": 157,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadProps",
+                  "kind": "code_reference",
+                  "line": 201,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadProps",
+                  "kind": "code_reference",
+                  "line": 202,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadUrlList",
+                  "kind": "code_reference",
+                  "line": 242,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getStreamLoadFormat",
+                  "kind": "code_reference",
+                  "line": 156,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getStreamLoadFormat",
+                  "kind": "code_reference",
+                  "line": 167,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getStreamLoadFormat",
+                  "kind": "code_reference",
+                  "line": 198,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 182,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 185,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "streamLoad",
+                  "kind": "function_definition",
+                  "line": 79,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "4887c28d05d2cd8698d89bca1b5bc5d8a31bd8f9f4d68f7487fe2ae3c918e6ce",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "1eb46dcd4c50dc9d",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/analysis",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateRoutineLoadStmt.java",
+              "blob_id": "b16ef30876048b8077f1618c249731512d75f63a",
+              "symbols": [
+                {
+                  "term": "CreateRoutineLoadStmt",
+                  "kind": "type_definition",
+                  "line": 92,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "CreateRoutineLoadStmt",
+                  "kind": "function_definition",
+                  "line": 203,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "CreateRoutineLoadStmt",
+                  "kind": "code_reference",
+                  "line": 93,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RoutineLoadDesc",
+                  "kind": "code_reference",
+                  "line": 162,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RoutineLoadDesc",
+                  "kind": "code_reference",
+                  "line": 251,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RoutineLoadDesc",
+                  "kind": "code_reference",
+                  "line": 447,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RoutineLoadDesc",
+                  "kind": "dependency_reference",
+                  "line": 32,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkLoadProperties",
+                  "kind": "function_definition",
+                  "line": 380,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkLoadProperties",
+                  "kind": "code_reference",
+                  "line": 338,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "string_reference",
+                  "line": 395,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "string_reference",
+                  "line": 441,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 78,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 80,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 337,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 393,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getRoutineLoadDesc",
+                  "kind": "function_definition",
+                  "line": 251,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadToSingleTablet",
+                  "kind": "function_definition",
+                  "line": 287,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 32,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 33,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 34,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 35,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 54,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "016183e0bbec3f1f00243dfaf17d4a4cab8a789550d31c34c513db96f26fbae6",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "f2fddf0782e41870",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/cloud/load",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudLoadManager.java",
+              "blob_id": "1ab541bcb29914ecedac7aeb81de90f6ff64e613",
+              "symbols": [
+                {
+                  "term": "CloudLoadManager",
+                  "kind": "type_definition",
+                  "line": 65,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "CloudLoadManager",
+                  "kind": "function_definition",
+                  "line": 69,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "CloudLoadManager",
+                  "kind": "code_reference",
+                  "line": 66,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJob",
+                  "kind": "code_reference",
+                  "line": 108,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 75,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 82,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 88,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJobFromStmt",
+                  "kind": "code_reference",
+                  "line": 78,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJobFromStmt",
+                  "kind": "code_reference",
+                  "line": 85,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadJobInfosByDb",
+                  "kind": "function_definition",
+                  "line": 147,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "code_reference",
+                  "line": 18,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 35,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 37,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 38,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 39,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "logCreateLoadJob",
+                  "kind": "code_reference",
+                  "line": 114,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "removeOldLoadJob",
+                  "kind": "function_definition",
+                  "line": 272,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "removeOldLoadJob",
+                  "kind": "code_reference",
+                  "line": 273,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudRoutineLoadManager.java",
+              "blob_id": "399b33e32d476120dd02f465b02be70892ce6602",
+              "symbols": [
+                {
+                  "term": "addRoutineLoadJob",
+                  "kind": "function_definition",
+                  "line": 41,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addRoutineLoadJob",
+                  "kind": "code_reference",
+                  "line": 48,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "code_reference",
+                  "line": 18,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 24,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 25,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "replayChangeRoutineLoadJob",
+                  "kind": "function_definition",
+                  "line": 69,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "replayChangeRoutineLoadJob",
+                  "kind": "code_reference",
+                  "line": 71,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "replayCreateRoutineLoadJob",
+                  "kind": "function_definition",
+                  "line": 63,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "replayCreateRoutineLoadJob",
+                  "kind": "code_reference",
+                  "line": 65,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "5fb26117633530523fd9427206918065673fe14886e8b76a838765294dffe002",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [
+        "5cfeda1c73169c61",
+        "c5b6f314809c9e37",
+        "eea26002c32eb06c",
+        "94ac89fae02a6a94"
+      ],
+      "query_proposals": [
+        {
+          "hypothesis_id": "f537fbed22b53cda",
+          "hypothesis_evidence_sha256": "5a58d02a4e0b9e8cbc0b08c0944abf67aa0d412f68c9653b667d763060c564e6",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "blob_id": "86d587bc9f653c037162daef657325540ace1da7",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+                "offset": 3407,
+                "length": 8192,
+                "terms": [
+                  "MySqlLoadContext"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "2222e74391e29ea2dc9233032d5b5df149b1295cd8f5da7628df0f46662cbacb"
+        },
+        {
+          "hypothesis_id": "8485d00332113c03",
+          "hypothesis_evidence_sha256": "c48046653b920f2d990cf6af9f8ba1445fe03831c8f66fd1deb747d847551827",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+          "blob_id": "23117ec8d4aa8682482844cac1266b2a7ecf587a",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+                "offset": 2024,
+                "length": 8192,
+                "terms": [
+                  "StreamLoadTask"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "994a8f659248729810229cc3087933aacd8ec8d067544c8e93f38837c34b6613"
+        },
+        {
+          "hypothesis_id": "8369bb5deff41b5b",
+          "hypothesis_evidence_sha256": "49c2daf8e8f0a44776e3697a70921733324641eda38e9a215ab65b197bc3bb2b",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+          "blob_id": "27a057817085263d284ae9b17f41bad56878c74c",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+                "offset": 1713,
+                "length": 8192,
+                "terms": [
+                  "MysqlChannel"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "c5d9bd0349756ce15b63e805c14af6998d156b791c917ceb8e172638a51b24e2"
+        },
+        {
+          "hypothesis_id": "4793451a056599aa",
+          "hypothesis_evidence_sha256": "96b98788de1b81913bf3db3d57c8838488937b38f2cd98e657eb96a95d3bc6d4",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/LoadAction.java",
+          "blob_id": "5af0f0e4990f7769f5183f082ccb48b5ca289797",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/LoadAction.java",
+                "offset": 49941,
+                "length": 356,
+                "terms": [
+                  "StreamLoadForwardException"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "3a7e11bc9fd749c60796ad6f97194de83792b2aaf0106a270c538c8fde968efd"
+        },
+        {
+          "hypothesis_id": "7855bc5739c4209e",
+          "hypothesis_evidence_sha256": "0e90720cb235dcfd0dcc6331ddc2b0a40ce7b164bcb9b0dfb0e8cdb2e24efae1",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/clone/LoadStatisticForTag.java",
+          "blob_id": "60a0d147917f6f69cc49035434d318a97cbe631e",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/clone/LoadStatisticForTag.java",
+                "offset": 1863,
+                "length": 8192,
+                "terms": [
+                  "LoadStatisticForTag"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "50490b91b948464b14e4cd68d7afa9e68161464b857f635c040547032137282d"
+        },
+        {
+          "hypothesis_id": "65a9abf5115eecf0",
+          "hypothesis_evidence_sha256": "4887c28d05d2cd8698d89bca1b5bc5d8a31bd8f9f4d68f7487fe2ae3c918e6ce",
+          "path": "extension/DataX/doriswriter/src/main/java/com/alibaba/datax/plugin/writer/doriswriter/DorisStreamLoadObserver.java",
+          "blob_id": "2a23a07fac4c776fa94c91aae1db1d4f5ad635ef",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "extension/DataX/doriswriter/src/main/java/com/alibaba/datax/plugin/writer/doriswriter/DorisStreamLoadObserver.java",
+                "offset": 1879,
+                "length": 8192,
+                "terms": [
+                  "DorisStreamLoadObserver"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "80a30939d7c920eba3818da434a91698d9fee5bbdac0d6bd8bf6ec9e46983355"
+        },
+        {
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "hypothesis_evidence_sha256": "016183e0bbec3f1f00243dfaf17d4a4cab8a789550d31c34c513db96f26fbae6",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateRoutineLoadStmt.java",
+          "blob_id": "b16ef30876048b8077f1618c249731512d75f63a",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateRoutineLoadStmt.java",
+                "offset": 3025,
+                "length": 8192,
+                "terms": [
+                  "CreateRoutineLoadStmt"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "cc57303e32f38765bfa85edba99726c809946e2752d249ebac6f5d377e9f0316"
+        },
+        {
+          "hypothesis_id": "f2fddf0782e41870",
+          "hypothesis_evidence_sha256": "5fb26117633530523fd9427206918065673fe14886e8b76a838765294dffe002",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudLoadManager.java",
+          "blob_id": "1ab541bcb29914ecedac7aeb81de90f6ff64e613",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudLoadManager.java",
+                "offset": 2494,
+                "length": 8192,
+                "terms": [
+                  "CloudLoadManager"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "287b0989f164bf4752d97243f8704e70e0afd2378fe70ae634556678a66d9c0e"
+        }
+      ],
+      "cross_group_relations": "lexical_links_pending_semantic_review",
+      "relation_review": {
+        "status": "review_required",
+        "edges": [
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "load",
+            "source_line": 157,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "target_symbol": "visitLoad",
+            "target_line": 1178,
+            "source_byte_offset": 7326,
+            "target_byte_offset": 63894,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "load",
+            "source_line": 157,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "target_symbol": "visitLoad",
+            "target_line": 69,
+            "source_byte_offset": 7326,
+            "target_byte_offset": 3080,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "load",
+            "source_line": 157,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "target_symbol": "visitLoad",
+            "target_line": 76,
+            "source_byte_offset": 7326,
+            "target_byte_offset": 3555,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "source_symbol": "visitLoad",
+            "source_line": 1178,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "load",
+            "target_line": 157,
+            "source_byte_offset": 63894,
+            "target_byte_offset": 7326,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "source_symbol": "visitLoad",
+            "source_line": 69,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "load",
+            "target_line": 157,
+            "source_byte_offset": 3080,
+            "target_byte_offset": 7326,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "source_symbol": "visitLoad",
+            "source_line": 76,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "load",
+            "target_line": 157,
+            "source_byte_offset": 3555,
+            "target_byte_offset": 7326,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          }
+        ],
+        "edges_truncated": false,
+        "edge_limit": 32,
+        "unresolved": [
+          {
+            "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "kind": "grammar_entry",
+            "symbol": "mysqlLoad"
+          }
+        ],
+        "unresolved_truncated": false,
+        "automatic_selection": false,
+        "chains": [
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "source_symbol": "visitLoad",
+                "source_line": 1178,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 63894,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitLoad",
+                "target_line": 69,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 3080,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "source_symbol": "visitLoad",
+                "source_line": 1178,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 63894,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitLoad",
+                "target_line": 76,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 3555,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitLoad",
+                "source_line": 69,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 3080,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "target_symbol": "visitLoad",
+                "target_line": 1178,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 63894,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitLoad",
+                "source_line": 69,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 3080,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitLoad",
+                "target_line": 76,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 3555,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitLoad",
+                "source_line": 76,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 3555,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "target_symbol": "visitLoad",
+                "target_line": 1178,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 63894,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitLoad",
+                "source_line": 76,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 3555,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitLoad",
+                "target_line": 69,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 3080,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          }
+        ],
+        "chains_truncated": false,
+        "chain_limit": 16
+      },
+      "automatic_selection": false
+    },
+    "business_navigation": {
+      "symbols_sha256": "3d62ee91ba423ae87e4ec3be75e995f14cd3d28c5eb707960cdd6b0a68bbd916",
+      "metadata_bytes": 29120842,
+      "metadata_byte_limit": 67108864,
+      "candidate_limit": 44,
+      "method_candidate_limit": 32,
+      "inheritance_candidate_limit": 12,
+      "candidates_truncated": true,
+      "type_keys": [],
+      "source_bytes_read_by_metadata_query": 0,
+      "runtime_dispatch_resolved": false,
+      "automatic_mutation_authorized": false,
+      "getter_companions": [
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+          "symbol": "MysqlChannel",
+          "getter": "getMysqlChannel",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+          "declaration_line": 773,
+          "target_line": 45,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+          "symbol": "MysqlChannel",
+          "getter": "getMysqlChannel",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/service/arrowflight/sessions/FlightSqlConnectContext.java",
+          "declaration_line": 54,
+          "target_line": 45,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/LoadExprTransformUtils.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/GeneratedColumnInfo.java",
+          "symbol": "GeneratedColumnInfo",
+          "getter": "getGeneratedColumnInfo",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+          "declaration_line": 1281,
+          "target_line": 26,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        }
+      ],
+      "accessor_pair_companions": [
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+          "symbol": "setColumnSeparator",
+          "getter": "getColumns",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "declaration_line": 271,
+          "target_line": 553,
+          "shared_semantic_tokens": [
+            "column"
+          ],
+          "filename_context": [
+            "load"
+          ],
+          "confidence": "lexical_accessor_pair_candidate",
+          "data_flow_verified": false,
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+          "symbol": "setColumnToColumnExpr",
+          "getter": "getColumns",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "declaration_line": 271,
+          "target_line": 500,
+          "shared_semantic_tokens": [
+            "column"
+          ],
+          "filename_context": [
+            "load"
+          ],
+          "confidence": "lexical_accessor_pair_candidate",
+          "data_flow_verified": false,
+          "receiver_and_override_resolution": "not_evaluated"
+        }
+      ],
+      "getter_companions_truncated": true,
+      "getter_companions_are_necessary_files": false,
+      "max_companions_per_source": 4,
+      "companion_additional_depth": 1
+    }
+  },
+  "elapsed_seconds": 8.098
+}

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Append five personal exact context-payload approvals and reconsume the unchanged 5d18efb predictions with the frozen evaluator and original baseline. Restore five scorable cases without increasing the thirteen independent-case responses or six source-role labels, changing coverage, or hiding per-case context noise. Preserve the unsigned predecessors and all historical failures; full-cohort quality, new-code clean acceptance and release remain blocked.
+
+- Preserve the filled five-case 5d18efb context review and explicit no-ranking-exposure reply; prepare new unsigned exact payloads without borrowing old source signatures. Export remaining-domain complete Git blobs and unresolved semantic counterchecks, retaining failed preparations and evidence-insufficient decisions. Add description-bound setup-operation priority and reject domain-word-only business/co-occurrence matches, without issue-specific paths or new authority. Same-input development probes retain old predictions; new context quality and release acceptance remain pending.
+
 - Add bounded SQL-to-declared-business navigation, typed literal inheritance candidates and one-hop getter/accessor companion comparisons without issue-specific paths. Preserve parser-priority, starvation and companion-ranking failures alongside same-input development probes; keep source budgets and all permission gates unchanged. Freeze two auth/transaction semantic scenarios separately from real-defect/held-out gates. New context remains unclassified; no formal quality, runtime or release claim.
 
 - Bind literal HTTP routes to their own configuration guards, and expose exact-anchor responsibility alternatives with branch, registration and exclusion counterchecks. Check a caller-explicit Git file against executable/source patterns without expanding broad globs, preserving matching exclusions and gtest registration-only metadata. Keep runtime values, configured membership, assertion coverage and issue quality unclaimed; retain earlier predictions and independent approval gates.

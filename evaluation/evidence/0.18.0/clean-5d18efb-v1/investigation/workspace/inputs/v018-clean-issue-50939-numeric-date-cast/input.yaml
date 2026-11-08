@@ -1,0 +1,14 @@
+schema_version: cirrodata.localization-input/v1
+case_id: issue-50939-numeric-date-cast
+issue_ref: apache/doris#50939
+task_type: wrong_result_bugfix
+description: >-
+  On branch-3.1, casting the fractional numeric value 1.01 to DATE incorrectly returns 2000-01-01.
+  Invalid fractional numeric DATE input should return NULL while valid YYYYMMDD numeric casts remain supported.
+reproduction:
+  sql: SELECT CAST(1.01 AS DATE);
+  actual: 2000-01-01
+  expected: "NULL"
+source_policy:
+  historical_patch_available: false
+  labels_available: false

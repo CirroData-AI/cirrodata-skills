@@ -1,0 +1,2823 @@
+{
+  "control_commit": "0d6317bfff5cca18b2976a8a799b19dca196087a",
+  "input_lock_sha256": "c6309d6c7d642a0f3791f8789334cfb1bc60e08824dde3ffe96714018f8b9713",
+  "status": "old_control_read_only_baseline",
+  "runtime_executed": false,
+  "held_out_claim": false,
+  "source_worktrees_unchanged": true,
+  "cases": [
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "input_sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "outcome": "report_produced",
+      "investigation_status": "clues_found",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [
+            {
+              "path": "be/src/util/binary_cast.hpp",
+              "blob_id": "8a91ab3a57915206c4848f4f4766771d0d5fb3d2",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "binary_cast",
+                  "kind": "function_definition",
+                  "line": 71,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "binary_cast",
+                  "line": 71,
+                  "end_line": 143,
+                  "status": "body_inspected",
+                  "body_sha256": "5b06d61706af172a6c2ce6e26edaafa9e956cd3030815355f495954718879a8c",
+                  "conversion_target_types": [
+                    "date"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "LOG",
+                    "__builtin_unreachable",
+                    "constexpr",
+                    "static_assert"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "be/src/vec/data_types/convert_field_to_type.cpp",
+              "blob_id": "5a50b446b9b95b97a2f310342f26d94f5929a2af",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "convert_field_to_typeImpl",
+                  "kind": "function_definition",
+                  "line": 212,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "convert_field_to_typeImpl",
+                  "line": 212,
+                  "end_line": 310,
+                  "status": "body_inspected",
+                  "body_sha256": "fcdf5800f68ec779575051692383e449678a5c4f66e1fcafd8caf0e72b224193",
+                  "conversion_target_types": [
+                    "date"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "Exception",
+                    "Field",
+                    "FieldVisitorToJsonb",
+                    "FieldVisitorToStringSimple",
+                    "JsonbField",
+                    "apply_visitor",
+                    "convert_field_to_type",
+                    "dispatch",
+                    "equals",
+                    "getBuffer",
+                    "getOutput",
+                    "getSize",
+                    "get_name",
+                    "get_nested_type",
+                    "get_type",
+                    "is_date"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "be/src/vec/functions/function_convert_tz.cpp",
+              "blob_id": "f5e66f9b5553fc90e84327cb53e057cb6ead0998",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "register_function_convert_tz",
+                  "kind": "function_definition",
+                  "line": 26,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "register_function_convert_tz",
+                  "line": 26,
+                  "end_line": 31,
+                  "status": "body_inspected",
+                  "body_sha256": "c3aede38423294c683af27bbf7d79e09d25a297ab1be88a5cd27d879cea0aba0",
+                  "conversion_target_types": [
+                    "date"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ConvertTz.java",
+              "blob_id": "2dbd5cbd31b8a95e7dba975fd07f5850d5737c45",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "ConvertTz",
+                  "kind": "function_definition",
+                  "line": 57,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "castDateTime",
+                  "kind": "function_definition",
+                  "line": 61,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "ConvertTz",
+                  "line": 57,
+                  "end_line": 59,
+                  "status": "body_inspected",
+                  "body_sha256": "8d13ce65d65d03ab1170d34bd331acca96ea4dac9ccd25642184ec18316eafa0",
+                  "conversion_target_types": [
+                    "date"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "castDateTime",
+                    "super"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "castDateTime",
+                  "line": 61,
+                  "end_line": 70,
+                  "status": "body_inspected",
+                  "body_sha256": "8525b650b456aafc9414e8145a402a18169b2aaf9a6530b284527f6151c7deb5",
+                  "conversion_target_types": [
+                    "date"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "Cast",
+                    "NullLiteral",
+                    "forTypeFromString",
+                    "getStringValue"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            }
+          ],
+          "minimum_review_files": [],
+          "search_incomplete": true,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 2183,
+        "selected_files": 11,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [
+          "cast",
+          "convert",
+          "date"
+        ],
+        "total_search_probes": 3,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 19,
+        "inspected_bytes": 261190,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [
+          "be/src/vec/functions/function_cast.h",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/CastExpr.java",
+          "regression-test/suites/cast_p0/cast_ignore.groovy",
+          "regression-test/suites/correctness/test_cast_as_time.groovy",
+          "regression-test/suites/correctness/test_cast_time_to_datetime.groovy",
+          "regression-test/suites/correctness/test_scan_with_cast_null_value.groovy",
+          "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+          "regression-test/suites/correctness_p0/test_cast_in.groovy",
+          "regression-test/suites/correctness_p0/test_cast_null.groovy",
+          "regression-test/suites/correctness_p0/test_implict_cast.groovy",
+          "regression-test/suites/correctness_p0/test_topn_with_cast_to_date.groovy",
+          "regression-test/suites/external_table_p0/jdbc/test_jdbc_catalog_push_cast.groovy",
+          "regression-test/suites/load_p0/stream_load/test_stream_load_cast.groovy",
+          "regression-test/suites/nereids_function_p0/cast_function/test_cast_map_function.groovy",
+          "regression-test/suites/nereids_p0/datatype/test_cast.groovy",
+          "regression-test/suites/nereids_p0/datatype/test_date_implicit_cast.groovy",
+          "regression-test/suites/nereids_p0/insert_into_table/ddl/agg_type_cast.sql",
+          "regression-test/suites/nereids_p0/insert_into_table/ddl/dup_type_cast.sql",
+          "regression-test/suites/nereids_p0/insert_into_table/ddl/uni_type_cast.sql",
+          "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+          "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_function.groovy",
+          "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_string_to_array.groovy",
+          "regression-test/suites/nereids_rules_p0/partition_prune/month_quarter_cast_in_prune.groovy",
+          "regression-test/suites/nereids_rules_p0/partition_prune/test_convert_tz.groovy",
+          "regression-test/suites/nereids_syntax_p0/cast.groovy",
+          "regression-test/suites/nereids_syntax_p0/test_cast_datetime.groovy",
+          "regression-test/suites/nereids_syntax_p0/test_convert.groovy",
+          "regression-test/suites/nereids_syntax_p0/type_cast.groovy",
+          "regression-test/suites/query_p0/cast/test_cast.groovy",
+          "regression-test/suites/query_p0/join/test_join_with_cast_array.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_function.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_map_function.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_string_to_array.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_struct.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_to_datetime.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_with_scale_type.groovy",
+          "regression-test/suites/query_p0/sql_functions/datetime_functions/test_convert_tz.groovy",
+          "regression-test/suites/schema_change_p0/test_move_column_with_cast.groovy",
+          "be/src/agent/cgroup_cpu_ctl.cpp",
+          "be/src/agent/heartbeat_server.cpp",
+          "be/src/agent/task_worker_pool.cpp",
+          "be/src/cloud/cloud_base_compaction.cpp",
+          "be/src/cloud/cloud_cumulative_compaction.cpp",
+          "be/src/cloud/cloud_cumulative_compaction_policy.cpp"
+        ],
+        "excluded_comment_only": [
+          "be/src/vec/exec/format/column_type_convert.cpp",
+          "be/test/vec/exec/orc/orc_convert_to_orc_literal_test.cpp"
+        ],
+        "excluded_no_operation_evidence": [
+          "be/src/pipeline/exec/multi_cast_data_stream_sink.cpp",
+          "be/src/util/datetype_cast.hpp",
+          "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+          "be/test/vec/function/function_convert_tz_test.cpp"
+        ],
+        "files_truncated": true,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 3.556
+    },
+    {
+      "case_id": "issue-51008-distribution-column-length",
+      "input_sha256": "f4ce1e0f79446e1c6ac3457f2dfaa1a49683bdaf56436e8b99efeb7c7d19ba4f",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "outcome": "report_produced",
+      "investigation_status": "evidence_required",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [],
+          "minimum_review_files": [],
+          "search_incomplete": false,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 0,
+        "selected_files": 0,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [],
+        "total_search_probes": 0,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 0,
+        "inspected_bytes": 0,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [],
+        "excluded_comment_only": [],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": false,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 0.415
+    },
+    {
+      "case_id": "issue-51062-modulo-boundary",
+      "input_sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "outcome": "report_produced",
+      "investigation_status": "clues_found",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+              "blob_id": "a3405462b93c57f4a791d84d83d600230c6a208b",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "castUpperInteger",
+                  "kind": "function_definition",
+                  "line": 346,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "castUpperInteger",
+                  "line": 346,
+                  "end_line": 362,
+                  "status": "body_inspected",
+                  "body_sha256": "3abbe44032c87c796005e0fd6ca8104cf9c94cf19b612b2d88398593d70c9a41",
+                  "conversion_target_types": [
+                    "int",
+                    "tinyint"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "castIfHaveSameType",
+                    "isIntegerType"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            }
+          ],
+          "minimum_review_files": [],
+          "search_incomplete": true,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 3229,
+        "selected_files": 11,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [
+          "cast",
+          "convert",
+          "int",
+          "tinyint"
+        ],
+        "total_search_probes": 5,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 11,
+        "inspected_bytes": 262019,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java",
+          "regression-test/suites/external_table_p0/dialect_compatible/sql/presto/scalar/TestMathFunctions.sql",
+          "be/src/vec/functions/url/tldLookup.generated.cpp",
+          "be/test/util/rle_encoding_test.cpp",
+          "be/test/vec/function/function_arithmetic_test.cpp",
+          "fe/fe-common/src/main/java/org/apache/doris/common/io/Hll.java",
+          "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ExpressionEstimation.java",
+          "fe/fe-core/src/main/java/org/apache/doris/plsql/functions/FunctionMisc.java",
+          "fe/fe-core/src/main/java/org/apache/doris/statistics/util/Hll128.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/ExpressionParserTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/FunctionTest.java",
+          "regression-test/suites/datatype_p0/decimalv2/test_decimalv2_overflow.groovy",
+          "regression-test/suites/datatype_p0/decimalv2/test_decimalv2_overflow2.groovy",
+          "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_nullable.groovy",
+          "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_numeric_arithmatic.groovy",
+          "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+          "regression-test/suites/postgres/sql/numeric.sql",
+          "be/src/vec/functions/modulo.cpp",
+          "be/test/util/bit_stream_utils_test.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/UpdateStmt.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/JavaAstBuilder.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/ClassDeclaration.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/ClassOrInterfaceModifier.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/EnumDeclaration.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/InterfaceDeclaration.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/BinaryArithmetic.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+          "fe/fe-core/src/main/java/org/apache/doris/planner/PartitionColumnFilter.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/SimplifyAggGroupByTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/ExpectedInputTypesTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/ExpressionEqualsTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/planner/OlapScanNodeTest.java",
+          "regression-test/suites/correctness_p0/test_orderby_mod.groovy",
+          "regression-test/suites/inverted_index_p1/need_read_data/test_dup_table_inverted_index.groovy",
+          "regression-test/suites/nereids_p0/operator/test_arithmetic_operators.groovy",
+          "regression-test/suites/nereids_syntax_p0/test_arithmetic_operators.groovy",
+          "regression-test/suites/query_p0/operator/test_arithmetic_operators.groovy",
+          "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+          "be/src/vec/exec/format/column_type_convert.cpp",
+          "be/src/vec/exec/format/column_type_convert.h",
+          "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+          "be/src/vec/exec/format/parquet/parquet_column_convert.h",
+          "be/test/vec/exec/column_type_convert_test.cpp",
+          "be/test/vec/exec/orc/orc_convert_to_orc_literal_test.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyCastRule.java",
+          "fe/fe-core/src/main/java/org/apache/doris/rewrite/RewriteImplicitCastRule.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/rules/SimplifyCastRuleTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/rewrite/RewriteImplicitCastRuleTest.java",
+          "regression-test/suites/datatype_p0/json/json_cast.groovy"
+        ],
+        "excluded_comment_only": [
+          "be/src/exprs/block_bloom_filter.hpp",
+          "be/src/gutil/strings/numbers.cc",
+          "be/src/olap/rowset/segment_v2/block_split_bloom_filter.cpp",
+          "be/src/util/hash_util.hpp",
+          "be/src/util/random.h"
+        ],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": true,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 4.46
+    },
+    {
+      "case_id": "issue-51168-create-view-analysis",
+      "input_sha256": "45fc0d74447ddc92446575a4401a9e6551b068e8b45fdbce86e7ec0396200f59",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "outcome": "report_produced",
+      "investigation_status": "evidence_required",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [],
+          "minimum_review_files": [],
+          "search_incomplete": false,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 0,
+        "selected_files": 0,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [],
+        "total_search_probes": 0,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 0,
+        "inspected_bytes": 0,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [],
+        "excluded_comment_only": [],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": false,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 0.407
+    },
+    {
+      "case_id": "issue-51188-mysql-local-infile",
+      "input_sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "outcome": "blocked",
+      "error": "structured investigation input requires explicit reproduction.sql",
+      "elapsed_seconds": 0.224
+    },
+    {
+      "case_id": "issue-60213-cloud-restore-state",
+      "input_sha256": "5fe508f69bc4e15fd4e5589db39576a4af5dfaaa09f038dbb391daaeb9c5620d",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "outcome": "blocked",
+      "error": "structured investigation input requires explicit reproduction.sql",
+      "elapsed_seconds": 0.206
+    },
+    {
+      "case_id": "issue-64803-string-split-return",
+      "input_sha256": "5f27cce7ee0ce8ad8a9412777ce5bb7d97f6b77a6efcc96a63e64532cc27c3e9",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "outcome": "report_produced",
+      "investigation_status": "clues_found",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [],
+          "minimum_review_files": [],
+          "search_incomplete": true,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [
+            {
+              "path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+              "blob_id": "ad051d1977ebc1a811862864d83d8f90bbe18b51",
+              "evidence": [
+                {
+                  "tag": "select_mv",
+                  "line": 46,
+                  "query_sha256": "735fa837cc82b184153fddf49c82a59b4d71e7f848405e4aa966965f76125c73",
+                  "tag_unique_in_source": true,
+                  "golden": {
+                    "path": "regression-test/data/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.out",
+                    "blob_id": "7985242a1ab0f71f519cfa868697a4cb5a203488",
+                    "status": "bound_static",
+                    "block_line": 2,
+                    "block_sha256": "2e7495385738fc595793cb5cbd797c569982b53b632e713e6ec75831669c6cd5"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                }
+              ]
+            },
+            {
+              "path": "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy",
+              "blob_id": "6b7f32b5aae1b174c540e41d3ef1db3d72327a71",
+              "evidence": [
+                {
+                  "tag": "sql",
+                  "line": 20,
+                  "query_sha256": "1aa4087a9445e0c8175bd592c6c3289873011a7fe0e711854d1b6a69dc64e56c",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                    "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 21,
+                  "query_sha256": "4f59022171825da7b081a7baba1cd6b4dabd340a4f41073419a0216e6ebd1e53",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                    "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 22,
+                  "query_sha256": "a0b40d6262ec6193269b5e574be672734f9014522d90f14e8ad82b09356e7529",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                    "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 23,
+                  "query_sha256": "c2f5aa637e8a7b1edde41f760244abd0041ae61946121f8229f172e08698b9af",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                    "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 24,
+                  "query_sha256": "852f8470cacce3d77e0eade95d5b9558e1f0fa89d950d3ceaf044acfbebc3079",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                    "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 25,
+                  "query_sha256": "c7b5ddfacb20fb9c191cfbf88e5fc5abd2263fd101b3310623367593f8eaa2c0",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                    "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 27,
+                  "query_sha256": "db1cfd82c933db278c7b272a5196a9cc825f8825d4783457eadc7a14d1c4bd8a",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                    "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 28,
+                  "query_sha256": "34cfe640b75dd098766a71a2b967884e0f70d56089ea7176de56e6c646f0cc53",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                    "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                }
+              ]
+            }
+          ],
+          "sql_scan_incomplete": true,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "static_binding_review_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 18,
+        "selected_files": 11,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [],
+        "total_search_probes": 1,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 12,
+        "inspected_bytes": 164369,
+        "golden_files": 2,
+        "golden_bytes": 2151,
+        "golden_deferred": [],
+        "inspection_deferred": [
+          "be/src/vec/functions/function_string.h",
+          "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+          "regression-test/suites/nereids_function_p0/scalar_function/Array.groovy",
+          "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+          "regression-test/suites/query_p0/sql_functions/array_functions/test_array_functions_by_literal.groovy"
+        ],
+        "excluded_comment_only": [
+          "regression-test/suites/external_table_p0/dialect_compatible/sql/presto/scalar/TestStringFunctions.sql",
+          "regression-test/suites/nereids_p0/sql_functions/string_functions/test_split_by_string.groovy"
+        ],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": true,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 1.543
+    },
+    {
+      "case_id": "issue-64828-integer-division-boundary",
+      "input_sha256": "4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "outcome": "report_produced",
+      "investigation_status": "clues_found",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [],
+          "minimum_review_files": [],
+          "search_incomplete": true,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 8,
+        "selected_files": 8,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [],
+        "total_search_probes": 1,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 7,
+        "inspected_bytes": 84165,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java"
+        ],
+        "excluded_comment_only": [],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": false,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 1.106
+    },
+    {
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "input_sha256": "bc8a2bac492b207b72fa62b3a5f86d98df28448d73d13c61880fb2d6096c7e02",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "outcome": "report_produced",
+      "investigation_status": "evidence_required",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [],
+          "minimum_review_files": [],
+          "search_incomplete": true,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 0,
+        "selected_files": 0,
+        "matched_files_is_lower_bound": true,
+        "semantic_probe_terms": [],
+        "total_search_probes": 1,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 0,
+        "inspected_bytes": 0,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [],
+        "excluded_comment_only": [],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": false,
+        "terms_truncated": false,
+        "hit_limit_terms": [
+          "by"
+        ]
+      },
+      "elapsed_seconds": 1.106
+    },
+    {
+      "case_id": "development-68716-41-v1",
+      "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "outcome": "report_produced",
+      "investigation_status": "clues_found",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [],
+          "minimum_review_files": [],
+          "search_incomplete": true,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [
+            {
+              "path": "regression-test/suites/function_p0/test_substring_index.groovy",
+              "blob_id": "cd094c396afb844a03e15cc95778f615de69b7b6",
+              "evidence": [
+                {
+                  "tag": "sql",
+                  "line": 77,
+                  "query_sha256": "1ab7d4fd3282ccb0c8111ca8e80f3fe1b60cd5371118e8d75853a04b90a5f3fb",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index.out",
+                    "blob_id": "aabc01e39c412ad4ffaf9ff3e82ec7c629bb2ca9",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 89,
+                  "query_sha256": "c7facd3e55f9c0603e5b5d8c1b6c8924686a22e9fd7348bf5648152974d5c1a5",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index.out",
+                    "blob_id": "aabc01e39c412ad4ffaf9ff3e82ec7c629bb2ca9",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 101,
+                  "query_sha256": "ca784d0b65c989e8ef3afab515c35eb739422812eedd1038e8c4f1bcee9a9082",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index.out",
+                    "blob_id": "aabc01e39c412ad4ffaf9ff3e82ec7c629bb2ca9",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 113,
+                  "query_sha256": "4813cdebb39e9e7b46281c8de2a5ca6972e703e652688e5e76d50b5ee8ae704e",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index.out",
+                    "blob_id": "aabc01e39c412ad4ffaf9ff3e82ec7c629bb2ca9",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 126,
+                  "query_sha256": "e0934590480755fa144519cdbf15bec9b85e6e9d0cf5a5c0663fe8229d3800a5",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index.out",
+                    "blob_id": "aabc01e39c412ad4ffaf9ff3e82ec7c629bb2ca9",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 157,
+                  "query_sha256": "4d4921f5e02ff14062ba1e9b01d7c6a500655ae2ab037f4a3874fec8e7998999",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index.out",
+                    "blob_id": "aabc01e39c412ad4ffaf9ff3e82ec7c629bb2ca9",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                }
+              ]
+            },
+            {
+              "path": "regression-test/suites/function_p0/test_substring_index_columns.groovy",
+              "blob_id": "80fb3b5318da1dc8f48441e3dcb41969a9380602",
+              "evidence": [
+                {
+                  "tag": "sql",
+                  "line": 46,
+                  "query_sha256": "72a5c4ed381a63b0fce504475acee3c678db979fc00d27bed7bdff6bebbbc9dc",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+                    "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 64,
+                  "query_sha256": "117360e44766715204770ff79cfcbdbcc78c1f8cce4601f86531b7a5224a8760",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+                    "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 101,
+                  "query_sha256": "c4c9de6a85eb953e69e86ac2dcf22efcccfff7b5d265aa9f9c3a8366a8594238",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_columns.out",
+                    "blob_id": "ef023cd37a2956b68e00d3d0bbbea0c450414452",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                }
+              ]
+            },
+            {
+              "path": "regression-test/suites/function_p0/test_substring_index_simple.groovy",
+              "blob_id": "82d97e2378233e5a388fa8aac10ef6db78786953",
+              "evidence": [
+                {
+                  "tag": "sql",
+                  "line": 22,
+                  "query_sha256": "55e4e9e2c9bf99c34f889f8b13e80a94046294c83e6af69e10eb10c23b8ba662",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_simple.out",
+                    "blob_id": "ca236ccc9bd7bcbc1ff8ae83ddbd389f49d476f5",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 24,
+                  "query_sha256": "d5a69a3ce9c8ff847b44d63f31f31933ae113fe6e8c50d8d10459de6cc6bcd23",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_simple.out",
+                    "blob_id": "ca236ccc9bd7bcbc1ff8ae83ddbd389f49d476f5",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 26,
+                  "query_sha256": "d0b314ef74918cfdbfa744932ba19826d09b51af7b35f050d70c33e93a17cbac",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_simple.out",
+                    "blob_id": "ca236ccc9bd7bcbc1ff8ae83ddbd389f49d476f5",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 28,
+                  "query_sha256": "fc29f73b0659888a6b7528876f32a723a3e4ea16ac36ade2c420b53f87deeea1",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_simple.out",
+                    "blob_id": "ca236ccc9bd7bcbc1ff8ae83ddbd389f49d476f5",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 30,
+                  "query_sha256": "1b947c2b5bd12b51040e8a1374557ed28e2038e14a2d936981e623d99cfc9d78",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_simple.out",
+                    "blob_id": "ca236ccc9bd7bcbc1ff8ae83ddbd389f49d476f5",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 32,
+                  "query_sha256": "a78639268434c05a370351124774523ae9316d7cb31428e77ca5ff1304f177f8",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_simple.out",
+                    "blob_id": "ca236ccc9bd7bcbc1ff8ae83ddbd389f49d476f5",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 34,
+                  "query_sha256": "fb988b53f2eb725a3f6ce7c60a3c36e4e22cc7b869338ba92cb621669996640c",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_simple.out",
+                    "blob_id": "ca236ccc9bd7bcbc1ff8ae83ddbd389f49d476f5",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                },
+                {
+                  "tag": "sql",
+                  "line": 36,
+                  "query_sha256": "53fedc09d73a5157f0383f2382b00427232bfe1b14c2b6850593091011105edd",
+                  "tag_unique_in_source": false,
+                  "golden": {
+                    "path": "regression-test/data/function_p0/test_substring_index_simple.out",
+                    "blob_id": "ca236ccc9bd7bcbc1ff8ae83ddbd389f49d476f5",
+                    "status": "ambiguous_tag"
+                  },
+                  "semantic_match": "features_only",
+                  "coverage": "unreviewed",
+                  "layout": "default_suite_data_layout",
+                  "control_flow": "not_evaluated"
+                }
+              ]
+            }
+          ],
+          "sql_scan_incomplete": true,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 11,
+        "selected_files": 11,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [],
+        "total_search_probes": 1,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 9,
+        "inspected_bytes": 182633,
+        "golden_files": 3,
+        "golden_bytes": 4167,
+        "golden_deferred": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+          "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy"
+        ],
+        "excluded_comment_only": [],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": false,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 1.458
+    },
+    {
+      "case_id": "development-69490-41-v1",
+      "input_sha256": "d5d60cec0383fd2bbabc788582513f941005cad6a2724a6f4fa641ff5a1467b8",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "outcome": "report_produced",
+      "investigation_status": "clues_found",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [
+            {
+              "path": "be/src/exprs/function/array/function_array_apply.cpp",
+              "blob_id": "df55ee5ca54b7ce25a18c33fa572a94162232975",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "_apply_internal",
+                  "kind": "function_definition",
+                  "line": 139,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "apply",
+                  "kind": "function_definition",
+                  "line": 115,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "register_function_array_apply",
+                  "kind": "function_definition",
+                  "line": 228,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "_apply_internal",
+                  "line": 139,
+                  "end_line": 176,
+                  "status": "body_inspected",
+                  "body_sha256": "07dd01a00ddfa452d0094ae03a6a437b3441cd656fe670f0780ff04179ec7909",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit",
+                    "subquery_order"
+                  ],
+                  "call_references": [
+                    "create",
+                    "data",
+                    "filter",
+                    "get_data",
+                    "get_data_at",
+                    "get_nested_column",
+                    "get_null_map_data",
+                    "get_raw_data",
+                    "is_nullable",
+                    "move",
+                    "size"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "apply",
+                  "line": 115,
+                  "end_line": 135,
+                  "status": "body_inspected",
+                  "body_sha256": "5901342c6f693486e572a0c5597415418de060477015dec0e7ed4074dd3a51db",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit",
+                    "subquery_order"
+                  ],
+                  "call_references": [
+                    "Exception",
+                    "FatalError",
+                    "constexpr"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "register_function_array_apply",
+                  "line": 228,
+                  "end_line": 230,
+                  "status": "body_inspected",
+                  "body_sha256": "8b9ea5ca83b87e8a531dc39841d9c9c77ae8b1fdac1dbfddd6f6466991ea0df5",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit",
+                    "subquery_order"
+                  ],
+                  "call_references": [],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "cloud/src/meta-service/meta_service_rate_limit_helper.cpp",
+              "blob_id": "5418db7f68e2e89e4a86e6c8afe0c2712a0c05c1",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "get_cgroup_cpu_quota_limit",
+                  "kind": "function_definition",
+                  "line": 286,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "get_effective_process_cpu_limit",
+                  "kind": "function_definition",
+                  "line": 325,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "get_ms_rate_limit_injection_random_value",
+                  "kind": "function_definition",
+                  "line": 743,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "get_process_affinity_cpu_limit",
+                  "kind": "function_definition",
+                  "line": 273,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "maybe_apply_ms_rate_limit_injection",
+                  "kind": "function_definition",
+                  "line": 749,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "parse_cgroup_v1_cpu_limit",
+                  "kind": "function_definition",
+                  "line": 266,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "parse_cgroup_v2_cpu_limit",
+                  "kind": "function_definition",
+                  "line": 248,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "record_ms_rate_limit_triggers",
+                  "kind": "function_definition",
+                  "line": 806,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "should_rate_limit",
+                  "kind": "function_definition",
+                  "line": 845,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "get_cgroup_cpu_quota_limit",
+                  "line": 286,
+                  "end_line": 323,
+                  "status": "body_inspected",
+                  "body_sha256": "5b0d0ef4464c47705de870b4c170ad427128c7e23354670ed209c01a4a7a8934",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit"
+                  ],
+                  "call_references": [
+                    "cgroup_root",
+                    "get_cgroup_v1_dir",
+                    "get_cgroup_v2_dir",
+                    "has_value",
+                    "min",
+                    "parent_path",
+                    "parse_cgroup_v1_cpu_limit",
+                    "parse_cgroup_v2_cpu_limit",
+                    "read_first_line",
+                    "read_int64_line"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "get_effective_process_cpu_limit",
+                  "line": 325,
+                  "end_line": 331,
+                  "status": "body_inspected",
+                  "body_sha256": "9273d0ae5aa9f559d04d902d01d9cd23896e1c7ac7c23b95d072486803cfd918",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit"
+                  ],
+                  "call_references": [
+                    "get_cgroup_cpu_quota_limit",
+                    "get_process_affinity_cpu_limit",
+                    "has_value",
+                    "max",
+                    "min"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "get_ms_rate_limit_injection_random_value",
+                  "line": 743,
+                  "end_line": 747,
+                  "status": "body_inspected",
+                  "body_sha256": "79f839ac849b5cd4729751ebcaa71133fb23c9ad698765ab705bf5de53615320",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit"
+                  ],
+                  "call_references": [
+                    "dist",
+                    "gen"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "get_process_affinity_cpu_limit",
+                  "line": 273,
+                  "end_line": 284,
+                  "status": "body_inspected",
+                  "body_sha256": "f302738e6d05fb43025b56d07c0f3dc3ed32aeda3fed16e9f507b816802c62ab",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit"
+                  ],
+                  "call_references": [
+                    "CPU_COUNT",
+                    "CPU_ZERO",
+                    "hardware_concurrency",
+                    "sched_getaffinity",
+                    "sizeof"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "maybe_apply_ms_rate_limit_injection",
+                  "line": 749,
+                  "end_line": 758,
+                  "status": "body_inspected",
+                  "body_sha256": "5b846f3d6ab4b438377cec74a0f11061e8f425d856fec4fce2c48dfe869c8465",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit",
+                    "subquery_order"
+                  ],
+                  "call_references": [],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "parse_cgroup_v1_cpu_limit",
+                  "line": 266,
+                  "end_line": 271,
+                  "status": "body_inspected",
+                  "body_sha256": "3f96b0d4defef9eceaf50e5e56d77e4204aa53bc5a384cdcfbf25ac842c18845",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit"
+                  ],
+                  "call_references": [],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "parse_cgroup_v2_cpu_limit",
+                  "line": 248,
+                  "end_line": 264,
+                  "status": "body_inspected",
+                  "body_sha256": "5f8911754b2c53c6f653ff5589092226602fd473b1c584170b3cec63d27f740e",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit"
+                  ],
+                  "call_references": [
+                    "stod",
+                    "string"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "record_ms_rate_limit_triggers",
+                  "line": 806,
+                  "end_line": 819,
+                  "status": "body_inspected",
+                  "body_sha256": "f99a6813777f345d90a75faa710928468eefc30be179bb033c832580c4868c4b",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit"
+                  ],
+                  "call_references": [],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "should_rate_limit",
+                  "line": 845,
+                  "end_line": 848,
+                  "status": "body_inspected",
+                  "body_sha256": "83f46bc9901c7f19d613faf18299d19c71c793ab5573b793ed2b3877f611b30b",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit"
+                  ],
+                  "call_references": [
+                    "contains",
+                    "empty",
+                    "lock"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/mtmv/MTMVRelatedPartitionDescSyncLimitGenerator.java",
+              "blob_id": "b66cf822516a03bf2c67926d8763cac83dad1191",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "apply",
+                  "kind": "function_definition",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "apply",
+                  "line": 47,
+                  "end_line": 69,
+                  "status": "body_inspected",
+                  "body_sha256": "963a7a9302a348fbde07c560fc8274b2297239c27baf7889d7d570b7fb177bb7",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit",
+                    "subquery_order"
+                  ],
+                  "call_references": [
+                    "entrySet",
+                    "generateMTMVPartitionSyncConfigByProperties",
+                    "getDateFormat",
+                    "getItems",
+                    "getKey",
+                    "getNowTruncSubSec",
+                    "getPctColPos",
+                    "getSyncLimit",
+                    "getTimeUnit",
+                    "getValue",
+                    "isGreaterThanSpecifiedTime",
+                    "newHashMap",
+                    "put",
+                    "setItems"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/cascades/ApplyRuleJob.java",
+              "blob_id": "a12080796a35219589bd7c8366e938a5c64efb06",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "ApplyRuleJob",
+                  "kind": "function_definition",
+                  "line": 58,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "ApplyRuleJob",
+                  "line": 58,
+                  "end_line": 63,
+                  "status": "body_inspected",
+                  "body_sha256": "cfea05b8509cab0a3f6458f545dd138459d70559e1c822151771b4f8af9a3d95",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit",
+                    "subquery_order"
+                  ],
+                  "call_references": [
+                    "super"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/CollectLimitAboveConsumer.java",
+              "blob_id": "bb573304e3a19f2d5f4b7f147270db63c112267b",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "collectLimitRows",
+                  "kind": "function_definition",
+                  "line": 53,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "collectLimitRows",
+                  "line": 53,
+                  "end_line": 57,
+                  "status": "body_inspected",
+                  "body_sha256": "7ce6ce4c59f86f208595274cc9dc18717b0e00eaab90c5b4e628b8ed640b77cf",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit"
+                  ],
+                  "call_references": [
+                    "getLimit",
+                    "getOffset",
+                    "getRelationId",
+                    "putConsumerIdToLimitRows"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ArrayApply.java",
+              "blob_id": "3f7ebf12332c5b28b3f70b7a1b8dcb8e5d357349",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "ArrayApply",
+                  "kind": "function_definition",
+                  "line": 57,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ArrayApply",
+                  "kind": "function_definition",
+                  "line": 63,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "ArrayApply",
+                  "line": 57,
+                  "end_line": 60,
+                  "status": "body_inspected",
+                  "body_sha256": "815cb31f700bdea5f0958595d3f523c90fd05ae407256d236ec35f245f99eef3",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit",
+                    "subquery_order"
+                  ],
+                  "call_references": [
+                    "checkArguments",
+                    "super"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "ArrayApply",
+                  "line": 63,
+                  "end_line": 68,
+                  "status": "body_inspected",
+                  "body_sha256": "bb17fe455956a33b0a3a0efd15c7b90e53aaa9b9197bf5d9a914119d6875cfff",
+                  "conversion_target_types": [],
+                  "operation_ids": [
+                    "subquery_limit",
+                    "subquery_order"
+                  ],
+                  "call_references": [
+                    "checkArguments",
+                    "get",
+                    "super"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            }
+          ],
+          "minimum_review_files": [],
+          "search_incomplete": true,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 41,
+        "selected_files": 11,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [
+          "limit",
+          "apply",
+          "sort"
+        ],
+        "total_search_probes": 3,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 40,
+        "inspected_bytes": 250829,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/PushDownLimitTest.java"
+        ],
+        "excluded_comment_only": [],
+        "excluded_no_operation_evidence": [
+          "regression-test/suites/nereids_syntax_p0/join_subquery_to_apply.groovy"
+        ],
+        "files_truncated": true,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 3.305
+    },
+    {
+      "case_id": "community-68714-v1",
+      "input_sha256": "4b50c732e5d0a262c24165a813bf8245224c58a84db2be5248afefb723888cba",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "outcome": "report_produced",
+      "investigation_status": "clues_found",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteral.java",
+              "blob_id": "81517d3eae29652be2797b0608b207a161aacaf8",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "uncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 106,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "uncheckedCastTo",
+                  "line": 106,
+                  "end_line": 148,
+                  "status": "body_inspected",
+                  "body_sha256": "772c104a37019cff01e92bc102176ee91ee2e45c390dcf716c3fc57be1f6c0b0",
+                  "conversion_target_types": [
+                    "boolean",
+                    "double"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "BigDecimal",
+                    "CastException",
+                    "DecimalLiteral",
+                    "DecimalV3Literal",
+                    "equals",
+                    "getPrecision",
+                    "getScale",
+                    "isBigIntType",
+                    "isDecimalV2Type",
+                    "isDecimalV3Type",
+                    "isDoubleType",
+                    "isFloatType",
+                    "isIntegerType",
+                    "isLargeIntType",
+                    "isNumericType",
+                    "isSmallIntType"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+              "blob_id": "4a287143db0c26fd4d69606c5bf10e8ffe3146af",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "uncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 43,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "uncheckedCastTo",
+                  "line": 43,
+                  "end_line": 107,
+                  "status": "body_inspected",
+                  "body_sha256": "6f00451acdfa12c3864af6e3357a2a454593e5b7ad6c3d9f76739c2873ae836d",
+                  "conversion_target_types": [
+                    "boolean",
+                    "double"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "BigDecimal",
+                    "BigIntLiteral",
+                    "CastException",
+                    "DoubleLiteral",
+                    "FloatLiteral",
+                    "IntegerLiteral",
+                    "LargeIntLiteral",
+                    "SmallIntLiteral",
+                    "TinyIntLiteral",
+                    "compareTo",
+                    "doubleValue",
+                    "equals",
+                    "floatValue",
+                    "format",
+                    "getDateLikeLiteral",
+                    "getDateTimeString"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java",
+              "blob_id": "62d90bea06cbe999e5a8ed7da0b6ee5babc311b5",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "uncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 55,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "uncheckedCastTo",
+                  "line": 55,
+                  "end_line": 108,
+                  "status": "body_inspected",
+                  "body_sha256": "d0b5bc9faeccac32ee33c74169cfbb9e52e0cbe8e259d69dfe0350d0a42e8307",
+                  "conversion_target_types": [
+                    "boolean",
+                    "double"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "BigDecimal",
+                    "CastException",
+                    "doubleValue",
+                    "equals",
+                    "floatValue",
+                    "format",
+                    "getDateLikeLiteral",
+                    "getDateTimeString",
+                    "getDecimalLiteral",
+                    "getLongValue",
+                    "getValue",
+                    "integralValueToLong",
+                    "isBigIntType",
+                    "isBooleanType",
+                    "isDateLikeType",
+                    "isDecimalV2Type"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+              "blob_id": "0260ba2e391bf97b49260f30922bc580cb265ac2",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "deprecatingUncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 213,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "deprecatingUncheckedCastTo",
+                  "line": 213,
+                  "end_line": 313,
+                  "status": "body_inspected",
+                  "body_sha256": "f96a755684acbe4faa33eb7c52c421767e37457ba6b4ac4e853fe212c43ce27a",
+                  "conversion_target_types": [
+                    "boolean",
+                    "double"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "AnalysisException",
+                    "BigDecimal",
+                    "CharLiteral",
+                    "DateLiteral",
+                    "DateTimeLiteral",
+                    "DateTimeV2Literal",
+                    "DateV2Literal",
+                    "DecimalLiteral",
+                    "DecimalV3Literal",
+                    "IPv4Literal",
+                    "IPv6Literal",
+                    "JsonLiteral",
+                    "NullLiteral",
+                    "StringLiteral",
+                    "TimeV2Literal",
+                    "VarcharLiteral"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteral.java",
+              "blob_id": "148c3efb8529beaba9ff164c458a664628e10402",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "uncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 127,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "uncheckedCastTo",
+                  "line": 127,
+                  "end_line": 181,
+                  "status": "body_inspected",
+                  "body_sha256": "0084595073738209e122aca97f2bf91dd84df8d51395f448caf8b45aea4c2ac8",
+                  "conversion_target_types": [
+                    "boolean",
+                    "double"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "DateLiteral",
+                    "DateTimeLiteral",
+                    "DateV2Literal",
+                    "IPv4Literal",
+                    "IPv6Literal",
+                    "TimeV2Literal",
+                    "TimestampTzLiteral",
+                    "castToBoolean",
+                    "castToDateTime",
+                    "castToDecimal",
+                    "castToDouble",
+                    "castToFloat",
+                    "castToIntegral",
+                    "enableStrictCast",
+                    "equals",
+                    "forTypeFromString"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            }
+          ],
+          "minimum_review_files": [],
+          "search_incomplete": true,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 3957,
+        "selected_files": 11,
+        "matched_files_is_lower_bound": true,
+        "semantic_probe_terms": [
+          "cast",
+          "convert",
+          "boolean",
+          "double"
+        ],
+        "total_search_probes": 5,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 22,
+        "inspected_bytes": 259706,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TimestampTzLiteral.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/CompareLiteralTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DecimalLiteralTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteralTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/FloatLiteralTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLiteralTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteralTest.java",
+          "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+          "be/src/core/data_type/convert_field_to_type.cpp",
+          "be/src/exprs/function/cast/cast_to_basic_number_common.h",
+          "be/src/exprs/function/cast/cast_to_string.h",
+          "be/src/exprs/function/cast/function_cast.cpp",
+          "be/src/exprs/function/cast/variant_v2/cast_variant_to_scalar.cpp",
+          "be/src/format/column_type_convert.cpp",
+          "be/src/format/column_type_convert.h",
+          "be/src/format/parquet/parquet_column_convert.cpp",
+          "be/src/util/jsonb_document_cast.h",
+          "be/test/core/jsonb/jsonb_document_cast_test.cpp",
+          "be/test/exec/column_type_convert_test.cpp",
+          "be/test/exprs/function/cast/cast_test.h",
+          "be/test/exprs/function/cast/cast_to_boolean_test.cpp",
+          "be/test/exprs/function/cast/cast_to_decimal_test.h",
+          "be/test/exprs/function/cast/cast_to_float_double.cpp",
+          "be/test/exprs/function/cast/cast_to_integer.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/IPv4Literal.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/IPv6Literal.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/VarBinaryLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SumLiteralRewrite.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FloatLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/LargeIntLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/StructLiteral.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/check/CheckCastTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/CastTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/TryCastTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteralTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteralTest.java",
+          "fs_brokers/cdc_client/src/test/java/org/apache/doris/cdcclient/source/deserialize/DebeziumConvertInternalTest.java"
+        ],
+        "excluded_comment_only": [],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": true,
+        "terms_truncated": false,
+        "hit_limit_terms": [
+          "if"
+        ]
+      },
+      "elapsed_seconds": 4.863
+    },
+    {
+      "case_id": "community-68722-v1",
+      "input_sha256": "817d36743a45a0ae6367b31e496635352273a102c84f549ca28143df11c8427e",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "outcome": "report_produced",
+      "investigation_status": "clues_found",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteral.java",
+              "blob_id": "81517d3eae29652be2797b0608b207a161aacaf8",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "uncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 106,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "uncheckedCastTo",
+                  "line": 106,
+                  "end_line": 148,
+                  "status": "body_inspected",
+                  "body_sha256": "772c104a37019cff01e92bc102176ee91ee2e45c390dcf716c3fc57be1f6c0b0",
+                  "conversion_target_types": [
+                    "double",
+                    "largeint"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "BigDecimal",
+                    "CastException",
+                    "DecimalLiteral",
+                    "DecimalV3Literal",
+                    "equals",
+                    "getPrecision",
+                    "getScale",
+                    "isBigIntType",
+                    "isDecimalV2Type",
+                    "isDecimalV3Type",
+                    "isDoubleType",
+                    "isFloatType",
+                    "isIntegerType",
+                    "isLargeIntType",
+                    "isNumericType",
+                    "isSmallIntType"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+              "blob_id": "cbec0669eb6c474a05dc83e1b3795a743969b77e",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "uncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 602,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "uncheckedCastTo",
+                  "line": 602,
+                  "end_line": 631,
+                  "status": "body_inspected",
+                  "body_sha256": "338c8574e50c11289a8a76c38ea4db6a89834dfde7abeb52ac97c008c2aca269",
+                  "conversion_target_types": [
+                    "double",
+                    "largeint"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "AnalysisException",
+                    "BigIntLiteral",
+                    "BigInteger",
+                    "DateLiteral",
+                    "DateTimeLiteral",
+                    "DateTimeV2Literal",
+                    "DateV2Literal",
+                    "DoubleLiteral",
+                    "FloatLiteral",
+                    "IntegerLiteral",
+                    "LargeIntLiteral",
+                    "equals",
+                    "isBigIntType",
+                    "isDateTimeType",
+                    "isDateTimeV2Type",
+                    "isDateType"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java",
+              "blob_id": "113cb7824e10824be8723a59cb002217d81eb8c3",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "uncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 395,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "uncheckedCastTo",
+                  "line": 395,
+                  "end_line": 428,
+                  "status": "body_inspected",
+                  "body_sha256": "ef8d668834b4d3129935e4fafef08e60a255af0cba45c76f9f7d649d129fdcf1",
+                  "conversion_target_types": [
+                    "double",
+                    "largeint"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "AnalysisException",
+                    "BigIntLiteral",
+                    "BigInteger",
+                    "CastException",
+                    "DateLiteral",
+                    "DateTimeV2Literal",
+                    "DateV2Literal",
+                    "DoubleLiteral",
+                    "FloatLiteral",
+                    "LargeIntLiteral",
+                    "TimeV2Literal",
+                    "equals",
+                    "getMessage",
+                    "getScale",
+                    "getValue",
+                    "isBigIntType"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+              "blob_id": "4a287143db0c26fd4d69606c5bf10e8ffe3146af",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "uncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 43,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "uncheckedCastTo",
+                  "line": 43,
+                  "end_line": 107,
+                  "status": "body_inspected",
+                  "body_sha256": "6f00451acdfa12c3864af6e3357a2a454593e5b7ad6c3d9f76739c2873ae836d",
+                  "conversion_target_types": [
+                    "double",
+                    "largeint"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "BigDecimal",
+                    "BigIntLiteral",
+                    "CastException",
+                    "DoubleLiteral",
+                    "FloatLiteral",
+                    "IntegerLiteral",
+                    "LargeIntLiteral",
+                    "SmallIntLiteral",
+                    "TinyIntLiteral",
+                    "compareTo",
+                    "doubleValue",
+                    "equals",
+                    "floatValue",
+                    "format",
+                    "getDateLikeLiteral",
+                    "getDateTimeString"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java",
+              "blob_id": "62d90bea06cbe999e5a8ed7da0b6ee5babc311b5",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "uncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 55,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "uncheckedCastTo",
+                  "line": 55,
+                  "end_line": 108,
+                  "status": "body_inspected",
+                  "body_sha256": "d0b5bc9faeccac32ee33c74169cfbb9e52e0cbe8e259d69dfe0350d0a42e8307",
+                  "conversion_target_types": [
+                    "double",
+                    "largeint"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "BigDecimal",
+                    "CastException",
+                    "doubleValue",
+                    "equals",
+                    "floatValue",
+                    "format",
+                    "getDateLikeLiteral",
+                    "getDateTimeString",
+                    "getDecimalLiteral",
+                    "getLongValue",
+                    "getValue",
+                    "integralValueToLong",
+                    "isBigIntType",
+                    "isBooleanType",
+                    "isDateLikeType",
+                    "isDecimalV2Type"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+              "blob_id": "0260ba2e391bf97b49260f30922bc580cb265ac2",
+              "anchor": "operation_definition",
+              "evidence": [
+                {
+                  "term": "deprecatingCheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 176,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "deprecatingUncheckedCastTo",
+                  "kind": "function_definition",
+                  "line": 213,
+                  "confidence": "lexical_only"
+                }
+              ],
+              "responsibility_evidence": [
+                {
+                  "symbol": "deprecatingCheckedCastTo",
+                  "line": 176,
+                  "end_line": 211,
+                  "status": "body_inspected",
+                  "body_sha256": "f84fce8923d7d296cdb9ad1a26920d0199b848d47583c831b2beb79dc2a4b11b",
+                  "conversion_target_types": [
+                    "double",
+                    "largeint"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "AnalysisException",
+                    "BigDecimal",
+                    "compareTo",
+                    "deprecatingUncheckedCastTo",
+                    "format",
+                    "getDataType",
+                    "getStringValue",
+                    "isBigIntType",
+                    "isDoubleType",
+                    "isFloatType",
+                    "isIntegerType",
+                    "isLargeIntType",
+                    "isNumericType",
+                    "isSmallIntType",
+                    "isTinyIntType",
+                    "valueOf"
+                  ],
+                  "call_references_truncated": false,
+                  "confidence": "method_local_text_only"
+                },
+                {
+                  "symbol": "deprecatingUncheckedCastTo",
+                  "line": 213,
+                  "end_line": 313,
+                  "status": "body_inspected",
+                  "body_sha256": "f96a755684acbe4faa33eb7c52c421767e37457ba6b4ac4e853fe212c43ce27a",
+                  "conversion_target_types": [
+                    "double",
+                    "largeint"
+                  ],
+                  "operation_ids": [
+                    "type_conversion"
+                  ],
+                  "call_references": [
+                    "AnalysisException",
+                    "BigDecimal",
+                    "CharLiteral",
+                    "DateLiteral",
+                    "DateTimeLiteral",
+                    "DateTimeV2Literal",
+                    "DateV2Literal",
+                    "DecimalLiteral",
+                    "DecimalV3Literal",
+                    "IPv4Literal",
+                    "IPv6Literal",
+                    "JsonLiteral",
+                    "NullLiteral",
+                    "StringLiteral",
+                    "TimeV2Literal",
+                    "VarcharLiteral"
+                  ],
+                  "call_references_truncated": true,
+                  "confidence": "method_local_text_only"
+                }
+              ]
+            }
+          ],
+          "minimum_review_files": [],
+          "search_incomplete": true,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 3237,
+        "selected_files": 11,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [
+          "cast",
+          "convert",
+          "double",
+          "largeint"
+        ],
+        "total_search_probes": 4,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 18,
+        "inspected_bytes": 259842,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteralTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/FloatLiteralTest.java",
+          "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+          "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+          "be/src/core/data_type/convert_field_to_type.cpp",
+          "be/src/exprs/function/cast/cast_to_basic_number_common.h",
+          "be/src/exprs/function/cast/cast_to_int.h",
+          "be/src/exprs/function/cast/cast_to_string.h",
+          "be/src/exprs/function/cast/function_cast.cpp",
+          "be/src/exprs/function/cast/variant_v2/cast_variant_to_scalar.cpp",
+          "be/src/format/column_type_convert.cpp",
+          "be/src/format/column_type_convert.h",
+          "be/src/format/parquet/parquet_column_convert.cpp",
+          "be/test/core/jsonb/convert_field_to_type_test.cpp",
+          "be/test/exec/column_type_convert_test.cpp",
+          "be/test/exprs/function/cast/cast_test.h",
+          "be/test/exprs/function/cast/cast_to_boolean_test.cpp",
+          "be/test/exprs/function/cast/cast_to_decimal128_perf.cpp",
+          "be/test/exprs/function/cast/cast_to_decimal_test.h",
+          "be/test/exprs/function/cast/cast_to_float_double.cpp",
+          "be/test/exprs/function/cast/cast_to_integer.cpp",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/FloatLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/IntLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/JsonLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/StringLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/TimeV2Literal.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeV2Literal.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DecimalV3Literal.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FloatLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IPv4Literal.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TimeV2Literal.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TimestampTzLiteral.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/VarBinaryLiteral.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/check/CheckCastTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/CastTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/TryCastTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLiteralTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/LargeIntLiteralTest.java",
+          "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteralTest.java",
+          "regression-test/suites/function_p0/cast/test_cast_from_json.groovy",
+          "regression-test/suites/function_p2/cast/to_float/from_int/test_cast_to_double_from_largeint.groovy",
+          "regression-test/suites/function_p2/cast/to_float/from_int/test_cast_to_double_from_largeint_const.groovy"
+        ],
+        "excluded_comment_only": [
+          "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+          "regression-test/suites/datatype_p0/nested_types/query/test_nested_types_insert_into_with_literal.groovy"
+        ],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": true,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 3.89
+    },
+    {
+      "case_id": "community-68749-v1",
+      "input_sha256": "8eeed5d471605e78793459ca962aa654f3df6f781d9cee4397f6c84e26038f9f",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "outcome": "report_produced",
+      "investigation_status": "evidence_required",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [],
+          "minimum_review_files": [],
+          "search_incomplete": false,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 0,
+        "selected_files": 0,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [],
+        "total_search_probes": 0,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 0,
+        "inspected_bytes": 0,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [],
+        "excluded_comment_only": [],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": false,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 0.524
+    },
+    {
+      "case_id": "community-69062-v1",
+      "input_sha256": "858ca033a26fb20687b72d6df1a5c89d25f083f3a03599441df4f7fafbe8f6a2",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "outcome": "report_produced",
+      "investigation_status": "evidence_required",
+      "assessment": {
+        "scope": {
+          "decision": "evidence_required",
+          "candidate_groups": [],
+          "minimum_review_files": [],
+          "search_incomplete": false,
+          "scope_completeness": "unreviewed",
+          "human_review_required": true
+        },
+        "tests": {
+          "decision": "scope_blocked",
+          "assertion_candidates": [],
+          "sql_assertion_candidates": [],
+          "sql_scan_incomplete": false,
+          "minimum_review_tests": [],
+          "assertion_coverage": "unreviewed",
+          "human_review_required": true,
+          "sql_regression": "assertion_and_golden_binding_required",
+          "authoring_decision": "review_existing_assertions_before_authoring",
+          "automatic_waiver": false
+        },
+        "authority": "review_only",
+        "limitations": [
+          "lexical_definitions_not_semantic_ownership",
+          "companion_changes_not_excluded",
+          "native_assertions_same_line_only",
+          "sql_literal_subset_only",
+          "static_golden_binding_not_runtime_or_defect_coverage",
+          "bounded_search_not_repository_wide_proof"
+        ]
+      },
+      "budget": {
+        "max_files": 11,
+        "max_terms": 12,
+        "max_hits_per_term": 64,
+        "matched_files": 0,
+        "selected_files": 0,
+        "matched_files_is_lower_bound": false,
+        "semantic_probe_terms": [],
+        "total_search_probes": 0,
+        "semantic_probes_truncated": false,
+        "semantic_type_budget_truncated": false,
+        "max_inspected_files": 64,
+        "max_blob_bytes": 65536,
+        "max_source_bytes": 262144,
+        "inspected_files": 0,
+        "inspected_bytes": 0,
+        "golden_files": 0,
+        "golden_bytes": 0,
+        "golden_deferred": [],
+        "inspection_deferred": [],
+        "excluded_comment_only": [],
+        "excluded_no_operation_evidence": [],
+        "files_truncated": false,
+        "terms_truncated": false,
+        "hit_limit_terms": []
+      },
+      "elapsed_seconds": 0.517
+    }
+  ]
+}

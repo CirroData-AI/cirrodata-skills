@@ -1,0 +1,4690 @@
+{
+  "schema_version": "cirrodata.localization-investigation/v2",
+  "run_id": "scenario-transaction-rollback-31-v1-current",
+  "mode": "investigation_only",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "39d7132170c2a5c0a642b9e662ff169ceae36e9bf7de916c6937e6456b2edf09",
+  "status": "clues_found",
+  "search_terms": [
+    "count"
+  ],
+  "files": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+      "blob_id": "614448891a221e8eb63a46cb52ab02dc36048d8d",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "abortTxnWhenCoordinateBeDown",
+        "abortTxnWhenCoordinateBeRestart",
+        "rollback"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [
+          "transaction"
+        ],
+        "filename_operation": [],
+        "score": 14,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "transaction",
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "abortTxnWhenCoordinateBeRestart",
+            "line": 656,
+            "extraction_method": "regex"
+          },
+          {
+            "symbol": "abortTxnWhenCoordinateBeDown",
+            "line": 679,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "abortTransaction",
+        "abortTransaction2PC",
+        "abortTxnWhenCoordinateBeDown",
+        "abortTxnWhenCoordinateBeRestart"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "abort",
+          "kind": "comment_reference",
+          "line": 76,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "function_definition",
+          "line": 382,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "function_definition",
+          "line": 394,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "function_definition",
+          "line": 411,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 390,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 402,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 416,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction2PC",
+          "kind": "function_definition",
+          "line": 420,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction2PC",
+          "kind": "code_reference",
+          "line": 427,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTxnWhenCoordinateBeDown",
+          "kind": "function_definition",
+          "line": 679,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTxnWhenCoordinateBeRestart",
+          "kind": "function_definition",
+          "line": 656,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "abortTransaction",
+          "line": 382,
+          "end_line": 391,
+          "status": "body_inspected",
+          "body_sha256": "2497b491fe513b0e71a55fd8c1f043b1a4886a3db7ef2fe94211e41f5998d16b",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "abortTransaction",
+            "getCurrentInternalCatalog",
+            "getDatabaseTransactionMgr",
+            "getDbNullable",
+            "getTableIdList",
+            "getTablesOnIdOrderIfExist",
+            "getTransactionState",
+            "info"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "abortTransaction",
+          "line": 394,
+          "end_line": 407,
+          "status": "body_inspected",
+          "body_sha256": "a7b8a570a3468304d668d8b60b9173bf6e18eec3c07fa4e3aa3b264d4e314825",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "UserException",
+            "abortTransaction",
+            "clearAutoPartitionInfo",
+            "getDatabaseTransactionMgr",
+            "join",
+            "tryWriteLockTablesOrMetaException",
+            "writeUnlockTables"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "abortTransaction",
+          "line": 411,
+          "end_line": 417,
+          "status": "body_inspected",
+          "body_sha256": "578472d4f3e879f6d1276248639b189193d569f3405980cdd2cdb1af4185a553",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "AnalysisException",
+            "abortTransaction",
+            "getTransactionId"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "abortTransaction2PC",
+          "line": 420,
+          "end_line": 432,
+          "status": "body_inspected",
+          "body_sha256": "769af3063791efe383853387f1f9f4c13f940a19e273d4f1076610a52a8a9fd7",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "UserException",
+            "abortTransaction2PC",
+            "clearAutoPartitionInfo",
+            "getDatabaseTransactionMgr",
+            "join",
+            "tryWriteLockTablesOrMetaException",
+            "writeUnlockTables"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "abortTxnWhenCoordinateBeDown",
+          "line": 679,
+          "end_line": 691,
+          "status": "body_inspected",
+          "body_sha256": "28e12ba2d77ae9ed7c70b6223ed5a2bf99120c67f33f9594526acca4b753ceab",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "abortTransaction",
+            "getDatabaseTransactionMgr",
+            "getMessage",
+            "getPrepareTransactionIdByCoordinateBe",
+            "warn"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "abortTxnWhenCoordinateBeRestart",
+          "line": 656,
+          "end_line": 672,
+          "status": "body_inspected",
+          "body_sha256": "b564150f187519f196f778890b3bc9041dc4e3e28daeff31ca4cb189483ad2e4",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "abortTransaction",
+            "getCoordinator",
+            "getDatabaseTransactionMgr",
+            "getMessage",
+            "getPrepareTransactionIdByCoordinateBe",
+            "getTransactionState",
+            "warn"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgrIface.java",
+      "blob_id": "d56193fe683904e47732f95e8ebf797914f64669",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "abortTxnWhenCoordinateBeDown",
+        "abortTxnWhenCoordinateBeRestart",
+        "rollback"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [
+          "transaction"
+        ],
+        "filename_operation": [],
+        "score": 14,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "transaction",
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "abortTxnWhenCoordinateBeRestart",
+            "line": 155,
+            "extraction_method": "regex"
+          },
+          {
+            "symbol": "abortTxnWhenCoordinateBeDown",
+            "line": 157,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "abortTransaction",
+        "abortTransaction2PC",
+        "abortTxnWhenCoordinateBeDown",
+        "abortTxnWhenCoordinateBeRestart"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 121,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 123,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 126,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction2PC",
+          "kind": "code_reference",
+          "line": 128,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTxnWhenCoordinateBeDown",
+          "kind": "code_reference",
+          "line": 157,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTxnWhenCoordinateBeRestart",
+          "kind": "code_reference",
+          "line": 155,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/transaction/CloudGlobalTransactionMgr.java",
+      "blob_id": "c19472b6949e121ebf79ab4e09abf3bd72f877c9",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "abortSubTxn",
+        "abortTxnWhenCoordinateBeDown",
+        "abortTxnWhenCoordinateBeRestart",
+        "afterAbortTxnResp",
+        "rollback"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [
+          "transaction"
+        ],
+        "filename_operation": [],
+        "score": 14,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "transaction",
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "afterAbortTxnResp",
+            "line": 1676,
+            "extraction_method": "regex"
+          },
+          {
+            "symbol": "abortTxnWhenCoordinateBeRestart",
+            "line": 1974,
+            "extraction_method": "regex"
+          },
+          {
+            "symbol": "abortTxnWhenCoordinateBeDown",
+            "line": 1999,
+            "extraction_method": "regex"
+          },
+          {
+            "symbol": "abortSubTxn",
+            "line": 2345,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "deferred_budget",
+      "symbol_evidence": [],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionEntry.java",
+      "blob_id": "70c281201b6f6627641377a2c79fc1a370fb4862",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "abortSubTransaction",
+        "abortTransaction",
+        "rollback"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [
+          "transaction"
+        ],
+        "filename_operation": [],
+        "score": 12,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "transaction"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "abortTransaction",
+            "line": 336,
+            "extraction_method": "regex"
+          },
+          {
+            "symbol": "abortTransaction",
+            "line": 340,
+            "extraction_method": "regex"
+          },
+          {
+            "symbol": "abortSubTransaction",
+            "line": 393,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "abortSubTransaction",
+        "abortSubTxn",
+        "abortTransaction"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 305,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 359,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortSubTransaction",
+          "kind": "function_definition",
+          "line": 393,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortSubTxn",
+          "kind": "code_reference",
+          "line": 399,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "function_definition",
+          "line": 336,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "function_definition",
+          "line": 340,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 303,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 337,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 344,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTransaction",
+          "kind": "code_reference",
+          "line": 356,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "string_reference",
+          "line": 337,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "string_reference",
+          "line": 347,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "string_reference",
+          "line": 350,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "string_reference",
+          "line": 440,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "abortSubTransaction",
+          "line": 393,
+          "end_line": 409,
+          "status": "body_inspected",
+          "body_sha256": "5e754f452ead7a995175cdf7f3dfef2930bc7b27e5b32e2649789d9964707c3e",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "abortSubTxn",
+            "error",
+            "getCurrentGlobalTransactionMgr",
+            "getDatabase",
+            "getId",
+            "getTableIds",
+            "isCloudMode",
+            "removeSubTransaction",
+            "removeTableId"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "abortTransaction",
+          "line": 336,
+          "end_line": 338,
+          "status": "body_inspected",
+          "body_sha256": "f78ce496d3c4fb84d924d861df73add8b00875d61b067b8d6e680742fd865a57",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "abortTransaction"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "abortTransaction",
+          "line": 340,
+          "end_line": 362,
+          "status": "body_inspected",
+          "body_sha256": "42c58d275d6782652bfc6f5400602a95ac7b232cc3033ebcdab1c59f6d3958ff",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "InsertStreamTxnExecutor",
+            "MasterOpExecutor",
+            "OriginStatement",
+            "abortTransaction",
+            "beforeFinishTransaction",
+            "execute",
+            "get",
+            "getCurrentEnv",
+            "getCurrentGlobalTransactionMgr",
+            "getId",
+            "getTxnId",
+            "info",
+            "isCloudMode",
+            "isInsertValuesTxnBegan",
+            "isMaster"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/cloud/cloud_stream_load_executor.cpp",
+      "blob_id": "e982acea923bc9f5c809afe730f740151440719c",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "rollback",
+        "rollback_txn"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [],
+        "filename_operation": [],
+        "score": 12,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "rollback_txn",
+            "line": 137,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "abort_txn",
+        "rollback_txn"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 83,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 85,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 89,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 93,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 147,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 153,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort_txn",
+          "kind": "code_reference",
+          "line": 86,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort_txn",
+          "kind": "code_reference",
+          "line": 148,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "string_reference",
+          "line": 87,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "string_reference",
+          "line": 141,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "string_reference",
+          "line": 149,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback_txn",
+          "kind": "function_definition",
+          "line": 137,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback_txn",
+          "kind": "code_reference",
+          "line": 90,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback_txn",
+          "kind": "code_reference",
+          "line": 154,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "rollback_txn",
+          "line": 137,
+          "end_line": 156,
+          "status": "body_inspected",
+          "body_sha256": "b6f9e513ab3fab8287caf8224184cc682734f85aedb615af7795f8d8b23752eb",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "LOG",
+            "WARN_IF_ERROR",
+            "abort_txn",
+            "empty",
+            "meta_mgr",
+            "rollback_txn",
+            "storage_engine",
+            "str",
+            "to_cloud"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/olap/wal/wal_table.cpp",
+      "blob_id": "a7bb2eba5d64a545d5fd0f6b14048c86510748d0",
+      "kind": "source",
+      "matched_terms": [
+        "_try_abort_txn",
+        "abort",
+        "rollback"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [],
+        "filename_operation": [],
+        "score": 12,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "_try_abort_txn",
+            "line": 170,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "_try_abort_txn",
+        "loadTxnRollback",
+        "rollback_txn"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "_try_abort_txn",
+          "kind": "function_definition",
+          "line": 170,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "_try_abort_txn",
+          "kind": "code_reference",
+          "line": 202,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 187,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "loadTxnRollback",
+          "kind": "code_reference",
+          "line": 184,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback_txn",
+          "kind": "code_reference",
+          "line": 272,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "_try_abort_txn",
+          "line": 170,
+          "end_line": 189,
+          "status": "body_inspected",
+          "body_sha256": "d777b9549f5ee9438709275e100a77553600dfab9ba49048b0839b884f7f2567",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "LOG",
+            "__set_auth_code",
+            "__set_db_id",
+            "__set_label",
+            "__set_reason",
+            "__set_token",
+            "cluster_info",
+            "loadTxnRollback"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/runtime/stream_load/stream_load_executor.cpp",
+      "blob_id": "65b428e4b4fbc113518becc80a6a256a6ffa5600",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "rollback",
+        "rollback_txn"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [],
+        "filename_operation": [],
+        "score": 12,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "rollback_txn",
+            "line": 349,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "loadTxnRollback",
+        "rollback_txn"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "loadTxnRollback",
+          "kind": "code_reference",
+          "line": 376,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "string_reference",
+          "line": 379,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "comment_reference",
+          "line": 242,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "comment_reference",
+          "line": 334,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback_txn",
+          "kind": "function_definition",
+          "line": 349,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback_txn",
+          "kind": "code_reference",
+          "line": 138,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "rollback_txn",
+          "line": 349,
+          "end_line": 384,
+          "status": "body_inspected",
+          "body_sha256": "9ecd483a4f202a32ab94d6f32b79bab176528099a4cb6a51ab1d2826338691bb",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "LOG",
+            "__set_db",
+            "__set_db_id",
+            "__set_label",
+            "__set_reason",
+            "__set_tbl",
+            "__set_tbls",
+            "__set_txnCommitAttachment",
+            "__set_txnId",
+            "brief",
+            "cluster_info",
+            "collect_load_stat",
+            "increment",
+            "instance",
+            "loadTxnRollback",
+            "ok"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "cloud/src/meta-service/meta_service_http.cpp",
+      "blob_id": "be4c643f7e58eef1e13a621bcec1a69a1ca80a81",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "process_abort_txn",
+        "rollback"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [],
+        "filename_operation": [],
+        "score": 12,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "process_abort_txn",
+            "line": 324,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "abort_txn",
+        "count",
+        "process_abort_tablet_job",
+        "process_abort_txn"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "abort_txn",
+          "kind": "code_reference",
+          "line": 328,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort_txn",
+          "kind": "string_reference",
+          "line": 757,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort_txn",
+          "kind": "string_reference",
+          "line": 764,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "count",
+          "kind": "code_reference",
+          "line": 546,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "count",
+          "kind": "code_reference",
+          "line": 547,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "count",
+          "kind": "code_reference",
+          "line": 554,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "count",
+          "kind": "code_reference",
+          "line": 555,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "count",
+          "kind": "comment_reference",
+          "line": 526,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "count",
+          "kind": "comment_reference",
+          "line": 543,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "process_abort_tablet_job",
+          "kind": "function_definition",
+          "line": 332,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "process_abort_tablet_job",
+          "kind": "code_reference",
+          "line": 758,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "process_abort_tablet_job",
+          "kind": "code_reference",
+          "line": 765,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "process_abort_txn",
+          "kind": "function_definition",
+          "line": 324,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "process_abort_txn",
+          "kind": "code_reference",
+          "line": 757,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "process_abort_txn",
+          "kind": "code_reference",
+          "line": 764,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "process_abort_tablet_job",
+          "line": 332,
+          "end_line": 339,
+          "status": "body_inspected",
+          "body_sha256": "1f3366ec2aa6ba1f1c3fccafcb0885904657b26398006f4c19b38e8663096291",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "PARSE_MESSAGE_OR_RETURN",
+            "finish_tablet_job",
+            "http_json_reply",
+            "set_action",
+            "status"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "process_abort_txn",
+          "line": 324,
+          "end_line": 330,
+          "status": "body_inspected",
+          "body_sha256": "057d5d6e0f4c3819189f093abe849ffc34cef1470e3285c000c3ecb8ed5ac30b",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "PARSE_MESSAGE_OR_RETURN",
+            "abort_txn",
+            "http_json_reply",
+            "status"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/event/GzipJSONMessageDeserializer.java",
+      "blob_id": "0606f4e44df21dc929642ae07044bbd4fc99adc8",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "getAbortTxnMessage",
+        "rollback"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [],
+        "filename_operation": [],
+        "score": 12,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "getAbortTxnMessage",
+            "line": 164,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "getAbortTxnMessage"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "getAbortTxnMessage",
+          "kind": "function_definition",
+          "line": 164,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "getAbortTxnMessage",
+          "kind": "code_reference",
+          "line": 165,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "getAbortTxnMessage",
+          "line": 164,
+          "end_line": 166,
+          "status": "body_inspected",
+          "body_sha256": "780176e6257e37011ee232ca9f5002ddaa711f8c32dbdf89cac69a92893005e4",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "deCompress",
+            "getAbortTxnMessage"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/system/HeartbeatMgr.java",
+      "blob_id": "077db66712a61121e87bae776509f134ed423632",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "rollback",
+        "submitAbortTxnTaskByExecutor"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [],
+        "filename_operation": [],
+        "score": 12,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "submitAbortTxnTaskByExecutor",
+            "line": 239,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "abortTxnWhenCoordinateBeDown",
+        "abortTxnWhenCoordinateBeRestart",
+        "submitAbortTxnTaskByExecutor"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 91,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 243,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 247,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 250,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "string_reference",
+          "line": 255,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTxnWhenCoordinateBeDown",
+          "kind": "code_reference",
+          "line": 212,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abortTxnWhenCoordinateBeRestart",
+          "kind": "code_reference",
+          "line": 202,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "submitAbortTxnTaskByExecutor",
+          "kind": "function_definition",
+          "line": 239,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "submitAbortTxnTaskByExecutor",
+          "kind": "code_reference",
+          "line": 201,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "submitAbortTxnTaskByExecutor",
+          "kind": "code_reference",
+          "line": 211,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "submitAbortTxnTaskByExecutor",
+          "line": 239,
+          "end_line": 257,
+          "status": "body_inspected",
+          "body_sha256": "b028feb9f8214a60fbb1013af295f6a4572d311fda889c67953a3fb9f4dfb51b",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [
+            "currentTimeMillis",
+            "info",
+            "run",
+            "submit",
+            "warn"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/olap/txn_manager.h",
+      "blob_id": "95e9b2950559373956da6fd4fee4c075b68ed236",
+      "kind": "source",
+      "matched_terms": [
+        "abort",
+        "rollback"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "transaction_rollback",
+        "operation_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "type_references": [],
+        "filename_context": [
+          "txn"
+        ],
+        "filename_operation": [],
+        "score": 12,
+        "retrieval_priority": 0,
+        "declaration_context_qualifiers": [
+          "txn"
+        ],
+        "confidence": "indexed_method_name_only",
+        "indexed_declarations": [
+          {
+            "symbol": "rollback",
+            "line": 115,
+            "extraction_method": "regex"
+          },
+          {
+            "symbol": "abort",
+            "line": 116,
+            "extraction_method": "regex"
+          }
+        ],
+        "runtime_dispatch_resolved": false
+      },
+      "native_symbol_candidates": [
+        "abort",
+        "abort_txn",
+        "force_rollback_tablet_related_txns",
+        "rollback",
+        "rollback_txn"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "abort",
+          "kind": "function_definition",
+          "line": 116,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort",
+          "kind": "comment_reference",
+          "line": 191,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "abort_txn",
+          "kind": "code_reference",
+          "line": 192,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "force_rollback_tablet_related_txns",
+          "kind": "code_reference",
+          "line": 217,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback",
+          "kind": "function_definition",
+          "line": 115,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback_txn",
+          "kind": "code_reference",
+          "line": 173,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "rollback_txn",
+          "kind": "code_reference",
+          "line": 196,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "abort",
+          "line": 116,
+          "end_line": 120,
+          "status": "body_inspected",
+          "body_sha256": "351b0a49c70f91a5ee6fb2047616fd46a1b5d32b8d9b8c22bd1d5553ce48cc13",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "rollback",
+          "line": 115,
+          "end_line": 115,
+          "status": "body_inspected",
+          "body_sha256": "14e1038d3a1580b86ca1b1da2dac5ae9d4bba52472b7525eb5707e20ec170759",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "transaction_rollback"
+          ],
+          "call_references": [],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    }
+  ],
+  "problem_features": {
+    "projection": "conservative_sql_features",
+    "sql_context": true,
+    "projection_limits": [
+      "not_a_sql_parser",
+      "statement_spans_not_full_grammar",
+      "AS_target_types_only",
+      "call_scan_limit_4096_chars"
+    ],
+    "function_calls": [
+      "count"
+    ],
+    "operations": [
+      {
+        "id": "transaction_rollback",
+        "calls": [],
+        "symbol_tokens": [
+          "rollback",
+          "abort"
+        ],
+        "context_tokens": [
+          "transaction"
+        ],
+        "retrieval_context_tokens": [
+          "transaction",
+          "txn"
+        ],
+        "statement_kinds": [
+          "rollback"
+        ],
+        "description_focus_match": true,
+        "retrieval_priority": 0
+      },
+      {
+        "id": "distribution_definition",
+        "calls": [],
+        "symbol_tokens": [
+          "distribution",
+          "column"
+        ],
+        "context_tokens": [],
+        "retrieval_context_tokens": [
+          "distribution",
+          "catalog"
+        ],
+        "statement_kinds": [
+          "create"
+        ],
+        "description_focus_match": false,
+        "retrieval_priority": 1,
+        "require_all_symbols": true,
+        "statement_role_hint": "possible_setup_retained_not_excluded"
+      }
+    ],
+    "conversion_target_types": [],
+    "direct_terms": [
+      "count"
+    ],
+    "excluded_background_identifiers": [
+      "COUNT",
+      "replication_num",
+      "v018_txn_case"
+    ],
+    "semantic_correctness": "not_evaluated",
+    "focus_terms": [
+      "a",
+      "and",
+      "commit",
+      "discard",
+      "explicit",
+      "in",
+      "independent",
+      "inserted",
+      "its",
+      "later",
+      "leave",
+      "must",
+      "rollback",
+      "rows",
+      "same",
+      "session",
+      "the",
+      "transaction",
+      "usable"
+    ],
+    "query_source": {
+      "kind": "bound_behavior_input",
+      "sha256": "2f8d940af418100eabaff0689604dbbe9d57753e0f3e492705281f5337c75c0c"
+    }
+  },
+  "semantics_policy_sha256": "dcfae9df4d933ce64ccc78e0dda440b06012eda9358dc73af22e5a0e06cc916e",
+  "review_assessment": {
+    "scope": {
+      "decision": "evidence_required",
+      "candidate_groups": [
+        {
+          "path": "be/src/cloud/cloud_stream_load_executor.cpp",
+          "blob_id": "e982acea923bc9f5c809afe730f740151440719c",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "rollback_txn",
+              "kind": "function_definition",
+              "line": 137,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "rollback_txn",
+              "line": 137,
+              "end_line": 156,
+              "status": "body_inspected",
+              "body_sha256": "b6f9e513ab3fab8287caf8224184cc682734f85aedb615af7795f8d8b23752eb",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "LOG",
+                "WARN_IF_ERROR",
+                "abort_txn",
+                "empty",
+                "meta_mgr",
+                "rollback_txn",
+                "storage_engine",
+                "str",
+                "to_cloud"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "be/src/olap/txn_manager.h",
+          "blob_id": "95e9b2950559373956da6fd4fee4c075b68ed236",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "abort",
+              "kind": "function_definition",
+              "line": 116,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "rollback",
+              "kind": "function_definition",
+              "line": 115,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "abort",
+              "line": 116,
+              "end_line": 120,
+              "status": "body_inspected",
+              "body_sha256": "351b0a49c70f91a5ee6fb2047616fd46a1b5d32b8d9b8c22bd1d5553ce48cc13",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "rollback",
+              "line": 115,
+              "end_line": 115,
+              "status": "body_inspected",
+              "body_sha256": "14e1038d3a1580b86ca1b1da2dac5ae9d4bba52472b7525eb5707e20ec170759",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "be/src/olap/wal/wal_table.cpp",
+          "blob_id": "a7bb2eba5d64a545d5fd0f6b14048c86510748d0",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "_try_abort_txn",
+              "kind": "function_definition",
+              "line": 170,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "_try_abort_txn",
+              "line": 170,
+              "end_line": 189,
+              "status": "body_inspected",
+              "body_sha256": "d777b9549f5ee9438709275e100a77553600dfab9ba49048b0839b884f7f2567",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "LOG",
+                "__set_auth_code",
+                "__set_db_id",
+                "__set_label",
+                "__set_reason",
+                "__set_token",
+                "cluster_info",
+                "loadTxnRollback"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "be/src/runtime/stream_load/stream_load_executor.cpp",
+          "blob_id": "65b428e4b4fbc113518becc80a6a256a6ffa5600",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "rollback_txn",
+              "kind": "function_definition",
+              "line": 349,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "rollback_txn",
+              "line": 349,
+              "end_line": 384,
+              "status": "body_inspected",
+              "body_sha256": "9ecd483a4f202a32ab94d6f32b79bab176528099a4cb6a51ab1d2826338691bb",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "LOG",
+                "__set_db",
+                "__set_db_id",
+                "__set_label",
+                "__set_reason",
+                "__set_tbl",
+                "__set_tbls",
+                "__set_txnCommitAttachment",
+                "__set_txnId",
+                "brief",
+                "cluster_info",
+                "collect_load_stat",
+                "increment",
+                "instance",
+                "loadTxnRollback",
+                "ok"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "cloud/src/meta-service/meta_service_http.cpp",
+          "blob_id": "be4c643f7e58eef1e13a621bcec1a69a1ca80a81",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "process_abort_tablet_job",
+              "kind": "function_definition",
+              "line": 332,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "process_abort_txn",
+              "kind": "function_definition",
+              "line": 324,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "process_abort_tablet_job",
+              "line": 332,
+              "end_line": 339,
+              "status": "body_inspected",
+              "body_sha256": "1f3366ec2aa6ba1f1c3fccafcb0885904657b26398006f4c19b38e8663096291",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "PARSE_MESSAGE_OR_RETURN",
+                "finish_tablet_job",
+                "http_json_reply",
+                "set_action",
+                "status"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "process_abort_txn",
+              "line": 324,
+              "end_line": 330,
+              "status": "body_inspected",
+              "body_sha256": "057d5d6e0f4c3819189f093abe849ffc34cef1470e3285c000c3ecb8ed5ac30b",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "PARSE_MESSAGE_OR_RETURN",
+                "abort_txn",
+                "http_json_reply",
+                "status"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "cloud/src/meta-store/mem_txn_kv.cpp",
+          "blob_id": "cafa1f20d1c40320df24eb4bc0ed8dbc840c89c3",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "abort",
+              "kind": "function_definition",
+              "line": 488,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "abort",
+              "line": 488,
+              "end_line": 490,
+              "status": "body_inspected",
+              "body_sha256": "c6a4b27fe4abba90a702e1e56922c0b5fa1c3005650ec2fe3393544a946bb417",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/event/GzipJSONMessageDeserializer.java",
+          "blob_id": "0606f4e44df21dc929642ae07044bbd4fc99adc8",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "getAbortTxnMessage",
+              "kind": "function_definition",
+              "line": 164,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "getAbortTxnMessage",
+              "line": 164,
+              "end_line": 166,
+              "status": "body_inspected",
+              "body_sha256": "780176e6257e37011ee232ca9f5002ddaa711f8c32dbdf89cac69a92893005e4",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "deCompress",
+                "getAbortTxnMessage"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/system/HeartbeatMgr.java",
+          "blob_id": "077db66712a61121e87bae776509f134ed423632",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "submitAbortTxnTaskByExecutor",
+              "kind": "function_definition",
+              "line": 239,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "submitAbortTxnTaskByExecutor",
+              "line": 239,
+              "end_line": 257,
+              "status": "body_inspected",
+              "body_sha256": "b028feb9f8214a60fbb1013af295f6a4572d311fda889c67953a3fb9f4dfb51b",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "currentTimeMillis",
+                "info",
+                "run",
+                "submit",
+                "warn"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/AbstractExternalTransactionManager.java",
+          "blob_id": "da80b8f77bd6f05f784bb94df084f6c421eb9190",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "rollback",
+              "kind": "function_definition",
+              "line": 58,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "rollback",
+              "line": 58,
+              "end_line": 67,
+              "status": "body_inspected",
+              "body_sha256": "51b3678fb69fadc5fb33e2696c5861f3c7be6c2a109c5f10a1ca71f00a58478b",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "getCurrentEnv",
+                "getGlobalExternalTransactionInfoMgr",
+                "getMessage",
+                "getTransactionWithException",
+                "remove",
+                "removeTxnById",
+                "rollback",
+                "warn"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+          "blob_id": "614448891a221e8eb63a46cb52ab02dc36048d8d",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "abortTransaction",
+              "kind": "function_definition",
+              "line": 382,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "abortTransaction",
+              "kind": "function_definition",
+              "line": 394,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "abortTransaction",
+              "kind": "function_definition",
+              "line": 411,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "abortTransaction2PC",
+              "kind": "function_definition",
+              "line": 420,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "abortTxnWhenCoordinateBeDown",
+              "kind": "function_definition",
+              "line": 679,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "abortTxnWhenCoordinateBeRestart",
+              "kind": "function_definition",
+              "line": 656,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "abortTransaction",
+              "line": 382,
+              "end_line": 391,
+              "status": "body_inspected",
+              "body_sha256": "2497b491fe513b0e71a55fd8c1f043b1a4886a3db7ef2fe94211e41f5998d16b",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "abortTransaction",
+                "getCurrentInternalCatalog",
+                "getDatabaseTransactionMgr",
+                "getDbNullable",
+                "getTableIdList",
+                "getTablesOnIdOrderIfExist",
+                "getTransactionState",
+                "info"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "abortTransaction",
+              "line": 394,
+              "end_line": 407,
+              "status": "body_inspected",
+              "body_sha256": "a7b8a570a3468304d668d8b60b9173bf6e18eec3c07fa4e3aa3b264d4e314825",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "UserException",
+                "abortTransaction",
+                "clearAutoPartitionInfo",
+                "getDatabaseTransactionMgr",
+                "join",
+                "tryWriteLockTablesOrMetaException",
+                "writeUnlockTables"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "abortTransaction",
+              "line": 411,
+              "end_line": 417,
+              "status": "body_inspected",
+              "body_sha256": "578472d4f3e879f6d1276248639b189193d569f3405980cdd2cdb1af4185a553",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "AnalysisException",
+                "abortTransaction",
+                "getTransactionId"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "abortTransaction2PC",
+              "line": 420,
+              "end_line": 432,
+              "status": "body_inspected",
+              "body_sha256": "769af3063791efe383853387f1f9f4c13f940a19e273d4f1076610a52a8a9fd7",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "UserException",
+                "abortTransaction2PC",
+                "clearAutoPartitionInfo",
+                "getDatabaseTransactionMgr",
+                "join",
+                "tryWriteLockTablesOrMetaException",
+                "writeUnlockTables"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "abortTxnWhenCoordinateBeDown",
+              "line": 679,
+              "end_line": 691,
+              "status": "body_inspected",
+              "body_sha256": "28e12ba2d77ae9ed7c70b6223ed5a2bf99120c67f33f9594526acca4b753ceab",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "abortTransaction",
+                "getDatabaseTransactionMgr",
+                "getMessage",
+                "getPrepareTransactionIdByCoordinateBe",
+                "warn"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "abortTxnWhenCoordinateBeRestart",
+              "line": 656,
+              "end_line": 672,
+              "status": "body_inspected",
+              "body_sha256": "b564150f187519f196f778890b3bc9041dc4e3e28daeff31ca4cb189483ad2e4",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "abortTransaction",
+                "getCoordinator",
+                "getDatabaseTransactionMgr",
+                "getMessage",
+                "getPrepareTransactionIdByCoordinateBe",
+                "getTransactionState",
+                "warn"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/JdbcTransactionManager.java",
+          "blob_id": "a0a1cc28803d4ee55f036e2dbac4219a00557a8c",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "rollback",
+              "kind": "function_definition",
+              "line": 34,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "rollback",
+              "line": 34,
+              "end_line": 36,
+              "status": "body_inspected",
+              "body_sha256": "5219b1ed2a1262d21f80b0fe00f54af53be2ac19c6a5fca00bcbe29c975f92d5",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionEntry.java",
+          "blob_id": "70c281201b6f6627641377a2c79fc1a370fb4862",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "abortSubTransaction",
+              "kind": "function_definition",
+              "line": 393,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "abortTransaction",
+              "kind": "function_definition",
+              "line": 336,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "abortTransaction",
+              "kind": "function_definition",
+              "line": 340,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "abortSubTransaction",
+              "line": 393,
+              "end_line": 409,
+              "status": "body_inspected",
+              "body_sha256": "5e754f452ead7a995175cdf7f3dfef2930bc7b27e5b32e2649789d9964707c3e",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "abortSubTxn",
+                "error",
+                "getCurrentGlobalTransactionMgr",
+                "getDatabase",
+                "getId",
+                "getTableIds",
+                "isCloudMode",
+                "removeSubTransaction",
+                "removeTableId"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "abortTransaction",
+              "line": 336,
+              "end_line": 338,
+              "status": "body_inspected",
+              "body_sha256": "f78ce496d3c4fb84d924d861df73add8b00875d61b067b8d6e680742fd865a57",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "abortTransaction"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "abortTransaction",
+              "line": 340,
+              "end_line": 362,
+              "status": "body_inspected",
+              "body_sha256": "42c58d275d6782652bfc6f5400602a95ac7b232cc3033ebcdab1c59f6d3958ff",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "transaction_rollback"
+              ],
+              "call_references": [
+                "InsertStreamTxnExecutor",
+                "MasterOpExecutor",
+                "OriginStatement",
+                "abortTransaction",
+                "beforeFinishTransaction",
+                "execute",
+                "get",
+                "getCurrentEnv",
+                "getCurrentGlobalTransactionMgr",
+                "getId",
+                "getTxnId",
+                "info",
+                "isCloudMode",
+                "isInsertValuesTxnBegan",
+                "isMaster"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        }
+      ],
+      "minimum_review_files": [],
+      "search_incomplete": true,
+      "scope_completeness": "unreviewed",
+      "human_review_required": true
+    },
+    "tests": {
+      "decision": "scope_blocked",
+      "assertion_candidates": [],
+      "sql_assertion_candidates": [],
+      "sql_scan_incomplete": false,
+      "minimum_review_tests": [],
+      "assertion_coverage": "unreviewed",
+      "human_review_required": true,
+      "sql_regression": "assertion_and_golden_binding_required",
+      "authoring_decision": "review_existing_assertions_before_authoring",
+      "automatic_waiver": false
+    },
+    "authority": "review_only",
+    "limitations": [
+      "lexical_definitions_not_semantic_ownership",
+      "companion_changes_not_excluded",
+      "native_assertions_same_line_only",
+      "sql_literal_subset_only",
+      "static_golden_binding_not_runtime_or_defect_coverage",
+      "bounded_search_not_repository_wide_proof"
+    ]
+  },
+  "broad_terms": [
+    {
+      "term": "count",
+      "matched_files": 2976,
+      "action": "not_ranked_common_reference"
+    }
+  ],
+  "test_review_candidates": [],
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 65,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": true,
+    "semantic_probe_terms": [
+      "rollback",
+      "abort",
+      "distribution",
+      "column"
+    ],
+    "total_search_probes": 5,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 16,
+    "inspected_bytes": 261334,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/main/java/org/apache/doris/cloud/transaction/CloudGlobalTransactionMgr.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+      "fe/fe-core/src/main/java/org/apache/doris/service/FrontendServiceImpl.java",
+      "fe/fe-core/src/main/java/org/apache/doris/transaction/DatabaseTransactionMgr.java",
+      "cloud/src/recycler/recycler.cpp",
+      "fe/fe-core/src/main/java/com/amazonaws/glue/catalog/metastore/AWSCatalogMetastoreClient.java",
+      "be/src/cloud/cloud_meta_mgr.cpp",
+      "fe/fe-core/src/main/java/com/amazonaws/glue/catalog/metastore/GlueMetastoreClientDelegate.java",
+      "cloud/src/meta-store/txn_kv.cpp",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/IcebergTransaction.java",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+      "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/Count.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SetPreAggStatus.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ExpressionEstimation.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/AggregateFunctionVisitor.java",
+      "regression-test/suites/schema_change_p0/test_abort_txn_by_be.groovy",
+      "be/src/vec/sink/vrow_distribution.cpp",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/DistributionInfo.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHash.java",
+      "fe/fe-core/src/main/java/org/apache/doris/persist/ModifyTableDefaultDistributionBucketNumOperationLog.java",
+      "fe/fe-core/src/main/java/org/apache/doris/planner/HashDistributionPruner.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/properties/DistributionSpecHashTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/planner/HashDistributionPrunerTest.java",
+      "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/cloud/datasource/CloudInternalCatalog.java",
+      "fe/fe-core/src/test/java/org/apache/doris/backup/CatalogMocker.java",
+      "fe/fe-core/src/test/java/org/apache/doris/catalog/CatalogTestUtil.java",
+      "regression-test/suites/external_table_p0/jdbc/test_mysql_jdbc_catalog.groovy",
+      "regression-test/suites/partition_p0/multi_partition/test_multi_column_partition.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NotNullableAggregateFunction.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionColumnFilterConverter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowReplicaDistributionStmt.java",
+      "regression-test/suites/schema_change_p0/test_abort_txn_by_fe.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/RandomDistributionInfo.java",
+      "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key_restart.groovy",
+      "regression-test/suites/schema_change_p0/test_alter_table_drop_column.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java"
+    ],
+    "excluded_comment_only": [],
+    "excluded_no_operation_evidence": [
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/TransactionRollbackStmt.java"
+    ],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": [
+      "count"
+    ],
+    "deferred_navigation": [
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 795,
+        "anchor_symbol": "createDatabase",
+        "anchor_byte_offset": 48670,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 48670,
+              "length": 4096,
+              "terms": [
+                "createDatabase"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 180,
+        "anchor_symbol": "createTable",
+        "anchor_byte_offset": 8440,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 8440,
+              "length": 4096,
+              "terms": [
+                "createTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+        "anchor_line": 2547,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 122492,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "offset": 122492,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+        "anchor_line": 81,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 3642,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "offset": 3642,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+        "anchor_line": 93,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 4348,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "offset": 4348,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SetPreAggStatus.java",
+        "blob_id": "fad3e02c0cfc6d5a104bfb88a0670578b2590107",
+        "anchor_line": 564,
+        "anchor_symbol": "visitCount",
+        "anchor_byte_offset": 26728,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SetPreAggStatus.java",
+              "offset": 26728,
+              "length": 4096,
+              "terms": [
+                "visitCount"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+        "blob_id": "3090e37563700a28d479deed155962e28781ee78",
+        "anchor_line": 790,
+        "anchor_symbol": "visitCount",
+        "anchor_byte_offset": 49104,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+              "offset": 49104,
+              "length": 4096,
+              "terms": [
+                "visitCount"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+        "blob_id": "3090e37563700a28d479deed155962e28781ee78",
+        "anchor_line": 1217,
+        "anchor_symbol": "visitCount",
+        "anchor_byte_offset": 69802,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+              "offset": 69802,
+              "length": 4096,
+              "terms": [
+                "visitCount"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      }
+    ],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 41,
+      "scheduled_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/transaction/CloudGlobalTransactionMgr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+        "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgrIface.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/InsertStreamTxnExecutor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/service/FrontendServiceImpl.java",
+        "fe/fe-core/src/main/java/org/apache/doris/transaction/DatabaseTransactionMgr.java",
+        "cloud/src/recycler/recycler.cpp",
+        "fe/fe-core/src/main/java/com/amazonaws/glue/catalog/metastore/AWSCatalogMetastoreClient.java",
+        "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionEntry.java",
+        "be/src/cloud/cloud_meta_mgr.cpp",
+        "be/src/cloud/cloud_stream_load_executor.cpp",
+        "be/src/olap/wal/wal_table.cpp",
+        "be/src/runtime/stream_load/stream_load_executor.cpp",
+        "cloud/src/meta-service/meta_service_http.cpp",
+        "fe/fe-core/src/main/java/com/amazonaws/glue/catalog/metastore/GlueMetastoreClientDelegate.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/event/GzipJSONMessageDeserializer.java",
+        "fe/fe-core/src/main/java/org/apache/doris/system/HeartbeatMgr.java",
+        "pytest/sys/test_sys_insert_txn.py",
+        "be/src/olap/txn_manager.h",
+        "cloud/src/meta-store/mem_txn_kv.cpp",
+        "cloud/src/meta-store/txn_kv.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/IcebergTransaction.java",
+        "fe/fe-core/src/main/java/org/apache/doris/transaction/AbstractExternalTransactionManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/transaction/JdbcTransactionManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+        "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/Count.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SetPreAggStatus.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ExpressionEstimation.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/AggregateFunctionVisitor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/TransactionRollbackStmt.java",
+        "regression-test/suites/schema_change_p0/test_abort_txn_by_be.groovy",
+        "be/src/vec/sink/vrow_distribution.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/DistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHash.java",
+        "fe/fe-core/src/main/java/org/apache/doris/persist/ModifyTableDefaultDistributionBucketNumOperationLog.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/HashDistributionPruner.java",
+        "fe/fe-core/src/test/java/org/apache/doris/nereids/properties/DistributionSpecHashTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/planner/HashDistributionPrunerTest.java",
+        "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/datasource/CloudInternalCatalog.java",
+        "fe/fe-core/src/test/java/org/apache/doris/backup/CatalogMocker.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/CatalogTestUtil.java",
+        "regression-test/suites/external_table_p0/jdbc/test_mysql_jdbc_catalog.groovy",
+        "regression-test/suites/partition_p0/multi_partition/test_multi_column_partition.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NotNullableAggregateFunction.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionColumnFilterConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowReplicaDistributionStmt.java",
+        "regression-test/suites/schema_change_p0/test_abort_txn_by_fe.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/RandomDistributionInfo.java",
+        "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key_restart.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_drop_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java"
+      ],
+      "deferred_paths": [
+        "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy"
+      ],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_and_navigation/v2",
+      "hypotheses": [
+        {
+          "id": "6574745edfc3078a",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/transaction",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+              "blob_id": "614448891a221e8eb63a46cb52ab02dc36048d8d",
+              "symbols": [
+                {
+                  "term": "abort",
+                  "kind": "comment_reference",
+                  "line": 76,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "function_definition",
+                  "line": 382,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "function_definition",
+                  "line": 394,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "function_definition",
+                  "line": 411,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 390,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 402,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 416,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction2PC",
+                  "kind": "function_definition",
+                  "line": 420,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction2PC",
+                  "kind": "code_reference",
+                  "line": 427,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTxnWhenCoordinateBeDown",
+                  "kind": "function_definition",
+                  "line": 679,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTxnWhenCoordinateBeRestart",
+                  "kind": "function_definition",
+                  "line": 656,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgrIface.java",
+              "blob_id": "d56193fe683904e47732f95e8ebf797914f64669",
+              "symbols": [
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 121,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 123,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 126,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction2PC",
+                  "kind": "code_reference",
+                  "line": 128,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTxnWhenCoordinateBeDown",
+                  "kind": "code_reference",
+                  "line": 157,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTxnWhenCoordinateBeRestart",
+                  "kind": "code_reference",
+                  "line": 155,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionEntry.java",
+              "blob_id": "70c281201b6f6627641377a2c79fc1a370fb4862",
+              "symbols": [
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 305,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 359,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortSubTransaction",
+                  "kind": "function_definition",
+                  "line": 393,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortSubTxn",
+                  "kind": "code_reference",
+                  "line": 399,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "function_definition",
+                  "line": 336,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "function_definition",
+                  "line": 340,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 303,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 337,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 344,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTransaction",
+                  "kind": "code_reference",
+                  "line": 356,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "string_reference",
+                  "line": 337,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "string_reference",
+                  "line": 347,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "string_reference",
+                  "line": 350,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "string_reference",
+                  "line": 440,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/AbstractExternalTransactionManager.java",
+              "blob_id": "da80b8f77bd6f05f784bb94df084f6c421eb9190",
+              "symbols": [
+                {
+                  "term": "rollback",
+                  "kind": "function_definition",
+                  "line": 58,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "code_reference",
+                  "line": 60,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/JdbcTransactionManager.java",
+              "blob_id": "a0a1cc28803d4ee55f036e2dbac4219a00557a8c",
+              "symbols": [
+                {
+                  "term": "rollback",
+                  "kind": "function_definition",
+                  "line": 34,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "e8135d90d7d050db8b6d51fb912b8053ac85a7bcfdccdf9ed6e44ad8a2ddfd62",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "56e2f38a6ba9a437",
+          "group": "be/src/cloud",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/cloud/cloud_stream_load_executor.cpp",
+              "blob_id": "e982acea923bc9f5c809afe730f740151440719c",
+              "symbols": [
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 83,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 85,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 89,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 93,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 147,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 153,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort_txn",
+                  "kind": "code_reference",
+                  "line": 86,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort_txn",
+                  "kind": "code_reference",
+                  "line": 148,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "string_reference",
+                  "line": 87,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "string_reference",
+                  "line": 141,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "string_reference",
+                  "line": 149,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback_txn",
+                  "kind": "function_definition",
+                  "line": 137,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback_txn",
+                  "kind": "code_reference",
+                  "line": 90,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback_txn",
+                  "kind": "code_reference",
+                  "line": 154,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "4b3663a9c4381e75d85a30e9a0158734d20c2019c9bc3c75b5bebe50e2ea28ff",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "7bcebefb7e5a3894",
+          "group": "be/src/olap/wal",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/olap/wal/wal_table.cpp",
+              "blob_id": "a7bb2eba5d64a545d5fd0f6b14048c86510748d0",
+              "symbols": [
+                {
+                  "term": "_try_abort_txn",
+                  "kind": "function_definition",
+                  "line": 170,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "_try_abort_txn",
+                  "kind": "code_reference",
+                  "line": 202,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 187,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "loadTxnRollback",
+                  "kind": "code_reference",
+                  "line": 184,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback_txn",
+                  "kind": "code_reference",
+                  "line": 272,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "642400fffce938dc019648eb05b5f6a5a271658dedaac709da80844ebaba08f1",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "efbae1a602e5942f",
+          "group": "be/src/runtime/stream_load",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/runtime/stream_load/stream_load_executor.cpp",
+              "blob_id": "65b428e4b4fbc113518becc80a6a256a6ffa5600",
+              "symbols": [
+                {
+                  "term": "loadTxnRollback",
+                  "kind": "code_reference",
+                  "line": 376,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "string_reference",
+                  "line": 379,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "comment_reference",
+                  "line": 242,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "comment_reference",
+                  "line": 334,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback_txn",
+                  "kind": "function_definition",
+                  "line": 349,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback_txn",
+                  "kind": "code_reference",
+                  "line": 138,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "10fe4fbc8fc9a7f80a3e2e786aeb3cc430fd23e2e0bcf523c57b4a8d6e30739f",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "890ac4cbc6b50a2a",
+          "group": "cloud/src/meta-service",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "cloud/src/meta-service/meta_service_http.cpp",
+              "blob_id": "be4c643f7e58eef1e13a621bcec1a69a1ca80a81",
+              "symbols": [
+                {
+                  "term": "abort_txn",
+                  "kind": "code_reference",
+                  "line": 328,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort_txn",
+                  "kind": "string_reference",
+                  "line": 757,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort_txn",
+                  "kind": "string_reference",
+                  "line": 764,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "count",
+                  "kind": "code_reference",
+                  "line": 546,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "count",
+                  "kind": "code_reference",
+                  "line": 547,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "count",
+                  "kind": "code_reference",
+                  "line": 554,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "count",
+                  "kind": "code_reference",
+                  "line": 555,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "count",
+                  "kind": "comment_reference",
+                  "line": 526,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "count",
+                  "kind": "comment_reference",
+                  "line": 543,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "process_abort_tablet_job",
+                  "kind": "function_definition",
+                  "line": 332,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "process_abort_tablet_job",
+                  "kind": "code_reference",
+                  "line": 758,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "process_abort_tablet_job",
+                  "kind": "code_reference",
+                  "line": 765,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "process_abort_txn",
+                  "kind": "function_definition",
+                  "line": 324,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "process_abort_txn",
+                  "kind": "code_reference",
+                  "line": 757,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "process_abort_txn",
+                  "kind": "code_reference",
+                  "line": 764,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "c76410438724af7049751443884f0e2cbd173df19a3d3dffd31e4b85d42213f4",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "15429616914c1dc7",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/event",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/event/GzipJSONMessageDeserializer.java",
+              "blob_id": "0606f4e44df21dc929642ae07044bbd4fc99adc8",
+              "symbols": [
+                {
+                  "term": "getAbortTxnMessage",
+                  "kind": "function_definition",
+                  "line": 164,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getAbortTxnMessage",
+                  "kind": "code_reference",
+                  "line": 165,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "934f1588895f9cc9fde286312e5af024e8b944ee2a843915d1cf7e8507111105",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "b7ac4c38f9f82899",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/system",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/system/HeartbeatMgr.java",
+              "blob_id": "077db66712a61121e87bae776509f134ed423632",
+              "symbols": [
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 91,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 243,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 247,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 250,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "string_reference",
+                  "line": 255,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTxnWhenCoordinateBeDown",
+                  "kind": "code_reference",
+                  "line": 212,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abortTxnWhenCoordinateBeRestart",
+                  "kind": "code_reference",
+                  "line": 202,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "submitAbortTxnTaskByExecutor",
+                  "kind": "function_definition",
+                  "line": 239,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "submitAbortTxnTaskByExecutor",
+                  "kind": "code_reference",
+                  "line": 201,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "submitAbortTxnTaskByExecutor",
+                  "kind": "code_reference",
+                  "line": 211,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "edb8ca7fe3db4f815bd24057a4c63e6907e652107380ef6537fbfce119b899da",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "cd67d651040d87e9",
+          "group": "be/src/olap",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/olap/txn_manager.h",
+              "blob_id": "95e9b2950559373956da6fd4fee4c075b68ed236",
+              "symbols": [
+                {
+                  "term": "abort",
+                  "kind": "function_definition",
+                  "line": 116,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort",
+                  "kind": "comment_reference",
+                  "line": 191,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "abort_txn",
+                  "kind": "code_reference",
+                  "line": 192,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "force_rollback_tablet_related_txns",
+                  "kind": "code_reference",
+                  "line": 217,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback",
+                  "kind": "function_definition",
+                  "line": 115,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback_txn",
+                  "kind": "code_reference",
+                  "line": 173,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rollback_txn",
+                  "kind": "code_reference",
+                  "line": 196,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "5eee0cdb67ae5260c16ae5af245fd4a0696ee0d18edf8fc156bb69554aca57c3",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [
+        "36843c8f12d191c1",
+        "c881b36d2cd7c871",
+        "8cdfb0779b845daa",
+        "eea26002c32eb06c",
+        "94ac89fae02a6a94",
+        "56183cba06eae2b4",
+        "d17f55a6bf896245"
+      ],
+      "query_proposals": [
+        {
+          "hypothesis_id": "6574745edfc3078a",
+          "hypothesis_evidence_sha256": "e8135d90d7d050db8b6d51fb912b8053ac85a7bcfdccdf9ed6e44ad8a2ddfd62",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+          "blob_id": "614448891a221e8eb63a46cb52ab02dc36048d8d",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+                "offset": 17041,
+                "length": 8192,
+                "terms": [
+                  "abortTransaction"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "bffa9d59aacefaa883b97390146f85e599bc2a78988214e2079fa9014c5002ba"
+        },
+        {
+          "hypothesis_id": "56e2f38a6ba9a437",
+          "hypothesis_evidence_sha256": "4b3663a9c4381e75d85a30e9a0158734d20c2019c9bc3c75b5bebe50e2ea28ff",
+          "path": "be/src/cloud/cloud_stream_load_executor.cpp",
+          "blob_id": "e982acea923bc9f5c809afe730f740151440719c",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "be/src/cloud/cloud_stream_load_executor.cpp",
+                "offset": 5778,
+                "length": 1120,
+                "terms": [
+                  "rollback_txn"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "6757fd19d6905d0f4f16f094468acdc480454228a33e5c51d59d92c6755a14a8"
+        },
+        {
+          "hypothesis_id": "7bcebefb7e5a3894",
+          "hypothesis_evidence_sha256": "642400fffce938dc019648eb05b5f6a5a271658dedaac709da80844ebaba08f1",
+          "path": "be/src/olap/wal/wal_table.cpp",
+          "blob_id": "a7bb2eba5d64a545d5fd0f6b14048c86510748d0",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "be/src/olap/wal/wal_table.cpp",
+                "offset": 7023,
+                "length": 7326,
+                "terms": [
+                  "_try_abort_txn"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "07a3732b9ac8c62467c6158d6f5d07767637adf3e561d3a04394ba71da77afc3"
+        },
+        {
+          "hypothesis_id": "efbae1a602e5942f",
+          "hypothesis_evidence_sha256": "10fe4fbc8fc9a7f80a3e2e786aeb3cc430fd23e2e0bcf523c57b4a8d6e30739f",
+          "path": "be/src/runtime/stream_load/stream_load_executor.cpp",
+          "blob_id": "65b428e4b4fbc113518becc80a6a256a6ffa5600",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "be/src/runtime/stream_load/stream_load_executor.cpp",
+                "offset": 13597,
+                "length": 3194,
+                "terms": [
+                  "rollback_txn"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "094bd62ce1e7b054cdec8df33396c07a5ba74b43fb456e6ca1b436d69ccfb7fe"
+        },
+        {
+          "hypothesis_id": "890ac4cbc6b50a2a",
+          "hypothesis_evidence_sha256": "c76410438724af7049751443884f0e2cbd173df19a3d3dffd31e4b85d42213f4",
+          "path": "cloud/src/meta-service/meta_service_http.cpp",
+          "blob_id": "be4c643f7e58eef1e13a621bcec1a69a1ca80a81",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "cloud/src/meta-service/meta_service_http.cpp",
+                "offset": 14014,
+                "length": 8192,
+                "terms": [
+                  "process_abort_tablet_job"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "46f4bd96ed1b714c75e09af1bfecba1846c99bcb173575210b715660fcfdc0d4"
+        },
+        {
+          "hypothesis_id": "15429616914c1dc7",
+          "hypothesis_evidence_sha256": "934f1588895f9cc9fde286312e5af024e8b944ee2a843915d1cf7e8507111105",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/event/GzipJSONMessageDeserializer.java",
+          "blob_id": "0606f4e44df21dc929642ae07044bbd4fc99adc8",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/event/GzipJSONMessageDeserializer.java",
+                "offset": 7025,
+                "length": 296,
+                "terms": [
+                  "getAbortTxnMessage"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "47d1c263ab350416a9273a47c788803f1c83691fd7c82f06eab0c162b72fca50"
+        },
+        {
+          "hypothesis_id": "b7ac4c38f9f82899",
+          "hypothesis_evidence_sha256": "edb8ca7fe3db4f815bd24057a4c63e6907e652107380ef6537fbfce119b899da",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/system/HeartbeatMgr.java",
+          "blob_id": "077db66712a61121e87bae776509f134ed423632",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/system/HeartbeatMgr.java",
+                "offset": 11153,
+                "length": 8192,
+                "terms": [
+                  "submitAbortTxnTaskByExecutor"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "972a2b5485c72d08a2f5ff66607d38542d05e1b8095e04dad91827ccf2464f0a"
+        },
+        {
+          "hypothesis_id": "cd67d651040d87e9",
+          "hypothesis_evidence_sha256": "5eee0cdb67ae5260c16ae5af245fd4a0696ee0d18edf8fc156bb69554aca57c3",
+          "path": "be/src/olap/txn_manager.h",
+          "blob_id": "95e9b2950559373956da6fd4fee4c075b68ed236",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "be/src/olap/txn_manager.h",
+                "offset": 3789,
+                "length": 8192,
+                "terms": [
+                  "abort"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "eb7394b13ca6b8a1ffdc9df76299c09e3ad3888f1f54810094622431d6f0be5b"
+        }
+      ],
+      "cross_group_relations": "lexical_links_pending_semantic_review",
+      "relation_review": {
+        "status": "review_required",
+        "edges": [
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "createTable",
+            "source_line": 180,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "target_symbol": "visitCreateTable",
+            "target_line": 2547,
+            "source_byte_offset": 8440,
+            "target_byte_offset": 122492,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "createTable",
+            "source_line": 180,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "target_symbol": "visitCreateTable",
+            "target_line": 81,
+            "source_byte_offset": 8440,
+            "target_byte_offset": 3642,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "createTable",
+            "source_line": 180,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "target_symbol": "visitCreateTable",
+            "target_line": 93,
+            "source_byte_offset": 8440,
+            "target_byte_offset": 4348,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "source_symbol": "visitCreateTable",
+            "source_line": 2547,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "createTable",
+            "target_line": 180,
+            "source_byte_offset": 122492,
+            "target_byte_offset": 8440,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "source_symbol": "visitCreateTable",
+            "source_line": 81,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "createTable",
+            "target_line": 180,
+            "source_byte_offset": 3642,
+            "target_byte_offset": 8440,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "source_symbol": "visitCreateTable",
+            "source_line": 93,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "createTable",
+            "target_line": 180,
+            "source_byte_offset": 4348,
+            "target_byte_offset": 8440,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "java_inheritance",
+            "source_anchor_key": "count",
+            "target_qualified_name": null,
+            "target_key": "NotNullableAggregateFunction",
+            "link_basis": "explicit_extends",
+            "owner_type": "org.apache.doris.nereids.trees.expressions.functions.agg.Count",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/Count.java",
+            "source_blob_id": "890860660518a3ee78fc12d362006ef721eac54d",
+            "source_symbol": "Count",
+            "source_line": 39,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NotNullableAggregateFunction.java",
+            "target_blob_id": "f38decf439c2c6cfb07b9d3ded98fc070c0c6a4c",
+            "target_symbol": "NotNullableAggregateFunction",
+            "target_line": 28,
+            "source_byte_offset": 1836,
+            "target_byte_offset": 1120,
+            "source_group_id": "f3a59ee179ecf9e8",
+            "target_group_id": "f3a59ee179ecf9e8",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          }
+        ],
+        "edges_truncated": false,
+        "edge_limit": 32,
+        "unresolved": [
+          {
+            "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "kind": "grammar_label",
+            "symbol": "createDatabase"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SetPreAggStatus.java",
+            "blob_id": "fad3e02c0cfc6d5a104bfb88a0670578b2590107",
+            "kind": "grammar_visitor",
+            "symbol": "visitCount"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+            "blob_id": "3090e37563700a28d479deed155962e28781ee78",
+            "kind": "grammar_visitor",
+            "symbol": "visitCount"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+            "blob_id": "3090e37563700a28d479deed155962e28781ee78",
+            "kind": "grammar_visitor",
+            "symbol": "visitCount"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ExpressionEstimation.java",
+            "blob_id": "522364027f30e23acbde87ae36a1665fb541df04",
+            "kind": "grammar_visitor",
+            "symbol": "visitCount"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/Count.java",
+            "blob_id": "890860660518a3ee78fc12d362006ef721eac54d",
+            "kind": "grammar_visitor",
+            "symbol": "visitCount"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/Count.java",
+            "blob_id": "890860660518a3ee78fc12d362006ef721eac54d",
+            "kind": "java_type_definition",
+            "symbol": "Count"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/AggregateFunctionVisitor.java",
+            "blob_id": "02edca4642aa9643158a18839eefe390d0355920",
+            "kind": "grammar_visitor",
+            "symbol": "visitCount"
+          }
+        ],
+        "unresolved_truncated": false,
+        "automatic_selection": false,
+        "chains": [
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "source_symbol": "visitCreateTable",
+                "source_line": 2547,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 122492,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitCreateTable",
+                "target_line": 81,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 3642,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "source_symbol": "visitCreateTable",
+                "source_line": 2547,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 122492,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitCreateTable",
+                "target_line": 93,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 4348,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitCreateTable",
+                "source_line": 81,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 3642,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "target_symbol": "visitCreateTable",
+                "target_line": 2547,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 122492,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitCreateTable",
+                "source_line": 81,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 3642,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitCreateTable",
+                "target_line": 93,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 4348,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitCreateTable",
+                "source_line": 93,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 4348,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "target_symbol": "visitCreateTable",
+                "target_line": 2547,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 122492,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitCreateTable",
+                "source_line": 93,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 4348,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitCreateTable",
+                "target_line": 81,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 3642,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          }
+        ],
+        "chains_truncated": false,
+        "chain_limit": 16
+      },
+      "automatic_selection": false
+    },
+    "business_navigation": {
+      "symbols_sha256": "3d62ee91ba423ae87e4ec3be75e995f14cd3d28c5eb707960cdd6b0a68bbd916",
+      "metadata_bytes": 29120842,
+      "metadata_byte_limit": 67108864,
+      "candidate_limit": 44,
+      "method_candidate_limit": 32,
+      "inheritance_candidate_limit": 12,
+      "candidates_truncated": false,
+      "type_keys": [],
+      "source_bytes_read_by_metadata_query": 0,
+      "runtime_dispatch_resolved": false,
+      "automatic_mutation_authorized": false,
+      "getter_companions": [
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+          "symbol": "InternalCatalog",
+          "getter": "getCurrentInternalCatalog",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java",
+          "declaration_line": 694,
+          "target_line": 216,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+          "symbol": "InternalCatalog",
+          "getter": "getCurrentInternalCatalog",
+          "declaration_path": "fe/fe-core/src/test/java/org/apache/doris/binlog/BinlogManagerTest.java",
+          "declaration_line": 121,
+          "target_line": 216,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+          "symbol": "InternalCatalog",
+          "getter": "getCurrentInternalCatalog",
+          "declaration_path": "fe/fe-core/src/test/java/org/apache/doris/statistics/StatisticsJobAppenderTest.java",
+          "declaration_line": 165,
+          "target_line": 216,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgr.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+          "symbol": "InternalCatalog",
+          "getter": "getCurrentInternalCatalog",
+          "declaration_path": "fe/fe-core/src/test/java/org/apache/doris/statistics/StatisticsJobAppenderTest.java",
+          "declaration_line": 237,
+          "target_line": 216,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/qe/InsertStreamTxnExecutor.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgrIface.java",
+          "symbol": "GlobalTransactionMgrIface",
+          "getter": "getCurrentGlobalTransactionMgr",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java",
+          "declaration_line": 934,
+          "target_line": 47,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionEntry.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+          "symbol": "InternalCatalog",
+          "getter": "getCurrentInternalCatalog",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java",
+          "declaration_line": 694,
+          "target_line": 216,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionEntry.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+          "symbol": "InternalCatalog",
+          "getter": "getCurrentInternalCatalog",
+          "declaration_path": "fe/fe-core/src/test/java/org/apache/doris/binlog/BinlogManagerTest.java",
+          "declaration_line": 121,
+          "target_line": 216,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionEntry.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+          "symbol": "InternalCatalog",
+          "getter": "getCurrentInternalCatalog",
+          "declaration_path": "fe/fe-core/src/test/java/org/apache/doris/statistics/StatisticsJobAppenderTest.java",
+          "declaration_line": 165,
+          "target_line": 216,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionEntry.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+          "symbol": "InternalCatalog",
+          "getter": "getCurrentInternalCatalog",
+          "declaration_path": "fe/fe-core/src/test/java/org/apache/doris/statistics/StatisticsJobAppenderTest.java",
+          "declaration_line": 237,
+          "target_line": 216,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/system/HeartbeatMgr.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/GlobalTransactionMgrIface.java",
+          "symbol": "GlobalTransactionMgrIface",
+          "getter": "getCurrentGlobalTransactionMgr",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java",
+          "declaration_line": 934,
+          "target_line": 47,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        }
+      ],
+      "accessor_pair_companions": [],
+      "getter_companions_truncated": true,
+      "getter_companions_are_necessary_files": false,
+      "max_companions_per_source": 4,
+      "companion_additional_depth": 1
+    }
+  },
+  "allowed_files": [],
+  "allowed_test_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "next_action": "Review source responsibility and assertion coverage; mapping and Manifest gates remain required.",
+  "claim": "Read-only lexical definition/reference clues, not an AST, Context Pack, Manifest, confirmed root cause or test coverage.",
+  "relation_evidence": [
+    {
+      "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+      "byte_offset": 48670,
+      "confidence": "lexical",
+      "key": "createdatabase",
+      "kind": "grammar_label",
+      "line": 795,
+      "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "createDatabase",
+      "targets": [],
+      "query_matches": [
+        "createdatabase"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+      "byte_offset": 8440,
+      "confidence": "lexical",
+      "key": "createtable",
+      "kind": "grammar_label",
+      "line": 180,
+      "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "createTable",
+      "targets": [
+        {
+          "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+          "byte_offset": 122492,
+          "kind": "grammar_visitor",
+          "line": 2547,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "symbol": "visitCreateTable"
+        },
+        {
+          "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+          "byte_offset": 3642,
+          "kind": "grammar_visitor",
+          "line": 81,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "symbol": "visitCreateTable"
+        },
+        {
+          "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+          "byte_offset": 4348,
+          "kind": "grammar_visitor",
+          "line": 93,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "symbol": "visitCreateTable"
+        }
+      ],
+      "query_matches": [
+        "createtable"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+      "byte_offset": 122492,
+      "confidence": "lexical",
+      "key": "createtable",
+      "kind": "grammar_visitor",
+      "line": 2547,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCreateTable",
+      "targets": [
+        {
+          "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+          "byte_offset": 8440,
+          "kind": "grammar_label",
+          "line": 180,
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "symbol": "createTable"
+        }
+      ],
+      "query_matches": [
+        "createtable"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+      "byte_offset": 3642,
+      "confidence": "lexical",
+      "key": "createtable",
+      "kind": "grammar_visitor",
+      "line": 81,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCreateTable",
+      "targets": [
+        {
+          "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+          "byte_offset": 8440,
+          "kind": "grammar_label",
+          "line": 180,
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "symbol": "createTable"
+        }
+      ],
+      "query_matches": [
+        "createtable"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+      "byte_offset": 4348,
+      "confidence": "lexical",
+      "key": "createtable",
+      "kind": "grammar_visitor",
+      "line": 93,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCreateTable",
+      "targets": [
+        {
+          "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+          "byte_offset": 8440,
+          "kind": "grammar_label",
+          "line": 180,
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "symbol": "createTable"
+        }
+      ],
+      "query_matches": [
+        "createtable"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "fad3e02c0cfc6d5a104bfb88a0670578b2590107",
+      "byte_offset": 26728,
+      "confidence": "lexical",
+      "key": "count",
+      "kind": "grammar_visitor",
+      "line": 564,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/SetPreAggStatus.java",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCount",
+      "targets": [],
+      "query_matches": [
+        "count"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "3090e37563700a28d479deed155962e28781ee78",
+      "byte_offset": 49104,
+      "confidence": "lexical",
+      "key": "count",
+      "kind": "grammar_visitor",
+      "line": 790,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCount",
+      "targets": [],
+      "query_matches": [
+        "count"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "3090e37563700a28d479deed155962e28781ee78",
+      "byte_offset": 69802,
+      "confidence": "lexical",
+      "key": "count",
+      "kind": "grammar_visitor",
+      "line": 1217,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/mv/SelectMaterializedIndexWithAggregate.java",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCount",
+      "targets": [],
+      "query_matches": [
+        "count"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "522364027f30e23acbde87ae36a1665fb541df04",
+      "byte_offset": 19877,
+      "confidence": "lexical",
+      "key": "count",
+      "kind": "grammar_visitor",
+      "line": 395,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ExpressionEstimation.java",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCount",
+      "targets": [],
+      "query_matches": [
+        "count"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "890860660518a3ee78fc12d362006ef721eac54d",
+      "byte_offset": 5168,
+      "confidence": "lexical",
+      "key": "count",
+      "kind": "grammar_visitor",
+      "line": 147,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/Count.java",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCount",
+      "targets": [],
+      "query_matches": [
+        "count"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "890860660518a3ee78fc12d362006ef721eac54d",
+      "byte_offset": 1836,
+      "confidence": "lexical",
+      "key": "count",
+      "kind": "java_inheritance",
+      "line": 39,
+      "link_basis": "explicit_extends",
+      "owner_type": "org.apache.doris.nereids.trees.expressions.functions.agg.Count",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/Count.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "Count",
+      "target_key": "NotNullableAggregateFunction",
+      "target_qualified_name": null,
+      "targets": [
+        {
+          "blob_id": "f38decf439c2c6cfb07b9d3ded98fc070c0c6a4c",
+          "byte_offset": 1120,
+          "kind": "java_type_definition",
+          "line": 28,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/NotNullableAggregateFunction.java",
+          "symbol": "NotNullableAggregateFunction"
+        }
+      ],
+      "query_matches": [
+        "count"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "890860660518a3ee78fc12d362006ef721eac54d",
+      "byte_offset": 1836,
+      "confidence": "lexical",
+      "key": "count",
+      "kind": "java_type_definition",
+      "line": 39,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/agg/Count.java",
+      "qualified_name": "org.apache.doris.nereids.trees.expressions.functions.agg.Count",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "Count",
+      "targets": [],
+      "query_matches": [
+        "count"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "02edca4642aa9643158a18839eefe390d0355920",
+      "byte_offset": 8273,
+      "confidence": "lexical",
+      "key": "count",
+      "kind": "grammar_visitor",
+      "line": 150,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/AggregateFunctionVisitor.java",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCount",
+      "targets": [],
+      "query_matches": [
+        "count"
+      ],
+      "match_basis": "exact_anchor"
+    }
+  ],
+  "relation_binding": {
+    "binding_schema": "cirrodata.repository-index-binding/v2",
+    "navigation_expansion": {
+      "added_records": 0,
+      "record_limit": 32,
+      "truncated": false,
+      "additional_depth": 1,
+      "automatic_selection": false
+    },
+    "relations_sha256": "48fc95aa2e7ceae3735a73a5ab3d56fea28359ccf045b7fabe37ee17dc58016e",
+    "inspection_gaps": 18,
+    "navigation_gaps": 1642
+  },
+  "input_projection": "behavior-v1"
+}

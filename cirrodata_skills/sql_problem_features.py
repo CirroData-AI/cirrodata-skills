@@ -31,7 +31,8 @@ def identifier_parts(value: str) -> set[str]:
     return {part.lower() for part in re.split(r"[^A-Za-z0-9]+", split) if part}
 
 
-def project_problem(text: str, policy: dict, raw_terms: list[str], *, sql_text: str | None = None) -> dict:
+def project_problem(text: str, policy: dict, raw_terms: list[str], *, sql_text: str | None = None,
+                    focus_text: str | None = None) -> dict:
     masked = SQL_TOKENS.sub(lambda match: re.sub(r"[^\n]", " ", match.group()), text)
     source = masked if sql_text is None else SQL_TOKENS.sub(lambda match: re.sub(r"[^\n]", " ", match.group()), sql_text)
     sql_context = bool(SQL_START.search(source))
@@ -52,17 +53,23 @@ def project_problem(text: str, policy: dict, raw_terms: list[str], *, sql_text: 
         call_offsets.append((name, match.end()))
     operations = []
     conversion_types = set()
+    focus = identifier_parts(focus_text or '')
+    focus |= {token[:-1] for token in focus if len(token) > 4 and token.endswith('s')}
     for operation in policy["operations"]:
         active = sorted(set(calls) & set(operation["sql_calls"]))
         keyword_match = False
-        if sql_context and operation.get('sql_keywords_all'):
-            for statement in call_source.split(';'):
-                words = re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', statement.lower())
-                if (set(operation['sql_keywords_all']) <= set(words)
+        statement_kinds = set()
+        for statement in call_source.split(';'):
+            words = re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', statement.lower())
+            keyword_hit = (sql_context and operation.get('sql_keywords_all')
+                          and set(operation['sql_keywords_all']) <= set(words)
                         and (not operation.get('sql_keywords_any') or set(operation['sql_keywords_any']) & set(words))
-                        and words.count('select') >= operation.get('min_selects', 1)):
-                    keyword_match = True
-                    break
+                          and words.count('select') >= operation.get('min_selects', 1))
+            call_hit = any(re.search(r'\b' + re.escape(name) + r'\s*\(', statement, re.I) for name in active)
+            if keyword_hit or call_hit:
+                keyword_match = keyword_match or bool(keyword_hit)
+                if words:
+                    statement_kinds.add(words[0])
         if not active and not keyword_match:
             continue
         for name, start in call_offsets:
@@ -85,9 +92,26 @@ def project_problem(text: str, policy: dict, raw_terms: list[str], *, sql_text: 
         projected = {"id": operation["id"], "calls": active,
                      "symbol_tokens": operation["symbol_tokens"], "context_tokens": context}
         projected['retrieval_context_tokens'] = operation['context_tokens']
+        projected['statement_kinds'] = sorted(statement_kinds)
+        symbol_focus = (set(operation['symbol_tokens']) <= focus if operation.get('require_all_symbols')
+                        else bool(focus & set(operation['symbol_tokens'])))
+        projected['description_focus_match'] = bool(symbol_focus or focus & set(
+            operation['context_tokens'] + operation['sql_calls']))
+        projected['retrieval_priority'] = 0
         if operation.get('require_all_symbols'):
             projected['require_all_symbols'] = True
         operations.append(projected)
+    # A CREATE statement may only prepare a later failing query. Demote, never
+    # discard, its operation only when a distinct non-CREATE operation is
+    # explicitly supported by the frozen description and CREATE is not.
+    # This is a lexical priority hint, not a conclusion about responsibility.
+    focused_non_create = any(row['description_focus_match'] and
+        set(row['statement_kinds']) - {'create'} for row in operations)
+    for row in operations:
+        if focused_non_create and row['statement_kinds'] == ['create'] and not row['description_focus_match']:
+            row['retrieval_priority'] = 1
+            row['statement_role_hint'] = 'possible_setup_retained_not_excluded'
+    operations.sort(key=lambda row: row['retrieval_priority'])
     operation_calls = {call for operation in operations for call in operation["calls"]}
     named_calls = sorted(set(calls) - operation_calls)
     sql_context = sql_context or bool(operations)
