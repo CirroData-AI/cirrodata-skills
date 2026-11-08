@@ -1,0 +1,2778 @@
+{
+  "case_id": "community-68749-v1",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "cohort": "cross_family_diagnostic",
+  "input_sha256": "8eeed5d471605e78793459ca962aa654f3df6f781d9cee4397f6c84e26038f9f",
+  "control_commit": "98c83abe94f3d8b9cdf8d246cadd81a8d0bed9af",
+  "outcome": "report_produced",
+  "status": "clues_found",
+  "report_sha256": "c3c8dd5ed24947ae25d574d5f26d137680434e5c3dbd9b1cd7c7edc7c3ab0bcc",
+  "selected_files": 11,
+  "relation_hits": 4,
+  "hypothesis_count": 8,
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 47,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [
+      "distribution",
+      "column"
+    ],
+    "total_search_probes": 2,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 24,
+    "inspected_bytes": 261769,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "deferred_test_review": [
+      {
+        "path": "regression-test/suites/jsonb_p0/test_jsonb_distribution_column.groovy",
+        "blob_id": "e26616e0d4050253aeb00226de0a93a7a48e6227",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "be/test/exec/sink/vrow_distribution_test.cpp",
+        "blob_id": "77fc029d92e73a0fb6ee4b8dc49db36f95e8a71f",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptorTest.java",
+        "blob_id": "f4c29f4cc910bcec26ac6cd04b35b83340e999c9",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/nereids/properties/DistributionSpecHashTest.java",
+        "blob_id": "da99ec15b6d62458cb1df174ac98c209ddc0653b",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/planner/HashDistributionPrunerTest.java",
+        "blob_id": "185a1ac1a7aa73b37cebe212e63261fc881437f7",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/external_table_p0/iceberg/write/test_iceberg_write_order_distribution_properties.groovy",
+        "blob_id": "41e8b5a199ef4eb8764535cf0a8ae30d04b261e0",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/autobucket/test_modify_distribution_buckets.groovy",
+        "blob_id": "ad6bba8bb785b3a28a755ce6ba3b59f5164db4ff",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key.groovy",
+        "blob_id": "1079ca04f810d78f5d807ba97c6ade21052f2979",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key_restart.groovy",
+        "blob_id": "e40a5769649adb365bb4a9af2653efec9b4dea61",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/backup/CatalogMocker.java",
+        "blob_id": "bbf77f992a9dfeedaf30f4b65206eec0ab0b3b42",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/catalog/CatalogTestUtil.java",
+        "blob_id": "5e4f90d2251ea5c470070fa40c9b9658de368076",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/datasource/InternalCatalogTest.java",
+        "blob_id": "29d1b1cf01f99d4ed81fef7628f519be9d49d175",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/external_table_p0/jdbc/test_mysql_jdbc_catalog.groovy",
+        "blob_id": "5f918658b73110767ab869a7f64662837a6680e8",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/partition_p0/multi_partition/test_multi_column_partition.groovy",
+        "blob_id": "606f31f12fbadd8851bba22b223acd8617cdcdf6",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/schema_change_p0/test_alter_table_drop_column.groovy",
+        "blob_id": "e19cc5e3fc87d0b77308cff4783dd621cf027c00",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+        "blob_id": "62be33543da30d5aab3246d7b6c1cf20be8cfa1b",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      }
+    ],
+    "inspection_deferred": [
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+      "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "fe/fe-core/src/main/java/org/apache/doris/cloud/datasource/CloudInternalCatalog.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+      "fe/fe-core/src/test/java/org/apache/doris/backup/CatalogMocker.java",
+      "fe/fe-core/src/test/java/org/apache/doris/catalog/CatalogTestUtil.java",
+      "fe/fe-core/src/test/java/org/apache/doris/datasource/InternalCatalogTest.java",
+      "regression-test/suites/external_table_p0/jdbc/test_mysql_jdbc_catalog.groovy",
+      "be/benchmark/benchmark_column_array_view_distance.hpp",
+      "be/src/core/column/column_array.cpp",
+      "be/src/format_v2/parquet/reader/native/column_reader.cpp",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionColumnFilterConverter.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DropColumnOp.java",
+      "regression-test/suites/partition_p0/multi_partition/test_multi_column_partition.groovy",
+      "regression-test/suites/schema_change_p0/test_alter_table_drop_column.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHash.java",
+      "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key_restart.groovy",
+      "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecIcebergTableSinkHashPartitioned.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecMaxComputeTableSinkHashPartitioned.java"
+    ],
+    "excluded_comment_only": [],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": [],
+    "deferred_navigation": [
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+        "anchor_line": 207,
+        "anchor_symbol": "createTable",
+        "anchor_byte_offset": 11060,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 11060,
+              "length": 4096,
+              "terms": [
+                "createTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+        "anchor_line": 4016,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 208319,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "offset": 208319,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+        "anchor_line": 118,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 5125,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "offset": 5125,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+        "anchor_line": 130,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 5831,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "offset": 5831,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      }
+    ],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 31,
+      "scheduled_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+        "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "regression-test/suites/jsonb_p0/test_jsonb_distribution_column.groovy",
+        "be/src/exec/sink/vrow_distribution.cpp",
+        "be/test/exec/sink/vrow_distribution_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/DistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecExternalTableSinkHashPartitioned.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowReplicaDistributionCommand.java",
+        "fe/fe-core/src/main/java/org/apache/doris/persist/ModifyTableDefaultDistributionBucketNumOperationLog.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/HashDistributionPruner.java",
+        "fe/fe-core/src/test/java/org/apache/doris/nereids/properties/DistributionSpecHashTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptorTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/planner/HashDistributionPrunerTest.java",
+        "regression-test/suites/autobucket/test_modify_distribution_buckets.groovy",
+        "regression-test/suites/external_table_p0/iceberg/write/test_iceberg_write_order_distribution_properties.groovy",
+        "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/cloud/datasource/CloudInternalCatalog.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/InternalCatalog.java",
+        "fe/fe-core/src/test/java/org/apache/doris/backup/CatalogMocker.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/CatalogTestUtil.java",
+        "fe/fe-core/src/test/java/org/apache/doris/datasource/InternalCatalogTest.java",
+        "regression-test/suites/external_table_p0/jdbc/test_mysql_jdbc_catalog.groovy",
+        "be/benchmark/benchmark_column_array_view_distance.hpp",
+        "be/src/core/column/column_array.cpp",
+        "be/src/format_v2/parquet/reader/native/column_reader.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionColumnFilterConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DropColumnOp.java",
+        "regression-test/suites/partition_p0/multi_partition/test_multi_column_partition.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_drop_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/RandomDistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHash.java",
+        "regression-test/suites/partition_p0/dynamic_partition/test_dynamic_partition_mod_distribution_key_restart.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHiveTableSinkHashPartitioned.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecIcebergTableSinkHashPartitioned.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecMaxComputeTableSinkHashPartitioned.java"
+      ],
+      "deferred_paths": [],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_and_navigation/v2",
+      "hypotheses": [
+        {
+          "id": "43c04e61cf22af3e",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/catalog",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+              "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+              "symbols": [
+                {
+                  "term": "HashDistributionDesc",
+                  "kind": "code_reference",
+                  "line": 118,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionDesc",
+                  "kind": "dependency_reference",
+                  "line": 21,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "type_definition",
+                  "line": 35,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 39,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 44,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 49,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 80,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 103,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 165,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 166,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkDistributionColumnType",
+                  "kind": "function_definition",
+                  "line": 58,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 125,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 126,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 151,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 152,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 169,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 170,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 60,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 63,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 66,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 69,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 72,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 75,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "equalsForDistribution",
+                  "kind": "code_reference",
+                  "line": 85,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDistributionColumns",
+                  "kind": "function_definition",
+                  "line": 54,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sameDistributionColumns",
+                  "kind": "function_definition",
+                  "line": 80,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sameDistributionColumns",
+                  "kind": "code_reference",
+                  "line": 104,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setDistributionColumns",
+                  "kind": "function_definition",
+                  "line": 169,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "toDistributionDesc",
+                  "kind": "function_definition",
+                  "line": 113,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "toRandomDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 165,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+              "blob_id": "ef9a823fd01e3199c19cf47d2d432355a2099f36",
+              "symbols": [
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 638,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 238,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getBaseColumnIdxByName",
+                  "kind": "code_reference",
+                  "line": 180,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumn",
+                  "kind": "code_reference",
+                  "line": 178,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnIndexPairs",
+                  "kind": "code_reference",
+                  "line": 241,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnStatistic",
+                  "kind": "code_reference",
+                  "line": 235,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDistributionColumnNames",
+                  "kind": "code_reference",
+                  "line": 642,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getReferencedColumnNames",
+                  "kind": "code_reference",
+                  "line": 361,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getReferencedColumnNames",
+                  "kind": "code_reference",
+                  "line": 386,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getUniqueColumnNames",
+                  "kind": "code_reference",
+                  "line": 376,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isDistributionColumn",
+                  "kind": "code_reference",
+                  "line": 634,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isPartitionColumn",
+                  "kind": "code_reference",
+                  "line": 638,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/DistributionInfo.java",
+              "blob_id": "955b692a2fcfa01fe9646ec9a869445073d5d8a7",
+              "symbols": [
+                {
+                  "term": "DistributionInfo",
+                  "kind": "type_definition",
+                  "line": 27,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionInfo",
+                  "kind": "function_definition",
+                  "line": 44,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionInfo",
+                  "kind": "function_definition",
+                  "line": 48,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionInfo",
+                  "kind": "function_definition",
+                  "line": 52,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionInfo",
+                  "kind": "function_definition",
+                  "line": 56,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionInfo",
+                  "kind": "code_reference",
+                  "line": 110,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "toDistributionDesc",
+                  "kind": "function_definition",
+                  "line": 82,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "toDistributionDesc",
+                  "kind": "string_reference",
+                  "line": 83,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/RandomDistributionInfo.java",
+              "blob_id": "ba9ff30b3cc830a6ca22563d19228453bc72e008",
+              "symbols": [
+                {
+                  "term": "RandomDistributionDesc",
+                  "kind": "code_reference",
+                  "line": 43,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionDesc",
+                  "kind": "dependency_reference",
+                  "line": 21,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "type_definition",
+                  "line": 28,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 29,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 33,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 37,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 74,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 74,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "toDistributionDesc",
+                  "kind": "function_definition",
+                  "line": 42,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "43bc7df8c441e773b20bae2664853383b892adb8ac1dfd595f3f5c319a7e7a8f",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "1eb46dcd4c50dc9d",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/analysis",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+              "blob_id": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+              "symbols": [
+                {
+                  "term": "DistributionDesc",
+                  "kind": "type_definition",
+                  "line": 31,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionDesc",
+                  "kind": "function_definition",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionDesc",
+                  "kind": "function_definition",
+                  "line": 40,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDistributionColumnNames",
+                  "kind": "function_definition",
+                  "line": 69,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDistributionColumnNames",
+                  "kind": "code_reference",
+                  "line": 74,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDistributionColumnNames",
+                  "kind": "code_reference",
+                  "line": 74,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDistributionColumnNames",
+                  "kind": "string_reference",
+                  "line": 70,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "inDistributionColumns",
+                  "kind": "function_definition",
+                  "line": 73,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "toDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 65,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "toDistributionInfo",
+                  "kind": "string_reference",
+                  "line": 66,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+              "blob_id": "6fbc931341d5498fc054972292be3095e38d4b08",
+              "symbols": [
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 110,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 115,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 121,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "dependency_reference",
+                  "line": 20,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionDesc",
+                  "kind": "type_definition",
+                  "line": 34,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionDesc",
+                  "kind": "function_definition",
+                  "line": 37,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionDesc",
+                  "kind": "function_definition",
+                  "line": 43,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 117,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 131,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 132,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionInfo",
+                  "kind": "dependency_reference",
+                  "line": 23,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkDistributionColumnType",
+                  "kind": "code_reference",
+                  "line": 117,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 115,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 116,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 117,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 117,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 121,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "string_reference",
+                  "line": 60,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 57,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 68,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "comment_reference",
+                  "line": 112,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "comment_reference",
+                  "line": 119,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "comment_reference",
+                  "line": 120,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDistributionColumnNames",
+                  "kind": "function_definition",
+                  "line": 50,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "toDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+              "blob_id": "4ffc24fdb19a2c52f75156e4731f2f71cafb307e",
+              "symbols": [
+                {
+                  "term": "RandomDistributionDesc",
+                  "kind": "type_definition",
+                  "line": 29,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionDesc",
+                  "kind": "function_definition",
+                  "line": 30,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionDesc",
+                  "kind": "function_definition",
+                  "line": 35,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 62,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "code_reference",
+                  "line": 62,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionInfo",
+                  "kind": "dependency_reference",
+                  "line": 23,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 43,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDistributionColumnNames",
+                  "kind": "function_definition",
+                  "line": 67,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "toDistributionInfo",
+                  "kind": "function_definition",
+                  "line": 61,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "7b6c11735ac24ff1b71dcc5ff5ef98480e45f5ca25a8b3d870be9bf699a0e8af",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "6f9e902e0c76af1c",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+              "blob_id": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+              "symbols": [
+                {
+                  "term": "DistributionDescriptor",
+                  "kind": "type_definition",
+                  "line": 40,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionDescriptor",
+                  "kind": "function_definition",
+                  "line": 46,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionDesc",
+                  "kind": "code_reference",
+                  "line": 125,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "HashDistributionDesc",
+                  "kind": "dependency_reference",
+                  "line": 21,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionDesc",
+                  "kind": "code_reference",
+                  "line": 127,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RandomDistributionDesc",
+                  "kind": "dependency_reference",
+                  "line": 22,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "string_reference",
+                  "line": 101,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "string_reference",
+                  "line": 108,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "string_reference",
+                  "line": 108,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 77,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 78,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 97,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 113,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "string_reference",
+                  "line": 118,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "comment_reference",
+                  "line": 38,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "inDistributionColumns",
+                  "kind": "function_definition",
+                  "line": 130,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "f3ffe43615f986087fcd033ffa1052e5d38b51fef6281c90d6f4687ae235dd7b",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "1709cfb5db8f64a8",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+              "blob_id": "a727d4386f774ac30e72e2389fac5eb660d27373",
+              "symbols": [
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 373,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 386,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 430,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 435,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 603,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 763,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ColumnStatisticBuilder",
+                  "kind": "code_reference",
+                  "line": 931,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ColumnStatisticBuilder",
+                  "kind": "code_reference",
+                  "line": 931,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ColumnStatisticBuilder",
+                  "kind": "code_reference",
+                  "line": 944,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ColumnStatisticBuilder",
+                  "kind": "dependency_reference",
+                  "line": 72,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 769,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 772,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 773,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 852,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 853,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 858,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fillColumnStatistics",
+                  "kind": "function_definition",
+                  "line": 877,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "firstColumnIsString",
+                  "kind": "function_definition",
+                  "line": 1243,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "firstColumnIsString",
+                  "kind": "code_reference",
+                  "line": 1298,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumn",
+                  "kind": "code_reference",
+                  "line": 921,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumn",
+                  "kind": "comment_reference",
+                  "line": 851,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnStatistic",
+                  "kind": "function_definition",
+                  "line": 893,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDefaultColumnValues",
+                  "kind": "code_reference",
+                  "line": 795,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getDistributionColumnNames",
+                  "kind": "function_definition",
+                  "line": 1026,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getHiveColumnStats",
+                  "kind": "function_definition",
+                  "line": 911,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getHiveColumnStats",
+                  "kind": "code_reference",
+                  "line": 897,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getHivePartitionColumnStats",
+                  "kind": "code_reference",
+                  "line": 700,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getHiveTableColumnStats",
+                  "kind": "function_definition",
+                  "line": 695,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getHiveTableColumnStats",
+                  "kind": "code_reference",
+                  "line": 912,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getHudiPartitionColumnTypes",
+                  "kind": "function_definition",
+                  "line": 422,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getIcebergColumnStats",
+                  "kind": "code_reference",
+                  "line": 900,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPartitionColumnNames",
+                  "kind": "function_definition",
+                  "line": 1037,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPartitionColumnNames",
+                  "kind": "function_definition",
+                  "line": 1042,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPartitionColumnNames",
+                  "kind": "code_reference",
+                  "line": 1038,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPartitionColumnNames",
+                  "kind": "code_reference",
+                  "line": 1044,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPartitionColumnStatistics",
+                  "kind": "code_reference",
+                  "line": 703,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPartitionColumnTypes",
+                  "kind": "function_definition",
+                  "line": 412,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPartitionColumnTypes",
+                  "kind": "code_reference",
+                  "line": 1156,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPartitionColumnTypes",
+                  "kind": "code_reference",
+                  "line": 1329,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPartitionColumnTypes",
+                  "kind": "code_reference",
+                  "line": 1344,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isDistributionColumn",
+                  "kind": "function_definition",
+                  "line": 1020,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "6d6b97bc6cd351133e9e30366e3c4a0a216f73de41001af091c693a8ab921b72",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "67a5058946205ec4",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/datasource",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+              "blob_id": "6a08bfab63a5ab22d1849c57f8999850022eb1b8",
+              "symbols": [
+                {
+                  "term": "CatalogIf",
+                  "kind": "type_definition",
+                  "line": 54,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "CatalogIf",
+                  "kind": "code_reference",
+                  "line": 55,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addColumn",
+                  "kind": "code_reference",
+                  "line": 260,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addColumn",
+                  "kind": "code_reference",
+                  "line": 264,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addColumn",
+                  "kind": "code_reference",
+                  "line": 267,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "dropColumn",
+                  "kind": "code_reference",
+                  "line": 277,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "dropColumn",
+                  "kind": "code_reference",
+                  "line": 281,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "dropColumn",
+                  "kind": "code_reference",
+                  "line": 283,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "modifyColumn",
+                  "kind": "code_reference",
+                  "line": 301,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "modifyColumn",
+                  "kind": "code_reference",
+                  "line": 305,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "modifyColumn",
+                  "kind": "code_reference",
+                  "line": 308,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "modifyColumnComment",
+                  "kind": "code_reference",
+                  "line": 314,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "modifyColumnComment",
+                  "kind": "code_reference",
+                  "line": 315,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "modifyColumnComment",
+                  "kind": "code_reference",
+                  "line": 318,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "renameColumn",
+                  "kind": "code_reference",
+                  "line": 289,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "renameColumn",
+                  "kind": "code_reference",
+                  "line": 293,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "renameColumn",
+                  "kind": "code_reference",
+                  "line": 295,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "1e0c9d72bcfd05a7f97c89a47de449eacf07a97b667f4920d2eb6b909aba25fc",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "68faa34708620ce6",
+          "group": "be/src/exec/sink",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/exec/sink/vrow_distribution.cpp",
+              "blob_id": "460467d74e1c1bb170a57c23d11cdbd7c97f28b7",
+              "symbols": [
+                {
+                  "term": "_generate_rows_distribution_for_auto_overwrite",
+                  "kind": "function_definition",
+                  "line": 456,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "_generate_rows_distribution_for_auto_overwrite",
+                  "kind": "code_reference",
+                  "line": 580,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "_generate_rows_distribution_for_auto_partition",
+                  "kind": "function_definition",
+                  "line": 427,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "_generate_rows_distribution_for_auto_partition",
+                  "kind": "code_reference",
+                  "line": 584,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "_generate_rows_distribution_for_non_auto_partition",
+                  "kind": "function_definition",
+                  "line": 362,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "_generate_rows_distribution_for_non_auto_partition",
+                  "kind": "code_reference",
+                  "line": 588,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 396,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 436,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 473,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "dependency_reference",
+                  "line": 32,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "dependency_reference",
+                  "line": 32,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "dependency_reference",
+                  "line": 33,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "generate_rows_distribution",
+                  "kind": "function_definition",
+                  "line": 536,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "7c628dc1485ba142d14d45c091fe6af3d4ec9f610e21ec2764434dbc43702b80",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "709024be5a756347",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/properties",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecExternalTableSinkHashPartitioned.java",
+              "blob_id": "bdf3caa55140fed6a9c5e7d16b8ae4237f54bd84",
+              "symbols": [
+                {
+                  "term": "DistributionSpecExternalTableSinkHashPartitioned",
+                  "kind": "type_definition",
+                  "line": 28,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionSpecExternalTableSinkHashPartitioned",
+                  "kind": "function_definition",
+                  "line": 33,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionSpecExternalTableSinkHashPartitioned",
+                  "kind": "code_reference",
+                  "line": 71,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionSpecExternalTableSinkHashPartitioned",
+                  "kind": "code_reference",
+                  "line": 72,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getOutputColumnExprIds",
+                  "kind": "function_definition",
+                  "line": 41,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecHiveTableSinkHashPartitioned.java",
+              "blob_id": "c6f0da021e0d51792d7f53e0d0aa9d6f7a1f2d82",
+              "symbols": [
+                {
+                  "term": "DistributionSpecHiveTableSinkHashPartitioned",
+                  "kind": "type_definition",
+                  "line": 25,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "DistributionSpecHiveTableSinkHashPartitioned",
+                  "kind": "function_definition",
+                  "line": 29,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "comment_reference",
+                  "line": 28,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "af5644bfe6d03fe0f4d91564d8b85c1b7ce5cacf2634c3701a45b968c123c0e8",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "6eb304eef1c9e0f9",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowReplicaDistributionCommand.java",
+              "blob_id": "4f8c5fe8409890f8d1a94c543767bb73583d5d46",
+              "symbols": [
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 95,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "dependency_reference",
+                  "line": 21,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ShowReplicaDistributionCommand",
+                  "kind": "type_definition",
+                  "line": 49,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ShowReplicaDistributionCommand",
+                  "kind": "function_definition",
+                  "line": 63,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ShowReplicaDistributionCommand",
+                  "kind": "code_reference",
+                  "line": 56,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ShowReplicaDistributionCommand",
+                  "kind": "string_reference",
+                  "line": 112,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addColumn",
+                  "kind": "code_reference",
+                  "line": 95,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "distribution",
+                  "kind": "comment_reference",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getTabletDistribution",
+                  "kind": "code_reference",
+                  "line": 79,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "visitShowReplicaDistributionCommand",
+                  "kind": "code_reference",
+                  "line": 89,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "7306540eccc1c62e7d24db96725b152474f1a6896a1e373904a5f8ca8f18a757",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [
+        "9e2ae75c6a37f44b",
+        "fbf313bd0f7afc4f",
+        "eea26002c32eb06c",
+        "94ac89fae02a6a94"
+      ],
+      "query_proposals": [
+        {
+          "hypothesis_id": "43c04e61cf22af3e",
+          "hypothesis_evidence_sha256": "43bc7df8c441e773b20bae2664853383b892adb8ac1dfd595f3f5c319a7e7a8f",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+          "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+                "offset": 1232,
+                "length": 4766,
+                "terms": [
+                  "HashDistributionInfo"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "bb81483de6aae68df5807198ebef2c2a0b79a24b27eb43350741705be8ac9f37"
+        },
+        {
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "hypothesis_evidence_sha256": "7b6c11735ac24ff1b71dcc5ff5ef98480e45f5ca25a8b3d870be9bf699a0e8af",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+          "blob_id": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+                "offset": 1199,
+                "length": 1397,
+                "terms": [
+                  "DistributionDesc"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "ca748ececed608b5ba377f13e64f9bac0597c6e913e58e9b7c9c250cdeba2c11"
+        },
+        {
+          "hypothesis_id": "6f9e902e0c76af1c",
+          "hypothesis_evidence_sha256": "f3ffe43615f986087fcd033ffa1052e5d38b51fef6281c90d6f4687ae235dd7b",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+          "blob_id": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+                "offset": 1489,
+                "length": 5128,
+                "terms": [
+                  "DistributionDescriptor"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "28d1a5a1f17f252c1e8c494ad1d0b6df72d0a09245e157cd81e29221418ef7fd"
+        },
+        {
+          "hypothesis_id": "1709cfb5db8f64a8",
+          "hypothesis_evidence_sha256": "6d6b97bc6cd351133e9e30366e3c4a0a216f73de41001af091c693a8ab921b72",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+          "blob_id": "a727d4386f774ac30e72e2389fac5eb660d27373",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+                "offset": 38706,
+                "length": 8192,
+                "terms": [
+                  "fillColumnStatistics"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "e8850faf112a02f62bf165d663ccfa5b6d28808288b8c53ca7ee951b2f2681d0"
+        },
+        {
+          "hypothesis_id": "67a5058946205ec4",
+          "hypothesis_evidence_sha256": "1e0c9d72bcfd05a7f97c89a47de449eacf07a97b667f4920d2eb6b909aba25fc",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "blob_id": "6a08bfab63a5ab22d1849c57f8999850022eb1b8",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+                "offset": 2190,
+                "length": 8192,
+                "terms": [
+                  "CatalogIf"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "8c78d9a98b892fdf4b6903117d37cb5a4485a79855e310a3a96676ae43ecdeae"
+        },
+        {
+          "hypothesis_id": "68faa34708620ce6",
+          "hypothesis_evidence_sha256": "7c628dc1485ba142d14d45c091fe6af3d4ec9f610e21ec2764434dbc43702b80",
+          "path": "be/src/exec/sink/vrow_distribution.cpp",
+          "blob_id": "460467d74e1c1bb170a57c23d11cdbd7c97f28b7",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "be/src/exec/sink/vrow_distribution.cpp",
+                "offset": 19288,
+                "length": 6971,
+                "terms": [
+                  "_generate_rows_distribution_for_auto_overwrite"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "d1b2abeb17fea6060d22e995b94584586ed7fdcd567ceb025daee1126c5eb7fc"
+        },
+        {
+          "hypothesis_id": "709024be5a756347",
+          "hypothesis_evidence_sha256": "af5644bfe6d03fe0f4d91564d8b85c1b7ce5cacf2634c3701a45b968c123c0e8",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecExternalTableSinkHashPartitioned.java",
+          "blob_id": "bdf3caa55140fed6a9c5e7d16b8ae4237f54bd84",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/properties/DistributionSpecExternalTableSinkHashPartitioned.java",
+                "offset": 1102,
+                "length": 2375,
+                "terms": [
+                  "DistributionSpecExternalTableSinkHashPartitioned"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "e3bdb0bce458dbceff492aa0a750043a5965ea20e2a40ff7b90a1739ee708cda"
+        },
+        {
+          "hypothesis_id": "6eb304eef1c9e0f9",
+          "hypothesis_evidence_sha256": "7306540eccc1c62e7d24db96725b152474f1a6896a1e373904a5f8ca8f18a757",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowReplicaDistributionCommand.java",
+          "blob_id": "4f8c5fe8409890f8d1a94c543767bb73583d5d46",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowReplicaDistributionCommand.java",
+                "offset": 1941,
+                "length": 2780,
+                "terms": [
+                  "ShowReplicaDistributionCommand"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "57b9cb14ccba4dd6c1727004bb1f593c004ce968f9ccd24311bf86de02799bd5"
+        }
+      ],
+      "cross_group_relations": "lexical_links_pending_semantic_review",
+      "relation_review": {
+        "status": "review_required",
+        "edges": [
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "source_symbol": "createTable",
+            "source_line": 207,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+            "target_symbol": "visitCreateTable",
+            "target_line": 4016,
+            "source_byte_offset": 11060,
+            "target_byte_offset": 208319,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "source_symbol": "createTable",
+            "source_line": 207,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+            "target_symbol": "visitCreateTable",
+            "target_line": 118,
+            "source_byte_offset": 11060,
+            "target_byte_offset": 5125,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "source_symbol": "createTable",
+            "source_line": 207,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+            "target_symbol": "visitCreateTable",
+            "target_line": 130,
+            "source_byte_offset": 11060,
+            "target_byte_offset": 5831,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "source_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+            "source_symbol": "visitCreateTable",
+            "source_line": 4016,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "target_symbol": "createTable",
+            "target_line": 207,
+            "source_byte_offset": 208319,
+            "target_byte_offset": 11060,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+            "source_symbol": "visitCreateTable",
+            "source_line": 118,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "target_symbol": "createTable",
+            "target_line": 207,
+            "source_byte_offset": 5125,
+            "target_byte_offset": 11060,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+            "source_symbol": "visitCreateTable",
+            "source_line": 130,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+            "target_symbol": "createTable",
+            "target_line": 207,
+            "source_byte_offset": 5831,
+            "target_byte_offset": 11060,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          }
+        ],
+        "edges_truncated": false,
+        "edge_limit": 32,
+        "unresolved": [],
+        "unresolved_truncated": false,
+        "automatic_selection": false,
+        "chains": [
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+                "source_symbol": "visitCreateTable",
+                "source_line": 4016,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "target_symbol": "createTable",
+                "target_line": 207,
+                "source_byte_offset": 208319,
+                "target_byte_offset": 11060,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "source_symbol": "createTable",
+                "source_line": 207,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+                "target_symbol": "visitCreateTable",
+                "target_line": 118,
+                "source_byte_offset": 11060,
+                "target_byte_offset": 5125,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+                "source_symbol": "visitCreateTable",
+                "source_line": 4016,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "target_symbol": "createTable",
+                "target_line": 207,
+                "source_byte_offset": 208319,
+                "target_byte_offset": 11060,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "source_symbol": "createTable",
+                "source_line": 207,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+                "target_symbol": "visitCreateTable",
+                "target_line": 130,
+                "source_byte_offset": 11060,
+                "target_byte_offset": 5831,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+                "source_symbol": "visitCreateTable",
+                "source_line": 118,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "target_symbol": "createTable",
+                "target_line": 207,
+                "source_byte_offset": 5125,
+                "target_byte_offset": 11060,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "source_symbol": "createTable",
+                "source_line": 207,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+                "target_symbol": "visitCreateTable",
+                "target_line": 4016,
+                "source_byte_offset": 11060,
+                "target_byte_offset": 208319,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+                "source_symbol": "visitCreateTable",
+                "source_line": 118,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "target_symbol": "createTable",
+                "target_line": 207,
+                "source_byte_offset": 5125,
+                "target_byte_offset": 11060,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "source_symbol": "createTable",
+                "source_line": 207,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+                "target_symbol": "visitCreateTable",
+                "target_line": 130,
+                "source_byte_offset": 11060,
+                "target_byte_offset": 5831,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+                "source_symbol": "visitCreateTable",
+                "source_line": 130,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "target_symbol": "createTable",
+                "target_line": 207,
+                "source_byte_offset": 5831,
+                "target_byte_offset": 11060,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "source_symbol": "createTable",
+                "source_line": 207,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "2fc12d07288f3ffd9eb37ce6175cbf6588f9a962",
+                "target_symbol": "visitCreateTable",
+                "target_line": 4016,
+                "source_byte_offset": 11060,
+                "target_byte_offset": 208319,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+                "source_symbol": "visitCreateTable",
+                "source_line": 130,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "target_symbol": "createTable",
+                "target_line": 207,
+                "source_byte_offset": 5831,
+                "target_byte_offset": 11060,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "e6fc906f47841c40524ed520aeecb71dd3acb092",
+                "source_symbol": "createTable",
+                "source_line": 207,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "fea15eb812c49dc0de3fc2ed91b25970a2869a90",
+                "target_symbol": "visitCreateTable",
+                "target_line": 118,
+                "source_byte_offset": 11060,
+                "target_byte_offset": 5125,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          }
+        ],
+        "chains_truncated": false,
+        "chain_limit": 16
+      },
+      "automatic_selection": false
+    },
+    "dependency_boundaries": {
+      "format": "gitlink-boundaries/v1",
+      "entries": [
+        {
+          "path": ".github/actions/action-pr-title",
+          "commit": "10f7ff082a0f1239f8cc39ccba39d11f32ca2407",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/ccache-action",
+          "commit": "ca3acd2731eef11f1572ccb126356c2f9298d35e",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/get-workflow-origin",
+          "commit": "e2dae063368361e4cd1f510e8785cd73bca9352e",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/label-when-approved-action",
+          "commit": "0058d0094da27e116fad6e0da516ebe1107f26de",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/paths-filter",
+          "commit": "4512585405083f25c027a35db413c2b3b9006d50",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": "contrib/apache-orc",
+          "commit": "be0f1b73a7aeb78824a03e0dcb692c50a176d513",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": "contrib/clucene",
+          "commit": "08d45e541fef1e48dc4ab00d2d5fde9569b49ee3",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": "contrib/datasketches-cpp",
+          "commit": "de8553ba372e618382c2e7b44b0ffc9422b9458c",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": "contrib/faiss",
+          "commit": "032afe95f671cd50b82d52d901345600776d7855",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": "contrib/openblas",
+          "commit": "77986e49425532bf8f651db74cbe1579bcb4a5bf",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        }
+      ],
+      "total_gitlinks": 10,
+      "truncated": false,
+      "metadata_bytes_read": 5133259,
+      "metadata_commands": 1,
+      "dependency_blob_read_bytes": 0,
+      "automatic_fetch_authorized": false,
+      "inspection_limit": "Gitlink names and commits are not dependency implementation or runtime evidence"
+    },
+    "business_navigation": {
+      "symbols_sha256": "900d89993d954b39531f1402897c52ec503098829385feb834d3c02935a62382",
+      "metadata_bytes": 35952957,
+      "metadata_byte_limit": 67108864,
+      "candidate_limit": 44,
+      "method_candidate_limit": 32,
+      "inheritance_candidate_limit": 12,
+      "candidates_truncated": false,
+      "type_keys": [],
+      "unmapped_description_navigation": {
+        "status": "not_needed_named_call_or_focused_operation",
+        "selected": []
+      },
+      "unfocused_create_operations_demoted_not_excluded": [],
+      "source_bytes_read_by_metadata_query": 0,
+      "runtime_dispatch_resolved": false,
+      "automatic_mutation_authorized": false,
+      "getter_companions": [
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "symbol": "CatalogIf",
+          "getter": "getCatalog",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Database.java",
+          "declaration_line": 515,
+          "target_line": 54,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "symbol": "CatalogIf",
+          "getter": "getCatalog",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/datasource/ExternalDatabase.java",
+          "declaration_line": 589,
+          "target_line": 54,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "symbol": "CatalogIf",
+          "getter": "getCatalog",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowPartitionsCommand.java",
+          "declaration_line": 123,
+          "target_line": 54,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "symbol": "CatalogIf",
+          "getter": "getCatalog",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Database.java",
+          "declaration_line": 515,
+          "target_line": 54,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "symbol": "CatalogIf",
+          "getter": "getCatalog",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/datasource/ExternalDatabase.java",
+          "declaration_line": 589,
+          "target_line": 54,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "symbol": "CatalogIf",
+          "getter": "getCatalog",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowPartitionsCommand.java",
+          "declaration_line": 123,
+          "target_line": 54,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "symbol": "CatalogIf",
+          "getter": "getCatalog",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/statistics/query/CatalogStats.java",
+          "declaration_line": 44,
+          "target_line": 54,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        }
+      ],
+      "entry_method_evidence": [],
+      "entry_type_mismatches": [],
+      "written_receiver_companions": [],
+      "accessor_pair_companions": [
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+          "symbol": "setDistributionColumns",
+          "getter": "getColumns",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+          "declaration_line": 595,
+          "target_line": 169,
+          "shared_semantic_tokens": [
+            "column"
+          ],
+          "filename_context": [
+            "distribution"
+          ],
+          "confidence": "lexical_accessor_pair_candidate",
+          "data_flow_verified": false,
+          "receiver_and_override_resolution": "not_evaluated"
+        }
+      ],
+      "getter_companions_truncated": true,
+      "getter_companions_are_necessary_files": false,
+      "max_companions_per_source": 4,
+      "companion_additional_depth": 1
+    }
+  },
+  "elapsed_seconds": 8.123
+}

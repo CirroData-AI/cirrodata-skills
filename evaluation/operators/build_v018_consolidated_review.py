@@ -49,15 +49,48 @@ AUTH_HINTS = {
             '分开记录自主入口/typed receiver 发现和人工补充的 parent/executor 调查。']},
 }
 
+SOURCE_HINTS = {**AUTH_HINTS,
+    'historical-storage-68715-v1': {
+        'paths': ['be/src/storage/key_coder.h', 'be/src/storage/key_coder.cpp',
+                  'be/src/storage/index/inverted/inverted_index_writer.cpp',
+                  'be/src/storage/index/inverted/inverted_index_reader.cpp'],
+        'questions': ['人工补查：编码注释明确区分 -0.0 与 +0.0；核对 writer 与 query 两侧 key coder。',
+                      '冻结预测被 CAST/COUNT 准备及显示表达式带偏，未自主找到这些文件；原失败不改写。',
+                      '普通浮点比较与索引排序语义应区分；这只是源码职责待审，不是运行确认。']},
+    'issue-50939-numeric-date-cast': {
+        'paths': ['be/src/vec/functions/function_cast.h', 'be/src/vec/functions/function_cast.cpp',
+                  'regression-test/suites/correctness_p0/test_cast_date_decimal.groovy'],
+        'questions': ['旧参与者线索：decimal 存储整数与 scale 的日期转换；请真实独立核对，不继承参与者批准。']},
+    'issue-51062-modulo-boundary': {
+        'paths': ['be/src/vec/functions/modulo.cpp', 'regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy'],
+        'questions': ['旧参与者线索：最小有符号数余 -1；区分实际类型分派、必要边界断言和非必要 companion。']},
+    'issue-64803-string-split-return': {
+        'paths': ['be/src/vec/functions/function_string.h',
+                  JAVA + 'nereids/trees/expressions/functions/executable/StringArithmetic.java'],
+        'questions': ['旧参与者线索：空字符串元素与 array offset；常量和逐行分隔符分开核对，不能预设两侧都必须修改。']},
+    'issue-51168-create-view-analysis': {
+        'paths': [JAVA + 'nereids/trees/plans/commands/info/BaseViewInfo.java',
+                  JAVA + 'nereids/rules/analysis/BindExpression.java',
+                  JAVA + 'nereids/parser/LogicalPlanBuilderForCreateView.java'],
+        'questions': ['旧参与者线索：视图 SQL 重写将别名当真表持久化；区分修改点、必要核对路径及普通上下文。']},
+}
+
 
 def build(root, replay, output, response, repositories, extensions):
     control = replay / 'control'
     commit = subprocess.check_output(['git', '-C', str(control), 'rev-parse', 'HEAD']).decode().strip()
     if subprocess.check_output(['git', '-C', str(control), 'status', '--porcelain', '--untracked-files=all']):
         raise ValueError('clean committed control required before reviewer handoff')
+    if response.resolve().is_relative_to(output.resolve()):
+        raise ValueError('human response must remain outside the sealed packet')
+    if json.loads((replay / 'quality/provenance.json').read_bytes())['control_commit'] != commit:
+        raise ValueError('quality/control commit mismatch')
     labels_path = root / ('evaluation/global-investigation-labels-v4/review-submissions/'
         '2026-11-08-context-approved-v1/structured-labels.json')
     approved = {r['case_id']: r for r in json.loads(labels_path.read_bytes())['cases']}
+    coverage_path = root / ('evaluation/global-investigation-labels-v4/review-submissions/'
+        '2026-11-06-coverage-approved-v1/coverage.json')
+    coverage = {r['case_id']: r for r in json.loads(coverage_path.read_bytes())['cases']}
     baseline = json.loads((replay / 'quality/baseline.json').read_bytes())['cases']
     output.mkdir(parents=True, exist_ok=False)
     (output / 'sources').mkdir()
@@ -75,6 +108,11 @@ def build(root, replay, output, response, repositories, extensions):
     if len(cases) != 17:
         raise ValueError('original denominator must remain seventeen')
     for cid, source, old_path, current_path in extensions:
+        result = json.loads(current_path.with_suffix('.result.json').read_bytes())
+        if (result['control_commit'] != commit or not result['control_worktree_clean']
+                or result['input_sha256'] != sha(source) or result['report_sha256'] != sha(current_path)
+                or result['outcome'] != 'report_produced'):
+            raise ValueError('extension identity or committed-control evidence mismatch')
         cases.append((cid, source, json.loads(old_path.read_bytes()),
                       json.loads(current_path.read_bytes()), current_path, 'historical_development_extension'))
     if len({r[0] for r in cases}) != len(cases):
@@ -87,10 +125,13 @@ def build(root, replay, output, response, repositories, extensions):
         if subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain', '--untracked-files=all']):
             raise ValueError('source checkout must remain clean')
         existing = approved.get(cid)
+        if existing and digest({k: v for k, v in existing.items() if k != 'human_approval'}) != existing[
+                'human_approval']['approved_payload_sha256']:
+            raise ValueError('prior exact source approval digest mismatch')
         known = existing.get('source_blobs', {}) if existing else {}
         paths = set(known) | {r['path'] for r in current['files']}
         paths |= {r['path'] for r in old['files']} if old else set()
-        hints = AUTH_HINTS.get(cid, {'paths': [], 'questions': []})
+        hints = SOURCE_HINTS.get(cid, {'paths': [], 'questions': []})
         # Hints are explicitly after prediction; none enter producer inputs.
         paths |= set(hints['paths'])
         payload = {k: copy.deepcopy(v) for k, v in existing.items() if k != 'human_approval'} if existing else None
@@ -115,6 +156,7 @@ def build(root, replay, output, response, repositories, extensions):
             'old_contract_unavailable_preserved': old is None,
             'two_arm_context_paths_sorted_not_ranked': sorted(paths),
             'existing_exact_label_preserved': copy.deepcopy(existing),
+            'existing_exact_coverage_preserved': copy.deepcopy(coverage.get(cid)),
             'draft_source_payload': payload, 'draft_source_payload_sha256': digest(payload) if payload else None,
             'new_context_classifications': [{'path': p, 'classification': None, 'basis': None}
                                             for p in sorted(paths - set(known))],
@@ -152,7 +194,7 @@ def build(root, replay, output, response, repositories, extensions):
             '- 领域／问题族／规则覆盖／跨层／自主或辅助及依据：', '- 本人确认的规范化 payload SHA256：',
             '- 限制及仍缺证据：', '']
     with response.open('x') as handle:
-        handle.write('\n'.join(lines) + '\n')
+        handle.write('\n'.join(lines).rstrip() + '\n')
     return {'members': verify_inventory(output), 'inventory_sha256': sha(output / 'inventory.json'),
             'response': str(response), 'new_approvals': 0}
 

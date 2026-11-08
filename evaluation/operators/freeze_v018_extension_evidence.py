@@ -25,9 +25,9 @@ def freeze(output, groups, extras):
             relative = path.relative_to(source)
             if not path.is_file():
                 continue
-            if relative.parts[0] == 'index':
+            if relative.parts[0] == 'index' or relative.parts[0].startswith('index-'):
                 if len(relative.parts) == 2 and path.name == 'summary.json':
-                    target = output / name / 'index-binding.original.json'
+                    target = output / name / 'index-bindings' / (relative.parts[0] + '.original.json')
                 else:
                     omissions.append({'group': name, 'path': str(relative), 'size_bytes': path.stat().st_size,
                                       'sha256': sha(path), 'reason': 'rebuildable_bound_index_records'})

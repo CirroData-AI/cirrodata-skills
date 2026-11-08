@@ -1,0 +1,10 @@
+schema_version: cirrodata.localization-input/v1
+case_id: issue-51168-create-view-analysis
+issue_ref: apache/doris#51168
+task_type: bugfix
+description: A Nereids CREATE VIEW with a CTE and SELECT star persists an inner column with an outer qualifier.
+reproduction:
+  sql: CREATE VIEW using a grouped CTE and SELECT star, then query the expanded column
+  actual: Unknown column in AGGREGATE clause
+  expected: the persisted view uses correctly scoped expanded expressions
+source_policy: {historical_patch_available: false, labels_available: false}

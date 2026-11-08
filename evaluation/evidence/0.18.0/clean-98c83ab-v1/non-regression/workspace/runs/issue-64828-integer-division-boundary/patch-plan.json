@@ -1,0 +1,221 @@
+{
+  "version": "2026-10-27-v1.26-reviewed-semantic-families",
+  "task": {
+    "query": "int_divide of the minimum BIGINT table value by minus one causes the BE to exit with SIGFPE.\nSELECT int_divide(min_bigint_column, -1) FROM boundary_values;\nBE SIGFPE\nexceptional row returns NULL, ordinary rows remain correct, and BE stays healthy",
+    "task_type": "crash_or_memory_bugfix",
+    "classification_reasons": [
+      "explicit task_type=crash_or_memory_bugfix",
+      "default classification"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "SQLCorrectness",
+      "BEExecution",
+      "BEVectorizedFunctions"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "evidence": {
+    "available": [
+      {
+        "id": "task_description",
+        "status": "available",
+        "detail": "Task description or issue text is available.",
+        "source": "query/issue"
+      },
+      {
+        "id": "evidence_file",
+        "status": "available",
+        "detail": "Structured evidence file is available.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "reproduction_status",
+        "status": "available",
+        "detail": "reproduction.status=imported_from_issue",
+        "source": "evidence-file"
+      }
+    ],
+    "missing": [
+      {
+        "id": "changed_files",
+        "status": "missing",
+        "detail": "No changed files were provided. Planning will be conservative.",
+        "source": ""
+      },
+      {
+        "id": "route_or_pr_check",
+        "status": "missing",
+        "detail": "No route/pr-check JSON was provided.",
+        "source": ""
+      },
+      {
+        "id": "selected_tests",
+        "status": "missing",
+        "detail": "No dynamic selected-tests plan was provided.",
+        "source": ""
+      },
+      {
+        "id": "test_execution",
+        "status": "missing",
+        "detail": "No test-execution-report.json was provided.",
+        "source": ""
+      },
+      {
+        "id": "crash_stack_or_sanitizer",
+        "status": "missing",
+        "detail": "Crash tasks require sanitizer log, core stack, or top user frame.",
+        "source": ""
+      }
+    ]
+  },
+  "candidate_root_causes": [
+    {
+      "id": "be_integer_division_boundary",
+      "layer": "BE Integer Division",
+      "confidence": "medium",
+      "reason": "Minimal signed integer division by minus one must be guarded in the BE arithmetic implementation without crashing the process.",
+      "required_next_evidence": [
+        "boundary SQL regression",
+        "ordinary-row control",
+        "BE health check"
+      ],
+      "suggested_context": [
+        "be/src/vec/functions/int_div.h",
+        "be/src/vec/functions/function_binary_arithmetic.h",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+        "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy"
+      ],
+      "production_candidates": [
+        "be/src/vec/functions/int_div.h"
+      ],
+      "review_context": [
+        "be/src/vec/functions/function_binary_arithmetic.h",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java"
+      ],
+      "test_candidates": [
+        "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy"
+      ]
+    }
+  ],
+  "context_to_read": {
+    "primary": [
+      {
+        "path": "be/src/vec/functions/int_div.h",
+        "reason": "Declarative production candidate from be_integer_division_boundary.",
+        "priority": "high",
+        "source": "root-cause"
+      }
+    ],
+    "supporting": [
+      {
+        "path": "be/src/",
+        "reason": "BE execution/vectorized module inferred.",
+        "priority": "medium",
+        "source": "heuristic"
+      },
+      {
+        "path": "be/src/vec/functions/function_binary_arithmetic.h",
+        "reason": "Read-only declarative review context from be_integer_division_boundary.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java",
+        "reason": "Read-only declarative review context from be_integer_division_boundary.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      }
+    ],
+    "tests": [
+      {
+        "path": "regression-test/suites/",
+        "reason": "SQL correctness tasks require minimal SQL regression case.",
+        "priority": "high",
+        "source": "heuristic"
+      },
+      {
+        "path": "regression-test/suites/nereids_p0/sql_functions/test_arith_functions.groovy",
+        "reason": "Executable declarative test candidate from be_integer_division_boundary.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      },
+      {
+        "path": "be/test/",
+        "reason": "Prefer fast BE unit tests before heavier regression.",
+        "priority": "medium",
+        "source": "heuristic"
+      }
+    ]
+  },
+  "recommended_actions": [
+    "Collect the top user-code stack frame from ASan/TSan/GDB before patching.",
+    "Prefer a minimal unit test or reproduction command that triggers the crash.",
+    "Inspect lifetime, ownership, cancellation, and thread-safety boundaries around the top frame."
+  ],
+  "validation_plan": {
+    "fast": [],
+    "medium": [],
+    "heavy": [],
+    "knowledge_map_recommended_tests": [],
+    "last_execution_summary": {}
+  },
+  "patch_permission": {
+    "status": "investigation_only",
+    "reason": "Crash/memory bug lacks sanitizer/core stack evidence.",
+    "required_before_patch": [
+      "crash_stack_or_sanitizer"
+    ],
+    "required_after_patch": [],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "warnings": [
+    "No selected-tests JSON was available; run select_tests.py before patch planning.",
+    "No test-execution-report JSON was available; run selected tests before patching when possible."
+  ],
+  "inputs": {
+    "route_report": "",
+    "pr_check_report": "",
+    "selected_tests_file": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/selected-tests.json",
+    "test_execution_report": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/test-runs/test-execution-report.json",
+    "evidence_file": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/evidence.yaml",
+    "repo_dir": "/private/tmp/v018-protocol-build.Q96p9J/doris31",
+    "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "target_branch": "branch-3.1"
+  },
+  "schema_version": "cirrodata.patch-plan/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-64828-integer-division-boundary",
+    "artifact_type": "patch_plan",
+    "generated_at": "2026-11-08T08:29:56Z",
+    "producer": {
+      "name": "patch_planner.py",
+      "version": "2026-10-27-v1.26-reviewed-semantic-families"
+    },
+    "run_manifest": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/selected-tests.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/test-runs/test-execution-report.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/evidence.yaml",
+        "exists": true,
+        "sha256": "8acfbc1d93cc8e1ec0e4ed35915258492353cb613356cb3e8db6da558918c25f",
+        "size": 1779,
+        "run_id": "issue-64828-integer-division-boundary",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

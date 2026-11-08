@@ -1,0 +1,28 @@
+# regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_function.groovy
+score=189.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: array, cast, cast_array_function, cast_function, function, functions, groovy, nereids, nereids_p0, regression | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_cast_array_function", "query") {
+   19:     sql "SET enable_nereids_planner=true"
+   20:     sql "SET enable_fallback_to_original_planner=false"
+   21:     def tableName = "tbl_test_cast_array_function"
+   22:     // array functions only supported in vectorized engine
+   23: 
+   24:     sql """DROP TABLE IF EXISTS ${tableName}"""
+   25:     sql """
+   26:             CREATE TABLE IF NOT EXISTS ${tableName} (
+   27:               `k1` int(11) NULL COMMENT "",
+   28:               `k2` ARRAY<int(11)> NOT NULL COMMENT "",
+   29:               `k3` ARRAY<VARCHAR(20)> NULL COMMENT "",
+   30:               `k4` ARRAY<decimal(27,9)> NULL COMMENT ""
+   31:             ) ENGINE=OLAP
+   32:             DUPLICATE KEY(`k1`)
+   33:             DISTRIBUTED BY HASH(`k1`) BUCKETS 1
+   34:             PROPERTIES (
+   35:             "replication_allocation" = "tag.location.default: 1",
+   36:             "storage_format" = "V2"

@@ -62,6 +62,14 @@ def archive(source, output, expected):
             and r['identical_request_new_source_read_bytes'] == 0 and r['original_report_preserved']
             for r in recovery['cases']):
         raise ValueError('real recovery acceptance failed')
+    drift = read(source / 'recovery/controlled-drift.json')
+    if not drift['history_and_read_ledger_unchanged']:
+        raise ValueError('controlled input drift changed recovery state')
+    semantic = read(source / 'semantic-assets/evidence/summary.json')
+    if (semantic['control_commit'] != expected or len(semantic['cases']) != 2
+            or not all(r['same_input_query_baseline_source_budgets'] and r['permissions_empty']
+                       and not r['eligible_for_original_real_case_gate'] for r in semantic['cases'])):
+        raise ValueError('semantic supplement identity or evidence authority drift')
     nonreg = read(source / 'non-regression/evidence/summary.json')
     nine = read(source / 'non-regression/evidence/nine-case-replay.json')
     if nonreg['status'] != 'passed' or nonreg['rows'] != 6 or nine['status'] != 'passed' or len(nine['cases']) != 9:
@@ -72,6 +80,10 @@ def archive(source, output, expected):
         shutil.copytree(source / phase / 'evidence', output / phase)
     for phase in ('investigation', 'semantic-assets'):
         shutil.copytree(source / phase / 'workspace', output / phase / 'workspace')
+    for name in ('runs', 'predictions'):
+        shutil.copytree(source / 'non-regression/nine-case-workspace' / name,
+                        output / 'non-regression/workspace' / name)
+    shutil.copytree(source / 'recovery/drift-workspace', output / 'recovery/controlled-drift-workspace')
     shutil.copytree(source / 'quality', output / 'quality')
     orchestration = output / 'orchestration'
     orchestration.mkdir()
@@ -110,6 +122,7 @@ def archive(source, output, expected):
     write(output / 'acceptance.json', {'control_commit': expected, 'control_worktree_clean': True,
         'comparison_control_commit': comparison['comparison_control_commit'], 'tests': int(match[1]),
         'investigations': 17, 'real_source_recoveries': 2, 'non_regression_cases': 9,
+        'controlled_input_drift_rejected_without_state_change': True,
         'cross_branch_checks': 6, 'engineering_acceptance': 'passed',
         'quality_status': quality['status'], 'quality_metrics_calculated': quality['quality_metrics_calculated'],
         'source_labels_verified': quality['structured_labels_verified'],

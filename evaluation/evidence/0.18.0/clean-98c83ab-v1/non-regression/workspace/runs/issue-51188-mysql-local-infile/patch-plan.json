@@ -1,0 +1,209 @@
+{
+  "version": "2026-10-27-v1.26-reviewed-semantic-families",
+  "task": {
+    "query": "LOAD DATA LOCAL INFILE to a missing partition can disconnect the current MySQL connection.\nload a 126 MiB local file into missing partition p3 and issue the next command\nconnection disconnects probabilistically\nstable missing-partition error and reusable connection",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "medium_high",
+    "inferred_modules": [
+      "Load",
+      "Catalog",
+      "FE"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "evidence": {
+    "available": [
+      {
+        "id": "task_description",
+        "status": "available",
+        "detail": "Task description or issue text is available.",
+        "source": "query/issue"
+      },
+      {
+        "id": "evidence_file",
+        "status": "available",
+        "detail": "Structured evidence file is available.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "reproduction_status",
+        "status": "available",
+        "detail": "reproduction.status=imported_from_issue",
+        "source": "evidence-file"
+      }
+    ],
+    "missing": [
+      {
+        "id": "changed_files",
+        "status": "missing",
+        "detail": "No changed files were provided. Planning will be conservative.",
+        "source": ""
+      },
+      {
+        "id": "route_or_pr_check",
+        "status": "missing",
+        "detail": "No route/pr-check JSON was provided.",
+        "source": ""
+      },
+      {
+        "id": "selected_tests",
+        "status": "missing",
+        "detail": "No dynamic selected-tests plan was provided.",
+        "source": ""
+      },
+      {
+        "id": "test_execution",
+        "status": "missing",
+        "detail": "No test-execution-report.json was provided.",
+        "source": ""
+      }
+    ]
+  },
+  "candidate_root_causes": [
+    {
+      "id": "mysql_local_infile_packet_lifecycle",
+      "layer": "FE MySQL Load Protocol",
+      "confidence": "medium",
+      "reason": "LOCAL INFILE failures require packet ownership, producer completion, and error-path draining checks.",
+      "required_next_evidence": [
+        "FE log around failure and next command",
+        "deterministic one-reader unit test",
+        "large-file connection reuse"
+      ],
+      "suggested_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/",
+        "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java"
+      ],
+      "production_candidates": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java"
+      ],
+      "review_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/"
+      ],
+      "test_candidates": [
+        "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java"
+      ]
+    }
+  ],
+  "context_to_read": {
+    "primary": [
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java",
+        "reason": "Declarative production candidate from mysql_local_infile_packet_lifecycle.",
+        "priority": "high",
+        "source": "root-cause"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "reason": "Declarative production candidate from mysql_local_infile_packet_lifecycle.",
+        "priority": "high",
+        "source": "root-cause"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/",
+        "reason": "FE load-ingestion module inferred.",
+        "priority": "medium",
+        "source": "heuristic"
+      }
+    ],
+    "supporting": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/",
+        "reason": "Read-only declarative review context from mysql_local_infile_packet_lifecycle.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      }
+    ],
+    "tests": [
+      {
+        "path": "fe/fe-common/src/test/java/org/apache/doris/common/io/ByteBufferNetworkInputStreamTest.java",
+        "reason": "Executable declarative test candidate from mysql_local_infile_packet_lifecycle.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/load/",
+        "reason": "Load-ingestion changes require targeted FE unit tests.",
+        "priority": "medium",
+        "source": "heuristic"
+      }
+    ]
+  },
+  "recommended_actions": [
+    "Review changed files, selected tests, and risks before generating a patch."
+  ],
+  "validation_plan": {
+    "fast": [],
+    "medium": [],
+    "heavy": [],
+    "knowledge_map_recommended_tests": [],
+    "last_execution_summary": {}
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "warnings": [
+    "No selected-tests JSON was available; run select_tests.py before patch planning.",
+    "No test-execution-report JSON was available; run selected tests before patching when possible."
+  ],
+  "inputs": {
+    "route_report": "",
+    "pr_check_report": "",
+    "selected_tests_file": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-51188-mysql-local-infile/selected-tests.json",
+    "test_execution_report": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-51188-mysql-local-infile/test-runs/test-execution-report.json",
+    "evidence_file": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-51188-mysql-local-infile/evidence.yaml",
+    "repo_dir": "/private/tmp/v018-protocol-build.Q96p9J/doris31",
+    "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "target_branch": "branch-3.1"
+  },
+  "schema_version": "cirrodata.patch-plan/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51188-mysql-local-infile",
+    "artifact_type": "patch_plan",
+    "generated_at": "2026-11-08T08:29:15Z",
+    "producer": {
+      "name": "patch_planner.py",
+      "version": "2026-10-27-v1.26-reviewed-semantic-families"
+    },
+    "run_manifest": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-51188-mysql-local-infile/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-51188-mysql-local-infile/selected-tests.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-51188-mysql-local-infile/test-runs/test-execution-report.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-51188-mysql-local-infile/evidence.yaml",
+        "exists": true,
+        "sha256": "2a6b80ba22df5d08325e24408540572d63a75687eb8d8d98ba0ac141f968b5a2",
+        "size": 1766,
+        "run_id": "issue-51188-mysql-local-infile",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

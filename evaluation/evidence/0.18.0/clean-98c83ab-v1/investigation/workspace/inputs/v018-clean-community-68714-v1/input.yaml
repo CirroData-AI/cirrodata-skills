@@ -1,0 +1,16 @@
+{
+  "schema_version": "cirrodata.localization-input/v1",
+  "case_id": "community-68714-v1",
+  "issue_ref": "apache/doris#68714",
+  "task_type": "wrong_result_bugfix",
+  "description": "A nonzero tiny DOUBLE literal evaluates to false in BOOLEAN casts and predicates, while the same value in a column evaluates to true.",
+  "reproduction": {
+    "sql": "CREATE TABLE v (i INT, c DOUBLE) DUPLICATE KEY(i) DISTRIBUTED BY HASH(i) BUCKETS 1 PROPERTIES('replication_num'='1'); INSERT INTO v VALUES (0, CAST('5e-324' AS DOUBLE)); SELECT CAST(CAST('5e-324' AS DOUBLE) AS BOOLEAN), IF(CAST('5e-324' AS DOUBLE),1,0); SELECT CAST(c AS BOOLEAN), IF(c,1,0) FROM v; SELECT CAST('5e-324' AS DOUBLE)>0, CAST('5e-324' AS DOUBLE)=0;",
+    "actual": "Literal BOOLEAN and IF return 0; column conversions return 1.",
+    "expected": "Every nonzero DOUBLE evaluates to true, consistently for literals and columns."
+  },
+  "source_policy": {
+    "historical_patch_available": false,
+    "labels_available": false
+  }
+}

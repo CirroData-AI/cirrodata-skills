@@ -1,0 +1,120 @@
+# pytest/sys/test_sys_alter_schema_change_modify.py
+score=327.0 bucket=supporting priority=high
+reason=Token overlap: alter, change, check, column, modify, partition, pytest, pytest_sys_test_sys_alter_schema_change_modify_py, schema, schema_change | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema
+
+## lines 33-69: matched function symbol check_partition_list
+   33: from lib import palo_client
+   34: from lib import util
+   35: 
+   36: config = palo_config.config
+   37: LOG = palo_client.LOG
+   38: L = palo_client.L
+   39: broker_info = palo_config.broker_info
+   40: 
+   41: 
+   42: def setup_module():
+   43:     """
+   44:     setUp
+   45:     """
+   46:     global client
+   47:     client = palo_client.get_client(config.fe_host, config.fe_query_port, user=config.fe_user,
+   48:                                     password=config.fe_password, http_port=config.fe_http_port)
+   49: 
+   50: 
+   51: def check_partition_list(table_name, partition_name_list):
+   52:     """
+   53:     验证分区是否创建成功
+   54:     """
+   55:     for partition_name in partition_name_list:
+   56:         assert client.get_partition(table_name, partition_name)
+   57: 
+   58: 
+   59: def partition_check(table_name, column_name, partition_name_list, \
+   60:         partition_value_list, distribution_type, bucket_num, storage_type, schema, table_type="aggregate"):
+   61:     """
+   62:     检查，验证
+   63:     """
+   64:     partition_info = palo_client.PartitionInfo(column_name, \
+   65:             partition_name_list, partition_value_list)
+   66:     distribution_info = palo_client.DistributionInfo(distribution_type, bucket_num)
+   67:     if table_type == "aggregate":
+   68:         client.create_table(table_name, schema, \
+   69:                             partition_info, distribution_info)
+
+## lines 76-112: matched function symbol test_modify_varchar_to_date
+   76:     else:
+   77:         assert False, "Wrong table type!"
+   78:     assert client.show_tables(table_name)
+   79:     check_partition_list(table_name, partition_name_list)
+   80: 
+   81: 
+   82: def check(table_name, schema, table_type="aggregate"):
+   83:     """
+   84:     分区，检查
+   85:     """
+   86:     partition_name_list = ['partition_a', 'partition_b', 'partition_c', 'partition_d',
+   87:                            'partition_e', 'partition_f', 'partition_g']
+   88:     partition_value_list = ['5', '30', '100', '500', '1000', '2000', 'MAXVALUE']
+   89:     partition_check(table_name, 'k1',
+   90:                     partition_name_list, partition_value_list,
+   91:                     'HASH(k1, k2)', random.randrange(1, 30), 'column', schema, table_type)
+   92: 
+   93: 
+   94: def test_modify_varchar_to_date():
+   95:     """
+   96:     {
+   97:     "title": "test_sys_alter_schema_change_modify.test_modify_varchar_to_date",
+   98:     "describe": "test_modify_varchar_to_date, 测试varchar到date的字段类型转换，支持6种格式的date："%Y-%m-%d", "%y-%m-%d", "%Y%m%d", "%y%m%d", "%Y/%m/%d, "%y/%m/%d"",
+   99:     "tag": "system,p1"
+  100:     }
+  101:     """
+  102:     """
+  103:     test_modify_varchar_to_date
+  104:     测试varchar到date的字段类型转换，支持6种格式的date：
+  105:     "%Y-%m-%d", "%y-%m-%d", "%Y%m%d", "%y%m%d", "%Y/%m/%d, "%y/%m/%d"
+  106:     """
+  107:     database_name, table_name, index_name = util.gen_num_format_name_list()
+  108:     LOG.info(L('', database_name=database_name,
+  109:                table_name=table_name, index_name=index_name))
+  110:     client.clean(database_name)
+  111:     client.create_database(database_name)
+  112:     client_exe = palo_client.get_client(config.fe_host, config.fe_query_port, user=config.fe_user,
+
+## lines 120-156: matched function symbol test_modify_varchar_to_number_err
+  120:     # 验证插入是否成功，select结果
+  121:     sql_select = "select * from %s" % table_name
+  122:     ret = client_exe.execute(sql_select)
+  123:     assert len(ret) == 6
+  124:     # 修改varchar为date
+  125:     util.assert_return(True, '',
+  126:                        client.schema_change, table_name, modify_column_list = ["k3 date"],
+  127:                        is_wait=True)
+  128:     # 验证数据类型为date
+  129:     column_info = client.get_column_info("k3", table_name, database_name)
+  130:     assert column_info[1] == 'DATE'
+  131:     # modify之后插入数据
+  132:     sql_insert_after_modify =  "insert into %s values(7,\"7\",\"2020-07-07\",7,7)" % table_name
+  133:     r = client_exe.execute(sql_insert_after_modify)
+  134:     assert r == ()
+  135:     client.clean(database_name)
+  136: 
+  137: 
+  138: def test_modify_varchar_to_number_err():
+  139:     """
+  140:     {
+  141:     "title": "test_sys_alter_schema_change_modify.test_modify_varchar_to_number_err",
+  142:     "describe": "test_modify_varchar_to_number, 测试varchar到数字的字段类型转换，key列不支持改为fload和double类型",
+  143:     "tag": "system,p1"
+  144:     }
+  145:     """
+  146:     """
+  147:     test_modify_varchar_to_number
+  148:     测试varchar到数字的字段类型转换，支持7种格式的数字：
+  149:     TINYINT/SMALLINT/INT/BIGINT/LARGEINT/FLOAT/DOUBLE
+  150:     """
+  151:     database_name, table_name, index_name = util.gen_num_format_name_list()
+  152:     LOG.info(L('', database_name=database_name,
+  153:                table_name=table_name, index_name=index_name))
+  154:     client.clean(database_name)
+  155:     client.create_database(database_name)
+  156:     client_exe = palo_client.get_client(config.fe_host, config.fe_query_port, user=config.fe_user,

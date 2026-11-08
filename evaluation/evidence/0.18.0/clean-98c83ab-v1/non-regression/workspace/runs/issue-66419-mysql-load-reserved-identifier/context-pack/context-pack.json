@@ -1,0 +1,1763 @@
+{
+  "version": "2026-10-27-v1.31-semantic-review-contract",
+  "task": {
+    "query": "LOAD DATA LOCAL INFILE rejects a backtick-quoted reserved-word column in its SQL column list even though SELECT, INSERT, and a direct Stream Load columns header accept the quoted identifier.\nApache Doris 4.0.2; replay routing target remains branch-3.1 and does not claim runtime reproduction on 3.1\nCREATE TABLE test_execute (id INT NOT NULL, `execute` VARCHAR(100), name VARCHAR(100)) UNIQUE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES(\"replication_num\"=\"1\");\ntwo comma-separated rows with id, execute, and name values\nLOAD DATA LOCAL INFILE '/tmp/test.csv' INTO TABLE test_execute COLUMNS TERMINATED BY ',' LINES TERMINATED BY '\\n' (id,`execute`,name);\nSyntaxParseException reports mismatched input 'execute'\nthe quoted identifier is preserved and both rows load successfully",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "default classification"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "SQLAnalysis",
+      "SQLCorrectness",
+      "BEExecution",
+      "Load",
+      "FE"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/patch-plan.json",
+    "index_dir": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/repo-index",
+    "repo_dir": "/private/tmp/v018-protocol-build.Q96p9J/doris31",
+    "changed_files_count": 0,
+    "index_source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "index_provenance": "bound",
+    "context_files_count": 11,
+    "tokens_used": [
+      "100",
+      "accept",
+      "aggregate",
+      "backtick",
+      "be_test_olap_segments_key_bounds_truncation_test_cpp",
+      "be_test_util_lru_multi_cache_test_cpp",
+      "beexecution",
+      "before",
+      "both",
+      "bounds",
+      "branch",
+      "buckets",
+      "bugfix",
+      "bytes",
+      "cache",
+      "changed",
+      "changed_files",
+      "check",
+      "checking",
+      "claim",
+      "column",
+      "columns",
+      "comma",
+      "comparison",
+      "conservative",
+      "content",
+      "cpp",
+      "create",
+      "csv",
+      "ddl",
+      "ddl_p0",
+      "defaults",
+      "delimiter",
+      "differences",
+      "direct",
+      "distributed",
+      "dynamic",
+      "escaping",
+      "even",
+      "exception",
+      "execute",
+      "execution",
+      "explicit",
+      "fe",
+      "fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java",
+      "fe_my_sql_load_protocol",
+      "files",
+      "format",
+      "generated",
+      "generated_stream_load_headers",
+      "generating",
+      "groovy",
+      "hash",
+      "header",
+      "headers",
+      "high",
+      "how",
+      "id",
+      "identifier",
+      "infile",
+      "input",
+      "insert",
+      "int",
+      "its",
+      "job",
+      "json",
+      "key",
+      "length",
+      "lines",
+      "load",
+      "load_data_local_infile_rejects_a_backtick_quoted_reserved_word_column_in_its_sql_column_list_even_though_select_insert_and_a_direct_stream_load_columns_header_accept_the_quoted_identifier_apache_doris_4_0_2_replay_routing_target_remains_branch_3_1_and_does_not_claim_runtime_reproduction_on_3_1_create_table_test_execute_id_int_not_null_execute_varchar_100_name_varchar_100_unique_key_id_distributed_by_hash_id_buckets_1_properties_replication_num_1_two_comma_separated_rows_with_id_execute_and_name_values_load_data_local_infile_tmp_test_csv_into_table_test_execute_columns_terminated_by_lines_terminated_by_n_id_execute_name_syntax_parse_exception_reports_mismatched_input_execute_the_quoted_identifier_is_preserved_and_both_rows_load_successfully",
+      "load_job_test",
+      "load_p0",
+      "loaded",
+      "loaded_value_length_and_content_comparison",
+      "loadv2",
+      "local",
+      "lru",
+      "lru_multi_cache_test",
+      "minimal"
+    ],
+    "snippets_dir": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/context-pack/snippets",
+    "production_expansion_files_count": 3,
+    "context_total_bytes": 86932
+  },
+  "context_files": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+      "score": 362.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+heuristic",
+      "reason": "Declarative production candidate from mysql_local_load_request_semantics. | FE load-ingestion module inferred. | Token overlap: columns, exception, execute, input, insert, int, job, load, loadv2, mysql | Exact identifier overlap: execute | Exact identifier overlap: execute (file content) | semantic path term:load | semantic path term:mysql | semantic symbol term:cancel,execute,finish,load,read",
+      "selection_reason": "Declarative production candidate from mysql_local_load_request_semantics. | FE load-ingestion module inferred. | Token overlap: columns, exception, execute, input, insert, int, job, load, loadv2, mysql | Exact identifier overlap: execute | Exact identifier overlap: execute (file content) | semantic path term:load | semantic path term:mysql | semantic symbol term:cancel,execute,finish,load,read",
+      "rule_ids": [
+        "mysql_local_infile_packet_lifecycle",
+        "mysql_local_load_request_semantics"
+      ],
+      "matched_terms": [
+        "columns",
+        "exception",
+        "execute",
+        "fe",
+        "id",
+        "input",
+        "insert",
+        "int",
+        "job",
+        "load",
+        "loadv2",
+        "my",
+        "mysql",
+        "request",
+        "select",
+        "sql",
+        "stream",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "MysqlLoadManager",
+          "kind": "class",
+          "container": null,
+          "line_start": 78,
+          "line_end": 78,
+          "signature": "public class MysqlLoadManager {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "MySqlLoadContext",
+          "kind": "class",
+          "container": null,
+          "line_start": 83,
+          "line_end": 83,
+          "signature": "private static class MySqlLoadContext {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getRequest",
+          "kind": "method",
+          "container": null,
+          "line_start": 101,
+          "line_end": 101,
+          "signature": "public HttpPut getRequest() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setRequest",
+          "kind": "method",
+          "container": null,
+          "line_start": 105,
+          "line_end": 105,
+          "signature": "public void setRequest(HttpPut request) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "MySqlLoadFailRecord",
+          "kind": "class",
+          "container": null,
+          "line_start": 118,
+          "line_end": 118,
+          "signature": "private static class MySqlLoadFailRecord {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "executeMySqlLoadJobFromStmt",
+          "kind": "method",
+          "container": null,
+          "line_start": 162,
+          "line_end": 162,
+          "signature": "public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, LoadStmt stmt, String loadId)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "executeMySqlLoadJobFromStmt",
+          "kind": "method",
+          "container": null,
+          "line_start": 167,
+          "line_end": 167,
+          "signature": "public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, DataDescription dataDesc, String loadId)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "executeMySqlLoadJobFromStmt",
+          "kind": "method",
+          "container": null,
+          "line_start": 234,
+          "line_end": 234,
+          "signature": "public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, InsertStmt insertStmt, String loadId)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "cancelMySqlLoad",
+          "kind": "method",
+          "container": null,
+          "line_start": 239,
+          "line_end": 239,
+          "signature": "public void cancelMySqlLoad(String loadId) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getErrorUrlByLoadId",
+          "kind": "method",
+          "container": null,
+          "line_start": 249,
+          "line_end": 249,
+          "signature": "public String getErrorUrlByLoadId(String loadId) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "extractTimeOut",
+          "kind": "method",
+          "container": null,
+          "line_start": 264,
+          "line_end": 264,
+          "signature": "private int extractTimeOut(DataDescription desc) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getColumns",
+          "kind": "method",
+          "container": null,
+          "line_start": 271,
+          "line_end": 271,
+          "signature": "private String getColumns(DataDescription desc) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 60,
+          "end_line": 96,
+          "reason": "matched class symbol MysqlLoadManager",
+          "text": "   60: import org.apache.logging.log4j.LogManager;\n   61: import org.apache.logging.log4j.Logger;\n   62: \n   63: import java.io.IOException;\n   64: import java.io.InputStream;\n   65: import java.nio.ByteBuffer;\n   66: import java.nio.file.Files;\n   67: import java.nio.file.Paths;\n   68: import java.util.ArrayList;\n   69: import java.util.List;\n   70: import java.util.Map;\n   71: import java.util.Optional;\n   72: import java.util.concurrent.ConcurrentHashMap;\n   73: import java.util.concurrent.Executors;\n   74: import java.util.concurrent.ScheduledExecutorService;\n   75: import java.util.concurrent.ThreadPoolExecutor;\n   76: import java.util.concurrent.TimeUnit;\n   77: \n   78: public class MysqlLoadManager {\n   79:     private static final Logger LOG = LogManager.getLogger(MysqlLoadManager.class);\n   80: \n   81:     private  ThreadPoolExecutor mysqlLoadPool;\n   82: \n   83:     private static class MySqlLoadContext {\n   84:         private boolean finished;\n   85:         private HttpPut request;\n   86:         private boolean isCancelled;\n   87: \n   88:         public MySqlLoadContext() {\n   89:             this.finished = false;\n   90:             this.isCancelled = false;\n   91:         }\n   92: \n   93:         public boolean isFinished() {\n   94:             return finished;\n   95:         }\n   96: "
+        },
+        {
+          "start_line": 100,
+          "end_line": 136,
+          "reason": "matched class symbol MySqlLoadFailRecord",
+          "text": "  100: \n  101:         public HttpPut getRequest() {\n  102:             return request;\n  103:         }\n  104: \n  105:         public void setRequest(HttpPut request) {\n  106:             this.request = request;\n  107:         }\n  108: \n  109:         public boolean isCancelled() {\n  110:             return isCancelled;\n  111:         }\n  112: \n  113:         public void setCancelled(boolean cancelled) {\n  114:             isCancelled = cancelled;\n  115:         }\n  116:     }\n  117: \n  118:     private static class MySqlLoadFailRecord {\n  119:         private final String label;\n  120: \n  121:         private final String errorUrl;\n  122:         private final long startTime;\n  123: \n  124:         public MySqlLoadFailRecord(String label, String errorUrl) {\n  125:             this.label = label;\n  126:             this.errorUrl = errorUrl;\n  127:             this.startTime = System.currentTimeMillis();\n  128:         }\n  129: \n  130:         public String getLabel() {\n  131:             return label;\n  132:         }\n  133: \n  134:         public String getErrorUrl() {\n  135:             return errorUrl;\n  136:         }"
+        },
+        {
+          "start_line": 144,
+          "end_line": 180,
+          "reason": "matched method symbol executeMySqlLoadJobFromStmt",
+          "text": "  144:     private final Map<String, MySqlLoadContext> loadContextMap = new ConcurrentHashMap<>();\n  145:     private  EvictingQueue<MySqlLoadFailRecord> failedRecords;\n  146:     private ScheduledExecutorService periodScheduler;\n  147: \n  148:     public MysqlLoadManager() {\n  149:     }\n  150: \n  151:     public void start() {\n  152:         this.periodScheduler = Executors.newScheduledThreadPool(1,\n  153:                 new CustomThreadFactory(\"mysql-load-fail-record-cleaner\"));\n  154:         int poolSize = Config.mysql_load_thread_pool;\n  155:         // MySqlLoad pool can accept 4 + 4 * 5 = 24  requests by default.\n  156:         this.mysqlLoadPool = ThreadPoolManager.newDaemonFixedThreadPool(poolSize, poolSize * 5,\n  157:                 \"Mysql Load\", true);\n  158:         this.failedRecords = EvictingQueue.create(Config.mysql_load_in_memory_record);\n  159:         this.periodScheduler.scheduleAtFixedRate(this::cleanFailedRecords, 1, 24, TimeUnit.HOURS);\n  160:     }\n  161: \n  162:     public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, LoadStmt stmt, String loadId)\n  163:             throws IOException, UserException {\n  164:         return executeMySqlLoadJobFromStmt(context, stmt.getDataDescriptions().get(0), loadId);\n  165:     }\n  166: \n  167:     public LoadJobRowResult executeMySqlLoadJobFromStmt(ConnectContext context, DataDescription dataDesc, String loadId)\n  168:             throws IOException, UserException {\n  169:         LoadJobRowResult loadResult = new LoadJobRowResult();\n  170:         List<String> filePaths = dataDesc.getFilePaths();\n  171:         String database = ClusterNamespace.getNameFromFullName(dataDesc.getDbName());\n  172:         String table = dataDesc.getTableName();\n  173:         int oldTimeout = context.getExecTimeout();\n  174:         int newTimeOut = extractTimeOut(dataDesc);\n  175:         if (newTimeOut > oldTimeout) {\n  176:             // set query timeout avoid by killed TimeoutChecker\n  177:             SessionVariable sessionVariable = context.getSessionVariable();\n  178:             sessionVariable.setIsSingleSetVar(true);\n  179:             VariableMgr.setVar(sessionVariable,\n  180:                     new SetVar(SessionVariable.QUERY_TIMEOUT, new StringLiteral(String.valueOf(newTimeOut))));"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9070
+    },
+    {
+      "path": "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+      "score": 300.5,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic+rule-test-candidate",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from mysql_local_load_request_semantics. | Token overlap: groovy, load, load_p0, mysql, mysql_load, regression, regression_test_suites_load_p0_mysql_load_test_mysql_load_groovy, suites, test_mysql_load | Exact identifier overlap: hash, key, properties, varchar (file content) | semantic path term:load | semantic path term:mysql",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Executable declarative test candidate from mysql_local_load_request_semantics. | Token overlap: groovy, load, load_p0, mysql, mysql_load, regression, regression_test_suites_load_p0_mysql_load_test_mysql_load_groovy, suites, test_mysql_load | Exact identifier overlap: hash, key, properties, varchar (file content) | semantic path term:load | semantic path term:mysql",
+      "rule_ids": [
+        "mysql_local_load_request_semantics"
+      ],
+      "matched_terms": [
+        "groovy",
+        "load",
+        "load_p0",
+        "mysql",
+        "mysql_load",
+        "p0",
+        "regression",
+        "regression_test_suites_load_p0_mysql_load_test_mysql_load_groovy",
+        "suites",
+        "test_mysql_load"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 7,
+          "end_line": 43,
+          "reason": "matched task/root-cause token",
+          "text": "    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_mysql_load\", \"p0\") {\n   19:     sql \"show tables\"\n   20: \n   21:     def tableName = \"test_mysql_load_strict\"\n   22: \n   23:     sql \"\"\" DROP TABLE IF EXISTS ${tableName} \"\"\"\n   24:     sql \"\"\"\n   25:         CREATE TABLE IF NOT EXISTS ${tableName} (\n   26:             `k1` bigint(20) NULL,\n   27:             `k2` bigint(20) NULL,\n   28:             `v1` tinyint(4) SUM NULL,\n   29:             `v2` tinyint(4) REPLACE NULL,\n   30:             `v3` tinyint(4) REPLACE_IF_NOT_NULL NULL,\n   31:             `v4` smallint(6) REPLACE_IF_NOT_NULL NULL,\n   32:             `v5` int(11) REPLACE_IF_NOT_NULL NULL,\n   33:             `v6` bigint(20) REPLACE_IF_NOT_NULL NULL,\n   34:             `v7` largeint(40) REPLACE_IF_NOT_NULL NULL,\n   35:             `v8` datetime REPLACE_IF_NOT_NULL NULL,\n   36:             `v9` date REPLACE_IF_NOT_NULL NULL,\n   37:             `v10` char(10) REPLACE_IF_NOT_NULL NULL,\n   38:             `v11` varchar(6) REPLACE_IF_NOT_NULL NULL,\n   39:             `v12` decimal(27, 9) REPLACE_IF_NOT_NULL NULL,\n   40:             INDEX idx_k1 (`k1`) USING INVERTED,\n   41:             INDEX idx_k2 (`k2`) USING INVERTED\n   42:         ) ENGINE=OLAP\n   43:         AGGREGATE KEY(`k1`, `k2`)"
+        },
+        {
+          "start_line": 45,
+          "end_line": 81,
+          "reason": "matched task/root-cause token",
+          "text": "   45:         PARTITION BY RANGE(`k1`)\n   46:         (PARTITION partition_a VALUES [(\"-9223372036854775808\"), (\"100000\")),\n   47:         PARTITION partition_b VALUES [(\"100000\"), (\"1000000000\")),\n   48:         PARTITION partition_c VALUES [(\"1000000000\"), (\"10000000000\")),\n   49:         PARTITION partition_d VALUES [(\"10000000000\"), (MAXVALUE)))\n   50:         DISTRIBUTED BY HASH(`k1`, `k2`) BUCKETS 3\n   51:         PROPERTIES (\"replication_allocation\" = \"tag.location.default: 1\");\n   52:     \"\"\"\n   53: \n   54:     // strict mode success\n   55:     def test_strict_mode_file = getLoalFilePath \"test_strict_mode.csv\"\n   56: \n   57:     sql \"\"\"\n   58:         LOAD DATA \n   59:         LOCAL\n   60:         INFILE '${test_strict_mode_file}'\n   61:         INTO TABLE ${tableName}\n   62:         PARTITION (partition_a, partition_b, partition_c, partition_d)\n   63:         COLUMNS TERMINATED BY '\\t'\n   64:         (k1, k2, v2, v10, v11)\n   65:         PROPERTIES (\"strict_mode\"=\"true\");\n   66:     \"\"\"\n   67: \n   68:     sql \"sync\"\n   69:     qt_sql \"select * from ${tableName} order by k1, k2\"\n   70: \n   71: \n   72:     // strict mode failed\n   73:     test {\n   74:         def test_strict_mode_fail_file = getLoalFilePath \"test_strict_mode_fail.csv\"\n   75: \n   76:         sql \"\"\"\n   77:             LOAD DATA \n   78:             LOCAL\n   79:             INFILE '${test_strict_mode_fail_file}'\n   80:             INTO TABLE ${tableName}\n   81:             PARTITION (partition_a, partition_b, partition_c, partition_d)"
+        },
+        {
+          "start_line": 84,
+          "end_line": 120,
+          "reason": "matched task/root-cause token",
+          "text": "   84:             PROPERTIES (\"strict_mode\"=\"true\");\n   85:         \"\"\"\n   86:         exception \"too many filtered rows\"\n   87:     }\n   88: \n   89:     // test_line_delimiter\n   90:     sql \"\"\" DROP TABLE IF EXISTS ${tableName} \"\"\"\n   91:     sql \"\"\"\n   92:         CREATE TABLE IF NOT EXISTS ${tableName} (\n   93:           `id` int(11) NULL,\n   94:           `value` varchar(64) NULL\n   95:         ) ENGINE=OLAP\n   96:         DUPLICATE KEY(`id`)\n   97:         COMMENT 'OLAP'\n   98:         DISTRIBUTED BY HASH(`id`) BUCKETS 1\n   99:         PROPERTIES (\n  100:         \"replication_allocation\" = \"tag.location.default: 1\",\n  101:         \"in_memory\" = \"false\",\n  102:         \"storage_format\" = \"V2\",\n  103:         \"disable_auto_compaction\" = \"false\"\n  104:         );\n  105:     \"\"\"\n  106: \n  107:     def test_line_delimiter_file = getLoalFilePath \"test_line_delimiter.csv\"\n  108:     sql \"\"\"\n  109:         LOAD DATA \n  110:         LOCAL\n  111:         INFILE '${test_line_delimiter_file}'\n  112:         INTO TABLE ${tableName}\n  113:         COLUMNS TERMINATED BY '|'\n  114:         LINES TERMINATED BY 'weizuo'\n  115:         (id, value);\n  116:     \"\"\"\n  117: \n  118:     sql \"sync\"\n  119:     def rowCount = sql \"select count(1) from ${tableName}\"\n  120:     assertEquals(3, rowCount[0][0])"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 6465
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/IngestionLoadJob.java",
+      "score": 435.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "heuristic+test-to-production-expansion",
+      "reason": "FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load, loadv2 | production expansion symbol terms: check, ddl, hash, job, load, olap | matched production symbols: IngestionLoadJob, cancelJobWithoutCheck, cancelJob, getLoadTableIds, getLoadMeta, checkState | semantic supporting candidate | Token overlap: check, ddl, exception, hash, input, int, job, load, loadv2, olap | Exact identifier overlap: hash, properties | Exact identifier overlap: hash, properties, varchar (file content) | semantic path term:load | semantic symbol term:cancel,finish,load,read,replay",
+      "selection_reason": "FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load, loadv2 | production expansion symbol terms: check, ddl, hash, job, load, olap | matched production symbols: IngestionLoadJob, cancelJobWithoutCheck, cancelJob, getLoadTableIds, getLoadMeta, checkState | semantic supporting candidate | Token overlap: check, ddl, exception, hash, input, int, job, load, loadv2, olap | Exact identifier overlap: hash, properties | Exact identifier overlap: hash, properties, varchar (file content) | semantic path term:load | semantic symbol term:cancel,finish,load,read,replay",
+      "rule_ids": [],
+      "matched_terms": [
+        "check",
+        "ddl",
+        "exception",
+        "fe",
+        "hash",
+        "id",
+        "input",
+        "int",
+        "job",
+        "load",
+        "loadv2",
+        "olap",
+        "properties",
+        "replay",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "IngestionLoadJob",
+          "kind": "class",
+          "container": null,
+          "line_start": 127,
+          "line_end": 127,
+          "signature": "public class IngestionLoadJob extends LoadJob {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getTableNamesForShow",
+          "kind": "method",
+          "container": null,
+          "line_start": 178,
+          "line_end": 178,
+          "signature": "public Set<String> getTableNamesForShow() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getTableNames",
+          "kind": "method",
+          "container": null,
+          "line_start": 183,
+          "line_end": 183,
+          "signature": "public Set<String> getTableNames() throws MetaNotFoundException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "cancelJobWithoutCheck",
+          "kind": "method",
+          "container": null,
+          "line_start": 207,
+          "line_end": 207,
+          "signature": "public void cancelJobWithoutCheck(FailMsg failMsg, boolean abortTxn, boolean needLog) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "cancelJob",
+          "kind": "method",
+          "container": null,
+          "line_start": 213,
+          "line_end": 213,
+          "signature": "public void cancelJob(FailMsg failMsg) throws DdlException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getLoadTableIds",
+          "kind": "method",
+          "container": null,
+          "line_start": 218,
+          "line_end": 218,
+          "signature": "private List<Long> getLoadTableIds(List<String> tableNames) throws LoadException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getLoadMeta",
+          "kind": "method",
+          "container": null,
+          "line_start": 246,
+          "line_end": 246,
+          "signature": "public Map<String, Object> getLoadMeta(Map<String, List<String>> tableToPartitionMap)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "updateEtlStatus",
+          "kind": "method",
+          "container": null,
+          "line_start": 499,
+          "line_end": 499,
+          "signature": "public void updateEtlStatus() throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "checkState",
+          "kind": "method",
+          "container": null,
+          "line_start": 526,
+          "line_end": 526,
+          "signature": "private boolean checkState(JobState expectState) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "submitPushTasks",
+          "kind": "method",
+          "container": null,
+          "line_start": 535,
+          "line_end": 535,
+          "signature": "private Set<Long> submitPushTasks() throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "updateJobStatus",
+          "kind": "method",
+          "container": null,
+          "line_start": 658,
+          "line_end": 658,
+          "signature": "public void updateJobStatus(Map<String, String> statusInfo) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "startEtlJob",
+          "kind": "method",
+          "container": null,
+          "line_start": 714,
+          "line_end": 714,
+          "signature": "public void startEtlJob() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 109,
+          "end_line": 145,
+          "reason": "matched class symbol IngestionLoadJob",
+          "text": "  109: import java.util.List;\n  110: import java.util.Locale;\n  111: import java.util.Map;\n  112: import java.util.Set;\n  113: import java.util.stream.Collectors;\n  114: \n  115: /**\n  116:  * Ingestion Load\n  117:  * </p>\n  118:  * Load data file which has been pre-processed\n  119:  * </p>\n  120:  * There are 4 steps in IngestionLoadJob:\n  121:  * Step1: Outside system execute ingestion etl job.\n  122:  * Step2: LoadEtlChecker will check ingestion etl job status periodically\n  123:  * and send push tasks to be when ingestion etl job is finished.\n  124:  * Step3: LoadLoadingChecker will check loading status periodically and commit transaction when push tasks are finished.\n  125:  * Step4: PublishVersionDaemon will send publish version tasks to be and finish transaction.\n  126:  */\n  127: public class IngestionLoadJob extends LoadJob {\n  128: \n  129:     public static final Logger LOG = LogManager.getLogger(IngestionLoadJob.class);\n  130: \n  131:     @Setter\n  132:     @SerializedName(\"ests\")\n  133:     private EtlStatus etlStatus;\n  134: \n  135:     // members below updated when job state changed to loading\n  136:     // { tableId.partitionId.indexId.bucket.schemaHash -> (etlFilePath, etlFileSize) }\n  137:     @SerializedName(value = \"tm2fi\")\n  138:     private final Map<String, Pair<String, Long>> tabletMetaToFileInfo = Maps.newHashMap();\n  139: \n  140:     @SerializedName(value = \"hp\")\n  141:     private final Map<String, String> hadoopProperties = new HashMap<>();\n  142: \n  143:     @SerializedName(value = \"i2sv\")\n  144:     private final Map<Long, Integer> indexToSchemaVersion = new HashMap<>();\n  145: "
+        },
+        {
+          "start_line": 160,
+          "end_line": 196,
+          "reason": "matched method symbol getTableNamesForShow",
+          "text": "  160:     private long etlStartTimestamp = -1;\n  161: \n  162:     private long quorumFinishTimestamp = -1;\n  163: \n  164:     private List<Long> loadTableIds = new ArrayList<>();\n  165: \n  166:     public IngestionLoadJob() {\n  167:         super(EtlJobType.INGESTION);\n  168:     }\n  169: \n  170:     public IngestionLoadJob(long dbId, String label, List<String> tableNames, UserIdentity userInfo)\n  171:             throws LoadException {\n  172:         super(EtlJobType.INGESTION, dbId, label);\n  173:         this.loadTableIds = getLoadTableIds(tableNames);\n  174:         this.userInfo = userInfo;\n  175:     }\n  176: \n  177:     @Override\n  178:     public Set<String> getTableNamesForShow() {\n  179:         return Collections.emptySet();\n  180:     }\n  181: \n  182:     @Override\n  183:     public Set<String> getTableNames() throws MetaNotFoundException {\n  184:         Set<String> result = Sets.newHashSet();\n  185:         Database database = Env.getCurrentInternalCatalog().getDbOrMetaException(dbId);\n  186:         for (long tableId : loadTableIds) {\n  187:             Table table = database.getTableOrMetaException(tableId);\n  188:             result.add(table.getName());\n  189:         }\n  190:         return result;\n  191:     }\n  192: \n  193:     @Override\n  194:     public void afterVisible(TransactionState txnState, boolean txnOperated) {\n  195:         super.afterVisible(txnState, txnOperated);\n  196:         clearJob();"
+        },
+        {
+          "start_line": 200,
+          "end_line": 236,
+          "reason": "matched method symbol getLoadTableIds",
+          "text": "  200:     public void afterAborted(TransactionState txnState, boolean txnOperated, String txnStatusChangeReason)\n  201:             throws UserException {\n  202:         super.afterAborted(txnState, txnOperated, txnStatusChangeReason);\n  203:         clearJob();\n  204:     }\n  205: \n  206:     @Override\n  207:     public void cancelJobWithoutCheck(FailMsg failMsg, boolean abortTxn, boolean needLog) {\n  208:         super.cancelJobWithoutCheck(failMsg, abortTxn, needLog);\n  209:         clearJob();\n  210:     }\n  211: \n  212:     @Override\n  213:     public void cancelJob(FailMsg failMsg) throws DdlException {\n  214:         super.cancelJob(failMsg);\n  215:         clearJob();\n  216:     }\n  217: \n  218:     private List<Long> getLoadTableIds(List<String> tableNames) throws LoadException {\n  219:         Database db = Env.getCurrentInternalCatalog()\n  220:                 .getDbOrException(dbId, s -> new LoadException(\"db does not exist. id: \" + s));\n  221:         List<Long> list = new ArrayList<>(tableNames.size());\n  222:         for (String tableName : tableNames) {\n  223:             OlapTable olapTable = (OlapTable) db.getTableOrException(tableName,\n  224:                     s -> new LoadException(\"table does not exist. id: \" + s));\n  225:             list.add(olapTable.getId());\n  226:         }\n  227:         return list;\n  228:     }\n  229: \n  230:     @Override\n  231:     protected long getEtlStartTimestamp() {\n  232:         return etlStartTimestamp;\n  233:     }\n  234: \n  235:     public long beginTransaction()\n  236:             throws BeginTransactionException, MetaNotFoundException, AnalysisException, QuotaExceedException,"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9447
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+      "score": 405.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "heuristic+test-to-production-expansion",
+      "reason": "FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load | production expansion symbol terms: check, job, key, load, olap, unique | matched production symbols: RoutineLoadJob, JobState, setOptional, setRoutineLoadDesc, getRoutineLoadStatistic, getState | semantic supporting candidate | Token overlap: bytes, column, columns, create, delimiter, exception, format, header, int, job | Exact identifier overlap: key | Exact identifier overlap: key, properties (file content) | semantic path term:load | semantic symbol term:cancel,execute,load,read,replay",
+      "selection_reason": "FE load-ingestion module inferred. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: job, load | production expansion symbol terms: check, job, key, load, olap, unique | matched production symbols: RoutineLoadJob, JobState, setOptional, setRoutineLoadDesc, getRoutineLoadStatistic, getState | semantic supporting candidate | Token overlap: bytes, column, columns, create, delimiter, exception, format, header, int, job | Exact identifier overlap: key | Exact identifier overlap: key, properties (file content) | semantic path term:load | semantic symbol term:cancel,execute,load,read,replay",
+      "rule_ids": [],
+      "matched_terms": [
+        "bytes",
+        "column",
+        "columns",
+        "create",
+        "delimiter",
+        "exception",
+        "fe",
+        "format",
+        "header",
+        "id",
+        "int",
+        "job",
+        "json",
+        "key",
+        "load",
+        "name",
+        "num",
+        "parse",
+        "rows",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "RoutineLoadJob",
+          "kind": "class",
+          "container": null,
+          "line_start": 113,
+          "line_end": 113,
+          "signature": "public abstract class RoutineLoadJob",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "JobState",
+          "kind": "enum",
+          "container": null,
+          "line_start": 160,
+          "line_end": 160,
+          "signature": "public enum JobState {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setOptional",
+          "kind": "method",
+          "container": null,
+          "line_start": 364,
+          "line_end": 364,
+          "signature": "protected void setOptional(CreateRoutineLoadStmt stmt) throws UserException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setRoutineLoadDesc",
+          "kind": "method",
+          "container": null,
+          "line_start": 434,
+          "line_end": 434,
+          "signature": "private void setRoutineLoadDesc(RoutineLoadDesc routineLoadDesc) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getId",
+          "kind": "method",
+          "container": null,
+          "line_start": 469,
+          "line_end": 469,
+          "signature": "public long getId() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getName",
+          "kind": "method",
+          "container": null,
+          "line_start": 489,
+          "line_end": 489,
+          "signature": "public String getName() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getDbId",
+          "kind": "method",
+          "container": null,
+          "line_start": 493,
+          "line_end": 493,
+          "signature": "public long getDbId() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getCreateTimestampString",
+          "kind": "method",
+          "container": null,
+          "line_start": 497,
+          "line_end": 497,
+          "signature": "public String getCreateTimestampString() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getRoutineLoadStatistic",
+          "kind": "method",
+          "container": null,
+          "line_start": 522,
+          "line_end": 522,
+          "signature": "public RoutineLoadStatistic getRoutineLoadStatistic() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getDbFullName",
+          "kind": "method",
+          "container": null,
+          "line_start": 526,
+          "line_end": 526,
+          "signature": "public String getDbFullName() throws MetaNotFoundException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getTableId",
+          "kind": "method",
+          "container": null,
+          "line_start": 530,
+          "line_end": 530,
+          "signature": "public long getTableId() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getTableName",
+          "kind": "method",
+          "container": null,
+          "line_start": 534,
+          "line_end": 534,
+          "signature": "public String getTableName() throws MetaNotFoundException {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 95,
+          "end_line": 131,
+          "reason": "matched class symbol RoutineLoadJob",
+          "text": "   95: import java.io.DataOutput;\n   96: import java.io.IOException;\n   97: import java.io.StringReader;\n   98: import java.util.ArrayList;\n   99: import java.util.List;\n  100: import java.util.Map;\n  101: import java.util.Optional;\n  102: import java.util.Queue;\n  103: import java.util.UUID;\n  104: import java.util.concurrent.locks.ReentrantReadWriteLock;\n  105: \n  106: /**\n  107:  * Routine load job is a function which stream load data from streaming medium to doris.\n  108:  * This function is suitable for streaming load job which loading data continuously\n  109:  * The properties include stream load properties and job properties.\n  110:  * The desireTaskConcurrentNum means that user expect the number of concurrent stream load\n  111:  * The routine load job support different streaming medium such as KAFKA\n  112:  */\n  113: public abstract class RoutineLoadJob\n  114:         extends AbstractTxnStateChangeCallback\n  115:         implements Writable, LoadTaskInfo, GsonPostProcessable {\n  116:     private static final Logger LOG = LogManager.getLogger(RoutineLoadJob.class);\n  117: \n  118:     public static final long DEFAULT_MAX_ERROR_NUM = 0;\n  119:     public static final double DEFAULT_MAX_FILTER_RATIO = 1.0;\n  120: \n  121:     public static final long DEFAULT_MAX_INTERVAL_SECOND = 60;\n  122:     public static final long DEFAULT_MAX_BATCH_ROWS = 20000000;\n  123:     public static final long DEFAULT_MAX_BATCH_SIZE = 1024 * 1024 * 1024; // 1GB\n  124:     public static final long DEFAULT_EXEC_MEM_LIMIT = 2 * 1024 * 1024 * 1024L;\n  125:     public static final boolean DEFAULT_STRICT_MODE = false; // default is false\n  126:     public static final int DEFAULT_SEND_BATCH_PARALLELISM = 1;\n  127:     public static final boolean DEFAULT_LOAD_TO_SINGLE_TABLET = false;\n  128: \n  129:     protected static final String STAR_STRING = \"*\";\n  130: \n  131:     public static final String WORKLOAD_GROUP = \"workload_group\";"
+        },
+        {
+          "start_line": 142,
+          "end_line": 178,
+          "reason": "matched enum symbol JobState",
+          "text": "  142:          v           +-----------------+           ^\n  143:          |                                         |\n  144:     +------------+   user(system)pause job +-------+----+\n  145:     |  RUNNING   |                         |  PAUSED    |\n  146:     |            +-----------------------> |            |\n  147:     +----+-------+                         +-------+----+\n  148:     |    |                                         |\n  149:     |    |           +---------------+             |\n  150:     |    |           | STOPPED       |             |\n  151:     |    +---------> |               | <-----------+\n  152:     |   user stop job+---------------+    user stop job\n  153:     |\n  154:     |\n  155:     |               +---------------+\n  156:     |               | CANCELLED     |\n  157:     +-------------> |               |\n  158:     system error    +---------------+\n  159:     */\n  160:     public enum JobState {\n  161:         NEED_SCHEDULE,\n  162:         RUNNING,\n  163:         PAUSED,\n  164:         STOPPED,\n  165:         CANCELLED;\n  166: \n  167:         public boolean isFinalState() {\n  168:             return this == STOPPED || this == CANCELLED;\n  169:         }\n  170:     }\n  171: \n  172:     @SerializedName(\"id\")\n  173:     protected long id;\n  174:     @SerializedName(\"n\")\n  175:     protected String name;\n  176:     @SerializedName(\"dbid\")\n  177:     protected long dbId;\n  178:     @SerializedName(\"tbid\")"
+        },
+        {
+          "start_line": 346,
+          "end_line": 382,
+          "reason": "matched method symbol setOptional",
+          "text": "  346:         this.userIdentity = userIdentity;\n  347:         this.isMultiTable = true;\n  348: \n  349:         if (ConnectContext.get() != null) {\n  350:             SessionVariable var = ConnectContext.get().getSessionVariable();\n  351:             sessionVariables.put(SessionVariable.SQL_MODE, Long.toString(var.getSqlMode()));\n  352:             this.memtableOnSinkNode = ConnectContext.get().getSessionVariable().enableMemtableOnSinkNode;\n  353:             try {\n  354:                 this.cloudCluster = ConnectContext.get().getCloudCluster();\n  355:             } catch (ComputeGroupException e) {\n  356:                 LOG.warn(\"failed to get cloud cluster\", e);\n  357:             }\n  358:         } else {\n  359:             sessionVariables.put(SessionVariable.SQL_MODE, String.valueOf(SqlModeHelper.MODE_DEFAULT));\n  360:         }\n  361:     }\n  362: \n  363: \n  364:     protected void setOptional(CreateRoutineLoadStmt stmt) throws UserException {\n  365:         setRoutineLoadDesc(stmt.getRoutineLoadDesc());\n  366:         if (stmt.getDesiredConcurrentNum() != -1) {\n  367:             this.desireTaskConcurrentNum = stmt.getDesiredConcurrentNum();\n  368:         }\n  369:         if (stmt.getMaxErrorNum() != -1) {\n  370:             this.maxErrorNum = stmt.getMaxErrorNum();\n  371:         }\n  372:         if (stmt.getMaxFilterRatio() != -1) {\n  373:             this.maxFilterRatio = stmt.getMaxFilterRatio();\n  374:         }\n  375:         if (stmt.getMaxBatchIntervalS() != -1) {\n  376:             this.maxBatchIntervalS = stmt.getMaxBatchIntervalS();\n  377:         }\n  378:         if (stmt.getMaxBatchRows() != -1) {\n  379:             this.maxBatchRows = stmt.getMaxBatchRows();\n  380:         }\n  381:         if (stmt.getMaxBatchSize() != -1) {\n  382:             this.maxBatchSizeBytes = stmt.getMaxBatchSize();"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9713
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadJob.java",
+      "score": 376.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "FE load-ingestion module inferred. | Token overlap: before, check, create, ddl, exception, execute, input, int, job, json | Exact identifier overlap: execute, properties | Exact identifier overlap: execute, key, properties (file content) | semantic path term:load | semantic symbol term:cancel,execute,finish,load,read,replay",
+      "selection_reason": "FE load-ingestion module inferred. | Token overlap: before, check, create, ddl, exception, execute, input, int, job, json | Exact identifier overlap: execute, properties | Exact identifier overlap: execute, key, properties (file content) | semantic path term:load | semantic symbol term:cancel,execute,finish,load,read,replay",
+      "rule_ids": [],
+      "matched_terms": [
+        "before",
+        "check",
+        "create",
+        "ddl",
+        "exception",
+        "execute",
+        "fe",
+        "id",
+        "input",
+        "int",
+        "job",
+        "json",
+        "load",
+        "loadv2",
+        "name",
+        "num",
+        "properties",
+        "replay",
+        "rows",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "LoadJob",
+          "kind": "class",
+          "container": null,
+          "line_start": 88,
+          "line_end": 88,
+          "signature": "public abstract class LoadJob extends AbstractTxnStateChangeCallback",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getId",
+          "kind": "method",
+          "container": null,
+          "line_start": 198,
+          "line_end": 198,
+          "signature": "public long getId() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getDb",
+          "kind": "method",
+          "container": null,
+          "line_start": 202,
+          "line_end": 202,
+          "signature": "public Database getDb() throws MetaNotFoundException {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getDbId",
+          "kind": "method",
+          "container": null,
+          "line_start": 206,
+          "line_end": 206,
+          "signature": "public long getDbId() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getState",
+          "kind": "method",
+          "container": null,
+          "line_start": 214,
+          "line_end": 214,
+          "signature": "public JobState getState() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getJobType",
+          "kind": "method",
+          "container": null,
+          "line_start": 218,
+          "line_end": 218,
+          "signature": "public EtlJobType getJobType() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getCreateTimestamp",
+          "kind": "method",
+          "container": null,
+          "line_start": 222,
+          "line_end": 222,
+          "signature": "public long getCreateTimestamp() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getTransactionId",
+          "kind": "method",
+          "container": null,
+          "line_start": 238,
+          "line_end": 238,
+          "signature": "public long getTransactionId() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "initLoadProgress",
+          "kind": "method",
+          "container": null,
+          "line_start": 242,
+          "line_end": 242,
+          "signature": "public void initLoadProgress(TUniqueId loadId, Set<TUniqueId> fragmentIds, List<Long> relatedBackendIds) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "updateProgress",
+          "kind": "method",
+          "container": null,
+          "line_start": 246,
+          "line_end": 246,
+          "signature": "public void updateProgress(Long beId, TUniqueId loadId, TUniqueId fragmentId, long scannedRows,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "setLoadFileInfo",
+          "kind": "method",
+          "container": null,
+          "line_start": 251,
+          "line_end": 251,
+          "signature": "public void setLoadFileInfo(int fileNum, long fileSize) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "getTableNamesForShow",
+          "kind": "method",
+          "container": null,
+          "line_start": 262,
+          "line_end": 262,
+          "signature": "abstract Set<String> getTableNamesForShow();",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 70,
+          "end_line": 106,
+          "reason": "matched class symbol LoadJob",
+          "text": "   70: import com.google.common.collect.Lists;\n   71: import com.google.common.collect.Maps;\n   72: import com.google.common.collect.Sets;\n   73: import com.google.gson.Gson;\n   74: import com.google.gson.GsonBuilder;\n   75: import com.google.gson.annotations.SerializedName;\n   76: import org.apache.logging.log4j.LogManager;\n   77: import org.apache.logging.log4j.Logger;\n   78: \n   79: import java.io.DataInput;\n   80: import java.io.DataOutput;\n   81: import java.io.IOException;\n   82: import java.util.List;\n   83: import java.util.Map;\n   84: import java.util.Optional;\n   85: import java.util.Set;\n   86: import java.util.concurrent.locks.ReentrantReadWriteLock;\n   87: \n   88: public abstract class LoadJob extends AbstractTxnStateChangeCallback\n   89:                 implements LoadTaskCallback, Writable, GsonPostProcessable {\n   90: \n   91:     private static final Logger LOG = LogManager.getLogger(LoadJob.class);\n   92: \n   93:     public static final String DPP_NORMAL_ALL = \"dpp.norm.ALL\";\n   94:     public static final String DPP_ABNORMAL_ALL = \"dpp.abnorm.ALL\";\n   95:     public static final String UNSELECTED_ROWS = \"unselected.rows\";\n   96: \n   97:     @SerializedName(\"id\")\n   98:     protected long id;\n   99:     // input params\n  100:     @SerializedName(\"did\")\n  101:     protected long dbId;\n  102:     @SerializedName(\"lb\")\n  103:     protected String label;\n  104:     @SerializedName(\"st\")\n  105:     protected JobState state = JobState.PENDING;\n  106:     @SerializedName(\"jt\")"
+        },
+        {
+          "start_line": 180,
+          "end_line": 216,
+          "reason": "matched method symbol getId",
+          "text": "  180:     }\n  181: \n  182:     protected void readLock() {\n  183:         lock.readLock().lock();\n  184:     }\n  185: \n  186:     protected void readUnlock() {\n  187:         lock.readLock().unlock();\n  188:     }\n  189: \n  190:     protected void writeLock() {\n  191:         lock.writeLock().lock();\n  192:     }\n  193: \n  194:     protected void writeUnlock() {\n  195:         lock.writeLock().unlock();\n  196:     }\n  197: \n  198:     public long getId() {\n  199:         return id;\n  200:     }\n  201: \n  202:     public Database getDb() throws MetaNotFoundException {\n  203:         return Env.getCurrentInternalCatalog().getDbOrMetaException(dbId);\n  204:     }\n  205: \n  206:     public long getDbId() {\n  207:         return dbId;\n  208:     }\n  209: \n  210:     public String getLabel() {\n  211:         return label;\n  212:     }\n  213: \n  214:     public JobState getState() {\n  215:         return state;\n  216:     }"
+        },
+        {
+          "start_line": 220,
+          "end_line": 256,
+          "reason": "matched method symbol getTransactionId",
+          "text": "  220:     }\n  221: \n  222:     public long getCreateTimestamp() {\n  223:         return createTimestamp;\n  224:     }\n  225: \n  226:     protected long getDeadlineMs() {\n  227:         return createTimestamp + getTimeout() * 1000;\n  228:     }\n  229: \n  230:     private boolean isTimeout() {\n  231:         return System.currentTimeMillis() > getDeadlineMs();\n  232:     }\n  233: \n  234:     public long getFinishTimestamp() {\n  235:         return finishTimestamp;\n  236:     }\n  237: \n  238:     public long getTransactionId() {\n  239:         return transactionId;\n  240:     }\n  241: \n  242:     public void initLoadProgress(TUniqueId loadId, Set<TUniqueId> fragmentIds, List<Long> relatedBackendIds) {\n  243:         loadStatistic.initLoad(loadId, fragmentIds, relatedBackendIds);\n  244:     }\n  245: \n  246:     public void updateProgress(Long beId, TUniqueId loadId, TUniqueId fragmentId, long scannedRows,\n  247:                                long scannedBytes, boolean isDone) {\n  248:         loadStatistic.updateLoadProgress(beId, loadId, fragmentId, scannedRows, scannedBytes, isDone);\n  249:     }\n  250: \n  251:     public void setLoadFileInfo(int fileNum, long fileSize) {\n  252:         this.loadStatistic.fileNum = fileNum;\n  253:         this.loadStatistic.totalFileSizeB = fileSize;\n  254:     }\n  255: \n  256:     /**"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7663
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/LoadJobTest.java",
+      "score": 366.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: execute, fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java, job, load, load_job_test, loadv2, properties, test_execute | Exact identifier overlap: execute, properties, test_execute | Exact identifier overlap: execute, test_execute (file content) | semantic path term:load | semantic symbol term:execute,finish,load",
+      "selection_reason": "Load-ingestion changes require targeted FE unit tests. | Token overlap: execute, fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java, job, load, load_job_test, loadv2, properties, test_execute | Exact identifier overlap: execute, properties, test_execute | Exact identifier overlap: execute, test_execute (file content) | semantic path term:load | semantic symbol term:execute,finish,load",
+      "rule_ids": [],
+      "matched_terms": [
+        "execute",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java",
+        "job",
+        "load",
+        "load_job_test",
+        "loadv2",
+        "properties",
+        "test_execute"
+      ],
+      "symbols": [
+        {
+          "name": "LoadJobTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 50,
+          "line_end": 50,
+          "signature": "public class LoadJobTest {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testSetJobPropertiesWithErrorTimeout",
+          "kind": "method",
+          "container": null,
+          "line_start": 58,
+          "line_end": 58,
+          "signature": "public void testSetJobPropertiesWithErrorTimeout() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testSetJobProperties",
+          "kind": "method",
+          "container": null,
+          "line_start": 71,
+          "line_end": 71,
+          "signature": "public void testSetJobProperties() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testExecute",
+          "kind": "method",
+          "container": null,
+          "line_start": 91,
+          "line_end": 91,
+          "signature": "public void testExecute(@Mocked GlobalTransactionMgr globalTransactionMgr,",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 32,
+          "end_line": 68,
+          "reason": "matched class symbol LoadJobTest",
+          "text": "   32: import org.apache.doris.persist.EditLog;\n   33: import org.apache.doris.task.MasterTaskExecutor;\n   34: import org.apache.doris.thrift.TUniqueId;\n   35: import org.apache.doris.transaction.BeginTransactionException;\n   36: import org.apache.doris.transaction.GlobalTransactionMgr;\n   37: import org.apache.doris.transaction.TransactionState;\n   38: \n   39: import com.google.common.collect.Lists;\n   40: import com.google.common.collect.Maps;\n   41: import mockit.Expectations;\n   42: import mockit.Injectable;\n   43: import mockit.Mocked;\n   44: import org.junit.Assert;\n   45: import org.junit.BeforeClass;\n   46: import org.junit.Test;\n   47: \n   48: import java.util.Map;\n   49: \n   50: public class LoadJobTest {\n   51: \n   52:     @BeforeClass\n   53:     public static void start() {\n   54:         MetricRepo.init();\n   55:     }\n   56: \n   57:     @Test\n   58:     public void testSetJobPropertiesWithErrorTimeout() {\n   59:         Map<String, String> jobProperties = Maps.newHashMap();\n   60:         jobProperties.put(LoadStmt.TIMEOUT_PROPERTY, \"abc\");\n   61:         LoadJob loadJob = new BrokerLoadJob();\n   62:         try {\n   63:             loadJob.setJobProperties(jobProperties);\n   64:             Assert.fail();\n   65:         } catch (DdlException e) {\n   66:             // CHECKSTYLE IGNORE THIS LINE\n   67:         }\n   68:     }"
+        },
+        {
+          "start_line": 73,
+          "end_line": 109,
+          "reason": "matched method symbol testExecute",
+          "text": "   73:         jobProperties.put(LoadStmt.TIMEOUT_PROPERTY, \"1000\");\n   74:         jobProperties.put(LoadStmt.MAX_FILTER_RATIO_PROPERTY, \"0.1\");\n   75:         jobProperties.put(LoadStmt.EXEC_MEM_LIMIT, \"1024\");\n   76:         jobProperties.put(LoadStmt.STRICT_MODE, \"True\");\n   77: \n   78:         LoadJob loadJob = new BrokerLoadJob();\n   79:         try {\n   80:             loadJob.setJobProperties(jobProperties);\n   81:             Assert.assertEquals(1000, loadJob.getTimeout());\n   82:             Assert.assertEquals(0.1, loadJob.getMaxFilterRatio(), 0);\n   83:             Assert.assertEquals(1024, loadJob.getExecMemLimit());\n   84:             Assert.assertTrue(loadJob.isStrictMode());\n   85:         } catch (DdlException e) {\n   86:             Assert.fail(e.getMessage());\n   87:         }\n   88:     }\n   89: \n   90:     @Test\n   91:     public void testExecute(@Mocked GlobalTransactionMgr globalTransactionMgr,\n   92:                             @Mocked MasterTaskExecutor masterTaskExecutor)\n   93:             throws LabelAlreadyUsedException, BeginTransactionException, AnalysisException, DuplicatedRequestException,\n   94:             QuotaExceedException, MetaNotFoundException, InterruptedException {\n   95:         LoadJob loadJob = new BrokerLoadJob();\n   96:         new Expectations() {\n   97:             {\n   98:                 globalTransactionMgr.beginTransaction(anyLong, Lists.newArrayList(), anyString, (TUniqueId) any,\n   99:                         (TransactionState.TxnCoordinator) any,\n  100:                         (TransactionState.LoadJobSourceType) any, anyLong, anyLong);\n  101:                 minTimes = 0;\n  102:                 result = 1;\n  103:             }\n  104:         };\n  105: \n  106:         try {\n  107:             loadJob.execute();\n  108:         } catch (LoadException e) {\n  109:             Assert.fail(e.getMessage());"
+        },
+        {
+          "start_line": 118,
+          "end_line": 154,
+          "reason": "matched task/root-cause token",
+          "text": "  118: \n  119:         loadJob.processTimeout();\n  120:         Assert.assertEquals(JobState.FINISHED, loadJob.getState());\n  121:     }\n  122: \n  123:     @Test\n  124:     public void testProcessTimeoutWithIsCommitting() {\n  125:         LoadJob loadJob = new BrokerLoadJob();\n  126:         Deencapsulation.setField(loadJob, \"isCommitting\", true);\n  127:         Deencapsulation.setField(loadJob, \"state\", JobState.LOADING);\n  128: \n  129:         loadJob.processTimeout();\n  130:         Assert.assertEquals(JobState.LOADING, loadJob.getState());\n  131:     }\n  132: \n  133:     @Test\n  134:     public void testProcessTimeoutWithLongTimeoutSecond() {\n  135:         LoadJob loadJob = new BrokerLoadJob();\n  136:         loadJob.setTimeout(1000L);\n  137:         loadJob.processTimeout();\n  138:         Assert.assertEquals(JobState.PENDING, loadJob.getState());\n  139:     }\n  140: \n  141:     @Test\n  142:     public void testProcessTimeout(@Mocked Env env, @Mocked EditLog editLog) {\n  143:         LoadJob loadJob = new BrokerLoadJob();\n  144:         loadJob.setTimeout(0);\n  145:         new Expectations() {\n  146:             {\n  147:                 env.getEditLog();\n  148:                 minTimes = 0;\n  149:                 result = editLog;\n  150:             }\n  151:         };\n  152: \n  153:         loadJob.processTimeout();\n  154:         Assert.assertEquals(JobState.CANCELLED, loadJob.getState());"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7159
+    },
+    {
+      "path": "regression-test/suites/ddl_p0/unique_aggregate_key_hash_check.groovy",
+      "score": 360.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: aggregate, check, ddl, ddl_p0, groovy, hash, key, regression, regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy, suites | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key, properties, varchar (file content)",
+      "selection_reason": "SQL correctness tasks require minimal SQL regression case. | Token overlap: aggregate, check, ddl, ddl_p0, groovy, hash, key, regression, regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy, suites | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key, properties, varchar (file content)",
+      "rule_ids": [],
+      "matched_terms": [
+        "aggregate",
+        "check",
+        "ddl",
+        "ddl_p0",
+        "groovy",
+        "hash",
+        "key",
+        "p0",
+        "regression",
+        "regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy",
+        "suites",
+        "unique",
+        "unique_aggregate_key_hash_check"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 13,
+          "end_line": 35,
+          "reason": "matched task/root-cause token",
+          "text": "   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: suite(\"unique_aggregate_key_hash_check\") {\n   18:     sql \"SET enable_nereids_planner=true\"\n   19:     sql \"SET enable_fallback_to_original_planner=false\"\n   20:     sql \"DROP TABLE IF EXISTS example_tbl_agg3\"\n   21:     sql \"DROP TABLE IF EXISTS example_tbl_unique\"\n   22: \n   23:     test {\n   24:         sql \"\"\"CREATE TABLE IF NOT EXISTS example_tbl_agg3\n   25:             (\n   26:                 `user_id` LARGEINT NOT NULL COMMENT \"用户id\",\n   27:                 `date` DATE NOT NULL COMMENT \"数据灌入日期时间\",\n   28:                 `city` VARCHAR(20) COMMENT \"用户所在城市\",\n   29:                 `age` SMALLINT COMMENT \"用户年龄\",\n   30:                 `sex` TINYINT COMMENT \"用户性别\",\n   31:                 `last_visit_date` DATETIME REPLACE DEFAULT \"1970-01-01 00:00:00\" COMMENT \"用户最后一次访问时间\",\n   32:                 `cost` BIGINT SUM DEFAULT \"0\" COMMENT \"用户总消费\",\n   33:                 `max_dwell_time` INT MAX DEFAULT \"0\" COMMENT \"用户最大停留时间\",\n   34:                 `min_dwell_time` INT MIN DEFAULT \"99999\" COMMENT \"用户最小停留时间\"\n   35:             )"
+        },
+        {
+          "start_line": 40,
+          "end_line": 66,
+          "reason": "matched task/root-cause token",
+          "text": "   40:             );\n   41:         \"\"\"\n   42:         exception \"Distribution column[cost] is not key column\"\n   43:     }\n   44:     test {\n   45:         sql \"\"\"\n   46:             CREATE TABLE IF NOT EXISTS example_tbl_unique\n   47:             (\n   48:                 `user_id` LARGEINT NOT NULL COMMENT \"用户id\",\n   49:                 `username` VARCHAR(50) NOT NULL COMMENT \"用户昵称\",\n   50:                 `city` VARCHAR(20) COMMENT \"用户所在城市\",\n   51:                 `age` SMALLINT COMMENT \"用户年龄\",\n   52:                 `sex` TINYINT COMMENT \"用户性别\",\n   53:                 `PHONE` LARGEINT COMMENT \"用户电话\",\n   54:                 `address` VARCHAR(500) COMMENT \"用户地址\",\n   55:                 `register_time` DATETIME COMMENT \"用户注册时间\"\n   56:             )\n   57:             UNIQUE KEY(`user_id`, `username`)\n   58:             DISTRIBUTED BY HASH(`phone`) BUCKETS 1\n   59:             PROPERTIES (\n   60:             \"replication_allocation\" = \"tag.location.default: 1\"\n   61:             );\n   62:         \"\"\"\n   63:         exception \"Distribution column[phone] is not key column\"\n   64:     }\n   65: \n   66: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4047
+    },
+    {
+      "path": "be/test/olap/segments_key_bounds_truncation_test.cpp",
+      "score": 354.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_olap_segments_key_bounds_truncation_test_cpp, bounds, cpp, create, int, key, length, olap, segments, segments_key_bounds_truncation_test | Exact identifier overlap: key, varchar | Exact identifier overlap: key, varchar (file content)",
+      "selection_reason": "Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_olap_segments_key_bounds_truncation_test_cpp, bounds, cpp, create, int, key, length, olap, segments, segments_key_bounds_truncation_test | Exact identifier overlap: key, varchar | Exact identifier overlap: key, varchar (file content)",
+      "rule_ids": [],
+      "matched_terms": [
+        "be_test_olap_segments_key_bounds_truncation_test_cpp",
+        "bounds",
+        "cpp",
+        "create",
+        "int",
+        "key",
+        "length",
+        "olap",
+        "segments",
+        "segments_key_bounds_truncation_test",
+        "truncation",
+        "varchar"
+      ],
+      "symbols": [
+        {
+          "name": "SegmentsKeyBoundsTruncationTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 45,
+          "line_end": 45,
+          "signature": "class SegmentsKeyBoundsTruncationTest : public testing::Test {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "disable_segments_key_bounds_truncation",
+          "kind": "function",
+          "container": null,
+          "line_start": 72,
+          "line_end": 72,
+          "signature": "void disable_segments_key_bounds_truncation() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "create_schema",
+          "kind": "function",
+          "container": null,
+          "line_start": 76,
+          "line_end": 76,
+          "signature": "TabletSchemaSPtr create_schema(int varchar_length) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "do_trunacte",
+          "kind": "function",
+          "container": null,
+          "line_start": 238,
+          "line_end": 238,
+          "signature": "std::string do_trunacte(std::string key) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "segments_key_bounds_truncation_enabled",
+          "kind": "function",
+          "container": null,
+          "line_start": 248,
+          "line_end": 248,
+          "signature": "bool segments_key_bounds_truncation_enabled() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 27,
+          "end_line": 63,
+          "reason": "matched class symbol SegmentsKeyBoundsTruncationTest",
+          "text": "   27: \n   28: #include \"common/config.h\"\n   29: #include \"io/fs/local_file_system.h\"\n   30: #include \"olap/cumulative_compaction.h\"\n   31: #include \"olap/rowset/rowset_factory.h\"\n   32: #include \"olap/rowset/segment_v2/segment.h\"\n   33: #include \"olap/rowset/segment_v2/segment_writer.h\"\n   34: #include \"olap/storage_engine.h\"\n   35: #include \"olap/tablet_meta.h\"\n   36: #include \"olap/tablet_reader.h\"\n   37: #include \"olap/tablet_schema.h\"\n   38: #include \"runtime/exec_env.h\"\n   39: #include \"util/key_util.h\"\n   40: #include \"vec/olap/block_reader.h\"\n   41: \n   42: namespace doris {\n   43: static std::string kSegmentDir = \"./ut_dir/segments_key_bounds_truncation_test\";\n   44: \n   45: class SegmentsKeyBoundsTruncationTest : public testing::Test {\n   46: private:\n   47:     StorageEngine* engine_ref = nullptr;\n   48:     string absolute_dir;\n   49:     std::unique_ptr<DataDir> data_dir;\n   50:     int cur_version {2};\n   51: \n   52: public:\n   53:     void SetUp() override {\n   54:         auto st = io::global_local_filesystem()->delete_directory(kSegmentDir);\n   55:         ASSERT_TRUE(st.ok()) << st;\n   56:         st = io::global_local_filesystem()->create_directory(kSegmentDir);\n   57:         ASSERT_TRUE(st.ok()) << st;\n   58:         doris::EngineOptions options;\n   59:         auto engine = std::make_unique<StorageEngine>(options);\n   60:         engine_ref = engine.get();\n   61:         data_dir = std::make_unique<DataDir>(*engine_ref, kSegmentDir);\n   62:         ASSERT_TRUE(data_dir->update_capacity().ok());\n   63:         ExecEnv::GetInstance()->set_storage_engine(std::move(engine));"
+        },
+        {
+          "start_line": 220,
+          "end_line": 256,
+          "reason": "matched function symbol do_trunacte",
+          "text": "  220:         auto res = RowsetFactory::create_rowset_writer(*engine_ref, writer_context, is_vertical);\n  221:         EXPECT_TRUE(res.has_value()) << res.error();\n  222:         auto rowset_writer = std::move(res).value();\n  223: \n  224:         uint32_t num_rows = 0;\n  225:         for (const auto& block : blocks) {\n  226:             num_rows += block.rows();\n  227:             EXPECT_TRUE(rowset_writer->add_block(&block).ok());\n  228:             EXPECT_TRUE(rowset_writer->flush().ok());\n  229:         }\n  230: \n  231:         RowsetSharedPtr rowset;\n  232:         EXPECT_EQ(Status::OK(), rowset_writer->build(rowset));\n  233:         EXPECT_EQ(blocks.size(), rowset->rowset_meta()->num_segments());\n  234:         EXPECT_EQ(num_rows, rowset->rowset_meta()->num_rows());\n  235:         return rowset;\n  236:     }\n  237: \n  238:     std::string do_trunacte(std::string key) {\n  239:         if (segments_key_bounds_truncation_enabled()) {\n  240:             auto threshold = config::segments_key_bounds_truncation_threshold;\n  241:             if (key.size() > threshold) {\n  242:                 key.resize(threshold);\n  243:             }\n  244:         }\n  245:         return key;\n  246:     }\n  247: \n  248:     bool segments_key_bounds_truncation_enabled() {\n  249:         return (config::segments_key_bounds_truncation_threshold > 0);\n  250:     }\n  251: \n  252:     void check_key_bounds(const std::vector<std::vector<std::string>>& data,\n  253:                           const std::vector<KeyBoundsPB>& segments_key_bounds) {\n  254:         // 1. check size\n  255:         for (const auto& segments_key_bound : segments_key_bounds) {\n  256:             const auto& min_key = segments_key_bound.min_key();"
+        },
+        {
+          "start_line": 1,
+          "end_line": 21,
+          "reason": "matched task/root-cause token",
+          "text": "    1: // Licensed to the Apache Software Foundation (ASF) under one\n    2: // or more contributor license agreements.  See the NOTICE file\n    3: // distributed with this work for additional information\n    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: #include <gen_cpp/olap_file.pb.h>\n   19: #include <gen_cpp/segment_v2.pb.h>\n   20: #include <gtest/gtest.h>\n   21: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 6970
+    },
+    {
+      "path": "be/test/util/lru_multi_cache_test.cpp",
+      "score": 354.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_util_lru_multi_cache_test_cpp, cache, cpp, explicit, hash, int, key, lru, lru_multi_cache_test, multi | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content)",
+      "selection_reason": "Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_util_lru_multi_cache_test_cpp, cache, cpp, explicit, hash, int, key, lru, lru_multi_cache_test, multi | Exact identifier overlap: hash, key | Exact identifier overlap: hash, key (file content)",
+      "rule_ids": [],
+      "matched_terms": [
+        "be_test_util_lru_multi_cache_test_cpp",
+        "cache",
+        "cpp",
+        "explicit",
+        "hash",
+        "int",
+        "key",
+        "lru",
+        "lru_multi_cache_test",
+        "multi",
+        "util"
+      ],
+      "symbols": [
+        {
+          "name": "CollidingKey",
+          "kind": "struct",
+          "container": null,
+          "line_start": 30,
+          "line_end": 30,
+          "signature": "struct CollidingKey {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "std",
+          "kind": "struct",
+          "container": null,
+          "line_start": 41,
+          "line_end": 41,
+          "signature": "struct std::hash<CollidingKey> {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "operator",
+          "kind": "function",
+          "container": null,
+          "line_start": 42,
+          "line_end": 42,
+          "signature": "size_t operator()(const CollidingKey& k) const noexcept { return 0; }",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "TestType",
+          "kind": "function",
+          "container": null,
+          "line_start": 49,
+          "line_end": 49,
+          "signature": "explicit TestType(int i, float) : i(i) {}",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "LruMultiCacheTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 60,
+          "line_end": 60,
+          "signature": "class LruMultiCacheTest : public testing::Test {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 12,
+          "end_line": 48,
+          "reason": "matched struct symbol CollidingKey",
+          "text": "   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: //\n   18: // This file is copied from\n   19: // https://github.com/apache/impala/blob/master/be/src/util/lru-multi-cache-test.cc\n   20: // and modified by Doris\n   21: \n   22: #include <gtest/gtest-message.h>\n   23: #include <gtest/gtest-test-part.h>\n   24: \n   25: #include <memory>\n   26: \n   27: #include \"gtest/gtest_pred_impl.h\"\n   28: #include \"util/lru_multi_cache.inline.h\"\n   29: \n   30: struct CollidingKey {\n   31:     CollidingKey(const std::string& s) : s(s) {}\n   32:     CollidingKey(const char* s) : s(s) {}\n   33:     std::string s;\n   34: };\n   35: \n   36: bool operator==(const CollidingKey& k1, const CollidingKey& k2) {\n   37:     return k1.s == k2.s;\n   38: }\n   39: \n   40: template <>\n   41: struct std::hash<CollidingKey> {\n   42:     size_t operator()(const CollidingKey& k) const noexcept { return 0; }\n   43: };\n   44: \n   45: namespace doris {\n   46: \n   47: struct TestType {\n   48:     // Testing emplace_and_get with perfect forwarding"
+        },
+        {
+          "start_line": 53,
+          "end_line": 89,
+          "reason": "matched task/root-cause token",
+          "text": "   53:     TestType(const TestType&) = delete;\n   54:     TestType(TestType&&) = delete;\n   55: \n   56:     TestType& operator=(const TestType&) = delete;\n   57:     TestType& operator=(const TestType&&) = delete;\n   58: };\n   59: \n   60: class LruMultiCacheTest : public testing::Test {\n   61: public:\n   62:     void SetUp() override {}\n   63: \n   64:     void TearDown() override {}\n   65: };\n   66: \n   67: // Notation for implied state of inner data structure:\n   68: // 108 -> 107 -> .... -> 102 | (19) (18) (109)\n   69: // LRU list has 108 107 106 105 104 103 102 in this order, 7 elements available\n   70: // 19, 18 and 109 are currently in use\n   71: // 7 + 3 = 10 total elements in cache\n   72: \n   73: TEST(LruMultiCacheTest, BasicTests) {\n   74:     LruMultiCache<std::string, TestType> cache(100);\n   75: \n   76:     const size_t num_of_parallel_keys = 5;\n   77:     std::string keys[num_of_parallel_keys] = {\"a\", \"b\", \"c\", \"d\", \"e\"};\n   78:     int value_bases[num_of_parallel_keys] = {1, 10, 100, 1000, 10000};\n   79: \n   80:     for (size_t i = 0; i < 5; i++) {\n   81:         std::string& key = keys[i];\n   82:         int& value_base = value_bases[i];\n   83: \n   84:         // {}\n   85:         ASSERT_EQ(nullptr, cache.get(key).get());\n   86: \n   87:         auto value = cache.emplace_and_get(key, value_base, 1.0f);\n   88: \n   89:         ASSERT_EQ(nullptr, cache.get(key).get());"
+        },
+        {
+          "start_line": 93,
+          "end_line": 129,
+          "reason": "matched task/root-cause token",
+          "text": "   93:         // 1\n   94:         value = cache.get(key);\n   95: \n   96:         ASSERT_NE(nullptr, value.get());\n   97: \n   98:         value.release();\n   99: \n  100:         auto value2 = cache.emplace_and_get(key, value_base + 1, 1.0f);\n  101: \n  102:         value = cache.get(key);\n  103: \n  104:         ASSERT_EQ(value_base, value.get()->i);\n  105: \n  106:         value.release();\n  107:         value2.release();\n  108:         // 2 -> 1\n  109:     }\n  110: \n  111:     ASSERT_EQ(10, cache.size());\n  112:     ASSERT_EQ(10, cache.number_of_available_objects());\n  113: \n  114:     for (size_t i = 0; i < 5; i++) {\n  115:         std::string& key = keys[i];\n  116:         int& value_base = value_bases[i];\n  117: \n  118:         // 2 -> 1\n  119:         auto value2 = cache.get(key);\n  120: \n  121:         ASSERT_EQ(value_base + 1, value2.get()->i);\n  122: \n  123:         auto value = cache.get(key);\n  124: \n  125:         ASSERT_EQ(value_base, value.get()->i);\n  126: \n  127:         value2.release();\n  128:         value.release();\n  129: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 6009
+    },
+    {
+      "path": "be/src/pipeline/exec/aggregation_sink_operator.cpp",
+      "score": 349.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "BE execution/vectorized module inferred. | Token overlap: aggregate, cpp, create, execute, hash, key, local, runtime, table, unique | Exact identifier overlap: execute, hash, key | Exact identifier overlap: execute, hash, key (file content) | semantic path term:pipeline | semantic symbol term:execute,profile",
+      "selection_reason": "BE execution/vectorized module inferred. | Token overlap: aggregate, cpp, create, execute, hash, key, local, runtime, table, unique | Exact identifier overlap: execute, hash, key | Exact identifier overlap: execute, hash, key (file content) | semantic path term:pipeline | semantic symbol term:execute,profile",
+      "rule_ids": [
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "aggregate",
+        "cpp",
+        "create",
+        "execute",
+        "hash",
+        "key",
+        "local",
+        "runtime",
+        "table",
+        "unique"
+      ],
+      "symbols": [
+        {
+          "name": "Base",
+          "kind": "function",
+          "container": null,
+          "line_start": 52,
+          "line_end": 52,
+          "signature": ": Base(parent, state), _agg_profile_arena(std::make_unique<vectorized::Arena>()) {}",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::init",
+          "kind": "function",
+          "container": null,
+          "line_start": 54,
+          "line_end": 54,
+          "signature": "Status AggSinkLocalState::init(RuntimeState* state, LocalSinkStateInfo& info) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::open",
+          "kind": "function",
+          "container": null,
+          "line_start": 78,
+          "line_end": 78,
+          "signature": "Status AggSinkLocalState::open(RuntimeState* state) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_create_agg_status",
+          "kind": "function",
+          "container": null,
+          "line_start": 156,
+          "line_end": 156,
+          "signature": "Status AggSinkLocalState::_create_agg_status(vectorized::AggregateDataPtr data) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_execute_without_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 173,
+          "line_end": 173,
+          "signature": "Status AggSinkLocalState::_execute_without_key(vectorized::Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_merge_with_serialized_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 186,
+          "line_end": 186,
+          "signature": "Status AggSinkLocalState::_merge_with_serialized_key(vectorized::Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_memory_usage",
+          "kind": "function",
+          "container": null,
+          "line_start": 194,
+          "line_end": 194,
+          "signature": "size_t AggSinkLocalState::_memory_usage() const {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_update_memusage_with_serialized_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 220,
+          "line_end": 220,
+          "signature": "void AggSinkLocalState::_update_memusage_with_serialized_key() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_destroy_agg_status",
+          "kind": "function",
+          "container": null,
+          "line_start": 241,
+          "line_end": 241,
+          "signature": "Status AggSinkLocalState::_destroy_agg_status(vectorized::AggregateDataPtr data) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_merge_with_serialized_key_helper",
+          "kind": "function",
+          "container": null,
+          "line_start": 251,
+          "line_end": 251,
+          "signature": "Status AggSinkLocalState::_merge_with_serialized_key_helper(vectorized::Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_merge_without_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 383,
+          "line_end": 383,
+          "signature": "Status AggSinkLocalState::_merge_without_key(vectorized::Block* block) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "AggSinkLocalState::_update_memusage_without_key",
+          "kind": "function",
+          "container": null,
+          "line_start": 414,
+          "line_end": 414,
+          "signature": "void AggSinkLocalState::_update_memusage_without_key() {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 34,
+          "end_line": 70,
+          "reason": "matched function symbol Base",
+          "text": "   34: /// size or above. The sizes roughly correspond to hash table sizes where the bucket\n   35: /// arrays will fit in  a cache level. Intuitively, we don't want the working set of the\n   36: /// aggregation to expand to the next level of cache unless we're reducing the input\n   37: /// enough to outweigh the increased memory latency we'll incur for each hash table\n   38: /// lookup.\n   39: ///\n   40: /// Note that the current reduction achieved is not always a good estimate of the\n   41: /// final reduction. It may be biased either way depending on the ordering of the\n   42: /// input. If the input order is random, we will underestimate the final reduction\n   43: /// factor because the probability of a row having the same key as a previous row\n   44: /// increases as more input is processed.  If the input order is correlated with the\n   45: /// key, skew may bias the estimate. If high cardinality keys appear first, we\n   46: /// may overestimate and if low cardinality keys appear first, we underestimate.\n   47: /// To estimate the eventual reduction achieved, we estimate the final reduction\n   48: /// using the planner's estimated input cardinality and the assumption that input\n   49: /// is in a random order. This means that we assume that the reduction factor will\n   50: /// increase over time.\n   51: AggSinkLocalState::AggSinkLocalState(DataSinkOperatorXBase* parent, RuntimeState* state)\n   52:         : Base(parent, state), _agg_profile_arena(std::make_unique<vectorized::Arena>()) {}\n   53: \n   54: Status AggSinkLocalState::init(RuntimeState* state, LocalSinkStateInfo& info) {\n   55:     RETURN_IF_ERROR(Base::init(state, info));\n   56:     SCOPED_TIMER(Base::exec_time_counter());\n   57:     SCOPED_TIMER(Base::_init_timer);\n   58:     _agg_data = Base::_shared_state->agg_data.get();\n   59:     _agg_arena_pool = Base::_shared_state->agg_arena_pool.get();\n   60:     _hash_table_size_counter = ADD_COUNTER(profile(), \"HashTableSize\", TUnit::UNIT);\n   61:     _hash_table_memory_usage =\n   62:             ADD_COUNTER_WITH_LEVEL(Base::profile(), \"MemoryUsageHashTable\", TUnit::BYTES, 1);\n   63:     _serialize_key_arena_memory_usage = ADD_COUNTER_WITH_LEVEL(\n   64:             Base::profile(), \"MemoryUsageSerializeKeyArena\", TUnit::BYTES, 1);\n   65: \n   66:     _build_timer = ADD_TIMER(Base::profile(), \"BuildTime\");\n   67:     _merge_timer = ADD_TIMER(Base::profile(), \"MergeTime\");\n   68:     _expr_timer = ADD_TIMER(Base::profile(), \"ExprTime\");\n   69:     _deserialize_data_timer = ADD_TIMER(Base::profile(), \"DeserializeAndMergeTime\");\n   70:     _hash_table_compute_timer = ADD_TIMER(Base::profile(), \"HashTableComputeTime\");"
+        },
+        {
+          "start_line": 138,
+          "end_line": 174,
+          "reason": "matched function symbol AggSinkLocalState::_create_agg_status",
+          "text": "  138:     }\n  139:     for (auto& evaluator : p._aggregate_evaluators) {\n  140:         Base::_shared_state->aggregate_evaluators.push_back(evaluator->clone(state, p._pool));\n  141:     }\n  142:     for (auto& evaluator : Base::_shared_state->aggregate_evaluators) {\n  143:         evaluator->set_timer(_merge_timer, _expr_timer);\n  144:     }\n  145:     // move _create_agg_status to open not in during prepare,\n  146:     // because during prepare and open thread is not the same one,\n  147:     // this could cause unable to get JVM\n  148:     if (Base::_shared_state->probe_expr_ctxs.empty()) {\n  149:         // _create_agg_status may acquire a lot of memory, may allocate failed when memory is very few\n  150:         RETURN_IF_ERROR(_create_agg_status(_agg_data->without_key));\n  151:         _shared_state->agg_data_created_without_key = true;\n  152:     }\n  153:     return Status::OK();\n  154: }\n  155: \n  156: Status AggSinkLocalState::_create_agg_status(vectorized::AggregateDataPtr data) {\n  157:     auto& shared_state = *Base::_shared_state;\n  158:     for (int i = 0; i < shared_state.aggregate_evaluators.size(); ++i) {\n  159:         try {\n  160:             shared_state.aggregate_evaluators[i]->create(\n  161:                     data + shared_state.offsets_of_aggregate_states[i]);\n  162:         } catch (...) {\n  163:             for (int j = 0; j < i; ++j) {\n  164:                 shared_state.aggregate_evaluators[j]->destroy(\n  165:                         data + shared_state.offsets_of_aggregate_states[j]);\n  166:             }\n  167:             throw;\n  168:         }\n  169:     }\n  170:     return Status::OK();\n  171: }\n  172: \n  173: Status AggSinkLocalState::_execute_without_key(vectorized::Block* block) {\n  174:     DCHECK(_agg_data->without_key != nullptr);"
+        },
+        {
+          "start_line": 176,
+          "end_line": 212,
+          "reason": "matched function symbol AggSinkLocalState::_memory_usage",
+          "text": "  176:     for (int i = 0; i < Base::_shared_state->aggregate_evaluators.size(); ++i) {\n  177:         RETURN_IF_ERROR(Base::_shared_state->aggregate_evaluators[i]->execute_single_add(\n  178:                 block,\n  179:                 _agg_data->without_key + Base::_parent->template cast<AggSinkOperatorX>()\n  180:                                                  ._offsets_of_aggregate_states[i],\n  181:                 _agg_arena_pool));\n  182:     }\n  183:     return Status::OK();\n  184: }\n  185: \n  186: Status AggSinkLocalState::_merge_with_serialized_key(vectorized::Block* block) {\n  187:     if (_shared_state->reach_limit) {\n  188:         return _merge_with_serialized_key_helper<true, false>(block);\n  189:     } else {\n  190:         return _merge_with_serialized_key_helper<false, false>(block);\n  191:     }\n  192: }\n  193: \n  194: size_t AggSinkLocalState::_memory_usage() const {\n  195:     if (0 == _get_hash_table_size()) {\n  196:         return 0;\n  197:     }\n  198:     size_t usage = 0;\n  199:     if (_agg_arena_pool) {\n  200:         usage += _agg_arena_pool->size();\n  201:     }\n  202: \n  203:     if (Base::_shared_state->aggregate_data_container) {\n  204:         usage += Base::_shared_state->aggregate_data_container->memory_usage();\n  205:     }\n  206: \n  207:     std::visit(vectorized::Overload {[&](std::monostate& arg) -> void {\n  208:                                          throw doris::Exception(ErrorCode::INTERNAL_ERROR,\n  209:                                                                 \"uninited hash table\");\n  210:                                      },\n  211:                                      [&](auto& agg_method) -> void {\n  212:                                          auto data = agg_method.hash_table;"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10652
+    },
+    {
+      "path": "be/src/vec/exec/format/orc/vorc_reader.cpp",
+      "score": 348.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "heuristic",
+      "reason": "BE execution/vectorized module inferred. | Token overlap: before, cache, check, column, columns, cpp, create, execute, format, input | Exact identifier overlap: execute, properties | Exact identifier overlap: execute, key, properties, varchar (file content) | semantic symbol term:execute,profile,read",
+      "selection_reason": "BE execution/vectorized module inferred. | Token overlap: before, cache, check, column, columns, cpp, create, execute, format, input | Exact identifier overlap: execute, properties | Exact identifier overlap: execute, key, properties, varchar (file content) | semantic symbol term:execute,profile,read",
+      "rule_ids": [
+        "plan_or_execution_regression"
+      ],
+      "matched_terms": [
+        "before",
+        "cache",
+        "check",
+        "column",
+        "columns",
+        "cpp",
+        "create",
+        "execute",
+        "format",
+        "id",
+        "input",
+        "int",
+        "length",
+        "name",
+        "properties",
+        "rows",
+        "runtime",
+        "stream"
+      ],
+      "symbols": [
+        {
+          "name": "RuntimeState",
+          "kind": "class",
+          "container": null,
+          "line_start": 86,
+          "line_end": 86,
+          "signature": "class RuntimeState;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "FileCachePolicy",
+          "kind": "class",
+          "container": null,
+          "line_start": 89,
+          "line_end": 89,
+          "signature": "enum class FileCachePolicy : uint8_t;",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "ORCFileInputStream::read",
+          "kind": "function",
+          "container": null,
+          "line_start": 115,
+          "line_end": 115,
+          "signature": "void ORCFileInputStream::read(void* buf, uint64_t length, uint64_t offset) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "StripeStreamInputStream::read",
+          "kind": "function",
+          "container": null,
+          "line_start": 140,
+          "line_end": 140,
+          "signature": "void StripeStreamInputStream::read(void* buf, uint64_t length, uint64_t offset) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "OrcReader::_collect_profile_before_close",
+          "kind": "function",
+          "container": null,
+          "line_start": 215,
+          "line_end": 215,
+          "signature": "void OrcReader::_collect_profile_before_close() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "OrcReader::_create_file_reader",
+          "kind": "function",
+          "container": null,
+          "line_start": 274,
+          "line_end": 274,
+          "signature": "Status OrcReader::_create_file_reader() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "OrcReader::_init_read_columns",
+          "kind": "function",
+          "container": null,
+          "line_start": 398,
+          "line_end": 398,
+          "signature": "Status OrcReader::_init_read_columns() {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "OrcReader::_check_acid_schema",
+          "kind": "function",
+          "container": null,
+          "line_start": 433,
+          "line_end": 433,
+          "signature": "bool OrcReader::_check_acid_schema(const orc::Type& type) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "OrcReader::_check_slot_can_push_down",
+          "kind": "function",
+          "container": null,
+          "line_start": 675,
+          "line_end": 675,
+          "signature": "bool OrcReader::_check_slot_can_push_down(const VExprSPtr& expr) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "OrcReader::_check_literal_can_push_down",
+          "kind": "function",
+          "container": null,
+          "line_start": 694,
+          "line_end": 694,
+          "signature": "bool OrcReader::_check_literal_can_push_down(const VExprSPtr& expr, size_t child_id) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "OrcReader::_check_rest_children_can_push_down",
+          "kind": "function",
+          "container": null,
+          "line_start": 709,
+          "line_end": 709,
+          "signature": "bool OrcReader::_check_rest_children_can_push_down(const VExprSPtr& expr) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "OrcReader::_check_expr_can_push_down",
+          "kind": "function",
+          "container": null,
+          "line_start": 724,
+          "line_end": 724,
+          "signature": "bool OrcReader::_check_expr_can_push_down(const VExprSPtr& expr) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 68,
+          "end_line": 104,
+          "reason": "matched class symbol RuntimeState",
+          "text": "   68: #include \"vec/core/block.h\"\n   69: #include \"vec/core/column_with_type_and_name.h\"\n   70: #include \"vec/core/types.h\"\n   71: #include \"vec/data_types/data_type_array.h\"\n   72: #include \"vec/data_types/data_type_map.h\"\n   73: #include \"vec/data_types/data_type_nullable.h\"\n   74: #include \"vec/data_types/data_type_struct.h\"\n   75: #include \"vec/exec/format/orc/orc_file_reader.h\"\n   76: #include \"vec/exec/format/table/transactional_hive_common.h\"\n   77: #include \"vec/exprs/vbloom_predicate.h\"\n   78: #include \"vec/exprs/vdirect_in_predicate.h\"\n   79: #include \"vec/exprs/vectorized_fn_call.h\"\n   80: #include \"vec/exprs/vexpr_fwd.h\"\n   81: #include \"vec/exprs/vin_predicate.h\"\n   82: #include \"vec/exprs/vruntimefilter_wrapper.h\"\n   83: #include \"vec/runtime/vdatetime_value.h\"\n   84: \n   85: namespace doris {\n   86: class RuntimeState;\n   87: namespace io {\n   88: struct IOContext;\n   89: enum class FileCachePolicy : uint8_t;\n   90: } // namespace io\n   91: } // namespace doris\n   92: \n   93: namespace doris::vectorized {\n   94: #include \"common/compile_check_begin.h\"\n   95: // TODO: we need to determine it by test.\n   96: static constexpr uint32_t MAX_DICT_CODE_PREDICATE_TO_REWRITE = std::numeric_limits<uint32_t>::max();\n   97: static constexpr char EMPTY_STRING_FOR_OVERFLOW[ColumnString::MAX_STRINGS_OVERFLOW_SIZE] = \"\";\n   98: // Because HIVE 0.11 & 0.12 does not support precision and scale for decimal\n   99: // The decimal type of orc file produced by HIVE 0.11 & 0.12 are DECIMAL(0,0)\n  100: // We should set a default precision and scale for these orc files.\n  101: static constexpr int decimal_precision_for_hive11 = BeConsts::MAX_DECIMAL128_PRECISION;\n  102: static constexpr int decimal_scale_for_hive11 = 10;\n  103: \n  104: #define FOR_FLAT_ORC_COLUMNS(M)                            \\"
+        },
+        {
+          "start_line": 122,
+          "end_line": 158,
+          "reason": "matched function symbol StripeStreamInputStream::read",
+          "text": "  122:         size_t loop_read;\n  123:         Slice result(out + has_read, length - has_read);\n  124:         Status st = _tracing_file_reader->read_at(offset + has_read, result, &loop_read, _io_ctx);\n  125:         if (!st.ok()) {\n  126:             throw orc::ParseError(\n  127:                     strings::Substitute(\"Failed to read $0: $1\", _file_name, st.to_string()));\n  128:         }\n  129:         if (loop_read == 0) {\n  130:             break;\n  131:         }\n  132:         has_read += loop_read;\n  133:     }\n  134:     if (has_read != length) {\n  135:         throw orc::ParseError(strings::Substitute(\"Try to read $0 bytes from $1, actually read $2\",\n  136:                                                   length, has_read, _file_name));\n  137:     }\n  138: }\n  139: \n  140: void StripeStreamInputStream::read(void* buf, uint64_t length, uint64_t offset) {\n  141:     uint64_t has_read = 0;\n  142:     char* out = reinterpret_cast<char*>(buf);\n  143:     while (has_read < length) {\n  144:         if (UNLIKELY(_io_ctx && _io_ctx->should_stop)) {\n  145:             throw orc::ParseError(\"stop\");\n  146:         }\n  147:         size_t loop_read;\n  148:         Slice result(out + has_read, length - has_read);\n  149:         Status st = _inner_reader->read_at(offset + has_read, result, &loop_read, _io_ctx);\n  150:         if (!st.ok()) {\n  151:             throw orc::ParseError(\n  152:                     strings::Substitute(\"Failed to read $0: $1\", _file_name, st.to_string()));\n  153:         }\n  154:         if (loop_read == 0) {\n  155:             break;\n  156:         }\n  157:         has_read += loop_read;\n  158:     }"
+        },
+        {
+          "start_line": 197,
+          "end_line": 233,
+          "reason": "matched function symbol OrcReader::_collect_profile_before_close",
+          "text": "  197:           _scan_range(range),\n  198:           _ctz(ctz),\n  199:           _file_system(nullptr),\n  200:           _io_ctx(io_ctx),\n  201:           _enable_lazy_mat(enable_lazy_mat),\n  202:           _enable_filter_by_min_max(true),\n  203:           _dict_cols_has_converted(false) {\n  204:     _meta_cache = meta_cache;\n  205:     _init_system_properties();\n  206:     _init_file_description();\n  207: }\n  208: \n  209: OrcReader::~OrcReader() {\n  210:     if (_obj_pool && _obj_pool.get()) {\n  211:         _obj_pool->clear();\n  212:     }\n  213: }\n  214: \n  215: void OrcReader::_collect_profile_before_close() {\n  216:     if (_profile != nullptr) {\n  217:         COUNTER_UPDATE(_orc_profile.column_read_time, _statistics.column_read_time);\n  218:         COUNTER_UPDATE(_orc_profile.get_batch_time, _statistics.get_batch_time);\n  219:         COUNTER_UPDATE(_orc_profile.create_reader_time, _statistics.create_reader_time);\n  220:         COUNTER_UPDATE(_orc_profile.init_column_time, _statistics.init_column_time);\n  221:         COUNTER_UPDATE(_orc_profile.set_fill_column_time, _statistics.set_fill_column_time);\n  222:         COUNTER_UPDATE(_orc_profile.decode_value_time, _statistics.decode_value_time);\n  223:         COUNTER_UPDATE(_orc_profile.decode_null_map_time, _statistics.decode_null_map_time);\n  224:         COUNTER_UPDATE(_orc_profile.predicate_filter_time, _statistics.predicate_filter_time);\n  225:         COUNTER_UPDATE(_orc_profile.dict_filter_rewrite_time, _statistics.dict_filter_rewrite_time);\n  226:         COUNTER_UPDATE(_orc_profile.lazy_read_filtered_rows, _statistics.lazy_read_filtered_rows);\n  227:         COUNTER_UPDATE(_orc_profile.file_footer_read_calls, _statistics.file_footer_read_calls);\n  228:         COUNTER_UPDATE(_orc_profile.file_footer_hit_cache, _statistics.file_footer_hit_cache);\n  229:         if (_file_input_stream != nullptr) {\n  230:             _file_input_stream->collect_profile_before_close();\n  231:         }\n  232:     }\n  233: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9737
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Review changed files, selected tests, and risks before generating a patch."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "mysql_local_load_request_semantics"
+    ],
+    "domains": [
+      "load_ingestion"
+    ],
+    "production_candidates": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "build_cost_class": "fe_full"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+        "executable": true,
+        "build_cost_class": "fe_full"
+      }
+    ],
+    "semantic_review_required": false,
+    "regression_authoring": [
+      {
+        "rule_id": "mysql_local_load_request_semantics",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "auto"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+      "fe/fe-core/src/test/java/org/apache/doris/load/loadv2/LoadJobTest.java",
+      "regression-test/suites/ddl_p0/unique_aggregate_key_hash_check.groovy",
+      "be/test/olap/segments_key_bounds_truncation_test.cpp",
+      "be/test/util/lru_multi_cache_test.cpp"
+    ],
+    "sql_hints": [
+      "test_mysql_load",
+      "unique_aggregate_key_hash_check"
+    ],
+    "terms": [
+      "aggregate",
+      "be_test_olap_segments_key_bounds_truncation_test_cpp",
+      "be_test_util_lru_multi_cache_test_cpp",
+      "bounds",
+      "cache",
+      "check",
+      "cpp",
+      "ddl",
+      "ddl_p0",
+      "fe_fe_core_src_test_java_org_apache_doris_load_loadv2_load_job_test_java",
+      "groovy",
+      "hash",
+      "job",
+      "key",
+      "load",
+      "load_job_test",
+      "load_p0",
+      "loadv2",
+      "lru",
+      "lru_multi_cache_test",
+      "multi",
+      "mysql",
+      "mysql_load",
+      "olap",
+      "regression_test_suites_ddl_p0_unique_aggregate_key_hash_check_groovy",
+      "regression_test_suites_load_p0_mysql_load_test_mysql_load_groovy",
+      "segments",
+      "segments_key_bounds_truncation_test",
+      "test_mysql_load",
+      "truncation",
+      "unique",
+      "unique_aggregate_key_hash_check",
+      "util"
+    ],
+    "active_profiles": [
+      "load_ingestion",
+      "backup_restore"
+    ],
+    "active_profile_weights": {
+      "load_ingestion": "high",
+      "backup_restore": "medium"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/IngestionLoadJob.java",
+          "score": 81.0,
+          "reason": "production expansion path terms: job, load, loadv2 | production expansion symbol terms: check, ddl, hash, job, load, olap | matched production symbols: IngestionLoadJob, cancelJobWithoutCheck, cancelJob, getLoadTableIds, getLoadMeta, checkState | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+          "score": 75.0,
+          "reason": "production expansion path terms: job, load | production expansion symbol terms: check, job, key, load, olap, unique | matched production symbols: RoutineLoadJob, JobState, setOptional, setRoutineLoadDesc, getRoutineLoadStatistic, getState | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BrokerLoadJob.java",
+          "score": 73.5,
+          "reason": "production expansion path terms: job, load, loadv2 | production expansion symbol terms: ddl, job, key, load, olap | matched production symbols: BrokerLoadJob, unprotectedExecuteJob, createPendingTask, createTask, afterCommit, getLoadJobFinalOperation | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadJob.java",
+          "score": 73.5,
+          "reason": "production expansion path terms: job, load, loadv2 | production expansion symbol terms: check, ddl, job, key, load | matched production symbols: LoadJob, getState, getJobType, initLoadProgress, updateProgress, setLoadFileInfo | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManager.java",
+          "score": 67.5,
+          "reason": "production expansion path terms: load, loadv2 | production expansion symbol terms: check, ddl, job, load, mysql | matched production symbols: LoadManager, createLoadJobFromStmt, unprotectedGetUnfinishedJobNum, getMysqlLoadManager, replayCreateLoadJob, createLoadJob | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/KafkaRoutineLoadJob.java",
+          "score": 67.5,
+          "reason": "production expansion path terms: job, load | production expansion symbol terms: cache, check, ddl, job, load | matched production symbols: KafkaRoutineLoadJob, convertCustomProperties, divideRoutineLoadJob, checkCommitInfo, updateProgressAndOffsetsCache, unprotectRenewTask | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/BulkLoadJob.java",
+          "score": 66.0,
+          "reason": "production expansion path terms: job, load, loadv2 | production expansion symbol terms: check, ddl, job, load | matched production symbols: BulkLoadJob, fromLoadStmt, checkAndSetDataSourceInfo, auditFinishedLoadJob, fromInsertStmt | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "score": 58.5,
+          "reason": "production expansion path terms: load, loadv2, mysql | production expansion symbol terms: job, load, mysql | matched production symbols: MysqlLoadManager, MySqlLoadContext, MySqlLoadFailRecord, executeMySqlLoadJobFromStmt, cancelMySqlLoad, getErrorUrlByLoadId | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+          "score": 54.0,
+          "reason": "production expansion path terms: job | production expansion symbol terms: check, ddl, job, olap | matched production symbols: CloudRestoreJob, checkIfNeedCancel, checkStorageVault, prepareAndSendSnapshotTaskForOlapTable, createDownloadTask, resetPartitionForRestore | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadManager.java",
+          "score": 54.0,
+          "reason": "production expansion path terms: load | production expansion symbol terms: check, job, load, multi | matched production symbols: RoutineLoadManager, getAllRoutineLoadJobs, getActiveRoutineLoadJobs, addMultiLoadTaskTxnIdToRoutineLoadJobId, getRoutineLoadJobByMultiLoadTaskTxnId, removeMultiLoadTaskTxnIdToRoutineLoadJobId | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/DeleteJob.java",
+          "score": 52.5,
+          "reason": "production expansion path terms: job, load | production expansion symbol terms: check, job, olap | matched production symbols: DeleteJob, checkAndUpdateQuorum, setTargetTbl, getTable, buildWith, getSelectedPartitions | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/InsertLoadJob.java",
+          "score": 51.0,
+          "reason": "production expansion path terms: job, load, loadv2 | production expansion symbol terms: job, load | matched production symbols: InsertLoadJob | semantic supporting candidate"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": []
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/IngestionLoadJob.java",
+      "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+      "fe/fe-common/src/main/java/org/apache/doris/common/io/Roaring64Map.java"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/IngestionLoadJob.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/io/Roaring64Map.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 86932,
+    "remaining_bytes": 175212,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": true,
+      "scored_files": 18687,
+      "trimmed_files": 10896,
+      "evidence_score_floor": 130.0,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadManager.java",
+          "ranking_score": 88.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "be/src/runtime/runtime_state.h",
+          "ranking_score": 82.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/load/DeleteHandler.java",
+          "ranking_score": 80.5,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/main/java/org/apache/doris/load/ExportMgr.java",
+          "ranking_score": 80.5,
+          "reason": "weak_context_below_direct_evidence"
+        }
+      ],
+      "trimmed_sample_truncated": true,
+      "authorization_granted": false,
+      "omitted_source_candidates": 2225,
+      "direct_evidence_files": 11,
+      "protected_files": 11
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-66419-mysql-load-reserved-identifier",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-11-08T08:34:52Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-10-27-v1.31-semantic-review-contract"
+    },
+    "run_manifest": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/patch-plan.json",
+        "exists": true,
+        "sha256": "0666bcaff8de9e2228a647623f0a87050d4fbb127505fe510cce6564c7cb71e7",
+        "size": 9272,
+        "run_id": "issue-66419-mysql-load-reserved-identifier",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/repo-index/summary.json",
+        "exists": true,
+        "sha256": "7ff3dcbda819b81f847d5392dc1a5430cafb95d61250fe214c6726891bd3f9d1",
+        "size": 4546
+      },
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/repo-index/files.jsonl",
+        "exists": true,
+        "sha256": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+        "size": 14869038
+      },
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/repo-index/symbols.jsonl",
+        "exists": true,
+        "sha256": "fb775c398ae732ba9fdca73e1ffea24824dc0e4d9f24b95333543515f0d73539",
+        "size": 27281494
+      },
+      {
+        "path": "/private/tmp/v018-final-clean.iFa2g6/non-regression/nine-case-workspace/repo-index/tests.jsonl",
+        "exists": true,
+        "sha256": "60950507b8a10eae05d260446df56d83d8a974c9fdf92dde96abe81802dab5b5",
+        "size": 7477755
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

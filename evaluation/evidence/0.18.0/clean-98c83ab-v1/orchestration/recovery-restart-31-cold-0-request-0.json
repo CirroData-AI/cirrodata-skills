@@ -1,0 +1,39 @@
+{
+  "report_path": "/private/tmp/v018-final-clean.iFa2g6/recovery/workspace/runs/restart-31-cold-0/investigation-v2/0001.json",
+  "sha256": "fffdaf334c0de2e2d9ef61ca15d24f5e726306c617c2ed2283ffa372486bf819",
+  "report": {
+    "schema_version": "cirrodata.fragment-investigation/v1",
+    "run_id": "restart-31-cold-0",
+    "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "input_sha256": "365146e54fbb3ae270410d82c91dc1cbb790f650901826ce138b2922744ac5ad",
+    "parent_sha256": null,
+    "request_sha256": "8e86ec628110127ac2e0bdf92826ad07a81387b5ce15390d2799b22df873e4ca",
+    "sequence": 1,
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "blob_id": "c575bed5cc7c40d1a5d371426a2348dc5b5984fd",
+        "offset": 0,
+        "length": 4096,
+        "terms": [
+          "rewriteSql"
+        ],
+        "text": "// Licensed to the Apache Software Foundation (ASF) under one\n// or more contributor license agreements.  See the NOTICE file\n// distributed with this work for additional information\n// regarding copyright ownership.  The ASF licenses this file\n// to you under the Apache License, Version 2.0 (the\n// \"License\"); you may not use this file except in compliance\n// with the License.  You may obtain a copy of the License at\n//\n//   http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing,\n// software distributed under the License is distributed on an\n// \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n// KIND, either express or implied.  See the License for the\n// specific language governing permissions and limitations\n// under the License.\n\npackage org.apache.doris.nereids.trees.plans.commands.info;\n\nimport org.apache.doris.catalog.Column;\nimport org.apache.doris.common.AnalysisException;\nimport org.apache.doris.common.ErrorCode;\nimport org.apache.doris.common.ErrorReport;\nimport org.apache.doris.common.FeNameFormat;\nimport org.apache.doris.common.Pair;\nimport org.apache.doris.common.UserException;\nimport org.apache.doris.nereids.CascadesContext;\nimport org.apache.doris.nereids.DorisParser;\nimport org.apache.doris.nereids.DorisParser.NamedExpressionContext;\nimport org.apache.doris.nereids.DorisParser.NamedExpressionSeqContext;\nimport org.apache.doris.nereids.DorisParserBaseVisitor;\nimport org.apache.doris.nereids.NereidsPlanner;\nimport org.apache.doris.nereids.StatementContext;\nimport org.apache.doris.nereids.analyzer.UnboundResultSink;\nimport org.apache.doris.nereids.jobs.executor.AbstractBatchJobExecutor;\nimport org.apache.doris.nereids.jobs.rewrite.RewriteJob;\nimport org.apache.doris.nereids.parser.NereidsParser;\nimport org.apache.doris.nereids.properties.OrderKey;\nimport org.apache.doris.nereids.properties.PhysicalProperties;\nimport org.apache.doris.nereids.rules.analysis.AnalyzeCTE;\nimport org.apache.doris.nereids.rules.analysis.BindExpression;\nimport org.apache.doris.nereids.rules.analysis.BindRelation;\nimport org.apache.doris.nereids.rules.analysis.CheckPolicy;\nimport org.apache.doris.nereids.rules.analysis.EliminateLogicalPreAggOnHint;\nimport org.apache.doris.nereids.rules.analysis.EliminateLogicalSelectHint;\nimport org.apache.doris.nereids.trees.expressions.Expression;\nimport org.apache.doris.nereids.trees.expressions.NamedExpression;\nimport org.apache.doris.nereids.trees.expressions.Slot;\nimport org.apache.doris.nereids.trees.expressions.visitor.DefaultExpressionVisitor;\nimport org.apache.doris.nereids.trees.plans.Plan;\nimport org.apache.doris.nereids.trees.plans.commands.ExplainCommand.ExplainLevel;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalAggregate;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalCTEAnchor;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalFileSink;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalFilter;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalGenerate;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalHaving;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalJoin;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalPlan;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalProject;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalRepeat;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalSort;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalTopN;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalView;\nimport org.apache.doris.nereids.trees.plans.logical.LogicalWindow;\nimport org.apache.doris.nereids.trees.plans.visitor.DefaultPlanVisitor;\nimport org.apache.doris.nereids.types.DataType;\nimport org.apache.doris.nereids.types.NullType;\nimport org.apache.doris.nereids.types.TinyIntType;\nimport org.apache.doris.nereids.util.TypeCoercionUtils;\nimport org.apache.doris.nereids.util.Utils;\nimport org.apache.doris.qe.ConnectContext;\n\nimport com.google.common.collect.ImmutableSet;\nimport com.google.common.collect.Lists",
+        "excerpt_sha256": "a4cb84fbedc9c085c76c3da435542450d7d7e106deb9ef47408af5e9d1f1c66f",
+        "line_start": 1,
+        "symbols": [],
+        "reused": false
+      }
+    ],
+    "producer_sha256": "88fd23fee06e003174dcf874470ede1bf108d824486e80a0bfda283711a4d0f7",
+    "round_read_bytes": 18177,
+    "cumulative_read_bytes": 18177,
+    "cache_read_bytes": 0,
+    "allowed_files": [],
+    "required_tests": [],
+    "automatic_mutation_authorized": false,
+    "semantic_correctness": "not_evaluated",
+    "selection_source": "explicit_caller_request",
+    "symbol_relations": []
+  }
+}

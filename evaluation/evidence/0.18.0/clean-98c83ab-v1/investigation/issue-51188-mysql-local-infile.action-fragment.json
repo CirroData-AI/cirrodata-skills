@@ -1,0 +1,69 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "v018-clean-issue-51188-mysql-local-infile",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "de2bf69922c215455b7dbae1b43a5cfd95cb7a447d6e9c0a921365a620ef015b",
+  "parent_sha256": null,
+  "request_sha256": "7ed6301122c9642db2f01d0ef0b466a77ec05ae6bbce6fbc1011d2eec3142369",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+      "blob_id": "27a057817085263d284ae9b17f41bad56878c74c",
+      "offset": 1713,
+      "length": 8192,
+      "terms": [
+        "MysqlChannel"
+      ],
+      "text": "public class MysqlChannel implements BytesChannel {\n    // logger for this class\n    private static final Logger LOG = LogManager.getLogger(MysqlChannel.class);\n    // max length which one MySQL physical can hold, if one logical packet is bigger than this,\n    // one packet will split to many packets\n    public static final int MAX_PHYSICAL_PACKET_LENGTH = 0xffffff;\n    // MySQL packet header length\n    protected static final int PACKET_HEADER_LEN = 4;\n    // SSL packet header length\n    protected static final int SSL_PACKET_HEADER_LEN = 5;\n    // next sequence id to receive or send\n    protected int sequenceId;\n    // channel connected with client\n    private StreamConnection conn;\n    // used to receive/send header, avoiding new this many time.\n    protected ByteBuffer headerByteBuffer;\n    protected ByteBuffer defaultBuffer;\n    protected ByteBuffer sslHeaderByteBuffer;\n    protected ByteBuffer tempBuffer;\n    protected ByteBuffer remainingBuffer;\n    protected ByteBuffer sendBuffer;\n\n    protected ByteBuffer decryptAppData;\n    protected ByteBuffer encryptNetData;\n\n    // for log and show\n    protected String remoteHostPortString;\n    protected String remoteIp;\n    protected boolean isSend;\n\n    protected boolean isSslMode;\n    protected boolean isSslHandshaking;\n    private SSLEngine sslEngine;\n\n    protected volatile MysqlSerializer serializer = MysqlSerializer.newInstance();\n\n    // mysql flag CLIENT_DEPRECATE_EOF\n    private boolean clientDeprecatedEOF;\n\n    // mysql flag CLIENT_MULTI_STATEMENTS\n    private boolean clientMultiStatements;\n\n    private ConnectContext context;\n\n    protected MysqlChannel() {\n        // For DummyMysqlChannel\n    }\n\n    public void setClientDeprecatedEOF() {\n        clientDeprecatedEOF = true;\n    }\n\n    public boolean clientDeprecatedEOF() {\n        return clientDeprecatedEOF;\n    }\n\n    public void setClientMultiStatements() {\n        clientMultiStatements = true;\n    }\n\n    public boolean clientMultiStatements() {\n        return clientMultiStatements;\n    }\n\n    public MysqlChannel(StreamConnection connection, ConnectContext context) {\n        Preconditions.checkNotNull(connection);\n        this.sequenceId = 0;\n        this.isSend = false;\n        this.remoteHostPortString = \"\";\n        this.remoteIp = \"\";\n        this.conn = connection;\n\n        // if proxy protocal is enabled, the remote address will be got from proxy protocal header\n        // and overwrite the original remote address.\n        if (connection.getPeerAddress() instanceof InetSocketAddress) {\n            InetSocketAddress address = (InetSocketAddress) connection.getPeerAddress();\n            remoteHostPortString = NetUtils\n                    .getHostPortInAccessibleFormat(address.getHostString(), address.getPort());\n            remoteIp = address.getAddress().getHostAddress();\n        } else {\n            // Reach here, what's it?\n            remoteHostPortString = connection.getPeerAddress().toString();\n            remoteIp = connection.getPeerAddress().toString();\n        }\n        this.defaultBuffer = ByteBuffer.allocate(16 * 1024);\n        this.headerByteBuffer = ByteBuffer.allocate(PACKET_HEADER_LEN);\n        this.sendBuffer = ByteBuffer.allocate(2 * 1024 * 1024);\n        this.context = context;\n    }\n\n    public void initSslBuffer() {\n        // allocate buffer when needed.\n        this.remainingBuffer = ByteBuffer.allocate(16 * 1024);\n        this.remainingBuffer.flip();\n        this.tempBuffer = ByteBuffer.allocate(16 * 1024);\n        this.sslHeaderByteBuffer = ByteBuffer.allocate(SSL_PACKET_HEADER_LEN);\n    }\n\n    public void setSequenceId(int sequenceId) {\n        this.sequenceId = sequenceId;\n    }\n\n    public String getRemoteIp() {\n        return remoteIp;\n    }\n\n    public void setSslEngine(SSLEngine sslEngine) {\n        this.sslEngine = sslEngine;\n        decryptAppData = ByteBuffer.allocate(sslEngine.getSession().getApplicationBufferSize() * 2);\n        encryptNetData = ByteBuffer.allocate(sslEngine.getSession().getPacketBufferSize() * 2);\n    }\n\n    public void setSslMode(boolean sslMode) {\n        isSslMode = sslMode;\n        if (isSslMode) {\n            // channel in ssl mode means handshake phase has finished.\n            isSslHandshaking = false;\n        }\n    }\n\n    public void setSslHandshaking(boolean sslHandshaking) {\n        isSslHandshaking = sslHandshaking;\n    }\n\n    private int packetId() {\n        byte[] header = headerByteBuffer.array();\n        return header[3] & 0xFF;\n    }\n\n    private int packetLen(boolean isSslHeader) {\n        if (isSslHeader) {\n            byte[] header = sslHeaderByteBuffer.array();\n            return (header[4] & 0xFF) | ((header[3] & 0XFF) << 8);\n        } else {\n            byte[] header = headerByteBuffer.array();\n            return (header[0] & 0xFF) | ((header[1] & 0XFF) << 8) | ((header[2] & 0XFF) << 16);\n        }\n    }\n\n    private void accSequenceId() {\n        sequenceId++;\n        if (sequenceId > 255) {\n            sequenceId = 0;\n        }\n    }\n\n    // Close channel\n    public void close() {\n        try {\n            conn.close();\n        } catch (IOException e) {\n            LOG.warn(\"Close channel exception, ignore.\");\n        }\n    }\n\n    // all packet header is not encrypted, packet body is not sure.\n    protected int readAll(ByteBuffer dstBuf, boolean isHeader) throws IOException {\n        int readLen = 0;\n        if (!dstBuf.hasRemaining()) {\n            return 0;\n        }\n        if (remainingBuffer != null && remainingBuffer.hasRemaining()) {\n            int oldLen = dstBuf.position();\n            while (dstBuf.hasRemaining()) {\n                dstBuf.put(remainingBuffer.get());\n            }\n            return dstBuf.position() - oldLen;\n        }\n        try {\n            while (dstBuf.remaining() != 0) {\n                int ret = Channels.readBlocking(conn.getSourceChannel(), dstBuf, context.getNetReadTimeout(),\n                        TimeUnit.SECONDS);\n                // return -1 when remote peer close the channel\n                if (ret == -1) {\n                    decryptData(dstBuf, isHeader);\n                    return readLen;\n                }\n                readLen += ret;\n            }\n            decryptData(dstBuf, isHeader);\n        } catch (IOException e) {\n            if (LOG.isDebugEnabled()) {\n                LOG.debug(\"Read channel exception, ignore.\", e);\n            }\n            return 0;\n        }\n        return readLen;\n    }\n\n    @Override\n    public int read(ByteBuffer dstBuf) {\n        int readLen = 0;\n        try {\n            while (dstBuf.remaining() != 0) {\n                int ret = Channels.readBlocking(conn.getSourceChannel(), dstBuf, context.getNetReadTimeout(),\n                        TimeUnit.SECONDS);\n                // return -1 when remote peer close the channel\n                if (ret == -1) {\n                    return 0;\n                }\n                readLen += ret;\n            }\n        } catch (IOException e) {\n            if (LOG.isDebugEnabled()) {\n                LOG.debug(\"Read channel exception, ignore.\", e);\n            }\n            return 0;\n        }\n        return readLen;\n    }\n\n    @Override\n    public int testReadWithTimeout(ByteBuffer dstBuf, long timeoutMs) {\n        Preconditions.checkArgument(dstBuf.remaining() == 1, dstBuf.remaining());\n        try {\n            return Channels.readBlocking(conn.getSourceChannel(), dstBuf, timeoutMs, TimeUnit.MILLISECONDS);\n        } catch (IOException e) {\n            if (LOG.isDebugEnabled()) {\n                LOG.debug(\"Read channel exception, ignore.\", e);\n            }\n            return -1;\n        }\n    }\n\n    protected void decryptData(ByteBuffer dstBuf, boolean isHeader) throws SSLException {\n        // after decrypt, we get a mysql packet with mysql header.\n        if (!isSslMode || isHeader) {\n            return;\n        }\n        dstBuf.flip();\n        decryptAppData.clear();\n        // unwrap will remove ssl header.\n        while (true) {\n            SSLEngineResult result = sslEngine.unwrap(dstBuf, decryptAppData);\n            if (result.getStatus() == SSLEngineResult.Status.OK\n                    && result.getHandshakeStatus() != SSLE",
+      "excerpt_sha256": "a440c5e1b96e0377b68f93182a0ba2a97214d9808b890d3441e2ad87aa4c4303",
+      "line_start": 45,
+      "symbols": [
+        {
+          "term": "MysqlChannel",
+          "kind": "type_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MysqlChannel",
+          "kind": "function_definition",
+          "line": 45,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MysqlChannel",
+          "kind": "function_definition",
+          "line": 65,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MysqlChannel",
+          "kind": "code_reference",
+          "line": 3,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "88fd23fee06e003174dcf874470ede1bf108d824486e80a0bfda283711a4d0f7",
+  "round_read_bytes": 25822,
+  "cumulative_read_bytes": 25822,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+      "term": "MysqlChannel",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}
