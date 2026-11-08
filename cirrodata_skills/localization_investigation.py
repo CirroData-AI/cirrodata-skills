@@ -188,13 +188,22 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         return {item.decode("utf-8").removeprefix(baseline + ":") for item in raw.split(b"\0") if item}
 
     relation_hits, relation_binding = [], None
+    dependency_boundaries = None
     business = None
     business_candidates = {}
     companion_records = []
+    entry_records = []
+    entry_type_mismatches = []
     if relation_index is not None:
+        from .dependency_boundaries import describe_gitlinks
+        dependency_boundaries = describe_gitlinks(git_output(repo, 'ls-tree', '-r', '-z', '--full-tree', baseline))
         from .business_navigation import BusinessSymbols
         business = BusinessSymbols(repo, relation_index, baseline, features)
         business_candidates = business.candidates
+        for operation in features['operations']:
+            if operation['id'] in business.unfocused_setup_demotions:
+                operation['retrieval_priority'] = 1
+                operation['statement_role_hint'] = 'possible_setup_behind_description_declarations'
         from .relation_index import query_relations, navigation_keys
         relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
                                                          features['function_calls'] + terms + navigation_keys(problem) + business.type_keys)
@@ -213,6 +222,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     for path, proposal in proposals.items():
         candidates.setdefault(path, set()).update(proposal["operation_tokens"])
         candidates[path].update(r['symbol'] for r in proposal.get('indexed_declarations', []))
+        if proposal.get('indexed_type'):
+            candidates[path].add(proposal['indexed_type'])
     ranked = sorted(candidates, key=lambda path: (proposals.get(path, {}).get('retrieval_priority', 0),
                                                 path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
                                                 -len(candidates[path]), path))
@@ -295,11 +306,31 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             inspected_bytes += len(content)
             inspected_files += 1
             text = content.decode("utf-8", errors="replace")
+            origin = proposals.get(path, {}).get('companion_origin', {})
+            if origin.get('confidence') == 'written_receiver_type_candidate':
+                from .java_navigation import java_layout
+                actual_types = {t['qualified_name'] for t in java_layout(text)['types']}
+                expected_type = origin['expected_qualified_name']
+                matched_type = expected_type in actual_types
+                for record in companion_records:
+                    if record['path'] == path and record['confidence'] == 'written_receiver_type_candidate':
+                        record['target_type_status'] = 'exact_import_type_present' if matched_type else 'qualified_type_mismatch'
+                if not matched_type:
+                    entry_type_mismatches.append({'path': path, 'blob_id': blob,
+                        'expected_qualified_name': expected_type, 'actual_types': sorted(actual_types),
+                        'status': 'rejected_as_typed_companion_not_semantic_counterevidence'})
+                    companion_paths.discard(path)
+                    if path not in direct_matches:
+                        continue
             if business is not None and path in business_candidates and path not in companion_paths:
+                entry, typed_related, typed_truncated = business.entry_companions(text, path)
+                if entry['methods'] or entry['gaps']:
+                    entry_records.append({'path': path, 'blob_id': blob, **entry})
+                    candidates[path].update(r['symbol'] for r in entry['methods'])
                 getter_related, truncated = business.getter_companions(text, path)
                 accessor_related, accessor_truncated = business.accessor_companions(text, path)
-                related = (accessor_related + getter_related)[:4]
-                truncated |= accessor_truncated or len(accessor_related + getter_related) > 4
+                related = (typed_related + accessor_related + getter_related)[:4]
+                truncated |= typed_truncated or accessor_truncated or len(typed_related + accessor_related + getter_related) > 4
                 getter_companions_truncated |= truncated
                 companion_records.extend({'source_path': path, **record} for record in related)
                 for record in related:
@@ -404,16 +435,13 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                                 item["kind"] == "test", -len(item["matched_terms"]), item["path"]))
     semantic_terms = ({token for operation in features["operations"] for token in operation["symbol_tokens"]}
                       | set(features["conversion_target_types"][:4]))
+    from .test_clue_selection import select_clues
+    selected, deferred_test_clues = select_clues(files, max_files)
     assessment = assess_scope_and_tests(files, features, incomplete=bool(
         (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
         or any(item["implementation_evidence_incomplete"] for item in files if item["kind"] == "source")
         or semantic_terms - set(semantic_probes) or len(features["conversion_target_types"]) > 4))
-    # Reserve a test-review clue only when it cannot displace the sole source slot.
-    selected = files[:max_files]
-    test_clues = [item for item in files if item["kind"] == "test" and item["symbol_evidence"]]
-    if max_files >= 2 and test_clues and not any(item["kind"] == "test" for item in selected):
-        selected = selected[:max_files - 1] + test_clues[:1]
     hypothesis_schedule = None
     if relation_index is not None:
         from .investigation_hypotheses import schedule_hypotheses
@@ -455,6 +483,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                        "inspected_files": inspected_files, "inspected_bytes": inspected_bytes,
                        "golden_files": golden_files, "golden_bytes": golden_bytes,
                        "golden_deferred": golden_deferred,
+                       "deferred_test_review": deferred_test_clues,
                        "inspection_deferred": inspection_deferred, "excluded_comment_only": excluded_comment_only,
                        "excluded_no_operation_evidence": excluded_no_operation_evidence,
                        "files_truncated": len(ranked) > max_files,
@@ -476,7 +505,11 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             'final_selection': 'evidence_ranked_not_group_quota',
         }
         report['budget']['hypothesis_schedule'] = hypothesis_schedule
+        report['budget']['dependency_boundaries'] = dependency_boundaries
         report['budget']['business_navigation'] = {**business.stats(), 'getter_companions': [r for r in companion_records if r['confidence'] == 'declared_getter_return_candidate'],
+            'entry_method_evidence': entry_records,
+            'entry_type_mismatches': entry_type_mismatches,
+            'written_receiver_companions': [r for r in companion_records if r['confidence'] == 'written_receiver_type_candidate'],
             'accessor_pair_companions': [r for r in companion_records if r['confidence'] == 'lexical_accessor_pair_candidate'],
             'getter_companions_truncated': getter_companions_truncated,
             'getter_companions_are_necessary_files': False, 'max_companions_per_source': 4,

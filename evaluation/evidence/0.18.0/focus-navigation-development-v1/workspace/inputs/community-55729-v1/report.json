@@ -1,0 +1,4259 @@
+{
+  "schema_version": "cirrodata.localization-investigation/v2",
+  "run_id": "community-55729-v1",
+  "mode": "investigation_only",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "f7b4ed22aa603d24c1f01855d4d29fe396790bbe8b7a389f89eb749b7f172f55",
+  "status": "clues_found",
+  "search_terms": [
+    "NullPointerException"
+  ],
+  "files": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+      "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+      "kind": "source",
+      "matched_terms": [
+        "LogDiscardPolicy",
+        "LogDiscardPolicyThrowException",
+        "throw"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "unmapped_description_declared_type",
+        "operation_tokens": [
+          "throw"
+        ],
+        "score": 3,
+        "retrieval_priority": 0,
+        "indexed_type": "LogDiscardPolicyThrowException",
+        "indexed_declarations": [],
+        "declared_focus_terms": [
+          "throw"
+        ],
+        "focus_term_document_frequency": {
+          "throw": 2
+        },
+        "statement_name_compounds": [],
+        "confidence": "indexed_type_name_only",
+        "runtime_dispatch_resolved": false,
+        "ownership_verified": false
+      },
+      "native_symbol_candidates": [
+        "LogDiscardPolicyThrowException",
+        "newDaemonCacheThreadPoolThrowException"
+      ],
+      "direct_term_matches": [
+        "LogDiscardPolicy",
+        "LogDiscardPolicyThrowException"
+      ],
+      "direct_evidence_strength": 5,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "LogDiscardPolicy",
+          "kind": "type_definition",
+          "line": 346,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "LogDiscardPolicy",
+          "kind": "function_definition",
+          "line": 353,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "LogDiscardPolicy",
+          "kind": "code_reference",
+          "line": 100,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "LogDiscardPolicy",
+          "kind": "code_reference",
+          "line": 102,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "LogDiscardPolicy",
+          "kind": "code_reference",
+          "line": 122,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "LogDiscardPolicy",
+          "kind": "code_reference",
+          "line": 348,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "LogDiscardPolicyThrowException",
+          "kind": "type_definition",
+          "line": 365,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "LogDiscardPolicyThrowException",
+          "kind": "function_definition",
+          "line": 369,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "LogDiscardPolicyThrowException",
+          "kind": "code_reference",
+          "line": 136,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "LogDiscardPolicyThrowException",
+          "kind": "code_reference",
+          "line": 367,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "newDaemonCacheThreadPoolThrowException",
+          "kind": "function_definition",
+          "line": 132,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "throw",
+          "kind": "code_reference",
+          "line": 274,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "throw",
+          "kind": "code_reference",
+          "line": 321,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "throw",
+          "kind": "code_reference",
+          "line": 329,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "throw",
+          "kind": "code_reference",
+          "line": 337,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "throw",
+          "kind": "code_reference",
+          "line": 377,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "throw",
+          "kind": "code_reference",
+          "line": 404,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "LogDiscardPolicy",
+          "line": 353,
+          "end_line": 356,
+          "status": "body_inspected",
+          "body_sha256": "95a69be8c3b8937560a3c239dfba96a4761864a7d8c19a14d1b661c6d6899c8d",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "AtomicLong"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "LogDiscardPolicyThrowException",
+          "line": 369,
+          "end_line": 371,
+          "status": "body_inspected",
+          "body_sha256": "464677758aa7d6c9bf57a3aea3c294c9d9b6367ed6bdafabebba26bd7e66962f",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "newDaemonCacheThreadPoolThrowException",
+          "line": 132,
+          "end_line": 137,
+          "status": "body_inspected",
+          "body_sha256": "dd9da4cf68a24e44096b04818ffbe621ff63567c5ce00e054c108e17fa1b1707",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "LogDiscardPolicyThrowException",
+            "SynchronousQueue",
+            "newDaemonThreadPool"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+      "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+      "kind": "source",
+      "matched_terms": [
+        "NormalCdf",
+        "normal",
+        "visitNormalCdf"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "unmapped_description_declared_type",
+        "operation_tokens": [
+          "normal"
+        ],
+        "score": 3,
+        "retrieval_priority": 0,
+        "indexed_type": "NormalCdf",
+        "indexed_declarations": [],
+        "declared_focus_terms": [
+          "normal"
+        ],
+        "focus_term_document_frequency": {
+          "normal": 2
+        },
+        "statement_name_compounds": [],
+        "confidence": "indexed_type_name_only",
+        "runtime_dispatch_resolved": false,
+        "ownership_verified": false
+      },
+      "native_symbol_candidates": [
+        "NormalCdf",
+        "visitNormalCdf"
+      ],
+      "direct_term_matches": [
+        "NormalCdf",
+        "visitNormalCdf"
+      ],
+      "direct_evidence_strength": 5,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "NormalCdf",
+          "kind": "type_definition",
+          "line": 36,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "NormalCdf",
+          "kind": "function_definition",
+          "line": 47,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "NormalCdf",
+          "kind": "code_reference",
+          "line": 60,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "NormalCdf",
+          "kind": "code_reference",
+          "line": 62,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "visitNormalCdf",
+          "kind": "code_reference",
+          "line": 67,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "NormalCdf",
+          "line": 47,
+          "end_line": 49,
+          "status": "body_inspected",
+          "body_sha256": "e9bbbbfa7b1771f02d3bab58eba120fe80167e0af4957d67e52a23a0b84c27be",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-common/src/main/java/org/apache/doris/common/jmockit/ThrowOfCheckedException.java",
+      "blob_id": "4dfc44ae3ca452312380e987292c2d366da85bab",
+      "kind": "source",
+      "matched_terms": [
+        "ThrowOfCheckedException",
+        "throw"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "unmapped_description_declared_type",
+        "operation_tokens": [
+          "throw"
+        ],
+        "score": 3,
+        "retrieval_priority": 0,
+        "indexed_type": "ThrowOfCheckedException",
+        "indexed_declarations": [],
+        "declared_focus_terms": [
+          "throw"
+        ],
+        "focus_term_document_frequency": {
+          "throw": 2
+        },
+        "statement_name_compounds": [],
+        "confidence": "indexed_type_name_only",
+        "runtime_dispatch_resolved": false,
+        "ownership_verified": false
+      },
+      "native_symbol_candidates": [
+        "ThrowOfCheckedException",
+        "doThrow"
+      ],
+      "direct_term_matches": [
+        "ThrowOfCheckedException"
+      ],
+      "direct_evidence_strength": 5,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "ThrowOfCheckedException",
+          "kind": "type_definition",
+          "line": 11,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ThrowOfCheckedException",
+          "kind": "code_reference",
+          "line": 14,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ThrowOfCheckedException",
+          "kind": "code_reference",
+          "line": 20,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ThrowOfCheckedException",
+          "kind": "comment_reference",
+          "line": 9,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "doThrow",
+          "kind": "function_definition",
+          "line": 18,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "throw",
+          "kind": "code_reference",
+          "line": 15,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "doThrow",
+          "line": 18,
+          "end_line": 21,
+          "status": "body_inspected",
+          "body_sha256": "1398182c81f7654e5294b46fd41518c3951a1114f1556a17bc5be0006a8e6de5",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "newInstanceUsingDefaultConstructor"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+      "blob_id": "0e6456b108e3735d7e4be4d46d4283512a9163a9",
+      "kind": "source",
+      "matched_terms": [
+        "MetaNotFoundException",
+        "found"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "unmapped_description_declared_type",
+        "operation_tokens": [
+          "found"
+        ],
+        "score": 3,
+        "retrieval_priority": 0,
+        "indexed_type": "MetaNotFoundException",
+        "indexed_declarations": [],
+        "declared_focus_terms": [
+          "found"
+        ],
+        "focus_term_document_frequency": {
+          "found": 3
+        },
+        "statement_name_compounds": [],
+        "confidence": "indexed_type_name_only",
+        "runtime_dispatch_resolved": false,
+        "ownership_verified": false
+      },
+      "native_symbol_candidates": [
+        "MetaNotFoundException"
+      ],
+      "direct_term_matches": [
+        "MetaNotFoundException"
+      ],
+      "direct_evidence_strength": 5,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "MetaNotFoundException",
+          "kind": "type_definition",
+          "line": 23,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MetaNotFoundException",
+          "kind": "function_definition",
+          "line": 24,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MetaNotFoundException",
+          "kind": "function_definition",
+          "line": 28,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MetaNotFoundException",
+          "kind": "function_definition",
+          "line": 33,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MetaNotFoundException",
+          "kind": "function_definition",
+          "line": 37,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MetaNotFoundException",
+          "kind": "function_definition",
+          "line": 41,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "MetaNotFoundException",
+          "line": 24,
+          "end_line": 26,
+          "status": "body_inspected",
+          "body_sha256": "7e33bef980783ce4af1fe7cb65978a27bb477df9174583b4726c919c98a194ac",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "MetaNotFoundException",
+          "line": 28,
+          "end_line": 31,
+          "status": "body_inspected",
+          "body_sha256": "5b08e7aa21c688bf165e6a3c73083c6ed36af9ed58316eaf9e2757ea44d0f08d",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "setMysqlErrorCode",
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "MetaNotFoundException",
+          "line": 33,
+          "end_line": 35,
+          "status": "body_inspected",
+          "body_sha256": "2e3babf98ade249a0f66a9ae2fd73306ce27cdf315660b70a25b52d30e995f21",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "MetaNotFoundException",
+          "line": 37,
+          "end_line": 39,
+          "status": "body_inspected",
+          "body_sha256": "9fa8124b47e053f09205a91d5a809080345b02ff281abca2b532728183a5ca93",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "MetaNotFoundException",
+          "line": 41,
+          "end_line": 43,
+          "status": "body_inspected",
+          "body_sha256": "62ed7246fa602051f874b58dda2a0227f2a5f5d7805d90e05599f8247f3f6b47",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+      "blob_id": "f7d19c3f844ddd5860f8b6cd5445b864561ea28d",
+      "kind": "source",
+      "matched_terms": [
+        "MetaNotFoundException",
+        "found"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "unmapped_description_declared_type",
+        "operation_tokens": [
+          "found"
+        ],
+        "score": 3,
+        "retrieval_priority": 0,
+        "indexed_type": "MetaNotFoundException",
+        "indexed_declarations": [],
+        "declared_focus_terms": [
+          "found"
+        ],
+        "focus_term_document_frequency": {
+          "found": 3
+        },
+        "statement_name_compounds": [],
+        "confidence": "indexed_type_name_only",
+        "runtime_dispatch_resolved": false,
+        "ownership_verified": false
+      },
+      "native_symbol_candidates": [
+        "MetaNotFoundException"
+      ],
+      "direct_term_matches": [
+        "MetaNotFoundException"
+      ],
+      "direct_evidence_strength": 5,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "MetaNotFoundException",
+          "kind": "type_definition",
+          "line": 25,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MetaNotFoundException",
+          "kind": "function_definition",
+          "line": 31,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MetaNotFoundException",
+          "kind": "function_definition",
+          "line": 40,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MetaNotFoundException",
+          "kind": "function_definition",
+          "line": 49,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "MetaNotFoundException",
+          "kind": "function_definition",
+          "line": 53,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "MetaNotFoundException",
+          "line": 31,
+          "end_line": 38,
+          "status": "body_inspected",
+          "body_sha256": "f1c09165e72f9c9d183ba2bc90ad6edfd1ba5defe9af7f8d9a6941344903a813",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "MetaNotFoundException",
+          "line": 40,
+          "end_line": 47,
+          "status": "body_inspected",
+          "body_sha256": "44aeeb92d4416174ac13974665fe2e9295d7d5b3dbd4007e1cfe0be4d26a2bc1",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "MetaNotFoundException",
+          "line": 49,
+          "end_line": 51,
+          "status": "body_inspected",
+          "body_sha256": "513772e10ec5e37c28a670a70f1c64f9f0dd1b206719b29c1eaa17bde070ca44",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "empty",
+            "this"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "MetaNotFoundException",
+          "line": 53,
+          "end_line": 55,
+          "status": "body_inspected",
+          "body_sha256": "4284239d9abbaa50dc7dd600a67b03b1361f158b42d706e4226154d4c90f08c8",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "empty",
+            "this"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+      "blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+      "kind": "source",
+      "matched_terms": [
+        "TransactionNotFoundException",
+        "found"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "unmapped_description_declared_type",
+        "operation_tokens": [
+          "found"
+        ],
+        "score": 3,
+        "retrieval_priority": 0,
+        "indexed_type": "TransactionNotFoundException",
+        "indexed_declarations": [],
+        "declared_focus_terms": [
+          "found"
+        ],
+        "focus_term_document_frequency": {
+          "found": 3
+        },
+        "statement_name_compounds": [],
+        "confidence": "indexed_type_name_only",
+        "runtime_dispatch_resolved": false,
+        "ownership_verified": false
+      },
+      "native_symbol_candidates": [
+        "TransactionNotFoundException"
+      ],
+      "direct_term_matches": [
+        "TransactionNotFoundException"
+      ],
+      "direct_evidence_strength": 5,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "TransactionNotFoundException",
+          "kind": "type_definition",
+          "line": 20,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "TransactionNotFoundException",
+          "kind": "function_definition",
+          "line": 22,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "TransactionNotFoundException",
+          "kind": "function_definition",
+          "line": 26,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "TransactionNotFoundException",
+          "kind": "function_definition",
+          "line": 30,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "TransactionNotFoundException",
+          "line": 22,
+          "end_line": 24,
+          "status": "body_inspected",
+          "body_sha256": "f754c6c4782becfd244efa0b07710bac6f9535629beaed2aa57e9132964c9a00",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "TransactionNotFoundException",
+          "line": 26,
+          "end_line": 28,
+          "status": "body_inspected",
+          "body_sha256": "62ed7246fa602051f874b58dda2a0227f2a5f5d7805d90e05599f8247f3f6b47",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "TransactionNotFoundException",
+          "line": 30,
+          "end_line": 32,
+          "status": "body_inspected",
+          "body_sha256": "54e29350200e336ebcd9c4861e11df2b6207446b529fd46b5d50d26dd169ae2d",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/util/runtime_profile.h",
+      "blob_id": "c518416b76ad750aee335ad3216d7d9d7501bab7",
+      "kind": "source",
+      "matched_terms": [
+        "NonZeroCounter",
+        "non"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "unmapped_description_declared_type",
+        "operation_tokens": [
+          "non"
+        ],
+        "score": 3,
+        "retrieval_priority": 0,
+        "indexed_type": "NonZeroCounter",
+        "indexed_declarations": [],
+        "declared_focus_terms": [
+          "non"
+        ],
+        "focus_term_document_frequency": {
+          "non": 5
+        },
+        "statement_name_compounds": [],
+        "confidence": "indexed_type_name_only",
+        "runtime_dispatch_resolved": false,
+        "ownership_verified": false
+      },
+      "native_symbol_candidates": [
+        "NonZeroCounter"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "NonZeroCounter",
+          "kind": "type_definition",
+          "line": 318,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "NonZeroCounter",
+          "kind": "function_definition",
+          "line": 320,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "NonZeroCounter",
+          "kind": "code_reference",
+          "line": 325,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "NonZeroCounter",
+          "kind": "code_reference",
+          "line": 434,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "NonZeroCounter",
+          "kind": "comment_reference",
+          "line": 317,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "non",
+          "kind": "comment_reference",
+          "line": 393,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "non",
+          "kind": "comment_reference",
+          "line": 421,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "non",
+          "kind": "comment_reference",
+          "line": 440,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "NonZeroCounter",
+          "line": 320,
+          "end_line": 322,
+          "status": "body_inspected",
+          "body_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/vec/functions/math.cpp",
+      "blob_id": "711a92ebb9df20c78c54aa77143269883e6f8443",
+      "kind": "source",
+      "matched_terms": [
+        "FunctionNormalCdf",
+        "normal"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "unmapped_description_declared_type",
+        "operation_tokens": [
+          "normal"
+        ],
+        "score": 3,
+        "retrieval_priority": 0,
+        "indexed_type": "FunctionNormalCdf",
+        "indexed_declarations": [],
+        "declared_focus_terms": [
+          "normal"
+        ],
+        "focus_term_document_frequency": {
+          "normal": 2
+        },
+        "statement_name_compounds": [],
+        "confidence": "indexed_type_name_only",
+        "runtime_dispatch_resolved": false,
+        "ownership_verified": false
+      },
+      "native_symbol_candidates": [],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "FunctionNormalCdf",
+          "kind": "type_definition",
+          "line": 377,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "FunctionNormalCdf",
+          "kind": "code_reference",
+          "line": 383,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "FunctionNormalCdf",
+          "kind": "code_reference",
+          "line": 489,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/common/UserException.java",
+      "blob_id": "c70a436d212fc17a824b9e24725109d3fa8fca9e",
+      "kind": "source",
+      "matched_terms": [
+        "UserException"
+      ],
+      "editable": false,
+      "evidence_kind": "exact_identifier_reference",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {},
+      "native_symbol_candidates": [],
+      "direct_term_matches": [
+        "UserException"
+      ],
+      "direct_evidence_strength": 5,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "UserException",
+          "kind": "type_definition",
+          "line": 25,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "UserException",
+          "kind": "function_definition",
+          "line": 29,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "UserException",
+          "kind": "function_definition",
+          "line": 35,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "UserException",
+          "kind": "function_definition",
+          "line": 41,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "UserException",
+          "kind": "function_definition",
+          "line": 47,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "UserException",
+          "kind": "function_definition",
+          "line": 53,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "UserException",
+          "line": 29,
+          "end_line": 33,
+          "status": "body_inspected",
+          "body_sha256": "a3e0a13b70cd57ec32b2716959546dc40684a5df77d053055452fad0b566d13e",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "nullToEmpty",
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "UserException",
+          "line": 35,
+          "end_line": 39,
+          "status": "body_inspected",
+          "body_sha256": "ea49a30fc3de3f492c60e9c46b2e8e5f4ee9d637a9ba8d1d389ba7a0d2b5cc86",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "UserException",
+          "line": 41,
+          "end_line": 45,
+          "status": "body_inspected",
+          "body_sha256": "312e6b74bac1be5c2a8b8fe37ca44ca13300209d1a4da7b00814c47af4a6547b",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "nullToEmpty",
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "UserException",
+          "line": 47,
+          "end_line": 51,
+          "status": "body_inspected",
+          "body_sha256": "ff77c857bd4ba8261713a719cf1b7a9f13d32116a7c4922c0c5190ceb8817d9a",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "nullToEmpty",
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "UserException",
+          "line": 53,
+          "end_line": 57,
+          "status": "body_inspected",
+          "body_sha256": "1211c00a5660cf0c1fef32b224b669df3e39b00774ffe6db8915a487e389f5cf",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "nullToEmpty",
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java",
+      "blob_id": "97c0e851db66d31df4a6b545995871073f7988e4",
+      "kind": "source",
+      "matched_terms": [
+        "ScalarFunction"
+      ],
+      "editable": false,
+      "evidence_kind": "exact_identifier_reference",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {},
+      "native_symbol_candidates": [],
+      "direct_term_matches": [
+        "ScalarFunction"
+      ],
+      "direct_evidence_strength": 5,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "ScalarFunction",
+          "kind": "type_definition",
+          "line": 30,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ScalarFunction",
+          "kind": "function_definition",
+          "line": 31,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ScalarFunction",
+          "kind": "function_definition",
+          "line": 35,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ScalarFunction",
+          "kind": "function_definition",
+          "line": 39,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "ScalarFunction",
+          "line": 31,
+          "end_line": 33,
+          "status": "body_inspected",
+          "body_sha256": "eca6d9790d8dc1a560f84c828b21e831eb3a17984fc89a86f7709ef6cd557d82",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "ScalarFunction",
+          "line": 35,
+          "end_line": 37,
+          "status": "body_inspected",
+          "body_sha256": "2ee27e51e100e62296e88e6be5baf7046453daa3b65eee2527638355f0c7fb09",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "this"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "ScalarFunction",
+          "line": 39,
+          "end_line": 41,
+          "status": "body_inspected",
+          "body_sha256": "c8d73256b58e59c2febfe406d67374e906a6de406dfdfae60a72baf6f51a6685",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/common/util/ListUtilTest.java",
+      "blob_id": "21652d4f186194d0937b6fda624168f040950997",
+      "kind": "test",
+      "matched_terms": [
+        "NullPointerException"
+      ],
+      "editable": false,
+      "evidence_kind": "exact_identifier_reference",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {},
+      "native_symbol_candidates": [],
+      "direct_term_matches": [
+        "NullPointerException"
+      ],
+      "direct_evidence_strength": 3,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "NullPointerException",
+          "kind": "code_reference",
+          "line": 123,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    }
+  ],
+  "problem_features": {
+    "projection": "conservative_sql_features",
+    "sql_context": true,
+    "projection_limits": [
+      "not_a_sql_parser",
+      "statement_spans_not_full_grammar",
+      "AS_target_types_only",
+      "call_scan_limit_4096_chars"
+    ],
+    "function_calls": [],
+    "operations": [],
+    "statement_heads": [
+      [
+        "create",
+        "table"
+      ],
+      [
+        "show",
+        "transaction"
+      ],
+      [
+        "show",
+        "transaction"
+      ]
+    ],
+    "conversion_target_types": [],
+    "direct_terms": [
+      "NullPointerException"
+    ],
+    "excluded_background_identifiers": [
+      "label_a",
+      "label_b",
+      "replication_num"
+    ],
+    "semantic_correctness": "not_evaluated",
+    "focus_terms": [
+      "a",
+      "error",
+      "exception",
+      "existent",
+      "for",
+      "found",
+      "instead",
+      "label",
+      "non",
+      "normal",
+      "not",
+      "null",
+      "of",
+      "pointer",
+      "show",
+      "throws",
+      "transaction"
+    ],
+    "query_source": {
+      "kind": "bound_behavior_input",
+      "sha256": "1415961c787c62ee435769b3065adb6bdd2079647192d69c8b3c0cf9c3e896fe"
+    }
+  },
+  "semantics_policy_sha256": "dcfae9df4d933ce64ccc78e0dda440b06012eda9358dc73af22e5a0e06cc916e",
+  "review_assessment": {
+    "scope": {
+      "decision": "evidence_required",
+      "candidate_groups": [
+        {
+          "path": "fe/fe-common/src/main/java/org/apache/doris/common/jmockit/ThrowOfCheckedException.java",
+          "blob_id": "4dfc44ae3ca452312380e987292c2d366da85bab",
+          "anchor": "direct_definition",
+          "evidence": [
+            {
+              "term": "ThrowOfCheckedException",
+              "kind": "type_definition",
+              "line": 11,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": []
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+          "blob_id": "0e6456b108e3735d7e4be4d46d4283512a9163a9",
+          "anchor": "direct_definition",
+          "evidence": [
+            {
+              "term": "MetaNotFoundException",
+              "kind": "type_definition",
+              "line": 23,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "MetaNotFoundException",
+              "kind": "function_definition",
+              "line": 24,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "MetaNotFoundException",
+              "kind": "function_definition",
+              "line": 28,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "MetaNotFoundException",
+              "kind": "function_definition",
+              "line": 33,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "MetaNotFoundException",
+              "kind": "function_definition",
+              "line": 37,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "MetaNotFoundException",
+              "kind": "function_definition",
+              "line": 41,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": []
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+          "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+          "anchor": "direct_definition",
+          "evidence": [
+            {
+              "term": "LogDiscardPolicy",
+              "kind": "type_definition",
+              "line": 346,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "LogDiscardPolicy",
+              "kind": "function_definition",
+              "line": 353,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "LogDiscardPolicyThrowException",
+              "kind": "type_definition",
+              "line": 365,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "LogDiscardPolicyThrowException",
+              "kind": "function_definition",
+              "line": 369,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": []
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/common/UserException.java",
+          "blob_id": "c70a436d212fc17a824b9e24725109d3fa8fca9e",
+          "anchor": "direct_definition",
+          "evidence": [
+            {
+              "term": "UserException",
+              "kind": "type_definition",
+              "line": 25,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "UserException",
+              "kind": "function_definition",
+              "line": 29,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "UserException",
+              "kind": "function_definition",
+              "line": 35,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "UserException",
+              "kind": "function_definition",
+              "line": 41,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "UserException",
+              "kind": "function_definition",
+              "line": 47,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "UserException",
+              "kind": "function_definition",
+              "line": 53,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": []
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+          "blob_id": "f7d19c3f844ddd5860f8b6cd5445b864561ea28d",
+          "anchor": "direct_definition",
+          "evidence": [
+            {
+              "term": "MetaNotFoundException",
+              "kind": "type_definition",
+              "line": 25,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "MetaNotFoundException",
+              "kind": "function_definition",
+              "line": 31,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "MetaNotFoundException",
+              "kind": "function_definition",
+              "line": 40,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "MetaNotFoundException",
+              "kind": "function_definition",
+              "line": 49,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "MetaNotFoundException",
+              "kind": "function_definition",
+              "line": 53,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": []
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+          "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+          "anchor": "direct_definition",
+          "evidence": [
+            {
+              "term": "NormalCdf",
+              "kind": "type_definition",
+              "line": 36,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "NormalCdf",
+              "kind": "function_definition",
+              "line": 47,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": []
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java",
+          "blob_id": "97c0e851db66d31df4a6b545995871073f7988e4",
+          "anchor": "direct_definition",
+          "evidence": [
+            {
+              "term": "ScalarFunction",
+              "kind": "type_definition",
+              "line": 30,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "ScalarFunction",
+              "kind": "function_definition",
+              "line": 31,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "ScalarFunction",
+              "kind": "function_definition",
+              "line": 35,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "ScalarFunction",
+              "kind": "function_definition",
+              "line": 39,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": []
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionException.java",
+          "blob_id": "cab8927d493c11a0d4263914a4fbe23827b574d9",
+          "anchor": "direct_definition",
+          "evidence": [
+            {
+              "term": "TransactionException",
+              "kind": "type_definition",
+              "line": 22,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "TransactionException",
+              "kind": "function_definition",
+              "line": 26,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "TransactionException",
+              "kind": "function_definition",
+              "line": 30,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "TransactionException",
+              "kind": "function_definition",
+              "line": 34,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": []
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+          "blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+          "anchor": "direct_definition",
+          "evidence": [
+            {
+              "term": "TransactionNotFoundException",
+              "kind": "type_definition",
+              "line": 20,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "TransactionNotFoundException",
+              "kind": "function_definition",
+              "line": 22,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "TransactionNotFoundException",
+              "kind": "function_definition",
+              "line": 26,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "TransactionNotFoundException",
+              "kind": "function_definition",
+              "line": 30,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": []
+        }
+      ],
+      "minimum_review_files": [],
+      "search_incomplete": true,
+      "scope_completeness": "unreviewed",
+      "human_review_required": true
+    },
+    "tests": {
+      "decision": "scope_blocked",
+      "assertion_candidates": [],
+      "sql_assertion_candidates": [],
+      "sql_scan_incomplete": false,
+      "minimum_review_tests": [],
+      "assertion_coverage": "unreviewed",
+      "human_review_required": true,
+      "sql_regression": "assertion_and_golden_binding_required",
+      "authoring_decision": "review_existing_assertions_before_authoring",
+      "automatic_waiver": false
+    },
+    "authority": "review_only",
+    "limitations": [
+      "lexical_definitions_not_semantic_ownership",
+      "companion_changes_not_excluded",
+      "native_assertions_same_line_only",
+      "sql_literal_subset_only",
+      "static_golden_binding_not_runtime_or_defect_coverage",
+      "bounded_search_not_repository_wide_proof"
+    ]
+  },
+  "broad_terms": [],
+  "test_review_candidates": [
+    "fe/fe-core/src/test/java/org/apache/doris/common/util/ListUtilTest.java"
+  ],
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 40,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [],
+    "total_search_probes": 1,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 22,
+    "inspected_bytes": 261781,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/IcebergUtils.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ScalarFunctionVisitor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/qe/FEOpExecutor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/qe/cache/CacheAnalyzer.java",
+      "fe/fe-core/src/main/java/org/apache/doris/transaction/PublishVersionDaemon.java",
+      "fe/fe-core/src/test/java/org/apache/doris/common/GenericPoolTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/common/proc/DbsProcDirTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/qe/ConnectContextTest.java",
+      "regression-test/framework/src/main/groovy/org/apache/doris/regression/action/StreamLoadAction.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/TabletInvertedIndex.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+      "fe/fe-core/src/main/java/org/apache/doris/qe/JournalObservable.java",
+      "fe/fe-core/src/test/java/org/apache/doris/common/util/TimeUtilsTest.java",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/TokenManager.java",
+      "fe/fe-core/src/main/java/org/apache/doris/qe/MasterTxnExecutor.java"
+    ],
+    "excluded_comment_only": [
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/combinator/ForEachCombinator.java"
+    ],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": [],
+    "deferred_navigation": [
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 352,
+        "anchor_symbol": "showTransaction",
+        "anchor_byte_offset": 21520,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 21520,
+              "length": 4096,
+              "terms": [
+                "showTransaction"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 180,
+        "anchor_symbol": "createTable",
+        "anchor_byte_offset": 8440,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 8440,
+              "length": 4096,
+              "terms": [
+                "createTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+        "anchor_line": 2547,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 122492,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "offset": 122492,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+        "anchor_line": 81,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 3642,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "offset": 3642,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+        "anchor_line": 93,
+        "anchor_symbol": "visitCreateTable",
+        "anchor_byte_offset": 4348,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+              "offset": 4348,
+              "length": 4096,
+              "terms": [
+                "visitCreateTable"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 352,
+        "anchor_symbol": "showTransaction",
+        "anchor_byte_offset": 21604,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 21604,
+              "length": 4096,
+              "terms": [
+                "showTransaction"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ScalarFunctionVisitor.java",
+        "blob_id": "60e9a0dbb13dcfb46f746ce0bd174fae2ea7641c",
+        "anchor_line": 1708,
+        "anchor_symbol": "visitNormalCdf",
+        "anchor_byte_offset": 78863,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ScalarFunctionVisitor.java",
+              "offset": 78863,
+              "length": 4096,
+              "terms": [
+                "visitNormalCdf"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      }
+    ],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 29,
+      "scheduled_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+        "fe/fe-common/src/main/java/org/apache/doris/common/jmockit/ThrowOfCheckedException.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+        "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+        "be/src/util/runtime_profile.h",
+        "be/src/vec/functions/math.cpp",
+        "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/clone/PartitionRebalancer.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/UserException.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/util/ListUtil.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/IcebergUtils.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/source/IcebergScanNode.java",
+        "fe/fe-core/src/main/java/org/apache/doris/journal/bdbje/BDBJournalCursor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlProto.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/combinator/ForEachCombinator.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ScalarFunctionVisitor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/util/ResponsibilityChain.java",
+        "fe/fe-core/src/main/java/org/apache/doris/persist/gson/RuntimeTypeAdapterFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/FEOpExecutor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/cache/CacheAnalyzer.java",
+        "fe/fe-core/src/main/java/org/apache/doris/transaction/PublishVersionDaemon.java",
+        "fe/fe-core/src/test/java/org/apache/doris/common/GenericPoolTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/common/proc/DbsProcDirTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/common/util/ListUtilTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/qe/ConnectContextTest.java",
+        "regression-test/framework/src/main/groovy/org/apache/doris/regression/action/StreamLoadAction.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/TabletInvertedIndex.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/JournalObservable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionException.java",
+        "fe/fe-core/src/test/java/org/apache/doris/common/util/TimeUtilsTest.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/TokenManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/MasterTxnExecutor.java"
+      ],
+      "deferred_paths": [],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_and_navigation/v2",
+      "hypotheses": [
+        {
+          "id": "c5b6f314809c9e37",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/common",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+              "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+              "symbols": [
+                {
+                  "term": "LogDiscardPolicy",
+                  "kind": "type_definition",
+                  "line": 346,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LogDiscardPolicy",
+                  "kind": "function_definition",
+                  "line": 353,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LogDiscardPolicy",
+                  "kind": "code_reference",
+                  "line": 100,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LogDiscardPolicy",
+                  "kind": "code_reference",
+                  "line": 102,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LogDiscardPolicy",
+                  "kind": "code_reference",
+                  "line": 122,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LogDiscardPolicy",
+                  "kind": "code_reference",
+                  "line": 348,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LogDiscardPolicyThrowException",
+                  "kind": "type_definition",
+                  "line": 365,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LogDiscardPolicyThrowException",
+                  "kind": "function_definition",
+                  "line": 369,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LogDiscardPolicyThrowException",
+                  "kind": "code_reference",
+                  "line": 136,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LogDiscardPolicyThrowException",
+                  "kind": "code_reference",
+                  "line": 367,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "newDaemonCacheThreadPoolThrowException",
+                  "kind": "function_definition",
+                  "line": 132,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "throw",
+                  "kind": "code_reference",
+                  "line": 274,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "throw",
+                  "kind": "code_reference",
+                  "line": 321,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "throw",
+                  "kind": "code_reference",
+                  "line": 329,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "throw",
+                  "kind": "code_reference",
+                  "line": 337,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "throw",
+                  "kind": "code_reference",
+                  "line": 377,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "throw",
+                  "kind": "code_reference",
+                  "line": 404,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+              "blob_id": "0e6456b108e3735d7e4be4d46d4283512a9163a9",
+              "symbols": [
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "type_definition",
+                  "line": 23,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "function_definition",
+                  "line": 24,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "function_definition",
+                  "line": 28,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "function_definition",
+                  "line": 33,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "function_definition",
+                  "line": 37,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "function_definition",
+                  "line": 41,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/common/UserException.java",
+              "blob_id": "c70a436d212fc17a824b9e24725109d3fa8fca9e",
+              "symbols": [
+                {
+                  "term": "UserException",
+                  "kind": "type_definition",
+                  "line": 25,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UserException",
+                  "kind": "function_definition",
+                  "line": 29,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UserException",
+                  "kind": "function_definition",
+                  "line": 35,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UserException",
+                  "kind": "function_definition",
+                  "line": 41,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UserException",
+                  "kind": "function_definition",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UserException",
+                  "kind": "function_definition",
+                  "line": 53,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "d1cd323570c748b3b6197c04432cf2371d7861105629d7f675d0e42f4258b3c0",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "java_inheritance",
+              "source_anchor_key": "metanotfoundexception",
+              "target_qualified_name": null,
+              "target_key": "UserException",
+              "link_basis": "explicit_extends",
+              "owner_type": "org.apache.doris.common.MetaNotFoundException",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+              "source_blob_id": "0e6456b108e3735d7e4be4d46d4283512a9163a9",
+              "source_symbol": "MetaNotFoundException",
+              "source_line": 23,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/common/UserException.java",
+              "target_blob_id": "c70a436d212fc17a824b9e24725109d3fa8fca9e",
+              "target_symbol": "UserException",
+              "target_line": 25,
+              "source_byte_offset": 936,
+              "target_byte_offset": 935,
+              "source_group_id": "c5b6f314809c9e37",
+              "target_group_id": "c5b6f314809c9e37",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "java_inheritance",
+              "source_anchor_key": "logdiscardpolicythrowexception",
+              "target_qualified_name": null,
+              "target_key": "LogDiscardPolicy",
+              "link_basis": "explicit_extends",
+              "owner_type": "org.apache.doris.common.ThreadPoolManager.LogDiscardPolicyThrowException",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+              "source_blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+              "source_symbol": "LogDiscardPolicyThrowException",
+              "source_line": 365,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+              "target_blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+              "target_symbol": "LogDiscardPolicy",
+              "target_line": 346,
+              "source_byte_offset": 18058,
+              "target_byte_offset": 17375,
+              "source_group_id": "c5b6f314809c9e37",
+              "target_group_id": "c5b6f314809c9e37",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        },
+        {
+          "id": "d2dab6c117cfd892",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+              "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+              "symbols": [
+                {
+                  "term": "NormalCdf",
+                  "kind": "type_definition",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "NormalCdf",
+                  "kind": "function_definition",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "NormalCdf",
+                  "kind": "code_reference",
+                  "line": 60,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "NormalCdf",
+                  "kind": "code_reference",
+                  "line": 62,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "visitNormalCdf",
+                  "kind": "code_reference",
+                  "line": 67,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java",
+              "blob_id": "97c0e851db66d31df4a6b545995871073f7988e4",
+              "symbols": [
+                {
+                  "term": "ScalarFunction",
+                  "kind": "type_definition",
+                  "line": 30,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ScalarFunction",
+                  "kind": "function_definition",
+                  "line": 31,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ScalarFunction",
+                  "kind": "function_definition",
+                  "line": 35,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ScalarFunction",
+                  "kind": "function_definition",
+                  "line": 39,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "fe6896805317a7c811a9190dfae40c36ebd47eb9e18a09d2278ff484a70e9fb9",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "java_inheritance",
+              "source_anchor_key": "normalcdf",
+              "target_qualified_name": null,
+              "target_key": "ScalarFunction",
+              "link_basis": "explicit_extends",
+              "owner_type": "org.apache.doris.nereids.trees.expressions.functions.scalar.NormalCdf",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+              "source_blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+              "source_symbol": "NormalCdf",
+              "source_line": 36,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java",
+              "target_blob_id": "97c0e851db66d31df4a6b545995871073f7988e4",
+              "target_symbol": "ScalarFunction",
+              "target_line": 30,
+              "source_byte_offset": 1569,
+              "target_byte_offset": 1304,
+              "source_group_id": "d2dab6c117cfd892",
+              "target_group_id": "d2dab6c117cfd892",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        },
+        {
+          "id": "52154645d001ceb6",
+          "group": "fe/fe-common/src/main/java/org/apache/doris/common/jmockit",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-common/src/main/java/org/apache/doris/common/jmockit/ThrowOfCheckedException.java",
+              "blob_id": "4dfc44ae3ca452312380e987292c2d366da85bab",
+              "symbols": [
+                {
+                  "term": "ThrowOfCheckedException",
+                  "kind": "type_definition",
+                  "line": 11,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ThrowOfCheckedException",
+                  "kind": "code_reference",
+                  "line": 14,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ThrowOfCheckedException",
+                  "kind": "code_reference",
+                  "line": 20,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ThrowOfCheckedException",
+                  "kind": "comment_reference",
+                  "line": 9,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "doThrow",
+                  "kind": "function_definition",
+                  "line": 18,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "throw",
+                  "kind": "code_reference",
+                  "line": 15,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "7b3072b9cbbfdcbf2d0674c9320f2306d38b26aab6e170195d3c9db45ae4bc06",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "87bd40a49bb117d4",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+              "blob_id": "f7d19c3f844ddd5860f8b6cd5445b864561ea28d",
+              "symbols": [
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "type_definition",
+                  "line": 25,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "function_definition",
+                  "line": 31,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "function_definition",
+                  "line": 40,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "function_definition",
+                  "line": 49,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MetaNotFoundException",
+                  "kind": "function_definition",
+                  "line": 53,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "4563656b5f763d0ee0016982d7c2a1e2fa40ac1affe67c23f81040f667c55cc7",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "6574745edfc3078a",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/transaction",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+              "blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+              "symbols": [
+                {
+                  "term": "TransactionNotFoundException",
+                  "kind": "type_definition",
+                  "line": 20,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "TransactionNotFoundException",
+                  "kind": "function_definition",
+                  "line": 22,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "TransactionNotFoundException",
+                  "kind": "function_definition",
+                  "line": 26,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "TransactionNotFoundException",
+                  "kind": "function_definition",
+                  "line": 30,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionException.java",
+              "blob_id": "cab8927d493c11a0d4263914a4fbe23827b574d9",
+              "symbols": [
+                {
+                  "term": "TransactionException",
+                  "kind": "type_definition",
+                  "line": 22,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "TransactionException",
+                  "kind": "function_definition",
+                  "line": 26,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "TransactionException",
+                  "kind": "function_definition",
+                  "line": 30,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "TransactionException",
+                  "kind": "function_definition",
+                  "line": 34,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "18982c986aa876279a9e79c1d58ea79fb750304be3ab89541f41a30bc91f4db0",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "java_inheritance",
+              "source_anchor_key": "transactionnotfoundexception",
+              "target_qualified_name": null,
+              "target_key": "TransactionException",
+              "link_basis": "explicit_extends",
+              "owner_type": "org.apache.doris.transaction.TransactionNotFoundException",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+              "source_blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+              "source_symbol": "TransactionNotFoundException",
+              "source_line": 20,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionException.java",
+              "target_blob_id": "cab8927d493c11a0d4263914a4fbe23827b574d9",
+              "target_symbol": "TransactionException",
+              "target_line": 22,
+              "source_byte_offset": 854,
+              "target_byte_offset": 901,
+              "source_group_id": "6574745edfc3078a",
+              "target_group_id": "6574745edfc3078a",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        },
+        {
+          "id": "e06a0b9e43c1c03a",
+          "group": "be/src/util",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/util/runtime_profile.h",
+              "blob_id": "c518416b76ad750aee335ad3216d7d9d7501bab7",
+              "symbols": [
+                {
+                  "term": "NonZeroCounter",
+                  "kind": "type_definition",
+                  "line": 318,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "NonZeroCounter",
+                  "kind": "function_definition",
+                  "line": 320,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "NonZeroCounter",
+                  "kind": "code_reference",
+                  "line": 325,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "NonZeroCounter",
+                  "kind": "code_reference",
+                  "line": 434,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "NonZeroCounter",
+                  "kind": "comment_reference",
+                  "line": 317,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "non",
+                  "kind": "comment_reference",
+                  "line": 393,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "non",
+                  "kind": "comment_reference",
+                  "line": 421,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "non",
+                  "kind": "comment_reference",
+                  "line": 440,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "8f805f36a0dca37ef22e68c8066af8f3be7196bdb7e1c33113dd4e903cbfa1b3",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "dc15fbace4c9dcae",
+          "group": "be/src/vec/functions",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/vec/functions/math.cpp",
+              "blob_id": "711a92ebb9df20c78c54aa77143269883e6f8443",
+              "symbols": [
+                {
+                  "term": "FunctionNormalCdf",
+                  "kind": "type_definition",
+                  "line": 377,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "FunctionNormalCdf",
+                  "kind": "code_reference",
+                  "line": 383,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "FunctionNormalCdf",
+                  "kind": "code_reference",
+                  "line": 489,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "827846db4e53d41f3e4b83165d29dfd876f65dd90d094c442fb7f4b82a17e9bf",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "1eb46dcd4c50dc9d",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/analysis",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadStmt.java",
+              "blob_id": "179f811854e755cdc8568c4dfffe5576f8d5b4f5",
+              "symbols": [
+                {
+                  "term": "NullPointerException",
+                  "kind": "code_reference",
+                  "line": 426,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "85f631f366440a9783fc2413d8cc398b0fa6139b3f505f6815882d29bca8d0b2",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [
+        "7855bc5739c4209e",
+        "acf409bebfe327be",
+        "1d03b32d39e08aea",
+        "ec2981d8b7daf2a3",
+        "bf8119ff26ce90e9",
+        "8369bb5deff41b5b",
+        "def2efda4cca5129",
+        "263d40d8a2dd8a42",
+        "eea26002c32eb06c",
+        "94ac89fae02a6a94",
+        "bf69687e9922a285"
+      ],
+      "query_proposals": [
+        {
+          "hypothesis_id": "c5b6f314809c9e37",
+          "hypothesis_evidence_sha256": "d1cd323570c748b3b6197c04432cf2371d7861105629d7f675d0e42f4258b3c0",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+          "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+                "offset": 18058,
+                "length": 3729,
+                "terms": [
+                  "LogDiscardPolicyThrowException"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the source side of the explicit java_inheritance anchor logdiscardpolicythrowexception from LogDiscardPolicyThrowException in fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java to LogDiscardPolicy in fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java. Check check_handler_and_inherited_guards, trace_explicit_delegation_and_auth_context, seek_override_or_unregistered_runtime_route; check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "check_handler_and_inherited_guards",
+            "trace_explicit_delegation_and_auth_context",
+            "seek_override_or_unregistered_runtime_route"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "relation_side": "source",
+          "distinguishing_relation": {
+            "kind": "java_inheritance",
+            "source_anchor_key": "logdiscardpolicythrowexception",
+            "target_qualified_name": null,
+            "target_key": "LogDiscardPolicy",
+            "link_basis": "explicit_extends",
+            "owner_type": "org.apache.doris.common.ThreadPoolManager.LogDiscardPolicyThrowException",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+            "source_blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+            "source_symbol": "LogDiscardPolicyThrowException",
+            "source_line": 365,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+            "target_blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+            "target_symbol": "LogDiscardPolicy",
+            "target_line": 346,
+            "source_byte_offset": 18058,
+            "target_byte_offset": 17375,
+            "source_group_id": "c5b6f314809c9e37",
+            "target_group_id": "c5b6f314809c9e37",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "responsibility_comparison": {
+            "group_basis": "exact_relation_endpoints_not_directory",
+            "endpoints": {
+              "entry_or_guard_owns_behavior": {
+                "anchor": {
+                  "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+                  "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+                  "symbol": "LogDiscardPolicyThrowException",
+                  "line": 365,
+                  "byte_offset": 18058
+                },
+                "group_id": "2bc6779b015e95e7fef3046d8eb07beda1b89c21fa8a6e13420d391b4c0150fc",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              },
+              "declared_target_owns_behavior": {
+                "anchor": {
+                  "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+                  "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+                  "symbol": "LogDiscardPolicy",
+                  "line": 346,
+                  "byte_offset": 17375
+                },
+                "group_id": "81b8a1d18c6b6ba9013cfaa162db42566671d7da966ff353546fe2cf6ffaed8c",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              }
+            },
+            "different_runtime_path_or_missing_contract": {
+              "status": "unknown",
+              "automatic_rejection": false
+            },
+            "conditions": [],
+            "independent_review": false,
+            "automatic_selection": false
+          },
+          "id": "9926f3a5164e57e18c7bdbd0a57288e44f1efde4cf253eda53ffa8ea0baab19b"
+        },
+        {
+          "hypothesis_id": "d2dab6c117cfd892",
+          "hypothesis_evidence_sha256": "fe6896805317a7c811a9190dfae40c36ebd47eb9e18a09d2278ff484a70e9fb9",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+          "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+                "offset": 1569,
+                "length": 1041,
+                "terms": [
+                  "NormalCdf"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the source side of the explicit java_inheritance anchor normalcdf from NormalCdf in fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java to ScalarFunction in fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java. Check check_handler_and_inherited_guards, trace_explicit_delegation_and_auth_context, seek_override_or_unregistered_runtime_route; check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "check_handler_and_inherited_guards",
+            "trace_explicit_delegation_and_auth_context",
+            "seek_override_or_unregistered_runtime_route"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "relation_side": "source",
+          "distinguishing_relation": {
+            "kind": "java_inheritance",
+            "source_anchor_key": "normalcdf",
+            "target_qualified_name": null,
+            "target_key": "ScalarFunction",
+            "link_basis": "explicit_extends",
+            "owner_type": "org.apache.doris.nereids.trees.expressions.functions.scalar.NormalCdf",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+            "source_blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+            "source_symbol": "NormalCdf",
+            "source_line": 36,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java",
+            "target_blob_id": "97c0e851db66d31df4a6b545995871073f7988e4",
+            "target_symbol": "ScalarFunction",
+            "target_line": 30,
+            "source_byte_offset": 1569,
+            "target_byte_offset": 1304,
+            "source_group_id": "d2dab6c117cfd892",
+            "target_group_id": "d2dab6c117cfd892",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "responsibility_comparison": {
+            "group_basis": "exact_relation_endpoints_not_directory",
+            "endpoints": {
+              "entry_or_guard_owns_behavior": {
+                "anchor": {
+                  "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+                  "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+                  "symbol": "NormalCdf",
+                  "line": 36,
+                  "byte_offset": 1569
+                },
+                "group_id": "8462612180e68f418c7db7cccf56b0fc1c57d8033c9f2e51d2c509683c751754",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              },
+              "declared_target_owns_behavior": {
+                "anchor": {
+                  "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java",
+                  "blob_id": "97c0e851db66d31df4a6b545995871073f7988e4",
+                  "symbol": "ScalarFunction",
+                  "line": 30,
+                  "byte_offset": 1304
+                },
+                "group_id": "373c281a3e3f16329426b09a7a5df1d89557cdc58d934d8ef64c997219c38a95",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              }
+            },
+            "different_runtime_path_or_missing_contract": {
+              "status": "unknown",
+              "automatic_rejection": false
+            },
+            "conditions": [],
+            "independent_review": false,
+            "automatic_selection": false
+          },
+          "id": "dd72385cbca1d1dd88d2d66bfba754b0bf86be29733cd6daa210251481eaadc7"
+        },
+        {
+          "hypothesis_id": "52154645d001ceb6",
+          "hypothesis_evidence_sha256": "7b3072b9cbbfdcbf2d0674c9320f2306d38b26aab6e170195d3c9db45ae4bc06",
+          "path": "fe/fe-common/src/main/java/org/apache/doris/common/jmockit/ThrowOfCheckedException.java",
+          "blob_id": "4dfc44ae3ca452312380e987292c2d366da85bab",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-common/src/main/java/org/apache/doris/common/jmockit/ThrowOfCheckedException.java",
+                "offset": 273,
+                "length": 386,
+                "terms": [
+                  "ThrowOfCheckedException"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "88b10ea7bc3e42a13e68568688c50986e728c13b37e379ab1f5cbb984b997dfc"
+        },
+        {
+          "hypothesis_id": "87bd40a49bb117d4",
+          "hypothesis_evidence_sha256": "4563656b5f763d0ee0016982d7c2a1e2fa40ac1affe67c23f81040f667c55cc7",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+          "blob_id": "f7d19c3f844ddd5860f8b6cd5445b864561ea28d",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+                "offset": 991,
+                "length": 1774,
+                "terms": [
+                  "MetaNotFoundException"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "628c934ccd57b38e3c28167a1f8133ab871cf49ce15667f2b7c642a81696116e"
+        },
+        {
+          "hypothesis_id": "6574745edfc3078a",
+          "hypothesis_evidence_sha256": "18982c986aa876279a9e79c1d58ea79fb750304be3ab89541f41a30bc91f4db0",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+          "blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+                "offset": 854,
+                "length": 356,
+                "terms": [
+                  "TransactionNotFoundException"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the source side of the explicit java_inheritance anchor transactionnotfoundexception from TransactionNotFoundException in fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java to TransactionException in fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionException.java. Check check_handler_and_inherited_guards, trace_explicit_delegation_and_auth_context, seek_override_or_unregistered_runtime_route; check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "check_handler_and_inherited_guards",
+            "trace_explicit_delegation_and_auth_context",
+            "seek_override_or_unregistered_runtime_route"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "relation_side": "source",
+          "distinguishing_relation": {
+            "kind": "java_inheritance",
+            "source_anchor_key": "transactionnotfoundexception",
+            "target_qualified_name": null,
+            "target_key": "TransactionException",
+            "link_basis": "explicit_extends",
+            "owner_type": "org.apache.doris.transaction.TransactionNotFoundException",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+            "source_blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+            "source_symbol": "TransactionNotFoundException",
+            "source_line": 20,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionException.java",
+            "target_blob_id": "cab8927d493c11a0d4263914a4fbe23827b574d9",
+            "target_symbol": "TransactionException",
+            "target_line": 22,
+            "source_byte_offset": 854,
+            "target_byte_offset": 901,
+            "source_group_id": "6574745edfc3078a",
+            "target_group_id": "6574745edfc3078a",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "responsibility_comparison": {
+            "group_basis": "exact_relation_endpoints_not_directory",
+            "endpoints": {
+              "entry_or_guard_owns_behavior": {
+                "anchor": {
+                  "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+                  "blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+                  "symbol": "TransactionNotFoundException",
+                  "line": 20,
+                  "byte_offset": 854
+                },
+                "group_id": "0b75606ed30f601bfb469b147ccd966c0e04c66eb24cc64d8535a78fe4ae126c",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              },
+              "declared_target_owns_behavior": {
+                "anchor": {
+                  "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionException.java",
+                  "blob_id": "cab8927d493c11a0d4263914a4fbe23827b574d9",
+                  "symbol": "TransactionException",
+                  "line": 22,
+                  "byte_offset": 901
+                },
+                "group_id": "4c184cd546062192a47cdb75818f781f56a9d463d50f8ae0b72555e7fac9301c",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              }
+            },
+            "different_runtime_path_or_missing_contract": {
+              "status": "unknown",
+              "automatic_rejection": false
+            },
+            "conditions": [],
+            "independent_review": false,
+            "automatic_selection": false
+          },
+          "id": "1c903639d3584a835b9dafb84360469fe12089b772dbde65ec2fcaee67ecec44"
+        },
+        {
+          "hypothesis_id": "e06a0b9e43c1c03a",
+          "hypothesis_evidence_sha256": "8f805f36a0dca37ef22e68c8066af8f3be7196bdb7e1c33113dd4e903cbfa1b3",
+          "path": "be/src/util/runtime_profile.h",
+          "blob_id": "c518416b76ad750aee335ad3216d7d9d7501bab7",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "be/src/util/runtime_profile.h",
+                "offset": 13393,
+                "length": 8192,
+                "terms": [
+                  "NonZeroCounter"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "57da60caed523a473c776ec98f55c48a52097c52231c154a7c4898fa752f2d58"
+        },
+        {
+          "hypothesis_id": "dc15fbace4c9dcae",
+          "hypothesis_evidence_sha256": "827846db4e53d41f3e4b83165d29dfd876f65dd90d094c442fb7f4b82a17e9bf",
+          "path": "be/src/vec/functions/math.cpp",
+          "blob_id": "711a92ebb9df20c78c54aa77143269883e6f8443",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "be/src/vec/functions/math.cpp",
+                "offset": 11724,
+                "length": 5034,
+                "terms": [
+                  "FunctionNormalCdf"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "1f5ef5d9f2f4fdbbd5321f98d50a2b3ea1f535770aee03bbce5d3d9c2e1fc509"
+        },
+        {
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "hypothesis_evidence_sha256": "85f631f366440a9783fc2413d8cc398b0fa6139b3f505f6815882d29bca8d0b2",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadStmt.java",
+          "blob_id": "179f811854e755cdc8568c4dfffe5576f8d5b4f5",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadStmt.java",
+                "offset": 17296,
+                "length": 8192,
+                "terms": [
+                  "NullPointerException"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "c01ad98843c3392c6107f771abd94893c0a49a69299ee52800d80074f70623f2"
+        }
+      ],
+      "cross_group_relations": "lexical_links_pending_semantic_review",
+      "relation_review": {
+        "status": "review_required",
+        "edges": [
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "createTable",
+            "source_line": 180,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "target_symbol": "visitCreateTable",
+            "target_line": 2547,
+            "source_byte_offset": 8440,
+            "target_byte_offset": 122492,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "createTable",
+            "source_line": 180,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "target_symbol": "visitCreateTable",
+            "target_line": 81,
+            "source_byte_offset": 8440,
+            "target_byte_offset": 3642,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "createTable",
+            "source_line": 180,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "target_symbol": "visitCreateTable",
+            "target_line": 93,
+            "source_byte_offset": 8440,
+            "target_byte_offset": 4348,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "java_inheritance",
+            "source_anchor_key": "metanotfoundexception",
+            "target_qualified_name": null,
+            "target_key": "UserException",
+            "link_basis": "explicit_extends",
+            "owner_type": "org.apache.doris.common.MetaNotFoundException",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+            "source_blob_id": "0e6456b108e3735d7e4be4d46d4283512a9163a9",
+            "source_symbol": "MetaNotFoundException",
+            "source_line": 23,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/common/UserException.java",
+            "target_blob_id": "c70a436d212fc17a824b9e24725109d3fa8fca9e",
+            "target_symbol": "UserException",
+            "target_line": 25,
+            "source_byte_offset": 936,
+            "target_byte_offset": 935,
+            "source_group_id": "c5b6f314809c9e37",
+            "target_group_id": "c5b6f314809c9e37",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "java_inheritance",
+            "source_anchor_key": "logdiscardpolicythrowexception",
+            "target_qualified_name": null,
+            "target_key": "LogDiscardPolicy",
+            "link_basis": "explicit_extends",
+            "owner_type": "org.apache.doris.common.ThreadPoolManager.LogDiscardPolicyThrowException",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+            "source_blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+            "source_symbol": "LogDiscardPolicyThrowException",
+            "source_line": 365,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+            "target_blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+            "target_symbol": "LogDiscardPolicy",
+            "target_line": 346,
+            "source_byte_offset": 18058,
+            "target_byte_offset": 17375,
+            "source_group_id": "c5b6f314809c9e37",
+            "target_group_id": "c5b6f314809c9e37",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "source_symbol": "visitCreateTable",
+            "source_line": 2547,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "createTable",
+            "target_line": 180,
+            "source_byte_offset": 122492,
+            "target_byte_offset": 8440,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "source_symbol": "visitCreateTable",
+            "source_line": 81,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "createTable",
+            "target_line": 180,
+            "source_byte_offset": 3642,
+            "target_byte_offset": 8440,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "createtable",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "source_symbol": "visitCreateTable",
+            "source_line": 93,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "createTable",
+            "target_line": 180,
+            "source_byte_offset": 4348,
+            "target_byte_offset": 8440,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "java_inheritance",
+            "source_anchor_key": "normalcdf",
+            "target_qualified_name": null,
+            "target_key": "ScalarFunction",
+            "link_basis": "explicit_extends",
+            "owner_type": "org.apache.doris.nereids.trees.expressions.functions.scalar.NormalCdf",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+            "source_blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+            "source_symbol": "NormalCdf",
+            "source_line": 36,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java",
+            "target_blob_id": "97c0e851db66d31df4a6b545995871073f7988e4",
+            "target_symbol": "ScalarFunction",
+            "target_line": 30,
+            "source_byte_offset": 1569,
+            "target_byte_offset": 1304,
+            "source_group_id": "d2dab6c117cfd892",
+            "target_group_id": "d2dab6c117cfd892",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "java_inheritance",
+            "source_anchor_key": "transactionnotfoundexception",
+            "target_qualified_name": null,
+            "target_key": "TransactionException",
+            "link_basis": "explicit_extends",
+            "owner_type": "org.apache.doris.transaction.TransactionNotFoundException",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+            "source_blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+            "source_symbol": "TransactionNotFoundException",
+            "source_line": 20,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionException.java",
+            "target_blob_id": "cab8927d493c11a0d4263914a4fbe23827b574d9",
+            "target_symbol": "TransactionException",
+            "target_line": 22,
+            "source_byte_offset": 854,
+            "target_byte_offset": 901,
+            "source_group_id": "6574745edfc3078a",
+            "target_group_id": "6574745edfc3078a",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          }
+        ],
+        "edges_truncated": false,
+        "edge_limit": 32,
+        "unresolved": [
+          {
+            "path": "fe/fe-common/src/main/java/org/apache/doris/common/jmockit/ThrowOfCheckedException.java",
+            "blob_id": "4dfc44ae3ca452312380e987292c2d366da85bab",
+            "kind": "java_type_definition",
+            "symbol": "ThrowOfCheckedException"
+          },
+          {
+            "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "kind": "grammar_entry",
+            "symbol": "showTransaction"
+          },
+          {
+            "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "kind": "grammar_label",
+            "symbol": "showTransaction"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+            "blob_id": "0e6456b108e3735d7e4be4d46d4283512a9163a9",
+            "kind": "java_type_definition",
+            "symbol": "MetaNotFoundException"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+            "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+            "kind": "java_type_definition",
+            "symbol": "LogDiscardPolicyThrowException"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+            "blob_id": "f7d19c3f844ddd5860f8b6cd5445b864561ea28d",
+            "kind": "java_inheritance",
+            "symbol": "MetaNotFoundException"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+            "blob_id": "f7d19c3f844ddd5860f8b6cd5445b864561ea28d",
+            "kind": "java_type_definition",
+            "symbol": "MetaNotFoundException"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+            "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+            "kind": "grammar_visitor",
+            "symbol": "visitNormalCdf"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+            "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+            "kind": "java_type_definition",
+            "symbol": "NormalCdf"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ScalarFunctionVisitor.java",
+            "blob_id": "60e9a0dbb13dcfb46f746ce0bd174fae2ea7641c",
+            "kind": "grammar_visitor",
+            "symbol": "visitNormalCdf"
+          },
+          {
+            "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+            "blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+            "kind": "java_type_definition",
+            "symbol": "TransactionNotFoundException"
+          }
+        ],
+        "unresolved_truncated": false,
+        "automatic_selection": false,
+        "chains": [
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "source_symbol": "visitCreateTable",
+                "source_line": 2547,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 122492,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitCreateTable",
+                "target_line": 81,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 3642,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "source_symbol": "visitCreateTable",
+                "source_line": 2547,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 122492,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitCreateTable",
+                "target_line": 93,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 4348,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitCreateTable",
+                "source_line": 81,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 3642,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "target_symbol": "visitCreateTable",
+                "target_line": 2547,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 122492,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitCreateTable",
+                "source_line": 81,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 3642,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitCreateTable",
+                "target_line": 93,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 4348,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitCreateTable",
+                "source_line": 93,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 4348,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "target_symbol": "visitCreateTable",
+                "target_line": 2547,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 122492,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitCreateTable",
+                "source_line": 93,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "createTable",
+                "target_line": 180,
+                "source_byte_offset": 4348,
+                "target_byte_offset": 8440,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "createtable",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "createTable",
+                "source_line": 180,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitCreateTable",
+                "target_line": 81,
+                "source_byte_offset": 8440,
+                "target_byte_offset": 3642,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          }
+        ],
+        "chains_truncated": false,
+        "chain_limit": 16
+      },
+      "automatic_selection": false
+    },
+    "dependency_boundaries": {
+      "format": "gitlink-boundaries/v1",
+      "entries": [
+        {
+          "path": ".github/actions/action-pr-title",
+          "commit": "10f7ff082a0f1239f8cc39ccba39d11f32ca2407",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/ccache-action",
+          "commit": "ca3acd2731eef11f1572ccb126356c2f9298d35e",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/get-workflow-origin",
+          "commit": "e2dae063368361e4cd1f510e8785cd73bca9352e",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/label-when-approved-action",
+          "commit": "0058d0094da27e116fad6e0da516ebe1107f26de",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/paths-filter",
+          "commit": "4512585405083f25c027a35db413c2b3b9006d50",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": "be/src/apache-orc",
+          "commit": "70b673c7d299690ced7c4c600fabaee9e1601198",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": "be/src/clucene",
+          "commit": "ceffc1cf36f0d22ce47bb17dbff607fa6ac8d5f5",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        }
+      ],
+      "total_gitlinks": 7,
+      "truncated": false,
+      "metadata_bytes_read": 3503143,
+      "metadata_commands": 1,
+      "dependency_blob_read_bytes": 0,
+      "automatic_fetch_authorized": false,
+      "inspection_limit": "Gitlink names and commits are not dependency implementation or runtime evidence"
+    },
+    "business_navigation": {
+      "symbols_sha256": "3d62ee91ba423ae87e4ec3be75e995f14cd3d28c5eb707960cdd6b0a68bbd916",
+      "metadata_bytes": 29120842,
+      "metadata_byte_limit": 67108864,
+      "candidate_limit": 44,
+      "method_candidate_limit": 32,
+      "inheritance_candidate_limit": 12,
+      "candidates_truncated": false,
+      "type_keys": [
+        "FunctionNormalCdf",
+        "ThrowOfCheckedException",
+        "LogDiscardPolicyThrowException",
+        "NormalCdf",
+        "MetaNotFoundException",
+        "TransactionNotFoundException",
+        "NonZeroCounter"
+      ],
+      "unmapped_description_navigation": {
+        "status": "declared_name_candidates_only",
+        "terms": [
+          {
+            "term": "normal",
+            "declared_file_frequency": 2
+          },
+          {
+            "term": "throw",
+            "declared_file_frequency": 2
+          },
+          {
+            "term": "found",
+            "declared_file_frequency": 3
+          },
+          {
+            "term": "non",
+            "declared_file_frequency": 5
+          }
+        ],
+        "selected": [
+          "be/src/vec/functions/math.cpp",
+          "fe/fe-common/src/main/java/org/apache/doris/common/jmockit/ThrowOfCheckedException.java",
+          "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+          "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+          "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+          "be/src/util/runtime_profile.h"
+        ],
+        "candidate_limit": 8,
+        "term_limit": 4,
+        "max_declared_file_frequency": 48,
+        "candidates_truncated": true,
+        "source_bytes_read": 0,
+        "ownership_verified": false,
+        "automatic_mutation_authorized": false
+      },
+      "unfocused_create_operations_demoted_not_excluded": [],
+      "source_bytes_read_by_metadata_query": 0,
+      "runtime_dispatch_resolved": false,
+      "automatic_mutation_authorized": false,
+      "getter_companions": [],
+      "accessor_pair_companions": [],
+      "getter_companions_truncated": false,
+      "getter_companions_are_necessary_files": false,
+      "max_companions_per_source": 4,
+      "companion_additional_depth": 1
+    }
+  },
+  "allowed_files": [],
+  "allowed_test_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "next_action": "Review source responsibility and assertion coverage; mapping and Manifest gates remain required.",
+  "claim": "Read-only lexical definition/reference clues, not an AST, Context Pack, Manifest, confirmed root cause or test coverage.",
+  "relation_evidence": [
+    {
+      "blob_id": "4dfc44ae3ca452312380e987292c2d366da85bab",
+      "byte_offset": 273,
+      "confidence": "lexical",
+      "key": "throwofcheckedexception",
+      "kind": "java_type_definition",
+      "line": 11,
+      "path": "fe/fe-common/src/main/java/org/apache/doris/common/jmockit/ThrowOfCheckedException.java",
+      "qualified_name": "org.apache.doris.common.jmockit.ThrowOfCheckedException",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "ThrowOfCheckedException",
+      "targets": [],
+      "query_matches": [
+        "throwofcheckedexception"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+      "byte_offset": 21520,
+      "confidence": "lexical",
+      "key": "showtransaction",
+      "kind": "grammar_entry",
+      "line": 352,
+      "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "showTransaction",
+      "targets": [],
+      "query_matches": [
+        "showtransaction"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+      "byte_offset": 8440,
+      "confidence": "lexical",
+      "key": "createtable",
+      "kind": "grammar_label",
+      "line": 180,
+      "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "createTable",
+      "targets": [
+        {
+          "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+          "byte_offset": 122492,
+          "kind": "grammar_visitor",
+          "line": 2547,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "symbol": "visitCreateTable"
+        },
+        {
+          "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+          "byte_offset": 3642,
+          "kind": "grammar_visitor",
+          "line": 81,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "symbol": "visitCreateTable"
+        },
+        {
+          "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+          "byte_offset": 4348,
+          "kind": "grammar_visitor",
+          "line": 93,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+          "symbol": "visitCreateTable"
+        }
+      ],
+      "query_matches": [
+        "createtable"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+      "byte_offset": 21604,
+      "confidence": "lexical",
+      "key": "showtransaction",
+      "kind": "grammar_label",
+      "line": 352,
+      "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "showTransaction",
+      "targets": [],
+      "query_matches": [
+        "showtransaction"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "0e6456b108e3735d7e4be4d46d4283512a9163a9",
+      "byte_offset": 936,
+      "confidence": "lexical",
+      "key": "metanotfoundexception",
+      "kind": "java_inheritance",
+      "line": 23,
+      "link_basis": "explicit_extends",
+      "owner_type": "org.apache.doris.common.MetaNotFoundException",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "MetaNotFoundException",
+      "target_key": "UserException",
+      "target_qualified_name": null,
+      "targets": [
+        {
+          "blob_id": "c70a436d212fc17a824b9e24725109d3fa8fca9e",
+          "byte_offset": 935,
+          "kind": "java_type_definition",
+          "line": 25,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/common/UserException.java",
+          "symbol": "UserException"
+        }
+      ],
+      "query_matches": [
+        "metanotfoundexception"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "0e6456b108e3735d7e4be4d46d4283512a9163a9",
+      "byte_offset": 936,
+      "confidence": "lexical",
+      "key": "metanotfoundexception",
+      "kind": "java_type_definition",
+      "line": 23,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/common/MetaNotFoundException.java",
+      "qualified_name": "org.apache.doris.common.MetaNotFoundException",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "MetaNotFoundException",
+      "targets": [],
+      "query_matches": [
+        "metanotfoundexception"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+      "byte_offset": 18058,
+      "confidence": "lexical",
+      "key": "logdiscardpolicythrowexception",
+      "kind": "java_inheritance",
+      "line": 365,
+      "link_basis": "explicit_extends",
+      "owner_type": "org.apache.doris.common.ThreadPoolManager.LogDiscardPolicyThrowException",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "LogDiscardPolicyThrowException",
+      "target_key": "LogDiscardPolicy",
+      "target_qualified_name": null,
+      "targets": [
+        {
+          "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+          "byte_offset": 17375,
+          "kind": "java_type_definition",
+          "line": 346,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+          "symbol": "LogDiscardPolicy"
+        }
+      ],
+      "query_matches": [
+        "logdiscardpolicythrowexception"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "53e8ae015cdc1464c5b97c108ed939ff575375e6",
+      "byte_offset": 18058,
+      "confidence": "lexical",
+      "key": "logdiscardpolicythrowexception",
+      "kind": "java_type_definition",
+      "line": 365,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/common/ThreadPoolManager.java",
+      "qualified_name": "org.apache.doris.common.ThreadPoolManager.LogDiscardPolicyThrowException",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "LogDiscardPolicyThrowException",
+      "targets": [],
+      "query_matches": [
+        "logdiscardpolicythrowexception"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "f7d19c3f844ddd5860f8b6cd5445b864561ea28d",
+      "byte_offset": 991,
+      "confidence": "lexical",
+      "key": "metanotfoundexception",
+      "kind": "java_inheritance",
+      "line": 25,
+      "link_basis": "explicit_extends",
+      "owner_type": "org.apache.doris.nereids.exceptions.MetaNotFoundException",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "MetaNotFoundException",
+      "target_key": "RuntimeException",
+      "target_qualified_name": null,
+      "targets": [],
+      "query_matches": [
+        "metanotfoundexception"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "f7d19c3f844ddd5860f8b6cd5445b864561ea28d",
+      "byte_offset": 991,
+      "confidence": "lexical",
+      "key": "metanotfoundexception",
+      "kind": "java_type_definition",
+      "line": 25,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/exceptions/MetaNotFoundException.java",
+      "qualified_name": "org.apache.doris.nereids.exceptions.MetaNotFoundException",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "MetaNotFoundException",
+      "targets": [],
+      "query_matches": [
+        "metanotfoundexception"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+      "byte_offset": 122492,
+      "confidence": "lexical",
+      "key": "createtable",
+      "kind": "grammar_visitor",
+      "line": 2547,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCreateTable",
+      "targets": [
+        {
+          "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+          "byte_offset": 8440,
+          "kind": "grammar_label",
+          "line": 180,
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "symbol": "createTable"
+        }
+      ],
+      "query_matches": [
+        "createtable"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+      "byte_offset": 3642,
+      "confidence": "lexical",
+      "key": "createtable",
+      "kind": "grammar_visitor",
+      "line": 81,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCreateTable",
+      "targets": [
+        {
+          "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+          "byte_offset": 8440,
+          "kind": "grammar_label",
+          "line": 180,
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "symbol": "createTable"
+        }
+      ],
+      "query_matches": [
+        "createtable"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+      "byte_offset": 4348,
+      "confidence": "lexical",
+      "key": "createtable",
+      "kind": "grammar_visitor",
+      "line": 93,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitCreateTable",
+      "targets": [
+        {
+          "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+          "byte_offset": 8440,
+          "kind": "grammar_label",
+          "line": 180,
+          "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+          "symbol": "createTable"
+        }
+      ],
+      "query_matches": [
+        "createtable"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+      "byte_offset": 2571,
+      "confidence": "lexical",
+      "key": "normalcdf",
+      "kind": "grammar_visitor",
+      "line": 67,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitNormalCdf",
+      "targets": [],
+      "query_matches": [
+        "normalcdf"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+      "byte_offset": 1569,
+      "confidence": "lexical",
+      "key": "normalcdf",
+      "kind": "java_inheritance",
+      "line": 36,
+      "link_basis": "explicit_extends",
+      "owner_type": "org.apache.doris.nereids.trees.expressions.functions.scalar.NormalCdf",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "NormalCdf",
+      "target_key": "ScalarFunction",
+      "target_qualified_name": null,
+      "targets": [
+        {
+          "blob_id": "97c0e851db66d31df4a6b545995871073f7988e4",
+          "byte_offset": 1304,
+          "kind": "java_type_definition",
+          "line": 30,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ScalarFunction.java",
+          "symbol": "ScalarFunction"
+        }
+      ],
+      "query_matches": [
+        "normalcdf"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "c68e610679c52d489f36128b6c06579a86409bdf",
+      "byte_offset": 1569,
+      "confidence": "lexical",
+      "key": "normalcdf",
+      "kind": "java_type_definition",
+      "line": 36,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/NormalCdf.java",
+      "qualified_name": "org.apache.doris.nereids.trees.expressions.functions.scalar.NormalCdf",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "NormalCdf",
+      "targets": [],
+      "query_matches": [
+        "normalcdf"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "60e9a0dbb13dcfb46f746ce0bd174fae2ea7641c",
+      "byte_offset": 78863,
+      "confidence": "lexical",
+      "key": "normalcdf",
+      "kind": "grammar_visitor",
+      "line": 1708,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ScalarFunctionVisitor.java",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "visitNormalCdf",
+      "targets": [],
+      "query_matches": [
+        "normalcdf"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+      "byte_offset": 854,
+      "confidence": "lexical",
+      "key": "transactionnotfoundexception",
+      "kind": "java_inheritance",
+      "line": 20,
+      "link_basis": "explicit_extends",
+      "owner_type": "org.apache.doris.transaction.TransactionNotFoundException",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "TransactionNotFoundException",
+      "target_key": "TransactionException",
+      "target_qualified_name": null,
+      "targets": [
+        {
+          "blob_id": "cab8927d493c11a0d4263914a4fbe23827b574d9",
+          "byte_offset": 901,
+          "kind": "java_type_definition",
+          "line": 22,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionException.java",
+          "symbol": "TransactionException"
+        }
+      ],
+      "query_matches": [
+        "transactionnotfoundexception"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "bc3351ee6ac7d82aa8db7864826f4426f794a47b",
+      "byte_offset": 854,
+      "confidence": "lexical",
+      "key": "transactionnotfoundexception",
+      "kind": "java_type_definition",
+      "line": 20,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/transaction/TransactionNotFoundException.java",
+      "qualified_name": "org.apache.doris.transaction.TransactionNotFoundException",
+      "resolution": "unresolved",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "TransactionNotFoundException",
+      "targets": [],
+      "query_matches": [
+        "transactionnotfoundexception"
+      ],
+      "match_basis": "exact_anchor"
+    }
+  ],
+  "relation_binding": {
+    "binding_schema": "cirrodata.repository-index-binding/v2",
+    "navigation_expansion": {
+      "added_records": 0,
+      "record_limit": 32,
+      "truncated": false,
+      "additional_depth": 1,
+      "automatic_selection": false
+    },
+    "relations_sha256": "48fc95aa2e7ceae3735a73a5ab3d56fea28359ccf045b7fabe37ee17dc58016e",
+    "inspection_gaps": 18,
+    "navigation_gaps": 1642
+  },
+  "input_projection": "behavior-v1"
+}

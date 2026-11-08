@@ -1,0 +1,57 @@
+schema_version: cirrodata.investigation-semantics/v1
+sql_types: [boolean, tinyint, smallint, int, integer, bigint, largeint, float, double, decimal, decimalv2, decimalv3, char, varchar, string, date, datev2, datetime, datetimev2, json, jsonb, array, map, struct]
+non_function_calls: [values, select, as, from, where, by, in, exists, key, properties, partition, while, for, table, index]
+operations:
+  - id: type_conversion
+    sql_calls: [cast, try_cast, convert]
+    symbol_tokens: [cast, convert]
+    context_tokens: [literal, fold]
+  - id: subquery_limit
+    sql_calls: []
+    sql_keywords_all: [limit]
+    sql_keywords_any: [exists, in]
+    min_selects: 2
+    symbol_tokens: [limit, apply]
+    context_tokens: [subquery, correlated]
+    require_all_symbols: true
+  - id: subquery_order
+    sql_calls: []
+    sql_keywords_all: [order, by]
+    sql_keywords_any: [exists, in]
+    min_selects: 2
+    symbol_tokens: [sort, apply]
+    context_tokens: [subquery, correlated]
+    require_all_symbols: true
+  - id: column_modification
+    sql_calls: []
+    sql_keywords_all: [alter, table, modify, column]
+    min_selects: 0
+    symbol_tokens: [modify, column]
+    context_tokens: [schema, change, alter]
+    require_all_symbols: true
+  - id: distribution_definition
+    sql_calls: []
+    sql_keywords_all: [create, table, distributed, by]
+    min_selects: 0
+    symbol_tokens: [distribution, column]
+    context_tokens: [distribution, catalog]
+    require_all_symbols: true
+  - id: local_file_load
+    sql_calls: []
+    sql_keywords_all: [load, data, local, infile]
+    min_selects: 0
+    symbol_tokens: [load, column, packet]
+    context_tokens: [load, mysql, infile, local]
+  - id: privilege_change
+    sql_calls: []
+    sql_keywords_any: [grant, revoke]
+    sql_keywords_all: ['on']
+    min_selects: 0
+    symbol_tokens: [grant, revoke]
+    context_tokens: [auth, privilege, role]
+  - id: transaction_rollback
+    sql_calls: []
+    sql_keywords_all: [rollback]
+    min_selects: 0
+    symbol_tokens: [rollback, abort]
+    context_tokens: [transaction, txn]

@@ -1,0 +1,16 @@
+{
+  "schema_version": "cirrodata.localization-input/v1",
+  "case_id": "community-68722-v1",
+  "issue_ref": "apache/doris#68722",
+  "task_type": "wrong_result_bugfix",
+  "description": "DOUBLE to LARGEINT conversion returns different values for a literal and a column with the same DOUBLE value.",
+  "reproduction": {
+    "sql": "CREATE TABLE t(id INT, d1 DOUBLE) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES('replication_num'='1'); INSERT INTO t VALUES (1, 1e38); SET enable_sql_cache=false; SELECT CAST(CAST(1e38 AS DOUBLE) AS LARGEINT) AS fe, CAST(d1 AS LARGEINT) AS be FROM t; SET debug_skip_fold_constant=true; SELECT CAST(CAST(1e38 AS DOUBLE) AS LARGEINT);",
+    "actual": "Literal: 100000000000000000000000000000000000000; column: 99999999999999997748809823456034029568.",
+    "expected": "Literal and column conversions agree."
+  },
+  "source_policy": {
+    "historical_patch_available": false,
+    "labels_available": false
+  }
+}

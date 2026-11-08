@@ -91,11 +91,28 @@ class BusinessSymbols:
                 elif (old['score'] == score and old['retrieval_priority'] == evidence['retrieval_priority']
                       and old['operation_id'] == evidence['operation_id'] and len(old['indexed_declarations']) < 6):
                     old['indexed_declarations'].extend(evidence['indexed_declarations'])
+        from .declared_focus_navigation import discover_types
+        focused, self.focus_navigation = discover_types(rows, features)
+        self.unfocused_setup_demotions = []
+        if focused:
+            setup = {r['id'] for r in features['operations'] if r.get('statement_kinds') == ['create']
+                     and not r.get('description_focus_match')}
+            for evidence in self.candidates.values():
+                if evidence['operation_id'] in setup:
+                    evidence['retrieval_priority'] = 1
+                    evidence['statement_role_hint'] = 'possible_setup_behind_description_declarations'
+            self.unfocused_setup_demotions = sorted(setup)
+            for path, evidence in focused.items():
+                old = self.candidates.get(path)
+                if old is None or (evidence['retrieval_priority'], -evidence['score']) < (old['retrieval_priority'], -old['score']):
+                    self.candidates[path] = evidence
         ordered = sorted(self.candidates, key=lambda p: (self.candidates[p]['retrieval_priority'], -self.candidates[p]['score'], p))
         self.truncated = len(ordered) > 32
         self.candidates = {p: self.candidates[p] for p in ordered[:32]}
         self.type_keys = sorted({row['name'] for rows in self.classes.values() for row in rows
             if not test_path(row['path']) and parts(row['name']) & types and 'literal' in parts(row['name'])})[:12]
+        if focused:
+            self.type_keys = list(dict.fromkeys([e['indexed_type'] for e in focused.values()] + self.type_keys))[:12]
         # Only class names discovered in bound metadata, never generated paths.
         self.roles = {token for operation in features['operations'] for token in
             operation['symbol_tokens'] + operation.get('retrieval_context_tokens', operation['context_tokens'])}
@@ -120,6 +137,32 @@ class BusinessSymbols:
                         'line': anchor['line'], 'resolution': anchor['resolution']},
                     'confidence': 'declared_inheritance_candidate', 'runtime_dispatch_resolved': False}
         return dict(list(sorted(result.items()))[:12])
+
+    def entry_companions(self, text, source_path):
+        from .java_entry_navigation import entry_evidence
+        candidate = self.candidates.get(source_path, {})
+        if candidate.get('operation_id') != 'unmapped_description_declared_type':
+            return {'methods': [], 'receivers': [], 'gaps': []}, [], False
+        evidence = entry_evidence(text, candidate['indexed_type'])
+        result = []
+        focus = set(candidate.get('declared_focus_terms', []))
+        for receiver in evidence['receivers']:
+            for target in self.classes.get(receiver['target_type'], []):
+                if (target.get('language') != 'java' or target['path'] == source_path
+                        or test_path(target['path'])):
+                    continue
+                result.append({'path': target['path'], 'symbol': receiver['target_type'],
+                    'target_line': target['line'], 'source_method': receiver['source_method'],
+                    'source_line': receiver['line'], 'referenced_member': receiver['member'],
+                    'expected_qualified_name': receiver['target_qualified_name'],
+                    'confidence': 'written_receiver_type_candidate',
+                    'receiver_and_override_resolution': 'not_evaluated',
+                    'target_body_and_import_match': 'review_required',
+                    'necessary_companion': False,
+                    'focus_match': bool(parts(receiver['target_type']) & focus)})
+        unique = {(r['path'], r['symbol']): r for r in result}
+        ordered = sorted(unique.values(), key=lambda r: (not r['focus_match'], r['source_line'], r['path']))
+        return evidence, ordered[:4], len(ordered) > 4
 
     def accessor_companions(self, text, source_path):
         """Compare declared producer/consumer names; never assert data flow."""
@@ -176,5 +219,7 @@ class BusinessSymbols:
         return {'symbols_sha256': self.binding, 'metadata_bytes': self.bytes, 'metadata_byte_limit': 64 * 1024 * 1024,
             'candidate_limit': 44, 'method_candidate_limit': 32, 'inheritance_candidate_limit': 12,
             'candidates_truncated': self.truncated, 'type_keys': self.type_keys,
+            'unmapped_description_navigation': self.focus_navigation,
+            'unfocused_create_operations_demoted_not_excluded': self.unfocused_setup_demotions,
             'source_bytes_read_by_metadata_query': 0, 'runtime_dispatch_resolved': False,
             'automatic_mutation_authorized': False}

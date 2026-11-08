@@ -1,0 +1,3386 @@
+{
+  "case_id": "issue-51188-mysql-local-infile",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "cohort": "known_rule_non_regression",
+  "input_sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20",
+  "control_commit": "f86ca922dc8b4ddd70dbc1610f50f7c5e95bc6ba",
+  "outcome": "report_produced",
+  "status": "clues_found",
+  "report_sha256": "5e663ce8587d8bbe99403f36b696787df7e02a41f2fa038e7812bc6b39a2f129",
+  "selected_files": 11,
+  "relation_hits": 5,
+  "hypothesis_count": 8,
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 334,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": true,
+    "semantic_probe_terms": [
+      "load",
+      "column",
+      "packet"
+    ],
+    "total_search_probes": 4,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 17,
+    "inspected_bytes": 261467,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "pytest/sys/test_sys_delete_load.py",
+      "pytest/sys/test_sys_routine_load/test_routine_load_property.py",
+      "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+      "fe/fe-core/src/main/java/org/apache/doris/datasource/LoadScanProvider.java",
+      "pytest/lib/palo_sql/palo_routine_load.py",
+      "pytest/sys/test_sys_partition_load.py",
+      "be/src/runtime/small_file_mgr.cpp",
+      "fe/fe-common/src/main/java/org/apache/doris/catalog/MysqlColType.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/CancelLoadStmt.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowStreamLoadStmt.java",
+      "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlProto.java",
+      "fe/fe-core/src/main/java/org/apache/doris/mysql/ProxyMysqlChannel.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/LoadCommand.java",
+      "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+      "fe/fe-core/src/main/java/org/apache/doris/qe/MysqlConnectProcessor.java",
+      "fe/fe-core/src/main/java/org/apache/doris/task/LoadTaskInfo.java",
+      "pytest/sys/test_sys_broker_load/test_broker_load_where.py",
+      "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+      "regression-test/suites/auth_call/test_dml_mysql_load_auth.groovy",
+      "regression-test/suites/ddl_p0/test_create_table_generated_column/stream_load_and_mysql_load.groovy",
+      "regression-test/suites/doc/data-operate/import/import-way/mysql-load-manual.md.groovy",
+      "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+      "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlAuthPacket.java",
+      "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlAuthPacketTest.java",
+      "regression-test/suites/load_p0/ingestion_load/test_ingestion_load_alter_column.groovy",
+      "regression-test/suites/load_p0/stream_load/load_json_column_exclude_schema_without_jsonpath.groovy",
+      "be/src/olap/block_column_predicate.cpp",
+      "be/src/olap/rowset/segment_v2/column_reader.cpp",
+      "be/src/olap/rowset/segment_v2/variant/sparse_column_extract_iterator.h",
+      "be/src/vec/columns/column.cpp",
+      "be/src/vec/core/column_numbers.h",
+      "be/src/vec/exec/format/column_type_convert.cpp",
+      "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+      "be/src/vec/utils/arrow_column_to_doris_column.cpp",
+      "be/test/olap/bitmap_filter_column_predicate_test.cpp",
+      "be/test/olap/rowset/segment_v2/column_reader_cache_test.cpp",
+      "be/test/testutil/column_helper.h",
+      "be/test/vec/columns/column_fixed_length_object_test.cpp",
+      "be/test/vec/core/column_array_test.cpp",
+      "be/test/vec/exec/column_type_convert_test.cpp",
+      "be/test/vec/exec/orc/orc_reader_init_column_test.cpp",
+      "be/test/vec/utils/arrow_column_to_doris_column_test.cpp",
+      "fe/be-java-extensions/avro-scanner/src/main/java/org/apache/doris/avro/AvroColumnValue.java",
+      "fe/be-java-extensions/hadoop-hudi-scanner/src/main/java/org/apache/doris/hudi/HadoopHudiColumnValue.java",
+      "fe/be-java-extensions/iceberg-metadata-scanner/src/main/java/org/apache/doris/iceberg/IcebergSysTableColumnValue.java",
+      "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/ColumnType.java"
+    ],
+    "excluded_comment_only": [],
+    "excluded_no_operation_evidence": [
+      "regression-test/suites/compaction/ddl/column_witdh_array_load.sql"
+    ],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": [
+      "MySQL"
+    ],
+    "deferred_navigation": [
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 378,
+        "anchor_symbol": "mysqlLoad",
+        "anchor_byte_offset": 23728,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 23728,
+              "length": 4096,
+              "terms": [
+                "mysqlLoad"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+        "anchor_line": 157,
+        "anchor_symbol": "load",
+        "anchor_byte_offset": 7326,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+              "offset": 7326,
+              "length": 4096,
+              "terms": [
+                "load"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+        "anchor_line": 1178,
+        "anchor_symbol": "visitLoad",
+        "anchor_byte_offset": 63894,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+              "offset": 63894,
+              "length": 4096,
+              "terms": [
+                "visitLoad"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      }
+    ],
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 120,
+      "scheduled_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+        "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+        "pytest/sys/test_sys_delete_load.py",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/UnifiedLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManagerAdapter.java",
+        "pytest/sys/test_sys_pull_load_hdfs.py",
+        "pytest/sys/test_sys_routine_load/test_routine_load_property.py",
+        "pytest/sys/test_sys_broker_load/test_broker_load_property.py",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BulkLoadDataDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/LoadExprTransformUtils.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/GeneratedColumnInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadJob.java",
+        "pytest/sys/test_sys_load_parse_from_path.py",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadColumnsInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/proc/LoadProcDir.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/LoadScanProvider.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/RoutineLoadDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/DummyMysqlChannel.java",
+        "pytest/lib/palo_sql/palo_routine_load.py",
+        "pytest/sys/test_sys_partition_load.py",
+        "be/src/runtime/small_file_mgr.cpp",
+        "fe/fe-common/src/main/java/org/apache/doris/catalog/MysqlColType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/CancelLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowStreamLoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlProto.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/ProxyMysqlChannel.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/LoadCommand.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/MysqlConnectProcessor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/task/LoadTaskInfo.java",
+        "pytest/sys/test_sys_broker_load/test_broker_load_where.py",
+        "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+        "regression-test/suites/auth_call/test_dml_mysql_load_auth.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/stream_load_and_mysql_load.groovy",
+        "regression-test/suites/doc/data-operate/import/import-way/mysql-load-manual.md.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlAuthPacket.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlAuthPacketTest.java",
+        "regression-test/suites/compaction/ddl/column_witdh_array_load.sql",
+        "regression-test/suites/load_p0/ingestion_load/test_ingestion_load_alter_column.groovy",
+        "regression-test/suites/load_p0/stream_load/load_json_column_exclude_schema_without_jsonpath.groovy",
+        "be/src/olap/block_column_predicate.cpp",
+        "be/src/olap/rowset/segment_v2/column_reader.cpp",
+        "be/src/olap/rowset/segment_v2/variant/sparse_column_extract_iterator.h",
+        "be/src/vec/columns/column.cpp",
+        "be/src/vec/core/column_numbers.h",
+        "be/src/vec/exec/format/column_type_convert.cpp",
+        "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+        "be/src/vec/utils/arrow_column_to_doris_column.cpp",
+        "be/test/olap/bitmap_filter_column_predicate_test.cpp",
+        "be/test/olap/rowset/segment_v2/column_reader_cache_test.cpp",
+        "be/test/testutil/column_helper.h",
+        "be/test/vec/columns/column_fixed_length_object_test.cpp",
+        "be/test/vec/core/column_array_test.cpp",
+        "be/test/vec/exec/column_type_convert_test.cpp",
+        "be/test/vec/exec/orc/orc_reader_init_column_test.cpp",
+        "be/test/vec/utils/arrow_column_to_doris_column_test.cpp",
+        "fe/be-java-extensions/avro-scanner/src/main/java/org/apache/doris/avro/AvroColumnValue.java",
+        "fe/be-java-extensions/hadoop-hudi-scanner/src/main/java/org/apache/doris/hudi/HadoopHudiColumnValue.java",
+        "fe/be-java-extensions/iceberg-metadata-scanner/src/main/java/org/apache/doris/iceberg/IcebergSysTableColumnValue.java",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/ColumnType.java"
+      ],
+      "deferred_paths": [
+        "fe/be-java-extensions/max-compute-scanner/src/main/java/org/apache/doris/maxcompute/MaxComputeColumnValue.java",
+        "fe/be-java-extensions/paimon-scanner/src/main/java/org/apache/doris/paimon/PaimonColumnValue.java",
+        "fe/be-java-extensions/trino-connector-scanner/src/main/java/org/apache/doris/trinoconnector/TrinoConnectorColumnValue.java",
+        "fe/fe-common/src/main/java/org/apache/doris/trinoconnector/TrinoColumnMetadata.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/AddColumnClause.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/ColumnAliasGenerator.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/util/GeneratedColumnUtil.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HiveColumnStatistics.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ColumnAliasGenerator.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/QueryColumnCollector.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/ColumnBound.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/ColumnPruning.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ColumnStatsAdjustVisitor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionColumnFilterConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/ColumnDefinition.java",
+        "fe/fe-core/src/main/java/org/apache/doris/persist/TableRenameColumnInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/ColumnBound.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/Column.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/executor/ColumnMeta.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/ColumnStatistic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/query/ColumnStatsDelta.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/AddColumnClauseTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/ColumnGsonSerializationTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/datasource/ColumnPrivTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/ColumnPruningTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/statistics/FollowerColumnSenderTest.java",
+        "regression-test/suites/alter_p0/test_alter_add_column_default_value.groovy",
+        "regression-test/suites/auth_p0/test_select_column_auth.groovy",
+        "regression-test/suites/backup_restore/test_backup_restore_force_replace_diff_column.groovy",
+        "regression-test/suites/bloom_filter_p0/test_bloom_filter_drop_column.groovy",
+        "regression-test/suites/cloud_p0/recycler/test_recycler_with_drop_column.groovy",
+        "regression-test/suites/compaction/compaction_width_array_column.groovy",
+        "regression-test/suites/correctness/test_column_nullable_cache.groovy",
+        "regression-test/suites/correctness_p0/test_colocate_join_of_column_order.groovy",
+        "regression-test/suites/data_model_p0/unique/test_sequence_column.groovy",
+        "regression-test/suites/ddl_p0/test_current_timestamp_as_column_default_value.groovy",
+        "regression-test/suites/delete_p0/test_array_column_delete.groovy",
+        "regression-test/suites/external_table_p0/hive/test_different_column_orders.groovy",
+        "regression-test/suites/external_table_p0/iceberg/test_iceberg_upper_case_column_name.groovy",
+        "regression-test/suites/external_table_p2/hive/test_upper_case_column_name.groovy",
+        "regression-test/suites/fault_injection_p0/partial_update/test_partial_update_column_num_fault_injection.groovy",
+        "regression-test/suites/insert_p0/transaction/txn_insert_with_specify_columns_schema_change_add_key_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_change/test_add_drop_index_ignore_case_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_format_v2/test_drop_column_with_format_v2.groovy",
+        "regression-test/suites/inverted_index_p0/test_index_chinese_column.groovy",
+        "regression-test/suites/load_p0/tvf/test_tvf_error_column.groovy",
+        "regression-test/suites/load_p2/broker_load/ddl/path_column_create.sql",
+        "regression-test/suites/mtmv_p0/same_column_name_check/same_column_name_check.groovy",
+        "regression-test/suites/mtmv_p0/test_column_type_mtmv.groovy",
+        "regression-test/suites/nereids_p0/authorization/column_authorization.groovy",
+        "regression-test/suites/nereids_p0/cte/test_cte_column_pruning.groovy",
+        "regression-test/suites/nereids_p0/stats/column_stats.groovy",
+        "regression-test/suites/nereids_rules_p0/column_pruning/union_const_expr_column_pruning.groovy",
+        "regression-test/suites/nereids_rules_p0/partition_prune/multi_column_range_partition.groovy",
+        "regression-test/suites/nereids_syntax_p0/column_prune.groovy",
+        "regression-test/suites/nereids_syntax_p0/ddl/add_column.groovy",
+        "regression-test/suites/partition_p0/multi_partition/test_multi_column_partition.groovy",
+        "regression-test/suites/query_p0/casesensetive_column/join_with_column_casesensetive.groovy",
+        "regression-test/suites/query_p0/sql_functions/array_functions/test_array_map_function_with_column.groovy",
+        "regression-test/suites/ranger_p2/test_ranger_access_resource_column.groovy",
+        "regression-test/suites/rollup_p0/test_rollup_add_column.groovy",
+        "regression-test/suites/schema_change/test_alter_table_column_with_delete_drop_column_dup_key.groovy",
+        "regression-test/suites/schema_change_p0/modify_col_type_agg/schema_change_modify_mv_column_type_agg.groovy",
+        "regression-test/suites/schema_change_p0/modify_col_type_dup/schema_change_modify_mv_column_type.groovy",
+        "regression-test/suites/schema_change_p0/modify_col_type_dup2/schema_change_modify_mv_column_type2.groovy",
+        "regression-test/suites/schema_change_p0/test_add_rename_column.groovy",
+        "regression-test/suites/show_data_p2/test_table_modification/test_cloud_schema_change_add_and_drop_column_show_data.groovy",
+        "regression-test/suites/statistics/test_skip_agg_table_value_column.groovy",
+        "regression-test/suites/table_p0/test_negative_default_column_value.groovy",
+        "regression-test/suites/unique_with_mow_p0/partial_update/test_partial_update_with_row_column.groovy",
+        "regression-test/suites/variant_p0/column_name.groovy",
+        "regression-test/suites/variant_p0/predefine/test_prdefine_typed_column_sparse_column.groovy",
+        "regression-test/suites/variant_p0/schema_change/test_alter_add_drop_column.groovy",
+        "regression-test/suites/variant_p1/compaction/compaction_sparse_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_load_delete_generated_column.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_big_file.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlAuthSwitchPacket.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlEofPacketTest.java",
+        "regression-test/suites/compaction/ddl/column_witdh_array.sql",
+        "be/src/olap/block_column_predicate.h",
+        "be/src/olap/rowset/segment_v2/column_reader.h",
+        "be/src/olap/rowset/segment_v2/variant/sparse_column_merge_iterator.cpp",
+        "be/src/vec/columns/column.h",
+        "be/src/vec/core/column_with_type_and_name.cpp",
+        "be/src/vec/exec/format/column_type_convert.h",
+        "be/src/vec/exec/format/parquet/parquet_column_convert.h",
+        "be/src/vec/utils/arrow_column_to_doris_column.h",
+        "be/test/olap/block_column_predicate_test.cpp",
+        "be/test/olap/rowset/segment_v2/column_reader_writer_test.cpp",
+        "be/test/vec/columns/column_hash_func_test.cpp",
+        "be/test/vec/core/column_complex_test.cpp",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/ColumnValue.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/AlterColumnStatsStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/ColumnIdFlushDaemon.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/ColumnRange.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/GeneratedColumnDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/ColumnRange.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/ColumnDefinition.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/ColumnStatisticBuilder.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/AddColumnCommentTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/ColumnStatTest.java",
+        "regression-test/suites/alter_p0/test_alter_add_column_default_value_str.groovy",
+        "regression-test/suites/bloom_filter_p0/test_bloom_filter_hit_with_renamed_column.groovy",
+        "regression-test/suites/correctness/test_exceed_max_pushdown_conditions_per_column.groovy",
+        "regression-test/suites/correctness_p0/test_column_prune_in_hash_join.groovy",
+        "regression-test/suites/delete_p0/test_map_column_delete.groovy",
+        "regression-test/suites/external_table_p0/hive/test_hive_orc_add_column.groovy",
+        "regression-test/suites/insert_p0/transaction/txn_insert_with_specify_columns_schema_change_add_value_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_change/test_index_change_on_new_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_format_v2/test_rename_column_with_format_v2.groovy",
+        "regression-test/suites/inverted_index_p0/test_single_column_multi_index.groovy",
+        "regression-test/suites/load_p2/broker_load/ddl/path_column_drop.sql",
+        "regression-test/suites/mtmv_p0/test_row_column_mtmv.groovy",
+        "regression-test/suites/nereids_rules_p0/column_pruning/window_column_pruning.groovy",
+        "regression-test/suites/schema_change/test_alter_table_column_with_delete_drop_column_unique_key.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_column.groovy",
+        "regression-test/suites/show_data_p2/test_table_modification/test_cloud_schema_change_reorder_column_show_data.groovy",
+        "regression-test/suites/variant_p0/column_size_limit.groovy",
+        "regression-test/suites/variant_p0/schema_change/test_alter_table_column_with_delete.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_routine_load_generated_column.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_skip_lines.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlClearTextPacket.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlErrPacketTest.java",
+        "be/src/olap/column_mapping.h",
+        "be/src/olap/rowset/segment_v2/column_reader_cache.cpp",
+        "be/src/olap/rowset/segment_v2/variant/sparse_column_merge_iterator.h",
+        "be/src/vec/columns/column_array.cpp",
+        "be/src/vec/core/column_with_type_and_name.h",
+        "be/src/vec/exec/format/parquet/vparquet_column_chunk_reader.cpp",
+        "be/test/olap/tablet_column_object_pool_test.cpp",
+        "be/test/olap/rowset/segment_v2/variant_column_writer_reader_test.cpp",
+        "be/test/vec/columns/column_nullable_seriazlization_test.cpp",
+        "be/test/vec/core/column_map_test.cpp",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/ColumnValueConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnDef.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/ColumnStats.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/MultiColumnBound.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/SimpleColumnDefinition.java",
+        "fe/fe-core/src/main/java/org/apache/doris/planner/PartitionColumnFilter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/ColumnMap.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/ColumnStatisticsCacheLoader.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/AddColumnDefaultValueTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/ColumnTest.java",
+        "regression-test/suites/alter_p0/test_alter_column_comment.groovy",
+        "regression-test/suites/delete_p0/test_struct_column_delete.groovy",
+        "regression-test/suites/external_table_p0/hive/test_hive_parquet_add_column.groovy",
+        "regression-test/suites/insert_p0/transaction/txn_insert_with_specify_columns_schema_change_reorder_column.groovy",
+        "regression-test/suites/inverted_index_p0/index_change/test_index_change_on_renamed_column.groovy",
+        "regression-test/suites/inverted_index_p0/test_single_column_multi_index1.groovy",
+        "regression-test/suites/mtmv_p0/test_sequence_column_mtmv.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_column_nullable.groovy",
+        "regression-test/suites/variant_p0/schema_change/test_column_reorder.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/alter_column_test_generated_column.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_tiny_file.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlEofPacket.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlHandshakePacketTest.java",
+        "be/src/olap/column_predicate.h",
+        "be/src/olap/rowset/segment_v2/column_reader_cache.h",
+        "be/src/olap/rowset/segment_v2/variant/variant_column_reader.cpp",
+        "be/src/vec/columns/column_array.h",
+        "be/src/vec/exec/format/parquet/vparquet_column_chunk_reader.h",
+        "be/test/vec/columns/column_nullable_test.cpp",
+        "be/test/vec/core/column_nullable_test.cpp",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/NativeColumnValue.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnNullableType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/ColumnType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/plsql/ColumnType.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/FollowerColumnSender.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/ColumnDefTest.java",
+        "fe/fe-core/src/test/java/org/apache/doris/catalog/ColumnTypeTest.java",
+        "regression-test/suites/alter_p0/test_alter_muti_modify_column.groovy",
+        "regression-test/suites/external_table_p0/hive/test_hive_parquet_alter_column.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_column_rename.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_delete_generated_column.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_trim_quotes.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlErrPacket.java",
+        "fe/fe-core/src/test/java/org/apache/doris/mysql/MysqlOkPacketTest.java",
+        "be/src/olap/like_column_predicate.cpp",
+        "be/src/olap/rowset/segment_v2/column_writer.cpp",
+        "be/src/olap/rowset/segment_v2/variant/variant_column_reader.h",
+        "be/src/vec/columns/column_complex.h",
+        "be/src/vec/exec/format/parquet/vparquet_column_reader.cpp",
+        "be/test/vec/columns/column_nullable_test.h",
+        "be/test/vec/core/column_string_test.cpp",
+        "fe/be-java-extensions/java-common/src/main/java/org/apache/doris/common/jni/vec/VectorColumn.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnPosition.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/PartitionColumnStatistic.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/ColumnPositionTest.java",
+        "regression-test/suites/external_table_p0/hive/test_hive_partition_column_analyze.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_column_with_delete.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_generated_column_nereids.groovy",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load_unified.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlHandshakePacket.java",
+        "be/src/olap/like_column_predicate.h",
+        "be/src/olap/rowset/segment_v2/column_writer.h",
+        "be/src/vec/columns/column_const.cpp",
+        "be/src/vec/exec/format/parquet/vparquet_column_reader.h",
+        "be/test/vec/columns/column_object_test.cpp",
+        "be/test/vec/core/column_struct_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnRefExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/PartitionColumnStatisticBuilder.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/DropColumnClauseTest.java",
+        "regression-test/suites/external_table_p0/hive/test_hive_rename_column_orc_parquet.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_drop_column.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_insert_overwrite_generated_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlOkPacket.java",
+        "be/src/olap/tablet_column_object_pool.cpp",
+        "be/src/olap/rowset/segment_v2/indexed_column_reader.cpp",
+        "be/src/vec/columns/column_const.h",
+        "be/test/vec/columns/column_resize_test.cpp",
+        "be/test/vec/core/column_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ColumnRenameClause.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/PartitionColumnStatisticCacheKey.java",
+        "fe/fe-core/src/test/java/org/apache/doris/analysis/ModifyColumnClauseTest.java",
+        "regression-test/suites/external_table_p0/hive/test_hive_struct_add_column.groovy",
+        "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_partial_update_generated_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlPacket.java",
+        "be/src/olap/tablet_column_object_pool.h",
+        "be/src/olap/rowset/segment_v2/indexed_column_reader.h",
+        "be/src/vec/columns/column_decimal.cpp",
+        "be/test/vec/columns/column_variant_test.cpp",
+        "be/test/vec/core/column_vector_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DropColumnClause.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/PartitionColumnStatisticCacheLoader.java",
+        "regression-test/suites/external_table_p0/hive/test_upper_case_column_name.groovy",
+        "regression-test/suites/schema_change_p0/test_merge_dropped_column.groovy",
+        "regression-test/suites/ddl_p0/test_create_table_generated_column/test_update_generated_column.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlSslPacket.java",
+        "be/src/olap/rowset/segment_v2/indexed_column_writer.cpp",
+        "be/src/vec/columns/column_decimal.h",
+        "be/test/vec/columns/common_column_test.h",
+        "be/test/vec/core/column_with_type_and_name_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ImportColumnDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/statistics/QueryColumn.java",
+        "regression-test/suites/schema_change_p0/test_modify_reorder_column.groovy",
+        "be/src/olap/rowset/segment_v2/indexed_column_writer.h",
+        "be/src/vec/columns/column_dictionary.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ModifyColumnClause.java",
+        "regression-test/suites/schema_change_p0/test_move_column_with_cast.groovy",
+        "be/src/olap/rowset/segment_v2/variant_column_writer_impl.cpp",
+        "be/src/vec/columns/column_dummy.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ModifyColumnCommentClause.java",
+        "regression-test/suites/schema_change_p0/test_rename_column.groovy",
+        "be/src/olap/rowset/segment_v2/variant_column_writer_impl.h",
+        "be/src/vec/columns/column_filter_helper.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowColumnHistStmt.java",
+        "regression-test/suites/schema_change_p0/test_rename_partition_column.groovy",
+        "be/src/vec/columns/column_filter_helper.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowColumnStatsStmt.java",
+        "be/src/vec/columns/column_fixed_length_object.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ShowColumnStmt.java",
+        "be/src/vec/columns/column_impl.h",
+        "be/src/vec/columns/column_map.cpp",
+        "be/src/vec/columns/column_map.h",
+        "be/src/vec/columns/column_nothing.h",
+        "be/src/vec/columns/column_nullable.cpp",
+        "be/src/vec/columns/column_nullable.h",
+        "be/src/vec/columns/column_object.cpp",
+        "be/src/vec/columns/column_object.h",
+        "be/src/vec/columns/column_set.h",
+        "be/src/vec/columns/column_string.cpp",
+        "be/src/vec/columns/column_string.h",
+        "be/src/vec/columns/column_struct.cpp",
+        "be/src/vec/columns/column_struct.h",
+        "be/src/vec/columns/column_vector.cpp",
+        "be/src/vec/columns/column_vector.h",
+        "be/src/vec/columns/predicate_column.h"
+      ],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_and_navigation/v2",
+      "hypotheses": [
+        {
+          "id": "8369bb5deff41b5b",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/mysql",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+              "blob_id": "27a057817085263d284ae9b17f41bad56878c74c",
+              "symbols": [
+                {
+                  "term": "MysqlChannel",
+                  "kind": "type_definition",
+                  "line": 45,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlChannel",
+                  "kind": "function_definition",
+                  "line": 89,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlChannel",
+                  "kind": "function_definition",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlChannel",
+                  "kind": "code_reference",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "expandPacket",
+                  "kind": "function_definition",
+                  "line": 424,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "expandPacket",
+                  "kind": "code_reference",
+                  "line": 341,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "expandPacket",
+                  "kind": "code_reference",
+                  "line": 384,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "expandPacket",
+                  "kind": "code_reference",
+                  "line": 385,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "function_definition",
+                  "line": 300,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getPacketBufferSize",
+                  "kind": "code_reference",
+                  "line": 154,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "string_reference",
+                  "line": 318,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "string_reference",
+                  "line": 331,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "string_reference",
+                  "line": 336,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "comment_reference",
+                  "line": 41,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "comment_reference",
+                  "line": 42,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "comment_reference",
+                  "line": 48,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "function_definition",
+                  "line": 169,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 335,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 336,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 360,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 361,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetId",
+                  "kind": "code_reference",
+                  "line": 362,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "function_definition",
+                  "line": 174,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 306,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 324,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 324,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 339,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packetLen",
+                  "kind": "code_reference",
+                  "line": 339,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sendOnePacket",
+                  "kind": "function_definition",
+                  "line": 527,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sendOnePacket",
+                  "kind": "function_definition",
+                  "line": 554,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sendOnePacket",
+                  "kind": "code_reference",
+                  "line": 563,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sendOnePacket",
+                  "kind": "code_reference",
+                  "line": 567,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/DummyMysqlChannel.java",
+              "blob_id": "4d738cb639d6a2668f11113141e02a066cefcc97",
+              "symbols": [
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "function_definition",
+                  "line": 55,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "code_reference",
+                  "line": 64,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "code_reference",
+                  "line": 68,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "sendOnePacket",
+                  "kind": "function_definition",
+                  "line": 64,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "ae66174fbbdfa4f808f939916d971dcda74d58ec6a83e3606068c20e0479e9b6",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "8485d00332113c03",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/task",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+              "blob_id": "23117ec8d4aa8682482844cac1266b2a7ecf587a",
+              "symbols": [
+                {
+                  "term": "ImportColumnDescs",
+                  "kind": "code_reference",
+                  "line": 67,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDescs",
+                  "kind": "code_reference",
+                  "line": 67,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDescs",
+                  "kind": "code_reference",
+                  "line": 138,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "type_definition",
+                  "line": 50,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "function_definition",
+                  "line": 103,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "code_reference",
+                  "line": 52,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "code_reference",
+                  "line": 340,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "code_reference",
+                  "line": 341,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "StreamLoadTask",
+                  "kind": "code_reference",
+                  "line": 341,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fromTStreamLoadPutRequest",
+                  "kind": "function_definition",
+                  "line": 340,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnExprDescs",
+                  "kind": "function_definition",
+                  "line": 138,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "function_definition",
+                  "line": 150,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 354,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 376,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getHiddenColumns",
+                  "kind": "function_definition",
+                  "line": 284,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getHiddenColumns",
+                  "kind": "code_reference",
+                  "line": 461,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadId",
+                  "kind": "code_reference",
+                  "line": 341,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadToSingleTablet",
+                  "kind": "function_definition",
+                  "line": 186,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadToSingleTablet",
+                  "kind": "code_reference",
+                  "line": 365,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadToSingleTablet",
+                  "kind": "code_reference",
+                  "line": 458,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isSetColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 375,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isSetLoadToSingleTablet",
+                  "kind": "code_reference",
+                  "line": 457,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 32,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 79,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 499,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumnSeparator",
+                  "kind": "function_definition",
+                  "line": 553,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 376,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumnToColumnExpr",
+                  "kind": "function_definition",
+                  "line": 500,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumnToColumnExpr",
+                  "kind": "code_reference",
+                  "line": 370,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "0015e58379e4a5e7e7eb164feac03a5a11f2d40e3002eb0603c79e232124014a",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "f537fbed22b53cda",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+              "blob_id": "86d587bc9f653c037162daef657325540ace1da7",
+              "symbols": [
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 201,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 223,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 345,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 355,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 423,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadException",
+                  "kind": "code_reference",
+                  "line": 426,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 162,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 167,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 169,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 169,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "code_reference",
+                  "line": 234,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadJobRowResult",
+                  "kind": "dependency_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "type_definition",
+                  "line": 83,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "function_definition",
+                  "line": 88,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "code_reference",
+                  "line": 144,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "code_reference",
+                  "line": 184,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadContext",
+                  "kind": "code_reference",
+                  "line": 184,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "type_definition",
+                  "line": 118,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "function_definition",
+                  "line": 124,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "code_reference",
+                  "line": 145,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "code_reference",
+                  "line": 198,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MySqlLoadFailRecord",
+                  "kind": "code_reference",
+                  "line": 250,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlLoadManager",
+                  "kind": "type_definition",
+                  "line": 78,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlLoadManager",
+                  "kind": "function_definition",
+                  "line": 148,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlLoadManager",
+                  "kind": "code_reference",
+                  "line": 79,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "cancelMySqlLoad",
+                  "kind": "function_definition",
+                  "line": 239,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 162,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 167,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 234,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "code_reference",
+                  "line": 164,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "code_reference",
+                  "line": 236,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "code_reference",
+                  "line": 212,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "code_reference",
+                  "line": 215,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "code_reference",
+                  "line": 321,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fetchOnePacket",
+                  "kind": "code_reference",
+                  "line": 325,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "generateRequestForMySqlLoad",
+                  "kind": "function_definition",
+                  "line": 340,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "generateRequestForMySqlLoad",
+                  "kind": "code_reference",
+                  "line": 190,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnMappingList",
+                  "kind": "code_reference",
+                  "line": 277,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnMappingList",
+                  "kind": "code_reference",
+                  "line": 280,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "code_reference",
+                  "line": 396,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumns",
+                  "kind": "function_definition",
+                  "line": 271,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumns",
+                  "kind": "code_reference",
+                  "line": 400,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getErrorUrlByLoadId",
+                  "kind": "function_definition",
+                  "line": 249,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "code_reference",
+                  "line": 18,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 37,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 153,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 186,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 199,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "needLoadAvailable",
+                  "kind": "code_reference",
+                  "line": 447,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "string_reference",
+                  "line": 331,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "comment_reference",
+                  "line": 209,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "comment_reference",
+                  "line": 213,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "packet",
+                  "kind": "comment_reference",
+                  "line": 322,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "selectBackendForMySqlLoad",
+                  "kind": "function_definition",
+                  "line": 435,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "selectBackendForMySqlLoad",
+                  "kind": "code_reference",
+                  "line": 346,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManager.java",
+              "blob_id": "c35e898ad05b33bd897503339e21a3387bce388d",
+              "symbols": [
+                {
+                  "term": "IngestionLoadJob",
+                  "kind": "code_reference",
+                  "line": 476,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "IngestionLoadJob",
+                  "kind": "code_reference",
+                  "line": 477,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "IngestionLoadJob",
+                  "kind": "code_reference",
+                  "line": 500,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "IngestionLoadJob",
+                  "kind": "code_reference",
+                  "line": 501,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "IngestionLoadJob",
+                  "kind": "code_reference",
+                  "line": 947,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "InsertLoadJob",
+                  "kind": "code_reference",
+                  "line": 208,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "InsertLoadJob",
+                  "kind": "code_reference",
+                  "line": 212,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadManager",
+                  "kind": "type_definition",
+                  "line": 95,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadManager",
+                  "kind": "function_definition",
+                  "line": 105,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadManager",
+                  "kind": "code_reference",
+                  "line": 96,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadManager",
+                  "kind": "string_reference",
+                  "line": 125,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadManager",
+                  "kind": "string_reference",
+                  "line": 911,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadManager",
+                  "kind": "comment_reference",
+                  "line": 92,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlLoadManager",
+                  "kind": "code_reference",
+                  "line": 103,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlLoadManager",
+                  "kind": "code_reference",
+                  "line": 107,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "MysqlLoadManager",
+                  "kind": "code_reference",
+                  "line": 158,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addLoadJob",
+                  "kind": "function_definition",
+                  "line": 182,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addLoadJob",
+                  "kind": "code_reference",
+                  "line": 173,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addLoadJob",
+                  "kind": "code_reference",
+                  "line": 218,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addNeedCancelLoadJob",
+                  "kind": "function_definition",
+                  "line": 227,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "addNeedCancelLoadJob",
+                  "kind": "code_reference",
+                  "line": 272,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "analyzeLoadJobs",
+                  "kind": "function_definition",
+                  "line": 693,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "analyzeLoadJobs",
+                  "kind": "code_reference",
+                  "line": 684,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "cancelLoadJob",
+                  "kind": "function_definition",
+                  "line": 261,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createIngestionLoadJob",
+                  "kind": "function_definition",
+                  "line": 933,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJob",
+                  "kind": "function_definition",
+                  "line": 168,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJob",
+                  "kind": "code_reference",
+                  "line": 135,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJob",
+                  "kind": "code_reference",
+                  "line": 163,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJob",
+                  "kind": "code_reference",
+                  "line": 921,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJob",
+                  "kind": "code_reference",
+                  "line": 949,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 117,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "createLoadJobFromStmt",
+                  "kind": "function_definition",
+                  "line": 902,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "fromLoadStmt",
+                  "kind": "code_reference",
+                  "line": 134,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getAllLoadJobInfos",
+                  "kind": "function_definition",
+                  "line": 631,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getCreateLoadStmt",
+                  "kind": "code_reference",
+                  "line": 512,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadJob",
+                  "kind": "function_definition",
+                  "line": 666,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadJobInfosByDb",
+                  "kind": "function_definition",
+                  "line": 559,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getMysqlLoadManager",
+                  "kind": "function_definition",
+                  "line": 158,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "code_reference",
+                  "line": 18,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 45,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 46,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 125,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 130,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManagerAdapter.java",
+              "blob_id": "4191f4d5dddeb8750ed21c71ded8d86d035b6758",
+              "symbols": [
+                {
+                  "term": "createLoadJobFromStmt",
+                  "kind": "code_reference",
+                  "line": 48,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "executeMySqlLoadJobFromStmt",
+                  "kind": "code_reference",
+                  "line": 55,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadManager",
+                  "kind": "code_reference",
+                  "line": 45,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadType",
+                  "kind": "code_reference",
+                  "line": 44,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getMysqlLoadId",
+                  "kind": "function_definition",
+                  "line": 70,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getMysqlLoadManager",
+                  "kind": "code_reference",
+                  "line": 54,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "code_reference",
+                  "line": 18,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 25,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 66,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 33,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 33,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "submitLoadFromInsertStmt",
+                  "kind": "function_definition",
+                  "line": 42,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "691bf44904ff94ca87df185bc377e4a8fedd7f673a4036a9f535d63dd554a365",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "1eb46dcd4c50dc9d",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/analysis",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/UnifiedLoadStmt.java",
+              "blob_id": "996a3334b4daf94b34a897e5fe6b54a1d577c39b",
+              "symbols": [
+                {
+                  "term": "LoadStmt",
+                  "kind": "code_reference",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadStmt",
+                  "kind": "code_reference",
+                  "line": 53,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UnifiedLoadStmt",
+                  "kind": "type_definition",
+                  "line": 31,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UnifiedLoadStmt",
+                  "kind": "function_definition",
+                  "line": 35,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UnifiedLoadStmt",
+                  "kind": "code_reference",
+                  "line": 45,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UnifiedLoadStmt",
+                  "kind": "code_reference",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UnifiedLoadStmt",
+                  "kind": "code_reference",
+                  "line": 50,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "UnifiedLoadStmt",
+                  "kind": "code_reference",
+                  "line": 53,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "buildBrokerLoadStmt",
+                  "kind": "function_definition",
+                  "line": 50,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "buildMysqlLoadStmt",
+                  "kind": "function_definition",
+                  "line": 45,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 28,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 28,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 28,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadColumnsInfo.java",
+              "blob_id": "26fc24578230396832135d60a394a89a760e671f",
+              "symbols": [
+                {
+                  "term": "LoadColumnsInfo",
+                  "kind": "type_definition",
+                  "line": 38,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadColumnsInfo",
+                  "kind": "function_definition",
+                  "line": 47,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadColumnsInfo",
+                  "kind": "comment_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkColumnMapping",
+                  "kind": "function_definition",
+                  "line": 90,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkColumnMapping",
+                  "kind": "code_reference",
+                  "line": 59,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkColumnNames",
+                  "kind": "function_definition",
+                  "line": 78,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "checkColumnNames",
+                  "kind": "code_reference",
+                  "line": 58,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 113,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 114,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 115,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 127,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 148,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "string_reference",
+                  "line": 110,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnName",
+                  "kind": "code_reference",
+                  "line": 113,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnName",
+                  "kind": "code_reference",
+                  "line": 136,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "8b63f4ff1facf3f3962ca427d41959c53f9d64505bf4011af5e8134fa0b22e07",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "6f9e902e0c76af1c",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BulkLoadDataDesc.java",
+              "blob_id": "7d87d878fb8f90d5d81ab803ac0f7980109179fc",
+              "symbols": [
+                {
+                  "term": "BulkLoadDataDesc",
+                  "kind": "type_definition",
+                  "line": 61,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BulkLoadDataDesc",
+                  "kind": "code_reference",
+                  "line": 65,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "BulkLoadDataDesc",
+                  "kind": "code_reference",
+                  "line": 94,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 256,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 257,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 73,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 75,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 81,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 86,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "columnsNameToLowerCase",
+                  "kind": "function_definition",
+                  "line": 250,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "columnsNameToLowerCase",
+                  "kind": "code_reference",
+                  "line": 114,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "columnsNameToLowerCase",
+                  "kind": "code_reference",
+                  "line": 115,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnMappings",
+                  "kind": "code_reference",
+                  "line": 214,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "function_definition",
+                  "line": 174,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnsFromPath",
+                  "kind": "function_definition",
+                  "line": 210,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadFromTable",
+                  "kind": "function_definition",
+                  "line": 325,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isLoadFromTable",
+                  "kind": "code_reference",
+                  "line": 276,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 23,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 92,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 129,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 145,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 268,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "comment_reference",
+                  "line": 269,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "c5ce22376ef35b821c01c6ede2b8be973f62b65d12cd0725a845ec4b8e749baa",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "5cfeda1c73169c61",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/load",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/load/LoadExprTransformUtils.java",
+              "blob_id": "e8498b0aff7fd332634cbfbdc4d4d29556ae0352",
+              "symbols": [
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 83,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 185,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 186,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 206,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 208,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "Column",
+                  "kind": "code_reference",
+                  "line": 210,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDesc",
+                  "kind": "code_reference",
+                  "line": 81,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDesc",
+                  "kind": "code_reference",
+                  "line": 82,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDesc",
+                  "kind": "code_reference",
+                  "line": 98,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDesc",
+                  "kind": "code_reference",
+                  "line": 98,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDesc",
+                  "kind": "code_reference",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "ImportColumnDesc",
+                  "kind": "code_reference",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 83,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 84,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 88,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 98,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 108,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "code_reference",
+                  "line": 109,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumn",
+                  "kind": "code_reference",
+                  "line": 166,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumn",
+                  "kind": "code_reference",
+                  "line": 223,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumn",
+                  "kind": "code_reference",
+                  "line": 283,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumn",
+                  "kind": "code_reference",
+                  "line": 317,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumn",
+                  "kind": "code_reference",
+                  "line": 473,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumn",
+                  "kind": "code_reference",
+                  "line": 490,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnName",
+                  "kind": "code_reference",
+                  "line": 165,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnName",
+                  "kind": "code_reference",
+                  "line": 237,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnName",
+                  "kind": "code_reference",
+                  "line": 278,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnName",
+                  "kind": "code_reference",
+                  "line": 278,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnName",
+                  "kind": "code_reference",
+                  "line": 308,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnName",
+                  "kind": "code_reference",
+                  "line": 316,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getExpandExprForLoad",
+                  "kind": "code_reference",
+                  "line": 247,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getGeneratedColumnInfo",
+                  "kind": "code_reference",
+                  "line": 245,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getGeneratedColumnInfo",
+                  "kind": "code_reference",
+                  "line": 246,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getSchemaChangeShadowColumnDesc",
+                  "kind": "function_definition",
+                  "line": 81,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getSchemaChangeShadowColumnDesc",
+                  "kind": "code_reference",
+                  "line": 271,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "hasSkipBitmapColumn",
+                  "kind": "code_reference",
+                  "line": 173,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "hasSkipBitmapColumn",
+                  "kind": "code_reference",
+                  "line": 178,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "hasSkipBitmapColumn",
+                  "kind": "code_reference",
+                  "line": 178,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "hasSkipBitmapColumn",
+                  "kind": "code_reference",
+                  "line": 202,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "hasSkipBitmapColumn",
+                  "kind": "code_reference",
+                  "line": 333,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "initColumns",
+                  "kind": "code_reference",
+                  "line": 131,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "initColumns",
+                  "kind": "code_reference",
+                  "line": 138,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "initColumns",
+                  "kind": "code_reference",
+                  "line": 150,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isColumn",
+                  "kind": "code_reference",
+                  "line": 166,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isColumn",
+                  "kind": "code_reference",
+                  "line": 183,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isColumn",
+                  "kind": "code_reference",
+                  "line": 277,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isColumn",
+                  "kind": "code_reference",
+                  "line": 302,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isColumn",
+                  "kind": "code_reference",
+                  "line": 529,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "isSequenceColumn",
+                  "kind": "code_reference",
+                  "line": 188,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "code_reference",
+                  "line": 18,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 198,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 206,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 210,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 216,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "string_reference",
+                  "line": 227,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rewriteColumns",
+                  "kind": "function_definition",
+                  "line": 519,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rewriteColumns",
+                  "kind": "code_reference",
+                  "line": 137,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "rewriteColumns",
+                  "kind": "comment_reference",
+                  "line": 160,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumn",
+                  "kind": "code_reference",
+                  "line": 331,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumn",
+                  "kind": "code_reference",
+                  "line": 353,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setColumn",
+                  "kind": "code_reference",
+                  "line": 357,
+                  "confidence": "lexical_only"
+                }
+              ]
+            },
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/load/RoutineLoadDesc.java",
+              "blob_id": "9f55a1d8e37ca70e74c93549072df9b4fe5dad10",
+              "symbols": [
+                {
+                  "term": "RoutineLoadDesc",
+                  "kind": "type_definition",
+                  "line": 32,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "RoutineLoadDesc",
+                  "kind": "function_definition",
+                  "line": 44,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnSeparator",
+                  "kind": "function_definition",
+                  "line": 59,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getColumnsInfo",
+                  "kind": "function_definition",
+                  "line": 67,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "code_reference",
+                  "line": 18,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 28,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "4f1c0591e8e9e5239bfce1f6eefc3c26ad8c4d0feae7b4f4c70df77f6ca7cb75",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "e43672abc9d10a1b",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/common/proc",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/common/proc/LoadProcDir.java",
+              "blob_id": "8201c0176e07760629d6ccc6424937f84bc60b65",
+              "symbols": [
+                {
+                  "term": "LoadJobProcNode",
+                  "kind": "code_reference",
+                  "line": 110,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadProcDir",
+                  "kind": "type_definition",
+                  "line": 32,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "LoadProcDir",
+                  "kind": "function_definition",
+                  "line": 55,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "analyzeColumn",
+                  "kind": "function_definition",
+                  "line": 117,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "analyzeColumn",
+                  "kind": "function_definition",
+                  "line": 127,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "analyzeColumn",
+                  "kind": "code_reference",
+                  "line": 114,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "analyzeCopyColumn",
+                  "kind": "function_definition",
+                  "line": 113,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 43,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getAllLoadJobInfos",
+                  "kind": "code_reference",
+                  "line": 69,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadJobInfosByDb",
+                  "kind": "code_reference",
+                  "line": 72,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getLoadJobInfosByDb",
+                  "kind": "code_reference",
+                  "line": 75,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 21,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "load",
+                  "kind": "dependency_reference",
+                  "line": 24,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "9638554a8771f37a12130dea77b8a3362723e4dd2e4f4b13a6f8db815ecdd5ab",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "43c04e61cf22af3e",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/catalog",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/GeneratedColumnInfo.java",
+              "blob_id": "b14343a5c9f5f89688302d515662aec7d5109087",
+              "symbols": [
+                {
+                  "term": "GeneratedColumnInfo",
+                  "kind": "type_definition",
+                  "line": 26,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "GeneratedColumnInfo",
+                  "kind": "function_definition",
+                  "line": 48,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "GeneratedColumnInfo",
+                  "kind": "function_definition",
+                  "line": 52,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "GeneratedColumnInfo",
+                  "kind": "comment_reference",
+                  "line": 25,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 41,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "column",
+                  "kind": "comment_reference",
+                  "line": 41,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "getExpandExprForLoad",
+                  "kind": "function_definition",
+                  "line": 71,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "setExpandExprForLoad",
+                  "kind": "function_definition",
+                  "line": 75,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "c95a84aa02e2896cc371beb6d9e07fb5a68e937cc937d0375ef1f1c531fce322",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [
+        "8cdfb0779b845daa",
+        "87e4d5153364a0c3",
+        "eea26002c32eb06c",
+        "94ac89fae02a6a94"
+      ],
+      "query_proposals": [
+        {
+          "hypothesis_id": "8369bb5deff41b5b",
+          "hypothesis_evidence_sha256": "ae66174fbbdfa4f808f939916d971dcda74d58ec6a83e3606068c20e0479e9b6",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+          "blob_id": "27a057817085263d284ae9b17f41bad56878c74c",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+                "offset": 1713,
+                "length": 8192,
+                "terms": [
+                  "MysqlChannel"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "82eee5189c73cc32d2c364a2fef98add2cec28b94ab89eb2ea951c52d447eb45"
+        },
+        {
+          "hypothesis_id": "8485d00332113c03",
+          "hypothesis_evidence_sha256": "0015e58379e4a5e7e7eb164feac03a5a11f2d40e3002eb0603c79e232124014a",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+          "blob_id": "23117ec8d4aa8682482844cac1266b2a7ecf587a",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+                "offset": 2024,
+                "length": 8192,
+                "terms": [
+                  "StreamLoadTask"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "b057399713ff1d9424c2cb38e344c7f77d05b630255a7daa010df6ca13455e79"
+        },
+        {
+          "hypothesis_id": "f537fbed22b53cda",
+          "hypothesis_evidence_sha256": "691bf44904ff94ca87df185bc377e4a8fedd7f673a4036a9f535d63dd554a365",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "blob_id": "86d587bc9f653c037162daef657325540ace1da7",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+                "offset": 3407,
+                "length": 8192,
+                "terms": [
+                  "MySqlLoadContext"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "aa7db79ca7fb85fb61acca7c35ce47584df642f5a824951e07f3c2a33935a9b9"
+        },
+        {
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "hypothesis_evidence_sha256": "8b63f4ff1facf3f3962ca427d41959c53f9d64505bf4011af5e8134fa0b22e07",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/UnifiedLoadStmt.java",
+          "blob_id": "996a3334b4daf94b34a897e5fe6b54a1d577c39b",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/UnifiedLoadStmt.java",
+                "offset": 1125,
+                "length": 1219,
+                "terms": [
+                  "UnifiedLoadStmt"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "4c76b4734a5d8fdf493e7b71db697749a79e08d577532fee956920a25941b88d"
+        },
+        {
+          "hypothesis_id": "6f9e902e0c76af1c",
+          "hypothesis_evidence_sha256": "c5ce22376ef35b821c01c6ede2b8be973f62b65d12cd0725a845ec4b8e749baa",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BulkLoadDataDesc.java",
+          "blob_id": "7d87d878fb8f90d5d81ab803ac0f7980109179fc",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BulkLoadDataDesc.java",
+                "offset": 2359,
+                "length": 8192,
+                "terms": [
+                  "BulkLoadDataDesc"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "e69c0100e64d93c115190757821949edc55236e99c4a95917c430d71f80e0dc9"
+        },
+        {
+          "hypothesis_id": "5cfeda1c73169c61",
+          "hypothesis_evidence_sha256": "4f1c0591e8e9e5239bfce1f6eefc3c26ad8c4d0feae7b4f4c70df77f6ca7cb75",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/LoadExprTransformUtils.java",
+          "blob_id": "e8498b0aff7fd332634cbfbdc4d4d29556ae0352",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/load/LoadExprTransformUtils.java",
+                "offset": 3443,
+                "length": 8192,
+                "terms": [
+                  "getSchemaChangeShadowColumnDesc"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "0d79e9d9baa6851cc680d970394658310e645b214ae6be13e06aea0f40404089"
+        },
+        {
+          "hypothesis_id": "e43672abc9d10a1b",
+          "hypothesis_evidence_sha256": "9638554a8771f37a12130dea77b8a3362723e4dd2e4f4b13a6f8db815ecdd5ab",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/common/proc/LoadProcDir.java",
+          "blob_id": "8201c0176e07760629d6ccc6424937f84bc60b65",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/common/proc/LoadProcDir.java",
+                "offset": 1203,
+                "length": 3915,
+                "terms": [
+                  "LoadProcDir"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "f0f914801354b04e9b4518f6d5a5affbc1b7d2b0c1a9f65b2125bd3c1944532e"
+        },
+        {
+          "hypothesis_id": "43c04e61cf22af3e",
+          "hypothesis_evidence_sha256": "c95a84aa02e2896cc371beb6d9e07fb5a68e937cc937d0375ef1f1c531fce322",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/GeneratedColumnInfo.java",
+          "blob_id": "b14343a5c9f5f89688302d515662aec7d5109087",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/GeneratedColumnInfo.java",
+                "offset": 986,
+                "length": 1473,
+                "terms": [
+                  "GeneratedColumnInfo"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "8e733eb9939cdb85268ff4e7a2e4484051b490d4e2078feaede19686081b1651"
+        }
+      ],
+      "cross_group_relations": "lexical_links_pending_semantic_review",
+      "relation_review": {
+        "status": "review_required",
+        "edges": [
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "load",
+            "source_line": 157,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "target_symbol": "visitLoad",
+            "target_line": 1178,
+            "source_byte_offset": 7326,
+            "target_byte_offset": 63894,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "load",
+            "source_line": 157,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "target_symbol": "visitLoad",
+            "target_line": 69,
+            "source_byte_offset": 7326,
+            "target_byte_offset": 3080,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_label",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "source_symbol": "load",
+            "source_line": 157,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "target_symbol": "visitLoad",
+            "target_line": 76,
+            "source_byte_offset": 7326,
+            "target_byte_offset": 3555,
+            "source_group_id": "eea26002c32eb06c",
+            "target_group_id": "94ac89fae02a6a94",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+            "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+            "source_symbol": "visitLoad",
+            "source_line": 1178,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "load",
+            "target_line": 157,
+            "source_byte_offset": 63894,
+            "target_byte_offset": 7326,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "source_symbol": "visitLoad",
+            "source_line": 69,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "load",
+            "target_line": 157,
+            "source_byte_offset": 3080,
+            "target_byte_offset": 7326,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "grammar_visitor",
+            "source_anchor_key": "load",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+            "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+            "source_symbol": "visitLoad",
+            "source_line": 76,
+            "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "target_symbol": "load",
+            "target_line": 157,
+            "source_byte_offset": 3555,
+            "target_byte_offset": 7326,
+            "source_group_id": "94ac89fae02a6a94",
+            "target_group_id": "eea26002c32eb06c",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          }
+        ],
+        "edges_truncated": false,
+        "edge_limit": 32,
+        "unresolved": [
+          {
+            "path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+            "blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+            "kind": "grammar_entry",
+            "symbol": "mysqlLoad"
+          }
+        ],
+        "unresolved_truncated": false,
+        "automatic_selection": false,
+        "chains": [
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "source_symbol": "visitLoad",
+                "source_line": 1178,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 63894,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitLoad",
+                "target_line": 69,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 3080,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "source_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "source_symbol": "visitLoad",
+                "source_line": 1178,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 63894,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitLoad",
+                "target_line": 76,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 3555,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitLoad",
+                "source_line": 69,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 3080,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "target_symbol": "visitLoad",
+                "target_line": 1178,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 63894,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitLoad",
+                "source_line": 69,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 3080,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitLoad",
+                "target_line": 76,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 3555,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitLoad",
+                "source_line": 76,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 3555,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+                "target_blob_id": "beb4160e482eb112dd1eb75f85973f393553f757",
+                "target_symbol": "visitLoad",
+                "target_line": 1178,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 63894,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "grammar_visitor",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "source_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "source_symbol": "visitLoad",
+                "source_line": 76,
+                "target_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "target_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "target_symbol": "load",
+                "target_line": 157,
+                "source_byte_offset": 3555,
+                "target_byte_offset": 7326,
+                "source_group_id": "94ac89fae02a6a94",
+                "target_group_id": "eea26002c32eb06c",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "grammar_label",
+                "source_anchor_key": "load",
+                "source_path": "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+                "source_blob_id": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+                "source_symbol": "load",
+                "source_line": 157,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+                "target_blob_id": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+                "target_symbol": "visitLoad",
+                "target_line": 69,
+                "source_byte_offset": 7326,
+                "target_byte_offset": 3080,
+                "source_group_id": "eea26002c32eb06c",
+                "target_group_id": "94ac89fae02a6a94",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "trace_parsed_clause_to_visitor",
+              "check_validation_before_delegation",
+              "seek_alternate_statement_or_analysis_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          }
+        ],
+        "chains_truncated": false,
+        "chain_limit": 16
+      },
+      "automatic_selection": false
+    },
+    "business_navigation": {
+      "symbols_sha256": "3d62ee91ba423ae87e4ec3be75e995f14cd3d28c5eb707960cdd6b0a68bbd916",
+      "metadata_bytes": 29120842,
+      "metadata_byte_limit": 67108864,
+      "candidate_limit": 44,
+      "method_candidate_limit": 32,
+      "inheritance_candidate_limit": 12,
+      "candidates_truncated": true,
+      "type_keys": [],
+      "source_bytes_read_by_metadata_query": 0,
+      "runtime_dispatch_resolved": false,
+      "automatic_mutation_authorized": false,
+      "getter_companions": [
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+          "symbol": "MysqlChannel",
+          "getter": "getMysqlChannel",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+          "declaration_line": 773,
+          "target_line": 45,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java",
+          "symbol": "MysqlChannel",
+          "getter": "getMysqlChannel",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/service/arrowflight/sessions/FlightSqlConnectContext.java",
+          "declaration_line": 54,
+          "target_line": 45,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManagerAdapter.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "symbol": "MysqlLoadManager",
+          "getter": "getMysqlLoadManager",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManager.java",
+          "declaration_line": 158,
+          "target_line": 78,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/LoadExprTransformUtils.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/GeneratedColumnInfo.java",
+          "symbol": "GeneratedColumnInfo",
+          "getter": "getGeneratedColumnInfo",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/Column.java",
+          "declaration_line": 1281,
+          "target_line": 26,
+          "confidence": "declared_getter_return_candidate",
+          "receiver_and_override_resolution": "not_evaluated"
+        }
+      ],
+      "accessor_pair_companions": [
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+          "symbol": "setColumnSeparator",
+          "getter": "getColumns",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "declaration_line": 271,
+          "target_line": 553,
+          "shared_semantic_tokens": [
+            "column"
+          ],
+          "filename_context": [
+            "load"
+          ],
+          "confidence": "lexical_accessor_pair_candidate",
+          "data_flow_verified": false,
+          "receiver_and_override_resolution": "not_evaluated"
+        },
+        {
+          "source_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+          "symbol": "setColumnToColumnExpr",
+          "getter": "getColumns",
+          "declaration_path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+          "declaration_line": 271,
+          "target_line": 500,
+          "shared_semantic_tokens": [
+            "column"
+          ],
+          "filename_context": [
+            "load"
+          ],
+          "confidence": "lexical_accessor_pair_candidate",
+          "data_flow_verified": false,
+          "receiver_and_override_resolution": "not_evaluated"
+        }
+      ],
+      "getter_companions_truncated": true,
+      "getter_companions_are_necessary_files": false,
+      "max_companions_per_source": 4,
+      "companion_additional_depth": 1
+    }
+  },
+  "elapsed_seconds": 8.795
+}

@@ -1,0 +1,554 @@
+{
+  "case_id": "development-69490-41-v1",
+  "input_sha256": "d5d60cec0383fd2bbabc788582513f941005cad6a2724a6f4fa641ff5a1467b8",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "outcome": "report_produced",
+  "investigation_status": "clues_found",
+  "assessment": {
+    "scope": {
+      "decision": "evidence_required",
+      "candidate_groups": [
+        {
+          "path": "be/src/exprs/function/array/function_array_apply.cpp",
+          "blob_id": "df55ee5ca54b7ce25a18c33fa572a94162232975",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "_apply_internal",
+              "kind": "function_definition",
+              "line": 139,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "apply",
+              "kind": "function_definition",
+              "line": 115,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "register_function_array_apply",
+              "kind": "function_definition",
+              "line": 228,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "_apply_internal",
+              "line": 139,
+              "end_line": 176,
+              "status": "body_inspected",
+              "body_sha256": "07dd01a00ddfa452d0094ae03a6a437b3441cd656fe670f0780ff04179ec7909",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit",
+                "subquery_order"
+              ],
+              "call_references": [
+                "create",
+                "data",
+                "filter",
+                "get_data",
+                "get_data_at",
+                "get_nested_column",
+                "get_null_map_data",
+                "get_raw_data",
+                "is_nullable",
+                "move",
+                "size"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "apply",
+              "line": 115,
+              "end_line": 135,
+              "status": "body_inspected",
+              "body_sha256": "5901342c6f693486e572a0c5597415418de060477015dec0e7ed4074dd3a51db",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit",
+                "subquery_order"
+              ],
+              "call_references": [
+                "Exception",
+                "FatalError",
+                "constexpr"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "register_function_array_apply",
+              "line": 228,
+              "end_line": 230,
+              "status": "body_inspected",
+              "body_sha256": "8b9ea5ca83b87e8a531dc39841d9c9c77ae8b1fdac1dbfddd6f6466991ea0df5",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit",
+                "subquery_order"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "cloud/src/meta-service/meta_service_rate_limit_helper.cpp",
+          "blob_id": "5418db7f68e2e89e4a86e6c8afe0c2712a0c05c1",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "get_cgroup_cpu_quota_limit",
+              "kind": "function_definition",
+              "line": 286,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "get_effective_process_cpu_limit",
+              "kind": "function_definition",
+              "line": 325,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "get_ms_rate_limit_injection_random_value",
+              "kind": "function_definition",
+              "line": 743,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "get_process_affinity_cpu_limit",
+              "kind": "function_definition",
+              "line": 273,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "maybe_apply_ms_rate_limit_injection",
+              "kind": "function_definition",
+              "line": 749,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "parse_cgroup_v1_cpu_limit",
+              "kind": "function_definition",
+              "line": 266,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "parse_cgroup_v2_cpu_limit",
+              "kind": "function_definition",
+              "line": 248,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "record_ms_rate_limit_triggers",
+              "kind": "function_definition",
+              "line": 806,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "should_rate_limit",
+              "kind": "function_definition",
+              "line": 845,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "get_cgroup_cpu_quota_limit",
+              "line": 286,
+              "end_line": 323,
+              "status": "body_inspected",
+              "body_sha256": "5b0d0ef4464c47705de870b4c170ad427128c7e23354670ed209c01a4a7a8934",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit"
+              ],
+              "call_references": [
+                "cgroup_root",
+                "get_cgroup_v1_dir",
+                "get_cgroup_v2_dir",
+                "has_value",
+                "min",
+                "parent_path",
+                "parse_cgroup_v1_cpu_limit",
+                "parse_cgroup_v2_cpu_limit",
+                "read_first_line",
+                "read_int64_line"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "get_effective_process_cpu_limit",
+              "line": 325,
+              "end_line": 331,
+              "status": "body_inspected",
+              "body_sha256": "9273d0ae5aa9f559d04d902d01d9cd23896e1c7ac7c23b95d072486803cfd918",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit"
+              ],
+              "call_references": [
+                "get_cgroup_cpu_quota_limit",
+                "get_process_affinity_cpu_limit",
+                "has_value",
+                "max",
+                "min"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "get_ms_rate_limit_injection_random_value",
+              "line": 743,
+              "end_line": 747,
+              "status": "body_inspected",
+              "body_sha256": "79f839ac849b5cd4729751ebcaa71133fb23c9ad698765ab705bf5de53615320",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit"
+              ],
+              "call_references": [
+                "dist",
+                "gen"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "get_process_affinity_cpu_limit",
+              "line": 273,
+              "end_line": 284,
+              "status": "body_inspected",
+              "body_sha256": "f302738e6d05fb43025b56d07c0f3dc3ed32aeda3fed16e9f507b816802c62ab",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit"
+              ],
+              "call_references": [
+                "CPU_COUNT",
+                "CPU_ZERO",
+                "hardware_concurrency",
+                "sched_getaffinity",
+                "sizeof"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "maybe_apply_ms_rate_limit_injection",
+              "line": 749,
+              "end_line": 758,
+              "status": "body_inspected",
+              "body_sha256": "5b846f3d6ab4b438377cec74a0f11061e8f425d856fec4fce2c48dfe869c8465",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit",
+                "subquery_order"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "parse_cgroup_v1_cpu_limit",
+              "line": 266,
+              "end_line": 271,
+              "status": "body_inspected",
+              "body_sha256": "3f96b0d4defef9eceaf50e5e56d77e4204aa53bc5a384cdcfbf25ac842c18845",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "parse_cgroup_v2_cpu_limit",
+              "line": 248,
+              "end_line": 264,
+              "status": "body_inspected",
+              "body_sha256": "5f8911754b2c53c6f653ff5589092226602fd473b1c584170b3cec63d27f740e",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit"
+              ],
+              "call_references": [
+                "stod",
+                "string"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "record_ms_rate_limit_triggers",
+              "line": 806,
+              "end_line": 819,
+              "status": "body_inspected",
+              "body_sha256": "f99a6813777f345d90a75faa710928468eefc30be179bb033c832580c4868c4b",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "should_rate_limit",
+              "line": 845,
+              "end_line": 848,
+              "status": "body_inspected",
+              "body_sha256": "83f46bc9901c7f19d613faf18299d19c71c793ab5573b793ed2b3877f611b30b",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit"
+              ],
+              "call_references": [
+                "contains",
+                "empty",
+                "lock"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/mtmv/MTMVRelatedPartitionDescSyncLimitGenerator.java",
+          "blob_id": "b66cf822516a03bf2c67926d8763cac83dad1191",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "apply",
+              "kind": "function_definition",
+              "line": 47,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "apply",
+              "line": 47,
+              "end_line": 69,
+              "status": "body_inspected",
+              "body_sha256": "963a7a9302a348fbde07c560fc8274b2297239c27baf7889d7d570b7fb177bb7",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit",
+                "subquery_order"
+              ],
+              "call_references": [
+                "entrySet",
+                "generateMTMVPartitionSyncConfigByProperties",
+                "getDateFormat",
+                "getItems",
+                "getKey",
+                "getNowTruncSubSec",
+                "getPctColPos",
+                "getSyncLimit",
+                "getTimeUnit",
+                "getValue",
+                "isGreaterThanSpecifiedTime",
+                "newHashMap",
+                "put",
+                "setItems"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/cascades/ApplyRuleJob.java",
+          "blob_id": "a12080796a35219589bd7c8366e938a5c64efb06",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "ApplyRuleJob",
+              "kind": "function_definition",
+              "line": 58,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "ApplyRuleJob",
+              "line": 58,
+              "end_line": 63,
+              "status": "body_inspected",
+              "body_sha256": "cfea05b8509cab0a3f6458f545dd138459d70559e1c822151771b4f8af9a3d95",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit",
+                "subquery_order"
+              ],
+              "call_references": [
+                "super"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/CollectLimitAboveConsumer.java",
+          "blob_id": "bb573304e3a19f2d5f4b7f147270db63c112267b",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "collectLimitRows",
+              "kind": "function_definition",
+              "line": 53,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "collectLimitRows",
+              "line": 53,
+              "end_line": 57,
+              "status": "body_inspected",
+              "body_sha256": "7ce6ce4c59f86f208595274cc9dc18717b0e00eaab90c5b4e628b8ed640b77cf",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit"
+              ],
+              "call_references": [
+                "getLimit",
+                "getOffset",
+                "getRelationId",
+                "putConsumerIdToLimitRows"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ArrayApply.java",
+          "blob_id": "3f7ebf12332c5b28b3f70b7a1b8dcb8e5d357349",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "ArrayApply",
+              "kind": "function_definition",
+              "line": 57,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "ArrayApply",
+              "kind": "function_definition",
+              "line": 63,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "ArrayApply",
+              "line": 57,
+              "end_line": 60,
+              "status": "body_inspected",
+              "body_sha256": "815cb31f700bdea5f0958595d3f523c90fd05ae407256d236ec35f245f99eef3",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit",
+                "subquery_order"
+              ],
+              "call_references": [
+                "checkArguments",
+                "super"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "ArrayApply",
+              "line": 63,
+              "end_line": 68,
+              "status": "body_inspected",
+              "body_sha256": "bb17fe455956a33b0a3a0efd15c7b90e53aaa9b9197bf5d9a914119d6875cfff",
+              "conversion_target_types": [],
+              "operation_ids": [
+                "subquery_limit",
+                "subquery_order"
+              ],
+              "call_references": [
+                "checkArguments",
+                "get",
+                "super"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        }
+      ],
+      "minimum_review_files": [],
+      "search_incomplete": true,
+      "scope_completeness": "unreviewed",
+      "human_review_required": true
+    },
+    "tests": {
+      "decision": "scope_blocked",
+      "assertion_candidates": [],
+      "sql_assertion_candidates": [],
+      "sql_scan_incomplete": false,
+      "minimum_review_tests": [],
+      "assertion_coverage": "unreviewed",
+      "human_review_required": true,
+      "sql_regression": "assertion_and_golden_binding_required",
+      "authoring_decision": "review_existing_assertions_before_authoring",
+      "automatic_waiver": false
+    },
+    "authority": "review_only",
+    "limitations": [
+      "lexical_definitions_not_semantic_ownership",
+      "companion_changes_not_excluded",
+      "native_assertions_same_line_only",
+      "sql_literal_subset_only",
+      "static_golden_binding_not_runtime_or_defect_coverage",
+      "bounded_search_not_repository_wide_proof"
+    ]
+  },
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 41,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [
+      "limit",
+      "apply",
+      "sort"
+    ],
+    "total_search_probes": 3,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 40,
+    "inspected_bytes": 250829,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/rewrite/PushDownLimitTest.java"
+    ],
+    "excluded_comment_only": [],
+    "excluded_no_operation_evidence": [
+      "regression-test/suites/nereids_syntax_p0/join_subquery_to_apply.groovy"
+    ],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": []
+  },
+  "elapsed_seconds": 3.305
+}

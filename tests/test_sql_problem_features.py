@@ -17,6 +17,17 @@ POLICY = yaml.safe_load((ROOT / "knowledge-map/investigation-semantics.yaml").re
 
 
 class SqlProblemFeaturesTest(unittest.TestCase):
+    def test_optional_qualified_object_column_lists_are_not_function_calls(self):
+        for sql in ('CREATE TABLE IF NOT EXISTS db.sample_table(k INT);',
+                    'CREATE TABLE IF NOT EXISTS `db`.`sample_table`(k INT);',
+                    'CREATE TABLE db.sample_table(k INT);',
+                    'INSERT INTO db.sample_table(k) VALUES(1);'):
+            with self.subTest(sql=sql):
+                self.assertNotIn('sample_table', self.features(sql)['function_calls'])
+        actual = self.features('SELECT sample_table(k) FROM db.t;')
+        self.assertIn('sample_table', actual['function_calls'])
+        self.assertIn('sample_table', self.features('SELECT * FROM sample_table(k);')['function_calls'])
+
     def test_setup_priority_is_description_bound_and_never_discards_ddl(self):
         sql = 'CREATE TABLE t(c DOUBLE) DISTRIBUTED BY HASH(c); SELECT CAST(c AS BOOLEAN) FROM t;'
         def priorities(description):

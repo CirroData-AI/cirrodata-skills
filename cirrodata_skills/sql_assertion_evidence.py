@@ -61,7 +61,7 @@ def literal_queries(text: str, *, max_queries: int = 8) -> dict:
 def relevant_query(query: str, features: dict, policy: dict) -> bool:
     candidate = project_problem(query, policy, [])
     calls = set(features['function_calls'])
-    operations = {item['id'] for item in features['operations']}
+    operations = {item['id'] for item in features['operations'] if item.get('retrieval_priority', 0) == 0}
     types = set(features['conversion_target_types'])
     return bool(calls or operations) and candidate['sql_context'] and (
         calls <= set(candidate['function_calls'])

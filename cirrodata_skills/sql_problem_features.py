@@ -7,6 +7,10 @@ from .source_clues import SQL_TOKENS
 
 AS_TYPE = re.compile(r"\bAS\s+([A-Za-z][A-Za-z0-9_]*)", re.I)
 SQL_START = re.compile(r"\b(?:select\b|create\s+(?:table|user|role)\b|alter\s+table\b|insert\s+into\b|load\s+data\b|grant\b|revoke\b|begin\b|commit\b|rollback\b)", re.I)
+OBJECT_DECLARATION = re.compile(
+    r'\b(?:create\s+(?:or\s+replace\s+)?(?:table|dictionary|view|index)\s+'
+    r'(?:if\s+not\s+exists\s+)?|insert\s+into\s+)'
+    r'(?P<name>`?\w+`?(?:\s*\.\s*`?\w+`?){0,2})\s*\(', re.I)
 
 
 def sql_statements(masked: str) -> str:
@@ -40,8 +44,14 @@ def project_problem(text: str, policy: dict, raw_terms: list[str], *, sql_text: 
     excluded_calls = set(policy["non_function_calls"]) | set(policy["sql_types"])
     calls = []
     call_offsets = []
+    object_spans = [match.span('name') for match in OBJECT_DECLARATION.finditer(call_source)]
     for match in re.finditer(r"\b([A-Za-z][A-Za-z0-9_]{0,79})\s*\(", call_source):
         name = match.group(1).lower()
+        # A schema-qualified object followed by its column list is not a scalar
+        # function, including IF NOT EXISTS forms. Do not suppress the same
+        # spelling in SELECT or a table-valued function in FROM.
+        if any(start <= match.start(1) < end for start, end in object_spans):
+            continue
         prefix = call_source[max(0, match.start() - 40):match.start()]
         if name in excluded_calls or re.search(r"\b(?:table|index|key|into|partition)\s*$", prefix, re.I):
             continue
@@ -125,6 +135,13 @@ def project_problem(text: str, policy: dict, raw_terms: list[str], *, sql_text: 
     return {"projection": "conservative_sql_features", "sql_context": sql_context,
             "projection_limits": ["not_a_sql_parser", "statement_spans_not_full_grammar", "AS_target_types_only", "call_scan_limit_4096_chars"],
             "function_calls": named_calls, "operations": operations,
+            "description_name_hints": sorted(set(re.findall(
+                r'\b(?:[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)+|[A-Z]{2,}[A-Z0-9]*|[A-Z][a-z]+(?:[A-Z][A-Za-z0-9]*)+)\b',
+                focus_text or '')))[:16],
+            "observed_route": bool(re.search(r'(?<![\w])/[A-Za-z_][A-Za-z0-9_/-]*(?:[?\s]|$)', focus_text or '')),
+            "statement_heads": [list(match.groups()) for match in re.finditer(
+                r'(?:\A|;)\s*(show|explain|create|alter|drop)\s+([a-z_][a-z0-9_]*)\b',
+                source.lower())][:16],
             "conversion_target_types": sorted(conversion_types), "direct_terms": direct,
             "excluded_background_identifiers": sorted(set(raw_terms) - set(direct) - operation_calls),
             "semantic_correctness": "not_evaluated"}

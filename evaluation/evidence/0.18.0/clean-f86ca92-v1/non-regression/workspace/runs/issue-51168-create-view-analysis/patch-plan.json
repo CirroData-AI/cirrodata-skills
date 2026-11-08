@@ -1,0 +1,224 @@
+{
+  "version": "2026-10-27-v1.26-reviewed-semantic-families",
+  "task": {
+    "query": "A Nereids CREATE VIEW with a CTE and SELECT star persists an inner column with an outer qualifier.\nCREATE VIEW using a grouped CTE and SELECT star, then query the expanded column\nUnknown column in AGGREGATE clause\nthe persisted view uses correctly scoped expanded expressions",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "bugfix keywords detected"
+    ],
+    "risk_level": "medium_high",
+    "inferred_modules": [
+      "Nereids",
+      "SQLAnalysis"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "evidence": {
+    "available": [
+      {
+        "id": "task_description",
+        "status": "available",
+        "detail": "Task description or issue text is available.",
+        "source": "query/issue"
+      },
+      {
+        "id": "evidence_file",
+        "status": "available",
+        "detail": "Structured evidence file is available.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "reproduction_status",
+        "status": "available",
+        "detail": "reproduction.status=imported_from_issue",
+        "source": "evidence-file"
+      }
+    ],
+    "missing": [
+      {
+        "id": "changed_files",
+        "status": "missing",
+        "detail": "No changed files were provided. Planning will be conservative.",
+        "source": ""
+      },
+      {
+        "id": "route_or_pr_check",
+        "status": "missing",
+        "detail": "No route/pr-check JSON was provided.",
+        "source": ""
+      },
+      {
+        "id": "selected_tests",
+        "status": "missing",
+        "detail": "No dynamic selected-tests plan was provided.",
+        "source": ""
+      },
+      {
+        "id": "test_execution",
+        "status": "missing",
+        "detail": "No test-execution-report.json was provided.",
+        "source": ""
+      }
+    ]
+  },
+  "candidate_root_causes": [
+    {
+      "id": "create_view_sql_rewrite",
+      "layer": "FE SQL Analysis",
+      "confidence": "medium",
+      "reason": "Persisting or re-analyzing a Nereids view requires create-view rewriting, star expansion, and scoped slot binding.",
+      "required_next_evidence": [
+        "minimal SQL reproduction",
+        "SHOW CREATE VIEW or analyzer comparison",
+        "explicit-projection control"
+      ],
+      "suggested_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+        "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ],
+      "production_candidates": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java"
+      ],
+      "review_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/"
+      ],
+      "test_candidates": [
+        "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
+        "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy"
+      ]
+    }
+  ],
+  "context_to_read": {
+    "primary": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/",
+        "reason": "Nereids module inferred.",
+        "priority": "high",
+        "source": "heuristic"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "reason": "Declarative production candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "root-cause"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "reason": "Declarative production candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "root-cause"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "reason": "Declarative production candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "root-cause"
+      }
+    ],
+    "supporting": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/",
+        "reason": "Read-only declarative review context from create_view_sql_rewrite.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      }
+    ],
+    "tests": [
+      {
+        "path": "regression-test/suites/",
+        "reason": "SQL regression validation is required for optimizer/query correctness.",
+        "priority": "high",
+        "source": "heuristic"
+      },
+      {
+        "path": "regression-test/suites/ddl_p0/create_view_nereids/test_create_view_nereids.groovy",
+        "reason": "Executable declarative test candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      },
+      {
+        "path": "regression-test/suites/view_p0/create_view_star_except_and_cast_to_sql.groovy",
+        "reason": "Executable declarative test candidate from create_view_sql_rewrite.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      }
+    ]
+  },
+  "recommended_actions": [
+    "Review changed files, selected tests, and risks before generating a patch."
+  ],
+  "validation_plan": {
+    "fast": [],
+    "medium": [],
+    "heavy": [],
+    "knowledge_map_recommended_tests": [],
+    "last_execution_summary": {}
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "warnings": [
+    "No selected-tests JSON was available; run select_tests.py before patch planning.",
+    "No test-execution-report JSON was available; run selected tests before patching when possible."
+  ],
+  "inputs": {
+    "route_report": "",
+    "pr_check_report": "",
+    "selected_tests_file": "/private/tmp/v018-clean-f86ca92.a2BZ4E/non-regression/nine-case-workspace/runs/issue-51168-create-view-analysis/selected-tests.json",
+    "test_execution_report": "/private/tmp/v018-clean-f86ca92.a2BZ4E/non-regression/nine-case-workspace/runs/issue-51168-create-view-analysis/test-runs/test-execution-report.json",
+    "evidence_file": "/private/tmp/v018-clean-f86ca92.a2BZ4E/non-regression/nine-case-workspace/runs/issue-51168-create-view-analysis/evidence.yaml",
+    "repo_dir": "/private/tmp/v018-protocol-build.Q96p9J/doris31",
+    "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "target_branch": "branch-3.1"
+  },
+  "schema_version": "cirrodata.patch-plan/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51168-create-view-analysis",
+    "artifact_type": "patch_plan",
+    "generated_at": "2026-11-08T06:07:03Z",
+    "producer": {
+      "name": "patch_planner.py",
+      "version": "2026-10-27-v1.26-reviewed-semantic-families"
+    },
+    "run_manifest": "/private/tmp/v018-clean-f86ca92.a2BZ4E/non-regression/nine-case-workspace/runs/issue-51168-create-view-analysis/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-clean-f86ca92.a2BZ4E/non-regression/nine-case-workspace/runs/issue-51168-create-view-analysis/selected-tests.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-clean-f86ca92.a2BZ4E/non-regression/nine-case-workspace/runs/issue-51168-create-view-analysis/test-runs/test-execution-report.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-clean-f86ca92.a2BZ4E/non-regression/nine-case-workspace/runs/issue-51168-create-view-analysis/evidence.yaml",
+        "exists": true,
+        "sha256": "afb6f746735e67de6718e12d4c9ea1a4300c0d240cd2e74b986a16cdda85df04",
+        "size": 1788,
+        "run_id": "issue-51168-create-view-analysis",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

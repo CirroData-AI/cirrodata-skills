@@ -1,0 +1,17 @@
+{
+  "schema_version": "cirrodata.localization-input/v1",
+  "case_id": "historical-auth-67345-v1",
+  "issue_ref": "apache/doris#67345",
+  "task_type": "bugfix",
+  "description": "A table and dictionary sharing a name allow a user granted SELECT only on the table to see and explain the dictionary. Object authorization should not leak across the two objects.",
+  "reproduction": {
+    "sql": "CREATE TABLE db.src (id INT, v VARCHAR(32)) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES(\"replication_num\"=\"1\");\nCREATE TABLE db.foo (id INT) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES(\"replication_num\"=\"1\");\nCREATE DICTIONARY db.foo USING db.src (id KEY, v VALUE) LAYOUT(HASH_MAP) PROPERTIES('data_lifetime'='600');\n\nCREATE USER u IDENTIFIED BY 'Pwd_12345';\nGRANT SELECT_PRIV ON db.foo TO u;   -- grant on the *table* foo\n\n-- as u\nUSE db;\nSHOW DICTIONARIES;                  -- lists dictionary foo with its source table\nEXPLAIN DICTIONARY foo;             -- returns the dictionary schema\n",
+    "operation": "Prerequisites: administrator session and existing database db. Run setup as administrator, then the final USE/SHOW/EXPLAIN as user u.",
+    "actual": "The table-only user can list and explain the same-name dictionary.",
+    "expected": "Reject object-name collisions or independently authorize the dictionary; no table-grant information leak."
+  },
+  "source_policy": {
+    "historical_patch_available": false,
+    "labels_available": false
+  }
+}

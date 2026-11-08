@@ -334,6 +334,19 @@
           "assertion_coverage": {
             "const": "unreviewed"
           },
+          "test_clue_assessment": {
+            "type": "object",
+            "required": ["status", "reasons", "source_symbol_assertions", "static_sql_bindings", "defect_coverage", "required_test_authority"],
+            "properties": {
+              "status": {"enum": ["pending_assertion_review", "deferred_assertion_evidence_required"]},
+              "reasons": {"type": "array", "items": {"type": "string"}},
+              "source_symbol_assertions": {"type": "array", "items": {"type": "string"}},
+              "static_sql_bindings": {"type": "integer", "minimum": 0},
+              "defect_coverage": {"const": "unreviewed"},
+              "required_test_authority": {"const": false}
+            },
+            "additionalProperties": false
+          },
           "implementation_evidence": {
             "type": "array",
             "maxItems": 16,

@@ -39,6 +39,8 @@ def assess_scope_and_tests(files: list[dict], features: dict, *, incomplete: boo
     for item in files:
         if item["kind"] != "test":
             continue
+        if item.get('test_clue_assessment', {}).get('status') == 'deferred_assertion_evidence_required':
+            continue
         assertions = [clue for clue in item["symbol_evidence"]
                       if clue["kind"] == "assertion_reference" and clue["term"].lower() in symbols]
         if assertions:
@@ -46,7 +48,9 @@ def assess_scope_and_tests(files: list[dict], features: dict, *, incomplete: boo
     tests.sort(key=lambda item: item["path"])
     sql_candidates = [{"path": item["path"], "blob_id": item["blob_id"], "evidence": item["sql_assertion_evidence"]}
                       for item in files if item["kind"] == "test" and item.get("sql_assertion_evidence")]
-    bound_sql = [item for item in sql_candidates if any(
+    eligible_sql_paths = {item['path'] for item in files if
+                         item.get('test_clue_assessment', {}).get('status') != 'deferred_assertion_evidence_required'}
+    bound_sql = [item for item in sql_candidates if item['path'] in eligible_sql_paths and any(
         evidence["golden"]["status"] == "bound_static" for evidence in item["evidence"])]
     sql = features.get("sql_context", False)
     sql_scan_incomplete = any(item.get("sql_assertion_scan", {}).get("queries_truncated")
