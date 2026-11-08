@@ -43,7 +43,7 @@ class BoundReader:
 def load_arm(reader, manifest_ref, cases, *, include_test_evidence=False):
     manifest = reader.read(manifest_ref)
     if (set(manifest) != {'format', 'arm', 'cases'}
-            or manifest['format'] != 'investigation-evaluation-arm/v1'
+            or manifest['format'] not in ('investigation-evaluation-arm/v1', 'investigation-evaluation-arm/v2')
             or manifest['arm'] not in ('baseline', 'candidate')
             or not isinstance(manifest['cases'], dict)
             or set(manifest['cases']) != set(cases)):
@@ -56,21 +56,28 @@ def load_arm(reader, manifest_ref, cases, *, include_test_evidence=False):
             raise ValueError('arm attempt fields invalid')
         case = cases[cid]
         provenance=ref['provenance']
-        if not isinstance(provenance,dict) or set(provenance) != {'summary','inventory'}:
+        historical_extension = (isinstance(provenance, dict) and
+            provenance.get('kind') == 'historical_extension_result')
+        if historical_extension:
+            if (set(provenance) != {'kind', 'inventory'} or
+                    manifest['format'] != 'investigation-evaluation-arm/v2' or
+                    case.get('registration_scope') != 'historical_development_not_held_out'):
+                raise ValueError('result provenance requires explicitly registered historical extension')
+        elif not isinstance(provenance,dict) or set(provenance) != {'summary','inventory'}:
             raise ValueError('original arm provenance required')
-        summary=reader.read(provenance['summary'])
+        summary = reader.read(provenance['summary']) if not historical_extension else None
         inventory=reader.read(provenance['inventory'])
-        if summary.get('control_commit') != ref['control_commit']:
+        if summary is not None and summary.get('control_commit') != ref['control_commit']:
             raise ValueError('arm control commit differs from archived provenance')
-        records=[r for r in summary.get('cases',[]) if r.get('case_id')==cid]
-        if len(records)!=1:
+        records = [r for r in summary.get('cases',[]) if r.get('case_id')==cid] if summary else None
+        if records is not None and len(records)!=1:
             raise ValueError('arm provenance case missing or duplicated')
         listed=inventory.get('files',[])
         if len(listed)!=len({r['path'] for r in listed}):
             raise ValueError('ambiguous original inventory')
         inventory_parent=Path(provenance['inventory']['path']).parent
         listed={str(inventory_parent/r['path']):r for r in listed}
-        for binding in (provenance['summary'],ref['contract'],ref['report'],ref['result']):
+        for binding in (provenance.get('summary'),ref['contract'],ref['report'],ref['result']):
             if binding is None:continue
             item=listed.get(binding['path'])
             if item is None or item['sha256']!=binding['sha256']:
@@ -81,6 +88,9 @@ def load_arm(reader, manifest_ref, cases, *, include_test_evidence=False):
         report = reader.read(ref['report']) if ref['report'] is not None else None
         contract = reader.read(ref['contract']) if ref['contract'] is not None else None
         result = reader.read(ref['result']) if ref['result'] is not None else None
+        if historical_extension:
+            from evaluation.investigation_extensions import validate_result_provenance
+            validate_result_provenance(result, ref, case)
         context, budget, query, test_evidence = [], None, None, []
         if report is not None:
             if (report.get('schema_version') not in ('cirrodata.localization-investigation/v1',
@@ -107,7 +117,7 @@ def load_arm(reader, manifest_ref, cases, *, include_test_evidence=False):
             if (any(type(value) is not int or value < 1 for value in budget.values())
                     or len(selected) > budget['max_files']):
                 raise ValueError('positive bounded report budgets required')
-            if records[0].get('report_sha256',ref['report']['sha256']) != ref['report']['sha256']:
+            if records is not None and records[0].get('report_sha256',ref['report']['sha256']) != ref['report']['sha256']:
                 raise ValueError('report differs from original control provenance')
         if contract is not None:
             binding = {k:contract[k] for k in ('run_id','workspace','run_dir','input_root','query',

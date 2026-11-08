@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Explicitly register exact historical development extensions without replacing the original seventeen attempts. Reuse independently approved case/source facts; registration alone grants neither review, coverage nor authority. Validate original worker result/inventory provenance through arm v2 only for registered extensions, retain legacy summary provenance for original cases and keep original/extension metrics separate. No new approval, rerun prediction or held-out claim is inferred.
+
 - Preserve clean `1c27a95` approval-consumption evidence (900 tests), unchanged two-arm predictions and unknown judgments. Add explicit retrieval-scoring protocol v2: retain source top-5, all necessary companions and frozen thresholds; require the same responsibility alternative's source and exact test/golden evidence jointly, without claiming assertion coverage or runtime. Archive four exact-baseline historical domain duty chains and a narrow extracted-method signed-zero probe, preserving competing explanations and missing evidence rather than adding labels or routing paths.
 
 - Replace repeated evaluator forms with stable, source/input-bound fact approvals and frozen delta batches. Reuse existing responsibility, context and coverage judgments across control-code changes and reruns; display only new/disputed changes, bind one batch confirmation and retain unknown/rejected items without granting authority. Verify append-only approval ancestry and consume explicit case-decision revisions separately from source labels; old participant records and quality gates remain intact. No new human approval or quality pass is inferred.

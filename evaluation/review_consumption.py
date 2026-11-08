@@ -99,7 +99,7 @@ def validate_source_payload(payload, case, repositories):
 
 def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_path=None,
                     structured_sha256=None, repositories=None, review_batch_ref=None,
-                    review_receipt_ref=None):
+                    review_receipt_ref=None, extension_inventory_ref=None):
     root = Path(packet_root).resolve()
     bindings = {}
 
@@ -191,6 +191,13 @@ def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_pat
         from evaluation.review_batches import consume_batch
         batch_reader = BoundReader(root)
         batch_state = consume_batch(batch_reader, review_batch_ref, repositories or {}, review_receipt_ref)
+    extensions = {}
+    if extension_inventory_ref is not None:
+        from evaluation.investigation_extensions import load_extensions, extension_rows
+        from evaluation.investigation_arms import BoundReader
+        extension_reader = BoundReader(root)
+        extensions = load_extensions(extension_reader, extension_inventory_ref, cases, repositories or {})
+        cases.update(extensions)
     rows = []
     for row in records:
         cid = row['case_id']
@@ -257,11 +264,15 @@ def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_pat
             rows[-1]['unknown_review_delta_items'] = batch_state['unresolved_by_case'].get(cid, [])
             if prior_review is not None:
                 rows[-1]['prior_review_preserved'] = prior_review
+    if extensions:
+        rows.extend(extension_rows(extensions, batch_state, repositories or {}))
     for path, sha in bindings.items():
         if path.is_symlink() or digest(path.read_bytes()) != sha:
             raise ValueError('review inputs changed during consumption')
     if batch_state is not None:
         batch_reader.verify()
+    if extension_inventory_ref is not None:
+        extension_reader.verify()
     result = {'format': 'investigation-review-consumption/v1', 'summary_sha256': summary_sha256,
             'cases': rows, 'independent_responses': sum(r['independent_review'] for r in rows),
             'independent_supports': sum(r['independent_review'] and r['decision'] == 'supports_responsibility_draft' for r in rows),
@@ -276,6 +287,10 @@ def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_pat
             'prior_approvals_preserved', 'coverage')}
         result['delta_review'].update(batch=review_batch_ref, receipt=review_receipt_ref,
             unadmitted_case_ids=sorted((set(batch_state['labels']) | set(batch_state['case_reviews'])) - set(cases)))
+    if extension_inventory_ref is not None:
+        result['extension_inventory'] = {'reference': extension_inventory_ref,
+            'registered_case_ids': sorted(extensions), 'registration_is_not_approval': True,
+            'original_case_denominator': len(records)}
     return result
 
 
@@ -289,6 +304,7 @@ def main():
     parser.add_argument('--repo', action='append', default=[], help='exact commit=explicit clean source checkout')
     parser.add_argument('--review-batch', help='packet-relative path=SHA256')
     parser.add_argument('--review-receipt', help='packet-relative path=SHA256; omit for unknown')
+    parser.add_argument('--extension-inventory', help='packet-relative path=SHA256; registration is not approval')
     args = parser.parse_args()
     repositories = {}
     for item in args.repo:
@@ -303,7 +319,8 @@ def main():
           structured_path=args.structured_labels, structured_sha256=args.structured_sha256,
           repositories=repositories,
           review_batch_ref=reference(args.review_batch) if args.review_batch else None,
-          review_receipt_ref=reference(args.review_receipt) if args.review_receipt else None), indent=2, ensure_ascii=False))
+          review_receipt_ref=reference(args.review_receipt) if args.review_receipt else None,
+          extension_inventory_ref=reference(args.extension_inventory) if args.extension_inventory else None), indent=2, ensure_ascii=False))
 
 
 if __name__ == '__main__':

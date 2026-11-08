@@ -150,13 +150,14 @@ def stratified_metrics(eligible, incomplete, original_ids):
 def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candidate_ref,
              thresholds_ref, input_lock_ref, *, structured_path=None, structured_sha=None,
              coverage_ref=None, repositories=None, review_batch_ref=None, review_receipt_ref=None,
-             scoring_protocol_ref=None):
+             scoring_protocol_ref=None, extension_inventory_ref=None):
     """Validate raw arms and actual receipts before calculating any correctness."""
     reader = BoundReader(root)
     modules = (Path(__file__), Path(__file__).with_name('investigation_arms.py'),
                Path(__file__).with_name('review_consumption.py'),
                Path(__file__).with_name('review_batches.py'),
-               Path(__file__).with_name('investigation_scoring.py'))
+               Path(__file__).with_name('investigation_scoring.py'),
+               Path(__file__).with_name('investigation_extensions.py'))
     implementation = {p.name:digest(p.read_bytes()) for p in modules}
     thresholds = reader.read(thresholds_ref)
     lock = reader.read(input_lock_ref)
@@ -168,7 +169,8 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
         raise ValueError('original frozen threshold/input lock binding required')
     reviews = consume_reviews(packet_root, summary_path, summary_sha,
                 structured_path=structured_path, structured_sha256=structured_sha, repositories=repositories,
-                review_batch_ref=review_batch_ref, review_receipt_ref=review_receipt_ref)
+                review_batch_ref=review_batch_ref, review_receipt_ref=review_receipt_ref,
+                extension_inventory_ref=extension_inventory_ref)
     by_id = {row['case_id']:row for row in reviews['cases']}
     original_ids = {row['case_id'] for row in lock['cases']}
     if not original_ids <= set(by_id):
@@ -252,7 +254,8 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
     # Re-read human/source bindings too, not just the prediction files.
     if reviews != consume_reviews(packet_root,summary_path,summary_sha,structured_path=structured_path,
                                  structured_sha256=structured_sha,repositories=repositories,
-                                 review_batch_ref=review_batch_ref,review_receipt_ref=review_receipt_ref):
+                                 review_batch_ref=review_batch_ref,review_receipt_ref=review_receipt_ref,
+                                 extension_inventory_ref=extension_inventory_ref):
         raise ValueError('human labels changed during scoring')
     if implementation != {p.name:digest(p.read_bytes()) for p in modules}:
         raise ValueError('scoring implementation changed during consumption')
@@ -260,6 +263,7 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
             'status':'blocked' if blocked else 'passed' if all(checks.values()) else 'failed',
             'scoring_protocol':protocol if protocol else 'complete_alternative_with_companions_in_top5_parent_proxies/v1',
             'scoring_protocol_sha256': scoring_protocol_ref['sha256'] if protocol else None,
+            'extension_inventory': reviews.get('extension_inventory'),
             'summary_sha256':summary_sha,'baseline_manifest_sha256':baseline_ref['sha256'],
             'scoring_implementation_sha256':implementation,
             'candidate_manifest_sha256':candidate_ref['sha256'],'thresholds_sha256':thresholds_ref['sha256'],
@@ -291,6 +295,7 @@ def main():
     parser.add_argument('--review-receipt', help='packet-relative path=SHA256')
     parser.add_argument('--scoring-protocol', type=Path)
     parser.add_argument('--scoring-protocol-sha256')
+    parser.add_argument('--extension-inventory', help='packet-relative path=SHA256')
     args=parser.parse_args()
     def ref(name):
         return {'path':str(getattr(args,name).resolve().relative_to(args.root.resolve())),
@@ -313,7 +318,8 @@ def main():
         coverage_ref=ref('coverage') if args.coverage else None,repositories=repositories,
         review_batch_ref=review_ref(args.review_batch) if args.review_batch else None,
         review_receipt_ref=review_ref(args.review_receipt) if args.review_receipt else None,
-        scoring_protocol_ref=ref('scoring_protocol') if args.scoring_protocol else None),indent=2,ensure_ascii=False))
+        scoring_protocol_ref=ref('scoring_protocol') if args.scoring_protocol else None,
+        extension_inventory_ref=review_ref(args.extension_inventory) if args.extension_inventory else None),indent=2,ensure_ascii=False))
 
 
 if __name__=='__main__':
