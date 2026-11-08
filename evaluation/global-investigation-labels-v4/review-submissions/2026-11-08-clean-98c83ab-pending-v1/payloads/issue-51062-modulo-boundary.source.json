@@ -1,0 +1,76 @@
+{
+  "case_id": "issue-51062-modulo-boundary",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+  "responsibility_groups": [
+    {
+      "required_files": [
+        "be/src/vec/functions/modulo.cpp",
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "required_companions": [
+        "be/src/vec/data_types/number_traits.h",
+        "be/test/vec/function/function_arithmetic_test.cpp"
+      ],
+      "read_only_context": [
+        "be/src/vec/functions/function_binary_arithmetic.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyCastRule.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/Pmod.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java"
+      ]
+    }
+  ],
+  "relevant_context_paths": [],
+  "unrelated_paths": [
+    "be/src/util/pretty_printer.h",
+    "be/src/vec/exec/format/column_type_convert.cpp",
+    "be/src/vec/exec/format/column_type_convert.h",
+    "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+    "be/src/vec/exec/format/parquet/parquet_column_convert.h",
+    "be/test/vec/exec/column_type_convert_test.cpp",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/IntLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LargeIntLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/NumericLiteralExpr.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BigIntLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/LargeIntLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/SmallIntLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TinyIntLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/rewrite/RewriteImplicitCastRule.java"
+  ],
+  "source_blobs": {
+    "be/src/util/pretty_printer.h": "5e0d6fdfc9e6a653522b140aed63110b653e028e",
+    "be/src/vec/data_types/number_traits.h": "76944461c7575357a843c08470a10acbd44c19d6",
+    "be/src/vec/exec/format/column_type_convert.cpp": "cdaa28d2ad6830cd102b19a41c52908939f39cb3",
+    "be/src/vec/exec/format/column_type_convert.h": "ca82e0ecb5c60f70b292e4f9aed57edf04bc9e44",
+    "be/src/vec/exec/format/parquet/parquet_column_convert.cpp": "226cf1be311836f7a5ae957aed1054f028053a8a",
+    "be/src/vec/exec/format/parquet/parquet_column_convert.h": "4bf8cbdbf8a652cea061176fc2422097c678d598",
+    "be/src/vec/functions/function_binary_arithmetic.h": "c20d27767cd01a2d95dd4e70a5754599e5ff9a09",
+    "be/src/vec/functions/modulo.cpp": "7a2dfc004efc7d62b2d31b71673608768bfa2d12",
+    "be/test/vec/exec/column_type_convert_test.cpp": "bbc5a5b947c17cb7c56584a83997c1152f6314f3",
+    "be/test/vec/function/function_arithmetic_test.cpp": "fffd4bc498a1c375735f4fda0e00ff6097d147b5",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java": "92f303efdb08a06ee40db1d4b5d40357430a8117",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java": "a3405462b93c57f4a791d84d83d600230c6a208b",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/IntLiteral.java": "22180b378dcaddf20e848665c993260a0d26ae7e",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LargeIntLiteral.java": "87bfc5c094fc48173eb12916a136b9c640e81bda",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java": "6f3ca405d95c2ed773f69ac0204abfa4502d1a07",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/NumericLiteralExpr.java": "31cde22078f753147be51ab209542f5991cd7711",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyCastRule.java": "cc044768056ab31e57d50eb4b85ab7fda0a476f1",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java": "d152cfe1217d59b4f012002c164d08416e358078",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/Pmod.java": "cbd685dce37573daa66d9086784f7d0c2b721a56",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BigIntLiteral.java": "1d703e8b0e1ae5bd26cd525ab18279b054b73d4a",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java": "54456bd9493564065d86ab71a08581aab3746eba",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/LargeIntLiteral.java": "d78da6ab66ea1a108ed5b22c1470d60e6ea9097d",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java": "8a8ded537c8a0b04276eaf52823a5180ac66c4b9",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/SmallIntLiteral.java": "e56fcf7569eb95c50a09a7aba1ffd4e59581cd80",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TinyIntLiteral.java": "08d46c0e5ca69af2ec7adfbb759ce5ea2d856b47",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java": "09284662cb5fa433a0a995f23374fef85e5bd27e",
+    "fe/fe-core/src/main/java/org/apache/doris/rewrite/RewriteImplicitCastRule.java": "2d0e76d6e6ec1bd57714de4cbc432dec2704a19d",
+    "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy": "027983ff749c8ff9ab3f75fc786d07c232b94fab"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "case_id": "issue-50939-numeric-date-cast",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b",
+  "responsibility_groups": [
+    {
+      "required_files": [
+        "be/src/vec/functions/function_cast.h"
+      ],
+      "required_companions": [
+        "be/src/vec/runtime/vdatetime_value.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+        "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+      ],
+      "read_only_context": [
+        "be/src/util/binary_cast.hpp",
+        "be/src/vec/core/call_on_type_index.h",
+        "be/src/vec/core/types.h",
+        "be/src/vec/data_types/data_type_date.cpp",
+        "be/src/vec/functions/function_cast.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeV2Literal.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateV2Literal.java"
+      ]
+    }
+  ],
+  "relevant_context_paths": [],
+  "unrelated_paths": [
+    "be/src/vec/data_types/convert_field_to_type.cpp",
+    "be/src/vec/exec/format/column_type_convert.h",
+    "be/src/vec/exec/format/parquet/parquet_column_convert.h",
+    "be/src/vec/functions/function_convert_tz.cpp",
+    "be/src/vec/functions/function_convert_tz.h",
+    "be/test/vec/exec/column_type_convert_test.cpp",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/DateTimeExtractAndTransform.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ConvertTz.java",
+    "fe/fe-core/src/main/java/org/apache/doris/rewrite/EraseRedundantCastExpr.java",
+    "samples/doris-demo/flink-demo-v1.1/src/main/java/org/apache/doris/demo/flink/converter/DateToStringConverter.java"
+  ],
+  "source_blobs": {
+    "be/src/util/binary_cast.hpp": "8a91ab3a57915206c4848f4f4766771d0d5fb3d2",
+    "be/src/vec/core/call_on_type_index.h": "e64e2003cb56435a4ebf913a7ef857206d614e07",
+    "be/src/vec/core/types.h": "f2cf96d9d0de8b73c94493de980610d30f2b7c5e",
+    "be/src/vec/data_types/convert_field_to_type.cpp": "5a50b446b9b95b97a2f310342f26d94f5929a2af",
+    "be/src/vec/data_types/data_type_date.cpp": "da2b939ccfc69e34ba3113820e40081f64e63520",
+    "be/src/vec/exec/format/column_type_convert.h": "ca82e0ecb5c60f70b292e4f9aed57edf04bc9e44",
+    "be/src/vec/exec/format/parquet/parquet_column_convert.h": "4bf8cbdbf8a652cea061176fc2422097c678d598",
+    "be/src/vec/functions/function_cast.cpp": "9a0ec0ad61a615459a0bd46c58d578cae64859ce",
+    "be/src/vec/functions/function_cast.h": "2d051bf51b03c7afc293c96f7c8dad16b71d8fee",
+    "be/src/vec/functions/function_convert_tz.cpp": "f5e66f9b5553fc90e84327cb53e057cb6ead0998",
+    "be/src/vec/functions/function_convert_tz.h": "b570c6d3153909076de5ce61c73cbe721b934c35",
+    "be/src/vec/runtime/vdatetime_value.cpp": "ef6aa7e95eb38893f5db183c21fd3a37baeb8e40",
+    "be/test/vec/exec/column_type_convert_test.cpp": "bbc5a5b947c17cb7c56584a83997c1152f6314f3",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java": "4ad13af1f8ca41877a8718c4b069e136de2c82a4",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java": "6f3ca405d95c2ed773f69ac0204abfa4502d1a07",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java": "35144b6e9b542a8671d21ed96dfe5f02e4489018",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java": "d9b794707f9db661a6a3bc164ea91e5738a598e2",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java": "127cdabb001d751216f853237937d0902ccefd67",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/DateTimeExtractAndTransform.java": "f12985b3ffdbf013daeab0193c96cafa625488f6",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ConvertTz.java": "2dbd5cbd31b8a95e7dba975fd07f5850d5737c45",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java": "f94af016ba0a68b7e5f95b0c1b754b5dd7d41a1f",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java": "67659b0ac2f078ee80a960262082e48a1fd9e229",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeV2Literal.java": "759c83c031bb46bfd1856ad7daf8d88ff3b1b9e4",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateV2Literal.java": "1534d5518508fab2835196291743e075f6192fed",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java": "8a8ded537c8a0b04276eaf52823a5180ac66c4b9",
+    "fe/fe-core/src/main/java/org/apache/doris/rewrite/EraseRedundantCastExpr.java": "829562f783329d3ae09bef317616b88b27160273",
+    "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy": "0593116df11494e5be12f20ba7b282d0da4c7414",
+    "samples/doris-demo/flink-demo-v1.1/src/main/java/org/apache/doris/demo/flink/converter/DateToStringConverter.java": "fec014e53952cadcdaa963660f96844a56d8dc85"
+  }
+}

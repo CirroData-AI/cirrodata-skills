@@ -1,0 +1,85 @@
+{
+  "case_id": "community-68714-v1",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "input_sha256": "4b50c732e5d0a262c24165a813bf8245224c58a84db2be5248afefb723888cba",
+  "responsibility_groups": [
+    {
+      "required_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java"
+      ],
+      "required_companions": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java"
+      ],
+      "read_only_context": [
+        "be/src/exprs/function/cast/cast_to_boolean.h",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnBE.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/If.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java"
+      ]
+    }
+  ],
+  "relevant_context_paths": [
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/NumericLiteral.java",
+    "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteralTest.java"
+  ],
+  "unrelated_paths": [
+    "be/src/exprs/function/if.cpp",
+    "be/src/exprs/vcondition_expr.h",
+    "be/test/exprs/function/function_num_if_test.cpp",
+    "be/test/format/orc/orc_convert_to_orc_literal_test.cpp",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyInPredicate.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ExpressionEstimation.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeV2Literal.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TimeV2Literal.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/types/BooleanType.java",
+    "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/rules/NestedCaseWhenCondToLiteralTest.java",
+    "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy"
+  ],
+  "source_blobs": {
+    "be/src/exprs/function/cast/cast_to_boolean.h": "85e85e2a14857a3a7570d371e47249d4cd44fa2a",
+    "be/src/exprs/function/if.cpp": "7e543499ada6a1edebfd9dc3ecfc02408f0f5c8e",
+    "be/src/exprs/vcondition_expr.h": "a6c7bd68a2c89df087e62cf89b6daa5f8f49329d",
+    "be/test/exprs/function/function_num_if_test.cpp": "f2999b5911513edac9d4cc0c62e7c3aaf2271d3c",
+    "be/test/format/orc/orc_convert_to_orc_literal_test.cpp": "70994f5fb5895a44c939ea649de6bb930a820828",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java": "6fbc931341d5498fc054972292be3095e38d4b08",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java": "8091ffd280342ab81bb3e75f484c13a1462e8f17",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java": "4ffc24fdb19a2c52f75156e4731f2f71cafb307e",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnBE.java": "fb88caa081b6c5b3caafdf349d33af45289d73f3",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnFE.java": "1560ab55370e6473c04f1900fdbd27feee654bdb",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyInPredicate.java": "b66db8e66f0d03b3d3b4c95c382410eb6d299c50",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/stats/ExpressionEstimation.java": "0cdc906db07599838d9ed657e3f5bf6b7dbfd0ee",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/If.java": "abfb322a71743177871994e765d3437c184a9958",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteral.java": "81517d3eae29652be2797b0608b207a161aacaf8",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java": "cbec0669eb6c474a05dc83e1b3795a743969b77e",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java": "113cb7824e10824be8723a59cb002217d81eb8c3",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeV2Literal.java": "93f221d4d99cc0aafa0020c864b67eb933749c9e",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java": "964aa06ff6cbeca7235bf417f7ab6f4269eb56d9",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java": "4a287143db0c26fd4d69606c5bf10e8ffe3146af",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java": "62d90bea06cbe999e5a8ed7da0b6ee5babc311b5",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java": "0260ba2e391bf97b49260f30922bc580cb265ac2",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/NumericLiteral.java": "c871a7dc03cc7a4e9b0b33333c1e40db4bb14afb",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteral.java": "148c3efb8529beaba9ff164c458a664628e10402",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TimeV2Literal.java": "ffa3de4df14ffa0b5b037bf87c7d791a5bcc8300",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/types/BooleanType.java": "708801a883f32bdf9ce25184a959daf92bf8442e",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/util/TypeCoercionUtils.java": "a3513820e612c8959d37092418d6a34ee47e0791",
+    "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/rules/NestedCaseWhenCondToLiteralTest.java": "114aecb5731c7421fedc950aa048c82c000d43c6",
+    "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteralTest.java": "5320e8a66586b0618db911cce943fc2fc03f2b4b",
+    "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy": "4eeea3cd931bf7b643d86e7b7e181156126e5cf7"
+  }
+}

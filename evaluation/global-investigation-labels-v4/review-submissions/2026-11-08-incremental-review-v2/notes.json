@@ -1,0 +1,245 @@
+{
+  "status": "retained_judgments_not_new_approvals",
+  "cases": [
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "BE scalar/execution，问题族 `decimal_scale_numeric_to_date_cast`，有专用规则，非跨层，assisted。依据：控制面 98c83ab 的 knowledge-map/localization-rules.yaml 有专用规则 be_numeric_date_cast_semantics（行 175-195，关键词 cast+date+decimal/fractional/numeric，候选 function_cast.h/.cpp 与 test_cast_date_decimal.groovy），domain typed_date_conversion 的 symbol_terms 也列出 convertImplToTimeType、from_date_int64、scale，所以不属于无专用规则。FE 折叠失败回退 BE，只需改 BE，不跨层。唯一的必要修改文件 function_cast.h 标为 analyst_added_after_prediction，因此记为 assisted。",
+      "limitations_retained": "没有运行 Doris，结论来自 3.1 基线源码静态阅读。vdatetime_value.cpp、call_on_type_index.h、types.h、FoldConstantRuleOnFE.java 不在本次新增路径中，是我从基线 clone 补读的。DECIMALV2 字面量与 DOUBLE 来源（int64_t 截断后 1 小于 101 得到 NULL）的行为只做了推断，没有逐类型验证；合法 YYYYMMDD 带零小数（如 20200101.00）的期望值需要回归用例确认。\n  - 本例只改 BE，FE 的 Literal、DateLiteral、Cast 算必须核对的 companion。",
+      "prior_warnings_not_automatic_rejection": [
+        "assistance_semantics_not_determined_by_post_prediction_label_review",
+        "agent_draft_fields_not_personally_confirmed",
+        "necessary_test_evidence_not_in_source_only_top5_scoring_protocol",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-51008-distribution-column-length",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "已有覆盖批准保持不变，不重签。",
+      "limitations_retained": "未运行；只做静态分类。",
+      "prior_warnings_not_automatic_rejection": [
+        "agent_draft_fields_not_personally_confirmed",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-51062-modulo-boundary",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "BE scalar/execution，问题族 `integer_modulo_min_signed_by_minus_one`，有专用规则，非跨层，assisted。依据：控制面 98c83ab 的 localization-rules.yaml 规则 be_integer_modulo_boundary（第 156-175 行）直接把 modulo/pmod/mod( 路由到 be/src/vec/functions/modulo.cpp 和 test_mod.groovy，branch-overlays.yaml 第 7 行为 branch-3.1 继承该规则，所以存在专用规则。修改只在 BE 标量函数内，FE 没有整数 mod 的常量折叠实现（NumericArithmetic 只有 fmod 浮点版本），因此不跨层。两条必要职责路径 modulo.cpp 与 test_mod.groovy 在 source-references 中都标记 analyst_added_after_prediction=true，所以记为 assisted。",
+      "limitations_retained": "仅静态阅读，未运行 Doris；未确认 pmod 是否应同步改为返回 0，这是语义决策，需人工确定；未核对 Nereids 对 mod(INT,TINYINT) 是否先把参数统一为 INT，但两种分派下第 41 行判定都会命中。本草稿不是批准。\n  - 把 test_mod.groovy 列为 required_files。修复后该断言必然失败，但测试不是缺陷职责，建议改列 companion。",
+      "prior_warnings_not_automatic_rejection": [
+        "assistance_semantics_not_determined_by_post_prediction_label_review",
+        "agent_draft_fields_not_personally_confirmed",
+        "conditional_modification_alternatives_remain_unresolved",
+        "necessary_test_evidence_not_in_source_only_top5_scoring_protocol",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-51168-create-view-analysis",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "FE analysis/rewrite，问题族 `create_view_cte_qualifier_rewrite`，有专用规则，非跨层，assisted。依据：控制面 98c83ab localization-rules.yaml 的 create_view_sql_rewrite 规则（branch-3.1）直接列出 BaseViewInfo、BindExpression、LogicalPlanBuilderForCreateView；三者都是冻结预测后人工补查路径，职责依赖它们，故为 assisted。仅 FE Nereids 分析，非跨层。",
+      "limitations_retained": "未运行复现，未取得 SHOW CREATE VIEW 输出；上述机制是静态推断，确切触发 SQL 形状（CTE 内表别名、子查询别名或星号展开）未确认，因此保留条件化备选组。\n  - 机制未复现，保留星号展开（BindExpression.bindProject）与别名登记（LogicalPlanBuilderForCreateView）两个条件化备选组。",
+      "prior_warnings_not_automatic_rejection": [
+        "assistance_semantics_not_determined_by_post_prediction_label_review",
+        "agent_draft_fields_not_personally_confirmed",
+        "conditional_modification_alternatives_remain_unresolved",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-51188-mysql-local-infile",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "已有覆盖批准保持不变，不重签。",
+      "limitations_retained": "新增路径均不读取 MySQL 通道，不揭示对 MysqlLoadManager/MysqlChannel 的职责遗漏。未运行。",
+      "prior_warnings_not_automatic_rejection": [
+        "old_contract_unavailable_retained",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-60213-cloud-restore-state",
+      "decision_retained": "evidence_insufficient",
+      "coverage_prose_not_approved_or_auto_parsed": "storage/recovery，问题族 `cloud_restore_job_state_replay`，有专用规则，非跨层，autonomous。依据：沿用先前建议并核对：98c83ab localization-rules.yaml 的 backup_restore_state_and_replica_semantics 规则直接列出 CloudRestoreJob.java，故有专用规则；仅 FE 元数据持久化，非跨层；新增路径非人工补查。",
+      "limitations_retained": "缺重启前后元数据和重放证据，职责结论保持 insufficient；未运行。",
+      "prior_warnings_not_automatic_rejection": [
+        "responsibility_groups_unresolved",
+        "old_contract_unavailable_retained",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-64803-string-split-return",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "BE scalar/execution，问题族 `string_split_empty_input_return`，有专用规则，跨层，assisted。依据：控制面 98c83ab 的 knowledge-map/localization-rules.yaml 有专用规则 be_string_split_return_semantics（行 119-138，关键词 split_by_string，候选正是 function_string.h 与 StringArithmetic.java），所以不属于无专用规则。FE 常量折叠与 BE 向量执行都返回 []，需要两层一起修改，属于跨层。两个必改文件都标为 analyst_added_after_prediction，因此记为 assisted。",
+      "limitations_retained": "没有运行 Doris。test_split_by_string.out 与 fold_constant_string_arithmatic.groovy（基线行 887 已有 split_by_string('',',')）不在本次新增路径中，是我在基线 clone 中确认存在的。split_by_string('','') 与逐行分隔符路径的期望语义没有 issue 依据，草稿只把它们列为条件化核对项。\n  - 待本人裁定：split_by_string('','') 的期望值和 20200101.00 这类带零小数日期数值在 issue 中没有依据，只作待核对项。",
+      "prior_warnings_not_automatic_rejection": [
+        "assistance_semantics_not_determined_by_post_prediction_label_review",
+        "agent_draft_fields_not_personally_confirmed",
+        "necessary_test_evidence_not_in_source_only_top5_scoring_protocol",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-64828-integer-division-boundary",
+      "decision_retained": "evidence_insufficient",
+      "coverage_prose_not_approved_or_auto_parsed": "BE scalar/execution，问题族 `integer_division_min_signed_by_minus_one`，有专用规则，非跨层，autonomous。依据：沿用先前建议并已核对：控制面 98c83ab localization-rules.yaml 规则 be_integer_division_boundary（第 139-155 行）以 int_divide/sigfpe 等关键词直接路由到 be/src/vec/functions/int_div.h，因此存在专用规则；修改限于 BE 标量函数，不跨层；8 条路径在 source-references 中均非 analyst_added_after_prediction，记为 autonomous。",
+      "limitations_retained": "保留已有本人\"证据不足\"结论，未实测标量路径与 libdivide 路径的实际行为；int_div.h 不在本次新增路径中，只作静态建议。本草稿不是批准。",
+      "prior_warnings_not_automatic_rejection": [
+        "assistance_semantics_not_determined_by_post_prediction_label_review",
+        "agent_draft_fields_not_personally_confirmed",
+        "necessary_test_evidence_not_in_source_only_top5_scoring_protocol",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "：已有覆盖批准保持不变，不重签。",
+      "limitations_retained": "MySQL LOAD 的 columns 头由 MysqlLoadManager.getColumns（基线行 271-286，Joiner 直接拼接 fileFieldNames）生成，新增路径不揭示职责遗漏。未运行。",
+      "prior_warnings_not_automatic_rejection": [
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "development-68716-41-v1",
+      "decision_retained": "evidence_insufficient",
+      "coverage_prose_not_approved_or_auto_parsed": "BE scalar/execution，问题族 `substring_index_overlapping_delimiter_fold_parity`，有专用规则，跨层，autonomous。依据：98c83ab localization-rules.yaml第79-100行fe_string_scalar_folding_consistency（branch-4.1，sql_functions含substring_index）把本问题族直接路由到StringArithmetic.java，属有专用规则；规则domain为scalar_function_semantics，并说明BE对照不自动要求改BE，故沿用BE scalar/execution，但若定为A组，FE analysis/rewrite同样成立。FE与BE实现分歧构成跨层。冻结输入即含两侧语义差异，无补查路径，记autonomous。",
+      "limitations_retained": "未运行Doris，规范语义（MySQL式重叠与否）未经契约确认；分类不选组。22条新增路径中12条分布/元数据路径仅因复现DDL被检索。\n  - 规则 fe_string_scalar_folding_consistency（localization-rules.yaml 79–100 行）只路由到 FE StringArithmetic，若选 A 组则领域应为 FE analysis/rewrite。BE 的 substring_index rfind 在第 521 行（FunctionSubstringIndex 起于第 379 行）；旧回执引用的 333–360 行位于 FunctionSplitPart（208–378 行），是另一个函数，旧依据的行号需本人修订。",
+      "prior_warnings_not_automatic_rejection": [
+        "responsibility_groups_unresolved",
+        "agent_draft_fields_not_personally_confirmed",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "development-69490-41-v1",
+      "decision_retained": "baseline_not_applicable",
+      "coverage_prose_not_approved_or_auto_parsed": "无（暂定 FE analysis/rewrite，仅作背景），问题族、规则覆盖、跨层、assistance 均不填。依据：基线不适用，本例不计入可评分覆盖；仅保留 provisional domain FE analysis/rewrite 作背景，其余字段置 null。",
+      "limitations_retained": "结论来自对基线源码的静态阅读，未运行 Doris；未查看预测排名、报告或上游修复补丁。若 ORDER BY 分析后在 LIMIT 上方插入 Project 使根不是 LogicalLimit，IN 情形是否仍被拒绝未经运行确认，但 EXISTS LIMIT 0 与 OFFSET 两条已足以说明输入行为与基线不符。新增路径分类只作背景记录，不构成职责组。",
+      "prior_warnings_not_automatic_rejection": [
+        "responsibility_groups_unresolved",
+        "agent_draft_fields_not_personally_confirmed",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "community-68714-v1",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "已有覆盖批准保持不变，不重签。",
+      "limitations_retained": "新增3条路径都不揭示职责遗漏；未运行Doris。",
+      "prior_warnings_not_automatic_rejection": [
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "community-68722-v1",
+      "decision_retained": "evidence_insufficient",
+      "coverage_prose_not_approved_or_auto_parsed": "FE analysis/rewrite，问题族 `double_to_largeint_literal_column_parity`，规则外，跨层，autonomous。依据：98c83ab localization-rules.yaml中数值CAST规则be_numeric_date_cast_semantics仅适用branch-3.1且针对日期，knowledge-map中无FractionalLiteral或DOUBLE->LARGEINT的路由，属规则外。FE字面量与BE列转换分歧构成跨层。冻结输入即含两侧差异，无补查路径，记autonomous。",
+      "limitations_retained": "未运行Doris；BE cast_to_basic_number_common.h不在本次新增路径中，未重读；修改侧未定。",
+      "prior_warnings_not_automatic_rejection": [
+        "responsibility_groups_unresolved",
+        "agent_draft_fields_not_personally_confirmed",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "community-68749-v1",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "已有覆盖批准保持不变，不重签。",
+      "limitations_retained": "新增1条路径不揭示职责遗漏；未运行Doris。",
+      "prior_warnings_not_automatic_rejection": [
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "community-69062-v1",
+      "decision_retained": "evidence_insufficient",
+      "coverage_prose_not_approved_or_auto_parsed": "storage/recovery，问题族 `inverted_index_embedded_nul_string_load`，规则外，非跨层，autonomous。依据：98c83ab knowledge-map中未检索到inverted_index_writer、CLucene或NUL字节相关路由规则，属规则外。问题在BE存储层倒排索引写入内部，不跨FE/BE。新增路径未用于职责，沿用autonomous。",
+      "limitations_retained": "CLucene源码不可见；未复现Stream Load；11条新增路径均因复现DDL的DISTRIBUTED BY被检索，全部无关。",
+      "prior_warnings_not_automatic_rejection": [
+        "responsibility_groups_unresolved",
+        "agent_draft_fields_not_personally_confirmed",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "community-55729-v1",
+      "decision_retained": "baseline_not_applicable",
+      "coverage_prose_not_approved_or_auto_parsed": "无（暂定 auth/transaction，仅作背景），问题族、规则覆盖、跨层、assistance 均不填。依据：基线不适用，本例不计入可评分覆盖；仅保留 provisional domain auth/transaction 作背景，其余字段置 null。",
+      "limitations_retained": "结论来自对基线源码的静态阅读，未运行 Doris；Cloud 路径中 getLabelState 若抛出非 UserException 的运行时异常是否可能产生 NPE 未经运行确认。未查看预测排名、报告或上游修复补丁。新增 12 条路径均与问题无关，只作背景记录。",
+      "prior_warnings_not_automatic_rejection": [
+        "responsibility_groups_unresolved",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "community-66024-v1",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "auth/transaction，问题族 `http_meta_database_privilege_filter`，规则外，非跨层，assistance 未定。依据：沿用先前建议：98c83ab knowledge-map 中检索不到把 MetaInfoAction 或 /api/meta 权限过滤路由到职责文件的规则，故为规则外；职责仅在 FE HTTP 端点与回归测试，非跨层。assistance 旧契约为 unavailable，现有材料无法判断首轮是否自主得到 MetaInfoAction，评分器不接受 unknown，故写 null 待人工补证。",
+      "limitations_retained": "覆盖未获批；assistance 证据不足；未运行。\n  - assistance 无法判断（旧契约 unavailable），评分器不接受 unknown，覆盖即使批准也不能消费。",
+      "prior_warnings_not_automatic_rejection": [
+        "necessary_test_evidence_not_in_source_only_top5_scoring_protocol",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "historical-auth-61631-v1",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "FE analysis/rewrite，问题族 `cte_rewrite_privilege_check_skipped`，规则外，非跨层，assisted。依据：领域按源码判为 FE analysis/rewrite，而非预期的 auth/transaction：缺陷位于 Nereids 改写期 CheckPrivileges 与 CTE 子树分派，授权实现层在被调用时会正确拒绝；若评审更看重问题表象（权限绕过），可改记为 auth/transaction。控制面 98c83ab 的 router.yaml route_auth_privilege 只把 mysql/privilege/** 作为路径，localization-rules.yaml auth_privilege 的 production_roots 只有 mysql/privilege/、analysis/、catalog/，investigation-semantics.yaml privilege_change 只针对 grant/revoke，均不覆盖 nereids/rules/rewrite/，故无专用路径规则。必需修改只在 FE 改写层一处，授权层只是 companion，所以 cross_layer 记为 false。CheckPrivileges、Rewriter、ColumnPruning、UserAuthentication、AccessControllerManager、RangerDorisAccessController 均为冻结预测后人工补查，职责依赖它们，所以 assistance=assisted。",
+      "limitations_retained": "这是静态源码推断，没有运行 Doris，也没有部署 Ranger，不证明运行期确实绕过；列权限跳过的结论依赖 inlineCTEReferencedThreshold=1、enableCTEMaterialize=true 这两个默认值，以及 RewriteCteChildren 先 outer 后 producer 的顺序。RewriteCteChildren.java、StatementContext.java、CascadesContext.java、CTEInline.java、SessionVariable.java 是在基线 e909629 上用 git show 补读的，不在本次 16 条路径内。DefaultPlanRewriter 对 LogicalCTEConsumer 的默认访问实现没有逐行核对。未查看任何预测、报告或上游修复补丁。本草稿不是人工批准。\n  -源码职责落在 Nereids 改写规则，按源码领域为 FE analysis/rewrite，不是预期的 auth/transaction；若按缺陷后果归类可改记 auth/transaction。",
+      "prior_warnings_not_automatic_rejection": [
+        "assistance_semantics_not_determined_by_post_prediction_label_review",
+        "agent_draft_fields_not_personally_confirmed",
+        "conditional_modification_alternatives_remain_unresolved",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "historical-auth-67345-v1",
+      "decision_retained": "supports_proposal",
+      "coverage_prose_not_approved_or_auto_parsed": "auth/transaction，问题族 `dictionary_command_missing_privilege_check`，规则外，非跨层，assisted。依据：按源码确认领域为 auth/transaction：缺陷是 SHOW/EXPLAIN DICTIONARY 命令缺少对象授权，并且字典与表共用权限命名空间。控制面 98c83ab 的 router.yaml route_auth_privilege 只匹配 mysql/privilege/**，localization-rules.yaml auth_privilege 的 production_roots 为 mysql/privilege/、analysis/、catalog/，都不覆盖 nereids/trees/plans/commands/ 或 dictionary/，故无专用路径规则。必需修改限于 FE 命令层两个文件，所以 cross_layer=false；若评审要求同时在 DictionaryManager 拒绝同名，则会跨到 manager 层。ShowDictionariesCommand、ExplainDictionaryCommand、ShowCommand、StmtExecutor、DictionaryManager、LogicalPlanBuilder 均为冻结预测后人工补查，职责依赖它们，所以 assistance=assisted；本次材料不足以区分哪些入口或 typed receiver 由自主检索发现。",
+      "limitations_retained": "这是静态源码推断，没有运行 Doris。只能确认 visitor、StmtExecutor、ShowCommand、两个 doRun 和 DictionaryManager getter 这一层都没有授权调用，不能证明不存在其他运行期拦截（例如代理转发路径），也没有核对 FORWARD_NO_SYNC 转发到 master 后的执行路径。拒绝同名与独立授权哪一种是期望修复，源码无法判定；建表一侧对同名字典的检查也没有核对。Command.java、CreateDictionaryCommand.java、DropDictionaryCommand.java、CreateDictionaryInfo.java、PrivPredicate.java 是在基线 4a9956e 上用 git show 补读的，不在本次 13 条路径内。未查看任何预测、报告或上游修复补丁。\n  - 字典与表共用权限命名空间（Create/DropDictionaryCommand 用 checkTblPriv），同名表权限仍会作用于字典；修法放在命令、DictionaryManager 还是 CreateDictionaryInfo，源码不能裁定，这一子问题证据不足。",
+      "prior_warnings_not_automatic_rejection": [
+        "assistance_semantics_not_determined_by_post_prediction_label_review",
+        "agent_draft_fields_not_personally_confirmed",
+        "conditional_modification_alternatives_remain_unresolved",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    },
+    {
+      "case_id": "historical-storage-68715-v1",
+      "decision_retained": "evidence_insufficient",
+      "coverage_prose_not_approved_or_auto_parsed": "storage/recovery，问题族 `float_signed_zero_index_ordering_mismatch`，规则外，非跨层，assisted。依据：职责文件 key_coder.h 与 inverted_index_reader.cpp 均为 analyst_added_after_prediction=true 的冻结预测后人工补查路径，冻结预测的自主路径集中在 CAST、FE 字面量与分桶文件，未自主找到职责，原失败不改写，故为 assisted。在 98c83ab 的 knowledge-map/ 中检索 key_coder、inverted_index_reader/writer、bkd、negative_zero 等无命中，未见把本问题族路由到职责文件的专用规则。职责只在 BE 存储索引层，FE 与 CAST 只是准备链路，不跨层。",
+      "limitations_retained": "未运行 Doris 确认。未查看基线之后的上游修复，无法判定修复落在查询侧、编码器侧还是 bkd_field_encoding.cpp。未核对 SNII 原生 BKD 读取器与 InvertedIndexQueryCache 键是否需要同步。NaN 与负零的其他比较路径（如 zone map、短键索引）不在本次范围。 未逐一核对 row_key_encoder.cpp、row_cursor.cpp 与 SNII 读取器在负零上的行为。\n  - 查询侧与编码侧两组都与源码相符。编码侧共用 full_encode_ascending，会改变 short key、row key 和 SNII 索引已落盘的字节含义；查询侧还须覆盖 SNII-native reader。不为召回选组。",
+      "prior_warnings_not_automatic_rejection": [
+        "assistance_semantics_not_determined_by_post_prediction_label_review",
+        "conditional_modification_alternatives_remain_unresolved",
+        "exact_new_payload_personal_confirmation_pending"
+      ],
+      "human_approval": null
+    }
+  ],
+  "coverage_proposals_generated": false,
+  "insufficient_promoted_to_positive": false
+}

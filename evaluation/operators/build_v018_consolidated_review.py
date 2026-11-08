@@ -23,6 +23,15 @@ def digest(payload):
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
+def arm_availability(arm):
+    """A blocked report is not a missing input contract (or vice versa)."""
+    return {
+        'old_contract_unavailable_preserved': arm.get('contract') is None,
+        'old_report_unavailable_preserved': arm.get('report') is None,
+        'old_arm_outcome': arm['outcome'],
+    }
+
+
 JAVA = 'fe/fe-core/src/main/java/org/apache/doris/'
 AUTH_HINTS = {
     'historical-auth-61631-v1': {
@@ -104,20 +113,28 @@ def build(root, replay, output, response, repositories, extensions):
         source = replay / arm['input']['path']
         if sha(source) != arm['input']['sha256']:
             raise ValueError('original frozen input drift')
-        cases.append((cid, source, old, current, new_path, 'original_seventeen_attempts'))
+        cases.append((cid, source, old, current, new_path, 'original_seventeen_attempts',
+                      arm_availability(arm)))
     if len(cases) != 17:
         raise ValueError('original denominator must remain seventeen')
     for cid, source, old_path, current_path in extensions:
+        old_contract = old_path.parent.parent / 'workspace/runs' / cid / 'repair-cycle-input.json'
+        old_result = json.loads(old_path.with_suffix('.result.json').read_bytes())
+        if not old_contract.is_file() or sha(old_contract) != old_result['contract_sha256']:
+            raise ValueError('extension old contract binding mismatch')
         result = json.loads(current_path.with_suffix('.result.json').read_bytes())
         if (result['control_commit'] != commit or not result['control_worktree_clean']
                 or result['input_sha256'] != sha(source) or result['report_sha256'] != sha(current_path)
                 or result['outcome'] != 'report_produced'):
             raise ValueError('extension identity or committed-control evidence mismatch')
         cases.append((cid, source, json.loads(old_path.read_bytes()),
-                      json.loads(current_path.read_bytes()), current_path, 'historical_development_extension'))
+                      json.loads(current_path.read_bytes()), current_path, 'historical_development_extension',
+                      arm_availability({'contract': {'sha256': sha(old_contract)},
+                                        'report': {'sha256': sha(old_path)},
+                                        'outcome': old_result['outcome']})))
     if len({r[0] for r in cases}) != len(cases):
         raise ValueError('duplicate case in consolidated review')
-    for cid, source, old, current, current_path, cohort in cases:
+    for cid, source, old, current, current_path, cohort, availability in cases:
         baseline_commit = current['baseline_commit']
         repo = repositories[baseline_commit]
         if subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip() != baseline_commit:
@@ -153,7 +170,7 @@ def build(root, replay, output, response, repositories, extensions):
         shutil.copyfile(source, target)
         contexts.append({'case_id': cid, 'cohort': cohort, 'baseline_commit': baseline_commit,
             'input_sha256': sha(source), 'current_report_sha256': sha(current_path),
-            'old_contract_unavailable_preserved': old is None,
+            **availability,
             'two_arm_context_paths_sorted_not_ranked': sorted(paths),
             'existing_exact_label_preserved': copy.deepcopy(existing),
             'existing_exact_coverage_preserved': copy.deepcopy(coverage.get(cid)),

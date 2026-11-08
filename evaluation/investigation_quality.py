@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 
 from evaluation.investigation_arms import BoundReader, compare_arms
 from evaluation.review_consumption import consume_reviews, payload_digest, digest
@@ -28,7 +29,26 @@ def classify_context(label, pair):
     return observed - relevant - unrelated
 
 
+def source_scoring_protocol_gaps(label, *arms):
+    """V1 ranks source groups, not test/golden evidence or asserted coverage.
+
+    Keep a legitimate human test-role judgment intact, but do not silently drop
+    that role or call its impossible source-only match a localization failure.
+    A separate, explicitly reviewed protocol is needed to score such labels.
+    """
+    necessary = {p for group in label['responsibility_groups']
+                 for p in group['required_files'] + group['required_companions']}
+    non_source = {item['path'] for arm in arms for item in arm['context']
+                  if item['kind'] != 'source'}
+    unsupported = {p for p in necessary if p in non_source or
+                   re.search(r'(^|/)(test|tests|regression-test)(/|$)', p) or
+                   p.endswith(('.groovy', '.sql', '.out'))}
+    return ['necessary_non_source_role_requires_scoring_protocol_review:' + p for p in sorted(unsupported)]
+
+
 def score_arm(label, arm, top_k):
+    if source_scoring_protocol_gaps(label, arm):
+        raise ValueError('necessary non-source role requires explicit scoring protocol review')
     # Report order is frozen evidence ranking. Parent directories are explicitly
     # only ranking proxies; truth is the human-approved complete file alternative.
     ranked_groups = []
@@ -122,11 +142,12 @@ def stratified_metrics(eligible, incomplete, original_ids):
 
 def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candidate_ref,
              thresholds_ref, input_lock_ref, *, structured_path=None, structured_sha=None,
-             coverage_ref=None, repositories=None):
+             coverage_ref=None, repositories=None, review_batch_ref=None, review_receipt_ref=None):
     """Validate raw arms and actual receipts before calculating any correctness."""
     reader = BoundReader(root)
     modules = (Path(__file__), Path(__file__).with_name('investigation_arms.py'),
-               Path(__file__).with_name('review_consumption.py'))
+               Path(__file__).with_name('review_consumption.py'),
+               Path(__file__).with_name('review_batches.py'))
     implementation = {p.name:digest(p.read_bytes()) for p in modules}
     thresholds = reader.read(thresholds_ref)
     lock = reader.read(input_lock_ref)
@@ -136,7 +157,8 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
             or lock['control_commit'] != thresholds['baseline_control_commit']):
         raise ValueError('original frozen threshold/input lock binding required')
     reviews = consume_reviews(packet_root, summary_path, summary_sha,
-                structured_path=structured_path, structured_sha256=structured_sha, repositories=repositories)
+                structured_path=structured_path, structured_sha256=structured_sha, repositories=repositories,
+                review_batch_ref=review_batch_ref, review_receipt_ref=review_receipt_ref)
     by_id = {row['case_id']:row for row in reviews['cases']}
     original_ids = {row['case_id'] for row in lock['cases']}
     if not original_ids <= set(by_id):
@@ -147,6 +169,12 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
             raise ValueError('review packet differs from original frozen input lock')
     pairs = compare_arms(reader, baseline_ref, candidate_ref, by_id)
     coverage = validate_coverage(reader.read(coverage_ref),summary_sha,by_id) if coverage_ref else {}
+    for cid, row in reviews.get('delta_review', {}).get('coverage', {}).items():
+        if (cid not in by_id or not by_id[cid]['independent_review'] or
+                by_id[cid]['decision'] != 'supports_responsibility_draft' or
+                any(row[k] != by_id[cid][k] for k in ('case_id', 'baseline_commit', 'input_sha256'))):
+            raise ValueError('delta coverage requires independent case admission and exact identity')
+        coverage[cid] = row
     gates, prerequisites = thresholds['gates'], thresholds['prerequisites']
     if gates['top_k'] != 5:
         raise ValueError('this scoring protocol requires frozen top-5')
@@ -157,6 +185,8 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
             raise ValueError('original baseline cannot be replaced with a later prediction')
         label = review['structured_label']
         gaps = list(pair['comparison_gaps'])
+        if review.get('unknown_review_delta_items'):
+            gaps.append('new_or_disputed_judgments_unknown')
         positive = review['independent_review'] and review['decision']=='supports_responsibility_draft'
         if positive:
             if label is None:
@@ -168,6 +198,7 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
         else:
             gaps.append(review['consumption_status'])
         if label is not None:
+            gaps.extend(source_scoring_protocol_gaps(label, pair['baseline'], pair['candidate']))
             unknown = sorted(classify_context(label,pair))
             if unknown:
                 gaps.append('two_arm_context_classification_incomplete')
@@ -208,7 +239,8 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
     reader.verify()
     # Re-read human/source bindings too, not just the prediction files.
     if reviews != consume_reviews(packet_root,summary_path,summary_sha,structured_path=structured_path,
-                                 structured_sha256=structured_sha,repositories=repositories):
+                                 structured_sha256=structured_sha,repositories=repositories,
+                                 review_batch_ref=review_batch_ref,review_receipt_ref=review_receipt_ref):
         raise ValueError('human labels changed during scoring')
     if implementation != {p.name:digest(p.read_bytes()) for p in modules}:
         raise ValueError('scoring implementation changed during consumption')
@@ -241,6 +273,8 @@ def main():
     parser.add_argument('--coverage',type=Path)
     parser.add_argument('--coverage-sha256')
     parser.add_argument('--repo',action='append',default=[])
+    parser.add_argument('--review-batch', help='packet-relative path=SHA256')
+    parser.add_argument('--review-receipt', help='packet-relative path=SHA256')
     args=parser.parse_args()
     def ref(name):
         return {'path':str(getattr(args,name).resolve().relative_to(args.root.resolve())),
@@ -252,10 +286,15 @@ def main():
         commit,path=value.split('=',1)
         if commit in repositories:parser.error('duplicate source baseline')
         repositories[commit]=Path(path)
+    def review_ref(value):
+        path, sha = value.rsplit('=', 1)
+        return {'path': path, 'sha256': sha}
     print(json.dumps(evaluate(args.root,args.packet_root,args.summary,args.summary_sha256,
         ref('baseline'),ref('candidate'),ref('thresholds'),ref('input_lock'),
         structured_path=args.structured_labels,structured_sha=args.structured_sha256,
-        coverage_ref=ref('coverage') if args.coverage else None,repositories=repositories),indent=2,ensure_ascii=False))
+        coverage_ref=ref('coverage') if args.coverage else None,repositories=repositories,
+        review_batch_ref=review_ref(args.review_batch) if args.review_batch else None,
+        review_receipt_ref=review_ref(args.review_receipt) if args.review_receipt else None),indent=2,ensure_ascii=False))
 
 
 if __name__=='__main__':

@@ -7,7 +7,7 @@ import unittest
 
 from cirrodata_skills.repair_cycle_bootstrap import sha256_object
 from evaluation.investigation_arms import BoundReader, compare_arms
-from evaluation.investigation_quality import aggregate, classify_context, score_arm, validate_coverage, metric_checks, evaluate, stratified_metrics
+from evaluation.investigation_quality import aggregate, classify_context, score_arm, validate_coverage, metric_checks, evaluate, stratified_metrics, source_scoring_protocol_gaps
 from evaluation.paired_review import prepare_paired_review
 from evaluation.review_consumption import payload_digest
 
@@ -48,6 +48,33 @@ class InvestigationQualityTest(unittest.TestCase):
         arm['context'].insert(0,{'path':'tests/check.cpp','blob_id':'b'*40,'kind':'test'})
         self.assertEqual(5,len(score_arm(self.label(),arm,5)['ranked_groups']))
         self.assertNotIn('tests',score_arm(self.label(),arm,5)['ranked_groups'])
+
+    def test_necessary_test_roles_block_instead_of_being_dropped_or_scored_as_source_misses(self):
+        label = self.label()
+        path = 'regression-test/suites/math/check.groovy'
+        label['responsibility_groups'][0]['required_companions'].append(path)
+        arm = self.arm('impl/owner.cpp', 'impl/guard.cpp')
+        arm['context'].append({'path': path, 'blob_id': 'b'*40, 'kind': 'test'})
+        self.assertEqual(['necessary_non_source_role_requires_scoring_protocol_review:' + path],
+                         source_scoring_protocol_gaps(label, arm))
+        with self.assertRaisesRegex(ValueError, 'explicit scoring protocol'):
+            score_arm(label, arm, 5)
+        self.assertIn(path, label['responsibility_groups'][0]['required_companions'])
+        # Missing it in BOTH arms still does not make the V1 protocol suitable.
+        with self.assertRaisesRegex(ValueError, 'non-source'):
+            score_arm(label, self.arm('impl/owner.cpp', 'impl/guard.cpp'), 5)
+
+    def test_read_only_test_does_not_change_source_top5_or_infer_test_coverage(self):
+        label = self.label()
+        path = 'regression-test/suites/math/check.groovy'
+        label['responsibility_groups'][0]['read_only_context'].append(path)
+        arm = self.arm('impl/owner.cpp', 'impl/guard.cpp')
+        arm['context'].insert(0, {'path': path, 'blob_id': 'b'*40, 'kind': 'test'})
+        self.assertEqual([], source_scoring_protocol_gaps(label, arm))
+        score = score_arm(label, arm, 5)
+        self.assertTrue(score['complete_responsibility_hit'])
+        self.assertNotIn('regression-test/suites/math', score['ranked_groups'])
+        self.assertNotIn('required_tests', score)
 
     def test_unclassified_union_or_wrong_blob_cannot_be_silently_related(self):
         pair={'baseline':self.arm('api/entry.h'),'candidate':self.arm('new/unknown.cpp')}

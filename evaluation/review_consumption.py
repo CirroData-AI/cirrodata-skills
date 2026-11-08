@@ -45,6 +45,17 @@ def validate_structured_label(label, case, reviewer, repositories):
             or approval.get('source') != 'explicit_human_response'
             or approval.get('approved_payload_sha256') != payload_digest(payload)):
         raise ValueError('exact structured label approval required')
+    return validate_source_payload(payload, case, repositories)
+
+
+def validate_source_payload(payload, case, repositories):
+    """Validate source facts without inventing an approval for their container."""
+    required = {'case_id', 'baseline_commit', 'input_sha256', 'responsibility_groups',
+                'relevant_context_paths', 'unrelated_paths', 'source_blobs'}
+    if set(payload) != required or any(payload[k] != case[k] for k in
+                                       ('case_id', 'baseline_commit', 'input_sha256')):
+        raise ValueError('source payload identity/fields invalid')
+    label = payload
     groups = label['responsibility_groups']
     if not isinstance(groups, list) or not 1 <= len(groups) <= 8:
         raise ValueError('bounded responsibility alternatives required')
@@ -87,7 +98,8 @@ def validate_structured_label(label, case, reviewer, repositories):
 
 
 def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_path=None,
-                    structured_sha256=None, repositories=None):
+                    structured_sha256=None, repositories=None, review_batch_ref=None,
+                    review_receipt_ref=None):
     root = Path(packet_root).resolve()
     bindings = {}
 
@@ -171,6 +183,14 @@ def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_pat
             if cid not in cases or cid in labels:
                 raise ValueError('unknown or duplicate structured label')
             labels[cid] = label
+    batch_state = None
+    if review_receipt_ref is not None and review_batch_ref is None:
+        raise ValueError('delta receipt requires a frozen review batch')
+    if review_batch_ref is not None:
+        from evaluation.investigation_arms import BoundReader
+        from evaluation.review_batches import consume_batch
+        batch_reader = BoundReader(root)
+        batch_state = consume_batch(batch_reader, review_batch_ref, repositories or {}, review_receipt_ref)
     rows = []
     for row in records:
         cid = row['case_id']
@@ -193,25 +213,56 @@ def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_pat
         if row['decision'] not in ('supports_responsibility_draft', 'baseline_not_applicable',
                                    'rejects_responsibility_draft', 'evidence_insufficient'):
             raise ValueError('unsupported review decision')
-        supported = independent and row['decision'] == 'supports_responsibility_draft'
+        decision = row['decision']
+        prior_review = None
+        delta_case_review = batch_state['case_reviews'].get(cid) if batch_state is not None else None
+        if delta_case_review is not None:
+            if any(delta_case_review[k] != cases[cid][k] for k in ('case_id', 'baseline_commit', 'input_sha256')):
+                raise ValueError('batch case decision identity drift')
+            if (decision, independent, reviewer) != (delta_case_review['decision'], True, delta_case_review['reviewer']):
+                prior_review = {'decision': decision, 'independent_review': independent, 'reviewer': reviewer,
+                                'record': row['record'], 'sha256': row['sha256']}
+            decision, independent, reviewer = delta_case_review['decision'], True, delta_case_review['reviewer']
+        supported = independent and decision == 'supports_responsibility_draft'
         structured = None
         if cid in labels:
-            if not supported:
+            if not supported and delta_case_review is None:
                 raise ValueError('structured positive label requires independently supported responsibility')
-            structured = validate_structured_label(labels[cid], cases[cid], reviewer, repositories or {})
+            if supported:
+                # Legacy approval keeps its original signer even if a newer
+                # independently approved case decision has a different author.
+                signer = labels[cid]['human_approval']['reviewer'] if delta_case_review else reviewer
+                structured = validate_structured_label(labels[cid], cases[cid], signer, repositories or {})
+        if batch_state is not None and cid in batch_state['labels']:
+            if not supported and delta_case_review is None:
+                # A source-label delta cannot invent a case's independent
+                # admission/decision or override a participant response.
+                raise ValueError('batch source facts require independently supported case admission')
+            if supported:
+                payload = batch_state['labels'][cid]
+                structured = validate_source_payload(payload, cases[cid], repositories or {})
+                structured.pop('approved_payload_sha256')
+                structured['label_content_sha256'] = payload_digest(payload)
+                structured['approval_provenance'] = 'verified_legacy_and_batch_fact_chain'
         status = ('participant_response' if not independent else 'structured_label_verified'
-                  if structured else 'structured_label_required' if supported else row['decision'])
+                  if structured else 'structured_label_required' if supported else decision)
         rows.append({'case_id': cid, 'reviewer': reviewer, 'independent_review': independent,
-                     'decision': row['decision'], 'consumption_status': status,
+                     'decision': decision, 'consumption_status': status,
                      'baseline_commit': cases[cid]['baseline_commit'], 'input_sha256': cases[cid]['input_sha256'],
                      'provisional_primary_domain': cases[cid]['provisional_primary_domain'],
                      'structured_label': structured,
                      'citation_paths_are_not_necessary_files': True,
                      'unrelated_context_coverage': 'not_evaluated_against_frozen_predictions'})
+        if batch_state is not None:
+            rows[-1]['unknown_review_delta_items'] = batch_state['unresolved_by_case'].get(cid, [])
+            if prior_review is not None:
+                rows[-1]['prior_review_preserved'] = prior_review
     for path, sha in bindings.items():
         if path.is_symlink() or digest(path.read_bytes()) != sha:
             raise ValueError('review inputs changed during consumption')
-    return {'format': 'investigation-review-consumption/v1', 'summary_sha256': summary_sha256,
+    if batch_state is not None:
+        batch_reader.verify()
+    result = {'format': 'investigation-review-consumption/v1', 'summary_sha256': summary_sha256,
             'cases': rows, 'independent_responses': sum(r['independent_review'] for r in rows),
             'independent_supports': sum(r['independent_review'] and r['decision'] == 'supports_responsibility_draft' for r in rows),
             'structured_labels_verified': sum(r['structured_label'] is not None for r in rows),
@@ -219,6 +270,13 @@ def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_pat
             'responsibility_recall': None, 'unrelated_context_fraction': None,
             'quality_metrics_calculated': False, 'prediction_input': False,
             'allowed_files': [], 'required_tests': [], 'automatic_mutation_authorized': False}
+    if batch_state is not None:
+        result['delta_review'] = {key: batch_state[key] for key in (
+            'batch_sha256', 'approved_items', 'unknown_items', 'rejected_items',
+            'prior_approvals_preserved', 'coverage')}
+        result['delta_review'].update(batch=review_batch_ref, receipt=review_receipt_ref,
+            unadmitted_case_ids=sorted((set(batch_state['labels']) | set(batch_state['case_reviews'])) - set(cases)))
+    return result
 
 
 def main():
@@ -229,6 +287,8 @@ def main():
     parser.add_argument('--structured-labels', type=Path)
     parser.add_argument('--structured-sha256')
     parser.add_argument('--repo', action='append', default=[], help='exact commit=explicit clean source checkout')
+    parser.add_argument('--review-batch', help='packet-relative path=SHA256')
+    parser.add_argument('--review-receipt', help='packet-relative path=SHA256; omit for unknown')
     args = parser.parse_args()
     repositories = {}
     for item in args.repo:
@@ -236,9 +296,14 @@ def main():
         if commit in repositories:
             raise ValueError('duplicate baseline mapping')
         repositories[commit] = Path(path)
+    def reference(value):
+        path, sha = value.rsplit('=', 1)
+        return {'path': path, 'sha256': sha}
     print(json.dumps(consume_reviews(args.packet_root, args.summary, args.summary_sha256,
           structured_path=args.structured_labels, structured_sha256=args.structured_sha256,
-          repositories=repositories), indent=2, ensure_ascii=False))
+          repositories=repositories,
+          review_batch_ref=reference(args.review_batch) if args.review_batch else None,
+          review_receipt_ref=reference(args.review_receipt) if args.review_receipt else None), indent=2, ensure_ascii=False))
 
 
 if __name__ == '__main__':

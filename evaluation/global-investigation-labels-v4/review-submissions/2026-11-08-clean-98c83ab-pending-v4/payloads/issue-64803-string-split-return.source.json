@@ -1,0 +1,48 @@
+{
+  "case_id": "issue-64803-string-split-return",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "5f27cce7ee0ce8ad8a9412777ce5bb7d97f6b77a6efcc96a63e64532cc27c3e9",
+  "responsibility_groups": [
+    {
+      "required_files": [
+        "be/src/vec/functions/function_string.h",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+      ],
+      "required_companions": [
+        "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+        "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy"
+      ],
+      "read_only_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java"
+      ]
+    }
+  ],
+  "relevant_context_paths": [],
+  "unrelated_paths": [
+    "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java",
+    "regression-test/suites/function_p0/test_array_map.groovy",
+    "regression-test/suites/load_p0/stream_load/test_array_with_func_load.groovy",
+    "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+    "regression-test/suites/mysql_fulltext_array_contains/load.groovy",
+    "regression-test/suites/nereids_p0/system/test_query_sys.groovy",
+    "regression-test/suites/query_p0/sql_functions/array_functions/sql/q04.sql"
+  ],
+  "source_blobs": {
+    "be/src/vec/functions/function_string.h": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java": "a6cdf778cf934b6bb749a388f4f59b1978da6603",
+    "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java": "fad1c787ead12d96a9ff3304c5abec0362aba73a",
+    "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out": "0a335392197c669f363b98d59d567230e99ffe7e",
+    "regression-test/suites/function_p0/test_array_map.groovy": "10274b56ed7325db3b6340e327e173cf682ae877",
+    "regression-test/suites/load_p0/stream_load/test_array_with_func_load.groovy": "44e12a14fb293937aa18fb81e3a9077ada3fc8f2",
+    "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy": "ad051d1977ebc1a811862864d83d8f90bbe18b51",
+    "regression-test/suites/mysql_fulltext_array_contains/load.groovy": "4e94553259b782d5ee6c9adcbbd7d225232a0c47",
+    "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy": "148532db541dc5029843173e08e9b952d42d29c7",
+    "regression-test/suites/nereids_p0/system/test_query_sys.groovy": "81b41fe76cff0b0f20a37d4f07483bd889d48c89",
+    "regression-test/suites/query_p0/sql_functions/array_functions/sql/q04.sql": "0e26d95d0606a6cecefdfae52af90ac94f21c455",
+    "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy": "6b7f32b5aae1b174c540e41d3ef1db3d72327a71"
+  }
+}
