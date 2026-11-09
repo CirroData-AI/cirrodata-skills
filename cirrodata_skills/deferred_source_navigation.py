@@ -4,7 +4,8 @@ from pathlib import PurePosixPath
 from .fragment_requests import LINE_VERSION
 
 
-def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), declarations=None):
+def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), declarations=None,
+                           written_companions=(), read_paths=()):
     """No body read, extra search, permission or necessary-role inference.
 
     The caller supplies exact tree metadata under the same baseline. The fixed
@@ -13,9 +14,37 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
     if type(limit) is not int or not 1 <= limit <= 8:
         raise ValueError('deferred navigation requires a 1..8 request limit')
     groups, gaps = [], []
+    bound_members = {entry['path']: {method['symbol'] for method in entry['methods']} for entry in entries}
     for entry in entries:
         local = {m['symbol'] for m in entry['methods'] if m.get('local_depth', 0) > 0}
         candidates = [r for r in entry.get('deferred_type_candidates', []) if r['source_method'] in local]
+        read_members = {m['symbol'] for m in entry['methods']}
+        # A selected factory-return target can lose either the shared body
+        # budget or the two-hop member-inspection budget. Preserve a later
+        # explicit read, not a larger first pass or a false "unread blob" claim.
+        for record in written_companions:
+            if (record['source_path'] != entry['path']
+                    or record.get('receiver_binding') != 'written_factory_declared_return_not_runtime_type'
+                    or record['source_method'] not in read_members):
+                continue
+            if record.get('target_type_status') == 'qualified_type_mismatch':
+                gaps.append({'path': record['path'], 'status': 'factory_return_target_type_rejected',
+                             'symbol': record['symbol']})
+                continue
+            needed = [name for name in record.get('referenced_members', []) if name.isidentifier()
+                      and name not in bound_members.get(record['path'], set())]
+            if not needed:
+                continue
+            for member in needed[:4]:
+                anchors = [row for row in (declarations or {}).get(member, []) if row['path'] == record['path']]
+                candidate = {**record, 'target_initial_read_status':
+                    'inspected_lexically_member_not_bound' if record['path'] in read_paths else 'not_read',
+                    'target_binding': 'written_factory_return_and_indexed_member_not_runtime_dispatch'}
+                if len(anchors) == 1:
+                    candidate.update(symbol=member, target_line=anchors[0]['line'])
+                else:
+                    gaps.append({'path': record['path'], 'status': 'factory_target_member_missing_or_ambiguous', 'symbol': member})
+                candidates.append(candidate)
         if candidates:
             groups.append((entry, list(candidates)))
     for entry in helper_entries:
@@ -61,14 +90,19 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
                 if blob is None:
                     gaps.append({'path': path, 'status': 'exact_tree_file_unavailable'})
                 else:
+                    read_status = record.get('target_initial_read_status',
+                        'inspected_lexically_member_not_bound' if path in read_paths else 'not_read')
                     output.append({'path': path, 'blob_id': blob, 'anchor_line': line,
-                        'evidence_kind': 'written_dependency_target_body_not_read',
+                        'evidence_kind': ('written_dependency_target_body_not_read' if read_status == 'not_read'
+                                          else 'written_dependency_target_member_not_reviewed'),
                         'written_dependency': {'source_path': entry['path'], 'source_blob_id': entry['blob_id'],
                             'source_member': record['source_method'], 'source_line': record['source_line'],
                             'target_qualified_name': record['expected_qualified_name'],
                             'target_symbol': symbol, 'runtime_dispatch_verified': False,
                             'binding': record.get('target_binding', 'written_declared_type_not_runtime_dispatch'),
                             'query_sha256': record.get('query_sha256', []),
+                            'referenced_members': record.get('referenced_members', []),
+                            'target_initial_read_status': read_status,
                             'necessary_companion': False},
                         'request': {'schema_version': LINE_VERSION, 'fragments': [{'path': path,
                             'line_start': line, 'blob_id': blob, 'anchor_symbol': symbol,

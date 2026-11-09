@@ -6,7 +6,7 @@ import json
 
 
 def _relation_side(candidate, edge):
-    if candidate.get('evidence_kind') in ('written_dependency_target_body_not_read', 'indexed_operation_body_not_read'):
+    if candidate.get('request', {}).get('schema_version') == 'cirrodata.fragment-request/v2':
         return None  # Not an exact byte-offset relation anchor.
     for side in ('source', 'target'):
         if (candidate['path'] != edge[side + '_path']
@@ -41,7 +41,8 @@ def _question(hypothesis, candidate, members, links):
             purpose=(f"Already-read {dependency['source_member']} in {dependency['source_path']} "
                      f"writes a reference to {dependency['target_symbol']}. Inspect its exact declared "
                      "type and the conditions selecting this implementation. Seek alternate paths, "
-                     "overloads and counterevidence; the body has not been read and this is not a necessary-file approval."),
+                     f"overloads and counterevidence. Initial target read status: {dependency.get('target_initial_read_status', 'not_read')}; "
+                     "the target member is not semantically verified and this is not a necessary-file approval."),
             expected_observations=['exact_target_declaration', 'delegation_or_implementation',
                                    'selection_conditions_and_counterevidence'])
     if candidate.get('indexed_operation'):
@@ -114,12 +115,16 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
                      'symbols': item['symbol_evidence']} for item in members]
         deferred = [item for item in navigation if (item['path'].rpartition('/')[0] or '.') == group]
         evidence.extend({'path':item['path'],'blob_id':item['blob_id'],'symbols':[],
-                         'anchor_line':item['anchor_line'],'evidence_kind':'indexed_anchor_body_not_read'}
+                         'anchor_line':item['anchor_line'],
+                         'evidence_kind':item.get('evidence_kind', 'indexed_anchor_body_not_read')}
                         for item in deferred)
         fingerprint = hashlib.sha256(json.dumps(evidence, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         hypothesis = {
             'id': hashlib.sha256(group.encode()).hexdigest()[:16],
-            'group': group, 'group_basis': 'lexical_path_parent' if members else 'indexed_anchor_not_body',
+            'group': group, 'group_basis': ('lexical_path_parent' if members else
+                'written_target_member_binding_unreviewed' if any(
+                    item.get('evidence_kind') == 'written_dependency_target_member_not_reviewed' for item in deferred)
+                else 'indexed_anchor_not_body'),
             'status': 'unconfirmed', 'evidence': evidence,
             'evidence_sha256': fingerprint,
             'counterevidence_status': 'not_checked',

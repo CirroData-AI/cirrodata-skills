@@ -2,9 +2,10 @@
 import re
 
 from .java_member_navigation import METHOD, direct_owner
+from .sql_problem_features import identifier_parts
 
 
-def local_bodies(layout, owner, member_names=(), *, include_overrides=True, limit=8):
+def local_bodies(layout, owner, member_names=(), *, include_overrides=True, limit=8, override_focus_terms=()):
     """Resolve unique written local names, keeping overloads and depth gaps explicit.
 
     Constructors are entry candidates only for the already selected type. A
@@ -32,7 +33,16 @@ def local_bodies(layout, owner, member_names=(), *, include_overrides=True, limi
     for name, start, symbol, opening in declarations:
         prefix = code[max(owner['opening'] + 1, start - 128):start]
         override = bool(re.search(r'@Override\s*(?:(?:public|protected|private|static|final)\s+)*$', prefix))
-        if name in member_names or include_overrides and (override or name == '<init>' and constructed):
+        focused = True
+        if override_focus_terms:
+            end = layout['ends'].get(opening)
+            body = code[opening + 1:end] if end is not None and end - opening <= 8192 else ''
+            tokens = set().union(set(), *(identifier_parts(re.sub(r'([A-Z]+)([A-Z][a-z])', r'\1_\2', word))
+                                          for word in re.findall(r'\b\w+\b', body)))
+            focused = bool(set(override_focus_terms) & tokens)
+            if override and not focused:
+                gaps.append('override_body_has_no_explicit_focus:' + name)
+        if name in member_names or include_overrides and focused and (override or name == '<init>' and constructed):
             seeds.append((name, 0, None))
     queue, result, seen = list(seeds), [], set()
     while queue:

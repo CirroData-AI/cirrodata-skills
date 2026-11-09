@@ -1,0 +1,72 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "historical-auth-61631-v1",
+  "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+  "input_sha256": "974d08bbe6c2bd81011df8c9c448d55ba8a68416c0c06b90c139e436e95a15c9",
+  "parent_sha256": null,
+  "request_sha256": "794cc8ced4fbc17f14d2bb7fc1853ec45b8418c958c88685c93c36d94e5c10d4",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/Analyzer.java",
+      "blob_id": "358e9faeb064fae11f026c3b35069cd41dd6e1ca",
+      "offset": 4351,
+      "length": 8192,
+      "terms": [
+        "analyze"
+      ],
+      "text": "    public void analyze() {\n        execute();\n    }\n\n    @Override\n    public void execute() {\n        MoreFieldsThread.keepFunctionSignature(false, () -> {\n            super.execute();\n            return null;\n        });\n    }\n\n    /** buildCustomAnalyzer */\n    public static Analyzer buildCustomAnalyzer(CascadesContext cascadesContext, List<RewriteJob> customJobs) {\n        List<RewriteJob> wrappedJobs = notTraverseChildrenOf(\n                ImmutableSet.of(LogicalView.class, LogicalCTEAnchor.class),\n                () -> customJobs\n        );\n        return new Analyzer(cascadesContext) {\n            @Override\n            public List<RewriteJob> getJobs() {\n                return wrappedJobs;\n            }\n        };\n    }\n\n    private static List<RewriteJob> buildAnalyzeJobs() {\n        return notTraverseChildrenOf(\n                ImmutableSet.of(LogicalView.class, LogicalCTEAnchor.class),\n                Analyzer::buildAnalyzerJobs\n        );\n    }\n\n    private static List<RewriteJob> buildAnalyzerJobs() {\n        return jobs(\n            // we should eliminate hint before \"Subquery unnesting\".\n            topDown(new AnalyzeCTE()),\n            topDown(new EliminateLogicalSelectHint(),\n                    new EliminateLogicalPreAggOnHint()),\n            bottomUp(\n                    new BindRelation(),\n                    new CheckPolicy(),\n                    new BindExpression()\n            ),\n            topDown(new BindSink()),\n            bottomUp(new CheckAfterBind()),\n            topDown(new FillUpQualifyMissingSlot()),\n            bottomUp(\n                    new OneRowRelationToProject(),\n                    new ProjectToGlobalAggregate(),\n                    // this rule check's the logicalProject node's isDistinct property\n                    // and replace the logicalProject node with a LogicalAggregate node\n                    // so any rule before this, if create a new logicalProject node\n                    // should make sure isDistinct property is correctly passed around.\n                    // please see rule BindSlotReference or BindFunction for example\n                    new EliminateDistinctConstant(),\n                    new ProjectWithDistinctToAggregate(),\n                    new ReplaceExpressionByChildOutput(),\n                    new OneRowRelationExtractAggregate(),\n\n                    // ProjectToGlobalAggregate may generate an aggregate with empty group by expressions.\n                    // for sort / having, need to adjust their agg functions' nullable.\n                    // for example: select sum(a) from t having sum(b) > 10 order by sum(c),\n                    // then will have:\n                    // sort(sum(c))                    sort(sum(c))\n                    //     |                                |\n                    // having(sum(b) > 10)       ==>   having(sum(b) > 10)\n                    //     |                                |\n                    // project(sum(a))                 agg(sum(a))\n                    // then need to adjust SORT and HAVING's sum to nullable.\n                    new AdjustAggregateNullableForEmptySet()\n            ),\n            topDown(\n                    new FillUpMissingSlots(),\n                    // We should use NormalizeRepeat to compute nullable properties for LogicalRepeat in the analysis\n                    // stage. NormalizeRepeat will compute nullable property, add virtual slot, LogicalAggregate and\n                    // LogicalProject for normalize. This rule depends on FillUpMissingSlots to fill up slots.\n                    new NormalizeRepeat()\n            ),\n            // consider sql with user defined var @t_zone\n            // set @t_zone='GMT';\n            // SELECT\n            //     DATE_FORMAT(convert_tz(dt, time_zone, @t_zone),'%Y-%m-%d') day\n            // FROM\n            //     t\n            // GROUP BY\n            //     1;\n            // @t_zone must be replaced as 'GMT' before EliminateGroupByConstant and NormalizeAggregate rule.\n            // So need run VariableToLiteral rule before the two rules.\n            topDown(new VariableToLiteral()),\n            // run CheckSearchUsage before CheckAnalysis to detect search() in GROUP BY before it gets optimized\n            bottomUp(new CheckSearchUsage()),\n            // run CheckAnalysis before EliminateGroupByConstant in order to report error message correctly like bellow\n            // select SUM(lo_tax) FROM lineorder group by 1;\n            // errCode = 2, detailMessage = GROUP BY expression must not contain aggregate functions: sum(lo_tax)\n            bottomUp(new CheckAnalysis()),\n            topDown(new SimplifyAggGroupBy()),\n            // compressedMaterialize should be applied before NormalizeAggregate, because the plan generated by\n            // compressedMaterialize also needs normalize. for example:\n            //    Agg(groupby=[A]\n            //        -->scan（T)\n            // after applying CompressedMaterialize plan transformed to\n            //   Agg(groupby=[encode(A)]\n            //       -->scan（T)\n            // encode(A) has to be pushed down\n            //    Agg(groupby=[x]\n            //       -->project(encode A as x)\n            //            -->scan（T)\n            bottomUp(new CompressedMaterialize()),\n            topDown(new NormalizeAggregate()),\n            topDown(new HavingToFilter()),\n            topDown(new QualifyToFilter()),\n            bottomUp(new SemiJoinCommute()),\n            bottomUp(\n                    new CollectSubQueryAlias(),\n                    new CollectJoinConstraint()\n            ),\n            topDown(new LeadingJoin()),\n            topDown(new BindSkewExpr()),\n            bottomUp(new NormalizeGenerate()),\n            /*\n             * Notice, MergeProjects rule should NOT be placed after SubqueryToApply in analyze phase.\n             * because in SubqueryToApply, we may add assert_true function with subquery output slot in projects list.\n             * on the other hand, the assert_true function should be not be in final output.\n             * in order to keep the plan unchanged, we add a new project node to prune the extra assert_true slot.\n             * but MergeProjects rule will merge the two projects and keep assert_true anyway.\n             * so we move MergeProjects from analyze to rewrite phase.\n             */\n            bottomUp(new SubqueryToApply()),\n            topDown(\n                    // merge normal filter and hidden column filter\n                    new MergeFilters()\n            ),\n            // for cte: analyze producer -> analyze consumer -> rewrite consumer -> rewrite producer,\n            // in order to ensure cte consumer had right nullable attribute, need adjust nullable at analyze phase.\n            custom(RuleType.ADJUST_NULLABLE, () -> new AdjustNullable(true))\n        );\n    }\n}\n",
+      "excerpt_sha256": "2525bee857ddbf2dca412b5f21ba11ed30c476eed8fd119b8e835f87682d8be2",
+      "line_start": 91,
+      "symbols": [
+        {
+          "term": "analyze",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "analyze",
+          "kind": "comment_reference",
+          "line": 122,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "analyze",
+          "kind": "comment_reference",
+          "line": 127,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "analyze",
+          "kind": "comment_reference",
+          "line": 134,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "analyze",
+          "kind": "comment_reference",
+          "line": 134,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "analyze",
+          "kind": "comment_reference",
+          "line": 135,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+  "round_read_bytes": 11225,
+  "cumulative_read_bytes": 11225,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": []
+}

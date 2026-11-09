@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Retain one written Java fluent call through a unique selected factory's explicitly qualified/imported return declaration, preserving the next member under the existing two-hop/four-companion bounds. For an explicit description-named type, inspect only overridden bodies containing the same code identifier focus, not unrelated lifecycle methods or quoted words. Keep generic/overloaded/unimported factories unresolved, reject known qualified-type mismatches, preserve physically-read-but-unbound member status in generated questions, and allow an explicit later read without expanding initial budgets or granting authority. Six same-input development comparisons and assisted reads are not independent quality or runtime acceptance.
+
 - Add exact Git-blob/physical-line source requests alongside legacy byte requests. Only explicitly selected, hash-bound generated questions can enter the existing read-only action journal; charge full source/cache reads, reject stale/comment-only anchors, and preserve old producer-drift gates. Retain written local-helper targets and literal SQL helper definitions as unreviewed questions under a shared eight-lookup cap; deferred production-operation declarations exclude test paths and never authorize edits or required tests. Initial top-5, budgets and independent quality thresholds are unchanged.
 
 - Preserve the first clean constructor-navigation comparison, including its auth-companion starvation. Require an explicit construction outside the selected Java owner before seeding its constructor, and sample typed/accessor/getter companion evidence fairly under the same four-target cap. This repairs evidence scheduling, not semantic approval; initial top-5 and context-quality gates remain unchanged.

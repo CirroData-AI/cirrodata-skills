@@ -1,0 +1,350 @@
+diff --git a/cirrodata_skills/business_navigation.py b/cirrodata_skills/business_navigation.py
+index c299199..d257d11 100644
+--- a/cirrodata_skills/business_navigation.py
++++ b/cirrodata_skills/business_navigation.py
+@@ -153,13 +153,19 @@ class BusinessSymbols:
+                 or not candidate.get('indexed_type')):
+             return {'methods': [], 'receivers': [], 'gaps': []}, [], False
+         origin = candidate.get('companion_origin', {})
+-        if not candidate.get('statement_name_compounds') and origin.get('confidence') not in (
++        explicit_focus = (not candidate.get('statement_name_compounds') and candidate.get('explicit_name_compounds')
++                          and not origin)
++        if not candidate.get('statement_name_compounds') and not explicit_focus and origin.get('confidence') not in (
+                 'written_receiver_type_candidate', 'declared_parent_type_candidate'):
+             return {'methods': [], 'receivers': [], 'gaps': ['no_statement_entry_or_typed_parent_seed']}, [], False
+         requested = origin.get('referenced_members', [origin['referenced_member']]
+                                if origin.get('referenced_member') else [])
+         evidence = entry_evidence(text, candidate['indexed_type'], member_names=requested,
+-            include_overrides=origin.get('confidence') != 'written_receiver_type_candidate')
++            include_overrides=origin.get('confidence') != 'written_receiver_type_candidate',
++            override_focus_terms=candidate.get('declared_focus_terms', []) if explicit_focus else (),
++            returned_member_requests=origin.get('returned_member_requests', {}))
++        if explicit_focus:
++            evidence['entry_seed_basis'] = 'explicit_description_type_and_override_body_identifier_not_dispatch'
+         result = []
+         focus = set(candidate.get('declared_focus_terms', []))
+         for receiver in [*evidence['parents'], *evidence['receivers']]:
+@@ -172,6 +178,8 @@ class BusinessSymbols:
+                     'source_line': receiver['line'],
+                     'referenced_member': receiver.get('member', ''),
+                     'referenced_members': receiver.get('referenced_members', [receiver['member']] if 'member' in receiver else []),
++                    'returned_member_requests': receiver.get('returned_member_requests', {}),
++                    'receiver_binding': receiver.get('receiver_binding', 'declared_parent_type'),
+                     'expected_qualified_name': receiver['target_qualified_name'],
+                     'confidence': 'written_receiver_type_candidate' if 'member' in receiver else 'declared_parent_type_candidate',
+                     'receiver_and_override_resolution': 'not_evaluated',
+@@ -191,6 +199,12 @@ class BusinessSymbols:
+             members = sorted(set(previous['referenced_members']) | set(record['referenced_members']))
+             member_truncated |= len(members) > 8
+             previous['referenced_members'] = members[:8]
++            requests = previous['returned_member_requests']
++            for name, next_members in record['returned_member_requests'].items():
++                merged = sorted(set(requests.get(name, [])) | set(next_members))
++                member_truncated |= len(merged) > 8 or len(requests) == 8 and name not in requests
++                if name in requests or len(requests) < 8:
++                    requests[name] = merged[:8]
+             previous['source_line'] = min(previous['source_line'], record['source_line'])
+         ordered = sorted(unique.values(), key=lambda r: (not r['focus_match'], r['source_line'], r['path']))
+         if len(ordered) > 4:
+diff --git a/cirrodata_skills/deferred_source_navigation.py b/cirrodata_skills/deferred_source_navigation.py
+index 8a08c11..5c3111e 100644
+--- a/cirrodata_skills/deferred_source_navigation.py
++++ b/cirrodata_skills/deferred_source_navigation.py
+@@ -4,7 +4,8 @@ from pathlib import PurePosixPath
+ from .fragment_requests import LINE_VERSION
+ 
+ 
+-def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), declarations=None):
++def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), declarations=None,
++                           written_companions=(), read_paths=()):
+     """No body read, extra search, permission or necessary-role inference.
+ 
+     The caller supplies exact tree metadata under the same baseline. The fixed
+@@ -13,9 +14,37 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
+     if type(limit) is not int or not 1 <= limit <= 8:
+         raise ValueError('deferred navigation requires a 1..8 request limit')
+     groups, gaps = [], []
++    bound_members = {entry['path']: {method['symbol'] for method in entry['methods']} for entry in entries}
+     for entry in entries:
+         local = {m['symbol'] for m in entry['methods'] if m.get('local_depth', 0) > 0}
+         candidates = [r for r in entry.get('deferred_type_candidates', []) if r['source_method'] in local]
++        read_members = {m['symbol'] for m in entry['methods']}
++        # A selected factory-return target can lose either the shared body
++        # budget or the two-hop member-inspection budget. Preserve a later
++        # explicit read, not a larger first pass or a false "unread blob" claim.
++        for record in written_companions:
++            if (record['source_path'] != entry['path']
++                    or record.get('receiver_binding') != 'written_factory_declared_return_not_runtime_type'
++                    or record['source_method'] not in read_members):
++                continue
++            if record.get('target_type_status') == 'qualified_type_mismatch':
++                gaps.append({'path': record['path'], 'status': 'factory_return_target_type_rejected',
++                             'symbol': record['symbol']})
++                continue
++            needed = [name for name in record.get('referenced_members', []) if name.isidentifier()
++                      and name not in bound_members.get(record['path'], set())]
++            if not needed:
++                continue
++            for member in needed[:4]:
++                anchors = [row for row in (declarations or {}).get(member, []) if row['path'] == record['path']]
++                candidate = {**record, 'target_initial_read_status':
++                    'inspected_lexically_member_not_bound' if record['path'] in read_paths else 'not_read',
++                    'target_binding': 'written_factory_return_and_indexed_member_not_runtime_dispatch'}
++                if len(anchors) == 1:
++                    candidate.update(symbol=member, target_line=anchors[0]['line'])
++                else:
++                    gaps.append({'path': record['path'], 'status': 'factory_target_member_missing_or_ambiguous', 'symbol': member})
++                candidates.append(candidate)
+         if candidates:
+             groups.append((entry, list(candidates)))
+     for entry in helper_entries:
+@@ -61,14 +90,18 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
+                 if blob is None:
+                     gaps.append({'path': path, 'status': 'exact_tree_file_unavailable'})
+                 else:
++                    read_status = record.get('target_initial_read_status', 'not_read')
+                     output.append({'path': path, 'blob_id': blob, 'anchor_line': line,
+-                        'evidence_kind': 'written_dependency_target_body_not_read',
++                        'evidence_kind': ('written_dependency_target_body_not_read' if read_status == 'not_read'
++                                          else 'written_dependency_target_member_not_reviewed'),
+                         'written_dependency': {'source_path': entry['path'], 'source_blob_id': entry['blob_id'],
+                             'source_member': record['source_method'], 'source_line': record['source_line'],
+                             'target_qualified_name': record['expected_qualified_name'],
+                             'target_symbol': symbol, 'runtime_dispatch_verified': False,
+                             'binding': record.get('target_binding', 'written_declared_type_not_runtime_dispatch'),
+                             'query_sha256': record.get('query_sha256', []),
++                            'referenced_members': record.get('referenced_members', []),
++                            'target_initial_read_status': read_status,
+                             'necessary_companion': False},
+                         'request': {'schema_version': LINE_VERSION, 'fragments': [{'path': path,
+                             'line_start': line, 'blob_id': blob, 'anchor_symbol': symbol,
+diff --git a/cirrodata_skills/investigation_hypotheses.py b/cirrodata_skills/investigation_hypotheses.py
+index 5d55cc1..fbd405a 100644
+--- a/cirrodata_skills/investigation_hypotheses.py
++++ b/cirrodata_skills/investigation_hypotheses.py
+@@ -6,7 +6,7 @@ import json
+ 
+ 
+ def _relation_side(candidate, edge):
+-    if candidate.get('evidence_kind') in ('written_dependency_target_body_not_read', 'indexed_operation_body_not_read'):
++    if candidate.get('request', {}).get('schema_version') == 'cirrodata.fragment-request/v2':
+         return None  # Not an exact byte-offset relation anchor.
+     for side in ('source', 'target'):
+         if (candidate['path'] != edge[side + '_path']
+@@ -41,7 +41,8 @@ def _question(hypothesis, candidate, members, links):
+             purpose=(f"Already-read {dependency['source_member']} in {dependency['source_path']} "
+                      f"writes a reference to {dependency['target_symbol']}. Inspect its exact declared "
+                      "type and the conditions selecting this implementation. Seek alternate paths, "
+-                     "overloads and counterevidence; the body has not been read and this is not a necessary-file approval."),
++                     f"overloads and counterevidence. Initial target read status: {dependency.get('target_initial_read_status', 'not_read')}; "
++                     "the target member is not semantically verified and this is not a necessary-file approval."),
+             expected_observations=['exact_target_declaration', 'delegation_or_implementation',
+                                    'selection_conditions_and_counterevidence'])
+     if candidate.get('indexed_operation'):
+@@ -114,12 +115,16 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
+                      'symbols': item['symbol_evidence']} for item in members]
+         deferred = [item for item in navigation if (item['path'].rpartition('/')[0] or '.') == group]
+         evidence.extend({'path':item['path'],'blob_id':item['blob_id'],'symbols':[],
+-                         'anchor_line':item['anchor_line'],'evidence_kind':'indexed_anchor_body_not_read'}
++                         'anchor_line':item['anchor_line'],
++                         'evidence_kind':item.get('evidence_kind', 'indexed_anchor_body_not_read')}
+                         for item in deferred)
+         fingerprint = hashlib.sha256(json.dumps(evidence, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+         hypothesis = {
+             'id': hashlib.sha256(group.encode()).hexdigest()[:16],
+-            'group': group, 'group_basis': 'lexical_path_parent' if members else 'indexed_anchor_not_body',
++            'group': group, 'group_basis': ('lexical_path_parent' if members else
++                'written_target_member_binding_unreviewed' if any(
++                    item.get('evidence_kind') == 'written_dependency_target_member_not_reviewed' for item in deferred)
++                else 'indexed_anchor_not_body'),
+             'status': 'unconfirmed', 'evidence': evidence,
+             'evidence_sha256': fingerprint,
+             'counterevidence_status': 'not_checked',
+diff --git a/cirrodata_skills/java_entry_navigation.py b/cirrodata_skills/java_entry_navigation.py
+index c58c1c4..1c4ee25 100644
+--- a/cirrodata_skills/java_entry_navigation.py
++++ b/cirrodata_skills/java_entry_navigation.py
+@@ -7,9 +7,13 @@ from .java_member_navigation import METHOD, direct_owner, fields, qualified_type
+ from .java_local_calls import local_bodies
+ 
+ 
+-def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), include_overrides=True):
++def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), include_overrides=True,
++                   override_focus_terms=(), returned_member_requests=None):
+     if type(max_methods) is not int or not 1 <= max_methods <= 8:
+         raise ValueError('entry navigation requires a 1..8 method limit')
++    if len(override_focus_terms) > 4 or any(not isinstance(term, str) or not term.isidentifier()
++                                          or len(term) > 80 for term in override_focus_terms):
++        raise ValueError('entry focus requires at most four explicit identifier terms')
+     layout = java_layout(text)
+     owners = [t for t in layout['types'] if t['name'] == indexed_type]
+     if len(owners) != 1:
+@@ -19,7 +23,7 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
+     declarations = [m for m in METHOD.finditer(layout['code']) if direct_owner(layout, m.start()) is owner]
+     counts = {m[2]: sum(other[2] == m[2] for other in declarations) for m in declarations}
+     bodies, local_edges, local_gaps = local_bodies(layout, owner, member_names,
+-        include_overrides=include_overrides, limit=max_methods)
++        include_overrides=include_overrides, limit=max_methods, override_focus_terms=override_focus_terms)
+     gaps.extend(local_gaps)
+     for method in bodies:
+         opening, end = method['opening'], method['end']
+@@ -53,10 +57,13 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
+                 target = package + '.' + written_type
+             if target is None:
+                 continue
++            from .java_factory_navigation import fluent_member
++            next_member = fluent_member(body, call.end())
+             receivers.append({'target_qualified_name': target, 'target_type': target.rsplit('.', 1)[-1],
+                 'receiver': call[1], 'member': call[2], 'source_method': method['symbol'],
+                 'line': text.count('\n', 0, opening + 1 + call.start(2)) + 1,
+                 'receiver_binding': 'written_declaration' if names else 'explicit_imported_type',
++                'returned_member_requests': {call[2]: [next_member]} if next_member else {},
+                 'dispatch_verified': False, 'necessary_companion': False})
+         for constructed in re.finditer(r'\bnew\s+([A-Z][\w.]*)\s*(?:<[^;{}]{0,128}>)?\s*\(', body):
+             target = qualified_type(constructed[1], layout['imports'])
+@@ -67,7 +74,23 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
+                 'line': text.count('\n', 0, opening + 1 + constructed.start()) + 1,
+                 'receiver_binding': 'explicit_constructed_imported_type',
+                 'dispatch_verified': False, 'necessary_companion': False})
+-    unique = {(r['target_qualified_name'], r['member'], r['source_method']): r for r in receivers}
++    from .java_factory_navigation import return_receivers
++    returned, return_gaps = return_receivers(layout, owner, bodies, returned_member_requests or {})
++    receivers.extend(returned)
++    gaps.extend(return_gaps)
++    unique = {}
++    for row in receivers:
++        key = (row['target_qualified_name'], row['member'], row['source_method'])
++        if key not in unique:
++            unique[key] = row
++            continue
++        previous = unique[key]
++        combined = {name: set(members) for name, members in previous.get('returned_member_requests', {}).items()}
++        for name, members in row.get('returned_member_requests', {}).items():
++            combined.setdefault(name, set()).update(members)
++        previous['returned_member_requests'] = {name: sorted(members)[:8] for name, members in combined.items()}
++        if any(len(members) > 8 for members in combined.values()):
++            gaps.append('factory_return_member_limit')
+     ordered = sorted(unique.values(), key=lambda r: (r['line'], r['target_qualified_name'], r['member']))
+     if len(ordered) > 16:
+         gaps.append('typed_receiver_limit')
+diff --git a/cirrodata_skills/java_local_calls.py b/cirrodata_skills/java_local_calls.py
+index fa81b77..64c5024 100644
+--- a/cirrodata_skills/java_local_calls.py
++++ b/cirrodata_skills/java_local_calls.py
+@@ -2,9 +2,10 @@
+ import re
+ 
+ from .java_member_navigation import METHOD, direct_owner
++from .sql_problem_features import identifier_parts
+ 
+ 
+-def local_bodies(layout, owner, member_names=(), *, include_overrides=True, limit=8):
++def local_bodies(layout, owner, member_names=(), *, include_overrides=True, limit=8, override_focus_terms=()):
+     """Resolve unique written local names, keeping overloads and depth gaps explicit.
+ 
+     Constructors are entry candidates only for the already selected type. A
+@@ -32,7 +33,16 @@ def local_bodies(layout, owner, member_names=(), *, include_overrides=True, limi
+     for name, start, symbol, opening in declarations:
+         prefix = code[max(owner['opening'] + 1, start - 128):start]
+         override = bool(re.search(r'@Override\s*(?:(?:public|protected|private|static|final)\s+)*$', prefix))
+-        if name in member_names or include_overrides and (override or name == '<init>' and constructed):
++        focused = True
++        if override_focus_terms:
++            end = layout['ends'].get(opening)
++            body = code[opening + 1:end] if end is not None and end - opening <= 8192 else ''
++            tokens = set().union(set(), *(identifier_parts(re.sub(r'([A-Z]+)([A-Z][a-z])', r'\1_\2', word))
++                                          for word in re.findall(r'\b\w+\b', body)))
++            focused = bool(set(override_focus_terms) & tokens)
++            if override and not focused:
++                gaps.append('override_body_has_no_explicit_focus:' + name)
++        if name in member_names or include_overrides and focused and (override or name == '<init>' and constructed):
+             seeds.append((name, 0, None))
+     queue, result, seen = list(seeds), [], set()
+     while queue:
+diff --git a/cirrodata_skills/localization_investigation.py b/cirrodata_skills/localization_investigation.py
+index b3e26ca..f1b7e52 100644
+--- a/cirrodata_skills/localization_investigation.py
++++ b/cirrodata_skills/localization_investigation.py
+@@ -319,6 +319,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         return result
+     # Git objects, not working-tree bytes or historical patches, bind each clue.
+     inspected_paths = set()
++    physically_read_paths = set()
+     companion_paths = set()
+     companion_depth = {}
+     business_priority_paths = set()
+@@ -369,6 +370,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         inspection = "deferred_budget"
+         if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
+             content = git_output(repo, "cat-file", "blob", blob)
++            physically_read_paths.add(path)
+             inspected_bytes += len(content)
+             inspected_files += 1
+             text = content.decode("utf-8", errors="replace")
+@@ -578,7 +580,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                 return fields[2].decode()
+             return None
+         deferred_types, deferred_type_stats = deferred_type_requests(entry_records, tree_blob,
+-            helper_entries=helper_query_clues, declarations=business.declared_functions)
++            helper_entries=helper_query_clues, declarations=business.declared_functions,
++            written_companions=companion_records,
++            read_paths=physically_read_paths)
+         from .deferred_operation_navigation import deferred_operation_requests
+         deferred_source_paths = [path for path in inspection_deferred if not is_test(path)]
+         deferred_operations, deferred_operation_stats = deferred_operation_requests(
+diff --git a/tests/test_deferred_source_navigation.py b/tests/test_deferred_source_navigation.py
+index dccb6e9..c4941c8 100644
+--- a/tests/test_deferred_source_navigation.py
++++ b/tests/test_deferred_source_navigation.py
+@@ -14,6 +14,51 @@ from tests import test_business_navigation as business_tests
+ 
+ 
+ class DeferredSourceNavigationTest(unittest.TestCase):
++    def test_known_wrong_qualified_factory_target_never_becomes_a_fresh_unread_question(self):
++        entry = self.entry('api/Factory.java', 'wrong/Checker.java')
++        entry['methods'] = [{'symbol': 'open', 'local_depth': 0}]
++        entry['deferred_type_candidates'] = []
++        record = {'source_path': entry['path'], 'path': 'wrong/Checker.java', 'symbol': 'Checker',
++            'source_method': 'open', 'source_line': 10, 'target_line': 3,
++            'expected_qualified_name': 'service.Checker', 'referenced_members': ['check'],
++            'target_type_status': 'qualified_type_mismatch',
++            'receiver_binding': 'written_factory_declared_return_not_runtime_type'}
++        rows, stats = deferred_type_requests([entry], lambda path: self.fail('rejected target lookup'),
++            written_companions=[record], read_paths={record['path']})
++        self.assertEqual([], rows)
++        self.assertEqual(0, stats['metadata_tree_lookups'])
++        self.assertEqual('factory_return_target_type_rejected', stats['gaps'][0]['status'])
++
++    def test_read_factory_return_preserves_selected_target_deferred_by_body_budget(self):
++        entry = self.entry('api/Factory.java', 'service/Checker.java')
++        entry['methods'] = [{'symbol': 'open', 'local_depth': 0}]
++        entry['deferred_type_candidates'] = []
++        record = {'source_path': entry['path'], 'path': 'service/Checker.java', 'symbol': 'Checker',
++            'source_method': 'open', 'source_line': 10, 'target_line': 3,
++            'expected_qualified_name': 'service.Checker', 'referenced_members': ['check'],
++            'receiver_binding': 'written_factory_declared_return_not_runtime_type'}
++        rows, stats = deferred_type_requests([entry], lambda path: 'b' * 40,
++            written_companions=[record])
++        self.assertEqual(['check'], rows[0]['written_dependency']['referenced_members'])
++        self.assertEqual(0, stats['body_bytes_read'])
++        target_entry = {'path': record['path'], 'blob_id': 'b' * 40, 'methods': [{'symbol': 'check', 'local_depth': 0}]}
++        rows, _ = deferred_type_requests([entry, target_entry], lambda path: self.fail('already bound'),
++            written_companions=[record])
++        self.assertEqual([], rows)
++        rows, _ = deferred_type_requests([entry], lambda path: 'b' * 40,
++            written_companions=[record], read_paths={record['path']},
++            declarations={'check': [{'path': record['path'], 'line': 7}]})
++        self.assertEqual('check', rows[0]['written_dependency']['target_symbol'])
++        self.assertEqual('inspected_lexically_member_not_bound', rows[0]['written_dependency']['target_initial_read_status'])
++        self.assertIn('member_not_reviewed', rows[0]['evidence_kind'])
++        schedule = schedule_hypotheses([], written_dependencies=rows)
++        self.assertEqual('written_target_member_binding_unreviewed', schedule['hypotheses'][0]['group_basis'])
++        self.assertEqual(rows[0]['evidence_kind'], schedule['hypotheses'][0]['evidence'][0]['evidence_kind'])
++        record['receiver_binding'] = 'unverified_name'
++        rows, _ = deferred_type_requests([entry], lambda path: self.fail('not a written factory return'),
++            written_companions=[record])
++        self.assertEqual([], rows)
++
+     def test_bare_groovy_helper_does_not_jump_to_same_named_java_method(self):
+         helper = {'path': 'tests/case.groovy', 'blob_id': 'c' * 40,
+             'candidates': [{'helper': 'makeFixture', 'line': 10, 'query_sha256': 'd' * 64}]}

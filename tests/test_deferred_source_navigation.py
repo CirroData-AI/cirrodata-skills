@@ -14,6 +14,51 @@ from tests import test_business_navigation as business_tests
 
 
 class DeferredSourceNavigationTest(unittest.TestCase):
+    def test_known_wrong_qualified_factory_target_never_becomes_a_fresh_unread_question(self):
+        entry = self.entry('api/Factory.java', 'wrong/Checker.java')
+        entry['methods'] = [{'symbol': 'open', 'local_depth': 0}]
+        entry['deferred_type_candidates'] = []
+        record = {'source_path': entry['path'], 'path': 'wrong/Checker.java', 'symbol': 'Checker',
+            'source_method': 'open', 'source_line': 10, 'target_line': 3,
+            'expected_qualified_name': 'service.Checker', 'referenced_members': ['check'],
+            'target_type_status': 'qualified_type_mismatch',
+            'receiver_binding': 'written_factory_declared_return_not_runtime_type'}
+        rows, stats = deferred_type_requests([entry], lambda path: self.fail('rejected target lookup'),
+            written_companions=[record], read_paths={record['path']})
+        self.assertEqual([], rows)
+        self.assertEqual(0, stats['metadata_tree_lookups'])
+        self.assertEqual('factory_return_target_type_rejected', stats['gaps'][0]['status'])
+
+    def test_read_factory_return_preserves_selected_target_deferred_by_body_budget(self):
+        entry = self.entry('api/Factory.java', 'service/Checker.java')
+        entry['methods'] = [{'symbol': 'open', 'local_depth': 0}]
+        entry['deferred_type_candidates'] = []
+        record = {'source_path': entry['path'], 'path': 'service/Checker.java', 'symbol': 'Checker',
+            'source_method': 'open', 'source_line': 10, 'target_line': 3,
+            'expected_qualified_name': 'service.Checker', 'referenced_members': ['check'],
+            'receiver_binding': 'written_factory_declared_return_not_runtime_type'}
+        rows, stats = deferred_type_requests([entry], lambda path: 'b' * 40,
+            written_companions=[record])
+        self.assertEqual(['check'], rows[0]['written_dependency']['referenced_members'])
+        self.assertEqual(0, stats['body_bytes_read'])
+        target_entry = {'path': record['path'], 'blob_id': 'b' * 40, 'methods': [{'symbol': 'check', 'local_depth': 0}]}
+        rows, _ = deferred_type_requests([entry, target_entry], lambda path: self.fail('already bound'),
+            written_companions=[record])
+        self.assertEqual([], rows)
+        rows, _ = deferred_type_requests([entry], lambda path: 'b' * 40,
+            written_companions=[record], read_paths={record['path']},
+            declarations={'check': [{'path': record['path'], 'line': 7}]})
+        self.assertEqual('check', rows[0]['written_dependency']['target_symbol'])
+        self.assertEqual('inspected_lexically_member_not_bound', rows[0]['written_dependency']['target_initial_read_status'])
+        self.assertIn('member_not_reviewed', rows[0]['evidence_kind'])
+        schedule = schedule_hypotheses([], written_dependencies=rows)
+        self.assertEqual('written_target_member_binding_unreviewed', schedule['hypotheses'][0]['group_basis'])
+        self.assertEqual(rows[0]['evidence_kind'], schedule['hypotheses'][0]['evidence'][0]['evidence_kind'])
+        record['receiver_binding'] = 'unverified_name'
+        rows, _ = deferred_type_requests([entry], lambda path: self.fail('not a written factory return'),
+            written_companions=[record])
+        self.assertEqual([], rows)
+
     def test_bare_groovy_helper_does_not_jump_to_same_named_java_method(self):
         helper = {'path': 'tests/case.groovy', 'blob_id': 'c' * 40,
             'candidates': [{'helper': 'makeFixture', 'line': 10, 'query_sha256': 'd' * 64}]}
@@ -52,6 +97,9 @@ class DeferredSourceNavigationTest(unittest.TestCase):
         self.assertEqual(['rules/ResolvedFields.java'], looked)
         self.assertEqual(LINE_VERSION, rows[0]['request']['schema_version'])
         self.assertEqual(0, stats['body_bytes_read'])
+        reread, _ = deferred_type_requests(entries, tree, read_paths={'rules/ResolvedFields.java'})
+        self.assertEqual('inspected_lexically_member_not_bound', reread[0]['written_dependency']['target_initial_read_status'])
+        self.assertEqual('written_dependency_target_member_not_reviewed', reread[0]['evidence_kind'])
         entries[0]['methods'][0]['local_depth'] = 0
         rows, _ = deferred_type_requests(entries, tree)
         self.assertEqual([], rows)

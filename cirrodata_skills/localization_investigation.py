@@ -319,6 +319,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         return result
     # Git objects, not working-tree bytes or historical patches, bind each clue.
     inspected_paths = set()
+    physically_read_paths = set()
     companion_paths = set()
     companion_depth = {}
     business_priority_paths = set()
@@ -369,6 +370,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         inspection = "deferred_budget"
         if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
             content = git_output(repo, "cat-file", "blob", blob)
+            physically_read_paths.add(path)
             inspected_bytes += len(content)
             inspected_files += 1
             text = content.decode("utf-8", errors="replace")
@@ -578,7 +580,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 return fields[2].decode()
             return None
         deferred_types, deferred_type_stats = deferred_type_requests(entry_records, tree_blob,
-            helper_entries=helper_query_clues, declarations=business.declared_functions)
+            helper_entries=helper_query_clues, declarations=business.declared_functions,
+            written_companions=companion_records,
+            read_paths=physically_read_paths)
         from .deferred_operation_navigation import deferred_operation_requests
         deferred_source_paths = [path for path in inspection_deferred if not is_test(path)]
         deferred_operations, deferred_operation_stats = deferred_operation_requests(

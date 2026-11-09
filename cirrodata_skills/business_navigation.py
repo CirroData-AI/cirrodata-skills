@@ -153,13 +153,19 @@ class BusinessSymbols:
                 or not candidate.get('indexed_type')):
             return {'methods': [], 'receivers': [], 'gaps': []}, [], False
         origin = candidate.get('companion_origin', {})
-        if not candidate.get('statement_name_compounds') and origin.get('confidence') not in (
+        explicit_focus = (not candidate.get('statement_name_compounds') and candidate.get('explicit_name_compounds')
+                          and not origin)
+        if not candidate.get('statement_name_compounds') and not explicit_focus and origin.get('confidence') not in (
                 'written_receiver_type_candidate', 'declared_parent_type_candidate'):
             return {'methods': [], 'receivers': [], 'gaps': ['no_statement_entry_or_typed_parent_seed']}, [], False
         requested = origin.get('referenced_members', [origin['referenced_member']]
                                if origin.get('referenced_member') else [])
         evidence = entry_evidence(text, candidate['indexed_type'], member_names=requested,
-            include_overrides=origin.get('confidence') != 'written_receiver_type_candidate')
+            include_overrides=origin.get('confidence') != 'written_receiver_type_candidate',
+            override_focus_terms=candidate.get('declared_focus_terms', []) if explicit_focus else (),
+            returned_member_requests=origin.get('returned_member_requests', {}))
+        if explicit_focus:
+            evidence['entry_seed_basis'] = 'explicit_description_type_and_override_body_identifier_not_dispatch'
         result = []
         focus = set(candidate.get('declared_focus_terms', []))
         for receiver in [*evidence['parents'], *evidence['receivers']]:
@@ -172,6 +178,8 @@ class BusinessSymbols:
                     'source_line': receiver['line'],
                     'referenced_member': receiver.get('member', ''),
                     'referenced_members': receiver.get('referenced_members', [receiver['member']] if 'member' in receiver else []),
+                    'returned_member_requests': receiver.get('returned_member_requests', {}),
+                    'receiver_binding': receiver.get('receiver_binding', 'declared_parent_type'),
                     'expected_qualified_name': receiver['target_qualified_name'],
                     'confidence': 'written_receiver_type_candidate' if 'member' in receiver else 'declared_parent_type_candidate',
                     'receiver_and_override_resolution': 'not_evaluated',
@@ -191,6 +199,12 @@ class BusinessSymbols:
             members = sorted(set(previous['referenced_members']) | set(record['referenced_members']))
             member_truncated |= len(members) > 8
             previous['referenced_members'] = members[:8]
+            requests = previous['returned_member_requests']
+            for name, next_members in record['returned_member_requests'].items():
+                merged = sorted(set(requests.get(name, [])) | set(next_members))
+                member_truncated |= len(merged) > 8 or len(requests) == 8 and name not in requests
+                if name in requests or len(requests) < 8:
+                    requests[name] = merged[:8]
             previous['source_line'] = min(previous['source_line'], record['source_line'])
         ordered = sorted(unique.values(), key=lambda r: (not r['focus_match'], r['source_line'], r['path']))
         if len(ordered) > 4:
