@@ -5,6 +5,103 @@ from cirrodata_skills.java_entry_navigation import entry_evidence
 
 
 class JavaEntryNavigationTest(unittest.TestCase):
+    def test_two_calls_to_same_type_preserve_both_member_names(self):
+        from tests.test_business_navigation import BusinessNavigationTest
+        with tempfile.TemporaryDirectory() as directory:
+            report = BusinessNavigationTest().report(directory, 'Nebula visibility is wrong', 'SHOW NEBULAS;', {
+                'api/ShowNebulasCommand.java': '''package api; import lib.Registry;
+class ShowNebulasCommand { @Override
+ public void run(Registry registry) { registry.prepare(); registry.lookup(); }
+}''',
+                'lib/Registry.java': '''package lib; import lib.Store;
+class Registry {
+ public void prepare() { Store data = other; data.warm(); }
+ public void lookup() { Store data = other; data.read(); }
+}''',
+                'lib/Store.java': 'package lib; class Store { public void warm() {} public void read() {} }',
+            })
+            records = report['budget']['business_navigation']['written_receiver_companions']
+            registry = next(r for r in records if r['path'] == 'lib/Registry.java')
+            self.assertEqual(['lookup', 'prepare'], registry['referenced_members'])
+            methods = report['budget']['business_navigation']['entry_method_evidence']
+            self.assertEqual({'prepare', 'lookup'}, {m['symbol'] for row in methods
+                if row['path'] == 'lib/Registry.java' for m in row['methods']})
+            self.assertEqual([], report['allowed_files'])
+
+    def test_getter_search_uses_selected_entry_body_not_unrelated_method(self):
+        from tests.test_business_navigation import BusinessNavigationTest
+        with tempfile.TemporaryDirectory() as directory:
+            report = BusinessNavigationTest().report(directory, 'Nebula objects leak',
+                'SHOW NEBULAS; GRANT SELECT_PRIV ON t TO u;', {
+                    'api/ShowNebulasCommand.java': '''package api; class ShowNebulasCommand {
+ @Override
+ public void execute() { ctx.getGrantAuth(); }
+ public void unrelatedCleanup() { ctx.getNoiseAuth(); }
+}''',
+                    'api/Context.java': '''package api; class Context {
+ public GrantAuth getGrantAuth() { return null; }
+ public NoiseAuth getNoiseAuth() { return null; }
+}''',
+                    'api/GrantAuth.java': 'package api; class GrantAuth {}',
+                    'api/NoiseAuth.java': 'package api; class NoiseAuth {}',
+                })
+            records = report['budget']['business_navigation']['getter_companions']
+            self.assertIn('api/GrantAuth.java', [r['path'] for r in records])
+            self.assertNotIn('api/NoiseAuth.java', [r['path'] for r in records])
+            self.assertEqual([], report['required_tests'])
+
+    def test_declared_parent_then_written_receiver_is_bounded_two_hop_candidate(self):
+        from tests import test_business_navigation as fixtures
+        with tempfile.TemporaryDirectory() as directory:
+            report = fixtures.BusinessNavigationTest().report(directory, 'Nebula visibility is wrong',
+                'SHOW NEBULAS;', {
+                    'api/ShowNebulasCommand.java': 'package api; class ShowNebulasCommand extends ShowCommand {}',
+                    'api/ShowCommand.java': '''package api; import service.Registry;
+class ShowCommand { @Override
+ public Object execute() { Registry store = factory(); return store.lookup(); }
+}''',
+                    'service/Registry.java': '''package service; import deep.Unsearched;
+class Registry { public Object lookup() { Unsearched more = factory(); return more.leak(); } }''',
+                    'deep/Unsearched.java': 'package deep; class Unsearched { public Object leak() { return null; } }',
+                    'wrong/ShowCommand.java': 'package wrong; class ShowCommand {}',
+                })
+            paths = {row['path'] for row in report['files']}
+            self.assertIn('api/ShowCommand.java', paths)
+            self.assertIn('service/Registry.java', paths)
+            self.assertNotIn('deep/Unsearched.java', paths)
+            self.assertNotIn('wrong/ShowCommand.java', paths)
+            budget = report['budget']['business_navigation']
+            self.assertEqual(2, budget['companion_additional_depth'])
+            self.assertEqual(2, budget['companion_depths']['service/Registry.java'])
+            self.assertTrue(budget['declared_parent_companions'])
+            self.assertTrue(all(not r['necessary_companion'] for r in budget['declared_parent_companions']))
+            self.assertLessEqual(report['budget']['inspected_bytes'], 262144)
+            self.assertEqual([], report['allowed_files'])
+            self.assertEqual([], report['required_tests'])
+
+    def test_explicit_referenced_method_may_continue_but_overloads_stay_unknown(self):
+        body = '''package service; import lib.Store;
+class Registry extends BackgroundWorker {
+ public Object lookup() { Store data = factory(); return data.read(); }
+ @Override
+ public Object unrelated() { Store data = factory(); return data.delete(); }
+}'''
+        evidence = entry_evidence(body, 'Registry', member_names=['lookup'], include_overrides=False)
+        self.assertEqual(['read'], [r['member'] for r in evidence['receivers']])
+        self.assertEqual([], evidence['parents'])
+        overloaded = body.replace(' public Object unrelated()', ' public Object lookup(int ignored)')
+        evidence = entry_evidence(overloaded, 'Registry', member_names=['lookup'], include_overrides=False)
+        self.assertEqual([], evidence['receivers'])
+        self.assertIn('overloaded_entry_member_not_resolved:lookup', evidence['gaps'])
+
+    def test_same_package_candidates_never_guess_wildcard_or_default_package(self):
+        body = 'class Child extends Parent {}'
+        self.assertEqual([], entry_evidence(body, 'Child')['parents'])
+        body = 'package api; import other.*; class Child extends Parent {}'
+        self.assertEqual([], entry_evidence(body, 'Child')['parents'])
+        body = 'package api; class Child extends Parent {}'
+        self.assertEqual('api.Parent', entry_evidence(body, 'Child')['parents'][0]['target_qualified_name'])
+
     def test_companion_requires_java_and_exact_qualified_import_not_same_name(self):
         from tests import test_business_navigation as fixtures
         with tempfile.TemporaryDirectory() as directory:
@@ -35,7 +132,7 @@ class ShowObjects {
 }'''
         value = entry_evidence(text, 'ShowObjects')
         self.assertEqual(['execute'], [r['symbol'] for r in value['methods']])
-        self.assertEqual(['lib.Registry'], [r['target_qualified_name'] for r in value['receivers']])
+        self.assertEqual(['api.Context', 'lib.Registry'], [r['target_qualified_name'] for r in value['receivers']])
         self.assertFalse(value['receivers'][0]['necessary_companion'])
         self.assertFalse(value['receivers'][0]['dispatch_verified'])
 

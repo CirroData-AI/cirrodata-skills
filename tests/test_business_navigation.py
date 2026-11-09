@@ -16,6 +16,34 @@ POLICY = yaml.safe_load((ROOT / 'knowledge-map/investigation-semantics.yaml').re
 
 
 class BusinessNavigationTest(unittest.TestCase):
+    def test_auxiliary_operation_companions_keep_the_source_priority(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = self.report(directory, 'Wrong function result',
+                'SELECT custom_value(CAST(x AS INT));', {
+                    'native/custom.cpp': 'int custom_value(int x) { return x; }',
+                    'values/IntLiteral.java': '''class IntLiteral {
+ public Object castToInt() { ctx.getDateLiteral(); return null; }
+}''',
+                    'values/Context.java': 'class Context {\n public DateLiteral getDateLiteral() { return null; }\n}',
+                    'values/DateLiteral.java': 'class DateLiteral {}',
+                })
+            row = next(r for r in report['files'] if r['path'] == 'values/DateLiteral.java')
+            self.assertEqual(1, row['operation_evidence']['retrieval_priority'])
+
+    def test_argument_cast_business_candidates_do_not_preempt_direct_function(self):
+        with tempfile.TemporaryDirectory() as directory:
+            sources = {
+                'values/IntLiteral.java': 'package values; class IntLiteral extends BaseLiteral {}',
+                'values/BaseLiteral.java': 'package values; class BaseLiteral { public Object uncheckedCastTo(Object type) { return type; } }',
+                'engine/function_remainder.cpp': 'int custom_remainder(int x) { return x; }',
+            }
+            sources.update({f'values/CastLiteral{i}.java': f'class CastLiteral{i} {{\n public Object castToInt() {{ return null; }}\n}}' for i in range(15)})
+            report = self.report(directory, 'Wrong boundary result',
+                'SELECT custom_remainder(CAST(x AS INT), -1);', sources)
+            self.assertEqual('engine/function_remainder.cpp', report['files'][0]['path'])
+            self.assertEqual(1, report['problem_features']['operations'][0]['retrieval_priority'])
+            self.assertEqual([], report['allowed_files'])
+
     def test_load_domain_word_is_not_a_protocol_qualifier(self):
         from cirrodata_skills.business_navigation import BusinessSymbols
         with tempfile.TemporaryDirectory() as directory:

@@ -48,7 +48,8 @@ def source_clues(text: str, terms: list[str], *, test: bool, sql: bool = False) 
                 kind = "comment_reference"
             elif dependency and offset-line_start < dependency.end():
                 kind = "dependency_reference"
-            elif test and ASSERTION.search(code[line_start:line_end]):
+            elif (test and token is None and ASSERTION.search(code[line_start:line_end])
+                  and re.match(r'\s*(?:\(|::|\.)', code[offset + len(term):line_end])):
                 kind = "assertion_reference"
             elif token:
                 kind = "string_reference"

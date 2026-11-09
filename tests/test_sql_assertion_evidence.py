@@ -12,6 +12,28 @@ FEATURES = {'function_calls': [], 'operations': [{'id': 'conversion', 'symbol_to
 
 
 class SqlAssertionEvidenceTest(unittest.TestCase):
+    def test_relevance_and_uniqueness_selection_precede_limit_without_hiding_duplicates(self):
+        text = ''.join(f'qt_setup{i} "select 1"\n' for i in range(9))
+        text += ''.join('qt_repeated "select custom_value(1)"\n' for _ in range(9))
+        text += 'qt_actual "select custom_value(2)"\n'
+        result = literal_queries(text, predicate=lambda sql: 'custom_value' in sql, prefer_unique=True)
+        self.assertEqual(8, len(result['queries']))
+        self.assertEqual('actual', result['queries'][0]['tag'])
+        self.assertTrue(result['queries_truncated'])
+        self.assertEqual('bound_static', bind_golden(result['queries'][0], '-- !actual --\n2\n')['status'])
+        self.assertFalse(result['queries'][1]['tag_unique_in_source'])
+        self.assertEqual('ambiguous_tag', bind_golden(result['queries'][1], '-- !repeated --\n1\n')['status'])
+
+    def test_argument_cast_types_do_not_reject_plain_outer_function_assertions(self):
+        policy = {'non_function_calls': [], 'sql_types': ['int', 'tinyint'], 'operations': [
+            {'id': 'type_conversion', 'sql_calls': ['cast'], 'symbol_tokens': ['cast'], 'context_tokens': []}]}
+        from cirrodata_skills.sql_problem_features import project_problem
+        features = project_problem('select custom_value(cast(x as int))', policy, [])
+        self.assertTrue(relevant_query('select custom_value(1)', features, policy))
+        self.assertFalse(relevant_query('select different_value(1)', features, policy))
+        primary = project_problem('select cast(custom_value(x) as int)', policy, [])
+        self.assertFalse(relevant_query('select custom_value(1)', primary, policy))
+
     def test_literal_and_parenthesized_multiline_bind_by_tag(self):
         for text in ('qt_value "select cast(1 as largeint)"\n',
                      'order_qt_value(\n"""select\ncast(1 as largeint)"""\n)\n'):

@@ -17,6 +17,27 @@ POLICY = yaml.safe_load((ROOT / "knowledge-map/investigation-semantics.yaml").re
 
 
 class SqlProblemFeaturesTest(unittest.TestCase):
+    def test_argument_conversion_retained_but_does_not_preempt_outer_function(self):
+        for function in ('remainder_value', 'custom_nullable_value'):
+            sql = f'SELECT {function}(CAST(x AS INT), CAST(-1 AS TINYINT));'
+            features = project_problem(sql, POLICY, [], sql_text=sql, focus_text='Wrong boundary result')
+            operation = features['operations'][0]
+            self.assertEqual([function], features['function_calls'])
+            self.assertEqual(['int', 'tinyint'], features['conversion_target_types'])
+            self.assertEqual(1, operation['retrieval_priority'])
+            self.assertEqual([function], operation['argument_parent_calls'])
+
+    def test_main_explicit_or_unknown_conversion_is_not_demoted(self):
+        for sql, focus in (
+            ('SELECT CAST(CAST(x AS INT) AS DOUBLE);', 'Wrong result'),
+            ('SELECT custom_value(CAST(x AS INT)), CAST(y AS INT);', 'Wrong result'),
+            ('SELECT custom_value(CAST(x AS INT));', 'CAST returns the wrong type'),
+            ('SELECT custom_value(CAST(x AS INT);', 'Wrong result'),
+        ):
+            with self.subTest(sql=sql, focus=focus):
+                operation = project_problem(sql, POLICY, [], sql_text=sql, focus_text=focus)['operations'][0]
+                self.assertEqual(0, operation['retrieval_priority'])
+
     def test_optional_qualified_object_column_lists_are_not_function_calls(self):
         for sql in ('CREATE TABLE IF NOT EXISTS db.sample_table(k INT);',
                     'CREATE TABLE IF NOT EXISTS `db`.`sample_table`(k INT);',

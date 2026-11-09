@@ -35,6 +35,19 @@ def identifier_parts(value: str) -> set[str]:
     return {part.lower() for part in re.split(r"[^A-Za-z0-9]+", split) if part}
 
 
+def bounded_call_ends(source: str, offsets: list[tuple[str, int]]) -> dict[int, int]:
+    """Balanced lexical spans only; an incomplete/oversize call stays unknown."""
+    ends = {}
+    for _, start in offsets:
+        depth = 1
+        for cursor in range(start, min(len(source), start + 4096)):
+            depth += (source[cursor] == '(') - (source[cursor] == ')')
+            if depth == 0:
+                ends[start] = cursor
+                break
+    return ends
+
+
 def project_problem(text: str, policy: dict, raw_terms: list[str], *, sql_text: str | None = None,
                     focus_text: str | None = None) -> dict:
     masked = SQL_TOKENS.sub(lambda match: re.sub(r"[^\n]", " ", match.group()), text)
@@ -117,10 +130,28 @@ def project_problem(text: str, policy: dict, raw_terms: list[str], *, sql_text: 
     # This is a lexical priority hint, not a conclusion about responsibility.
     focused_non_create = any(row['description_focus_match'] and
         set(row['statement_kinds']) - {'create'} for row in operations)
+    call_ends = bounded_call_ends(call_source, call_offsets)
     for row in operations:
         if focused_non_create and row['statement_kinds'] == ['create'] and not row['description_focus_match']:
             row['retrieval_priority'] = 1
             row['statement_role_hint'] = 'possible_setup_retained_not_excluded'
+        # A conversion inside a distinct function's arguments is still evidence,
+        # but is not by itself a reason to inspect thousands of conversion
+        # implementations before that function. Never demote a top-level call,
+        # an incomplete span, or a description explicitly focused on conversion.
+        occurrences = [(name, start) for name, start in call_offsets if name in row['calls']]
+        parents = []
+        for _, start in occurrences:
+            enclosing = [(name, opening) for name, opening in call_offsets
+                         if name not in row['calls'] and opening < start
+                         and start in call_ends and call_ends.get(opening, -1) > call_ends[start]]
+            if not enclosing:
+                break
+            parents.append(max(enclosing, key=lambda item: item[1])[0])
+        if occurrences and len(parents) == len(occurrences) and not row['description_focus_match']:
+            row['retrieval_priority'] = 1
+            row['statement_role_hint'] = 'possible_argument_operation_retained_not_excluded'
+            row['argument_parent_calls'] = sorted(set(parents))
     operations.sort(key=lambda row: row['retrieval_priority'])
     operation_calls = {call for operation in operations for call in operation["calls"]}
     named_calls = sorted(set(calls) - operation_calls)

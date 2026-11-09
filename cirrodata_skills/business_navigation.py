@@ -23,6 +23,7 @@ class BusinessSymbols:
     """Read one already-bound metadata file; source reads keep their old budget."""
     def __init__(self, repo: Path, index: Path, baseline: str, features: dict):
         binding = validate_index(repo, index, baseline)
+        self.index_binding = binding
         path = index / 'symbols.jsonl'
         if path.stat().st_size > 64 * 1024 * 1024:
             raise IndexBindingError('BUSINESS_SYMBOL_BUDGET: symbol metadata exceeds 64 MiB')
@@ -132,37 +133,64 @@ class BusinessSymbols:
                     continue
                 result[target['path']] = {'operation_id': operation['id'],
                     'operation_tokens': operation['symbol_tokens'], 'score': 16,
+                    'retrieval_priority': operation.get('retrieval_priority', 0),
                     'indexed_declarations': [], 'indexed_type': target['symbol'],
                     'inheritance_origin': {'path': anchor['path'], 'symbol': anchor['symbol'],
                         'line': anchor['line'], 'resolution': anchor['resolution']},
                     'confidence': 'declared_inheritance_candidate', 'runtime_dispatch_resolved': False}
         return dict(list(sorted(result.items()))[:12])
 
-    def entry_companions(self, text, source_path):
+    def entry_companions(self, text, source_path, candidate=None):
         from .java_entry_navigation import entry_evidence
-        candidate = self.candidates.get(source_path, {})
-        if candidate.get('operation_id') != 'unmapped_description_declared_type':
+        candidate = candidate if candidate is not None else self.candidates.get(source_path, {})
+        if (candidate.get('operation_id') != 'unmapped_description_declared_type'
+                or not candidate.get('indexed_type')):
             return {'methods': [], 'receivers': [], 'gaps': []}, [], False
-        evidence = entry_evidence(text, candidate['indexed_type'])
+        origin = candidate.get('companion_origin', {})
+        if not candidate.get('statement_name_compounds') and origin.get('confidence') not in (
+                'written_receiver_type_candidate', 'declared_parent_type_candidate'):
+            return {'methods': [], 'receivers': [], 'gaps': ['no_statement_entry_or_typed_parent_seed']}, [], False
+        requested = origin.get('referenced_members', [origin['referenced_member']]
+                               if origin.get('referenced_member') else [])
+        evidence = entry_evidence(text, candidate['indexed_type'], member_names=requested,
+            include_overrides=origin.get('confidence') != 'written_receiver_type_candidate')
         result = []
         focus = set(candidate.get('declared_focus_terms', []))
-        for receiver in evidence['receivers']:
+        for receiver in [*evidence['parents'], *evidence['receivers']]:
             for target in self.classes.get(receiver['target_type'], []):
                 if (target.get('language') != 'java' or target['path'] == source_path
                         or test_path(target['path'])):
                     continue
                 result.append({'path': target['path'], 'symbol': receiver['target_type'],
-                    'target_line': target['line'], 'source_method': receiver['source_method'],
-                    'source_line': receiver['line'], 'referenced_member': receiver['member'],
+                    'target_line': target['line'], 'source_method': receiver.get('source_method', candidate['indexed_type']),
+                    'source_line': receiver['line'],
+                    'referenced_member': receiver.get('member', ''),
+                    'referenced_members': receiver.get('referenced_members', [receiver['member']] if 'member' in receiver else []),
                     'expected_qualified_name': receiver['target_qualified_name'],
-                    'confidence': 'written_receiver_type_candidate',
+                    'confidence': 'written_receiver_type_candidate' if 'member' in receiver else 'declared_parent_type_candidate',
                     'receiver_and_override_resolution': 'not_evaluated',
                     'target_body_and_import_match': 'review_required',
                     'necessary_companion': False,
                     'focus_match': bool(parts(receiver['target_type']) & focus)})
-        unique = {(r['path'], r['symbol']): r for r in result}
+        # Multiple calls to the same type must not silently keep only the last
+        # member (e.g. initialize then translate). Keep the exact written names,
+        # and retain the existing bounded candidate/body limits downstream.
+        unique, member_truncated = {}, False
+        for record in result:
+            key = (record['path'], record['symbol'], record['expected_qualified_name'])
+            if key not in unique:
+                unique[key] = record
+                continue
+            previous = unique[key]
+            members = sorted(set(previous['referenced_members']) | set(record['referenced_members']))
+            member_truncated |= len(members) > 8
+            previous['referenced_members'] = members[:8]
+            previous['source_line'] = min(previous['source_line'], record['source_line'])
         ordered = sorted(unique.values(), key=lambda r: (not r['focus_match'], r['source_line'], r['path']))
-        return evidence, ordered[:4], len(ordered) > 4
+        if len(ordered) > 4:
+            evidence['deferred_type_candidates'] = ordered[4:16]
+            evidence['deferred_type_candidates_status'] = 'metadata_only_not_body_inspected_not_necessary_companions'
+        return evidence, ordered[:4], len(ordered) > 4 or member_truncated
 
     def accessor_companions(self, text, source_path):
         """Compare declared producer/consumer names; never assert data flow."""

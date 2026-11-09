@@ -15,7 +15,8 @@ TOKENS = re.compile(r'(?P<comment>//[^\n]*|/\*[\s\S]*?\*/)|(?P<string>' + LITERA
 MARKER = re.compile(r'^-- !([^\r\n]+?) --\r?$', re.M)
 
 
-def literal_queries(text: str, *, max_queries: int = 8) -> dict:
+def literal_queries(text: str, *, max_queries: int = 8, predicate=None,
+                    prefer_unique: bool = False) -> dict:
     """Only direct, standalone literal calls. Dynamic/escaped SQL is unresolved."""
     tokens = list(TOKENS.finditer(text))
     calls = [token for token in tokens if token.lastgroup == 'qt']
@@ -51,9 +52,15 @@ def literal_queries(text: str, *, max_queries: int = 8) -> dict:
             unresolved += 1
             continue
         tag = re.sub(r'^(?:order_)?qt_', '', call.group())
+        if predicate is not None and not predicate(payload):
+            continue
         queries.append({'tag': tag, 'line': text.count('\n', 0, call.start()) + 1,
                         'query': payload, 'query_sha256': hashlib.sha256(payload.encode()).hexdigest(),
                         'tag_unique_in_source': tags[tag] == 1})
+    # Selection happens after the bounded source has been scanned and source
+    # tag multiplicity counted. Filtering must not make duplicate tags unique.
+    if prefer_unique:
+        queries.sort(key=lambda query: not query['tag_unique_in_source'])
     return {'queries': queries[:max_queries], 'unresolved_calls': unresolved,
             'queries_truncated': len(queries) > max_queries}
 
@@ -62,7 +69,14 @@ def relevant_query(query: str, features: dict, policy: dict) -> bool:
     candidate = project_problem(query, policy, [])
     calls = set(features['function_calls'])
     operations = {item['id'] for item in features['operations'] if item.get('retrieval_priority', 0) == 0}
-    types = set(features['conversion_target_types'])
+    types = (set(features['conversion_target_types']) if any(
+        item.get('retrieval_priority', 0) == 0 and item.get('calls')
+        and set(item['calls']) & {'cast', 'try_cast', 'convert'}
+        for item in features['operations']) else set())
+    # Compatibility for older feature projections without a calls field.
+    if any('calls' not in item and item.get('retrieval_priority', 0) == 0
+           for item in features['operations']):
+        types = set(features['conversion_target_types'])
     return bool(calls or operations) and candidate['sql_context'] and (
         calls <= set(candidate['function_calls'])
         and operations <= {item['id'] for item in candidate['operations']}

@@ -6,6 +6,15 @@ from cirrodata_skills.source_clues import source_clues, clue_strength
 
 
 class SourceCluesTest(unittest.TestCase):
+    def test_bare_same_named_variable_or_assertion_message_is_not_callable_evidence(self):
+        for text in ('EXPECT_EQ(mod, 1);', 'assert(mod == 1);', 'EXPECT_EQ(1, 1) << "mod";'):
+            with self.subTest(text=text):
+                clues = source_clues(text, ['mod'], test=True)
+                self.assertFalse(any(c['kind'] == 'assertion_reference' for c in clues))
+        for text in ('EXPECT_EQ(mod(1, 2), 1);', 'EXPECT_EQ(NumberTraits::apply(1, 2), 1);'):
+            term = 'NumberTraits' if 'NumberTraits' in text else 'mod'
+            self.assertTrue(any(c['kind'] == 'assertion_reference' for c in source_clues(text, [term], test=True)))
+
     def test_function_definition_and_type_definition_are_lexical_evidence(self):
         for text, term, expected in (
             ("int decimal_shift(int n) { return n; }", "decimal_shift", "function_definition"),

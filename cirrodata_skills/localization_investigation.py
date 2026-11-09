@@ -187,9 +187,30 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                          baseline, "--", *SOURCE_PATTERNS, missing_ok=True)
         return {item.decode("utf-8").removeprefix(baseline + ":") for item in raw.split(b"\0") if item}
 
+    from .callable_declarations import declaration_lookup_pattern, declaration_symbols
+    callable_candidates = set()
+    callable_terms = {}
+    callable_probes = []
+    # A top-level/description-focused conversion keeps its established priority.
+    # Do not introduce the symmetric bug by boosting its nested named argument.
+    primary_conversion = any(op['id'] == 'type_conversion' and op.get('retrieval_priority', 0) == 0
+                             for op in features['operations'])
+    callable_names = [] if primary_conversion else features['function_calls']
+    for term in callable_names[:max_terms - len(terms)]:
+        raw = git_output(repo, 'grep', '--no-textconv', '-l', '-z', '-I', '-i', '-E',
+                         '-e', declaration_lookup_pattern(term), baseline, '--', *SOURCE_PATTERNS, missing_ok=True)
+        paths = {item.decode('utf-8').removeprefix(baseline + ':') for item in raw.split(b'\0') if item}
+        callable_probes.append({'term': term, 'matched_files': len(paths), 'truncated': len(paths) > 64})
+        if len(paths) <= 64:
+            callable_candidates.update(paths)
+            for path in paths:
+                candidates.setdefault(path, set()).add(term)
+                callable_terms.setdefault(path, set()).add(term)
+
     relation_hits, relation_binding = [], None
     dependency_boundaries = None
     business = None
+    native = None
     business_candidates = {}
     companion_records = []
     entry_records = []
@@ -199,6 +220,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         dependency_boundaries = describe_gitlinks(git_output(repo, 'ls-tree', '-r', '-z', '--full-tree', baseline))
         from .business_navigation import BusinessSymbols
         business = BusinessSymbols(repo, relation_index, baseline, features)
+        from .native_companions import NativeCompanions
+        native = NativeCompanions(relation_index, available_metadata_bytes=64 * 1024 * 1024 - business.bytes,
+            files_sha256=business.index_binding['index_files_sha256']['files.jsonl'])
         business_candidates = business.candidates
         for operation in features['operations']:
             if operation['id'] in business.unfocused_setup_demotions:
@@ -213,24 +237,40 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             for target in anchor['targets']:
                 candidates.setdefault(target['path'], set()).add(target['symbol'])
     direct_matches = {path: set(matched) for path, matched in candidates.items()}
-    proposals, semantic_probes = operation_candidates(features, semantic_lookup, budget=max_terms - len(terms))
+    proposals, semantic_probes = operation_candidates(features, semantic_lookup,
+        budget=max_terms - len(terms) - len(callable_probes))
     for path, evidence in business_candidates.items():
         previous = proposals.get(path)
         if previous is None or (evidence.get('retrieval_priority', 0), -evidence['score']) <= (
                 previous.get('retrieval_priority', 0), -previous['score']):
             proposals[path] = evidence
+    for path in callable_candidates:
+        # Independent named-call evidence must not inherit an argument CAST's
+        # demotion merely because both names occur in the same source file.
+        previous = proposals.get(path, {})
+        if not previous or previous.get('retrieval_priority', 0) > 0:
+            proposals[path] = {'operation_id': 'named_callable_declaration_candidate',
+                'operation_tokens': sorted(callable_terms[path]), 'retrieval_priority': 0, 'score': 8,
+                'confidence': 'literal_declaration_pattern_not_registration_proof',
+                'auxiliary_operation_evidence': previous}
     for path, proposal in proposals.items():
         candidates.setdefault(path, set()).update(proposal["operation_tokens"])
         candidates[path].update(r['symbol'] for r in proposal.get('indexed_declarations', []))
         if proposal.get('indexed_type'):
             candidates[path].add(proposal['indexed_type'])
     ranked = sorted(candidates, key=lambda path: (proposals.get(path, {}).get('retrieval_priority', 0),
+                                                path not in callable_candidates,
                                                 path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
                                                 -len(candidates[path]), path))
     # Directory diversity must not postpone a bounded declared-business group
     # behind dozens of parser/reference packages and silently lose inheritance.
-    inspection_order = ([p for p in ranked if p in business_candidates]
-        + package_round_robin([p for p in ranked if p not in business_candidates])) if relation_index is not None else ranked
+    inspection_order = []
+    for priority in sorted({proposals.get(p, {}).get('retrieval_priority', 0) for p in ranked}):
+        group = [p for p in ranked if proposals.get(p, {}).get('retrieval_priority', 0) == priority]
+        inspection_order.extend(([p for p in group if p in callable_candidates]
+            + [p for p in group if p in business_candidates and p not in callable_candidates]
+            + package_round_robin([p for p in group if p not in business_candidates and p not in callable_candidates]))
+            if relation_index is not None else group)
     files = []
     inspected_bytes = 0
     inspected_files = 0
@@ -242,6 +282,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     golden_bytes = 0
     golden_deferred = []
     source_requests = []
+    expected_exception_clues = []
+    helper_query_clues = []
 
     def read_golden(path: str) -> tuple[dict, str | None]:
         nonlocal inspected_bytes, golden_files, golden_bytes
@@ -278,8 +320,32 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     # Git objects, not working-tree bytes or historical patches, bind each clue.
     inspected_paths = set()
     companion_paths = set()
+    companion_depth = {}
     business_priority_paths = set()
     getter_companions_truncated = False
+    native_gaps = []
+    native_truncated = False
+
+    def enqueue_related(source, position, depth, related):
+        companion_records.extend({'source_path': source, 'depth': depth + 1, **record} for record in related)
+        for record in reversed(related):
+            target = record['path']
+            candidates.setdefault(target, set()).update([record['symbol'], *record.get('referenced_members', [])])
+            if target in inspected_paths:
+                continue
+            companion_paths.add(target)
+            companion_depth[target] = min(companion_depth.get(target, 2), depth + 1)
+            proposals[target] = {**proposals.get(target, proposals[source]),
+                'score': max(proposals.get(target, {}).get('score', 0), proposals[source]['score']),
+                'retrieval_priority': min(proposals.get(target, proposals[source]).get('retrieval_priority', 0),
+                                          proposals[source].get('retrieval_priority', 0)),
+                'companion_origin': record, 'confidence': record['confidence'],
+                'indexed_type': record['symbol'] if record['confidence'] in
+                    ('written_receiver_type_candidate', 'declared_parent_type_candidate') else None}
+            if target in inspection_order:
+                inspection_order.remove(target)
+            inspection_order.insert(position + 1, target)
+
     for position in range(64):
         if position >= len(inspection_order):
             break
@@ -307,14 +373,18 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             inspected_files += 1
             text = content.decode("utf-8", errors="replace")
             origin = proposals.get(path, {}).get('companion_origin', {})
-            if origin.get('confidence') == 'written_receiver_type_candidate':
+            typed_origin_verified = True
+            native_origin_verified = True
+            if origin.get('confidence') in ('written_receiver_type_candidate', 'declared_parent_type_candidate'):
                 from .java_navigation import java_layout
                 actual_types = {t['qualified_name'] for t in java_layout(text)['types']}
                 expected_type = origin['expected_qualified_name']
                 matched_type = expected_type in actual_types
+                typed_origin_verified = matched_type
                 for record in companion_records:
-                    if record['path'] == path and record['confidence'] == 'written_receiver_type_candidate':
-                        record['target_type_status'] = 'exact_import_type_present' if matched_type else 'qualified_type_mismatch'
+                    if record['path'] == path and record['confidence'] in ('written_receiver_type_candidate', 'declared_parent_type_candidate'):
+                        record['target_type_status'] = ('exact_qualified_type_present'
+                            if record['expected_qualified_name'] in actual_types else 'qualified_type_mismatch')
                 if not matched_type:
                     entry_type_mismatches.append({'path': path, 'blob_id': blob,
                         'expected_qualified_name': expected_type, 'actual_types': sorted(actual_types),
@@ -322,36 +392,60 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                     companion_paths.discard(path)
                     if path not in direct_matches:
                         continue
-            if business is not None and path in business_candidates and path not in companion_paths:
-                entry, typed_related, typed_truncated = business.entry_companions(text, path)
+            if origin.get('confidence') == 'written_include_qualified_use_candidate':
+                from .native_companions import target_declarations
+                matched_target = target_declarations(text, origin)
+                native_origin_verified = matched_target
+                for record in companion_records:
+                    if record['path'] == path and record['confidence'] == 'written_include_qualified_use_candidate':
+                        record['target_status'] = ('declarations_co_present_not_cpp_lookup_proof'
+                            if target_declarations(text, record) else 'declarations_missing')
+                if not matched_target:
+                    companion_paths.discard(path)
+                    native_gaps.append({'source_path': path, 'blob_id': blob, 'status': 'target_declarations_missing'})
+                    if path not in direct_matches:
+                        continue
+            depth = companion_depth.get(path, 0)
+            typed_continuation = origin.get('confidence') in ('written_receiver_type_candidate', 'declared_parent_type_candidate')
+            if (business is not None and (path in business_candidates or path in companion_paths)
+                    and typed_origin_verified and depth < 2 and (depth == 0 or typed_continuation)):
+                entry, typed_related, typed_truncated = business.entry_companions(text, path, proposals.get(path))
                 if entry['methods'] or entry['gaps']:
                     entry_records.append({'path': path, 'blob_id': blob, **entry})
                     candidates[path].update(r['symbol'] for r in entry['methods'])
-                getter_related, truncated = business.getter_companions(text, path)
-                accessor_related, accessor_truncated = business.accessor_companions(text, path)
+                comparison_text = text
+                if proposals.get(path, {}).get('operation_id') == 'unmapped_description_declared_type':
+                    # Never search unrelated methods after selecting a written
+                    # entry/member. Unknown/overloaded bodies remain unknown.
+                    comparison_text = '\n'.join(text[m['body_start']:m['body_end']] for m in entry['methods'])
+                getter_related, truncated = business.getter_companions(comparison_text, path)
+                accessor_related, accessor_truncated = business.accessor_companions(comparison_text, path)
                 related = (typed_related + accessor_related + getter_related)[:4]
                 truncated |= typed_truncated or accessor_truncated or len(typed_related + accessor_related + getter_related) > 4
                 getter_companions_truncated |= truncated
-                companion_records.extend({'source_path': path, **record} for record in related)
-                for record in related:
-                    target = record['path']
-                    companion_paths.add(target)
-                    proposals[target] = {**proposals.get(target, proposals[path]),
-                        'score': max(proposals.get(target, {}).get('score', 0), proposals[path]['score']),
-                        'companion_origin': record, 'confidence': record['confidence']}
-                    if target in inspected_paths:
-                        continue
-                    if target in inspection_order:
-                        inspection_order.remove(target)
-                    inspection_order.insert(position + 1, target)
-                    candidates.setdefault(target, set()).add(record['symbol'])
+                enqueue_related(path, position, depth, related)
             native_symbols = operation_symbols(text, proposals[path]["operation_tokens"]) if path in proposals else []
             call_keys = {word.replace('_', '').lower() for word in features['function_calls']}
             actual_spellings = {word for word in re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", text)
                                 if word.replace('_', '').lower() in call_keys}
             native_symbols = sorted(set(native_symbols) | actual_spellings)[:16]
+            if path in callable_candidates:
+                declared_callable_symbols = declaration_symbols(text, sorted(callable_terms[path]))
+                native_symbols = sorted(set(native_symbols) | set(declared_callable_symbols))[:16]
+            else:
+                declared_callable_symbols = []
             clues = source_clues(text, sorted(candidates[path] | set(native_symbols)),
                                  test=is_test(path), sql=path.endswith(".sql"))
+            if any(c['term'] in declared_callable_symbols and c['kind'] in ('function_definition', 'type_definition')
+                   for c in clues):
+                business_priority_paths.add(path)
+            if (native is not None and path.endswith(('.cpp', '.cc', '.h', '.hpp')) and not is_test(path)
+                    and native_origin_verified and depth < 2 and (path in business_priority_paths or
+                        origin.get('confidence') == 'written_include_qualified_use_candidate')):
+                related, gaps, truncated = native.candidates(text, path)
+                native_gaps.extend({'source_path': path, **gap} for gap in gaps)
+                native_truncated |= truncated
+                enqueue_related(path, position, depth, related)
             if path in business_candidates:
                 declared = {r['symbol'] for r in business_candidates[path]['indexed_declarations']}
                 if (any(c['kind'] == 'function_definition' and c['term'] in declared for c in clues)
@@ -383,7 +477,16 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             if not is_test(path):
                 responsibility = implementation_evidence(text, clues, features)
             elif path.endswith(".groovy"):
-                extracted = literal_queries(text)
+                from .exception_test_clues import exception_test_clues
+                from .test_helper_clues import literal_helper_queries
+                helpers = literal_helper_queries(text, lambda query: relevant_query(query, features, policy))
+                if helpers['candidates']:
+                    helper_query_clues.append({'path': path, 'blob_id': blob, **helpers})
+                error_forms = exception_test_clues(text, lambda query: relevant_query(query, features, policy))
+                if error_forms['candidates']:
+                    expected_exception_clues.append({'path': path, 'blob_id': blob, **error_forms})
+                extracted = literal_queries(text, predicate=lambda query: relevant_query(query, features, policy),
+                                            prefer_unique=True)
                 sql_scan = {key: extracted[key] for key in ("unresolved_calls", "queries_truncated")}
                 for query in extracted["queries"]:
                     if not relevant_query(query["query"], features, policy):
@@ -440,6 +543,10 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     assessment = assess_scope_and_tests(files, features, incomplete=bool(
         (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
+        or any(probe['truncated'] for probe in callable_probes)
+        or native_gaps or native_truncated or (native is not None and native.status != 'bound_file_names_only')
+        or getter_companions_truncated or entry_type_mismatches
+        or any(entry['gaps'] for entry in entry_records)
         or any(item["implementation_evidence_incomplete"] for item in files if item["kind"] == "source")
         or semantic_terms - set(semantic_probes) or len(features["conversion_target_types"]) > 4))
     hypothesis_schedule = None
@@ -472,9 +579,10 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             "test_review_candidates": [item["path"] for item in files if item["kind"] == "test"],
             "budget": {"max_files": max_files, "max_terms": max_terms, "max_hits_per_term": 64,
                        "matched_files": len(candidates), "selected_files": len(files),
-                       "matched_files_is_lower_bound": bool(truncated_terms),
+                       "matched_files_is_lower_bound": bool(truncated_terms) or any(probe['truncated'] for probe in callable_probes),
                        "semantic_probe_terms": semantic_probes,
-                       "total_search_probes": len(terms) + len(semantic_probes),
+                       "total_search_probes": len(terms) + len(semantic_probes) + len(callable_probes),
+                       "callable_declaration_probes": callable_probes,
                        "semantic_probes_truncated": bool(
                            ({token for operation in features["operations"] for token in operation["symbol_tokens"]}
                             | set(features["conversion_target_types"][:4])) - set(semantic_probes)),
@@ -484,6 +592,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                        "golden_files": golden_files, "golden_bytes": golden_bytes,
                        "golden_deferred": golden_deferred,
                        "deferred_test_review": deferred_test_clues,
+                       "unreviewed_expected_exception_tests": expected_exception_clues,
+                       "unreviewed_sql_helper_tests": helper_query_clues,
                        "inspection_deferred": inspection_deferred, "excluded_comment_only": excluded_comment_only,
                        "excluded_no_operation_evidence": excluded_no_operation_evidence,
                        "files_truncated": len(ranked) > max_files,
@@ -510,10 +620,16 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             'entry_method_evidence': entry_records,
             'entry_type_mismatches': entry_type_mismatches,
             'written_receiver_companions': [r for r in companion_records if r['confidence'] == 'written_receiver_type_candidate'],
+            'declared_parent_companions': [r for r in companion_records if r['confidence'] == 'declared_parent_type_candidate'],
             'accessor_pair_companions': [r for r in companion_records if r['confidence'] == 'lexical_accessor_pair_candidate'],
             'getter_companions_truncated': getter_companions_truncated,
             'getter_companions_are_necessary_files': False, 'max_companions_per_source': 4,
-            'companion_additional_depth': 1}
+            'companion_additional_depth': 2, 'companion_depths': companion_depth}
+        report['budget']['native_companions'] = {**native.stats(), 'gaps': native_gaps,
+            'truncated': native_truncated, 'records': [r for r in companion_records
+                if r['confidence'] == 'written_include_qualified_use_candidate'],
+            'shared_metadata_byte_limit': 64 * 1024 * 1024,
+            'shared_metadata_bytes': business.bytes + native.bytes}
         report.update(schema_version='cirrodata.localization-investigation/v2', relation_evidence=relation_hits,
                       relation_binding=relation_binding, input_projection='behavior-v1')
     return report

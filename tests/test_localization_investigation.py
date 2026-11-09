@@ -194,6 +194,24 @@ class LocalizationInvestigationTest(unittest.TestCase):
             with self.assertRaises(BootstrapError):
                 investigate_run(workspace, "test-run")
 
+    def test_late_unique_relevant_sql_binding_survives_setup_and_duplicate_tags(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            suite = ''.join(f'qt_setup{i} "select 1"\n' for i in range(9))
+            suite += ''.join('qt_repeated "select decimal_shift(0)"\n' for _ in range(9))
+            suite += 'qt_late "select decimal_shift(1)"\n'
+            workspace, _ = self.fixture(Path(temporary), 'select decimal_shift(1)', {
+                'regression-test/suites/functions/decimal.groovy': suite,
+                'regression-test/data/functions/decimal.out': '-- !late --\n1\n-- !repeated --\n0\n',
+            })
+            report = investigate_run(workspace, 'test-run')
+            row = next(r for r in report['files'] if r['path'].endswith('decimal.groovy'))
+            self.assertEqual('late', row['sql_assertion_evidence'][0]['tag'])
+            self.assertEqual('bound_static', row['sql_assertion_evidence'][0]['golden']['status'])
+            self.assertTrue(all(r['golden']['status'] == 'ambiguous_tag' for r in row['sql_assertion_evidence'][1:]))
+            self.assertLessEqual(len(row['sql_assertion_evidence']), 8)
+            self.assertEqual([], report['required_tests'])
+            self.assertFalse(report['automatic_mutation_authorized'])
+
     def test_sql_missing_duplicate_or_over_budget_golden_remains_blocked(self):
         for golden, expected in ((None, "file_missing"), ('-- !wrong --\n1\n', "tag_missing"),
                                  ('-- !value --\n1\n-- !value --\n2\n', "ambiguous_tag"),
