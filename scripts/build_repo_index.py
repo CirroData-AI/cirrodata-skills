@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-11-08-v2.26-compact-bound-index-records"
+VERSION = "2026-11-09-v2.27-bounded-helper-declarations"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -862,6 +862,16 @@ def extract_symbols_regex(rel_path: str, module: str, language: str, content: Op
                     signature=stripped[:300], extraction_method="regex",
                 ))
                 break
+    # Add missing Groovy and multiline native helper declarations without
+    # treating call sites, prototypes or names in literals as definitions.
+    from cirrodata_skills.helper_declarations import declarations
+    seen = {(record.name, record.line) for record in records}
+    for row in declarations(content, ext):
+        if (row['name'], row['line']) not in seen:
+            seen.add((row['name'], row['line']))
+            records.append(SymbolRecord(name=row['name'], kind=row['kind'], path=rel_path, line=row['line'],
+                module=module, language=language, line_start=row['line'], line_end=row['line_end'],
+                signature=row['signature'], extraction_method='regex'))
     return records[:200]
 
 
