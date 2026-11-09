@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve the first clean constructor-navigation comparison, including its auth-companion starvation. Require an explicit construction outside the selected Java owner before seeding its constructor, and sample typed/accessor/getter companion evidence fairly under the same four-target cap. This repairs evidence scheduling, not semantic approval; initial top-5 and context-quality gates remain unchanged.
+
 - Retain selected Java constructors, unique same-owner helper calls and explicit method references in a two-hop, eight-body evidence chain. Merge written member names instead of losing earlier calls to the same type; report truncated type candidates without reading beyond the existing four-companion limit. Keep literal SQL helper calls separate from verified assertions/golden. Add an exact-clean twenty-attempt replay operator; new retrieval evidence never renews old approvals or grants Manifest/Executor authority.
 
 - Follow bounded written C++ include/qualified-type-use companions through the exact bound file index, then check declaration co-presence under the existing source and shared metadata budgets. Restrict getter/accessor comparisons to selected Java entry/member bodies; do not search unrelated lifecycle methods. Reject bare same-named variables and assertion messages as callable assertions, and retain literal SQL/expected-error pairs as unreviewed diagnostics rather than golden bindings or required-test authority. Preserve prior predictions and responsibility approvals; remaining cross-layer, helper-test and quality gaps stay blocked.

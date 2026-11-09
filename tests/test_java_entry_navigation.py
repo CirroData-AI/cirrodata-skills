@@ -5,6 +5,28 @@ from cirrodata_skills.java_entry_navigation import entry_evidence
 
 
 class JavaEntryNavigationTest(unittest.TestCase):
+    def test_independent_getter_is_not_starved_by_four_typed_utility_targets(self):
+        from tests.test_business_navigation import BusinessNavigationTest
+        with tempfile.TemporaryDirectory() as directory:
+            sources = {
+                'api/ShowNebulasCommand.java': '''package api;
+class ShowNebulasCommand { @Override
+ public void run(UtilityA a, UtilityB b, UtilityC c, UtilityD d) {
+  a.lookup(); b.lookup(); c.lookup(); d.lookup(); ctx.getGrantAuth();
+ }
+}''',
+                'api/Context.java': 'package api; class Context {\n public GrantAuth getGrantAuth() { return null; }\n}',
+                'api/GrantAuth.java': 'package api; class GrantAuth {}',
+            }
+            sources.update({f'api/Utility{name}.java': f'package api; class Utility{name} {{ public void lookup() {{}} }}'
+                            for name in 'ABCD'})
+            report = BusinessNavigationTest().report(directory, 'Nebula objects leak',
+                'SHOW NEBULAS; GRANT SELECT_PRIV ON t TO u;', sources)
+            records = report['budget']['business_navigation']['getter_companions']
+            self.assertIn('api/GrantAuth.java', [r['path'] for r in records])
+            self.assertIn('api/GrantAuth.java', [r['path'] for r in report['files']])
+            self.assertEqual([], report['required_tests'])
+
     def test_two_calls_to_same_type_preserve_both_member_names(self):
         from tests.test_business_navigation import BusinessNavigationTest
         with tempfile.TemporaryDirectory() as directory:

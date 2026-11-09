@@ -420,7 +420,22 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                     comparison_text = '\n'.join(text[m['body_start']:m['body_end']] for m in entry['methods'])
                 getter_related, truncated = business.getter_companions(comparison_text, path)
                 accessor_related, accessor_truncated = business.accessor_companions(comparison_text, path)
-                related = (typed_related + accessor_related + getter_related)[:4]
+                # A single relation kind must not consume all four slots before
+                # independent declared-return/accessor evidence can be checked.
+                # This is fair lexical evidence sampling, not a semantic vote.
+                queues = [list(typed_related), list(accessor_related), list(getter_related)]
+                related, seen_targets = [], set()
+                while len(related) < 4 and any(queues):
+                    for queue in queues:
+                        while queue:
+                            record = queue.pop(0)
+                            key = (record['path'], record['symbol'])
+                            if key not in seen_targets:
+                                seen_targets.add(key)
+                                related.append(record)
+                                break
+                        if len(related) == 4:
+                            break
                 truncated |= typed_truncated or accessor_truncated or len(typed_related + accessor_related + getter_related) > 4
                 getter_companions_truncated |= truncated
                 enqueue_related(path, position, depth, related)

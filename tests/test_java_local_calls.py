@@ -10,6 +10,7 @@ class JavaLocalCallsTest(unittest.TestCase):
 
     def test_constructor_helper_and_method_reference_retain_exact_chain(self):
         text = '''package api; import rules.ResolveFields;
+class Factory { Builder create() { return new Builder(); } }
 class Builder {
  public Builder() { prepare(); }
  private void prepare() { schedule(Builder::rules); }
@@ -63,6 +64,7 @@ class Builder {
 
     def test_ambiguous_constructor_and_quoted_calls_remain_unknown(self):
         text = '''package api; import lib.Noise;
+class Factory { Builder create() { return new Builder(); } }
 class Builder {
  public Builder() { new Noise(); }
  public Builder(int ignored) { new Noise(); }
@@ -73,4 +75,15 @@ class Builder {
         value = entry_evidence(text, 'Builder')
         self.assertEqual(['run'], [m['symbol'] for m in value['methods']])
         self.assertIn('overloaded_entry_member_not_resolved:<init>', value['gaps'])
+        self.assertEqual([], value['receivers'])
+
+    def test_unconstructed_entry_does_not_expand_constructor_utility_work(self):
+        text = '''package api; import lib.PatternUtility;
+class Builder {
+ public Builder() { new PatternUtility(); }
+ @Override
+ public void run() {}
+}'''
+        value = entry_evidence(text, 'Builder')
+        self.assertEqual(['run'], [m['symbol'] for m in value['methods']])
         self.assertEqual([], value['receivers'])

@@ -27,10 +27,12 @@ def local_bodies(layout, owner, member_names=(), *, include_overrides=True, limi
     for item in declarations:
         by_name.setdefault(item[0], []).append(item)
     seeds, gaps, edges = [], [], []
+    constructed = any(not owner['opening'] <= match.start() <= owner['end']
+        for match in re.finditer(r'\bnew\s+' + re.escape(owner['name']) + r'\s*\(', code))
     for name, start, symbol, opening in declarations:
         prefix = code[max(owner['opening'] + 1, start - 128):start]
         override = bool(re.search(r'@Override\s*(?:(?:public|protected|private|static|final)\s+)*$', prefix))
-        if name in member_names or include_overrides and (override or name == '<init>'):
+        if name in member_names or include_overrides and (override or name == '<init>' and constructed):
             seeds.append((name, 0, None))
     queue, result, seen = list(seeds), [], set()
     while queue:
