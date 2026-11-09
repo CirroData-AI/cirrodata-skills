@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Separate supplementary declarations with a navigation-only role across index-derived file/test tokens, generic Context Pack scoring/production expansion and business candidate sampling, while retaining exact helper lookup and selected-source snippets. Require rebuilding v2.27 mixed-token indexes before fresh bound ranking; preserve their bytes and existing source approvals. New uncommitted comparisons restore twenty initial path/cost results and six cross-branch selections, with 997 tests, without replacing the frozen drift or claiming new-arm quality, test authority or release readiness.
+
 - Freeze clean `6157875` helper-index review: 991 tests, twenty unchanged inputs (eleven rebuilt-index attempts, nine old-index controls), an explicit helper read, nine-case repository replay and six fresh-producer cross-branch selections. Preserve two changed LOAD contexts and five actual selection/cost drifts instead of declaring non-regression. Retained-arm labels/counts are not new-arm scores; old facts need no re-signing, new coverage remains pending and release stays blocked.
 
 - Index bounded Groovy helper methods/closures and previously missed multiline native definitions for read-only investigation. Mask comments, strings and continued preprocessor directives; preserve legacy symbols, per-file limits and exact Git bindings. A fresh 3.1 index, four affected same-input attempts plus two unchanged-index auth controls, and an explicit cached helper read are development evidence only. Keep overload/receiver, assertion/golden coverage and required-test authority unresolved; no issue-specific paths, expanded budgets or new approvals.

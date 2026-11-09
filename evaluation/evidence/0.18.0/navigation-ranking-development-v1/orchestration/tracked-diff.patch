@@ -1,0 +1,244 @@
+diff --git a/cirrodata_skills/business_navigation.py b/cirrodata_skills/business_navigation.py
+index d257d11..26b7d03 100644
+--- a/cirrodata_skills/business_navigation.py
++++ b/cirrodata_skills/business_navigation.py
+@@ -8,6 +8,7 @@ from pathlib import Path
+ from .index_binding import validate_index, IndexBindingError
+ from .source_clues import TOKENS
+ from .sql_problem_features import identifier_parts
++from .symbol_roles import ranking_symbols, require_scoped_ranking
+ 
+ 
+ def parts(value):
+@@ -23,6 +24,7 @@ class BusinessSymbols:
+     """Read one already-bound metadata file; source reads keep their old budget."""
+     def __init__(self, repo: Path, index: Path, baseline: str, features: dict):
+         binding = validate_index(repo, index, baseline)
++        require_scoped_ranking(binding)
+         self.index_binding = binding
+         path = index / 'symbols.jsonl'
+         if path.stat().st_size > 64 * 1024 * 1024:
+@@ -53,7 +55,7 @@ class BusinessSymbols:
+                     self.getters.setdefault(row['name'], []).append((row, match[1].rsplit('.', 1)[-1]))
+         types = set(features['conversion_target_types'])
+         focus = parts(' '.join(features.get('focus_terms', [])))
+-        for row in rows:
++        for row in ranking_symbols(rows):
+             if row['kind'] not in ('function', 'method') or test_path(row['path']):
+                 continue
+             name = row['name'].rsplit('::', 1)[-1]
+@@ -99,7 +101,7 @@ class BusinessSymbols:
+                       and old['operation_id'] == evidence['operation_id'] and len(old['indexed_declarations']) < 6):
+                     old['indexed_declarations'].extend(evidence['indexed_declarations'])
+         from .declared_focus_navigation import discover_types
+-        focused, self.focus_navigation = discover_types(rows, features)
++        focused, self.focus_navigation = discover_types(ranking_symbols(rows), features)
+         self.unfocused_setup_demotions = []
+         if focused:
+             setup = {r['id'] for r in features['operations'] if r.get('statement_kinds') == ['create']
+@@ -117,7 +119,8 @@ class BusinessSymbols:
+         self.truncated = len(ordered) > 32
+         self.candidates = {p: self.candidates[p] for p in ordered[:32]}
+         self.type_keys = sorted({row['name'] for rows in self.classes.values() for row in rows
+-            if not test_path(row['path']) and parts(row['name']) & types and 'literal' in parts(row['name'])})[:12]
++            if row.get('retrieval_role') is None and not test_path(row['path'])
++            and parts(row['name']) & types and 'literal' in parts(row['name'])})[:12]
+         if focused:
+             self.type_keys = list(dict.fromkeys([e['indexed_type'] for e in focused.values()] + self.type_keys))[:12]
+         # Only class names discovered in bound metadata, never generated paths.
+diff --git a/scripts/VERSIONS.md b/scripts/VERSIONS.md
+index 7c95059..d912d23 100644
+--- a/scripts/VERSIONS.md
++++ b/scripts/VERSIONS.md
+@@ -9,7 +9,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | Stable |
+-| `build_repo_index.py` | `2026-11-09-v2.27-bounded-helper-declarations` | Stable |
++| `build_repo_index.py` | `2026-11-09-v2.28-navigation-only-declarations` | Stable |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Stable |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | Stable |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | Stable |
+@@ -18,7 +18,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that
+ | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | Stable |
+ | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | Stable |
+ | `compare_localization_reports.py` | `2026-10-21-v1.4-tests-and-immutability-gate` | Stable |
+-| `context_pack.py` | `2026-10-27-v1.31-semantic-review-contract` | Stable |
++| `context_pack.py` | `2026-11-09-v1.32-navigation-ranking-separation` | Stable |
+ | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | Stable |
+ | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | Stable |
+ | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | Stable |
+diff --git a/scripts/VERSIONS.zh-CN.md b/scripts/VERSIONS.zh-CN.md
+index 6dd3ccd..55d1635 100644
+--- a/scripts/VERSIONS.zh-CN.md
++++ b/scripts/VERSIONS.zh-CN.md
+@@ -9,7 +9,7 @@
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
+-| `build_repo_index.py` | `2026-11-09-v2.27-bounded-helper-declarations` | 稳定 |
++| `build_repo_index.py` | `2026-11-09-v2.28-navigation-only-declarations` | 稳定 |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | 稳定 |
+@@ -18,7 +18,7 @@
+ | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
+ | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
+ | `compare_localization_reports.py` | `2026-10-21-v1.4-tests-and-immutability-gate` | 稳定 |
+-| `context_pack.py` | `2026-10-27-v1.31-semantic-review-contract` | 稳定 |
++| `context_pack.py` | `2026-11-09-v1.32-navigation-ranking-separation` | 稳定 |
+ | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
+ | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
+ | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | 稳定 |
+diff --git a/scripts/build_repo_index.py b/scripts/build_repo_index.py
+index 771e1eb..76bd1f4 100644
+--- a/scripts/build_repo_index.py
++++ b/scripts/build_repo_index.py
+@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
+ from pathlib import Path
+ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+ 
+-VERSION = "2026-11-09-v2.27-bounded-helper-declarations"
++VERSION = "2026-11-09-v2.28-navigation-only-declarations"
+ DEFAULT_OUTPUT_DIR = ".generated/repo-index"
+ 
+ IGNORE_DIR_PARTS = {
+@@ -162,6 +162,7 @@ class SymbolRecord:
+     container: Optional[str] = None
+     signature: Optional[str] = None
+     extraction_method: str = "regex"
++    retrieval_role: Optional[str] = None
+ 
+ @dataclass
+ class TestRecord:
+@@ -865,13 +866,14 @@ def extract_symbols_regex(rel_path: str, module: str, language: str, content: Op
+     # Add missing Groovy and multiline native helper declarations without
+     # treating call sites, prototypes or names in literals as definitions.
+     from cirrodata_skills.helper_declarations import declarations
++    from cirrodata_skills.symbol_roles import NAVIGATION_ONLY
+     seen = {(record.name, record.line) for record in records}
+     for row in declarations(content, ext):
+         if (row['name'], row['line']) not in seen:
+             seen.add((row['name'], row['line']))
+             records.append(SymbolRecord(name=row['name'], kind=row['kind'], path=rel_path, line=row['line'],
+                 module=module, language=language, line_start=row['line'], line_end=row['line_end'],
+-                signature=row['signature'], extraction_method='regex'))
++                signature=row['signature'], extraction_method='regex', retrieval_role=NAVIGATION_ONLY))
+     return records[:200]
+ 
+ 
+@@ -971,7 +973,9 @@ def build_index(
+                                          'blob_id': blobs[rel], 'symbol': '', 'confidence': 'uninspected', 'source_complete': False})
+         symbols, extraction_method = extract_symbols(rel, module, language, content, ts_extractor, fallback_regex)
+         symbol_records.extend(symbols)
+-        symbol_names = [s.name for s in symbols[:40]]
++        # Supplementary declarations remain available in symbols.jsonl, but
++        # must not leak into file/test tokens or inferred test-domain hints.
++        symbol_names = [s.name for s in symbols if s.retrieval_role is None][:40]
+         call_identifiers = extract_callable_identifiers(content or "")
+         tokens = list(dict.fromkeys(call_identifiers + tokenize(rel + " " + " ".join(symbol_names))))
+         test_flag = is_test_file(rel)
+@@ -1009,7 +1013,9 @@ def build_index(
+             ))
+ 
+     write_jsonl(output_dir / "files.jsonl", [asdict(r) for r in file_records])
+-    write_jsonl(output_dir / "symbols.jsonl", [asdict(r) for r in symbol_records])
++    write_jsonl(output_dir / "symbols.jsonl", [
++        {key: value for key, value in asdict(r).items() if key != 'retrieval_role' or value is not None}
++        for r in symbol_records])
+     write_jsonl(output_dir / "tests.jsonl", [asdict(r) for r in test_records])
+     navigation_stats = {}
+     write_jsonl(output_dir / "relations.jsonl", resolve_anchors(relation_records, indexed_files=blobs,
+diff --git a/scripts/context_pack.py b/scripts/context_pack.py
+index 46c7642..5e88641 100644
+--- a/scripts/context_pack.py
++++ b/scripts/context_pack.py
+@@ -52,7 +52,7 @@ except ImportError:
+         semantic_identifier_aliases,
+     )
+ 
+-VERSION = "2026-10-27-v1.31-semantic-review-contract"
++VERSION = "2026-11-09-v1.32-navigation-ranking-separation"
+ SCHEMA_VERSION = "cirrodata.context-pack/v1"
+ DEFAULT_INDEX_DIR = ".generated/repo-index"
+ DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
+@@ -602,6 +602,7 @@ def production_path_allowed(path: str, active_profiles: List[str]) -> bool:
+ 
+ 
+ def production_expansion_score(path: str, symbols: List[Dict[str, Any]], expansion_terms: Set[str]) -> Tuple[float, List[str]]:
++    symbols = ranking_symbols(symbols)
+     path_tokens = tokenize(path)
+     symbol_tokens: Set[str] = set()
+     matched_symbols: List[str] = []
+@@ -700,6 +701,7 @@ def classify_production_candidate(
+     - semantic_supporting: useful supporting implementation surface.
+     - low_confidence_be_runtime: BE runtime/pipeline candidate without BE evidence.
+     """
++    symbols = ranking_symbols(symbols)
+     path_l = path.lower()
+     path_norm = normalize_token(path)
+     symbol_blob = " ".join(str(s.get("name") or "") for s in symbols[:160])
+@@ -1027,6 +1029,15 @@ def is_readable_candidate(path: str) -> bool:
+     return base in {"cmakelists.txt", "makefile", "pom.xml"} or path.endswith("BUILD")
+ 
+ 
++def ranking_symbols(symbols: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
++    try:
++        from cirrodata_skills.symbol_roles import ranking_symbols as eligible
++    except ModuleNotFoundError:
++        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++        from cirrodata_skills.symbol_roles import ranking_symbols as eligible
++    return eligible(symbols)
++
++
+ def build_symbol_map(symbols: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+     by_file: Dict[str, List[Dict[str, Any]]] = {}
+     for s in symbols:
+@@ -1094,6 +1105,7 @@ def semantic_path_bonus(path: str, tokens: Set[str], plan: Dict[str, Any], bucke
+ 
+ 
+ def semantic_symbol_bonus(symbols: List[Dict[str, Any]], tokens: Set[str], plan: Dict[str, Any]) -> Tuple[float, List[str]]:
++    symbols = ranking_symbols(symbols)
+     _path_terms, symbol_terms, _active = active_profile_terms(tokens, plan)
+     if not symbol_terms:
+         return 0.0, []
+@@ -1294,7 +1306,7 @@ def score_file(
+ 
+     path_toks = tokenize(path)
+     rec_toks = set(file_rec.get("tokens") or []) | tokenize(file_rec.get("module")) | tokenize(file_rec.get("language"))
+-    syms = symbol_map.get(path, [])
++    syms = ranking_symbols(symbol_map.get(path, []))
+     for s in syms[:80]:
+         rec_toks |= tokenize(s.get("name")) | tokenize(s.get("kind")) | tokenize(s.get("container")) | tokenize(s.get("signature"))
+     overlap = sorted((path_toks | rec_toks).intersection(tokens))
+@@ -2013,6 +2025,8 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
+             from cirrodata_skills.index_binding import validate_index
+         baseline = run_git(repo_dir, ['rev-parse', '--verify', f'{args.base_ref}^{{commit}}']).strip() if args.base_ref else None
+         index_binding = validate_index(repo_dir, index_dir, baseline)
++        from cirrodata_skills.symbol_roles import require_scoped_ranking
++        require_scoped_ranking(index_binding)
+     files = read_jsonl(index_dir / "files.jsonl", required=True)
+     if not files:
+         raise ValueError("CONTEXT_INDEX_EMPTY: files.jsonl has no records; rebuild the bound repository index")
+@@ -2151,6 +2165,8 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
+                     "signature": s.get("signature"),
+                     "extraction_method": s.get("extraction_method"),
+                 })
++                if s.get('retrieval_role') is not None:
++                    compact_symbols[-1]['retrieval_role'] = s['retrieval_role']
+             if len(compact_symbols) >= args.max_symbols_per_file:
+                 break
+         snippets = make_snippets(
+diff --git a/skills/doris-context-pack/SKILL.md b/skills/doris-context-pack/SKILL.md
+index 9734eb5..c39fc74 100644
+--- a/skills/doris-context-pack/SKILL.md
++++ b/skills/doris-context-pack/SKILL.md
+@@ -3,7 +3,7 @@ name: doris-context-pack
+ description: Generate or inspect bounded source and test context for an existing CirroData Doris run; use only for this isolated stage.
+ metadata:
+   script_versions:
+-    context_pack.py: 2026-10-27-v1.31-semantic-review-contract
++    context_pack.py: 2026-11-09-v1.32-navigation-ranking-separation
+ ---
+ 
+ # Doris Context Pack

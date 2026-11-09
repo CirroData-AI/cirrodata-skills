@@ -52,7 +52,7 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
-VERSION = "2026-10-27-v1.31-semantic-review-contract"
+VERSION = "2026-11-09-v1.32-navigation-ranking-separation"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
 DEFAULT_PATCH_PLAN = ".skill-runs/patch-plan.json"
@@ -602,6 +602,7 @@ def production_path_allowed(path: str, active_profiles: List[str]) -> bool:
 
 
 def production_expansion_score(path: str, symbols: List[Dict[str, Any]], expansion_terms: Set[str]) -> Tuple[float, List[str]]:
+    symbols = ranking_symbols(symbols)
     path_tokens = tokenize(path)
     symbol_tokens: Set[str] = set()
     matched_symbols: List[str] = []
@@ -700,6 +701,7 @@ def classify_production_candidate(
     - semantic_supporting: useful supporting implementation surface.
     - low_confidence_be_runtime: BE runtime/pipeline candidate without BE evidence.
     """
+    symbols = ranking_symbols(symbols)
     path_l = path.lower()
     path_norm = normalize_token(path)
     symbol_blob = " ".join(str(s.get("name") or "") for s in symbols[:160])
@@ -1027,6 +1029,15 @@ def is_readable_candidate(path: str) -> bool:
     return base in {"cmakelists.txt", "makefile", "pom.xml"} or path.endswith("BUILD")
 
 
+def ranking_symbols(symbols: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    try:
+        from cirrodata_skills.symbol_roles import ranking_symbols as eligible
+    except ModuleNotFoundError:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from cirrodata_skills.symbol_roles import ranking_symbols as eligible
+    return eligible(symbols)
+
+
 def build_symbol_map(symbols: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
     by_file: Dict[str, List[Dict[str, Any]]] = {}
     for s in symbols:
@@ -1094,6 +1105,7 @@ def semantic_path_bonus(path: str, tokens: Set[str], plan: Dict[str, Any], bucke
 
 
 def semantic_symbol_bonus(symbols: List[Dict[str, Any]], tokens: Set[str], plan: Dict[str, Any]) -> Tuple[float, List[str]]:
+    symbols = ranking_symbols(symbols)
     _path_terms, symbol_terms, _active = active_profile_terms(tokens, plan)
     if not symbol_terms:
         return 0.0, []
@@ -1294,7 +1306,7 @@ def score_file(
 
     path_toks = tokenize(path)
     rec_toks = set(file_rec.get("tokens") or []) | tokenize(file_rec.get("module")) | tokenize(file_rec.get("language"))
-    syms = symbol_map.get(path, [])
+    syms = ranking_symbols(symbol_map.get(path, []))
     for s in syms[:80]:
         rec_toks |= tokenize(s.get("name")) | tokenize(s.get("kind")) | tokenize(s.get("container")) | tokenize(s.get("signature"))
     overlap = sorted((path_toks | rec_toks).intersection(tokens))
@@ -2013,6 +2025,8 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
             from cirrodata_skills.index_binding import validate_index
         baseline = run_git(repo_dir, ['rev-parse', '--verify', f'{args.base_ref}^{{commit}}']).strip() if args.base_ref else None
         index_binding = validate_index(repo_dir, index_dir, baseline)
+        from cirrodata_skills.symbol_roles import require_scoped_ranking
+        require_scoped_ranking(index_binding)
     files = read_jsonl(index_dir / "files.jsonl", required=True)
     if not files:
         raise ValueError("CONTEXT_INDEX_EMPTY: files.jsonl has no records; rebuild the bound repository index")
@@ -2151,6 +2165,8 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
                     "signature": s.get("signature"),
                     "extraction_method": s.get("extraction_method"),
                 })
+                if s.get('retrieval_role') is not None:
+                    compact_symbols[-1]['retrieval_role'] = s['retrieval_role']
             if len(compact_symbols) >= args.max_symbols_per_file:
                 break
         snippets = make_snippets(

@@ -9,7 +9,7 @@
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
 | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
-| `build_repo_index.py` | `2026-11-09-v2.27-bounded-helper-declarations` | 稳定 |
+| `build_repo_index.py` | `2026-11-09-v2.28-navigation-only-declarations` | 稳定 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
 | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
 | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | 稳定 |
@@ -18,7 +18,7 @@
 | `collect_sql_evidence.py` | `2026-07-03-v1.4.4-plan-query-mode-and-diagnostics` | 稳定 |
 | `commit_planner.py` | `2026-08-05-v1.2-issue-verified-only` | 稳定 |
 | `compare_localization_reports.py` | `2026-10-21-v1.4-tests-and-immutability-gate` | 稳定 |
-| `context_pack.py` | `2026-10-27-v1.31-semantic-review-contract` | 稳定 |
+| `context_pack.py` | `2026-11-09-v1.32-navigation-ranking-separation` | 稳定 |
 | `delivery_status.py` | `2026-08-01-v1-local-first-delivery` | 稳定 |
 | `doris_agent_cli.py` | `2026-06-30-v1-doris-agent-cli` | 稳定 |
 | `evaluate_localization.py` | `2026-09-20-v1.6-replay-provenance` | 稳定 |

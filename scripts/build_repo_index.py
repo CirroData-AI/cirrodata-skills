@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-11-09-v2.27-bounded-helper-declarations"
+VERSION = "2026-11-09-v2.28-navigation-only-declarations"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -162,6 +162,7 @@ class SymbolRecord:
     container: Optional[str] = None
     signature: Optional[str] = None
     extraction_method: str = "regex"
+    retrieval_role: Optional[str] = None
 
 @dataclass
 class TestRecord:
@@ -865,13 +866,14 @@ def extract_symbols_regex(rel_path: str, module: str, language: str, content: Op
     # Add missing Groovy and multiline native helper declarations without
     # treating call sites, prototypes or names in literals as definitions.
     from cirrodata_skills.helper_declarations import declarations
+    from cirrodata_skills.symbol_roles import NAVIGATION_ONLY
     seen = {(record.name, record.line) for record in records}
     for row in declarations(content, ext):
         if (row['name'], row['line']) not in seen:
             seen.add((row['name'], row['line']))
             records.append(SymbolRecord(name=row['name'], kind=row['kind'], path=rel_path, line=row['line'],
                 module=module, language=language, line_start=row['line'], line_end=row['line_end'],
-                signature=row['signature'], extraction_method='regex'))
+                signature=row['signature'], extraction_method='regex', retrieval_role=NAVIGATION_ONLY))
     return records[:200]
 
 
@@ -971,7 +973,9 @@ def build_index(
                                          'blob_id': blobs[rel], 'symbol': '', 'confidence': 'uninspected', 'source_complete': False})
         symbols, extraction_method = extract_symbols(rel, module, language, content, ts_extractor, fallback_regex)
         symbol_records.extend(symbols)
-        symbol_names = [s.name for s in symbols[:40]]
+        # Supplementary declarations remain available in symbols.jsonl, but
+        # must not leak into file/test tokens or inferred test-domain hints.
+        symbol_names = [s.name for s in symbols if s.retrieval_role is None][:40]
         call_identifiers = extract_callable_identifiers(content or "")
         tokens = list(dict.fromkeys(call_identifiers + tokenize(rel + " " + " ".join(symbol_names))))
         test_flag = is_test_file(rel)
@@ -1009,7 +1013,9 @@ def build_index(
             ))
 
     write_jsonl(output_dir / "files.jsonl", [asdict(r) for r in file_records])
-    write_jsonl(output_dir / "symbols.jsonl", [asdict(r) for r in symbol_records])
+    write_jsonl(output_dir / "symbols.jsonl", [
+        {key: value for key, value in asdict(r).items() if key != 'retrieval_role' or value is not None}
+        for r in symbol_records])
     write_jsonl(output_dir / "tests.jsonl", [asdict(r) for r in test_records])
     navigation_stats = {}
     write_jsonl(output_dir / "relations.jsonl", resolve_anchors(relation_records, indexed_files=blobs,

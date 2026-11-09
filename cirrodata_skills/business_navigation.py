@@ -8,6 +8,7 @@ from pathlib import Path
 from .index_binding import validate_index, IndexBindingError
 from .source_clues import TOKENS
 from .sql_problem_features import identifier_parts
+from .symbol_roles import ranking_symbols, require_scoped_ranking
 
 
 def parts(value):
@@ -23,6 +24,7 @@ class BusinessSymbols:
     """Read one already-bound metadata file; source reads keep their old budget."""
     def __init__(self, repo: Path, index: Path, baseline: str, features: dict):
         binding = validate_index(repo, index, baseline)
+        require_scoped_ranking(binding)
         self.index_binding = binding
         path = index / 'symbols.jsonl'
         if path.stat().st_size > 64 * 1024 * 1024:
@@ -53,7 +55,7 @@ class BusinessSymbols:
                     self.getters.setdefault(row['name'], []).append((row, match[1].rsplit('.', 1)[-1]))
         types = set(features['conversion_target_types'])
         focus = parts(' '.join(features.get('focus_terms', [])))
-        for row in rows:
+        for row in ranking_symbols(rows):
             if row['kind'] not in ('function', 'method') or test_path(row['path']):
                 continue
             name = row['name'].rsplit('::', 1)[-1]
@@ -99,7 +101,7 @@ class BusinessSymbols:
                       and old['operation_id'] == evidence['operation_id'] and len(old['indexed_declarations']) < 6):
                     old['indexed_declarations'].extend(evidence['indexed_declarations'])
         from .declared_focus_navigation import discover_types
-        focused, self.focus_navigation = discover_types(rows, features)
+        focused, self.focus_navigation = discover_types(ranking_symbols(rows), features)
         self.unfocused_setup_demotions = []
         if focused:
             setup = {r['id'] for r in features['operations'] if r.get('statement_kinds') == ['create']
@@ -117,7 +119,8 @@ class BusinessSymbols:
         self.truncated = len(ordered) > 32
         self.candidates = {p: self.candidates[p] for p in ordered[:32]}
         self.type_keys = sorted({row['name'] for rows in self.classes.values() for row in rows
-            if not test_path(row['path']) and parts(row['name']) & types and 'literal' in parts(row['name'])})[:12]
+            if row.get('retrieval_role') is None and not test_path(row['path'])
+            and parts(row['name']) & types and 'literal' in parts(row['name'])})[:12]
         if focused:
             self.type_keys = list(dict.fromkeys([e['indexed_type'] for e in focused.values()] + self.type_keys))[:12]
         # Only class names discovered in bound metadata, never generated paths.
