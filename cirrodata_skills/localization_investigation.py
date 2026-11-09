@@ -568,8 +568,27 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     if relation_index is not None:
         from .investigation_hypotheses import schedule_hypotheses
         from .relation_index import deferred_navigation
+        from .deferred_source_navigation import deferred_type_requests
+        def tree_blob(path):
+            raw = git_output(repo, 'ls-tree', '-z', baseline, '--', path).split(b'\0')[0]
+            metadata, separator, name = raw.partition(b'\t')
+            fields = metadata.split()
+            if (separator and len(fields) == 3 and fields[0] in (b'100644', b'100755')
+                    and name.decode() == path):
+                return fields[2].decode()
+            return None
+        deferred_types, deferred_type_stats = deferred_type_requests(entry_records, tree_blob,
+            helper_entries=helper_query_clues, declarations=business.declared_functions)
+        from .deferred_operation_navigation import deferred_operation_requests
+        deferred_source_paths = [path for path in inspection_deferred if not is_test(path)]
+        deferred_operations, deferred_operation_stats = deferred_operation_requests(
+            deferred_source_paths, proposals, business.declarations_by_path, tree_blob,
+            budget=8 - deferred_type_stats['metadata_tree_lookups'])
+        deferred_operation_stats['test_paths_excluded'] = len(inspection_deferred) - len(deferred_source_paths)
         hypothesis_schedule = schedule_hypotheses(files,
             navigation=deferred_navigation(relation_hits,inspection_deferred),source_requests=source_requests,
+            written_dependencies=deferred_types,
+            indexed_operations=deferred_operations,
             relations=relation_hits)
     files = selected
     # Detect input/source drift during the read; no reports or original artifacts are written.
@@ -582,6 +601,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         final_binding = validate_index(repo, relation_index, baseline)
         if final_binding['index_files_sha256']['relations.jsonl'] != relation_binding['relations_sha256']:
             raise QualificationError('relation index changed during source inspection')
+        if final_binding['index_files_sha256']['symbols.jsonl'] != business.binding:
+            raise QualificationError('symbol index changed during source inspection')
     report = {"schema_version": "cirrodata.localization-investigation/v1", "run_id": run_id,
             "mode": "investigation_only", "baseline_commit": baseline,
             "input_sha256": input_hash,
@@ -621,6 +642,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     if relation_index is not None:
         from .relation_index import deferred_navigation
         report['budget']['deferred_navigation'] = deferred_navigation(relation_hits, inspection_deferred)
+        report['budget']['deferred_written_dependencies'] = {'candidates': deferred_types, **deferred_type_stats}
+        report['budget']['deferred_indexed_operations'] = {'candidates': deferred_operations, **deferred_operation_stats,
+            'shared_metadata_tree_lookup_limit': 8}
         report['budget']['candidate_sampling'] = {
             'strategy': 'parent_directory_round_robin/v1',
             'group_semantics': 'lexical_path_parent_not_confirmed_module',

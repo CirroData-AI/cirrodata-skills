@@ -6,6 +6,8 @@ import json
 
 
 def _relation_side(candidate, edge):
+    if candidate.get('evidence_kind') in ('written_dependency_target_body_not_read', 'indexed_operation_body_not_read'):
+        return None  # Not an exact byte-offset relation anchor.
     for side in ('source', 'target'):
         if (candidate['path'] != edge[side + '_path']
                 or candidate['blob_id'] != edge[side + '_blob_id']):
@@ -32,6 +34,25 @@ def _question(hypothesis, candidate, members, links):
                             'or competing owners that would refute this hypothesis.'),
                 'expected_observations': ['implementation_or_delegation', 'counterevidence_or_missing_context'],
                 'interpretation': 'caller_assessment_required', 'root_cause_confirmed': False}
+    if candidate.get('written_dependency'):
+        dependency = candidate['written_dependency']
+        proposal.update(question_kind='inspect_written_dependency_target',
+            written_dependency=dependency,
+            purpose=(f"Already-read {dependency['source_member']} in {dependency['source_path']} "
+                     f"writes a reference to {dependency['target_symbol']}. Inspect its exact declared "
+                     "type and the conditions selecting this implementation. Seek alternate paths, "
+                     "overloads and counterevidence; the body has not been read and this is not a necessary-file approval."),
+            expected_observations=['exact_target_declaration', 'delegation_or_implementation',
+                                   'selection_conditions_and_counterevidence'])
+    if candidate.get('indexed_operation'):
+        indexed = candidate['indexed_operation']
+        proposal.update(question_kind='inspect_deferred_operation_declaration', indexed_operation=indexed,
+            purpose=(f"The bound index names {indexed['symbol']} for operation {indexed['operation_id']} "
+                     f"with type co-occurrence {', '.join(indexed['type_references'])}. "
+                     "The body is deferred, not verified. Read the exact line/blob, check source/target type "
+                     "and representation handling, and seek a different implementation or a condition that rules this direction out."),
+            expected_observations=['exact_declared_symbol', 'source_and_target_type_contract',
+                                   'representation_and_delegation_counterevidence'])
     related = next((edge for edge in links if _relation_side(candidate, edge)), None)
     if related:
         from .investigation_relations import duty_checks
@@ -56,6 +77,8 @@ def _question(hypothesis, candidate, members, links):
 def schedule_hypotheses(files: list[dict], *, limit: int = 8,
                         navigation: list[dict] | None = None,
                         source_requests: list[dict] | None = None,
+                        written_dependencies: list[dict] | None = None,
+                        indexed_operations: list[dict] | None = None,
                         relations: list[dict] | None = None) -> dict:
     if type(limit) is not int or not 1 <= limit <= 8:
         raise ValueError('hypothesis budget must be 1..8')
@@ -65,7 +88,17 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
             continue
         group = item['path'].rpartition('/')[0] or '.'
         groups.setdefault(group, []).append(item)
-    navigation = navigation or []
+    # A dependency actually found in a read body can seed a more specific
+    # question than a whole-directory text hit. Neither is a semantic verdict.
+    written_dependencies = written_dependencies or []
+    indexed_operations = indexed_operations or []
+    targeted = written_dependencies + indexed_operations
+    navigation = targeted + (navigation or [])
+    for item in targeted:
+        groups.setdefault(item['path'].rpartition('/')[0] or '.', [])
+    if targeted:
+        priority = list(dict.fromkeys(item['path'].rpartition('/')[0] or '.' for item in targeted))
+        groups = {**{key: groups[key] for key in priority}, **groups}
     requests = {}
     for item in source_requests or []:
         requests.setdefault(item['path'], []).append(item)
@@ -101,11 +134,15 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
             hypothesis['navigation_comparisons'] = links
             hypothesis['review_tasks'].append('compare_explicit_source_and_target_responsibilities')
         hypotheses.append(hypothesis)
-        candidates = [request for item in members for request in requests.get(item['path'], [])] or deferred
+        written = [r for r in deferred if r.get('written_dependency') or r.get('indexed_operation')]
+        candidates = written or [request for item in members for request in requests.get(item['path'], [])] or deferred
         if candidates and len(hypotheses) <= limit:
             candidate = next((c for c in candidates if any(_relation_side(c, edge) for edge in links)), candidates[0])
             primary = _question(hypothesis, candidate, members, links)
             proposals.append(primary)
+            if written:
+                secondary.extend(_question(hypothesis, other, members, []) for other in written
+                                 if other['request'] != candidate['request'])
             # Keep one question per direction first. Neither a directory nor a
             # file is a substitute for inspecting a distinct explicit anchor.
             relation = primary.get('distinguishing_relation')
@@ -115,11 +152,18 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
                               and c['request'] != candidate['request']), None)
                 if other:
                     secondary.append(_question(hypothesis, other, members, [relation]))
-    proposals.extend(secondary[:8 - len(proposals)])
+    candidates = proposals + secondary
+    # Explicit dependencies discovered in a read body get their own bounded
+    # target checks instead of disappearing behind directory-only questions.
+    def priority(question):
+        return {'inspect_written_dependency_target': 0, 'inspect_deferred_operation_declaration': 1}.get(question.get('question_kind'), 2)
+    candidates.sort(key=priority)
+    proposals = candidates[:8]
     return {'strategy': 'evidence_and_navigation/v2' if navigation or source_requests else 'evidence_package_order/v1',
             'hypotheses': hypotheses[:limit],
             'deferred_hypothesis_ids': [item['id'] for item in hypotheses[limit:]],
             'query_proposals':proposals,
+            'question_candidates_truncated': len(candidates) > 8,
             'cross_group_relations': ('lexical_links_pending_semantic_review' if any(
                 e['source_group_id']!=e['target_group_id'] for e in relation_review['edges']) else 'not_evaluated'),
             'relation_review':relation_review, 'automatic_selection': False}

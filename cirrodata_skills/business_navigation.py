@@ -30,11 +30,17 @@ class BusinessSymbols:
         self.binding = binding['index_files_sha256']['symbols.jsonl']
         self.features = features
         self.classes, self.getters, self.candidates = {}, {}, {}
+        self.declared_functions = {}
+        self.declarations_by_path = {}
         self.accessors = []
         rows = [json.loads(line) for line in path.read_text().splitlines() if line]
         self.bytes = path.stat().st_size
         self.truncated = False
         for row in rows:
+            if row['kind'] in ('function', 'method', 'class', 'struct', 'interface'):
+                self.declarations_by_path.setdefault(row['path'], []).append(row)
+            if row['kind'] in ('function', 'method'):
+                self.declared_functions.setdefault(row['name'], []).append(row)
             if row['kind'] in ('class', 'interface'):
                 self.classes.setdefault(row['name'], []).append(row)
             elif row['kind'] in ('function', 'method') and row['path'].endswith('.java'):

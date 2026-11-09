@@ -7,6 +7,7 @@ from .localization_investigation import git_output
 from .qualification import QualificationError,validate_document
 from .repair_cycle_bootstrap import sha256_file
 from .replay_workflow import run_directory
+from .fragment_requests import validate_request
 
 def prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sha256: str,
                      proposal_id: str, *, control_root: Path | None = None) -> dict:
@@ -59,13 +60,16 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     if not isinstance(proposal['purpose'],str) or not 1<=len(proposal['purpose'])<=2000:
         raise QualificationError('proposal distinguishing question invalid')
     fragments=proposal['fragment_request']
-    if set(fragments)!={'fragments'} or len(fragments['fragments'])!=1:
+    try:
+        line_mode = validate_request(fragments)
+    except QualificationError as exc:
+        raise QualificationError('invalid generated proposal fragment request') from exc
+    if len(fragments['fragments'])!=1:
         raise QualificationError('generated proposal must select one bounded fragment')
     fragment=fragments['fragments'][0]
     pure=PurePosixPath(fragment['path'])
-    if (set(fragment)!={'path','offset','length','terms'} or pure.is_absolute() or '..' in pure.parts
+    if (pure.is_absolute() or '..' in pure.parts
             or '\\' in fragment['path'] or fragment['path']!=proposal['path']
-            or type(fragment['offset']) is not int or fragment['offset']<0
             or type(fragment['length']) is not int or not 1<=fragment['length']<=16384
             or not isinstance(fragment['terms'],list) or not 1<=len(fragment['terms'])<=8
             or any(not isinstance(t,str) or not t.isidentifier() or len(t)>80 for t in fragment['terms'])):
@@ -73,7 +77,8 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     tree=git_output(Path(contract['repository']['path']),'ls-tree','-z',baseline,'--',fragment['path']).split(b'\0')[0]
     metadata,separator,name=tree.partition(b'\t');fields=metadata.split()
     if (not separator or len(fields)!=3 or fields[0] not in (b'100644',b'100755')
-            or name.decode()!=fragment['path'] or fields[2].decode()!=proposal['blob_id']):
+            or name.decode()!=fragment['path'] or fields[2].decode()!=proposal['blob_id']
+            or (line_mode and fragment['blob_id'] != proposal['blob_id'])):
         raise QualificationError('proposal source tree/blob mismatch')
     if (sha256_file(source_path)!=source_sha256 or sha256_file(contract_path)!=input_hash
             or fragment_status(workspace,run_id,control_root=root)!=snapshot):

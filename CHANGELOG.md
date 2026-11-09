@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add exact Git-blob/physical-line source requests alongside legacy byte requests. Only explicitly selected, hash-bound generated questions can enter the existing read-only action journal; charge full source/cache reads, reject stale/comment-only anchors, and preserve old producer-drift gates. Retain written local-helper targets and literal SQL helper definitions as unreviewed questions under a shared eight-lookup cap; deferred production-operation declarations exclude test paths and never authorize edits or required tests. Initial top-5, budgets and independent quality thresholds are unchanged.
+
 - Preserve the first clean constructor-navigation comparison, including its auth-companion starvation. Require an explicit construction outside the selected Java owner before seeding its constructor, and sample typed/accessor/getter companion evidence fairly under the same four-target cap. This repairs evidence scheduling, not semantic approval; initial top-5 and context-quality gates remain unchanged.
 
 - Retain selected Java constructors, unique same-owner helper calls and explicit method references in a two-hop, eight-body evidence chain. Merge written member names instead of losing earlier calls to the same type; report truncated type candidates without reading beyond the existing four-companion limit. Keep literal SQL helper calls separate from verified assertions/golden. Add an exact-clean twenty-attempt replay operator; new retrieval evidence never renews old approvals or grants Manifest/Executor authority.

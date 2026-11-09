@@ -10,6 +10,7 @@ from .qualification import QualificationError
 from .repair_cycle_bootstrap import sha256_file
 from .replay_workflow import run_directory
 from .investigation_explanations import validate_assessments
+from .fragment_requests import validate_request
 
 
 def append_action(workspace: Path, run_id: str, request_path: Path, *, parent_sha256=None,
@@ -64,7 +65,8 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
     schema_raw = (root/'schemas/investigation-action.schema.json').read_bytes()
     validator = jsonschema.Draft202012Validator(json.loads(schema_raw))
     producer = digest(Path(__file__).read_bytes() + schema_raw +
-                      Path(__file__).with_name('investigation_explanations.py').read_bytes())
+                      Path(__file__).with_name('investigation_explanations.py').read_bytes() +
+                      Path(__file__).with_name('fragment_requests.py').read_bytes())
     directory = run/'investigation-actions'
     if directory.is_symlink():
         raise QualificationError('action history cannot be a symlink')
@@ -139,8 +141,9 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
         if len(matches) != 1 or not isinstance(request['purpose'], str) or not 1 <= len(request['purpose']) <= 2000:
             raise QualificationError('select one existing hypothesis and a bounded distinguishing question')
         fragments, fragment_hash = read_input(request['fragment_request']['path'])
-        if fragment_hash != request['fragment_request']['sha256'] or set(fragments) != {'fragments'}:
+        if fragment_hash != request['fragment_request']['sha256']:
             raise QualificationError('fragment request binding drift')
+        validate_request(fragments)
         state, hypothesis = 'awaiting_fragments', matches[0]['id']
     elif (set(request) - {'explanation_assessments'} == {'outcome', 'observation', 'fragment_report_sha256'}):
         if not last or last['state'] != 'awaiting_fragments':

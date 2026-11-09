@@ -5,13 +5,14 @@ import hashlib
 import json
 import os
 import tempfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from .localization_investigation import git_output, is_test
 from .qualification import QualificationError
 from .repair_cycle_bootstrap import verify_contract, sha256_file
 from .replay_workflow import run_directory
 from .source_clues import source_clues
+from .fragment_requests import validate_request, line_offset
 
 
 def digest(raw: bytes) -> str:
@@ -70,7 +71,9 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
     root = control_root or Path(__file__).resolve().parents[1]
     schema_bytes = (root / 'schemas/fragment-investigation.schema.json').read_bytes()
     validator = jsonschema.Draft202012Validator(json.loads(schema_bytes))
-    producer_hash = digest(Path(__file__).read_bytes() + (Path(__file__).parent/'source_clues.py').read_bytes() + schema_bytes)
+    producer_hash = digest(Path(__file__).read_bytes() + (Path(__file__).parent/'source_clues.py').read_bytes()
+                           + Path(__file__).with_name('fragment_requests.py').read_bytes()
+                           + Path(__file__).with_name('sql_assertion_evidence.py').read_bytes() + schema_bytes)
     run = run_directory(workspace, run_id)
     contract_path = run / 'repair-cycle-input.json'
     contract = json.loads(contract_path.read_bytes())
@@ -160,8 +163,7 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
         raise QualificationError('fragment request must be a bounded caller input file')
     request_raw = request_path.read_bytes()
     request = json.loads(request_raw)
-    if set(request) != {'fragments'} or not isinstance(request['fragments'], list) or not 1 <= len(request['fragments']) <= 8:
-        raise QualificationError('request requires 1..8 explicit fragments')
+    line_mode = validate_request(request)
     history_dir.mkdir(exist_ok=True)
     repo, commit = Path(binding['path']), binding['base_sha']
     fragments = []
@@ -171,23 +173,17 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
     if blob_directory.is_symlink():
         raise QualificationError('blob cache cannot be a symlink')
     for item in request['fragments']:
-        if set(item) != {'path', 'offset', 'length', 'terms'}:
-            raise QualificationError('invalid fragment fields')
-        path, offset, length, terms = item['path'], item['offset'], item['length'], item['terms']
-        pure = PurePosixPath(path)
-        if (pure.is_absolute() or '..' in pure.parts or '\\' in path or not path
-                or type(offset) is not int or offset < 0 or type(length) is not int or not 1 <= length <= 16384
-                or not isinstance(terms, list) or not 1 <= len(terms) <= 8
-                or any(not isinstance(t, str) or not t.isidentifier() or len(t) > 80 for t in terms)):
-            raise QualificationError('unsafe fragment range or symbol terms')
+        path, offset, length, terms = item['path'], item.get('offset'), item['length'], item['terms']
         entry = git_output(repo, 'ls-tree', '-z', commit, '--', path).split(b'\0')[0]
         metadata, separator, name = entry.partition(b'\t')
         fields = metadata.split()
         if not separator or len(fields) != 3 or fields[0] not in (b'100644', b'100755') or name.decode() != path:
             raise QualificationError('fragment requires an exact regular tree file')
         blob = fields[2].decode()
+        if line_mode and item['blob_id'] != blob:
+            raise QualificationError('line anchor source tree/blob mismatch')
         key = (path, offset, length, tuple(terms))
-        if key in cache:
+        if not line_mode and key in cache:
             fragment = dict(cache[key])
             if fragment['blob_id'] != blob:
                 raise QualificationError('cached blob mismatch')
@@ -227,6 +223,9 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
             algorithm = 'sha1' if len(blob) == 40 else 'sha256'
             if hashlib.new(algorithm, b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest() != blob:
                 raise QualificationError('blob cache/content hash mismatch')
+            if line_mode:
+                offset = line_offset(raw, item)
+                key = (path, offset, length, tuple(terms))
             if offset >= len(raw):
                 raise QualificationError('fragment offset beyond blob')
             try:
@@ -240,6 +239,10 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
                         'terms': terms, 'text': excerpt, 'excerpt_sha256': digest(excerpt.encode()),
                         'line_start': raw[:offset].count(b'\n') + 1,
                         'symbols': source_clues(excerpt, terms, test=is_test(path)), 'reused': False}
+            if line_mode and key in cache:
+                if cache[key]['blob_id'] != blob or cache[key]['excerpt_sha256'] != fragment['excerpt_sha256']:
+                    raise QualificationError('cached line fragment mismatch')
+                fragment['reused'] = True
         fragments.append(fragment)
     verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding['path'], base_ref=binding['base_ref'])
     if sha256_file(contract_path) != input_hash or request_path.read_bytes() != request_raw:
