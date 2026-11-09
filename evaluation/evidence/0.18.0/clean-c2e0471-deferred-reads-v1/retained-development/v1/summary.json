@@ -1,0 +1,127 @@
+{
+  "status": "development_comparison_not_formal_acceptance",
+  "cases": [
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "input_sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "report_sha256": "dd1260e2f3b0e59dff082197c715cb4e03ea6f765f6d485f3d34b5e31e3bfd13",
+      "paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeV2Literal.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateV2Literal.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+        "be/src/gutil/strings/split.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/DateTimeExtractAndTransform.java",
+        "samples/doris-demo/flink-demo-v1.1/src/main/java/org/apache/doris/demo/flink/converter/DateToStringConverter.java",
+        "be/src/vec/data_types/data_type_date.cpp"
+      ],
+      "development_only": true
+    },
+    {
+      "case_id": "issue-51062-modulo-boundary",
+      "input_sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "report_sha256": "4a838f9d4859ee510cb3d5dd966dc9551e6e3f81fe12880b41b7780a618571e7",
+      "paths": [
+        "be/src/vec/data_types/number_traits.h",
+        "be/src/vec/functions/modulo.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/BinaryArithmetic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/JavaAstBuilder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/ClassDeclaration.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/ClassOrInterfaceModifier.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/EnumDeclaration.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/InterfaceDeclaration.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+        "regression-test/suites/correctness_p0/test_orderby_mod.groovy"
+      ],
+      "development_only": true
+    },
+    {
+      "case_id": "issue-51168-create-view-analysis",
+      "input_sha256": "45fc0d74447ddc92446575a4401a9e6551b068e8b45fdbce86e7ec0396200f59",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "report_sha256": "ff527d9b04323a1b8245181fe3c4b8df91f548014c9c16dde4a3bc3a5fad7d0f",
+      "paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/Command.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateViewStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateViewCommand.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AnalyzeCTE.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/AbstractBatchJobExecutor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/OneAnalysisRuleFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/OneRewriteRuleFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/AbstractPlan.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateViewInfo.java"
+      ],
+      "development_only": true
+    },
+    {
+      "case_id": "issue-64803-string-split-return",
+      "input_sha256": "5f27cce7ee0ce8ad8a9412777ce5bb7d97f6b77a6efcc96a63e64532cc27c3e9",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "report_sha256": "195a7b9f84a2550e413d0c289a0f900b41c968beedf48d5fecd8221c6e48f55a",
+      "paths": [
+        "be/src/vec/functions/function_string.h",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java",
+        "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java",
+        "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java"
+      ],
+      "development_only": true
+    },
+    {
+      "case_id": "historical-auth-61631-v1",
+      "input_sha256": "08aece47e4d907ccdc59c8713750680231c01d7f2b7a59b827e948a82bc0d42e",
+      "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+      "report_sha256": "65836c78c4a264c546cc68b9b3a56f33f819ed262668ae7a952ed856b3d2e6c7",
+      "paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisPlugin.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisResource.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/RangerDorisAccessControllerFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/CTEContext.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AnalyzeCTE.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/ExpressionRewrite.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/RangerAccessController.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PlanPreprocessor.java"
+      ],
+      "development_only": true
+    },
+    {
+      "case_id": "historical-auth-67345-v1",
+      "input_sha256": "f7ffe3ea84cfa0e94952e3368161918bd16c253d64aa9d6db669fd7f018895b8",
+      "baseline_commit": "4a9956e0a9355407b0388001b1f1d7c70ea22cd0",
+      "report_sha256": "f367bdab64703f3ff6292207196dab686a9f26d501723e4d010eb46b9dbc32d0",
+      "paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowCommand.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowDictionariesCommand.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ExplainDictionaryCommand.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/Command.java",
+        "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+        "fe/fe-core/src/main/java/org/apache/doris/dictionary/Dictionary.java",
+        "fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/ShowResultSetMetaData.java",
+        "be/src/core/cow.h",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/StmtExecutor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/Auth.java"
+      ],
+      "development_only": true
+    }
+  ],
+  "labels_consumed_by_predictor": false,
+  "old_predictions_overwritten": false,
+  "new_human_approvals": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "release_ready": false
+}

@@ -1,0 +1,79 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "issue-50939-numeric-date-cast",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "ce2034025d92a3c30be79976deb310b8eae8c219363d8d3ceb2e0c95559e327f",
+  "parent_sha256": "6f6a701f1bfd093e215abbc1f774f6f748a8ee5e1666735ab1461c7a0aebc0c7",
+  "request_sha256": "e0f80c27766336fbb01fd0cf96953a9ceb16e27d447cdbe4f08a68ff92f00bfc",
+  "sequence": 6,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+      "blob_id": "35144b6e9b542a8671d21ed96dfe5f02e4489018",
+      "offset": 1713,
+      "length": 8192,
+      "terms": [
+        "CheckCast"
+      ],
+      "text": "public class CheckCast implements ExpressionPatternRuleFactory {\n    public static CheckCast INSTANCE = new CheckCast();\n\n    @Override\n    public List<ExpressionPatternMatcher<? extends Expression>> buildRules() {\n        return ImmutableList.of(\n                matchesType(Cast.class).then(CheckCast::check)\n        );\n    }\n\n    private static Expression check(Cast cast) {\n        DataType originalType = cast.child().getDataType();\n        DataType targetType = cast.getDataType();\n        if (!check(originalType, targetType)) {\n            throw new AnalysisException(\"cannot cast \" + originalType.toSql() + \" to \" + targetType.toSql());\n        }\n        return cast;\n    }\n\n    private static boolean check(DataType originalType, DataType targetType) {\n        if (originalType.isVariantType() && targetType.isVariantType()) {\n            return originalType.equals(targetType);\n        }\n        if (originalType.isVariantType() && (targetType instanceof PrimitiveType || targetType.isArrayType())) {\n            // variant could cast to other primitive types and array\n            return true;\n        }\n        if (originalType.isNullType()) {\n            return true;\n        }\n        if (originalType.equals(targetType)) {\n            return true;\n        }\n        if (originalType instanceof CharacterType && !(targetType instanceof PrimitiveType)) {\n            return true;\n        }\n        if (originalType instanceof ArrayType && targetType instanceof ArrayType) {\n            return check(((ArrayType) originalType).getItemType(), ((ArrayType) targetType).getItemType());\n        } else if (originalType instanceof MapType && targetType instanceof MapType) {\n            return check(((MapType) originalType).getKeyType(), ((MapType) targetType).getKeyType())\n                    && check(((MapType) originalType).getValueType(), ((MapType) targetType).getValueType());\n        } else if (originalType instanceof StructType && targetType instanceof StructType) {\n            List<StructField> targetFields = ((StructType) targetType).getFields();\n            List<StructField> originalFields = ((StructType) originalType).getFields();\n            if (targetFields.size() != originalFields.size()) {\n                return false;\n            }\n            for (int i = 0; i < targetFields.size(); i++) {\n                if (originalFields.get(i).isNullable() != targetFields.get(i).isNullable()) {\n                    return false;\n                }\n                if (!check(originalFields.get(i).getDataType(), targetFields.get(i).getDataType())) {\n                    return false;\n                }\n            }\n            return true;\n        } else if (originalType instanceof JsonType || targetType instanceof JsonType) {\n            if (originalType.isComplexType() && !checkMapKeyIsStringLikeForJson(originalType)) {\n                return false;\n            }\n            return true;\n        } else {\n            return checkPrimitiveType(originalType, targetType);\n        }\n    }\n\n    /**\n     * forbid this original and target type\n     *   1. original type is object type\n     *   2. target type is object type\n     *   3. original type is same with target type\n     *   4. target type is null type\n     */\n    private static boolean checkPrimitiveType(DataType originalType, DataType targetType) {\n        if (!originalType.isPrimitive() || !targetType.isPrimitive()) {\n            return false;\n        }\n        if (originalType.equals(targetType)) {\n            return false;\n        }\n        if (originalType.isNullType()) {\n            return true;\n        }\n        if (originalType.isObjectType() || targetType.isObjectType()) {\n            return false;\n        }\n        if (targetType.isNullType()) {\n            return false;\n        }\n        if (targetType.isTimeLikeType() && !(originalType.isIntegralType()\n                || originalType.isStringLikeType() || originalType.isFloatLikeType()\n                || originalType.isDateTimeType() || originalType.isDateTimeV2Type())) {\n            return false;\n        }\n        return true;\n    }\n\n    /**\n     * check if complexType type which contains map, make sure key is string like for json\n     *\n     * @param complexType need to check\n     * @return true if complexType can cast to json\n     */\n    public static boolean checkMapKeyIsStringLikeForJson(DataType complexType) {\n        if (complexType.isMapType()) {\n            return ((MapType) complexType).getKeyType().isStringLikeType();\n        } else if (complexType.isArrayType()) {\n            return checkMapKeyIsStringLikeForJson(((ArrayType) complexType).getItemType());\n        } else if (complexType.isStructType()) {\n            for (StructField f : ((StructType) complexType).getFields()) {\n                return checkMapKeyIsStringLikeForJson(f.getDataType());\n            }\n        }\n        return true;\n    }\n}\n",
+      "excerpt_sha256": "592113cba56217b6f5ca8d56acfd0838f1dc713863fe76f33d1ae05c86465b32",
+      "line_start": 41,
+      "symbols": [
+        {
+          "term": "CheckCast",
+          "kind": "type_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CheckCast",
+          "kind": "code_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CheckCast",
+          "kind": "code_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CheckCast",
+          "kind": "code_reference",
+          "line": 7,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+  "round_read_bytes": 6606,
+  "cumulative_read_bytes": 196690,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+      "term": "CheckCast",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+      "term": "CheckCast",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+      "term": "CheckCast",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

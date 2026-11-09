@@ -1,0 +1,45 @@
+{
+  "hypothesis_id": "c94ed00f4c4d8ef9",
+  "hypothesis_evidence_sha256": "d19e3ec39ee6fd9f5b39edd4cf7baeb3a905a2997c3cd67d3c4d4559e148da50",
+  "path": "fe/fe-type/src/main/java/org/apache/doris/catalog/ScalarType.java",
+  "blob_id": "219a7c2384fc6ca9aff283bd4e09bc01b05225fd",
+  "fragment_request": {
+    "schema_version": "cirrodata.fragment-request/v2",
+    "fragments": [
+      {
+        "path": "fe/fe-type/src/main/java/org/apache/doris/catalog/ScalarType.java",
+        "line_start": 45,
+        "blob_id": "219a7c2384fc6ca9aff283bd4e09bc01b05225fd",
+        "anchor_symbol": "ScalarType",
+        "length": 8192,
+        "terms": [
+          "ScalarType"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Already-read getMetaData in fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowDictionariesCommand.java writes a reference to ScalarType. Inspect its exact declared type and the conditions selecting this implementation. Seek alternate paths, overloads and counterevidence; the body has not been read and this is not a necessary-file approval.",
+  "expected_observations": [
+    "exact_target_declaration",
+    "delegation_or_implementation",
+    "selection_conditions_and_counterevidence"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "inspect_written_dependency_target",
+  "written_dependency": {
+    "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowDictionariesCommand.java",
+    "source_blob_id": "a5b332ced4dbd262f03e9e528c39893d0d53ac89",
+    "source_member": "getMetaData",
+    "source_line": 66,
+    "target_qualified_name": "org.apache.doris.catalog.ScalarType",
+    "target_symbol": "ScalarType",
+    "runtime_dispatch_verified": false,
+    "binding": "written_declared_type_not_runtime_dispatch",
+    "query_sha256": [],
+    "necessary_companion": false
+  },
+  "id": "c3bffe933e666c9f3756d746bdefd806b5a4af14e3db1855311ee4fc7e0b190b"
+}

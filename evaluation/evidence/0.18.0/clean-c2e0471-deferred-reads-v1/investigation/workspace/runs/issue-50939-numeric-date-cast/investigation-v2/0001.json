@@ -1,0 +1,42 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "issue-50939-numeric-date-cast",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "ce2034025d92a3c30be79976deb310b8eae8c219363d8d3ceb2e0c95559e327f",
+  "parent_sha256": null,
+  "request_sha256": "a42bb7600e76537a0704523881cadbe9374265bcc0fbb6dbd5941f0832e614e7",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java",
+      "blob_id": "09284662cb5fa433a0a995f23374fef85e5bd27e",
+      "offset": 15067,
+      "length": 8192,
+      "terms": [
+        "visitCast"
+      ],
+      "text": "    public R visitCast(Cast cast, C context) {\n        return visit(cast, context);\n    }\n\n    public R visitUnaryArithmetic(UnaryArithmetic unaryArithmetic, C context) {\n        return visitUnaryOperator(unaryArithmetic, context);\n    }\n\n    public R visitBinaryArithmetic(BinaryArithmetic binaryArithmetic, C context) {\n        return visitBinaryOperator(binaryArithmetic, context);\n    }\n\n    public R visitAdd(Add add, C context) {\n        return visitBinaryArithmetic(add, context);\n    }\n\n    public R visitSubtract(Subtract subtract, C context) {\n        return visitBinaryArithmetic(subtract, context);\n    }\n\n    public R visitMultiply(Multiply multiply, C context) {\n        return visitBinaryArithmetic(multiply, context);\n    }\n\n    public R visitDivide(Divide divide, C context) {\n        return visitBinaryArithmetic(divide, context);\n    }\n\n    public R visitBitXor(BitXor bitXor, C context) {\n        return visitBinaryArithmetic(bitXor, context);\n    }\n\n    public R visitBitOr(BitOr bitOr, C context) {\n        return visitBinaryArithmetic(bitOr, context);\n    }\n\n    public R visitBitAnd(BitAnd bitAnd, C context) {\n        return visitBinaryArithmetic(bitAnd, context);\n    }\n\n    public R visitBitNot(BitNot bitNot, C context) {\n        return visitUnaryArithmetic(bitNot, context);\n    }\n\n    public R visitMod(Mod mod, C context) {\n        return visitBinaryArithmetic(mod, context);\n    }\n\n    public R visitWhenClause(WhenClause whenClause, C context) {\n        return visit(whenClause, context);\n    }\n\n    public R visitCaseWhen(CaseWhen caseWhen, C context) {\n        return visit(caseWhen, context);\n    }\n\n    public R visitInPredicate(InPredicate inPredicate, C context) {\n        return visit(inPredicate, context);\n    }\n\n    public R visitIsNull(IsNull isNull, C context) {\n        return visit(isNull, context);\n    }\n\n    public R visitInSubquery(InSubquery in, C context) {\n        return visitSubqueryExpr(in, context);\n    }\n\n    public R visitExistsSubquery(Exists exists, C context) {\n        return visitSubqueryExpr(exists, context);\n    }\n\n    public R visitSubqueryExpr(SubqueryExpr subqueryExpr, C context) {\n        return visit(subqueryExpr, context);\n    }\n\n    public R visitTimestampArithmetic(TimestampArithmetic arithmetic, C context) {\n        return visit(arithmetic, context);\n    }\n\n    public R visitScalarSubquery(ScalarSubquery scalar, C context) {\n        return visitSubqueryExpr(scalar, context);\n    }\n\n    public R visitGroupingScalarFunction(GroupingScalarFunction groupingScalarFunction, C context) {\n        return visit(groupingScalarFunction, context);\n    }\n\n    public R visitVirtualReference(VirtualSlotReference virtualSlotReference, C context) {\n        return visitSlotReference(virtualSlotReference, context);\n    }\n\n    public R visitArrayItemReference(ArrayItemReference arrayItemReference, C context) {\n        return visit(arrayItemReference, context);\n    }\n\n    public R visitVariableDesc(VariableDesc variableDesc, C context) {\n        return visit(variableDesc, context);\n    }\n\n    public R visitProperties(Properties properties, C context) {\n        return visit(properties, context);\n    }\n\n    public R visitInterval(Interval interval, C context) {\n        return visit(interval, context);\n    }\n\n    public R visitBoundStar(BoundStar boundStar, C context) {\n        return visit(boundStar, context);\n    }\n\n    public R visitIntegralDivide(IntegralDivide integralDivide, C context) {\n        return visitBinaryArithmetic(integralDivide, context);\n    }\n\n    public R visitOrderExpression(OrderExpression orderExpression, C context) {\n        return visit(orderExpression, context);\n    }\n\n    public R visitWindow(WindowExpression windowExpression, C context) {\n        return visit(windowExpression, context);\n    }\n\n    public R visitWindowFrame(WindowFrame windowFrame, C context) {\n        return visit(windowFrame, context);\n    }\n\n    public R visitMatch(Match match, C context) {\n        return visit(match, context);\n    }\n\n    public R visitMatchAny(MatchAny matchAny, C context) {\n        return visitMatch(matchAny, context);\n    }\n\n    public R visitMatchAll(MatchAll matchAll, C context) {\n        return visitMatch(matchAll, context);\n    }\n\n    public R visitMatchPhrase(MatchPhrase matchPhrase, C context) {\n        return visitMatch(matchPhrase, context);\n    }\n\n    public R visitMatchPhrasePrefix(MatchPhrasePrefix matchPhrasePrefix, C context) {\n        return visitMatch(matchPhrasePrefix, context);\n    }\n\n    public R visitMatchRegexp(MatchRegexp matchRegexp, C context) {\n        return visitMatch(matchRegexp, context);\n    }\n\n    public R visitMatchPhraseEdge(MatchPhraseEdge matchPhraseEdge, C context) {\n        return visitMatch(matchPhraseEdge, context);\n    }\n\n    public R visitPlaceholder(Placeholder placeholder, C context) {\n        return visit(placeholder, context);\n    }\n\n    public R visitAny(Any any, C context) {\n        return visit(any, context);\n    }\n\n    /* ********************************************************************************************\n     * Unbound expressions\n     * ********************************************************************************************/\n\n    public R visitUnboundFunction(UnboundFunction unboundFunction, C context) {\n        return visit(unboundFunction, context);\n    }\n\n    public R visitUnboundAlias(UnboundAlias unboundAlias, C context) {\n        return visitNamedExpression(unboundAlias, context);\n    }\n\n    public R visitUnboundSlot(UnboundSlot unboundSlot, C context) {\n        return visitSlot(unboundSlot, context);\n    }\n\n    public R visitUnboundStar(UnboundStar unboundStar, C context) {\n        return visitNamedExpression(unboundStar, context);\n    }\n\n    public R visitUnboundVariable(UnboundVariable unboundVariable, C context) {\n        return visit(unboundVariable, context);\n    }\n\n    public R visitDereferenceExpression(DereferenceExpression dereferenceExpression, C context) {\n        return visit(dereferenceExpression, context);\n    }\n}\n",
+      "excerpt_sha256": "cf96b6c6d153671c27b90e77c91a5fd4e2e48a1ba838296e342e94b45966ad78",
+      "line_start": 348,
+      "symbols": [
+        {
+          "term": "visitCast",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+  "round_read_bytes": 21109,
+  "cumulative_read_bytes": 21109,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": []
+}

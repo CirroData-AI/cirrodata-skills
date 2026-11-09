@@ -1,0 +1,103 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "historical-auth-67345-v1",
+  "baseline_commit": "4a9956e0a9355407b0388001b1f1d7c70ea22cd0",
+  "input_sha256": "244ea9b590f8a275cd843ef1fdfe9664768bb0e700005d7c16e80a8565b0dcb2",
+  "parent_sha256": null,
+  "request_sha256": "7b4e3fefceb0b15f9034dee090513aa6e7d949ead215b3858db5d7812150db38",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+      "blob_id": "7ce5d2a3f9dfd969adf1c2fd49b426447e96a560",
+      "offset": 1802,
+      "length": 8192,
+      "terms": [
+        "Column"
+      ],
+      "text": "public class Column implements GsonPostProcessable {\n    private static final Logger LOG = LogManager.getLogger(Column.class);\n    public static final String HIDDEN_COLUMN_PREFIX = \"__DORIS_\";\n    // all shadow indexes should have this prefix in name\n    public static final String SHADOW_NAME_PREFIX = \"__doris_shadow_\";\n    // NOTE: you should name hidden column start with '__DORIS_' !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n    public static final String DELETE_SIGN = \"__DORIS_DELETE_SIGN__\";\n    public static final String WHERE_SIGN = \"__DORIS_WHERE_SIGN__\";\n    public static final String SEQUENCE_COL = \"__DORIS_SEQUENCE_COL__\";\n    public static final String GLOBAL_ROWID_COL = \"__DORIS_GLOBAL_ROWID_COL__\";\n    public static final String ROW_STORE_COL = \"__DORIS_ROW_STORE_COL__\";\n    public static final String VERSION_COL = \"__DORIS_VERSION_COL__\";\n    public static final String SKIP_BITMAP_COL = \"__DORIS_SKIP_BITMAP_COL__\";\n    public static final String ICEBERG_ROWID_COL = \"__DORIS_ICEBERG_ROWID_COL__\";\n    // For time-travel (FOR VERSION/TIME AS OF) on duplicate / mow tables with row binlog enabled.\n    public static final String COMMIT_TSO_COL = \"__DORIS_COMMIT_TSO_COL__\";\n    public static final String ROW_LSN_COL = \"__DORIS_ROW_LSN_COL__\";\n    // table stream columns\n    public static final String STREAM_CHANGE_TYPE_COL = \"__DORIS_STREAM_CHANGE_TYPE_COL__\";\n    public static final String STREAM_SEQ_COL = \"__DORIS_STREAM_SEQUENCE_COL__\";\n    public static final String STREAM_LSN_COL = \"__DORIS_STREAM_LSN_COL__\";\n    // NOTE: you should name hidden column start with '__DORIS_' !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n\n    private static final String COLUMN_ARRAY_CHILDREN = \"item\";\n    private static final String COLUMN_AGG_ARGUMENT_CHILDREN = \"argument\";\n    public static final int COLUMN_UNIQUE_ID_INIT_VALUE = -1;\n    public static final int BINLOG_LSN_AUTO_INC_ID = -1;\n    private static final String COLUMN_MAP_KEY = \"key\";\n    private static final String COLUMN_MAP_VALUE = \"value\";\n    public static final Column STREAM_SEQ_VIRTUAL_COLUMN =\n            new Column(STREAM_SEQ_COL, Type.BIGINT, false, null, true, null, false);\n    public static final Column STREAM_LSN_VIRTUAL_COLUMN =\n            new Column(STREAM_LSN_COL, Type.BIGINT, false, null, true, null, false);\n    public static final Column STREAM_CHANGE_TYPE_VIRTUAL_COLUMN =\n            new Column(STREAM_CHANGE_TYPE_COL, Type.STRING, false, null, true, null, false);\n\n    // columns for binlog schema\n    // explicit columns\n    public static final String BINLOG_TSO_COL = \"__DORIS_BINLOG_TSO__\";\n    public static final String BINLOG_LSN_COL = \"__DORIS_BINLOG_LSN__\";\n    // implicit columns\n    public static final String BINLOG_OPERATION_COL = \"__DORIS_BINLOG_OP__\";\n    public static final String BINLOG_BEFORE_PREFIX = \"__BEFORE__\";\n\n    public static String generateBeforeColName(String colName) {\n        return BINLOG_BEFORE_PREFIX + colName + \"__\";\n    }\n\n    public static Column generateRowBinlogKeyColumn(Column column) {\n        Column keyColumn = new Column(column);\n        keyColumn.setComment(\"key (\" + column.getName() + \")\");\n        return keyColumn;\n    }\n\n    public static Column generateAfterValueColumn(Column column) {\n        Column afterValueColumn = new Column(column);\n        afterValueColumn.setComment(\"after value (\" + column.getName() + \")\");\n        afterValueColumn.setAggregationType(AggregateType.NONE, true);\n        afterValueColumn.setIsAllowNull(true);\n        // clear default value\n        afterValueColumn.defaultValue = null;\n        afterValueColumn.defaultValueExprDef = null;\n        afterValueColumn.realDefaultValue = null;\n        return afterValueColumn;\n    }\n\n    public static Column generateBeforeValueColumn(Column column) {\n        Column beforeValueColumn = new Column(column);\n        beforeValueColumn.setName(Column.generateBeforeColName(column.getName()));\n        beforeValueColumn.setComment(\"before value (\" + column.getName() + \")\");\n        beforeValueColumn.setIsVisible(true);\n        beforeValueColumn.setAggregationType(AggregateType.NONE, true);\n        beforeValueColumn.setIsAllowNull(true);\n        // clear default value\n        beforeValueColumn.defaultValue = null;\n        beforeValueColumn.defaultValueExprDef = null;\n        beforeValueColumn.realDefaultValue = null;\n        return beforeValueColumn;\n    }\n\n    @SerializedName(value = \"name\")\n    private String name;\n    @SerializedName(value = \"type\")\n    private Type type;\n    // column is key: aggregate type is null\n    // column is not key and has no aggregate type: aggregate type is none\n    // column is not key and has aggregate type: aggregate type is name of aggregate function.\n    @SerializedName(value = \"aggregationType\")\n    private AggregateType aggregationType;\n\n    // if isAggregationTypeImplicit is true, the actual aggregation type will not be shown in show create table\n    // the key type of table is duplicate or unique: the isAggregationTypeImplicit of value columns are true\n    // other cases: the isAggregationTypeImplicit is false\n    @SerializedName(value = \"isAggregationTypeImplicit\")\n    private boolean isAggregationTypeImplicit;\n    @SerializedName(value = \"isKey\")\n    private boolean isKey;\n    @SerializedName(value = \"isAllowNull\")\n    private boolean isAllowNull;\n    // Runtime-only schema change intent; do not persist it as part of the table schema.\n    private transient boolean nullableSpecified;\n    // Runtime-only schema change intent; do not persist it as part of the table schema.\n    private transient boolean commentSpecified;\n    @SerializedName(value = \"isAutoInc\")\n    private boolean isAutoInc;\n\n    @SerializedName(value = \"autoIncInitValue\")\n    private long autoIncInitValue;\n    @SerializedName(value = \"defaultValue\")\n    private String defaultValue;\n    // Request-scoped connector write-default expression. It is intentionally not persisted or rendered by\n    // DESCRIBE/SHOW CREATE; ConnectorColumnConverter sets it only on the pinned columns used by write analysis.\n    private transient String connectorDefaultValueSql;\n    @SerializedName(value = \"comment\")\n    private String comment;\n    @SerializedName(value = \"children\")\n    private List<Column> children;\n    /**\n     * This is similar as `defaultValue`. Differences are:\n     * 1. `realDefaultValue` indicates the **default underlying literal**.\n     * 2. Instead, `defaultValue` indicates the **original expression** which is specified by users.\n     *\n     * For example, if user create a table with (columnA, DATETIME, DEFAULT CURRENT_TIMESTAMP)\n     * `realDefaultValue` here is current date time while `defaultValue` is `CURRENT_TIMESTAMP`.\n     */\n    @SerializedName(value = \"realDefaultValue\")\n    private String realDefaultValue;\n    // Define expr may exist in two forms, one is analyzed, and the other is not analyzed.\n    // Currently, analyzed define expr is only used when creating materialized views,\n    // so the define expr in RollupJob must be analyzed.\n    // In other cases, such as define expr in `MaterializedIndexMeta`, it may not be analyzed after being replayed.\n    private Expr defineExpr; // use to define column in materialize view\n    private String defineName = null;\n    @SerializedName(value = \"visible\")\n    private boolean visible;\n    @SerializedName(value = \"defaultValueExprDef\")\n    private DefaultValueExprDef defaultValueExprDef; // used for default value\n\n    @SerializedName(value = \"uniqueId\")\n    private int uniqueId;\n\n    @SerializedName(value = \"clusterKeyId\")\n    private int clusterKeyId = -1;\n\n    private boolean isCompoundKey = false;\n\n    // Marks a connector-reserved passthrough column (e.g. iceberg v3 row-lineage _row_id /\n    // _last_updated_sequence_number). Set by ConnectorColumnConverter from the connector-declared\n    // ConnectorColumn.reservedPassthrough(); read by engine MERGE/UPDATE and sink binding so they recognize the\n    // synthetic passthrough column generically instead of string-matching source column names. NOT persisted\n    // (no @SerializedName on purpose): it is an external-table-only marker rebuilt each load from connector\n    // metadata and",
+      "excerpt_sha256": "608da5648b4f6961e9acb5acc00e0512d578b35cb13ee9331c3183472b2443d4",
+      "line_start": 49,
+      "symbols": [
+        {
+          "term": "Column",
+          "kind": "type_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Column",
+          "kind": "code_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Column",
+          "kind": "code_reference",
+          "line": 30,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Column",
+          "kind": "code_reference",
+          "line": 31,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Column",
+          "kind": "code_reference",
+          "line": 32,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Column",
+          "kind": "code_reference",
+          "line": 33,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+  "round_read_bytes": 48155,
+  "cumulative_read_bytes": 48155,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+      "term": "Column",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+      "term": "Column",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+      "term": "Column",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+      "term": "Column",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+      "term": "Column",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

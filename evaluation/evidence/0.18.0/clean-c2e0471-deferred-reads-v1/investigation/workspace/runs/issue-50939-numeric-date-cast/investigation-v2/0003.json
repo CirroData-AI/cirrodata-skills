@@ -1,0 +1,105 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "issue-50939-numeric-date-cast",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "ce2034025d92a3c30be79976deb310b8eae8c219363d8d3ceb2e0c95559e327f",
+  "parent_sha256": "c610cf2f9b331a83af31872dcdf65ee336cd3195dc1362e630d9713b2191f494",
+  "request_sha256": "8459e62bd05040c24d68558b136a49473ed808d216c3f388dc8af922ed6fff8d",
+  "sequence": 3,
+  "fragments": [
+    {
+      "path": "be/src/vec/data_types/convert_field_to_type.cpp",
+      "blob_id": "5a50b446b9b95b97a2f310342f26d94f5929a2af",
+      "offset": 8329,
+      "length": 8192,
+      "terms": [
+        "convert_numeric_type_impl"
+      ],
+      "text": "Field convert_numeric_type_impl(const Field& from) {\n    To result;\n    if (!accurate::convertNumeric(from.get<From>(), result)) {\n        return {};\n    }\n    return result;\n}\n\ntemplate <typename To>\nvoid convert_numric_type(const Field& from, const IDataType& type, Field* to) {\n    if (from.get_type() == Field::Types::UInt64) {\n        *to = convert_numeric_type_impl<UInt64, To>(from);\n    } else if (from.get_type() == Field::Types::Int64) {\n        *to = convert_numeric_type_impl<Int64, To>(from);\n    } else if (from.get_type() == Field::Types::Float64) {\n        *to = convert_numeric_type_impl<Float64, To>(from);\n    } else if (from.get_type() == Field::Types::UInt128) {\n        // *to = convert_numeric_type_impl<UInt128, To>(from);\n    } else if (from.get_type() == Field::Types::Int128) {\n        *to = convert_numeric_type_impl<Int128, To>(from);\n    } else {\n        throw doris::Exception(ErrorCode::INVALID_ARGUMENT,\n                               \"Type mismatch in IN or VALUES section. Expected: {}. Got: {}\",\n                               type.get_name(), from.get_type());\n    }\n}\n\nvoid convert_field_to_typeImpl(const Field& src, const IDataType& type,\n                               const IDataType* from_type_hint, Field* to) {\n    if (from_type_hint && from_type_hint->equals(type)) {\n        *to = src;\n        return;\n    }\n    WhichDataType which_type(type);\n    // TODO add more types\n    if (type.is_value_represented_by_number() && src.get_type() != Field::Types::String) {\n        if (which_type.is_uint8()) {\n            return convert_numric_type<UInt8>(src, type, to);\n        }\n        if (which_type.is_uint16()) {\n            return convert_numric_type<UInt16>(src, type, to);\n        }\n        if (which_type.is_uint32()) {\n            return convert_numric_type<UInt32>(src, type, to);\n        }\n        if (which_type.is_uint64()) {\n            return convert_numric_type<UInt64>(src, type, to);\n        }\n        if (which_type.is_uint128()) {\n            // return convert_numric_type<UInt128>(src, type, to);\n        }\n        if (which_type.is_int8()) {\n            return convert_numric_type<Int8>(src, type, to);\n        }\n        if (which_type.is_int16()) {\n            return convert_numric_type<Int16>(src, type, to);\n        }\n        if (which_type.is_int32()) {\n            return convert_numric_type<Int32>(src, type, to);\n        }\n        if (which_type.is_int64()) {\n            return convert_numric_type<Int64>(src, type, to);\n        }\n        if (which_type.is_int128()) {\n            return convert_numric_type<Int128>(src, type, to);\n        }\n        if (which_type.is_float32()) {\n            return convert_numric_type<Float32>(src, type, to);\n        }\n        if (which_type.is_float64()) {\n            return convert_numric_type<Float64>(src, type, to);\n        }\n        if ((which_type.is_date() || which_type.is_date_time()) &&\n            src.get_type() == Field::Types::UInt64) {\n            /// We don't need any conversion UInt64 is under type of Date and DateTime\n            *to = src;\n            return;\n        }\n    } else if (which_type.is_string_or_fixed_string()) {\n        if (src.get_type() == Field::Types::String) {\n            *to = src;\n            return;\n        }\n        // TODO this is a very simple translator, support more complex types\n        *to = apply_visitor(FieldVisitorToStringSimple(), src);\n        return;\n    } else if (which_type.is_json()) {\n        if (src.get_type() == Field::Types::JSONB) {\n            *to = src;\n            return;\n        }\n        JsonbWriter writer;\n        Field::dispatch([&writer](const auto& value) { FieldVisitorToJsonb()(value, &writer); },\n                        src);\n        *to = JsonbField(writer.getOutput()->getBuffer(), writer.getOutput()->getSize());\n        return;\n    } else if (which_type.is_variant_type()) {\n        if (src.get_type() == Field::Types::VariantMap) {\n            *to = src;\n            return;\n        }\n        throw doris::Exception(ErrorCode::INVALID_ARGUMENT,\n                               \"Type mismatch in IN or VALUES section. Expected: {}. Got: {}\",\n                               type.get_name(), src.get_type());\n        return;\n    } else if (const DataTypeArray* type_array = typeid_cast<const DataTypeArray*>(&type)) {\n        if (src.get_type() == Field::Types::Array) {\n            const Array& src_arr = src.get<Array>();\n            size_t src_arr_size = src_arr.size();\n            const auto& element_type = *(type_array->get_nested_type());\n            Array res(src_arr_size);\n            for (size_t i = 0; i < src_arr_size; ++i) {\n                convert_field_to_type(src_arr[i], element_type, &res[i]);\n                if (res[i].is_null() && !element_type.is_nullable()) {\n                    throw doris::Exception(ErrorCode::INVALID_ARGUMENT, \"Cannot convert NULL to {}\",\n                                           element_type.get_name());\n                }\n            }\n            *to = Field(res);\n            return;\n        }\n    }\n    throw doris::Exception(ErrorCode::INVALID_ARGUMENT,\n                           \"Type mismatch in IN or VALUES section. Expected: {}. Got: {}\",\n                           type.get_name(), src.get_type());\n}\n} // namespace\nvoid convert_field_to_type(const Field& from_value, const IDataType& to_type, Field* to,\n                           const IDataType* from_type_hint) {\n    if (from_value.is_null()) {\n        *to = from_value;\n        return;\n    }\n    if (from_type_hint && from_type_hint->equals(to_type)) {\n        *to = from_value;\n        return;\n    }\n    if (const auto* nullable_type = typeid_cast<const DataTypeNullable*>(&to_type)) {\n        const IDataType& nested_type = *nullable_type->get_nested_type();\n        /// NULL remains NULL after any conversion.\n        if (WhichDataType(nested_type).is_nothing()) {\n            *to = {};\n            return;\n        }\n        if (from_type_hint && from_type_hint->equals(nested_type)) {\n            *to = from_value;\n            return;\n        }\n        return convert_field_to_typeImpl(from_value, nested_type, from_type_hint, to);\n    } else {\n        return convert_field_to_typeImpl(from_value, to_type, from_type_hint, to);\n    }\n}\n} // namespace doris::vectorized\n",
+      "excerpt_sha256": "b0d0fc30253291daa1c4495d708f06acf5550700ae17a7591979b29aced2d67e",
+      "line_start": 185,
+      "symbols": [
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "code_reference",
+          "line": 12,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "code_reference",
+          "line": 14,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "code_reference",
+          "line": 16,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "code_reference",
+          "line": 20,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "comment_reference",
+          "line": 18,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+  "round_read_bytes": 14614,
+  "cumulative_read_bytes": 40944,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "be/src/vec/data_types/convert_field_to_type.cpp",
+      "term": "convert_numeric_type_impl",
+      "candidate_targets": [
+        "be/src/vec/data_types/convert_field_to_type.cpp"
+      ],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "be/src/vec/data_types/convert_field_to_type.cpp",
+      "term": "convert_numeric_type_impl",
+      "candidate_targets": [
+        "be/src/vec/data_types/convert_field_to_type.cpp"
+      ],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "be/src/vec/data_types/convert_field_to_type.cpp",
+      "term": "convert_numeric_type_impl",
+      "candidate_targets": [
+        "be/src/vec/data_types/convert_field_to_type.cpp"
+      ],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "be/src/vec/data_types/convert_field_to_type.cpp",
+      "term": "convert_numeric_type_impl",
+      "candidate_targets": [
+        "be/src/vec/data_types/convert_field_to_type.cpp"
+      ],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

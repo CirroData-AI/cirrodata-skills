@@ -1,0 +1,45 @@
+{
+  "hypothesis_id": "c1c510d3b7b92914",
+  "hypothesis_evidence_sha256": "6bd5791ebf3a87efc5fe985fcd96dd3aad80c74ef9611fb0f7b175550530dff5",
+  "path": "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+  "blob_id": "7ce5d2a3f9dfd969adf1c2fd49b426447e96a560",
+  "fragment_request": {
+    "schema_version": "cirrodata.fragment-request/v2",
+    "fragments": [
+      {
+        "path": "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+        "line_start": 49,
+        "blob_id": "7ce5d2a3f9dfd969adf1c2fd49b426447e96a560",
+        "anchor_symbol": "Column",
+        "length": 8192,
+        "terms": [
+          "Column"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Already-read getMetaData in fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ExplainDictionaryCommand.java writes a reference to Column. Inspect its exact declared type and the conditions selecting this implementation. Seek alternate paths, overloads and counterevidence; the body has not been read and this is not a necessary-file approval.",
+  "expected_observations": [
+    "exact_target_declaration",
+    "delegation_or_implementation",
+    "selection_conditions_and_counterevidence"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "inspect_written_dependency_target",
+  "written_dependency": {
+    "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ExplainDictionaryCommand.java",
+    "source_blob_id": "c6a6fa449c727a94835154cf1e53e1b1833d0101",
+    "source_member": "getMetaData",
+    "source_line": 60,
+    "target_qualified_name": "org.apache.doris.catalog.Column",
+    "target_symbol": "Column",
+    "runtime_dispatch_verified": false,
+    "binding": "written_declared_type_not_runtime_dispatch",
+    "query_sha256": [],
+    "necessary_companion": false
+  },
+  "id": "011b1742dab9018e39304c4aa292c02ac0421a550ed5035839ce47cfe6d66663"
+}

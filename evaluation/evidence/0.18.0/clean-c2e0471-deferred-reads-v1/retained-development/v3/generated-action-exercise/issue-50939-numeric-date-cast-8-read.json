@@ -1,0 +1,107 @@
+{
+  "report_path": "/private/tmp/v018-line-anchor-20261109-v3/workspace/runs/issue-50939-numeric-date-cast/investigation-v2/0008.json",
+  "sha256": "a279d3c25ed8aa3cac030e0f4dea596fb34ee07d083e942653001fff2d743e29",
+  "report": {
+    "schema_version": "cirrodata.fragment-investigation/v1",
+    "run_id": "issue-50939-numeric-date-cast",
+    "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "input_sha256": "6892bfd37db0b5e8594ef84c4aa74d8dc3c54c178c10f78baf036ef8bba77ff6",
+    "parent_sha256": "f5f3b3fcf91cf186c45234a74486df7125acaa95d497a3b55ae5b5c2b5346ebe",
+    "request_sha256": "cfa5b50ac04fb88b5dc973533d78aa6aee23e79a5b98ab071a2c99743de83fce",
+    "sequence": 8,
+    "fragments": [
+      {
+        "path": "be/src/vec/functions/function_cast.h",
+        "blob_id": "2d051bf51b03c7afc293c96f7c8dad16b71d8fee",
+        "offset": 61024,
+        "length": 8192,
+        "terms": [
+          "FunctionConvert"
+        ],
+        "text": "class FunctionConvert : public IFunction {\npublic:\n    using Monotonic = MonotonicityImpl;\n\n    static constexpr auto name = Name::name;\n\n    static FunctionPtr create() { return std::make_shared<FunctionConvert>(); }\n\n    String get_name() const override { return name; }\n\n    bool is_variadic() const override { return true; }\n    size_t get_number_of_arguments() const override { return 0; }\n\n    // This function should not be called for get DateType Ptr\n    // using the FunctionCast::get_return_type_impl\n    DataTypePtr get_return_type_impl(const ColumnsWithTypeAndName& arguments) const override {\n        return std::make_shared<ToDataType>();\n    }\n\n    ColumnNumbers get_arguments_that_are_always_constant() const override { return {1}; }\n\n    Status execute_impl(FunctionContext* context, Block& block, const ColumnNumbers& arguments,\n                        size_t result, size_t input_rows_count) const override {\n        if (!arguments.size()) {\n            return Status::RuntimeError(\"Function {} expects at least 1 arguments\", get_name());\n        }\n\n        const IDataType* from_type = block.get_by_position(arguments[0]).type.get();\n\n        Status ret_status;\n        /// Generic conversion of any type to String.\n        if constexpr (std::is_same_v<ToDataType, DataTypeString>) {\n            return ConvertImplGenericToString::execute(block, arguments, result);\n        } else {\n            auto call = [&](const auto& types) -> bool {\n                using Types = std::decay_t<decltype(types)>;\n                using LeftDataType = typename Types::LeftType;\n                using RightDataType = typename Types::RightType;\n\n                // now, cast to decimal do not execute the code\n                if constexpr (IsDataTypeDecimal<RightDataType>) {\n                    if (arguments.size() != 2) {\n                        ret_status = Status::RuntimeError(\n                                \"Function {} expects 2 arguments for Decimal.\", get_name());\n                        return true;\n                    }\n\n                    const ColumnWithTypeAndName& scale_column = block.get_by_position(result);\n                    ret_status = ConvertImpl<LeftDataType, RightDataType, Name>::execute(\n                            context, block, arguments, result, input_rows_count,\n                            scale_column.type->get_scale());\n                } else if constexpr (IsDataTypeDateTimeV2<RightDataType>) {\n                    const ColumnWithTypeAndName& scale_column = block.get_by_position(result);\n                    ret_status = ConvertImpl<LeftDataType, RightDataType, Name>::execute(\n                            context, block, arguments, result, input_rows_count,\n                            scale_column.type->get_scale());\n                } else {\n                    ret_status = ConvertImpl<LeftDataType, RightDataType, Name>::execute(\n                            context, block, arguments, result, input_rows_count);\n                }\n                return true;\n            };\n\n            bool done = call_on_index_and_data_type<ToDataType>(from_type->get_type_id(), call);\n            if (!done) {\n                ret_status = Status::RuntimeError(\n                        \"Illegal type {} of argument of function {}\",\n                        block.get_by_position(arguments[0]).type->get_name(), get_name());\n            }\n            return ret_status;\n        }\n    }\n\n    Monotonicity get_monotonicity_for_range(const IDataType& type, const Field& left,\n                                            const Field& right) const override {\n        return Monotonic::get(type, left, right);\n    }\n};\n\nusing FunctionToUInt8 = FunctionConvert<DataTypeUInt8, NameToUInt8, ToNumberMonotonicity<UInt8>>;\nusing FunctionToUInt16 =\n        FunctionConvert<DataTypeUInt16, NameToUInt16, ToNumberMonotonicity<UInt16>>;\nusing FunctionToUInt32 =\n        FunctionConvert<DataTypeUInt32, NameToUInt32, ToNumberMonotonicity<UInt32>>;\nusing FunctionToUInt64 =\n        FunctionConvert<DataTypeUInt64, NameToUInt64, ToNumberMonotonicity<UInt64>>;\nusing FunctionToInt8 = FunctionConvert<DataTypeInt8, NameToInt8, ToNumberMonotonicity<Int8>>;\nusing FunctionToInt16 = FunctionConvert<DataTypeInt16, NameToInt16, ToNumberMonotonicity<Int16>>;\nusing FunctionToInt32 = FunctionConvert<DataTypeInt32, NameToInt32, ToNumberMonotonicity<Int32>>;\nusing FunctionToInt64 = FunctionConvert<DataTypeInt64, NameToInt64, ToNumberMonotonicity<Int64>>;\nusing FunctionToInt128 =\n        FunctionConvert<DataTypeInt128, NameToInt128, ToNumberMonotonicity<Int128>>;\nusing FunctionToFloat32 =\n        FunctionConvert<DataTypeFloat32, NameToFloat32, ToNumberMonotonicity<Float32>>;\nusing FunctionToFloat64 =\n        FunctionConvert<DataTypeFloat64, NameToFloat64, ToNumberMonotonicity<Float64>>;\n\nusing FunctionToTimeV2 =\n        FunctionConvert<DataTypeTimeV2, NameToFloat64, ToNumberMonotonicity<Float64>>;\nusing FunctionToString = FunctionConvert<DataTypeString, NameToString, ToStringMonotonicity>;\nusing FunctionToDecimal32 =\n        FunctionConvert<DataTypeDecimal<Decimal32>, NameToDecimal32, UnknownMonotonicity>;\nusing FunctionToDecimal64 =\n        FunctionConvert<DataTypeDecimal<Decimal64>, NameToDecimal64, UnknownMonotonicity>;\nusing FunctionToDecimal128 =\n        FunctionConvert<DataTypeDecimal<Decimal128V2>, NameToDecimal128, UnknownMonotonicity>;\nusing FunctionToDecimal128V3 =\n        FunctionConvert<DataTypeDecimal<Decimal128V3>, NameToDecimal128V3, UnknownMonotonicity>;\nusing FunctionToDecimal256 =\n        FunctionConvert<DataTypeDecimal<Decimal256>, NameToDecimal256, UnknownMonotonicity>;\nusing FunctionToIPv4 = FunctionConvert<DataTypeIPv4, NameToIPv4, UnknownMonotonicity>;\nusing FunctionToIPv6 = FunctionConvert<DataTypeIPv6, NameToIPv6, UnknownMonotonicity>;\nusing FunctionToDate = FunctionConvert<DataTypeDate, NameToDate, UnknownMonotonicity>;\nusing FunctionToDateTime = FunctionConvert<DataTypeDateTime, NameToDateTime, UnknownMonotonicity>;\nusing FunctionToDateV2 = FunctionConvert<DataTypeDateV2, NameToDate, UnknownMonotonicity>;\nusing FunctionToDateTimeV2 =\n        FunctionConvert<DataTypeDateTimeV2, NameToDateTime, UnknownMonotonicity>;\n\ntemplate <typename DataType>\nstruct FunctionTo;\n\ntemplate <>\nstruct FunctionTo<DataTypeUInt8> {\n    using Type = FunctionToUInt8;\n};\ntemplate <>\nstruct FunctionTo<DataTypeUInt16> {\n    using Type = FunctionToUInt16;\n};\ntemplate <>\nstruct FunctionTo<DataTypeUInt32> {\n    using Type = FunctionToUInt32;\n};\ntemplate <>\nstruct FunctionTo<DataTypeUInt64> {\n    using Type = FunctionToUInt64;\n};\ntemplate <>\nstruct FunctionTo<DataTypeInt8> {\n    using Type = FunctionToInt8;\n};\ntemplate <>\nstruct FunctionTo<DataTypeInt16> {\n    using Type = FunctionToInt16;\n};\ntemplate <>\nstruct FunctionTo<DataTypeInt32> {\n    using Type = FunctionToInt32;\n};\ntemplate <>\nstruct FunctionTo<DataTypeInt64> {\n    using Type = FunctionToInt64;\n};\ntemplate <>\nstruct FunctionTo<DataTypeInt128> {\n    using Type = FunctionToInt128;\n};\ntemplate <>\nstruct FunctionTo<DataTypeFloat32> {\n    using Type = FunctionToFloat32;\n};\ntemplate <>\nstruct FunctionTo<DataTypeFloat64> {\n    using Type = FunctionToFloat64;\n};\ntemplate <>\nstruct FunctionTo<DataTypeDecimal<Decimal32>> {\n    using Type = FunctionToDecimal32;\n};\ntemplate <>\nstruct FunctionTo<DataTypeDecimal<Decimal64>> {\n    using Type = FunctionToDecimal64;\n};\ntemplate <>\nstruct FunctionTo<DataTypeDecimal<Decimal128V2>> {\n    using Type = FunctionToDecimal128;\n};\ntemplate <>\nstruct FunctionTo<DataTypeDecimal<Decimal128V3>> {\n    using Type = FunctionToDecimal128V3;\n};\ntemplate <>\nstruct FunctionTo<DataTypeDecimal<Decimal256>> {\n    using Type = FunctionToDecimal256;\n};\ntemplate <>\nstruct FunctionTo<DataTypeIPv4> {\n    using Type = FunctionToIPv4;\n};\ntemplate <>\nstruct FunctionTo<DataTypeIPv6> {\n    using Type = FunctionToIPv6;\n};\ntemplate <>\nstruct FunctionTo<DataTypeDate> {\n    using Type = FunctionToDate;\n};\ntemplate <>\nstruct FunctionTo<DataTypeDateTime> {\n    using Type = FunctionToDateTime;\n};\ntemplate <>\nstruct FunctionTo<DataTypeDateV2> {\n    using Type = FunctionToDateV2;\n};\ntemplate <>\nstruct FunctionTo<DataTypeDateTimeV2> {\n    using Type = Functio",
+        "excerpt_sha256": "bb1b3c5f25c982cf3c156aaf01edb6df8a974986d25c1eb26e797f0da92612b1",
+        "line_start": 1360,
+        "symbols": [
+          {
+            "term": "FunctionConvert",
+            "kind": "type_definition",
+            "line": 1,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "FunctionConvert",
+            "kind": "code_reference",
+            "line": 7,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "FunctionConvert",
+            "kind": "code_reference",
+            "line": 80,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "FunctionConvert",
+            "kind": "code_reference",
+            "line": 82,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "FunctionConvert",
+            "kind": "code_reference",
+            "line": 84,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "FunctionConvert",
+            "kind": "code_reference",
+            "line": 86,
+            "confidence": "lexical_only"
+          }
+        ],
+        "reused": false
+      }
+    ],
+    "producer_sha256": "861072a7a92e4eba68dc1416bafb86ed98f04775b3b80dee001228bdc8c68153",
+    "round_read_bytes": 0,
+    "cumulative_read_bytes": 201655,
+    "cache_read_bytes": 125889,
+    "allowed_files": [],
+    "required_tests": [],
+    "automatic_mutation_authorized": false,
+    "semantic_correctness": "not_evaluated",
+    "selection_source": "explicit_caller_request",
+    "symbol_relations": [
+      {
+        "source": "be/src/vec/functions/function_cast.h",
+        "term": "FunctionConvert",
+        "candidate_targets": [],
+        "confidence": "fragment_lexical_only"
+      },
+      {
+        "source": "be/src/vec/functions/function_cast.h",
+        "term": "FunctionConvert",
+        "candidate_targets": [],
+        "confidence": "fragment_lexical_only"
+      },
+      {
+        "source": "be/src/vec/functions/function_cast.h",
+        "term": "FunctionConvert",
+        "candidate_targets": [],
+        "confidence": "fragment_lexical_only"
+      },
+      {
+        "source": "be/src/vec/functions/function_cast.h",
+        "term": "FunctionConvert",
+        "candidate_targets": [],
+        "confidence": "fragment_lexical_only"
+      },
+      {
+        "source": "be/src/vec/functions/function_cast.h",
+        "term": "FunctionConvert",
+        "candidate_targets": [],
+        "confidence": "fragment_lexical_only"
+      }
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "issue-50939-numeric-date-cast",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "ce2034025d92a3c30be79976deb310b8eae8c219363d8d3ceb2e0c95559e327f",
+  "parent_sha256": "9ba77bee980bc683f70b839ad83ded3c851f0840927b077a479fc9889b12a96a",
+  "request_sha256": "2beb75dc609dc0ebe8e3fe4f2e6f7051bf5e3a5c465aee84943d96d94f72c43b",
+  "sequence": 5,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/CastExpr.java",
+      "blob_id": "322588f6d3fa2f940cb3c38a41b1ba77c08d08e1",
+      "offset": 2218,
+      "length": 8192,
+      "terms": [
+        "CastExpr"
+      ],
+      "text": "public class CastExpr extends Expr {\n    private static final Logger LOG = LogManager.getLogger(CastExpr.class);\n\n    // Only set for explicit casts. Null for implicit casts.\n    @SerializedName(\"ttd\")\n    private TypeDef targetTypeDef;\n\n    // True if this is a \"pre-analyzed\" implicit cast.\n    @SerializedName(\"ii\")\n    private boolean isImplicit;\n\n    // True if this cast does not change the type.\n    private boolean noOp = false;\n\n    private boolean notFold = false;\n\n    private static final Map<Pair<Type, Type>, Function.NullableMode> TYPE_NULLABLE_MODE;\n\n    static {\n        TYPE_NULLABLE_MODE = Maps.newHashMap();\n        for (ScalarType fromType : Type.getSupportedTypes()) {\n            if (fromType.isNull()) {\n                continue;\n            }\n            for (ScalarType toType : Type.getSupportedTypes()) {\n                if (toType.isNull()) {\n                    continue;\n                }\n                if (fromType.isStringType() && !toType.isStringType()) {\n                    TYPE_NULLABLE_MODE.put(Pair.of(fromType, toType), Function.NullableMode.ALWAYS_NULLABLE);\n                } else if (!fromType.isDateType() && toType.isDateType()) {\n                    TYPE_NULLABLE_MODE.put(Pair.of(fromType, toType), Function.NullableMode.ALWAYS_NULLABLE);\n                } else {\n                    TYPE_NULLABLE_MODE.put(Pair.of(fromType, toType), Function.NullableMode.DEPEND_ON_ARGUMENT);\n                }\n            }\n        }\n    }\n\n    // only used restore from readFields.\n    private CastExpr() {\n\n    }\n\n    public CastExpr(Type targetType, Expr e) {\n        super();\n        Preconditions.checkArgument(targetType.isValid());\n        Preconditions.checkNotNull(e);\n        type = targetType;\n        targetTypeDef = null;\n        isImplicit = true;\n\n        children.add(e);\n\n        try {\n            analyze();\n        } catch (AnalysisException ex) {\n            LOG.warn(\"Implicit casts fail\", ex);\n            Preconditions.checkState(false,\n                    \"Implicit casts should never throw analysis exception.\");\n        }\n        analysisDone();\n    }\n\n    /**\n     * Just use for nereids, put analyze() in finalizeImplForNereids\n     */\n    public CastExpr(Type targetType, Expr e, Void v) {\n        Preconditions.checkArgument(targetType.isValid());\n        Preconditions.checkNotNull(e, \"cast child is null\");\n        opcode = TExprOpcode.CAST;\n        type = targetType;\n        targetTypeDef = null;\n        isImplicit = true;\n        children.add(e);\n\n        noOp = Type.matchExactType(e.type, type, true);\n        if (noOp) {\n            // For decimalv2, we do not perform an actual cast between different precision/scale. Instead, we just\n            // set the target type as the child's type.\n            if (type.isDecimalV2() && e.type.isDecimalV2()) {\n                getChild(0).setType(type);\n            }\n            // as the targetType have struct field name, if use the default name will be\n            // like col1,col2, col3... in struct, and the filed name is import in BE.\n            if (type.isStructType() && e.type.isStructType()) {\n                getChild(0).setType(type);\n            }\n            analysisDone();\n            return;\n        }\n\n        if (e.type.isNull()) {\n            analysisDone();\n            return;\n        }\n\n        // new function\n        if (type.isScalarType()) {\n            Type from = getActualArgTypes(collectChildReturnTypes())[0];\n            Type to = getActualType(type);\n            NullableMode nullableMode = TYPE_NULLABLE_MODE.get(Pair.of(from, to));\n            // for complex type cast to jsonb we make ret is always nullable\n            if (from.isComplexType() && type.isJsonbType()) {\n                nullableMode = Function.NullableMode.ALWAYS_NULLABLE;\n            }\n            if (from.isVariantType() || type.isVariantType()) {\n                nullableMode = Function.NullableMode.DEPEND_ON_ARGUMENT;\n            }\n            Preconditions.checkState(nullableMode != null,\n                    \"cannot find nullable node for cast from \" + from + \" to \" + to);\n            fn = new Function(new FunctionName(getFnName(type)), Lists.newArrayList(e.type), type,\n                    false, true, nullableMode);\n        } else {\n            createComplexTypeCastFunction();\n        }\n\n        analysisDone();\n    }\n\n    /**\n     * Copy c'tor used in clone().\n     */\n    public CastExpr(TypeDef targetTypeDef, Expr e) {\n        Preconditions.checkNotNull(targetTypeDef);\n        Preconditions.checkNotNull(e);\n        this.targetTypeDef = targetTypeDef;\n        isImplicit = false;\n        children.add(e);\n    }\n\n    protected CastExpr(CastExpr other) {\n        super(other);\n        targetTypeDef = other.targetTypeDef;\n        isImplicit = other.isImplicit;\n        noOp = other.noOp;\n        nullableFromNereids = other.nullableFromNereids;\n    }\n\n    private static String getFnName(Type targetType) {\n        return \"castTo\" + targetType.getPrimitiveType().toString();\n    }\n\n    public TypeDef getTargetTypeDef() {\n        return targetTypeDef;\n    }\n\n    public static void initBuiltins(FunctionSet functionSet) {\n        for (Type fromType : Type.getTrivialTypes()) {\n            if (fromType.isNull()) {\n                continue;\n            }\n            for (Type toType : Type.getTrivialTypes()) {\n                functionSet.addBuiltinBothScalaAndVectorized(ScalarFunction.createBuiltin(getFnName(toType),\n                        toType, TYPE_NULLABLE_MODE.get(Pair.of(fromType, toType)),\n                        Lists.newArrayList(fromType), false,\n                        null, null, null, true));\n            }\n        }\n    }\n\n    @Override\n    public Expr clone() {\n        return new CastExpr(this);\n    }\n\n    @Override\n    public String toSqlImpl() {\n        if (isAnalyzed) {\n            return \"CAST(\" + getChild(0).toSql() + \" AS \" + type.toSql() + \")\";\n        } else {\n            return \"CAST(\" + getChild(0).toSql() + \" AS \"\n                    + (isImplicit ? type.toString() : targetTypeDef.toSql()) + \")\";\n        }\n    }\n\n    @Override\n    public String toSqlImpl(boolean disableTableName, boolean needExternalSql, TableType tableType, TableIf table) {\n        if (needExternalSql) {\n            return getChild(0).toSql(disableTableName, needExternalSql, tableType, table);\n        }\n        if (isAnalyzed) {\n            return \"CAST(\" + getChild(0).toSql(disableTableName, needExternalSql, tableType, table) + \" AS \"\n                    + type.toSql() + \")\";\n        } else {\n            return \"CAST(\" + getChild(0).toSql(disableTableName, needExternalSql, tableType, table) + \" AS \"\n                    + (isImplicit ? type.toString() : targetTypeDef.toSql()) + \")\";\n        }\n    }\n\n    @Override\n    public String toDigestImpl() {\n        boolean isVerbose = ConnectContext.get() != null\n                && ConnectContext.get().getExecutor() != null\n                && ConnectContext.get().getExecutor().getParsedStmt() != null\n                && ConnectContext.get().getExecutor().getParsedStmt().getExplainOptions() != null\n                && ConnectContext.get().getExecutor().getParsedStmt().getExplainOptions().isVerbose();\n        if (isImplicit && !isVerbose) {\n            return getChild(0).toDigest();\n        }\n        if (isAnalyzed) {\n            return \"CAST(\" + getChild(0).toDigest() + \" AS \" + type.toString() + \")\";\n        } else {\n            return \"CAST(\" + getChild(0).toDigest() + \" AS \" + targetTypeDef.toString() + \")\";\n        }\n    }\n\n    @Override\n    protected void treeToThriftHelper(TExpr container) {\n        if (noOp) {\n            getChild(0).treeToThriftHelper(container);\n            return;\n        }\n        super.treeToThriftHelper(container);\n    }\n\n    @Override\n    protected void toThrift(TExprNode msg) {\n        msg.node_type = TExprNodeType.CAST_EXPR;\n        msg.setOpcode(opcode);\n        if (type.isNativeType() && getChild(0).getType().isNativeType()) {\n            msg.setChildType(getChild(0).getType().getPrimitiveType().toThrift());\n        }\n    }\n\n    public boolean isImplicit() {\n        return isImplicit;\n    }\n\n    public void setImplicit(boolean i",
+      "excerpt_sha256": "e12f6fbf8e8d21db938eb8443aacc08a670eb0a2e84a2d2bf96520bd58553d21",
+      "line_start": 57,
+      "symbols": [
+        {
+          "term": "CastExpr",
+          "kind": "type_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 41,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 45,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 68,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 124,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastExpr",
+          "kind": "function_definition",
+          "line": 132,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+  "round_read_bytes": 23251,
+  "cumulative_read_bytes": 190084,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": []
+}

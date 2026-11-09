@@ -1,0 +1,46 @@
+{
+  "report_path": "/private/tmp/v018-line-anchor-clean-c2e0471/investigation/workspace/runs/issue-51168-create-view-analysis/investigation-v2/0002.json",
+  "sha256": "2bf6a9d4d6c22a9bc7f0b6e774803092eef2405a3a8b89083a8eb93ba03917c5",
+  "report": {
+    "schema_version": "cirrodata.fragment-investigation/v1",
+    "run_id": "issue-51168-create-view-analysis",
+    "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "input_sha256": "65769e513f799fc31277a225a8b1ccb082dc819c16fa6aed226941bb049ea366",
+    "parent_sha256": "0503ce853f8573f228c119735576f1b2033f915b2d068abed9491696337f8686",
+    "request_sha256": "4e66b3602ffa46c1aef248a30411ec0db2942db8625a08103592371c1eccbc0c",
+    "sequence": 2,
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/CheckPolicy.java",
+        "blob_id": "4beed413d0908e63a3ee753e0c887fe6e819dff5",
+        "offset": 1879,
+        "length": 8192,
+        "terms": [
+          "CheckPolicy"
+        ],
+        "text": "public class CheckPolicy implements AnalysisRuleFactory {\n\n    @Override\n    public List<Rule> buildRules() {\n        return ImmutableList.of(\n                RuleType.CHECK_ROW_POLICY.build(\n                        logicalCheckPolicy(any().when(child -> !(child instanceof UnboundRelation))).thenApply(ctx -> {\n                            LogicalCheckPolicy<Plan> checkPolicy = ctx.root;\n                            LogicalFilter<Plan> upperFilter = null;\n                            Plan upAgg = null;\n\n                            Plan child = checkPolicy.child();\n                            // Because the unique table will automatically include a filter condition\n                            if ((child instanceof LogicalFilter) && child.bound()) {\n                                upperFilter = (LogicalFilter) child;\n                                if (child.child(0) instanceof LogicalRelation) {\n                                    child = child.child(0);\n                                } else if (child.child(0) instanceof LogicalAggregate\n                                        && child.child(0).child(0) instanceof LogicalRelation) {\n                                    upAgg = child.child(0);\n                                    child = child.child(0).child(0);\n                                }\n                            }\n                            if ((child instanceof LogicalAggregate)\n                                    && child.bound() && child.child(0) instanceof LogicalRelation) {\n                                upAgg = child;\n                                child = child.child(0);\n                            }\n                            if (!(child instanceof LogicalRelation)\n                                    || ctx.connectContext.getSessionVariable().isPlayNereidsDump()) {\n                                return ctx.root.child();\n                            }\n                            LogicalRelation relation = (LogicalRelation) child;\n                            Set<Expression> combineFilter = new LinkedHashSet<>();\n\n                            // replace incremental params as AND expression\n                            if (relation instanceof LogicalHudiScan) {\n                                LogicalHudiScan hudiScan = (LogicalHudiScan) relation;\n                                if (hudiScan.getTable() instanceof HMSExternalTable) {\n                                    combineFilter.addAll(hudiScan.generateIncrementalExpression(\n                                            hudiScan.getLogicalProperties().getOutput()));\n                                }\n                            }\n\n                            RelatedPolicy relatedPolicy = checkPolicy.findPolicy(relation, ctx.cascadesContext);\n                            relatedPolicy.rowPolicyFilter.ifPresent(expression -> combineFilter.addAll(\n                                            ExpressionUtils.extractConjunctionToSet(expression)));\n                            Plan result = upAgg != null ? upAgg.withChildren(relation) : relation;\n                            if (upperFilter != null) {\n                                combineFilter.addAll(upperFilter.getConjuncts());\n                            }\n                            if (!combineFilter.isEmpty()) {\n                                result = new LogicalFilter<>(combineFilter, result);\n                            }\n                            if (relatedPolicy.dataMaskProjects.isPresent()) {\n                                result = new LogicalProject<>(relatedPolicy.dataMaskProjects.get(), result);\n                            }\n\n                            return result;\n                        })\n                )\n        );\n    }\n}\n",
+        "excerpt_sha256": "1da6240379d6e2c0e566a923ca5557915e58dfb45fe80ea908958b0594749aa6",
+        "line_start": 44,
+        "symbols": [
+          {
+            "term": "CheckPolicy",
+            "kind": "type_definition",
+            "line": 1,
+            "confidence": "lexical_only"
+          }
+        ],
+        "reused": false
+      }
+    ],
+    "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+    "round_read_bytes": 5598,
+    "cumulative_read_bytes": 36158,
+    "cache_read_bytes": 0,
+    "allowed_files": [],
+    "required_tests": [],
+    "automatic_mutation_authorized": false,
+    "semantic_correctness": "not_evaluated",
+    "selection_source": "explicit_caller_request",
+    "symbol_relations": []
+  }
+}

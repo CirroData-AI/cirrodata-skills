@@ -1,0 +1,46 @@
+{
+  "report_path": "/private/tmp/v018-line-anchor-clean-c2e0471/investigation/workspace/runs/issue-50939-numeric-date-cast/investigation-v2/0002.json",
+  "sha256": "c610cf2f9b331a83af31872dcdf65ee336cd3195dc1362e630d9713b2191f494",
+  "report": {
+    "schema_version": "cirrodata.fragment-investigation/v1",
+    "run_id": "issue-50939-numeric-date-cast",
+    "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "input_sha256": "ce2034025d92a3c30be79976deb310b8eae8c219363d8d3ceb2e0c95559e327f",
+    "parent_sha256": "554074087b88cd0479333dcce3060442480e291690b54e1cf794a30c190f3de7",
+    "request_sha256": "1045e77af083dee132ada1c230c405d809d40d2ee00c69069847466d7b872e95",
+    "sequence": 2,
+    "fragments": [
+      {
+        "path": "be/src/util/binary_cast.hpp",
+        "blob_id": "8a91ab3a57915206c4848f4f4766771d0d5fb3d2",
+        "offset": 2023,
+        "length": 8192,
+        "terms": [
+          "binary_cast"
+        ],
+        "text": "To binary_cast(From from) {\n    constexpr bool from_u64_to_db = match_v<From, uint64_t, To, double>;\n    constexpr bool from_i64_to_db = match_v<From, int64_t, To, double>;\n    constexpr bool from_db_to_i64 = match_v<From, double, To, int64_t>;\n    constexpr bool from_db_to_u64 = match_v<From, double, To, uint64_t>;\n    constexpr bool from_i64_to_vec_dt = match_v<From, __int64_t, To, doris::VecDateTimeValue>;\n    constexpr bool from_vec_dt_to_i64 = match_v<From, doris::VecDateTimeValue, To, __int64_t>;\n    constexpr bool from_i128_to_decv2 = match_v<From, __int128_t, To, DecimalV2Value>;\n    constexpr bool from_decv2_to_i128 = match_v<From, DecimalV2Value, To, __int128_t>;\n    constexpr bool from_decv2_to_i256 = match_v<From, DecimalV2Value, To, wide::Int256>;\n\n    constexpr bool from_ui32_to_date_v2 = match_v<From, uint32_t, To, DateV2Value<DateV2ValueType>>;\n\n    constexpr bool from_date_v2_to_ui32 = match_v<From, DateV2Value<DateV2ValueType>, To, uint32_t>;\n\n    constexpr bool from_ui64_to_datetime_v2 =\n            match_v<From, uint64_t, To, DateV2Value<DateTimeV2ValueType>>;\n\n    constexpr bool from_datetime_v2_to_ui64 =\n            match_v<From, DateV2Value<DateTimeV2ValueType>, To, uint64_t>;\n\n    static_assert(from_u64_to_db || from_i64_to_db || from_db_to_i64 || from_db_to_u64 ||\n                  from_i64_to_vec_dt || from_vec_dt_to_i64 || from_i128_to_decv2 ||\n                  from_decv2_to_i128 || from_decv2_to_i256 || from_ui32_to_date_v2 ||\n                  from_date_v2_to_ui32 || from_ui64_to_datetime_v2 || from_datetime_v2_to_ui64);\n\n    if constexpr (from_u64_to_db) {\n        TypeConverter conv;\n        conv.u64 = from;\n        return conv.dbl;\n    } else if constexpr (from_i64_to_db) {\n        TypeConverter conv;\n        conv.i64 = from;\n        return conv.dbl;\n    } else if constexpr (from_db_to_i64) {\n        TypeConverter conv;\n        conv.dbl = from;\n        return conv.i64;\n    } else if constexpr (from_db_to_u64) {\n        TypeConverter conv;\n        conv.dbl = from;\n        return conv.u64;\n    } else if constexpr (from_i64_to_vec_dt) {\n        VecDateTimeInt64Union conv = {.i64 = from};\n        return conv.dt;\n    } else if constexpr (from_ui32_to_date_v2) {\n        DateV2UInt32Union conv = {.ui32 = from};\n        return conv.dt;\n    } else if constexpr (from_date_v2_to_ui32) {\n        DateV2UInt32Union conv = {.dt = from};\n        return conv.ui32;\n    } else if constexpr (from_ui64_to_datetime_v2) {\n        DateTimeV2UInt64Union conv = {.ui64 = from};\n        return conv.dt;\n    } else if constexpr (from_datetime_v2_to_ui64) {\n        DateTimeV2UInt64Union conv = {.dt = from};\n        return conv.ui64;\n    } else if constexpr (from_vec_dt_to_i64) {\n        VecDateTimeInt64Union conv = {.dt = from};\n        return conv.i64;\n    } else if constexpr (from_i128_to_decv2) {\n        DecimalInt128Union conv;\n        conv.i128 = from;\n        return conv.decimal;\n    } else if constexpr (from_decv2_to_i128) {\n        DecimalInt128Union conv;\n        conv.decimal = from;\n        return conv.i128;\n    } else {\n        LOG(FATAL) << \"__builtin_unreachable\";\n        __builtin_unreachable();\n    }\n}\n\n} // namespace doris\n",
+        "excerpt_sha256": "26481257cda364f8b054dc468261c99d443ec88eabbbc4fef771189d8f64fbbc",
+        "line_start": 71,
+        "symbols": [
+          {
+            "term": "binary_cast",
+            "kind": "function_definition",
+            "line": 1,
+            "confidence": "lexical_only"
+          }
+        ],
+        "reused": false
+      }
+    ],
+    "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+    "round_read_bytes": 5221,
+    "cumulative_read_bytes": 26330,
+    "cache_read_bytes": 0,
+    "allowed_files": [],
+    "required_tests": [],
+    "automatic_mutation_authorized": false,
+    "semantic_correctness": "not_evaluated",
+    "selection_source": "explicit_caller_request",
+    "symbol_relations": []
+  }
+}
