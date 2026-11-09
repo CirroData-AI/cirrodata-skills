@@ -1,0 +1,42 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "restart-31-resume",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "891587b8aa84ac4e364ba6f8b39dd2397b735727f60096ad59b8419f537e30d8",
+  "parent_sha256": "b8b7c1379987e1980fd27bbb50ba40e798a78843a4ebeee7fe0389ec6f731be2",
+  "request_sha256": "a83a19834fd64b9bfef30e781553e78234ef2140e73a11cc0980ac5274595930",
+  "sequence": 3,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+      "blob_id": "c575bed5cc7c40d1a5d371426a2348dc5b5984fd",
+      "offset": 4096,
+      "length": 4096,
+      "terms": [
+        "rewriteSql"
+      ],
+      "text": ";\nimport com.google.common.collect.Sets;\nimport org.antlr.v4.runtime.ParserRuleContext;\nimport org.antlr.v4.runtime.tree.ParseTree;\nimport org.antlr.v4.runtime.tree.RuleNode;\nimport org.apache.commons.lang3.StringUtils;\n\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\nimport java.util.TreeMap;\n\n/** BaseViewInfo */\npublic class BaseViewInfo {\n    protected final TableNameInfo viewName;\n    protected LogicalPlan logicalQuery;\n    protected final String querySql;\n    protected final List<SimpleColumnDefinition> simpleColumnDefinitions;\n    protected final List<Column> finalCols = Lists.newArrayList();\n    protected Plan analyzedPlan;\n\n    public BaseViewInfo(TableNameInfo viewName,\n            String querySql, List<SimpleColumnDefinition> simpleColumnDefinitions) {\n        this.viewName = viewName;\n        this.querySql = querySql;\n        this.simpleColumnDefinitions = simpleColumnDefinitions;\n    }\n\n    protected void analyzeAndFillRewriteSqlMap(String sql, ConnectContext ctx) throws AnalysisException {\n        StatementContext stmtCtx = ctx.getStatementContext();\n        LogicalPlan parsedViewPlan = new NereidsParser().parseForCreateView(sql);\n        logicalQuery = parsedViewPlan;\n        if (logicalQuery instanceof LogicalFileSink) {\n            throw new AnalysisException(\"Not support OUTFILE clause in CREATE VIEW statement\");\n        }\n        CascadesContext viewContextForStar = CascadesContext.initContext(\n                stmtCtx, parsedViewPlan, PhysicalProperties.ANY);\n        AnalyzerForCreateView analyzerForStar = new AnalyzerForCreateView(viewContextForStar);\n        analyzerForStar.analyze();\n        analyzedPlan = viewContextForStar.getRewritePlan();\n        // Traverse all slots in the plan, and add the slot's location information\n        // and the fully qualified replacement string to the indexInSqlToString of the StatementContext.\n        analyzedPlan.accept(PlanSlotFinder.INSTANCE, ctx.getStatementContext());\n    }\n\n    /**\n     * Add the full path to the field\n     *\n     * @param indexStringSqlMap key is the start and end position of the sql substring that needs to be replaced,\n     *         and value is the new string used for replacement.\n     * @param querySql origin query sql\n     * @return sql rewritten sql\n     */\n    public static String rewriteSql(TreeMap<Pair<Integer, Integer>, String> indexStringSqlMap, String querySql) {\n        StringBuilder builder = new StringBuilder();\n        int beg = 0;\n        for (Map.Entry<Pair<Integer, Integer>, String> entry : indexStringSqlMap.entrySet()) {\n            Pair<Integer, Integer> index = entry.getKey();\n            builder.append(querySql, beg, index.first);\n            builder.append(entry.getValue());\n            beg = index.second + 1;\n        }\n        builder.append(querySql, beg, querySql.length());\n        return builder.toString();\n    }\n\n    protected String rewriteProjectsToUserDefineAlias(String resSql) {\n        IndexFinder finder = new IndexFinder();\n        ParserRuleContext tree = NereidsParser.toAst(resSql, DorisParser::singleStatement);\n        finder.visit(tree);\n        if (simpleColumnDefinitions.isEmpty()) {\n            return resSql;\n        }\n        List<NamedExpressionContext> namedExpressionContexts = finder.getNamedExpressionContexts();\n        StringBuilder replaceWithColsBuilder = new StringBuilder();\n        for (int i = 0; i < namedExpressionContexts.size(); ++i) {\n            NamedExpressionContext namedExpressionContext = namedExpressionContexts.get(i);\n            int start = namedExpressionContext.expression().start.getStartIndex();\n            int stop = namedExpressionContext.expression().stop.getStopIndex();\n            replaceWithColsBuilder.append(resSql, start, stop + 1);\n            replaceWithColsBuilder.append(\" AS `\");\n            String escapeBacktick = finalCols.get(i).getName().replace(\"`\", \"``\");\n            replaceWithColsBuilder.append(escapeBacktick);\n            replaceWithColsBuilder.append('`');\n            if (i != namedExpressionContexts.size() - 1) {\n                replac",
+      "excerpt_sha256": "cd30d3e50ba67c209de352d6ee38ad11357a28ccc76ef71613dea1d82e1afc82",
+      "line_start": 75,
+      "symbols": [
+        {
+          "term": "rewriteSql",
+          "kind": "function_definition",
+          "line": 54,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": true
+    }
+  ],
+  "producer_sha256": "49cdb71ec0cdfb1a09aa2029e6ec7d17c4eab12792812009ac54194271dbfa0f",
+  "round_read_bytes": 0,
+  "cumulative_read_bytes": 18177,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": []
+}

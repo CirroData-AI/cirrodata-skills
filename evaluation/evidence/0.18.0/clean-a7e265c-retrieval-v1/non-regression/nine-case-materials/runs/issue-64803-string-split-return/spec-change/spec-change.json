@@ -1,0 +1,89 @@
+{
+  "script_version": "2026-07-22-v1.2-task-bound-requirements",
+  "change_id": "2026-11-09-split-by-string-with-an-empty-input-returns-an-empty-array-instead-of-one-empty-",
+  "title": "split_by_string with an empty input returns an empty array instead of one empty string.\nSELECT split_by_string('', ',');\n[]\n['']",
+  "query": "split_by_string with an empty input returns an empty array instead of one empty string.\nSELECT split_by_string('', ',');\n[]\n['']",
+  "generated_at": "2026-11-09T02:48:34Z",
+  "change_type": "bugfix_wrong_result",
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "Wrong-result evidence was imported from an external issue/CI source; human review remains required. Wrong-result core evidence gate is satisfied; a constrained patch can be attempted with human review.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "explain_nereids_on",
+      "explain_nereids_off",
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "candidate_files": [],
+  "tests": [],
+  "requirements": [
+    "- The planner and execution result SHALL match the documented expected result for the minimal reproduction case.",
+    "- Optimizer rewrites SHALL preserve SQL semantics across Nereids and legacy/planner-off comparison paths.",
+    "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+    "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+    "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+    "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/v018-retrieval-clean.QQXOfu/non-regression/nine-case-workspace/runs/issue-64803-string-split-return/patch-plan.json",
+    "context_pack": "/private/tmp/v018-retrieval-clean.QQXOfu/non-regression/nine-case-workspace/runs/issue-64803-string-split-return/context-pack/context-pack.json",
+    "evidence": "/private/tmp/v018-retrieval-clean.QQXOfu/non-regression/nine-case-workspace/runs/issue-64803-string-split-return/evidence.yaml",
+    "regression_report_json": "/private/tmp/v018-retrieval-clean.QQXOfu/non-regression/nine-case-workspace/runs/issue-64803-string-split-return/evidence-candidates/regression-batch-execution-report.json"
+  },
+  "regression_summary": {},
+  "schema_version": "cirrodata.spec-change/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-64803-string-split-return",
+    "artifact_type": "spec_change",
+    "generated_at": "2026-11-09T02:48:34Z",
+    "producer": {
+      "name": "spec_change.py",
+      "version": "2026-07-22-v1.2-task-bound-requirements"
+    },
+    "run_manifest": "/private/tmp/v018-retrieval-clean.QQXOfu/non-regression/nine-case-workspace/runs/issue-64803-string-split-return/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-retrieval-clean.QQXOfu/non-regression/nine-case-workspace/runs/issue-64803-string-split-return/patch-plan.json",
+        "exists": true,
+        "sha256": "5f76f477f0332756c0cfd7b5a46024a8b0f1fc962dc41c44d537e92e110bde23",
+        "size": 9617,
+        "run_id": "issue-64803-string-split-return",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-retrieval-clean.QQXOfu/non-regression/nine-case-workspace/runs/issue-64803-string-split-return/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "cfbc21b2d2cb930940001dc0ac9ead21c594c19d43febfe12436678cde2b6a33",
+        "size": 117067,
+        "run_id": "issue-64803-string-split-return",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/v018-retrieval-clean.QQXOfu/non-regression/nine-case-workspace/runs/issue-64803-string-split-return/evidence.yaml",
+        "exists": true,
+        "sha256": "b6809486ed6e2a04c9104bbf2b14078ea796870227aa2b0cc4d5af932344dfe8",
+        "size": 1660,
+        "run_id": "issue-64803-string-split-return",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/v018-retrieval-clean.QQXOfu/non-regression/nine-case-workspace/runs/issue-64803-string-split-return/evidence-candidates/regression-batch-execution-report.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

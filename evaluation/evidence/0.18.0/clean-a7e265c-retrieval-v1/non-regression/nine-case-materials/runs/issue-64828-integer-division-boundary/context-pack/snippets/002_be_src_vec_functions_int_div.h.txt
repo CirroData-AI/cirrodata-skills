@@ -1,0 +1,42 @@
+# be/src/vec/functions/int_div.h
+score=95.0 bucket=primary priority=high
+reason=Declarative production candidate from be_integer_division_boundary. | BE execution/vectorized module inferred. | Token overlap: bevectorized, bevectorized_functions, divide, function, functions, int | semantic path term:function
+
+## lines 15-51: matched struct symbol DivideIntegralImpl
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: // This file is copied from
+   18: // https://github.com/ClickHouse/ClickHouse/blob/master/src/Functions/IntDiv.h
+   19: // and modified by Doris
+   20: 
+   21: #pragma once
+   22: 
+   23: #include <libdivide.h>
+   24: #include <string.h>
+   25: 
+   26: #include "vec/columns/column_vector.h"
+   27: #include "vec/core/types.h"
+   28: #include "vec/data_types/number_traits.h"
+   29: 
+   30: namespace doris::vectorized {
+   31: 
+   32: template <typename A, typename B>
+   33: struct DivideIntegralImpl {
+   34:     using ResultType = typename NumberTraits::ResultOfIntegerDivision<A, B>::Type;
+   35:     using Traits = NumberTraits::BinaryOperatorTraits<A, B>;
+   36: 
+   37:     template <typename Result = ResultType>
+   38:     static void apply(const typename Traits::ArrayA& a, B b,
+   39:                       typename ColumnVector<Result>::Container& c,
+   40:                       typename Traits::ArrayNull& null_map) {
+   41:         size_t size = c.size();
+   42:         UInt8 is_null = b == 0;
+   43:         memset(null_map.data(), is_null, size);
+   44: 
+   45:         if (!is_null) {
+   46:             if constexpr (!std::is_floating_point_v<A> && !std::is_same_v<A, Int128> &&
+   47:                           !std::is_same_v<A, Int8> && !std::is_same_v<A, UInt8>) {
+   48:                 const auto divider = libdivide::divider<A>(A(b));
+   49:                 for (size_t i = 0; i < size; i++) {
+   50:                     c[i] = a[i] / divider;
+   51:                 }

@@ -1,0 +1,50 @@
+# regression-test/suites/ddl_p0/create_view_nereids/create_view_nereids_fix_null.groovy
+score=92.0 bucket=tests priority=high
+reason=SQL regression validation is required for optimizer/query correctness. | Token overlap: create, create_view_nereids, create_view_nereids_fix_null, ddl, ddl_p0, fix, groovy, nereids, regression, regression_test_suites_ddl_p0_create_view_nereids_create_view_nereids_fix_null_groovy | semantic path term:create_view | semantic path term:view
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("create_view_nereids_fix_null") {
+   19:     sql "drop view if exists test_null"
+   20:     sql "CREATE VIEW test_null COMMENT '测试null类型' AS SELECT  NULL AS `col1`; "
+   21:     def res = sql "desc test_null"
+   22:     mustContain(res[0][1], "tinyint")
+   23: 
+   24:     sql "drop view if exists test_null_array"
+   25:     sql "CREATE VIEW test_null_array COMMENT '测试null类型' AS SELECT  [NULL, NULL] AS `col1`; "
+   26:     def res2 = sql "desc test_null_array"
+   27:     mustContain(res2[0][1], "array<tinyint>")
+   28:     mustContain(res2[0][2], "No")
+   29: 
+   30:     String s3_endpoint = getS3Endpoint()
+   31:     logger.info("s3_endpoint: " + s3_endpoint)
+   32:     String bucket = getS3BucketName()
+   33:     logger.info("bucket: " + bucket)
+   34:     String driver_url = "https://${bucket}.${s3_endpoint}/regression/jdbc_driver/mysql-connector-j-8.4.0.jar"
+   35:     String dbname = context.config.getDbNameByFile(context.file)
+   36:     String jdbcUrl = context.config.jdbcUrl
+
+## lines 38-57: matched task/root-cause token
+   38:     logger.info("jdbcUser: " + jdbcUser)
+   39:     String jdbcPassword = context.config.jdbcPassword
+   40:     logger.info("jdbcPassword: " + jdbcPassword)
+   41:     sql "drop catalog if exists create_view_nereids_fix_null_catalog"
+   42:     sql """
+   43:         CREATE CATALOG create_view_nereids_fix_null_catalog PROPERTIES (
+   44:          "type"="jdbc",
+   45:          "user"="${jdbcUser}",
+   46:          "password"="${jdbcPassword}",
+   47:          "jdbc_url"="${jdbcUrl}",
+   48:          "driver_url"="${driver_url}",
+   49:          "driver_class"="com.mysql.cj.jdbc.Driver"
+   50:         );
+   51:     """
+   52:     sql "switch create_view_nereids_fix_null_catalog"
+   53:     sql "use ${dbname}"
+   54:     qt_test_null "select * from test_null"
+   55:     qt_test_null_array "select * from test_null_array"
+   56:     sql "drop catalog create_view_nereids_fix_null_catalog;"
+   57: }

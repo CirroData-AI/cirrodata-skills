@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadSchedulerTest.java
+score=78.0 bucket=tests priority=medium
+reason=Load-ingestion changes require targeted FE unit tests. | Token overlap: catalog, fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_scheduler_test_java, load, one, routine, routine_load_scheduler_test, routineload, scheduler | semantic path term:load | semantic symbol term:load
+
+## lines 31-67: matched class symbol RoutineLoadSchedulerTest
+   31: import org.apache.doris.planner.StreamLoadPlanner;
+   32: import org.apache.doris.qe.ConnectContext;
+   33: import org.apache.doris.system.SystemInfoService;
+   34: import org.apache.doris.thrift.TResourceInfo;
+   35: 
+   36: import com.google.common.collect.Lists;
+   37: import com.google.common.collect.Sets;
+   38: import mockit.Expectations;
+   39: import mockit.Injectable;
+   40: import mockit.Mocked;
+   41: import org.junit.Assert;
+   42: import org.junit.Test;
+   43: 
+   44: import java.util.ArrayList;
+   45: import java.util.List;
+   46: import java.util.concurrent.ExecutorService;
+   47: 
+   48: 
+   49: public class RoutineLoadSchedulerTest {
+   50: 
+   51:     @Mocked
+   52:     ConnectContext connectContext;
+   53:     @Mocked
+   54:     TResourceInfo tResourceInfo;
+   55: 
+   56:     @Test
+   57:     public void testNormalRunOneCycle(@Mocked Env env, @Mocked InternalCatalog catalog,
+   58:             @Injectable RoutineLoadManager routineLoadManager, @Injectable SystemInfoService systemInfoService,
+   59:             @Injectable Database database, @Injectable RoutineLoadDesc routineLoadDesc,
+   60:             @Mocked StreamLoadPlanner planner, @Injectable OlapTable olapTable)
+   61:             throws LoadException, MetaNotFoundException {
+   62:         List<Long> beIds = Lists.newArrayList();
+   63:         beIds.add(1L);
+   64:         beIds.add(2L);
+   65: 
+   66:         List<Integer> partitions = Lists.newArrayList();
+   67:         partitions.add(100);
+
+## lines 111-147: matched method symbol functionTest
+  111: 
+  112:         RoutineLoadScheduler routineLoadScheduler = new RoutineLoadScheduler();
+  113:         Deencapsulation.setField(routineLoadScheduler, "routineLoadManager", routineLoadManager);
+  114:         routineLoadScheduler.runAfterCatalogReady();
+  115: 
+  116:         List<RoutineLoadTaskInfo> routineLoadTaskInfoList =
+  117:                 Deencapsulation.getField(kafkaRoutineLoadJob, "routineLoadTaskInfoList");
+  118:         for (RoutineLoadTaskInfo routineLoadTaskInfo : routineLoadTaskInfoList) {
+  119:             KafkaTaskInfo kafkaTaskInfo = (KafkaTaskInfo) routineLoadTaskInfo;
+  120:             if (kafkaTaskInfo.getPartitions().size() == 2) {
+  121:                 Assert.assertTrue(kafkaTaskInfo.getPartitions().contains(100));
+  122:                 Assert.assertTrue(kafkaTaskInfo.getPartitions().contains(300));
+  123:             } else {
+  124:                 Assert.assertTrue(kafkaTaskInfo.getPartitions().contains(200));
+  125:             }
+  126:         }
+  127:     }
+  128: 
+  129:     public void functionTest(@Mocked Env env, @Mocked InternalCatalog catalog,
+  130:             @Mocked SystemInfoService systemInfoService, @Injectable Database database)
+  131:             throws UserException, InterruptedException {
+  132:         new Expectations() {
+  133:             {
+  134:                 minTimes = 0;
+  135:                 result = tResourceInfo;
+  136:             }
+  137:         };
+  138: 
+  139:         KafkaRoutineLoadJob kafkaRoutineLoadJob = new KafkaRoutineLoadJob(1L, "test", 1L, 1L,
+  140:                 "10.74.167.16:8092", "test", UserIdentity.ADMIN);
+  141:         RoutineLoadManager routineLoadManager = new RoutineLoadManager();
+  142:         routineLoadManager.addRoutineLoadJob(kafkaRoutineLoadJob, "db", "table");
+  143: 
+  144:         List<Long> backendIds = new ArrayList<>();
+  145:         backendIds.add(1L);
+  146: 
+  147:         new Expectations() {
+
+## lines 70-106: matched task/root-cause token
+   70: 
+   71:         RoutineLoadTaskScheduler routineLoadTaskScheduler = new RoutineLoadTaskScheduler(routineLoadManager);
+   72:         Deencapsulation.setField(env, "routineLoadTaskScheduler", routineLoadTaskScheduler);
+   73: 
+   74:         KafkaRoutineLoadJob kafkaRoutineLoadJob = new KafkaRoutineLoadJob(1L, "test", 1L, 1L,
+   75:                 "xxx", "test", UserIdentity.ADMIN);
+   76:         Deencapsulation.setField(kafkaRoutineLoadJob, "state", RoutineLoadJob.JobState.NEED_SCHEDULE);
+   77:         List<RoutineLoadJob> routineLoadJobList = new ArrayList<>();
+   78:         routineLoadJobList.add(kafkaRoutineLoadJob);
+   79: 
+   80:         Deencapsulation.setField(kafkaRoutineLoadJob, "customKafkaPartitions", partitions);
+   81:         Deencapsulation.setField(kafkaRoutineLoadJob, "desireTaskConcurrentNum", 3);
+   82: 
+   83:         new Expectations() {
+   84:             {
+   85:                 env.getRoutineLoadManager();
+   86:                 minTimes = 0;
+   87:                 result = routineLoadManager;
+   88:                 routineLoadManager.getRoutineLoadJobByState(Sets.newHashSet(RoutineLoadJob.JobState.NEED_SCHEDULE));
+   89:                 minTimes = 0;
+   90:                 result = routineLoadJobList;
+   91:                 env.getInternalCatalog();
+   92:                 minTimes = 0;
+   93:                 result = catalog;
+   94:                 catalog.getDbNullable(anyLong);
+   95:                 minTimes = 0;
+   96:                 result = database;
+   97:                 database.getTableNullable(1L);
+   98:                 minTimes = 0;
+   99:                 result = olapTable;
+  100:                 systemInfoService.getAllBackendIds(true);
+  101:                 minTimes = 0;
+  102:                 result = beIds;
+  103:                 routineLoadManager.getSizeOfIdToRoutineLoadTask();
+  104:                 minTimes = 0;
+  105:                 result = 1;
+  106:                 routineLoadManager.getTotalMaxConcurrentTaskNum();
