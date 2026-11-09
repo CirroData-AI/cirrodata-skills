@@ -72,4 +72,3 @@ class NativeCompanionsTest(unittest.TestCase):
             self.assertLessEqual(report['budget']['inspected_bytes'], 262144)
             self.assertEqual([], report['allowed_files'])
             self.assertEqual([], report['required_tests'])
-
