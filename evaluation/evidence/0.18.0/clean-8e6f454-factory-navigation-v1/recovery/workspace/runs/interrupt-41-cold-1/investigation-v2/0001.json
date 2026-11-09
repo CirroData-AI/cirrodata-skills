@@ -1,0 +1,49 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "interrupt-41-cold-1",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "input_sha256": "ab77bf5d04c3bfc3ea8b52d808bd9b067d43b297401bfa03eb4a67e47029eee8",
+  "parent_sha256": null,
+  "request_sha256": "206d8433980f2f585130d0c717f449134b94a4e761ba5b67d7f1f96ec818cf8f",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+      "blob_id": "4a287143db0c26fd4d69606c5bf10e8ffe3146af",
+      "offset": 4096,
+      "length": 4096,
+      "terms": [
+        "uncheckedCastTo"
+      ],
+      "text": "       } else if (targetType.isDecimalV2Type() || targetType.isDecimalV3Type()) {\n            return getDecimalLiteral((BigDecimal) getValue(), targetType);\n        } else if (targetType.isBooleanType()) {\n            Object value = getValue();\n            if (value instanceof Float || value instanceof Double) {\n                if (((Number) value).floatValue() == 0) {\n                    return BooleanLiteral.FALSE;\n                } else {\n                    return BooleanLiteral.TRUE;\n                }\n            }\n            if (value instanceof BigDecimal) {\n                if (((BigDecimal) value).compareTo(BigDecimal.ZERO) == 0) {\n                    return BooleanLiteral.FALSE;\n                } else {\n                    return BooleanLiteral.TRUE;\n                }\n            }\n        }\n        return super.uncheckedCastTo(targetType);\n    }\n\n    protected String castToString() {\n        Object object = getValue();\n        if (object instanceof BigDecimal) {\n            return getStringValue();\n        }\n        if (object instanceof Float) {\n            return FractionalFormat.getFormatStringValue((Float) object);\n        }\n        return FractionalFormat.getFormatStringValue((Double) object);\n    }\n}\n",
+      "excerpt_sha256": "337e65ce6e1f4e8b37d47971822f4359f3feafa090092d0ed4e78ec545aabcb1",
+      "line_start": 87,
+      "symbols": [
+        {
+          "term": "uncheckedCastTo",
+          "kind": "code_reference",
+          "line": 20,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+  "round_read_bytes": 5333,
+  "cumulative_read_bytes": 5333,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+      "term": "uncheckedCastTo",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

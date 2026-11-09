@@ -1,0 +1,10 @@
+schema_version: cirrodata.localization-input/v1
+case_id: issue-64803-string-split-return
+issue_ref: apache/doris#64803
+task_type: wrong_result_bugfix
+description: split_by_string with an empty input returns an empty array instead of one empty string.
+reproduction:
+  sql: SELECT split_by_string('', ',');
+  actual: "[]"
+  expected: "['']"
+source_policy: {historical_patch_available: false, labels_available: false}
