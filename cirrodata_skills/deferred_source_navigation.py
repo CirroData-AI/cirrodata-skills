@@ -1,5 +1,6 @@
 """Metadata-only follow-ups to written dependencies from already-read bodies."""
 from pathlib import PurePosixPath
+import re
 
 from .fragment_requests import LINE_VERSION
 
@@ -13,8 +14,20 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
     """
     if type(limit) is not int or not 1 <= limit <= 8:
         raise ValueError('deferred navigation requires a 1..8 request limit')
-    groups, gaps = [], []
-    bound_members = {entry['path']: {method['symbol'] for method in entry['methods']} for entry in entries}
+    groups, gaps, already_read = [], [], []
+    bound_members, body_anchors = {}, {}
+    for entry in entries:
+        bound_members.setdefault(entry['path'], set()).update(method['symbol'] for method in entry['methods'])
+        for method in entry['methods']:
+            # An exact, unique observed body anchor is required. Same spelling,
+            # whole-file reads and another overload do not prove this body read.
+            if (type(method.get('line')) is int and method['line'] > 0
+                    and isinstance(method.get('body_sha256'), str)
+                    and re.fullmatch('[0-9a-f]{64}', method.get('body_sha256', ''))
+                    and isinstance(entry.get('blob_id'), str)
+                    and re.fullmatch('[0-9a-f]{40}', entry.get('blob_id', ''))):
+                key = (entry['path'], method['symbol'], method['line'])
+                body_anchors.setdefault(key, set()).add((entry['blob_id'], method['body_sha256']))
     for entry in entries:
         local = {m['symbol'] for m in entry['methods'] if m.get('local_depth', 0) > 0}
         read_members = {m['symbol'] for m in entry['methods']}
@@ -49,10 +62,41 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
                 candidates.append(candidate)
         if candidates:
             groups.append((entry, list(candidates)))
+        user_candidates = []
+        users = entry.get('signature_user_candidates', [])
+        if entry.get('signature_user_candidates_truncated'):
+            gaps.append({'path': entry['path'], 'status': 'reverse_type_fanout_requires_discriminator',
+                         'symbol': entry.get('inspected_owner_type'), 'retained_metadata_candidates': len(users)})
+            users = []
+        for user in users:
+            anchor = body_anchors.get((user['path'], user['symbol'], user['target_line']), set())
+            indexed = [r for r in (declarations or {}).get(user['symbol'], [])
+                       if r['path'] == user['path'] and r['line'] == user['target_line']]
+            if len(anchor) == 1 and len(indexed) == 1:
+                blob, body_sha = next(iter(anchor))
+                already_read.append({'path': user['path'], 'symbol': user['symbol'],
+                    'line': user['target_line'], 'blob_id': blob, 'body_sha256': body_sha,
+                    'status': 'body_already_inspected_role_and_type_still_unreviewed',
+                    'source_type': entry.get('inspected_owner_type'), 'necessary_companion': False})
+                continue
+            user_candidates.append({**user,
+                'source_method': entry.get('inspected_owner_type', user['type_name']),
+                'source_line': entry['methods'][0]['line'] if entry['methods'] else 1,
+                'expected_qualified_name': None,
+                'target_binding': 'indexed_formal_or_return_type_not_import_or_runtime_resolution',
+                'type_reference_evidence': {'written_type_name': user['type_name'],
+                    'source_qualified_type': entry.get('inspected_owner_type'),
+                    'indexed_signature': user['signature'], 'roles': user['reference_roles'],
+                    'qualified_type_verified': False}})
+        if user_candidates:
+            groups.append((entry, user_candidates))
     for entry in helper_entries:
-        by_helper = {}
+        by_helper, invocations = {}, {}
         for clue in entry['candidates']:
             by_helper.setdefault(clue['helper'], []).append(clue['query_sha256'])
+            invocations.setdefault(clue['helper'], []).append({key: clue[key] for key in
+                ('line', 'query_sha256', 'written_argument_count', 'query_argument_index', 'receiver', 'invocation_form')
+                if key in clue})
         candidates = []
         for name, query_hashes in by_helper.items():
             named = (declarations or {}).get(name, [])
@@ -64,10 +108,25 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
             if len(matches) != len(named) or not matches:
                 gaps.append({'path': entry['path'], 'status': 'helper_receiver_or_language_binding_unresolved',
                              'symbol': name, 'excluded_cross_language_declarations': len(named) - len(matches)})
+            from .helper_call_evidence import written_parameters
+            calls = invocations[name]
+            counts = {r['written_argument_count'] for r in calls if type(r.get('written_argument_count')) is int}
+            all_counts_known = all(type(r.get('written_argument_count')) is int for r in calls)
+            retained = []
+            for target in matches:
+                params = written_parameters(target.get('signature', ''))
+                if all_counts_known and params is not None and len(params) not in counts:
+                    gaps.append({'path': target['path'], 'symbol': name,
+                        'status': 'helper_written_argument_count_mismatch',
+                        'formal_count': len(params), 'written_counts': sorted(counts)})
+                else:
+                    retained.append(target)
+            matches = retained
             for target in matches[:4]:
                 candidates.append({'path': target['path'], 'symbol': name, 'target_line': target['line'],
                     'source_method': name, 'source_line': next(c['line'] for c in entry['candidates'] if c['helper'] == name),
                     'expected_qualified_name': None, 'query_sha256': query_hashes[:8],
+                    'helper_invocations': calls[:8],
                     'target_binding': 'indexed_helper_name_not_receiver_or_overload_resolution'})
             if len(matches) > 4:
                 gaps.append({'path': entry['path'], 'status': 'helper_declaration_candidates_truncated', 'symbol': name})
@@ -103,6 +162,10 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
                             'target_symbol': symbol, 'runtime_dispatch_verified': False,
                             'binding': record.get('target_binding', 'written_declared_type_not_runtime_dispatch'),
                             'query_sha256': record.get('query_sha256', []),
+                            **({'type_reference_evidence': record['type_reference_evidence']}
+                               if 'type_reference_evidence' in record else {}),
+                            **({'helper_invocations': record['helper_invocations']}
+                               if 'helper_invocations' in record else {}),
                             'referenced_members': record.get('referenced_members', []),
                             'target_initial_read_status': read_status,
                             'necessary_companion': False},
@@ -114,4 +177,6 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
         groups = remaining
     return output, {'metadata_tree_lookups': lookups, 'metadata_tree_lookup_limit': limit,
                     'body_bytes_read': 0, 'candidates_truncated': bool(groups), 'gaps': gaps,
+                    'already_inspected_targets': already_read[:16],
+                    'already_inspected_targets_truncated': len(already_read) > 16,
                     'automatic_execution': False, 'necessary_companions_inferred': False}

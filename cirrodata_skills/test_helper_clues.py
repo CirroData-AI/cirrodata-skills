@@ -34,11 +34,20 @@ def literal_helper_queries(text, predicate, *, limit=8):
         rows.append({'helper': helper, 'line': text.count('\n', 0, call.start()) + 1,
             'query_sha256': hashlib.sha256(query.encode()).hexdigest(),
             'status': 'literal_sql_helper_candidate', 'helper_definition': 'not_bound',
+            'written_argument_count': 1, 'query_argument_index': 0,
+            'receiver': None, 'invocation_form': 'written_method',
             'assertion_semantics': 'not_verified', 'control_flow': 'not_evaluated',
             'golden_binding': False, 'coverage': 'unreviewed', 'required_test_authority': False,
             'local_qt_forwarding': origin})
         if sink is not None and len(rows) <= limit:
             forwarded.append({**sink, 'query': query,
-                'query_sha256': hashlib.sha256(query.encode()).hexdigest()})
-    return {'candidates': rows[:limit], 'truncated': len(rows) > limit,
-            'static_qt_queries': forwarded}
+                'query_sha256': hashlib.sha256(query.encode()).hexdigest(),
+                '_helper_call_line': text.count('\n', 0, call.start()) + 1})
+    from .helper_call_evidence import complex_helper_queries
+    complex_rows = complex_helper_queries(text, predicate, limit=limit)
+    rows.extend(complex_rows['candidates'])
+    rows.sort(key=lambda row: (row['line'], row.get('query_argument_index', 0)))
+    selected_calls = {(row['query_sha256'], row['line']) for row in rows[:limit]}
+    return {'candidates': rows[:limit], 'truncated': len(rows) > limit or complex_rows['truncated'],
+            'static_qt_queries': [{key: value for key, value in row.items() if key != '_helper_call_line'}
+                for row in forwarded if (row['query_sha256'], row['_helper_call_line']) in selected_calls]}

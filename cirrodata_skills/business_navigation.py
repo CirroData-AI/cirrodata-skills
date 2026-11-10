@@ -168,6 +168,16 @@ class BusinessSymbols:
             override_focus_terms=candidate.get('declared_focus_terms', []) if explicit_focus else (),
             returned_member_requests=origin.get('returned_member_requests', {}),
             member_arities=origin.get('referenced_member_arities'))
+        from .java_written_types import signature_users
+        users, users_truncated = signature_users(
+            (row for table in (self.declared_functions, self.classes) for values in table.values() for row in values),
+            candidate['indexed_type'], source_path)
+        # Reverse users are explicit questions only. Simple signature names do
+        # not establish imports, implementation ownership or an editable sibling.
+        evidence['signature_user_candidates'] = users
+        evidence['signature_user_candidates_truncated'] = users_truncated
+        if users_truncated:
+            evidence['gaps'].append('signature_user_candidate_limit')
         if explicit_focus:
             evidence['entry_seed_basis'] = 'explicit_description_type_and_override_body_identifier_not_dispatch'
         result, thrown = [], []
@@ -184,6 +194,8 @@ class BusinessSymbols:
                     'referenced_members': receiver.get('referenced_members', [receiver['member']] if 'member' in receiver else []),
                     'returned_member_requests': receiver.get('returned_member_requests', {}),
                     'referenced_member_arities': receiver.get('referenced_member_arities', {}),
+                    **({'explicit_super_calls': receiver['explicit_super_calls']}
+                       if receiver.get('explicit_super_calls') else {}),
                     'receiver_binding': receiver.get('receiver_binding', 'declared_parent_type'),
                     'expected_qualified_name': receiver['target_qualified_name'],
                     'confidence': 'written_receiver_type_candidate' if 'member' in receiver else 'declared_parent_type_candidate',

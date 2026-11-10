@@ -412,7 +412,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             if (business is not None and (path in business_candidates or path in companion_paths)
                     and typed_origin_verified and depth < 2 and (depth == 0 or typed_continuation)):
                 entry, typed_related, typed_truncated = business.entry_companions(text, path, proposals.get(path))
-                if entry['methods'] or entry['gaps']:
+                if entry['methods'] or entry['gaps'] or entry.get('signature_user_candidates'):
                     entry_records.append({'path': path, 'blob_id': blob, **entry})
                     candidates[path].update(r['symbol'] for r in entry['methods'])
                 comparison_text = text

@@ -1,0 +1,42 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "historical-auth-61631-v1",
+  "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+  "input_sha256": "00d683b5c3ccac4b3958f89e6b9c63c51e61b9ed87aacfdacfec09f0146ff152",
+  "parent_sha256": "e333b41337788a50da5bbaab3a86a03157231c31ef48cccc6cbc266eea2d3cb3",
+  "request_sha256": "d5909ba0c20be6e9945e22b1597ac8bf30cca780595f0dd9a56db73e372be03e",
+  "sequence": 2,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+      "blob_id": "18ac63dc60084b19c01c04e7352d59af9835ddb4",
+      "offset": 3251,
+      "length": 8192,
+      "terms": [
+        "visitLogicalCTE"
+      ],
+      "text": "    public Plan visitLogicalCTE(LogicalCTE<? extends Plan> logicalCTE, StatementContext context) {\n        List<LogicalSubQueryAlias<Plan>> subQueryAliases = logicalCTE.getAliasQueries();\n        for (LogicalSubQueryAlias<Plan> subQueryAlias : subQueryAliases) {\n            subQueryAlias.accept(new PullUpSubqueryAliasToCTE(), context);\n        }\n        Plan cte = visitChildren(this, logicalCTE, context);\n        if (!aliasQueries.isEmpty()) {\n            LogicalCTE newLogicalCTE = (LogicalCTE) cte;\n            List<LogicalSubQueryAlias<Plan>> subQueryAliasesOfCte = new ArrayList<>();\n            subQueryAliasesOfCte.addAll(logicalCTE.getAliasQueries());\n            subQueryAliasesOfCte.addAll(aliasQueries);\n            aliasQueries = new ArrayList<>();\n            return new LogicalCTE<>(subQueryAliasesOfCte, (LogicalPlan) newLogicalCTE.child());\n        }\n        return cte;\n    }\n\n    private Plan createCteForRootNode(Plan plan, StatementContext context) {\n        Plan topPlan = visitChildren(this, plan, context);\n        if (!aliasQueries.isEmpty()) {\n            if (topPlan.child(0) instanceof LogicalCTE) {\n                LogicalCTE logicalCTE = (LogicalCTE) topPlan.child(0);\n                List<LogicalSubQueryAlias<Plan>> subQueryAliases = new ArrayList<>();\n                subQueryAliases.addAll(logicalCTE.getAliasQueries());\n                subQueryAliases.addAll(aliasQueries);\n                return topPlan.withChildren(\n                        new LogicalCTE<>(subQueryAliases, (LogicalPlan) topPlan.child(0)));\n            }\n            return topPlan.withChildren(\n                    new LogicalCTE<>(aliasQueries, (LogicalPlan) topPlan.child(0)));\n        }\n        return topPlan;\n    }\n\n    private boolean findLeadingHintIgnoreSortAndLimit(Plan plan) {\n        if (plan instanceof LogicalSelectHint\n                && ((LogicalSelectHint) plan).isIncludeHint(\"Leading\")) {\n            return true;\n        } else if (plan instanceof LogicalLimit || plan instanceof LogicalSort) {\n            return findLeadingHintIgnoreSortAndLimit(plan.child(0));\n        } else {\n            return false;\n        }\n    }\n}\n",
+      "excerpt_sha256": "2abdc3e14cb4e71d1cf121067f584427521b83fda029abe7d3551ff98a9948c4",
+      "line_start": 74,
+      "symbols": [
+        {
+          "term": "visitLogicalCTE",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": true
+    }
+  ],
+  "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+  "round_read_bytes": 0,
+  "cumulative_read_bytes": 5404,
+  "cache_read_bytes": 5404,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": []
+}

@@ -6,6 +6,7 @@ from .java_navigation import java_layout
 from .java_member_navigation import METHOD, direct_owner, fields, qualified_type
 from .java_local_calls import local_bodies
 from .java_call_arity import argument_count
+from .java_written_types import formal_types
 
 
 def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), include_overrides=True,
@@ -28,11 +29,12 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
     owner = owners[0]
     methods, receivers, gaps = [], [], []
     declarations = [m for m in METHOD.finditer(layout['code']) if direct_owner(layout, m.start()) is owner]
-    counts = {m[2]: sum(other[2] == m[2] for other in declarations) for m in declarations}
+    local_names = {m[2] for m in declarations}
     bodies, local_edges, local_gaps = local_bodies(layout, owner, member_names,
         include_overrides=include_overrides, limit=max_methods, override_focus_terms=override_focus_terms,
         member_arities=member_arities)
     gaps.extend(local_gaps)
+    super_calls = []
     for method in bodies:
         opening, end = method['opening'], method['end']
         body = layout['code'][opening + 1:end]
@@ -45,7 +47,18 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
                         'declaration_parameter_count': method['declaration_parameter_count'],
                         'annotation': 'written_entry_or_local_call_not_resolved_dispatch'})
         declared = {}
-        for match in re.finditer(r'\b([A-Z][\w.]*)\s+(\w+)\s*(?=[,)=;])', signature + '\n' + body):
+        formals = formal_types(signature)
+        for formal in formals or []:
+            declared.setdefault(formal['name'], []).append(formal['outer_type'])
+        # Do not silently treat generic type parameters as same-package classes.
+        type_variables = set()
+        type_header = layout['code'][owner['start']:owner['opening']]
+        method_prefix = layout['code'][max(owner['opening'] + 1, method['start'] - 256):method['start']]
+        for generic in (re.search(r'\b(?:class|interface)\s+\w+\s*<([^<>]{1,256})>', type_header),
+                        re.search(r'<([^<>]{1,256})>\s*$', method_prefix)):
+            if generic:
+                type_variables.update(re.findall(r'(?:^|,)\s*(\w+)', generic[1]))
+        for match in re.finditer(r'\b([A-Z][\w.]*)\s+(\w+)\s*(?=[,)=;])', body):
             declared.setdefault(match[2], []).append(match[1])
         declared_fields = {}
         for field, field_owner in fields(layout):
@@ -59,6 +72,9 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
                 gaps.append('ambiguous_or_shadowed_receiver:' + call[1])
                 continue
             written_type = names[0] if names else call[1]
+            if written_type in type_variables:
+                gaps.append('generic_receiver_type_unresolved:' + written_type)
+                continue
             target = qualified_type(written_type, layout['imports'])
             # A declared type in the current named package is only a candidate;
             # the target blob must contain this exact qualified declaration.
@@ -80,6 +96,11 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
                 'referenced_member_arities': {call[2]: [arity]} if arity is not None and arity <= 32 else {},
                 'returned_member_requests': {call[2]: [next_member]} if next_member else {},
                 'dispatch_verified': False, 'necessary_companion': False})
+        for call in re.finditer(r'\bsuper\.(\w+)\s*\(', body):
+            super_calls.append({'member': call[1],
+                'line': text.count('\n', 0, opening + 1 + call.start(1)) + 1,
+                'written_argument_count': argument_count(text, opening + 1 + call.end() - 1),
+                'source_method': method['symbol'], 'dispatch_verified': False})
         for constructed in re.finditer(r'\bnew\s+([A-Z][\w.]*)\s*(?:<[^;{}]{0,128}>)?\s*\(', body):
             target = qualified_type(constructed[1], layout['imports'])
             if target is None or any(t['qualified_name'] == target for t in layout['types']):
@@ -128,7 +149,7 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
             continue
         # A call to an explicitly written member is not permission to inspect
         # every lifecycle/serialization override or the entire parent hierarchy.
-        if not include_overrides and set(member_names) & set(counts):
+        if not include_overrides and set(member_names) & local_names and not super_calls:
             continue
         target = record['target_qualified_name']
         if target is None:
@@ -141,8 +162,15 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
             continue
         parents.append({'target_qualified_name': target, 'target_type': record['target_key'],
             'line': text.count('\n', 0, record['offset']) + 1,
-            'referenced_members': sorted(set(member_names) | {m['symbol'] for m in methods
-                if m['local_depth'] == 0 and m['symbol'] != '<init>'}),
+            'referenced_members': (sorted({call['member'] for call in super_calls}) if super_calls else
+                sorted(set(member_names) | {m['symbol'] for m in methods
+                    if m['local_depth'] == 0 and m['symbol'] != '<init>'})),
+            'explicit_super_calls': super_calls,
+            'referenced_member_arities': {name: sorted({call['written_argument_count'] for call in super_calls
+                if call['member'] == name}) for name in {call['member'] for call in super_calls}
+                if all(type(call['written_argument_count']) is int and call['written_argument_count'] <= 32
+                       for call in super_calls if call['member'] == name)},
             'dispatch_verified': False, 'necessary_companion': False})
     return {'methods': methods, 'receivers': ordered[:16], 'parents': parents,
-            'local_calls': local_edges, 'gaps': sorted(set(gaps))}
+            'local_calls': local_edges, 'gaps': sorted(set(gaps)),
+            'inspected_owner_type': owner['qualified_name']}
