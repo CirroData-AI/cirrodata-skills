@@ -1,0 +1,22 @@
+{
+  "schema_version": "cirrodata.localization-input/v1",
+  "case_id": "community-69062-v1",
+  "issue_ref": "apache/doris#69062",
+  "task_type": "bugfix",
+  "description": "JSON Stream Load fails the whole batch when a STRING with an embedded NUL byte is loaded into a table with an untokenized inverted index.",
+  "reproduction": {
+    "sql": "CREATE TABLE t (k int, s string, INDEX idx_s (s) USING INVERTED) DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1 PROPERTIES ('replication_num'='1');",
+    "actual": "Stream Load fails with E-6002 CLuceneError; neither row is stored.",
+    "expected": "Both rows are stored with bytes preserved; the ordinary string row remains searchable.",
+    "stream_load": {
+      "format": "json",
+      "read_json_by_line": true,
+      "payload_json_lines": "{\"k\":1,\"s\":\"abc\\u0000def\"}\n{\"k\":2,\"s\":\"ok\"}\n",
+      "precondition": "CLucene includes the embedded-NUL rejection safeguard from doris-thirdparty#368."
+    }
+  },
+  "source_policy": {
+    "historical_patch_available": false,
+    "labels_available": false
+  }
+}

@@ -1,0 +1,42 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java
+score=182.5 bucket=supporting priority=high
+reason=Read-only declarative review context from be_integer_division_boundary. | Token overlap: arithmetic, divide, expressions, nereids, trees | Exact identifier overlap: int_divide (file content) | semantic path term:nereids | semantic symbol term:nullable
+
+## lines 16-52: matched class symbol IntegralDivide
+   16: // under the License.
+   17: 
+   18: package org.apache.doris.nereids.trees.expressions;
+   19: 
+   20: import org.apache.doris.analysis.ArithmeticExpr.Operator;
+   21: import org.apache.doris.nereids.exceptions.UnboundException;
+   22: import org.apache.doris.nereids.trees.expressions.functions.AlwaysNullable;
+   23: import org.apache.doris.nereids.trees.expressions.functions.PropagateNullLiteral;
+   24: import org.apache.doris.nereids.trees.expressions.visitor.ExpressionVisitor;
+   25: 
+   26: import com.google.common.base.Preconditions;
+   27: import com.google.common.collect.ImmutableList;
+   28: 
+   29: import java.util.List;
+   30: 
+   31: /**
+   32:  * A DIV B
+   33:  */
+   34: public class IntegralDivide extends BinaryArithmetic implements AlwaysNullable, PropagateNullLiteral {
+   35: 
+   36:     public IntegralDivide(Expression left, Expression right) {
+   37:         super(ImmutableList.of(left, right), Operator.INT_DIVIDE);
+   38:     }
+   39: 
+   40:     private IntegralDivide(List<Expression> children) {
+   41:         super(children, Operator.INT_DIVIDE);
+   42:     }
+   43: 
+   44:     @Override
+   45:     public <R, C> R accept(ExpressionVisitor<R, C> visitor, C context) {
+   46:         return visitor.visitIntegralDivide(this, context);
+   47:     }
+   48: 
+   49:     // Divide is implemented as a scalar function which return type is always nullable.
+   50:     @Override
+   51:     public boolean nullable() throws UnboundException {
+   52:         return true;

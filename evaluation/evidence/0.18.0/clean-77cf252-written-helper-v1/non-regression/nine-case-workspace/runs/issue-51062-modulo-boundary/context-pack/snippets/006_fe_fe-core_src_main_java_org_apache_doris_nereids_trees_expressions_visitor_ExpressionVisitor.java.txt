@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/visitor/ExpressionVisitor.java
+score=258.0 bucket=supporting priority=high
+reason=Token overlap: add, arithmetic, bit, case, cast, comparison, expressions, function, int, integer | Exact identifier overlap: mod | Exact identifier overlap: mod (file content) | semantic path term:nereids | semantic symbol term:mod
+
+## lines 114-150: matched method symbol visitAggregateFunction
+  114: import org.apache.doris.nereids.trees.expressions.literal.NullLiteral;
+  115: import org.apache.doris.nereids.trees.expressions.literal.SmallIntLiteral;
+  116: import org.apache.doris.nereids.trees.expressions.literal.StringLiteral;
+  117: import org.apache.doris.nereids.trees.expressions.literal.StructLiteral;
+  118: import org.apache.doris.nereids.trees.expressions.literal.TinyIntLiteral;
+  119: import org.apache.doris.nereids.trees.expressions.literal.VarcharLiteral;
+  120: 
+  121: /**
+  122:  * Use the visitor to visit expression and forward to unified method(visitExpression).
+  123:  */
+  124: public abstract class ExpressionVisitor<R, C>
+  125:         implements ScalarFunctionVisitor<R, C>, AggregateFunctionVisitor<R, C>,
+  126:         TableValuedFunctionVisitor<R, C>, TableGeneratingFunctionVisitor<R, C>,
+  127:         WindowFunctionVisitor<R, C> {
+  128: 
+  129:     public abstract R visit(Expression expr, C context);
+  130: 
+  131:     @Override
+  132:     public R visitAggregateFunction(AggregateFunction aggregateFunction, C context) {
+  133:         return visitBoundFunction(aggregateFunction, context);
+  134:     }
+  135: 
+  136:     public R visitLambda(Lambda lambda, C context) {
+  137:         return visit(lambda, context);
+  138:     }
+  139: 
+  140:     @Override
+  141:     public R visitScalarFunction(ScalarFunction scalarFunction, C context) {
+  142:         return visitBoundFunction(scalarFunction, context);
+  143:     }
+  144: 
+  145:     @Override
+  146:     public R visitTableValuedFunction(TableValuedFunction tableValuedFunction, C context) {
+  147:         return visitBoundFunction(tableValuedFunction, context);
+  148:     }
+  149: 
+  150:     @Override
+
+## lines 162-198: matched method symbol visitComparisonPredicate
+  162:     }
+  163: 
+  164:     public R visitAggregateExpression(AggregateExpression aggregateExpression, C context) {
+  165:         return visit(aggregateExpression, context);
+  166:     }
+  167: 
+  168:     public R visitAlias(Alias alias, C context) {
+  169:         return visitNamedExpression(alias, context);
+  170:     }
+  171: 
+  172:     public R visitBinaryOperator(BinaryOperator binaryOperator, C context) {
+  173:         return visit(binaryOperator, context);
+  174:     }
+  175: 
+  176:     public R visitUnaryOperator(UnaryOperator unaryOperator, C context) {
+  177:         return visit(unaryOperator, context);
+  178:     }
+  179: 
+  180:     public R visitComparisonPredicate(ComparisonPredicate cp, C context) {
+  181:         return visitBinaryOperator(cp, context);
+  182:     }
+  183: 
+  184:     public R visitEqualTo(EqualTo equalTo, C context) {
+  185:         return visitComparisonPredicate(equalTo, context);
+  186:     }
+  187: 
+  188:     public R visitGreaterThan(GreaterThan greaterThan, C context) {
+  189:         return visitComparisonPredicate(greaterThan, context);
+  190:     }
+  191: 
+  192:     public R visitGreaterThanEqual(GreaterThanEqual greaterThanEqual, C context) {
+  193:         return visitComparisonPredicate(greaterThanEqual, context);
+  194:     }
+  195: 
+  196:     public R visitLessThan(LessThan lessThan, C context) {
+  197:         return visitComparisonPredicate(lessThan, context);
+  198:     }
+
+## lines 246-282: matched method symbol visitTinyIntLiteral
+  246:     }
+  247: 
+  248:     public R visitBooleanLiteral(BooleanLiteral booleanLiteral, C context) {
+  249:         return visitLiteral(booleanLiteral, context);
+  250:     }
+  251: 
+  252:     public R visitCharLiteral(CharLiteral charLiteral, C context) {
+  253:         return visitLiteral(charLiteral, context);
+  254:     }
+  255: 
+  256:     public R visitVarcharLiteral(VarcharLiteral varcharLiteral, C context) {
+  257:         return visitLiteral(varcharLiteral, context);
+  258:     }
+  259: 
+  260:     public R visitStringLiteral(StringLiteral stringLiteral, C context) {
+  261:         return visitLiteral(stringLiteral, context);
+  262:     }
+  263: 
+  264:     public R visitTinyIntLiteral(TinyIntLiteral tinyIntLiteral, C context) {
+  265:         return visitLiteral(tinyIntLiteral, context);
+  266:     }
+  267: 
+  268:     public R visitSmallIntLiteral(SmallIntLiteral smallIntLiteral, C context) {
+  269:         return visitLiteral(smallIntLiteral, context);
+  270:     }
+  271: 
+  272:     public R visitIntegerLiteral(IntegerLiteral integerLiteral, C context) {
+  273:         return visitLiteral(integerLiteral, context);
+  274:     }
+  275: 
+  276:     public R visitBigIntLiteral(BigIntLiteral bigIntLiteral, C context) {
+  277:         return visitLiteral(bigIntLiteral, context);
+  278:     }
+  279: 
+  280:     public R visitLargeIntLiteral(LargeIntLiteral largeIntLiteral, C context) {
+  281:         return visitLiteral(largeIntLiteral, context);
+  282:     }

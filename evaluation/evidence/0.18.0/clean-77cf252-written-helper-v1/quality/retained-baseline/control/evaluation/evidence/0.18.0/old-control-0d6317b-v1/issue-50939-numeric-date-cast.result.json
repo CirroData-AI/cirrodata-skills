@@ -1,0 +1,300 @@
+{
+  "case_id": "issue-50939-numeric-date-cast",
+  "input_sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "outcome": "report_produced",
+  "investigation_status": "clues_found",
+  "assessment": {
+    "scope": {
+      "decision": "evidence_required",
+      "candidate_groups": [
+        {
+          "path": "be/src/util/binary_cast.hpp",
+          "blob_id": "8a91ab3a57915206c4848f4f4766771d0d5fb3d2",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "binary_cast",
+              "kind": "function_definition",
+              "line": 71,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "binary_cast",
+              "line": 71,
+              "end_line": 143,
+              "status": "body_inspected",
+              "body_sha256": "5b06d61706af172a6c2ce6e26edaafa9e956cd3030815355f495954718879a8c",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "LOG",
+                "__builtin_unreachable",
+                "constexpr",
+                "static_assert"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "be/src/vec/data_types/convert_field_to_type.cpp",
+          "blob_id": "5a50b446b9b95b97a2f310342f26d94f5929a2af",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "convert_field_to_typeImpl",
+              "kind": "function_definition",
+              "line": 212,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "convert_field_to_typeImpl",
+              "line": 212,
+              "end_line": 310,
+              "status": "body_inspected",
+              "body_sha256": "fcdf5800f68ec779575051692383e449678a5c4f66e1fcafd8caf0e72b224193",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "Exception",
+                "Field",
+                "FieldVisitorToJsonb",
+                "FieldVisitorToStringSimple",
+                "JsonbField",
+                "apply_visitor",
+                "convert_field_to_type",
+                "dispatch",
+                "equals",
+                "getBuffer",
+                "getOutput",
+                "getSize",
+                "get_name",
+                "get_nested_type",
+                "get_type",
+                "is_date"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "be/src/vec/functions/function_convert_tz.cpp",
+          "blob_id": "f5e66f9b5553fc90e84327cb53e057cb6ead0998",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "register_function_convert_tz",
+              "kind": "function_definition",
+              "line": 26,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "register_function_convert_tz",
+              "line": 26,
+              "end_line": 31,
+              "status": "body_inspected",
+              "body_sha256": "c3aede38423294c683af27bbf7d79e09d25a297ab1be88a5cd27d879cea0aba0",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ConvertTz.java",
+          "blob_id": "2dbd5cbd31b8a95e7dba975fd07f5850d5737c45",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "ConvertTz",
+              "kind": "function_definition",
+              "line": 57,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "castDateTime",
+              "kind": "function_definition",
+              "line": 61,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "ConvertTz",
+              "line": 57,
+              "end_line": 59,
+              "status": "body_inspected",
+              "body_sha256": "8d13ce65d65d03ab1170d34bd331acca96ea4dac9ccd25642184ec18316eafa0",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "castDateTime",
+                "super"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "castDateTime",
+              "line": 61,
+              "end_line": 70,
+              "status": "body_inspected",
+              "body_sha256": "8525b650b456aafc9414e8145a402a18169b2aaf9a6530b284527f6151c7deb5",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "Cast",
+                "NullLiteral",
+                "forTypeFromString",
+                "getStringValue"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        }
+      ],
+      "minimum_review_files": [],
+      "search_incomplete": true,
+      "scope_completeness": "unreviewed",
+      "human_review_required": true
+    },
+    "tests": {
+      "decision": "scope_blocked",
+      "assertion_candidates": [],
+      "sql_assertion_candidates": [],
+      "sql_scan_incomplete": false,
+      "minimum_review_tests": [],
+      "assertion_coverage": "unreviewed",
+      "human_review_required": true,
+      "sql_regression": "assertion_and_golden_binding_required",
+      "authoring_decision": "review_existing_assertions_before_authoring",
+      "automatic_waiver": false
+    },
+    "authority": "review_only",
+    "limitations": [
+      "lexical_definitions_not_semantic_ownership",
+      "companion_changes_not_excluded",
+      "native_assertions_same_line_only",
+      "sql_literal_subset_only",
+      "static_golden_binding_not_runtime_or_defect_coverage",
+      "bounded_search_not_repository_wide_proof"
+    ]
+  },
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 2183,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [
+      "cast",
+      "convert",
+      "date"
+    ],
+    "total_search_probes": 3,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 19,
+    "inspected_bytes": 261190,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "be/src/vec/functions/function_cast.h",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/CastExpr.java",
+      "regression-test/suites/cast_p0/cast_ignore.groovy",
+      "regression-test/suites/correctness/test_cast_as_time.groovy",
+      "regression-test/suites/correctness/test_cast_time_to_datetime.groovy",
+      "regression-test/suites/correctness/test_scan_with_cast_null_value.groovy",
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "regression-test/suites/correctness_p0/test_cast_in.groovy",
+      "regression-test/suites/correctness_p0/test_cast_null.groovy",
+      "regression-test/suites/correctness_p0/test_implict_cast.groovy",
+      "regression-test/suites/correctness_p0/test_topn_with_cast_to_date.groovy",
+      "regression-test/suites/external_table_p0/jdbc/test_jdbc_catalog_push_cast.groovy",
+      "regression-test/suites/load_p0/stream_load/test_stream_load_cast.groovy",
+      "regression-test/suites/nereids_function_p0/cast_function/test_cast_map_function.groovy",
+      "regression-test/suites/nereids_p0/datatype/test_cast.groovy",
+      "regression-test/suites/nereids_p0/datatype/test_date_implicit_cast.groovy",
+      "regression-test/suites/nereids_p0/insert_into_table/ddl/agg_type_cast.sql",
+      "regression-test/suites/nereids_p0/insert_into_table/ddl/dup_type_cast.sql",
+      "regression-test/suites/nereids_p0/insert_into_table/ddl/uni_type_cast.sql",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_function.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_string_to_array.groovy",
+      "regression-test/suites/nereids_rules_p0/partition_prune/month_quarter_cast_in_prune.groovy",
+      "regression-test/suites/nereids_rules_p0/partition_prune/test_convert_tz.groovy",
+      "regression-test/suites/nereids_syntax_p0/cast.groovy",
+      "regression-test/suites/nereids_syntax_p0/test_cast_datetime.groovy",
+      "regression-test/suites/nereids_syntax_p0/test_convert.groovy",
+      "regression-test/suites/nereids_syntax_p0/type_cast.groovy",
+      "regression-test/suites/query_p0/cast/test_cast.groovy",
+      "regression-test/suites/query_p0/join/test_join_with_cast_array.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_map_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_string_to_array.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_struct.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_to_datetime.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_with_scale_type.groovy",
+      "regression-test/suites/query_p0/sql_functions/datetime_functions/test_convert_tz.groovy",
+      "regression-test/suites/schema_change_p0/test_move_column_with_cast.groovy",
+      "be/src/agent/cgroup_cpu_ctl.cpp",
+      "be/src/agent/heartbeat_server.cpp",
+      "be/src/agent/task_worker_pool.cpp",
+      "be/src/cloud/cloud_base_compaction.cpp",
+      "be/src/cloud/cloud_cumulative_compaction.cpp",
+      "be/src/cloud/cloud_cumulative_compaction_policy.cpp"
+    ],
+    "excluded_comment_only": [
+      "be/src/vec/exec/format/column_type_convert.cpp",
+      "be/test/vec/exec/orc/orc_convert_to_orc_literal_test.cpp"
+    ],
+    "excluded_no_operation_evidence": [
+      "be/src/pipeline/exec/multi_cast_data_stream_sink.cpp",
+      "be/src/util/datetype_cast.hpp",
+      "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+      "be/test/vec/function/function_convert_tz_test.cpp"
+    ],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": []
+  },
+  "elapsed_seconds": 3.556
+}

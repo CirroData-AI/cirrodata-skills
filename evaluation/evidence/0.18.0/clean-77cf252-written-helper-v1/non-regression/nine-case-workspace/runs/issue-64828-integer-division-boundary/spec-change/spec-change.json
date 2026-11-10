@@ -1,0 +1,83 @@
+{
+  "script_version": "2026-07-22-v1.2-task-bound-requirements",
+  "change_id": "2026-11-10-int-divide-of-the-minimum-bigint-table-value-by-minus-one-causes-the-be-to-exit-",
+  "title": "int_divide of the minimum BIGINT table value by minus one causes the BE to exit with SIGFPE.\nSELECT int_divide(min_bigint_column, -1) FROM boundary_values;\nBE SIGFPE\nexceptional row returns NULL, ordinary rows remain correct, and BE stays healthy",
+  "query": "int_divide of the minimum BIGINT table value by minus one causes the BE to exit with SIGFPE.\nSELECT int_divide(min_bigint_column, -1) FROM boundary_values;\nBE SIGFPE\nexceptional row returns NULL, ordinary rows remain correct, and BE stays healthy",
+  "generated_at": "2026-11-10T03:05:41Z",
+  "change_type": "bugfix_crash",
+  "patch_permission": {
+    "status": "investigation_only",
+    "reason": "Crash/memory bug lacks sanitizer/core stack evidence.",
+    "required_before_patch": [
+      "crash_stack_or_sanitizer"
+    ],
+    "required_after_patch": [],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "candidate_files": [],
+  "tests": [],
+  "requirements": [
+    "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+    "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+    "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+    "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/patch-plan.json",
+    "context_pack": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/context-pack/context-pack.json",
+    "evidence": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/evidence.yaml",
+    "regression_report_json": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/evidence-candidates/regression-batch-execution-report.json"
+  },
+  "regression_summary": {},
+  "schema_version": "cirrodata.spec-change/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-64828-integer-division-boundary",
+    "artifact_type": "spec_change",
+    "generated_at": "2026-11-10T03:05:41Z",
+    "producer": {
+      "name": "spec_change.py",
+      "version": "2026-07-22-v1.2-task-bound-requirements"
+    },
+    "run_manifest": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/patch-plan.json",
+        "exists": true,
+        "sha256": "a10253bc5fcdc646af56336a688886c72f2301b7b90cb0d07c0c08ba2c1d7e6b",
+        "size": 8345,
+        "run_id": "issue-64828-integer-division-boundary",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "3fc4e772ddea0f33222f182295486bb12b2e2ae01e73be02d421b649f6c3dca1",
+        "size": 111235,
+        "run_id": "issue-64828-integer-division-boundary",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/evidence.yaml",
+        "exists": true,
+        "sha256": "70fa924b7c25782602cca46d2e0fb8d67ec5fa49fffcd899e1e53e7a689ee9db",
+        "size": 1806,
+        "run_id": "issue-64828-integer-division-boundary",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/evidence-candidates/regression-batch-execution-report.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

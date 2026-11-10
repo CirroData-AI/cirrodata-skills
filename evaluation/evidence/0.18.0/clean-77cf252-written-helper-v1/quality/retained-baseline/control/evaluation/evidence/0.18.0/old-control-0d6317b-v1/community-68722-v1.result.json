@@ -1,0 +1,455 @@
+{
+  "case_id": "community-68722-v1",
+  "input_sha256": "817d36743a45a0ae6367b31e496635352273a102c84f549ca28143df11c8427e",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "outcome": "report_produced",
+  "investigation_status": "clues_found",
+  "assessment": {
+    "scope": {
+      "decision": "evidence_required",
+      "candidate_groups": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BooleanLiteral.java",
+          "blob_id": "81517d3eae29652be2797b0608b207a161aacaf8",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "uncheckedCastTo",
+              "kind": "function_definition",
+              "line": 106,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "uncheckedCastTo",
+              "line": 106,
+              "end_line": 148,
+              "status": "body_inspected",
+              "body_sha256": "772c104a37019cff01e92bc102176ee91ee2e45c390dcf716c3fc57be1f6c0b0",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "BigDecimal",
+                "CastException",
+                "DecimalLiteral",
+                "DecimalV3Literal",
+                "equals",
+                "getPrecision",
+                "getScale",
+                "isBigIntType",
+                "isDecimalV2Type",
+                "isDecimalV3Type",
+                "isDoubleType",
+                "isFloatType",
+                "isIntegerType",
+                "isLargeIntType",
+                "isNumericType",
+                "isSmallIntType"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+          "blob_id": "cbec0669eb6c474a05dc83e1b3795a743969b77e",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "uncheckedCastTo",
+              "kind": "function_definition",
+              "line": 602,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "uncheckedCastTo",
+              "line": 602,
+              "end_line": 631,
+              "status": "body_inspected",
+              "body_sha256": "338c8574e50c11289a8a76c38ea4db6a89834dfde7abeb52ac97c008c2aca269",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "AnalysisException",
+                "BigIntLiteral",
+                "BigInteger",
+                "DateLiteral",
+                "DateTimeLiteral",
+                "DateTimeV2Literal",
+                "DateV2Literal",
+                "DoubleLiteral",
+                "FloatLiteral",
+                "IntegerLiteral",
+                "LargeIntLiteral",
+                "equals",
+                "isBigIntType",
+                "isDateTimeType",
+                "isDateTimeV2Type",
+                "isDateType"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java",
+          "blob_id": "113cb7824e10824be8723a59cb002217d81eb8c3",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "uncheckedCastTo",
+              "kind": "function_definition",
+              "line": 395,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "uncheckedCastTo",
+              "line": 395,
+              "end_line": 428,
+              "status": "body_inspected",
+              "body_sha256": "ef8d668834b4d3129935e4fafef08e60a255af0cba45c76f9f7d649d129fdcf1",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "AnalysisException",
+                "BigIntLiteral",
+                "BigInteger",
+                "CastException",
+                "DateLiteral",
+                "DateTimeV2Literal",
+                "DateV2Literal",
+                "DoubleLiteral",
+                "FloatLiteral",
+                "LargeIntLiteral",
+                "TimeV2Literal",
+                "equals",
+                "getMessage",
+                "getScale",
+                "getValue",
+                "isBigIntType"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+          "blob_id": "4a287143db0c26fd4d69606c5bf10e8ffe3146af",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "uncheckedCastTo",
+              "kind": "function_definition",
+              "line": 43,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "uncheckedCastTo",
+              "line": 43,
+              "end_line": 107,
+              "status": "body_inspected",
+              "body_sha256": "6f00451acdfa12c3864af6e3357a2a454593e5b7ad6c3d9f76739c2873ae836d",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "BigDecimal",
+                "BigIntLiteral",
+                "CastException",
+                "DoubleLiteral",
+                "FloatLiteral",
+                "IntegerLiteral",
+                "LargeIntLiteral",
+                "SmallIntLiteral",
+                "TinyIntLiteral",
+                "compareTo",
+                "doubleValue",
+                "equals",
+                "floatValue",
+                "format",
+                "getDateLikeLiteral",
+                "getDateTimeString"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java",
+          "blob_id": "62d90bea06cbe999e5a8ed7da0b6ee5babc311b5",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "uncheckedCastTo",
+              "kind": "function_definition",
+              "line": 55,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "uncheckedCastTo",
+              "line": 55,
+              "end_line": 108,
+              "status": "body_inspected",
+              "body_sha256": "d0b5bc9faeccac32ee33c74169cfbb9e52e0cbe8e259d69dfe0350d0a42e8307",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "BigDecimal",
+                "CastException",
+                "doubleValue",
+                "equals",
+                "floatValue",
+                "format",
+                "getDateLikeLiteral",
+                "getDateTimeString",
+                "getDecimalLiteral",
+                "getLongValue",
+                "getValue",
+                "integralValueToLong",
+                "isBigIntType",
+                "isBooleanType",
+                "isDateLikeType",
+                "isDecimalV2Type"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+          "blob_id": "0260ba2e391bf97b49260f30922bc580cb265ac2",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "deprecatingCheckedCastTo",
+              "kind": "function_definition",
+              "line": 176,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "deprecatingUncheckedCastTo",
+              "kind": "function_definition",
+              "line": 213,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "deprecatingCheckedCastTo",
+              "line": 176,
+              "end_line": 211,
+              "status": "body_inspected",
+              "body_sha256": "f84fce8923d7d296cdb9ad1a26920d0199b848d47583c831b2beb79dc2a4b11b",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "AnalysisException",
+                "BigDecimal",
+                "compareTo",
+                "deprecatingUncheckedCastTo",
+                "format",
+                "getDataType",
+                "getStringValue",
+                "isBigIntType",
+                "isDoubleType",
+                "isFloatType",
+                "isIntegerType",
+                "isLargeIntType",
+                "isNumericType",
+                "isSmallIntType",
+                "isTinyIntType",
+                "valueOf"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "deprecatingUncheckedCastTo",
+              "line": 213,
+              "end_line": 313,
+              "status": "body_inspected",
+              "body_sha256": "f96a755684acbe4faa33eb7c52c421767e37457ba6b4ac4e853fe212c43ce27a",
+              "conversion_target_types": [
+                "double",
+                "largeint"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "AnalysisException",
+                "BigDecimal",
+                "CharLiteral",
+                "DateLiteral",
+                "DateTimeLiteral",
+                "DateTimeV2Literal",
+                "DateV2Literal",
+                "DecimalLiteral",
+                "DecimalV3Literal",
+                "IPv4Literal",
+                "IPv6Literal",
+                "JsonLiteral",
+                "NullLiteral",
+                "StringLiteral",
+                "TimeV2Literal",
+                "VarcharLiteral"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        }
+      ],
+      "minimum_review_files": [],
+      "search_incomplete": true,
+      "scope_completeness": "unreviewed",
+      "human_review_required": true
+    },
+    "tests": {
+      "decision": "scope_blocked",
+      "assertion_candidates": [],
+      "sql_assertion_candidates": [],
+      "sql_scan_incomplete": false,
+      "minimum_review_tests": [],
+      "assertion_coverage": "unreviewed",
+      "human_review_required": true,
+      "sql_regression": "assertion_and_golden_binding_required",
+      "authoring_decision": "review_existing_assertions_before_authoring",
+      "automatic_waiver": false
+    },
+    "authority": "review_only",
+    "limitations": [
+      "lexical_definitions_not_semantic_ownership",
+      "companion_changes_not_excluded",
+      "native_assertions_same_line_only",
+      "sql_literal_subset_only",
+      "static_golden_binding_not_runtime_or_defect_coverage",
+      "bounded_search_not_repository_wide_proof"
+    ]
+  },
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 3237,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [
+      "cast",
+      "convert",
+      "double",
+      "largeint"
+    ],
+    "total_search_probes": 4,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 18,
+    "inspected_bytes": 259842,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteralTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/FloatLiteralTest.java",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_functions_by_literal.groovy",
+      "be/src/core/data_type/convert_field_to_type.cpp",
+      "be/src/exprs/function/cast/cast_to_basic_number_common.h",
+      "be/src/exprs/function/cast/cast_to_int.h",
+      "be/src/exprs/function/cast/cast_to_string.h",
+      "be/src/exprs/function/cast/function_cast.cpp",
+      "be/src/exprs/function/cast/variant_v2/cast_variant_to_scalar.cpp",
+      "be/src/format/column_type_convert.cpp",
+      "be/src/format/column_type_convert.h",
+      "be/src/format/parquet/parquet_column_convert.cpp",
+      "be/test/core/jsonb/convert_field_to_type_test.cpp",
+      "be/test/exec/column_type_convert_test.cpp",
+      "be/test/exprs/function/cast/cast_test.h",
+      "be/test/exprs/function/cast/cast_to_boolean_test.cpp",
+      "be/test/exprs/function/cast/cast_to_decimal128_perf.cpp",
+      "be/test/exprs/function/cast/cast_to_decimal_test.h",
+      "be/test/exprs/function/cast/cast_to_float_double.cpp",
+      "be/test/exprs/function/cast/cast_to_integer.cpp",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/FloatLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/IntLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/JsonLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/StringLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/TimeV2Literal.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeV2Literal.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DecimalV3Literal.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FloatLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IPv4Literal.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TimeV2Literal.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TimestampTzLiteral.java",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/VarBinaryLiteral.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/expression/check/CheckCastTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/CastTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/TryCastTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLiteralTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/LargeIntLiteralTest.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteralTest.java",
+      "regression-test/suites/function_p0/cast/test_cast_from_json.groovy",
+      "regression-test/suites/function_p2/cast/to_float/from_int/test_cast_to_double_from_largeint.groovy",
+      "regression-test/suites/function_p2/cast/to_float/from_int/test_cast_to_double_from_largeint_const.groovy"
+    ],
+    "excluded_comment_only": [
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+      "regression-test/suites/datatype_p0/nested_types/query/test_nested_types_insert_into_with_literal.groovy"
+    ],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": []
+  },
+  "elapsed_seconds": 3.89
+}

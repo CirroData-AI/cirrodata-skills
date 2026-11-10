@@ -1,0 +1,1402 @@
+{
+  "version": "2026-11-09-v1.32-navigation-ranking-separation",
+  "task": {
+    "query": "ALTER TABLE MODIFY COLUMN changes the length of a DISTRIBUTED BY HASH column without rejection.\nALTER TABLE fastap_testbaseline_dynamic_partition_table_65 MODIFY COLUMN col_varchar VARCHAR(200);\nmodifying the distribution column succeeds\nFE rejects modification of a distribution column while allowing a non-distribution control",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "default classification"
+    ],
+    "risk_level": "medium_high",
+    "inferred_modules": [
+      "Catalog",
+      "SchemaChange"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "summary": {
+    "patch_plan": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-51008-distribution-column-length/patch-plan.json",
+    "index_dir": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/repo-index",
+    "repo_dir": "/private/tmp/v018-protocol-build.Q96p9J/doris31",
+    "changed_files_count": 0,
+    "index_source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "index_provenance": "bound",
+    "context_files_count": 11,
+    "tokens_used": [
+      "200",
+      "65",
+      "allowing",
+      "alter",
+      "alter_table_column",
+      "alter_table_column_changes_require_fe_schema_change_and_catalog_validation_before_planner_or_execution_code",
+      "alter_table_column_nullable",
+      "alter_table_modify_column",
+      "alter_table_modify_column_changes_the_length_of_a_distributed_by_hash_column_without_rejection_alter_table_fastap_testbaseline_dynamic_partition_table_65_modify_column_col_varchar_varchar_200_modifying_the_distribution_column_succeeds_fe_rejects_modification_of_a_distribution_column_while_allowing_a_non_distribution_control",
+      "before",
+      "bugfix",
+      "catalog",
+      "change",
+      "changed",
+      "changed_files",
+      "changes",
+      "check",
+      "code",
+      "col",
+      "col_varchar",
+      "column",
+      "complex",
+      "conservative",
+      "control",
+      "datev2",
+      "distributed",
+      "distribution",
+      "dynamic",
+      "execution",
+      "fastap",
+      "fastap_testbaseline_dynamic_partition_table_65",
+      "fe",
+      "fe_fe_core_src_test_java_org_apache_doris_alter_schema_change_handler_test_java",
+      "fe_schema_change",
+      "fe_schema_change_column_validation",
+      "files",
+      "generating",
+      "groovy",
+      "handler",
+      "hash",
+      "high",
+      "json",
+      "length",
+      "medium",
+      "medium_high",
+      "minimal",
+      "minimal_alter_table_reproduction",
+      "modification",
+      "modify",
+      "modifying",
+      "no",
+      "no_changed_files_were_provided_planning_will_be_conservative",
+      "no_dynamic_selected_tests_plan_was_provided",
+      "no_route_pr_check_json_was_provided",
+      "no_test_execution_report_json_was_provided",
+      "non",
+      "nullable",
+      "p0",
+      "partition",
+      "patch",
+      "plan",
+      "planner",
+      "planning",
+      "pr",
+      "provided",
+      "py",
+      "pytest",
+      "pytest_sys_test_sys_alter_schema_change_modify_py",
+      "regression",
+      "regression_test_suites_schema_change_p0_datev2_test_schema_change_varchar_to_datev2_groovy",
+      "regression_test_suites_schema_change_p0_test_alter_table_column_groovy",
+      "regression_test_suites_schema_change_p0_test_alter_table_column_nullable_groovy",
+      "regression_test_suites_schema_change_p0_test_alter_table_modify_column_groovy",
+      "regression_test_suites_schema_change_p0_test_varchar_sc_in_complex_groovy",
+      "regression_test_suites_schema_change_p0_test_varchar_schema_change_groovy",
+      "rejection",
+      "rejects",
+      "report",
+      "reproduction",
+      "require"
+    ],
+    "snippets_dir": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-51008-distribution-column-length/context-pack/snippets",
+    "production_expansion_files_count": 2,
+    "context_total_bytes": 75128
+  },
+  "context_files": [
+    {
+      "path": "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+      "score": 453.0,
+      "bucket": "tests",
+      "priority": "high",
+      "source": "rule-test-candidate",
+      "reason": "Executable declarative test candidate from fe_schema_change_column_validation. | Token overlap: alter, alter_table_modify_column, change, column, groovy, modify, regression, regression_test_suites_schema_change_p0_test_alter_table_modify_column_groovy, schema, schema_change_p0 | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:modify_column | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column | semantic path token group:column,modify",
+      "selection_reason": "Executable declarative test candidate from fe_schema_change_column_validation. | Token overlap: alter, alter_table_modify_column, change, column, groovy, modify, regression, regression_test_suites_schema_change_p0_test_alter_table_modify_column_groovy, schema, schema_change_p0 | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:modify_column | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column | semantic path token group:column,modify",
+      "rule_ids": [
+        "fe_schema_change_column_validation"
+      ],
+      "matched_terms": [
+        "alter",
+        "alter_table_modify_column",
+        "change",
+        "column",
+        "groovy",
+        "modify",
+        "p0",
+        "regression",
+        "regression_test_suites_schema_change_p0_test_alter_table_modify_column_groovy",
+        "schema",
+        "schema_change_p0",
+        "suites",
+        "table",
+        "test_alter_table_modify_column"
+      ],
+      "symbols": [
+        {
+          "name": "waitRollupJob",
+          "kind": "method",
+          "container": null,
+          "line_start": 19,
+          "line_end": 19,
+          "signature": "def waitRollupJob = { String tableName ->",
+          "extraction_method": "regex",
+          "retrieval_role": "navigation_only"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 37,
+          "reason": "matched method symbol waitRollupJob",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_alter_table_modify_column\") {\n   19:     def waitRollupJob = { String tableName /* param */ ->\n   20:         int tryTimes = 30\n   21:         while (tryTimes-- > 0) {\n   22:             def jobResult = sql \"\"\"SHOW ALTER TABLE ROLLUP WHERE TableName='${tableName}' ORDER BY CreateTime DESC LIMIT 1\"\"\"\n   23:             def jobState = jobResult[0][8].toString()\n   24:             if ('cancelled'.equalsIgnoreCase(jobState)) {\n   25:                 logger.info(\"jobResult:{}\", jobResult)\n   26:                 throw new IllegalStateException(\"${tableName}'s job has been cancelled\")\n   27:             }\n   28:             if ('finished'.equalsIgnoreCase(jobState)) {\n   29:                 logger.info(\"jobResult:{}\", jobResult)\n   30:                 return;\n   31:             }\n   32:             sleep(10000)\n   33:         }\n   34:         assertTrue(false)\n   35:     }\n   36: \n   37:     // unique model table"
+        },
+        {
+          "start_line": 47,
+          "end_line": 83,
+          "reason": "matched task/root-cause token",
+          "text": "   47:             `pv` BIGINT DEFAULT '0'\n   48:         )\n   49:         UNIQUE KEY(`siteid`, `citycode`, `username`)\n   50:         DISTRIBUTED BY HASH(siteid) BUCKETS 1\n   51:         PROPERTIES (\n   52:             \"replication_num\" = \"1\"\n   53:         );\n   54:     \"\"\"\n   55: \n   56:     sql \"\"\" INSERT INTO ${uniqueTableName} VALUES\n   57:             (1, 1, \"xxx\", 1),\n   58:             (2, 2, \"xxx\", 2),\n   59:             (3, 3, \"xxx\", 3);\n   60:         \"\"\"\n   61: \n   62:     qt_order \"\"\"select * from ${uniqueTableName} order by siteid\"\"\"\n   63: \n   64:     test {\n   65:         sql \"\"\"alter table ${uniqueTableName} modify COLUMN siteid INT SUM DEFAULT '0';\"\"\"\n   66:         // check exception message contains\n   67:         exception \"Can not assign aggregation method on column in Unique data model table\"\n   68:     }\n   69: \n   70:     sql \"DROP TABLE IF EXISTS ${uniqueTableName} FORCE\"\n   71: \n   72:     // aggregate model table\n   73:     def aggTableName = \"test_alter_table_modify_column_agg\"\n   74: \n   75:     sql \"DROP TABLE IF EXISTS ${aggTableName} FORCE\"\n   76:     sql \"\"\"\n   77:         CREATE TABLE `${aggTableName}`\n   78:         (\n   79:             `siteid` INT DEFAULT '10',\n   80:             `citycode` SMALLINT,\n   81:             `username` VARCHAR(32) DEFAULT 'test',\n   82:             `pv` BIGINT SUM DEFAULT '0'\n   83:         )"
+        },
+        {
+          "start_line": 84,
+          "end_line": 120,
+          "reason": "matched task/root-cause token",
+          "text": "   84:         AGGREGATE KEY(`siteid`, `citycode`, `username`)\n   85:         DISTRIBUTED BY HASH(siteid) BUCKETS 1\n   86:         PROPERTIES (\n   87:             \"replication_num\" = \"1\"\n   88:         );\n   89:     \"\"\"\n   90: \n   91:     sql \"\"\" INSERT INTO ${aggTableName} VALUES\n   92:             (1, 1, \"xxx\", 1),\n   93:             (2, 2, \"xxx\", 2),\n   94:             (3, 3, \"xxx\", 3);\n   95:         \"\"\"\n   96: \n   97:     qt_order \"\"\"select * from ${aggTableName} order by siteid\"\"\"\n   98: \n   99:     test {\n  100:         sql \"\"\"alter table ${aggTableName} modify COLUMN siteid INT key SUM DEFAULT '0';\"\"\"\n  101:         // check exception message contains\n  102:         exception \"Key column can not set aggregation type\"\n  103:     }\n  104: \n  105:     test {\n  106:         sql \"\"\"alter table ${aggTableName} modify COLUMN pv BIGINT DEFAULT '0';\"\"\"\n  107:         // check exception message contains\n  108:         exception \"Can not change aggregation typ\"\n  109:     }\n  110: \n  111:     sql \"DROP TABLE IF EXISTS ${aggTableName} FORCE\"\n  112: \n  113:     // duplicate model table\n  114:     def dupTableName = \"test_alter_table_modify_column_dup\"\n  115:     def dupTableRollupName = \"test_alter_table_modify_column_dup_rollup\"\n  116: \n  117:     sql \"DROP TABLE IF EXISTS ${dupTableName} FORCE\"\n  118:     sql \"\"\"\n  119:         CREATE TABLE `${dupTableName}`\n  120:         ("
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 6324
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+      "score": 348.0,
+      "bucket": "primary",
+      "priority": "high",
+      "source": "root-cause+test-to-production-expansion",
+      "reason": "Declarative production candidate from fe_schema_change_column_validation. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: alter, change, handler, schema | production expansion symbol terms: alter, change, column, handler, modify, schema, table | matched production symbols: SchemaChangeHandler, processAddColumn, processAddColumns, processDropColumn, processModifyColumn, processReorderColumn | semantic supporting candidate | Token overlap: alter, catalog, change, check, col, column, handler, modify, partition, schema | Exact identifier overlap: varchar (file content) | semantic path token group:change,schema | semantic symbol term:modifyColumn,schemaChange",
+      "selection_reason": "Declarative production candidate from fe_schema_change_column_validation. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: alter, change, handler, schema | production expansion symbol terms: alter, change, column, handler, modify, schema, table | matched production symbols: SchemaChangeHandler, processAddColumn, processAddColumns, processDropColumn, processModifyColumn, processReorderColumn | semantic supporting candidate | Token overlap: alter, catalog, change, check, col, column, handler, modify, partition, schema | Exact identifier overlap: varchar (file content) | semantic path token group:change,schema | semantic symbol term:modifyColumn,schemaChange",
+      "rule_ids": [
+        "fe_schema_change_column_validation"
+      ],
+      "matched_terms": [
+        "alter",
+        "catalog",
+        "change",
+        "check",
+        "col",
+        "column",
+        "fe",
+        "handler",
+        "modify",
+        "partition",
+        "schema",
+        "table"
+      ],
+      "symbols": [
+        {
+          "name": "SchemaChangeHandler",
+          "kind": "class",
+          "container": null,
+          "line_start": 136,
+          "line_end": 136,
+          "signature": "public class SchemaChangeHandler extends AlterHandler {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processAddColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 174,
+          "line_end": 174,
+          "signature": "private boolean processAddColumn(AddColumnClause alterClause, OlapTable olapTable,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processAddColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 198,
+          "line_end": 198,
+          "signature": "private void processAddColumn(AddColumnClause alterClause, Table externalTable, List<Column> newSchema)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processAddColumns",
+          "kind": "method",
+          "container": null,
+          "line_start": 207,
+          "line_end": 207,
+          "signature": "private void processAddColumns(AddColumnsClause alterClause, Table externalTable, List<Column> newSchema)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processAddColumns",
+          "kind": "method",
+          "container": null,
+          "line_start": 229,
+          "line_end": 229,
+          "signature": "public boolean processAddColumns(AddColumnsClause alterClause, OlapTable olapTable,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processDropColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 261,
+          "line_end": 261,
+          "signature": "private void processDropColumn(DropColumnClause alterClause, Table externalTable, List<Column> newSchema)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processDropColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 296,
+          "line_end": 296,
+          "signature": "private boolean processDropColumn(DropColumnClause alterClause, OlapTable olapTable,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processModifyColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 501,
+          "line_end": 501,
+          "signature": "private void processModifyColumn(ModifyColumnClause alterClause, Table externalTable, List<Column> newSchema)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processModifyColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 568,
+          "line_end": 568,
+          "signature": "private boolean processModifyColumn(ModifyColumnClause alterClause, OlapTable olapTable,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processReorderColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 801,
+          "line_end": 801,
+          "signature": "private void processReorderColumn(ReorderColumnsClause alterClause, Table externalTable, List<Column> newSchema)",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "processReorderColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 834,
+          "line_end": 834,
+          "signature": "private void processReorderColumn(ReorderColumnsClause alterClause, OlapTable olapTable,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "addColumnInternal",
+          "kind": "method",
+          "container": null,
+          "line_start": 893,
+          "line_end": 893,
+          "signature": "private void addColumnInternal(Column newColumn, ColumnPosition columnPos, List<Column> modIndexSchema,",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 118,
+          "end_line": 154,
+          "reason": "matched class symbol SchemaChangeHandler",
+          "text": "  118: \n  119: import java.io.IOException;\n  120: import java.util.ArrayList;\n  121: import java.util.HashMap;\n  122: import java.util.HashSet;\n  123: import java.util.Iterator;\n  124: import java.util.LinkedList;\n  125: import java.util.List;\n  126: import java.util.Map;\n  127: import java.util.Objects;\n  128: import java.util.Optional;\n  129: import java.util.Set;\n  130: import java.util.concurrent.ConcurrentMap;\n  131: import java.util.concurrent.ThreadPoolExecutor;\n  132: import java.util.concurrent.TimeUnit;\n  133: import java.util.function.IntSupplier;\n  134: import java.util.stream.Collectors;\n  135: \n  136: public class SchemaChangeHandler extends AlterHandler {\n  137:     private static final Logger LOG = LogManager.getLogger(SchemaChangeHandler.class);\n  138: \n  139:     // all shadow indexes should have this prefix in name\n  140:     public static final String SHADOW_NAME_PREFIX = \"__doris_shadow_\";\n  141: \n  142:     public static final int MAX_ACTIVE_SCHEMA_CHANGE_JOB_V2_SIZE = 10;\n  143: \n  144:     public static final int CYCLE_COUNT_TO_CHECK_EXPIRE_SCHEMA_CHANGE_JOB = 20;\n  145: \n  146:     public final ThreadPoolExecutor schemaChangeThreadPool = ThreadPoolManager.newDaemonCacheThreadPool(\n  147:             MAX_ACTIVE_SCHEMA_CHANGE_JOB_V2_SIZE, \"schema-change-pool\", true);\n  148: \n  149:     public final Map<Long, AlterJobV2> activeSchemaChangeJobsV2 = Maps.newConcurrentMap();\n  150: \n  151:     public final Map<Long, AlterJobV2> runnableSchemaChangeJobV2 = Maps.newConcurrentMap();\n  152: \n  153:     // queue of inverted index job\n  154:     public ConcurrentMap<Long, IndexChangeJob> indexChangeJobs = Maps.newConcurrentMap();"
+        },
+        {
+          "start_line": 156,
+          "end_line": 192,
+          "reason": "matched method symbol processAddColumn",
+          "text": "  156:     public final Map<Long, IndexChangeJob> activeIndexChangeJob = Maps.newConcurrentMap();\n  157: \n  158:     public final Map<Long, IndexChangeJob> runnableIndexChangeJob = Maps.newConcurrentMap();\n  159: \n  160:     public int cycleCount = 0;\n  161: \n  162:     public SchemaChangeHandler() {\n  163:         super(\"schema change\", Config.default_schema_change_scheduler_interval_millisecond);\n  164:     }\n  165: \n  166:     /**\n  167:      * @param alterClause\n  168:      * @param olapTable\n  169:      * @param indexSchemaMap\n  170:      * @param colUniqueIdSupplierMap for multi add columns clause, we need stash middle state of maxColUniqueId\n  171:      * @return true: can light schema change, false: cannot light schema change\n  172:      * @throws DdlException\n  173:      */\n  174:     private boolean processAddColumn(AddColumnClause alterClause, OlapTable olapTable,\n  175:                                      Map<Long, LinkedList<Column>> indexSchemaMap,\n  176:                                      Map<Long, IntSupplier> colUniqueIdSupplierMap)\n  177:             throws DdlException {\n  178:         Column column = alterClause.getColumn();\n  179:         ColumnPosition columnPos = alterClause.getColPos();\n  180:         String targetIndexName = alterClause.getRollupName();\n  181:         checkIndexExists(olapTable, targetIndexName);\n  182: \n  183:         String baseIndexName = olapTable.getName();\n  184:         checkAssignedTargetIndexName(baseIndexName, targetIndexName);\n  185: \n  186:         long baseIndexId = olapTable.getBaseIndexId();\n  187:         long targetIndexId = -1L;\n  188:         if (targetIndexName != null) {\n  189:             targetIndexId = olapTable.getIndexIdByName(targetIndexName);\n  190:         }\n  191: \n  192:         Set<String> newColNameSet = Sets.newHashSet(column.getName());"
+        },
+        {
+          "start_line": 211,
+          "end_line": 247,
+          "reason": "matched method symbol processAddColumns",
+          "text": "  211:         for (Column column : alterClause.getColumns()) {\n  212:             newColNameSet.add(column.getName());\n  213:         }\n  214: \n  215:         for (Column newColumn : columns) {\n  216:             addColumnInternal(newColumn, null, newSchema, newColNameSet);\n  217:         }\n  218:     }\n  219: \n  220:     /**\n  221:      * @param alterClause\n  222:      * @param olapTable\n  223:      * @param indexSchemaMap\n  224:      * @param ignoreSameColumn\n  225:      * @param colUniqueIdSupplierMap for multi add columns clause, we need stash middle state of maxColUniqueId\n  226:      * @return true: can light schema change, false: cannot light schema change\n  227:      * @throws DdlException\n  228:      */\n  229:     public boolean processAddColumns(AddColumnsClause alterClause, OlapTable olapTable,\n  230:                                      Map<Long, LinkedList<Column>> indexSchemaMap, boolean ignoreSameColumn,\n  231:                                      Map<Long, IntSupplier> colUniqueIdSupplierMap) throws DdlException {\n  232:         List<Column> columns = alterClause.getColumns();\n  233:         String targetIndexName = alterClause.getRollupName();\n  234:         checkIndexExists(olapTable, targetIndexName);\n  235: \n  236:         Set<String> newColNameSet = Sets.newHashSet();\n  237:         for (Column column : columns) {\n  238:             newColNameSet.add(column.getName());\n  239:         }\n  240: \n  241:         String baseIndexName = olapTable.getName();\n  242:         checkAssignedTargetIndexName(baseIndexName, targetIndexName);\n  243: \n  244:         long baseIndexId = olapTable.getBaseIndexId();\n  245:         long targetIndexId = -1L;\n  246:         if (targetIndexName != null) {\n  247:             targetIndexId = olapTable.getIndexIdByName(targetIndexName);"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 10606
+    },
+    {
+      "path": "fe/fe-core/src/test/java/org/apache/doris/alter/SchemaChangeHandlerTest.java",
+      "score": 331.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: alter, before, change, column, fe_fe_core_src_test_java_org_apache_doris_alter_schema_change_handler_test_java, handler, modify, schema, schema_change_handler_test, table | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path token group:change,schema | semantic symbol term:execute,schemaChange",
+      "selection_reason": "Token overlap: alter, before, change, column, fe_fe_core_src_test_java_org_apache_doris_alter_schema_change_handler_test_java, handler, modify, schema, schema_change_handler_test, table | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path token group:change,schema | semantic symbol term:execute,schemaChange",
+      "rule_ids": [],
+      "matched_terms": [
+        "alter",
+        "before",
+        "change",
+        "column",
+        "fe",
+        "fe_fe_core_src_test_java_org_apache_doris_alter_schema_change_handler_test_java",
+        "handler",
+        "modify",
+        "schema",
+        "schema_change_handler_test",
+        "table",
+        "varchar"
+      ],
+      "symbols": [
+        {
+          "name": "SchemaChangeHandlerTest",
+          "kind": "class",
+          "container": null,
+          "line_start": 47,
+          "line_end": 47,
+          "signature": "public class SchemaChangeHandlerTest extends TestWithFeService {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "runBeforeAll",
+          "kind": "method",
+          "container": null,
+          "line_start": 52,
+          "line_end": 52,
+          "signature": "protected void runBeforeAll() throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "waitAlterJobDone",
+          "kind": "method",
+          "container": null,
+          "line_start": 105,
+          "line_end": 105,
+          "signature": "private void waitAlterJobDone(Map<Long, AlterJobV2> alterJobs) throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "executeAlterAndVerify",
+          "kind": "method",
+          "container": null,
+          "line_start": 122,
+          "line_end": 122,
+          "signature": "private void executeAlterAndVerify(String alterStmt, OlapTable tbl, String expectedStruct, int expectSchemaVersion,",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "expectException",
+          "kind": "method",
+          "container": null,
+          "line_start": 144,
+          "line_end": 144,
+          "signature": "private void expectException(String alterStmt, String expectedErrorMsg) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testAddSingleSubColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 173,
+          "line_end": 173,
+          "signature": "private void testAddSingleSubColumn(OlapTable tbl, String tableName, String defaultValue) throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testAddNestedStructSubColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 179,
+          "line_end": 179,
+          "signature": "private void testAddNestedStructSubColumn(OlapTable tbl, String tableName, String defaultValue) throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testAddMultipleSubColumns",
+          "kind": "method",
+          "container": null,
+          "line_start": 206,
+          "line_end": 206,
+          "signature": "private void testAddMultipleSubColumns(OlapTable tbl, String tableName, String defaultValue) throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testLengthenVarcharSubColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 213,
+          "line_end": 213,
+          "signature": "private void testLengthenVarcharSubColumn(OlapTable tbl, String tableName, String defaultValue) throws Exception {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testReduceSubColumns",
+          "kind": "method",
+          "container": null,
+          "line_start": 222,
+          "line_end": 222,
+          "signature": "private void testReduceSubColumns(String defaultValue, String tableName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testShortenVarcharSubColumn",
+          "kind": "method",
+          "container": null,
+          "line_start": 228,
+          "line_end": 228,
+          "signature": "private void testShortenVarcharSubColumn(String defaultValue, String tableName) {",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "testChangeStructToOtherType",
+          "kind": "method",
+          "container": null,
+          "line_start": 235,
+          "line_end": 235,
+          "signature": "private void testChangeStructToOtherType(String defaultValue, String tableName) {",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 29,
+          "end_line": 65,
+          "reason": "matched class symbol SchemaChangeHandlerTest",
+          "text": "   29: import org.apache.doris.catalog.OlapTable;\n   30: import org.apache.doris.catalog.Table;\n   31: import org.apache.doris.common.FeConstants;\n   32: import org.apache.doris.common.jmockit.Deencapsulation;\n   33: import org.apache.doris.utframe.TestWithFeService;\n   34: \n   35: import com.google.common.collect.Maps;\n   36: import com.google.common.collect.Sets;\n   37: import mockit.Expectations;\n   38: import mockit.Injectable;\n   39: import org.apache.logging.log4j.LogManager;\n   40: import org.apache.logging.log4j.Logger;\n   41: import org.junit.Assert;\n   42: import org.junit.jupiter.api.Assertions;\n   43: import org.junit.jupiter.api.Test;\n   44: \n   45: import java.util.Map;\n   46: \n   47: public class SchemaChangeHandlerTest extends TestWithFeService {\n   48:     private static final Logger LOG = LogManager.getLogger(SchemaChangeHandlerTest.class);\n   49:     private int jobSize = 0;\n   50: \n   51:     @Override\n   52:     protected void runBeforeAll() throws Exception {\n   53:         FeConstants.default_scheduler_interval_millisecond = 10;\n   54:         // create database db1\n   55:         createDatabase(\"test\");\n   56: \n   57:         // create tables\n   58:         String createAggTblStmtStr = \"CREATE TABLE IF NOT EXISTS test.sc_agg (\\n\" + \"user_id LARGEINT NOT NULL,\\n\"\n   59:                 + \"date DATE NOT NULL,\\n\" + \"city VARCHAR(20),\\n\" + \"age SMALLINT,\\n\" + \"sex TINYINT,\\n\"\n   60:                 + \"last_visit_date DATETIME REPLACE DEFAULT '1970-01-01 00:00:00',\\n\" + \"cost BIGINT SUM DEFAULT '0',\\n\"\n   61:                 + \"max_dwell_time INT MAX DEFAULT '0',\\n\" + \"min_dwell_time INT MIN DEFAULT '99999')\\n\"\n   62:                 + \"AGGREGATE KEY(user_id, date, city, age, sex)\\n\" + \"DISTRIBUTED BY HASH(user_id) BUCKETS 1\\n\"\n   63:                 + \"PROPERTIES ('replication_num' = '1', 'light_schema_change' = 'true');\";\n   64:         createTable(createAggTblStmtStr);\n   65: "
+        },
+        {
+          "start_line": 87,
+          "end_line": 123,
+          "reason": "matched method symbol waitAlterJobDone",
+          "text": "   87:         createTable(createAggTblStmtStrForStruct);\n   88: \n   89:         String createUniqTblStmtStrForStruct = \"CREATE TABLE IF NOT EXISTS test.sc_uniq_s (\\n\"\n   90:                 + \"user_id LARGEINT NOT NULL,\\n\"\n   91:                 + \"username VARCHAR(50) NOT NULL,\\n\" + \"city VARCHAR(20),\\n\" + \"age SMALLINT,\\n\" + \"sex TINYINT,\\n\"\n   92:                 + \"phone LARGEINT,\\n\" + \"address VARCHAR(500),\\n\" + \"register_time DATETIME)\\n\"\n   93:                 + \"UNIQUE  KEY(user_id, username)\\n\" + \"DISTRIBUTED BY HASH(user_id) BUCKETS 1\\n\"\n   94:                 + \"PROPERTIES ('replication_num' = '1', 'light_schema_change' = 'true',\\n\"\n   95:                 + \"'enable_unique_key_merge_on_write' = 'true');\";\n   96:         createTable(createUniqTblStmtStrForStruct);\n   97: \n   98:         String createDupTblStmtStrForStruct = \"CREATE TABLE IF NOT EXISTS test.sc_dup_s (\\n\" + \"timestamp DATETIME,\\n\"\n   99:                 + \"type INT,\\n\" + \"error_code INT,\\n\" + \"error_msg VARCHAR(1024),\\n\" + \"op_id BIGINT,\\n\"\n  100:                 + \"op_time DATETIME)\\n\" + \"DUPLICATE  KEY(timestamp, type)\\n\" + \"DISTRIBUTED BY HASH(type) BUCKETS 1\\n\"\n  101:                 + \"PROPERTIES ('replication_num' = '1', 'light_schema_change' = 'true');\";\n  102:         createTable(createDupTblStmtStrForStruct);\n  103:     }\n  104: \n  105:     private void waitAlterJobDone(Map<Long, AlterJobV2> alterJobs) throws Exception {\n  106:         for (AlterJobV2 alterJobV2 : alterJobs.values()) {\n  107:             while (!alterJobV2.getJobState().isFinalState()) {\n  108:                 LOG.info(\"alter job {} is running. state: {}\", alterJobV2.getJobId(), alterJobV2.getJobState());\n  109:                 Thread.sleep(1000);\n  110:             }\n  111:             LOG.info(\"alter job {} is done. state: {}\", alterJobV2.getJobId(), alterJobV2.getJobState());\n  112:             Assert.assertEquals(AlterJobV2.JobState.FINISHED, alterJobV2.getJobState());\n  113: \n  114:             Database db = Env.getCurrentInternalCatalog().getDbOrMetaException(alterJobV2.getDbId());\n  115:             OlapTable tbl = (OlapTable) db.getTableOrMetaException(alterJobV2.getTableId(), Table.TableType.OLAP);\n  116:             while (tbl.getState() != OlapTable.OlapTableState.NORMAL) {\n  117:                 Thread.sleep(1000);\n  118:             }\n  119:         }\n  120:     }\n  121: \n  122:     private void executeAlterAndVerify(String alterStmt, OlapTable tbl, String expectedStruct, int expectSchemaVersion,\n  123:             String columnName) throws Exception {"
+        },
+        {
+          "start_line": 126,
+          "end_line": 162,
+          "reason": "matched method symbol expectException",
+          "text": "  126:         waitAlterJobDone(Env.getCurrentEnv().getSchemaChangeHandler().getAlterJobsV2());\n  127:         jobSize++;\n  128: \n  129:         tbl.readLock();\n  130:         try {\n  131:             Column column = tbl.getColumn(columnName);\n  132:             Assertions.assertTrue(column.getType().toSql().toLowerCase().contains(expectedStruct.toLowerCase()),\n  133:                     \"Actual struct: \" + column.getType().toSql());\n  134:             // then check schema version increase\n  135:             MaterializedIndexMeta indexMeta = tbl.getIndexMetaByIndexId(tbl.getBaseIndexId());\n  136:             int schemaVersion = indexMeta.getSchemaVersion();\n  137:             LOG.info(\"schema version: {}\", schemaVersion);\n  138:             Assertions.assertEquals(expectSchemaVersion, schemaVersion);\n  139:         } finally {\n  140:             tbl.readUnlock();\n  141:         }\n  142:     }\n  143: \n  144:     private void expectException(String alterStmt, String expectedErrorMsg) {\n  145:         try {\n  146:             AlterTableStmt stmt = (AlterTableStmt) parseAndAnalyzeStmt(alterStmt);\n  147:             Env.getCurrentEnv().getAlterInstance().processAlterTable(stmt);\n  148:             waitAlterJobDone(Env.getCurrentEnv().getSchemaChangeHandler().getAlterJobsV2());\n  149:             Assertions.fail(\"Expected exception: \" + expectedErrorMsg);\n  150:         } catch (Exception e) {\n  151:             System.out.println(e.getMessage());\n  152:             Assertions.assertTrue(e.getMessage().contains(expectedErrorMsg),\n  153:                     \"Actual error: \" + e.getMessage() + \"\\nExpected: \" + expectedErrorMsg);\n  154:         }\n  155:     }\n  156: \n  157:     // In this test we should cover this following cases:\n  158:     //  Positive Test Case\n  159:     //    3.1 add sub-column\n  160:     //    3.2 add sub-columns\n  161:     //    3.3 add sub-column + lengthen sub-varchar-column\n  162:     //  Negative Test Case"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 11165
+    },
+    {
+      "path": "regression-test/suites/schema_change_p0/datev2/test_schema_change_varchar_to_datev2.groovy",
+      "score": 329.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: change, datev2, groovy, regression, regression_test_suites_schema_change_p0_datev2_test_schema_change_varchar_to_datev2_groovy, schema, schema_change_p0, schema_change_varchar_to_datev2, suites, test_schema_change_varchar_to_datev2 | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema",
+      "selection_reason": "Token overlap: change, datev2, groovy, regression, regression_test_suites_schema_change_p0_datev2_test_schema_change_varchar_to_datev2_groovy, schema, schema_change_p0, schema_change_varchar_to_datev2, suites, test_schema_change_varchar_to_datev2 | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema",
+      "rule_ids": [],
+      "matched_terms": [
+        "change",
+        "datev2",
+        "groovy",
+        "p0",
+        "regression",
+        "regression_test_suites_schema_change_p0_datev2_test_schema_change_varchar_to_datev2_groovy",
+        "schema",
+        "schema_change_p0",
+        "schema_change_varchar_to_datev2",
+        "suites",
+        "test_schema_change_varchar_to_datev2",
+        "varchar"
+      ],
+      "symbols": [
+        {
+          "name": "getJobState",
+          "kind": "method",
+          "container": null,
+          "line_start": 24,
+          "line_end": 24,
+          "signature": "def getJobState = { tableName ->",
+          "extraction_method": "regex",
+          "retrieval_role": "navigation_only"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 6,
+          "end_line": 42,
+          "reason": "matched method symbol getJobState",
+          "text": "    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: import org.codehaus.groovy.runtime.IOGroovyMethods\n   19: import java.util.concurrent.TimeUnit\n   20: import org.awaitility.Awaitility\n   21: \n   22: suite(\"test_schema_change_varchar_to_datev2\") {\n   23:     def tbName = \"test_schema_change_varchar_to_datev2\"\n   24:     def getJobState = { tableName ->\n   25:          def jobStateResult = sql \"\"\"  SHOW ALTER TABLE COLUMN WHERE IndexName='${tableName}' ORDER BY createtime DESC LIMIT 1 \"\"\"\n   26:          return jobStateResult[0][9]\n   27:     }\n   28: \n   29:     String backend_id;\n   30:     def backendId_to_backendIP = [:]\n   31:     def backendId_to_backendHttpPort = [:]\n   32:     getBackendIpHttpPort(backendId_to_backendIP, backendId_to_backendHttpPort);\n   33: \n   34:     backend_id = backendId_to_backendIP.keySet()[0]\n   35:     def (code, out, err) = show_be_config(backendId_to_backendIP.get(backend_id), backendId_to_backendHttpPort.get(backend_id))\n   36:     logger.info(\"Show config: code=\" + code + \", out=\" + out + \", err=\" + err)\n   37:     assertEquals(code, 0)\n   38:     def configList = parseJson(out.trim())\n   39:     assert configList instanceof List\n   40: \n   41:     sql \"\"\" DROP TABLE IF EXISTS ${tbName} FORCE\"\"\"\n   42:     // Create table and disable light weight schema change"
+        },
+        {
+          "start_line": 43,
+          "end_line": 79,
+          "reason": "matched task/root-cause token",
+          "text": "   43:     sql \"\"\"\n   44:             CREATE TABLE IF NOT EXISTS ${tbName}\n   45:             (\n   46:                 `k1` int(11) NOT NULL,\n   47:                 `k2` varchar(4096) NOT NULL,\n   48:                 `k3` VARCHAR(4096) NOT NULL,\n   49:                 `v1` float SUM NOT NULL,\n   50:                 `v2` decimal(20, 7) SUM NOT NULL\n   51:             )\n   52:             AGGREGATE KEY(`k1`,`k2`,`k3`)\n   53:             DISTRIBUTED BY HASH(`k1`,`k2`) BUCKETS 1\n   54:             PROPERTIES(\"replication_num\" = \"1\", \"light_schema_change\" = \"false\");\n   55:         \"\"\"\n   56:     // insert\n   57:     sql \"\"\" insert into ${tbName} values(1,\"1\",\"20200101\",1,1), (2,\"2\",\"2020/01/02\",2,2), (3,\"3\",\"2020-01-03\",3,3), (4,\"4\",\"200104\",4,4), (5,\"5\",\"20/01/05\",5,5), (6,\"6\",\"20-01-06\",6,6)\"\"\"\n   58:     // select\n   59:     qt_sql_1 \"\"\"select * from ${tbName} ORDER BY `k1`;\"\"\"\n   60: \n   61:     sql \"\"\" alter table ${tbName} modify column `k3` date; \"\"\"\n   62:     int max_try_secs = 300\n   63:     Awaitility.await().atMost(max_try_secs, TimeUnit.SECONDS).with().pollDelay(100, TimeUnit.MILLISECONDS).await().until(() -> {\n   64:         String result = getJobState(tbName)\n   65:         if (result == \"FINISHED\") {\n   66:             return true;\n   67:         }\n   68:         return false;\n   69:     });\n   70: \n   71: \n   72:     sql \"\"\"sync\"\"\"\n   73:     qt_sql_2 \"\"\"select * from ${tbName} ORDER BY `k1`;\"\"\"\n   74:     trigger_and_wait_compaction(tbName, \"cumulative\")\n   75:     sql \"\"\"sync\"\"\"\n   76:     qt_sql_3 \"\"\"select * from ${tbName} ORDER BY `k1`;\"\"\"\n   77:     sql \"\"\"delete from ${tbName} where `k3` = '2020-01-02';\"\"\"\n   78:     sql \"\"\"sync\"\"\"\n   79:     qt_sql_4 \"\"\"select * from ${tbName} ORDER BY `k1`;\"\"\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5627
+    },
+    {
+      "path": "regression-test/suites/schema_change_p0/test_varchar_sc_in_complex.groovy",
+      "score": 329.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: change, complex, groovy, regression, regression_test_suites_schema_change_p0_test_varchar_sc_in_complex_groovy, schema, schema_change_p0, suites, test_varchar_sc_in_complex, varchar | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema",
+      "selection_reason": "Token overlap: change, complex, groovy, regression, regression_test_suites_schema_change_p0_test_varchar_sc_in_complex_groovy, schema, schema_change_p0, suites, test_varchar_sc_in_complex, varchar | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema",
+      "rule_ids": [],
+      "matched_terms": [
+        "change",
+        "complex",
+        "groovy",
+        "p0",
+        "regression",
+        "regression_test_suites_schema_change_p0_test_varchar_sc_in_complex_groovy",
+        "sc",
+        "schema",
+        "schema_change_p0",
+        "suites",
+        "test_varchar_sc_in_complex",
+        "varchar",
+        "varchar_sc_in_complex"
+      ],
+      "symbols": [
+        {
+          "name": "getJobState",
+          "kind": "method",
+          "container": null,
+          "line_start": 23,
+          "line_end": 23,
+          "signature": "def getJobState = { tableName ->",
+          "extraction_method": "regex",
+          "retrieval_role": "navigation_only"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 5,
+          "end_line": 41,
+          "reason": "matched method symbol getJobState",
+          "text": "    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: import org.codehaus.groovy.runtime.IOGroovyMethods\n   19: import java.util.concurrent.TimeUnit\n   20: import org.awaitility.Awaitility\n   21: \n   22: suite (\"test_varchar_sc_in_complex\") {\n   23:     def getJobState = { tableName ->\n   24:          def jobStateResult = sql \"\"\"  SHOW ALTER TABLE COLUMN WHERE IndexName='${tableName}' ORDER BY createtime DESC LIMIT 1 \"\"\"\n   25:          return jobStateResult[0][9]\n   26:     }\n   27: \n   28:     def tableName = \"test_varchar_sc_in_complex\"\n   29: \n   30:     try {\n   31: \n   32:         String backend_id;\n   33:         def backendId_to_backendIP = [:]\n   34:         def backendId_to_backendHttpPort = [:]\n   35:         getBackendIpHttpPort(backendId_to_backendIP, backendId_to_backendHttpPort);\n   36: \n   37:         sql \"\"\" DROP TABLE IF EXISTS ${tableName} \"\"\"\n   38:         sql \"\"\"\n   39:                 CREATE TABLE IF NOT EXISTS ${tableName} (\n   40:                     `c0` LARGEINT NOT NULL,\n   41:                     `c_a` ARRAY<VARCHAR(10)>,"
+        },
+        {
+          "start_line": 44,
+          "end_line": 80,
+          "reason": "matched task/root-cause token",
+          "text": "   44:                 ) DISTRIBUTED BY HASH(c0) BUCKETS 1\n   45:                 PROPERTIES ( \"replication_num\" = \"1\", \"light_schema_change\" = \"true\" )\n   46:             \"\"\"\n   47: \n   48:         sql \"\"\" insert into ${tableName} values\n   49:                 (0,['2025-01-01'], {'amory':'better'}, named_struct('col','commiter'));\n   50:             \"\"\"\n   51:         sql \"\"\" insert into ${tableName} values\n   52:                 (1,['2025-01-02'], {'doris':'better'}, named_struct('col','amory'));\n   53:             \"\"\"\n   54:         // this can be insert but with cut off the left string to 10\n   55:         test {\n   56:             sql \"\"\" insert into ${tableName} values\n   57:                 (11, ['2025-01-03-22-33'], {'doris111111111':'better2222222222'}, named_struct('col','amoryIsBetter'));\n   58:             \"\"\"\n   59:             exception \"Insert has filtered data in strict mode\"\n   60:         }\n   61: \n   62:         // case1. can not alter modify column to shorten string length for array/map/struct\n   63:         test {\n   64:             sql \"\"\" alter table ${tableName} modify column c_a array<varchar(3)>\n   65:                 \"\"\"\n   66:             exception \"Shorten type length is prohibited\"\n   67:         }\n   68: \n   69:         test {\n   70:             sql \"\"\" alter table ${tableName} modify column c_m map<varchar(3),varchar(3)>\n   71:                 \"\"\"\n   72:             exception \"Shorten type length is prohibited\"\n   73:         }\n   74: \n   75:         test {\n   76:             sql \"\"\" alter table ${tableName} modify column c_s struct<col:varchar(3)>\n   77:                 \"\"\"\n   78:             exception \"Shorten type length is prohibited\"\n   79:         }\n   80: "
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5214
+    },
+    {
+      "path": "regression-test/suites/schema_change_p0/test_varchar_schema_change.groovy",
+      "score": 328.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: change, groovy, regression, regression_test_suites_schema_change_p0_test_varchar_schema_change_groovy, schema, schema_change_p0, suites, test_varchar_schema_change, varchar, varchar_schema_change | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema",
+      "selection_reason": "Token overlap: change, groovy, regression, regression_test_suites_schema_change_p0_test_varchar_schema_change_groovy, schema, schema_change_p0, suites, test_varchar_schema_change, varchar, varchar_schema_change | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema",
+      "rule_ids": [],
+      "matched_terms": [
+        "change",
+        "groovy",
+        "p0",
+        "regression",
+        "regression_test_suites_schema_change_p0_test_varchar_schema_change_groovy",
+        "schema",
+        "schema_change_p0",
+        "suites",
+        "test_varchar_schema_change",
+        "varchar",
+        "varchar_schema_change"
+      ],
+      "symbols": [
+        {
+          "name": "getJobState",
+          "kind": "method",
+          "container": null,
+          "line_start": 23,
+          "line_end": 23,
+          "signature": "def getJobState = { tableName ->",
+          "extraction_method": "regex",
+          "retrieval_role": "navigation_only"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 5,
+          "end_line": 41,
+          "reason": "matched method symbol getJobState",
+          "text": "    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: import org.codehaus.groovy.runtime.IOGroovyMethods\n   19: import java.util.concurrent.TimeUnit\n   20: import org.awaitility.Awaitility\n   21: \n   22: suite (\"test_varchar_schema_change\") {\n   23:     def getJobState = { tableName ->\n   24:          def jobStateResult = sql \"\"\"  SHOW ALTER TABLE COLUMN WHERE IndexName='${tableName}' ORDER BY createtime DESC LIMIT 1 \"\"\"\n   25:          return jobStateResult[0][9]\n   26:     }\n   27: \n   28:     def tableName = \"varchar_schema_change_regression_test\"\n   29: \n   30:     try {\n   31: \n   32:         String backend_id;\n   33:         def backendId_to_backendIP = [:]\n   34:         def backendId_to_backendHttpPort = [:]\n   35:         getBackendIpHttpPort(backendId_to_backendIP, backendId_to_backendHttpPort);\n   36: \n   37:         sql \"\"\" DROP TABLE IF EXISTS ${tableName} \"\"\"\n   38:         sql \"\"\"\n   39:                 CREATE TABLE IF NOT EXISTS ${tableName} (\n   40:                     `c0` LARGEINT NOT NULL,\n   41:                     `c1` DATE NOT NULL,"
+        },
+        {
+          "start_line": 43,
+          "end_line": 79,
+          "reason": "matched task/root-cause token",
+          "text": "   43:                     `c3` VARCHAR(5) DEFAULT '0'\n   44:                 ) DISTRIBUTED BY HASH(c0) BUCKETS 1\n   45:                 PROPERTIES ( \"replication_num\" = \"1\", \"light_schema_change\" = \"true\" )\n   46:             \"\"\"\n   47: \n   48:         sql \"\"\" insert into ${tableName} values\n   49:                 (22,'2017-10-01',2147483647,13)\n   50:             \"\"\"\n   51:         sql \"\"\" insert into ${tableName} values\n   52:                 (55,'2019-06-01',21474836470,100)\n   53:             \"\"\"\n   54: \n   55:         test {\n   56:             sql \"\"\" alter table ${tableName} modify column c2 varchar(10)\n   57:                 \"\"\"\n   58:             exception \"Shorten type length is prohibited\"\n   59:         }\n   60: \n   61:         // test {//为什么第一次改没发生Nothing is changed错误？查看branch-1.2-lts代码\n   62:         //     sql \"\"\" alter table ${tableName} modify column c2 varchar(20)\n   63:         //             \"\"\"\n   64:         //     exception \"Nothing is changed\"\n   65:         // }\n   66: \n   67:         sql \"\"\" alter table ${tableName} modify column c2 varchar(30) \"\"\"\n   68:         int max_try_secs = 300\n   69:         Awaitility.await().atMost(max_try_secs, TimeUnit.SECONDS).with().pollDelay(100, TimeUnit.MILLISECONDS).await().until(() -> {\n   70:             String result = getJobState(tableName)\n   71:             if (result == \"FINISHED\") {\n   72:                 return true;\n   73:             }\n   74:             return false;\n   75:         });\n   76: \n   77:         String[][] res = sql \"\"\" desc ${tableName} \"\"\"\n   78:         logger.info(res[2][1])\n   79:         assertEquals(res[2][1].toLowerCase(),\"varchar(30)\")"
+        },
+        {
+          "start_line": 90,
+          "end_line": 126,
+          "reason": "matched task/root-cause token",
+          "text": "   90: \n   91:         sql \"\"\" alter table ${tableName} modify column c2 INT \"\"\"\n   92:         Awaitility.await().atMost(max_try_secs, TimeUnit.SECONDS).with().pollDelay(100, TimeUnit.MILLISECONDS).await().until(() -> {\n   93:             String result = getJobState(tableName)\n   94:             if (result == \"CANCELLED\" || result == \"FINISHED\") {\n   95:                 assertEquals(result, \"CANCELLED\")\n   96:                 return true;\n   97:             }\n   98:             return false;\n   99:         });\n  100: \n  101:         res = sql \"\"\" desc ${tableName} \"\"\"\n  102:         logger.info(res[2][1])\n  103:         assertEquals(res[2][1].toLowerCase(),\"varchar(30)\")\n  104: \n  105:         qt_sc \" select * from ${tableName} where c2 like '%1%' order by 1,2; \"\n  106: \n  107:         sql \"\"\" insert into ${tableName} values(22,'2011-12-01','12f2','fdsaf') \"\"\"\n  108:         sql \"\"\" insert into ${tableName} values(55,'2009-11-21','12d1d113','123aa') \"\"\"\n  109: \n  110:         // compaction\n  111:         trigger_and_wait_compaction(tableName, \"cumulative\")\n  112: \n  113:         qt_sc \" select * from ${tableName} order by 1,2; \"\n  114:         qt_sc \" select min(c2),max(c2) from ${tableName} order by 1,2; \"\n  115:         qt_sc \" select min(c2),max(c2) from ${tableName} group by c0 order by 1,2; \"\n  116: \n  117:         sleep(5000)\n  118:         sql \"\"\" alter table ${tableName}\n  119:         modify column c2 varchar(40),\n  120:         modify column c3 varchar(6) DEFAULT '0'\n  121:         \"\"\"\n  122:         Awaitility.await().atMost(max_try_secs, TimeUnit.SECONDS).with().pollDelay(100, TimeUnit.MILLISECONDS).await().until(() -> {\n  123:             String result = getJobState(tableName)\n  124:             if (result == \"FINISHED\") {\n  125:                 return true;\n  126:             }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 7199
+    },
+    {
+      "path": "pytest/sys/test_sys_alter_schema_change_modify.py",
+      "score": 327.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: alter, change, check, column, modify, partition, pytest, pytest_sys_test_sys_alter_schema_change_modify_py, schema, schema_change | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema",
+      "selection_reason": "Token overlap: alter, change, check, column, modify, partition, pytest, pytest_sys_test_sys_alter_schema_change_modify_py, schema, schema_change | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema",
+      "rule_ids": [],
+      "matched_terms": [
+        "alter",
+        "change",
+        "check",
+        "column",
+        "modify",
+        "partition",
+        "py",
+        "pytest",
+        "pytest_sys_test_sys_alter_schema_change_modify_py",
+        "schema",
+        "schema_change",
+        "sys",
+        "sys_alter_schema_change_modify",
+        "table",
+        "test_sys_alter_schema_change_modify",
+        "varchar"
+      ],
+      "symbols": [
+        {
+          "name": "check_partition_list",
+          "kind": "function",
+          "container": null,
+          "line_start": 51,
+          "line_end": 51,
+          "signature": "def check_partition_list(table_name, partition_name_list):",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "partition_check",
+          "kind": "function",
+          "container": null,
+          "line_start": 59,
+          "line_end": 59,
+          "signature": "def partition_check(table_name, column_name, partition_name_list, \\",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "check",
+          "kind": "function",
+          "container": null,
+          "line_start": 82,
+          "line_end": 82,
+          "signature": "def check(table_name, schema, table_type=\"aggregate\"):",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_modify_varchar_to_date",
+          "kind": "function",
+          "container": null,
+          "line_start": 94,
+          "line_end": 94,
+          "signature": "def test_modify_varchar_to_date():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_modify_varchar_to_number_err",
+          "kind": "function",
+          "container": null,
+          "line_start": 138,
+          "line_end": 138,
+          "signature": "def test_modify_varchar_to_number_err():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_modify_varchar_to_number",
+          "kind": "function",
+          "container": null,
+          "line_start": 177,
+          "line_end": 177,
+          "signature": "def test_modify_varchar_to_number():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_modify_varchar_to_decimal",
+          "kind": "function",
+          "container": null,
+          "line_start": 232,
+          "line_end": 232,
+          "signature": "def test_modify_varchar_to_decimal():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_modify_varchar_to_date_wrong_format",
+          "kind": "function",
+          "container": null,
+          "line_start": 266,
+          "line_end": 266,
+          "signature": "def test_modify_varchar_to_date_wrong_format():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_modify_varchar_to_date_unique_table",
+          "kind": "function",
+          "container": null,
+          "line_start": 300,
+          "line_end": 300,
+          "signature": "def test_modify_varchar_to_date_unique_table():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_modify_varchar_to_date_duplicate_table",
+          "kind": "function",
+          "container": null,
+          "line_start": 342,
+          "line_end": 342,
+          "signature": "def test_modify_varchar_to_date_duplicate_table():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_modify_varchar_to_number_overflow",
+          "kind": "function",
+          "container": null,
+          "line_start": 385,
+          "line_end": 385,
+          "signature": "def test_modify_varchar_to_number_overflow():",
+          "extraction_method": "regex"
+        },
+        {
+          "name": "test_modify_varchar_to_date_notnull_to_null",
+          "kind": "function",
+          "container": null,
+          "line_start": 416,
+          "line_end": 416,
+          "signature": "def test_modify_varchar_to_date_notnull_to_null():",
+          "extraction_method": "regex"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 33,
+          "end_line": 69,
+          "reason": "matched function symbol check_partition_list",
+          "text": "   33: from lib import palo_client\n   34: from lib import util\n   35: \n   36: config = palo_config.config\n   37: LOG = palo_client.LOG\n   38: L = palo_client.L\n   39: broker_info = palo_config.broker_info\n   40: \n   41: \n   42: def setup_module():\n   43:     \"\"\"\n   44:     setUp\n   45:     \"\"\"\n   46:     global client\n   47:     client = palo_client.get_client(config.fe_host, config.fe_query_port, user=config.fe_user,\n   48:                                     password=config.fe_password, http_port=config.fe_http_port)\n   49: \n   50: \n   51: def check_partition_list(table_name, partition_name_list):\n   52:     \"\"\"\n   53:     验证分区是否创建成功\n   54:     \"\"\"\n   55:     for partition_name in partition_name_list:\n   56:         assert client.get_partition(table_name, partition_name)\n   57: \n   58: \n   59: def partition_check(table_name, column_name, partition_name_list, \\\n   60:         partition_value_list, distribution_type, bucket_num, storage_type, schema, table_type=\"aggregate\"):\n   61:     \"\"\"\n   62:     检查，验证\n   63:     \"\"\"\n   64:     partition_info = palo_client.PartitionInfo(column_name, \\\n   65:             partition_name_list, partition_value_list)\n   66:     distribution_info = palo_client.DistributionInfo(distribution_type, bucket_num)\n   67:     if table_type == \"aggregate\":\n   68:         client.create_table(table_name, schema, \\\n   69:                             partition_info, distribution_info)"
+        },
+        {
+          "start_line": 76,
+          "end_line": 112,
+          "reason": "matched function symbol test_modify_varchar_to_date",
+          "text": "   76:     else:\n   77:         assert False, \"Wrong table type!\"\n   78:     assert client.show_tables(table_name)\n   79:     check_partition_list(table_name, partition_name_list)\n   80: \n   81: \n   82: def check(table_name, schema, table_type=\"aggregate\"):\n   83:     \"\"\"\n   84:     分区，检查\n   85:     \"\"\"\n   86:     partition_name_list = ['partition_a', 'partition_b', 'partition_c', 'partition_d',\n   87:                            'partition_e', 'partition_f', 'partition_g']\n   88:     partition_value_list = ['5', '30', '100', '500', '1000', '2000', 'MAXVALUE']\n   89:     partition_check(table_name, 'k1',\n   90:                     partition_name_list, partition_value_list,\n   91:                     'HASH(k1, k2)', random.randrange(1, 30), 'column', schema, table_type)\n   92: \n   93: \n   94: def test_modify_varchar_to_date():\n   95:     \"\"\"\n   96:     {\n   97:     \"title\": \"test_sys_alter_schema_change_modify.test_modify_varchar_to_date\",\n   98:     \"describe\": \"test_modify_varchar_to_date, 测试varchar到date的字段类型转换，支持6种格式的date：\"%Y-%m-%d\", \"%y-%m-%d\", \"%Y%m%d\", \"%y%m%d\", \"%Y/%m/%d, \"%y/%m/%d\"\",\n   99:     \"tag\": \"system,p1\"\n  100:     }\n  101:     \"\"\"\n  102:     \"\"\"\n  103:     test_modify_varchar_to_date\n  104:     测试varchar到date的字段类型转换，支持6种格式的date：\n  105:     \"%Y-%m-%d\", \"%y-%m-%d\", \"%Y%m%d\", \"%y%m%d\", \"%Y/%m/%d, \"%y/%m/%d\"\n  106:     \"\"\"\n  107:     database_name, table_name, index_name = util.gen_num_format_name_list()\n  108:     LOG.info(L('', database_name=database_name,\n  109:                table_name=table_name, index_name=index_name))\n  110:     client.clean(database_name)\n  111:     client.create_database(database_name)\n  112:     client_exe = palo_client.get_client(config.fe_host, config.fe_query_port, user=config.fe_user,"
+        },
+        {
+          "start_line": 120,
+          "end_line": 156,
+          "reason": "matched function symbol test_modify_varchar_to_number_err",
+          "text": "  120:     # 验证插入是否成功，select结果\n  121:     sql_select = \"select * from %s\" % table_name\n  122:     ret = client_exe.execute(sql_select)\n  123:     assert len(ret) == 6\n  124:     # 修改varchar为date\n  125:     util.assert_return(True, '',\n  126:                        client.schema_change, table_name, modify_column_list = [\"k3 date\"],\n  127:                        is_wait=True)\n  128:     # 验证数据类型为date\n  129:     column_info = client.get_column_info(\"k3\", table_name, database_name)\n  130:     assert column_info[1] == 'DATE'\n  131:     # modify之后插入数据\n  132:     sql_insert_after_modify =  \"insert into %s values(7,\\\"7\\\",\\\"2020-07-07\\\",7,7)\" % table_name\n  133:     r = client_exe.execute(sql_insert_after_modify)\n  134:     assert r == ()\n  135:     client.clean(database_name)\n  136: \n  137: \n  138: def test_modify_varchar_to_number_err():\n  139:     \"\"\"\n  140:     {\n  141:     \"title\": \"test_sys_alter_schema_change_modify.test_modify_varchar_to_number_err\",\n  142:     \"describe\": \"test_modify_varchar_to_number, 测试varchar到数字的字段类型转换，key列不支持改为fload和double类型\",\n  143:     \"tag\": \"system,p1\"\n  144:     }\n  145:     \"\"\"\n  146:     \"\"\"\n  147:     test_modify_varchar_to_number\n  148:     测试varchar到数字的字段类型转换，支持7种格式的数字：\n  149:     TINYINT/SMALLINT/INT/BIGINT/LARGEINT/FLOAT/DOUBLE\n  150:     \"\"\"\n  151:     database_name, table_name, index_name = util.gen_num_format_name_list()\n  152:     LOG.info(L('', database_name=database_name,\n  153:                table_name=table_name, index_name=index_name))\n  154:     client.clean(database_name)\n  155:     client.create_database(database_name)\n  156:     client_exe = palo_client.get_client(config.fe_host, config.fe_query_port, user=config.fe_user,"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 9425
+    },
+    {
+      "path": "regression-test/suites/schema_change_p0/test_alter_table_column_nullable.groovy",
+      "score": 326.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: alter, alter_table_column_nullable, change, column, groovy, nullable, regression, regression_test_suites_schema_change_p0_test_alter_table_column_nullable_groovy, schema, schema_change_p0 | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:nullable | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column",
+      "selection_reason": "Token overlap: alter, alter_table_column_nullable, change, column, groovy, nullable, regression, regression_test_suites_schema_change_p0_test_alter_table_column_nullable_groovy, schema, schema_change_p0 | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:nullable | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column",
+      "rule_ids": [],
+      "matched_terms": [
+        "alter",
+        "alter_table_column_nullable",
+        "change",
+        "column",
+        "groovy",
+        "nullable",
+        "p0",
+        "regression",
+        "regression_test_suites_schema_change_p0_test_alter_table_column_nullable_groovy",
+        "schema",
+        "schema_change_p0",
+        "suites",
+        "table",
+        "test_alter_table_column_nullable"
+      ],
+      "symbols": [
+        {
+          "name": "getJobState",
+          "kind": "method",
+          "container": null,
+          "line_start": 21,
+          "line_end": 21,
+          "signature": "def getJobState = { tableName ->",
+          "extraction_method": "regex",
+          "retrieval_role": "navigation_only"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 3,
+          "end_line": 39,
+          "reason": "matched method symbol getJobState",
+          "text": "    3: // distributed with this work for additional information\n    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_alter_table_column_nullable\") {\n   19:     def tbName = \"alter_table_column_nullable\"\n   20: \n   21:     def getJobState = { tableName ->\n   22:         def jobStateResult = sql \"\"\"  SHOW ALTER TABLE COLUMN WHERE IndexName='${tableName}' ORDER BY createtime DESC LIMIT 1 \"\"\"\n   23:         return jobStateResult[0][9]\n   24:     }\n   25: \n   26:     sql \"DROP TABLE IF EXISTS ${tbName}\"\n   27:     // char not null to null\n   28:     sql \"\"\"\n   29:             CREATE TABLE IF NOT EXISTS ${tbName} (\n   30:                 k1 INT NOT NULL,\n   31:                 value1 varchar(16) NOT NULL\n   32:             )\n   33:             DUPLICATE KEY (k1)\n   34:             DISTRIBUTED BY HASH(k1) BUCKETS 1 properties(\"replication_num\" = \"1\");\n   35:         \"\"\"\n   36:     StringBuilder insertCommand = new StringBuilder();\n   37:     insertCommand.append(\"INSERT INTO ${tbName} VALUES \");\n   38:     // insert row count: 4096 * 2 + 1 = 8193, 3 blocks\n   39:     int insert_row_count = 8193;"
+        },
+        {
+          "start_line": 49,
+          "end_line": 85,
+          "reason": "matched task/root-cause token",
+          "text": "   49:     int max_try_secs = 60\n   50:     while (max_try_secs--) {\n   51:         String res = getJobState(tbName)\n   52:         if (res == \"FINISHED\" || res == \"CANCELLED\") {\n   53:             assertEquals(\"FINISHED\", res)\n   54:             sleep(3000)\n   55:             break\n   56:         } else {\n   57:             Thread.sleep(2000)\n   58:             if (max_try_secs < 1) {\n   59:                 println \"test timeout,\" + \"state:\" + res\n   60:                 assertEquals(\"FINISHED\",res)\n   61:             }\n   62:         }\n   63:     }\n   64: \n   65:     qt_select_char \"\"\"select * from ${tbName} limit 1\"\"\"\n   66: \n   67:     // int not null to null, linked schema change\n   68:     sql \"DROP TABLE ${tbName}\"\n   69:     sql \"\"\"\n   70:             CREATE TABLE IF NOT EXISTS ${tbName} (\n   71:                 k1 INT NOT NULL,\n   72:                 value1 INT NOT NULL\n   73:             )\n   74:             DUPLICATE KEY (k1)\n   75:             DISTRIBUTED BY HASH(k1) BUCKETS 1 properties(\"replication_num\" = \"1\");\n   76:         \"\"\"\n   77:     insertCommand = new StringBuilder();\n   78:     insertCommand.append(\"INSERT INTO ${tbName} VALUES \");\n   79:     while (insert_row_count-- > 1) {\n   80:         insertCommand.append(\"(1, 11),\");\n   81:     }\n   82:     insertCommand.append(\"(1, 11)\");\n   83:     sql insertCommand.toString()\n   84: \n   85:     sql \"\"\"alter table ${tbName} modify column value1 INT NULL\"\"\";"
+        },
+        {
+          "start_line": 95,
+          "end_line": 131,
+          "reason": "matched task/root-cause token",
+          "text": "   95:             Thread.sleep(2000)\n   96:             if (max_try_secs < 1) {\n   97:                 println \"test timeout,\" + \"state:\" + res\n   98:                 assertEquals(\"FINISHED\",res)\n   99:             }\n  100:         }\n  101:     }\n  102: \n  103:     qt_select_int \"\"\"select * from ${tbName} limit 1\"\"\"\n  104: \n  105:     // char not null to int not null, data loss\n  106:     sql \"DROP TABLE ${tbName}\"\n  107:     sql \"\"\"\n  108:             CREATE TABLE IF NOT EXISTS ${tbName} (\n  109:                 k1 INT NOT NULL,\n  110:                 value1 varchar(16) NOT NULL\n  111:             )\n  112:             DUPLICATE KEY (k1)\n  113:             DISTRIBUTED BY HASH(k1) BUCKETS 1 properties(\"replication_num\" = \"1\");\n  114:         \"\"\"\n  115:     sql \"INSERT INTO ${tbName} VALUES (1, 'zz')\";\n  116: \n  117:     // the cast expr of schema change is `CastExpr(CAST String to Nullable(Int32))`,\n  118:     sql \"\"\"alter table ${tbName} modify column value1 INT NOT NULL\"\"\"\n  119: \n  120:     max_try_secs = 60\n  121:     while (max_try_secs--) {\n  122:         String res = getJobState(tbName)\n  123:         if (res == \"CANCELLED\") {\n  124:             sleep(3000)\n  125:             break\n  126:         } else {\n  127:             Thread.sleep(2000)\n  128:             if (max_try_secs < 1) {\n  129:                 println \"test timeout,\" + \"state:\" + res\n  130:                 assertEquals(\"CANCELLED\",res)\n  131:             }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 6850
+    },
+    {
+      "path": "regression-test/suites/schema_change_p0/test_alter_table_column.groovy",
+      "score": 320.0,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: alter, alter_table_column, change, column, groovy, regression, regression_test_suites_schema_change_p0_test_alter_table_column_groovy, schema, schema_change_p0, suites | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column",
+      "selection_reason": "Token overlap: alter, alter_table_column, change, column, groovy, regression, regression_test_suites_schema_change_p0_test_alter_table_column_groovy, schema, schema_change_p0, suites | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column",
+      "rule_ids": [],
+      "matched_terms": [
+        "alter",
+        "alter_table_column",
+        "change",
+        "column",
+        "groovy",
+        "p0",
+        "regression",
+        "regression_test_suites_schema_change_p0_test_alter_table_column_groovy",
+        "schema",
+        "schema_change_p0",
+        "suites",
+        "table",
+        "test_alter_table_column"
+      ],
+      "symbols": [
+        {
+          "name": "check_load_result",
+          "kind": "method",
+          "container": null,
+          "line_start": 127,
+          "line_end": 127,
+          "signature": "def check_load_result = {checklabel, testTablex ->",
+          "extraction_method": "regex",
+          "retrieval_role": "navigation_only"
+        }
+      ],
+      "snippets": [
+        {
+          "start_line": 109,
+          "end_line": 145,
+          "reason": "matched method symbol check_load_result",
+          "text": "  109:     sql \"insert into ${tbNameAddArray} values(1,2)\"\n  110:     sql \"insert into ${tbNameAddArray} values(3,4)\"\n  111:     sql \"\"\"\n  112:             ALTER TABLE ${tbNameAddArray} \n  113:             ADD COLUMN value2 ARRAY<INT> DEFAULT '[]' AFTER value1,\n  114:             ADD COLUMN value3 ARRAY<INT> AFTER value2,\n  115:             ADD COLUMN value4 ARRAY<INT> NOT NULL DEFAULT '[]' AFTER value3;\n  116:         \"\"\"\n  117: \n  118:     waitForSchemaChangeDone {\n  119:         sql \"\"\"SHOW ALTER TABLE COLUMN WHERE IndexName='${tbNameAddArray}' ORDER BY createtime DESC LIMIT 1\"\"\"\n  120:         time 600\n  121:     }\n  122:     qt_sql \"desc ${tbNameAddArray};\"\n  123:     qt_sql \"select * from ${tbNameAddArray} order by k1;\"\n  124:     sql \"DROP TABLE ${tbNameAddArray} FORCE;\"\n  125: \n  126:     // vector search\n  127:     def check_load_result = {checklabel, testTablex ->\n  128:         Integer max_try_milli_secs = 10000\n  129:         while (max_try_milli_secs) {\n  130:             def result = sql \"show load where label = '${checklabel}'\"\n  131:             if(result[0][2] == \"FINISHED\") {\n  132:                 qt_select \"select * from ${testTablex} order by k1\"\n  133:                 break\n  134:             } else {\n  135:                 sleep(1000) // wait 1 second every time\n  136:                 max_try_milli_secs -= 1000\n  137:                 if(max_try_milli_secs <= 0) {\n  138:                     assertEquals(1, 2)\n  139:                 }\n  140:             }\n  141:         }\n  142:     }\n  143: \n  144:     sql \"DROP TABLE IF EXISTS baseall\"\n  145:     sql \"\"\""
+        },
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_alter_table_column\") {\n   19:     def tbName1 = \"alter_table_column_dup\"\n   20: \n   21:     sql \"DROP TABLE IF EXISTS ${tbName1}\"\n   22:     sql \"\"\"\n   23:             CREATE TABLE IF NOT EXISTS ${tbName1} (\n   24:                 k1 INT,\n   25:                 value1 INT\n   26:             )\n   27:             DUPLICATE KEY (k1)\n   28:             DISTRIBUTED BY HASH(k1) BUCKETS 5 properties(\"replication_num\" = \"1\", \"light_schema_change\" = \"false\");\n   29:         \"\"\"\n   30: \n   31:     // alter and test light schema change\n   32:     if (!isCloudMode()) {\n   33:         sql \"\"\"ALTER TABLE ${tbName1} SET (\"light_schema_change\" = \"true\");\"\"\"\n   34:     }\n   35: \n   36:     sql \"\"\""
+        },
+        {
+          "start_line": 37,
+          "end_line": 73,
+          "reason": "matched task/root-cause token",
+          "text": "   37:             ALTER TABLE ${tbName1} \n   38:             ADD COLUMN k2 INT KEY AFTER k1,\n   39:             ADD COLUMN value2 VARCHAR(255) AFTER value1,\n   40:             ADD COLUMN value3 VARCHAR(255) AFTER value2,\n   41:             MODIFY COLUMN value2 INT AFTER value3;\n   42:         \"\"\"\n   43: \n   44:     waitForSchemaChangeDone {\n   45:         sql \"\"\"SHOW ALTER TABLE COLUMN WHERE IndexName='${tbName1}' ORDER BY createtime DESC LIMIT 1\"\"\"\n   46:         time 600\n   47:     }\n   48: \n   49:     sql \"\"\"\n   50:             ALTER TABLE ${tbName1}   \n   51:             ORDER BY(k1,k2,value1,value2,value3),\n   52:             DROP COLUMN value3;\n   53:         \"\"\"\n   54: \n   55:     waitForSchemaChangeDone {\n   56:         sql \"\"\"SHOW ALTER TABLE COLUMN WHERE IndexName='${tbName1}' ORDER BY createtime DESC LIMIT 1\"\"\"\n   57:         time 600\n   58:     }\n   59: \n   60:     sql \"SHOW ALTER TABLE COLUMN;\"\n   61:     sql \"insert into ${tbName1} values(1,1,10,20);\"\n   62:     sql \"insert into ${tbName1} values(1,1,30,40);\"\n   63:     qt_sql \"desc ${tbName1};\"\n   64:     qt_sql \"select * from ${tbName1} order by value1;\"\n   65:     sql \"DROP TABLE ${tbName1} FORCE;\"\n   66: \n   67:     def tbName2 = \"alter_table_column_agg\"\n   68:     sql \"DROP TABLE IF EXISTS ${tbName2}\"\n   69:     sql \"\"\"\n   70:             CREATE TABLE IF NOT EXISTS ${tbName2} (\n   71:                 k1 INT,\n   72:                 value1 INT SUM\n   73:             )"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 5977
+    },
+    {
+      "path": "regression-test/suites/schema_change_p0/test_alter_table_column_rename.groovy",
+      "score": 316.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: alter, change, column, groovy, regression, schema, schema_change_p0, suites, table | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column",
+      "selection_reason": "Token overlap: alter, change, column, groovy, regression, schema, schema_change_p0, suites, table | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column",
+      "rule_ids": [],
+      "matched_terms": [
+        "alter",
+        "change",
+        "column",
+        "groovy",
+        "p0",
+        "regression",
+        "schema",
+        "schema_change_p0",
+        "suites",
+        "table"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 14,
+          "end_line": 36,
+          "reason": "matched task/root-cause token",
+          "text": "   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: suite(\"test_alter_table_column_rename\") {\n   19:     def tbName = \"alter_table_column_rename\"\n   20: \n   21:     sql \"DROP TABLE IF EXISTS ${tbName}\"\n   22:     sql \"\"\"\n   23:             CREATE TABLE IF NOT EXISTS ${tbName} (\n   24:                 k1 INT NOT NULL,\n   25:                 value1 varchar(16) NOT NULL,\n   26:                 value2 int NOT NULL\n   27:             )\n   28:             DUPLICATE KEY (k1)\n   29:             DISTRIBUTED BY HASH(k1) BUCKETS 1 properties(\"replication_num\" = \"1\");\n   30:         \"\"\"\n   31: \n   32:     sql \"\"\" insert into ${tbName} values (1, 'a', 2) \"\"\"\n   33:     sql \"\"\" select * from ${tbName} \"\"\"\n   34: \n   35:     // rename column name\n   36:     sql \"\"\" ALTER TABLE ${tbName} RENAME COLUMN value2 new_col \"\"\""
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 2117
+    },
+    {
+      "path": "regression-test/suites/schema_change_p0/modify_col_type_agg/schema_change_modify_mv_column_type_agg.groovy",
+      "score": 310.5,
+      "bucket": "supporting",
+      "priority": "high",
+      "source": "repo-index",
+      "reason": "Token overlap: change, col, column, groovy, modify, regression, schema, schema_change_p0, suites | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:column,modify",
+      "selection_reason": "Token overlap: change, col, column, groovy, modify, regression, schema, schema_change_p0, suites | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:column,modify",
+      "rule_ids": [],
+      "matched_terms": [
+        "change",
+        "col",
+        "column",
+        "groovy",
+        "modify",
+        "p0",
+        "regression",
+        "schema",
+        "schema_change_p0",
+        "suites"
+      ],
+      "symbols": [],
+      "snippets": [
+        {
+          "start_line": 2,
+          "end_line": 38,
+          "reason": "matched task/root-cause token",
+          "text": "    2: // or more contributor license agreements.  See the NOTICE file\n    3: // distributed with this work for additional information\n    4: // regarding copyright ownership.  The ASF licenses this file\n    5: // to you under the Apache License, Version 2.0 (the\n    6: // \"License\"); you may not use this file except in compliance\n    7: // with the License.  You may obtain a copy of the License at\n    8: //\n    9: //   http://www.apache.org/licenses/LICENSE-2.0\n   10: //\n   11: // Unless required by applicable law or agreed to in writing,\n   12: // software distributed under the License is distributed on an\n   13: // \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\n   14: // KIND, either express or implied.  See the License for the\n   15: // specific language governing permissions and limitations\n   16: // under the License.\n   17: \n   18: import org.codehaus.groovy.runtime.IOGroovyMethods\n   19: \n   20: suite(\"schema_change_modify_mv_column_type_agg\") {\n   21:     //test legacy planner\n   22: \n   23:     def dataFile = \"\"\"${getS3Url()}/regression/datatypes/test_scalar_types_10w.csv\"\"\"\n   24: \n   25:     // define dup key table1\n   26:     def testTable = \"tbl_scalar_types_agg\"\n   27:     sql \"DROP TABLE IF EXISTS ${testTable} FORCE\"\n   28:     sql \"\"\"\n   29:         CREATE TABLE IF NOT EXISTS ${testTable} (\n   30:             `k1` bigint(11) NULL,\n   31:             `k2` bigint(11) NULL,\n   32:             `c_bool` boolean replace NULL,\n   33:             `c_tinyint` tinyint(4) min NULL,\n   34:             `c_smallint` smallint(6) max NULL,\n   35:             `c_int` int(11) max NULL,\n   36:             `c_bigint` bigint(20) sum NULL,\n   37:             `c_largeint` largeint(40) min NULL,\n   38:             `c_float` float min NULL,"
+        },
+        {
+          "start_line": 44,
+          "end_line": 80,
+          "reason": "matched task/root-cause token",
+          "text": "   44:             `c_datev2` datev2 replace NULL,\n   45:             `c_datetimev2` datetimev2(0)replace NULL,\n   46:             `c_char` char(15) replace NULL,\n   47:             `c_varchar` varchar(100) replace NULL,\n   48:             `c_string` text replace NULL\n   49:         ) ENGINE=OLAP\n   50:         AGGREGATE KEY(`k1`, `k2`)\n   51:         COMMENT 'OLAP'\n   52:         DISTRIBUTED BY HASH(`k1`) BUCKETS 1\n   53:         PROPERTIES(\"replication_num\" = \"1\");\n   54:         \"\"\"\n   55: \n   56:     // load data\n   57:     streamLoad {\n   58:         table testTable\n   59:         file dataFile\n   60:         time 60000\n   61: \n   62:         check { result, exception, startTime, endTime ->\n   63:             if (exception != null) {\n   64:                 throw exception\n   65:             }\n   66:             log.info(\"Stream load result: ${result}\".toString())\n   67:             def json = parseJson(result)\n   68:         }\n   69:     }\n   70:     createMV (\"\"\"CREATE MATERIALIZED VIEW mv_${testTable}_1 AS SELECT k2, k1, max(c_int) FROM ${testTable} GROUP BY k2, k1\"\"\")\n   71:     qt_sql \"\"\" desc ${testTable} all \"\"\"\n   72:     sql \"set topn_opt_limit_threshold = 100\"\n   73:     qt_sql \"SELECT * from ${testTable} order by 1, 2, 3 limit 10\"\n   74:     qt_sql \"SELECT * from ${testTable} where c_tinyint = 10 order by 1, 2, 3 limit 10 \"\n   75: \n   76:     test {\n   77:         sql \"\"\" ALTER table ${testTable} MODIFY COLUMN c_int BIGINT max \"\"\"\n   78:         exception \"Can not modify column contained by mv\"\n   79:     }\n   80: }"
+        }
+      ],
+      "suggested_command": "",
+      "payload_bytes": 4624
+    }
+  ],
+  "selected_tests": {
+    "fast": [],
+    "medium": [],
+    "heavy": []
+  },
+  "evidence_gaps": [
+    {
+      "id": "changed_files",
+      "status": "missing",
+      "detail": "No changed files were provided. Planning will be conservative.",
+      "source": ""
+    },
+    {
+      "id": "route_or_pr_check",
+      "status": "missing",
+      "detail": "No route/pr-check JSON was provided.",
+      "source": ""
+    },
+    {
+      "id": "selected_tests",
+      "status": "missing",
+      "detail": "No dynamic selected-tests plan was provided.",
+      "source": ""
+    },
+    {
+      "id": "test_execution",
+      "status": "missing",
+      "detail": "No test-execution-report.json was provided.",
+      "source": ""
+    }
+  ],
+  "agent_instructions": [
+    "A patch may be proposed, but keep it minimal and validate with the selected tests before PR check.",
+    "Review changed files, selected tests, and risks before generating a patch."
+  ],
+  "localization_rules": {
+    "schema_version": "cirrodata.localization-rules/v2",
+    "rule_ids": [
+      "fe_schema_change_column_validation"
+    ],
+    "domains": [
+      "schema_change_ddl"
+    ],
+    "production_candidates": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+        "build_cost_class": "fe_incremental"
+      }
+    ],
+    "test_candidates": [
+      {
+        "path": "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+        "executable": true,
+        "build_cost_class": "fe_incremental"
+      }
+    ],
+    "semantic_review_required": false,
+    "regression_authoring": [
+      {
+        "rule_id": "fe_schema_change_column_validation",
+        "requirement": "required",
+        "default_action": "modify_existing",
+        "golden_output": "auto"
+      }
+    ]
+  },
+  "production_expansion": {
+    "source_tests": [
+      "regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy",
+      "pytest/sys/test_sys_alter_schema_change_modify.py",
+      "fe/fe-core/src/test/java/org/apache/doris/alter/SchemaChangeHandlerTest.java",
+      "regression-test/suites/schema_change_p0/datev2/test_schema_change_varchar_to_datev2.groovy",
+      "regression-test/suites/schema_change_p0/test_varchar_sc_in_complex.groovy",
+      "regression-test/suites/schema_change_p0/test_varchar_schema_change.groovy",
+      "regression-test/suites/schema_change_p0/test_alter_table_column.groovy",
+      "regression-test/suites/schema_change_p0/test_alter_table_column_nullable.groovy"
+    ],
+    "sql_hints": [
+      "test_alter_table_modify_column",
+      "test_schema_change_varchar_to_datev2",
+      "test_varchar_sc_in_complex",
+      "test_varchar_schema_change",
+      "test_alter_table_column",
+      "test_alter_table_column_nullable"
+    ],
+    "terms": [
+      "alter",
+      "alter_table_column",
+      "alter_table_column_nullable",
+      "alter_table_modify_column",
+      "change",
+      "column",
+      "complex",
+      "datev2",
+      "fe_fe_core_src_test_java_org_apache_doris_alter_schema_change_handler_test_java",
+      "groovy",
+      "handler",
+      "modify",
+      "nullable",
+      "pytest",
+      "pytest_sys_test_sys_alter_schema_change_modify_py",
+      "regression_test_suites_schema_change_p0_datev2_test_schema_change_varchar_to_datev2_groovy",
+      "regression_test_suites_schema_change_p0_test_alter_table_column_groovy",
+      "regression_test_suites_schema_change_p0_test_alter_table_column_nullable_groovy",
+      "regression_test_suites_schema_change_p0_test_alter_table_modify_column_groovy",
+      "regression_test_suites_schema_change_p0_test_varchar_sc_in_complex_groovy",
+      "regression_test_suites_schema_change_p0_test_varchar_schema_change_groovy",
+      "schema",
+      "schema_change_handler_test",
+      "schema_change_p0",
+      "schema_change_varchar_to_datev2",
+      "sys",
+      "sys_alter_schema_change_modify",
+      "table",
+      "test_alter_table_column",
+      "test_alter_table_column_nullable",
+      "test_alter_table_modify_column",
+      "test_schema_change_varchar_to_datev2",
+      "test_sys_alter_schema_change_modify",
+      "test_varchar_sc_in_complex",
+      "test_varchar_schema_change",
+      "varchar",
+      "varchar_sc_in_complex",
+      "varchar_schema_change"
+    ],
+    "active_profiles": [
+      "scalar_function_semantics",
+      "schema_change_ddl"
+    ],
+    "active_profile_weights": {
+      "scalar_function_semantics": "medium",
+      "schema_change_ddl": "high"
+    },
+    "candidate_layers": {
+      "direct_hint_match": [],
+      "test_path_inferred": [],
+      "semantic_supporting": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+          "score": 94.5,
+          "reason": "production expansion path terms: alter, change, handler, schema | production expansion symbol terms: alter, change, column, handler, modify, schema, table | matched production symbols: SchemaChangeHandler, processAddColumn, processAddColumns, processDropColumn, processModifyColumn, processReorderColumn | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/Alter.java",
+          "score": 76.5,
+          "reason": "production expansion path terms: alter | production expansion symbol terms: alter, change, column, handler, modify, schema, table | matched production symbols: Alter, processAlterOlapTable, setExternalTableAutoAnalyzePolicy, processAlterTableForExternalTable, needChangeMTMVState, processModifyTableComment | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeJobV2.java",
+          "score": 73.5,
+          "reason": "production expansion path terms: alter, change, schema | production expansion symbol terms: alter, change, column, schema, table | matched production symbols: SchemaChangeJobV2, addIndexSchema, setBloomFilterInfo, setStoreRowColumnInfo, setAlterIndexInfo, isShadowIndexOfBase | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/InternalSchemaInitializer.java",
+          "score": 69.0,
+          "reason": "production expansion path terms: schema | production expansion symbol terms: alter, change, column, modify, schema, table | matched production symbols: InternalSchemaInitializer, modifyColumnStatsTblSchema, findStatsTable, doSchemaChange, getModifyColumnClauses, modifyTblReplicaCount | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/MaterializedViewHandler.java",
+          "score": 67.5,
+          "reason": "production expansion path terms: alter, handler | production expansion symbol terms: alter, change, column, handler, table | matched production symbols: MaterializedViewHandler, addAlterJobV2, batchAddAlterJobV2, addAlterJobV2ToTableNotFinalStateJobMap, removeAlterJobV2FromTableNotFinalStateJobMap, processCreateMaterializedView | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/CloudSchemaChangeJobV2.java",
+          "score": 66.0,
+          "reason": "production expansion path terms: alter, change, schema | production expansion symbol terms: alter, change, schema, table | matched production symbols: CloudSchemaChangeJobV2, buildCloudSchemaChangeJobV2, commitShadowIndex, createShadowIndexReplica, createShadowIndexReplicaForPartition, ensureCloudClusterExist | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/AlterOperations.java",
+          "score": 61.5,
+          "reason": "production expansion path terms: alter | production expansion symbol terms: alter, change, modify, schema, table | matched production symbols: AlterOperations, getCurrentOps, checkConflict, checkMTMVAllow, checkTableStoragePolicy, getTableStoragePolicy | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/ColocateTableIndex.java",
+          "score": 61.5,
+          "reason": "production expansion path terms: table | production expansion symbol terms: alter, change, modify, schema, table | matched production symbols: ColocateTableIndex, addTableToGroup, removeTable, isColocateTableNoLock, isColocateTable, getGroupNoLock | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+          "score": 61.5,
+          "reason": "production expansion path terms: table | production expansion symbol terms: alter, column, schema, sys, table | matched production symbols: TableIf, writeLockOrAlterCancelException, getSchemaAllIndexes, getBaseSchemaOrEmpty, removeTableIdentifierFromPrimaryTable, getConstraintRelatedTables | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableProperty.java",
+          "score": 61.5,
+          "reason": "production expansion path terms: table | production expansion symbol terms: change, column, modify, schema, table | matched production symbols: TableProperty, buildProperty, resetPropertiesForRestore, buildDynamicProperty, executeBuildDynamicProperty, buildInMemory | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/AlterLightSchChangeHelper.java",
+          "score": 60.0,
+          "reason": "production expansion path terms: alter, change | production expansion symbol terms: alter, change, schema, table | matched production symbols: AlterLightSchChangeHelper, enableLightSchemaChange, callForColumnsInfo, compactToAlterLscInfo, updateTableMeta | semantic supporting candidate"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/alter/AlterJobV2Factory.java",
+          "score": 54.0,
+          "reason": "production expansion path terms: alter | production expansion symbol terms: alter, change, schema, table | matched production symbols: AlterJobV2Factory, createSchemaChangeJobV2, createRollupJobV2 | semantic supporting candidate"
+        }
+      ],
+      "low_confidence_be_runtime": [],
+      "excluded": [
+        {
+          "path": "be/src/vec/functions/array/function_array_utils.cpp",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: column, nullable | matched production symbols: extract_column_array_info, create_mutable_data, assemble_column_array | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/array/function_arrays_overlap.h",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: column, nullable | matched production symbols: ColumnStr, insert_array, constexpr, find_any, OverlapSetImpl, _execute_nullable | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function.cpp",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: column, nullable | matched production symbols: have_null_column, std::ranges::any_of | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function_always_not_nullable.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: nullable | production expansion symbol terms: nullable | matched production symbols: FunctionAlwaysNotNullable, create, constexpr | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function_bitmap.cpp",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: column, nullable | matched production symbols: vector, execute, constexpr | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function_case.h",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: column, nullable | matched production symbols: CaseWhenColumnHolder, cast_to_nullable | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function_decode_varchar.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: varchar | production expansion symbol terms: varchar | matched production symbols: FunctionDecodeAsVarchar, create, register_function_decode_as_varchar | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function_encode_varchar.cpp",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: varchar | production expansion symbol terms: varchar | matched production symbols: FunctionEncodeVarchar, create, register_function_encode_varchar | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function_fake.cpp",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: nullable, table | matched production symbols: constexpr, get_error_msg, register_table_function_expand_outer | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function_json.cpp",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: modify, nullable | matched production symbols: FunctionJsonAlwaysNotNullable, FunctionJsonNullable, create, JsonModifyType, FunctionJsonModifyImpl | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function_math_unary_alway_nullable.h",
+          "score": -71.5,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion path terms: nullable | production expansion symbol terms: nullable | matched production symbols: FunctionMathUnaryAlwayNullable, create, UnaryFunctionPlainAlwayNullable | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        },
+        {
+          "path": "be/src/vec/functions/function_variant_element.cpp",
+          "score": -70.0,
+          "category": "low_confidence_be_runtime",
+          "reason": "production expansion symbol terms: column, nullable | matched production symbols: wrap_variant_nullable, _write_data_to_column | BE runtime/engine candidate lacks runtime/profile/crash evidence"
+        }
+      ]
+    },
+    "deferred_be_candidates": [],
+    "selected_production_paths": [
+      "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+      "fe/fe-core/src/main/java/org/apache/doris/alter/Alter.java"
+    ],
+    "recommended_reading_order": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/alter/Alter.java",
+        "why": "Supporting implementation surface; read after direct rule candidates."
+      }
+    ],
+    "direct_include_companions": [],
+    "diagnostic_test_companions": []
+  },
+  "context_budget": {
+    "measurement": "serialized_context_files_json_entries",
+    "max_total_bytes": 262144,
+    "used_total_bytes": 75128,
+    "remaining_bytes": 187016,
+    "max_file_read_bytes": 300000,
+    "ranked_files_considered": 11,
+    "files_included": 11,
+    "snippet_trimmed_files": [],
+    "dropped_files": [],
+    "relevance_filter": {
+      "policy": "direct_evidence_weak_context_filter/v1",
+      "active": true,
+      "scored_files": 18002,
+      "trimmed_files": 15246,
+      "evidence_score_floor": 129.5,
+      "competitive_score_gap": 10,
+      "trimmed_sample": [
+        {
+          "candidate": "regression-test/suites/schema_change/test_alter_table_status.groovy",
+          "ranking_score": 109.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "regression-test/suites/schema_change_p0/test_alter_table_after_empty_insert.groovy",
+          "ranking_score": 109.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "fe/fe-core/src/test/java/org/apache/doris/alter/SchemaChangeJobV2Test.java",
+          "ranking_score": 106.0,
+          "reason": "weak_context_below_direct_evidence"
+        },
+        {
+          "candidate": "pytest/sys/test_sys_alter_for_aggregate/test_sys_partition_schema_change_complex_aggregate.py",
+          "ranking_score": 106.0,
+          "reason": "weak_context_below_direct_evidence"
+        }
+      ],
+      "trimmed_sample_truncated": true,
+      "authorization_granted": false,
+      "omitted_source_candidates": 111,
+      "direct_evidence_files": 11,
+      "protected_files": 7
+    }
+  },
+  "read_only_context": {},
+  "schema_version": "cirrodata.context-pack/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51008-distribution-column-length",
+    "artifact_type": "context_pack",
+    "generated_at": "2026-11-10T03:06:21Z",
+    "producer": {
+      "name": "context_pack.py",
+      "version": "2026-11-09-v1.32-navigation-ranking-separation"
+    },
+    "run_manifest": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-51008-distribution-column-length/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-51008-distribution-column-length/patch-plan.json",
+        "exists": true,
+        "sha256": "454488048f545c155a82192c5b89fb7ef0d64fba901656cc1e5a9e89540a5861",
+        "size": 7243,
+        "run_id": "issue-51008-distribution-column-length",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/repo-index/summary.json",
+        "exists": true,
+        "sha256": "bbb2d0907fca67bb96d7c58c258417253fe0d0e547e44827f2af27983ad473c6",
+        "size": 4551
+      },
+      {
+        "path": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/repo-index/files.jsonl",
+        "exists": true,
+        "sha256": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+        "size": 14869038
+      },
+      {
+        "path": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/repo-index/symbols.jsonl",
+        "exists": true,
+        "sha256": "f144d8f66175da026d525ab158b22616ca0c78ab0c3369d33f86824a75282429",
+        "size": 30940776
+      },
+      {
+        "path": "/private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/repo-index/tests.jsonl",
+        "exists": true,
+        "sha256": "60950507b8a10eae05d260446df56d83d8a974c9fdf92dde96abe81802dab5b5",
+        "size": 7477755
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

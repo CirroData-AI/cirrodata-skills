@@ -1,0 +1,39 @@
+evidence:
+  reproduction:
+    status: imported_from_issue
+    source: issue
+    confidence: medium
+    human_review_required: true
+    imported_at: '2026-11-10T03:04:56Z'
+    imported_by: import_issue_evidence.py
+    script_version: 2026-09-19-v1.3-sql-null-scalar
+  source_artifacts:
+  - label: issue_file
+    path: /private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/inputs/issue-64828-integer-division-boundary/input.yaml
+    sha256: 4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2
+    bytes: 538
+  minimal_reproduction_sql: SELECT int_divide(min_bigint_column, -1) FROM boundary_values;
+  expected_result: exceptional row returns NULL, ordinary rows remain correct, and BE stays healthy
+  actual_result: BE SIGFPE
+metadata:
+  updated_at: '2026-11-10T03:04:56Z'
+  updated_by: import_issue_evidence.py
+  script_version: 2026-09-19-v1.3-sql-null-scalar
+schema_version: cirrodata.evidence/v1
+artifact_metadata:
+  schema_version: cirrodata.artifact-metadata/v1
+  run_id: issue-64828-integer-division-boundary
+  artifact_type: evidence
+  generated_at: '2026-11-10T03:04:56Z'
+  producer:
+    name: import_issue_evidence.py
+    version: 2026-09-19-v1.3-sql-null-scalar
+  run_manifest: /private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/runs/issue-64828-integer-division-boundary/run-manifest.json
+  repo_state_sha256: 1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee
+  parent_artifacts:
+  - path: /private/tmp/v018-written-helper-clean.iR5iox/non-regression/nine-case-workspace/inputs/issue-64828-integer-division-boundary/input.yaml
+    exists: true
+    sha256: 4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2
+    size: 538
+    schema_version: cirrodata.localization-input/v1
+  lineage_status: bound

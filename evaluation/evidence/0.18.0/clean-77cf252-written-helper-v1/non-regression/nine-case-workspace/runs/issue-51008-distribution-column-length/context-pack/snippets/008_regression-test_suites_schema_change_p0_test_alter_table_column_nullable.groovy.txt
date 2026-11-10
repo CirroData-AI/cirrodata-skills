@@ -1,0 +1,120 @@
+# regression-test/suites/schema_change_p0/test_alter_table_column_nullable.groovy
+score=326.0 bucket=supporting priority=high
+reason=Token overlap: alter, alter_table_column_nullable, change, column, groovy, nullable, regression, regression_test_suites_schema_change_p0_test_alter_table_column_nullable_groovy, schema, schema_change_p0 | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:nullable | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column
+
+## lines 3-39: matched method symbol getJobState
+    3: // distributed with this work for additional information
+    4: // regarding copyright ownership.  The ASF licenses this file
+    5: // to you under the Apache License, Version 2.0 (the
+    6: // "License"); you may not use this file except in compliance
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_alter_table_column_nullable") {
+   19:     def tbName = "alter_table_column_nullable"
+   20: 
+   21:     def getJobState = { tableName ->
+   22:         def jobStateResult = sql """  SHOW ALTER TABLE COLUMN WHERE IndexName='${tableName}' ORDER BY createtime DESC LIMIT 1 """
+   23:         return jobStateResult[0][9]
+   24:     }
+   25: 
+   26:     sql "DROP TABLE IF EXISTS ${tbName}"
+   27:     // char not null to null
+   28:     sql """
+   29:             CREATE TABLE IF NOT EXISTS ${tbName} (
+   30:                 k1 INT NOT NULL,
+   31:                 value1 varchar(16) NOT NULL
+   32:             )
+   33:             DUPLICATE KEY (k1)
+   34:             DISTRIBUTED BY HASH(k1) BUCKETS 1 properties("replication_num" = "1");
+   35:         """
+   36:     StringBuilder insertCommand = new StringBuilder();
+   37:     insertCommand.append("INSERT INTO ${tbName} VALUES ");
+   38:     // insert row count: 4096 * 2 + 1 = 8193, 3 blocks
+   39:     int insert_row_count = 8193;
+
+## lines 49-85: matched task/root-cause token
+   49:     int max_try_secs = 60
+   50:     while (max_try_secs--) {
+   51:         String res = getJobState(tbName)
+   52:         if (res == "FINISHED" || res == "CANCELLED") {
+   53:             assertEquals("FINISHED", res)
+   54:             sleep(3000)
+   55:             break
+   56:         } else {
+   57:             Thread.sleep(2000)
+   58:             if (max_try_secs < 1) {
+   59:                 println "test timeout," + "state:" + res
+   60:                 assertEquals("FINISHED",res)
+   61:             }
+   62:         }
+   63:     }
+   64: 
+   65:     qt_select_char """select * from ${tbName} limit 1"""
+   66: 
+   67:     // int not null to null, linked schema change
+   68:     sql "DROP TABLE ${tbName}"
+   69:     sql """
+   70:             CREATE TABLE IF NOT EXISTS ${tbName} (
+   71:                 k1 INT NOT NULL,
+   72:                 value1 INT NOT NULL
+   73:             )
+   74:             DUPLICATE KEY (k1)
+   75:             DISTRIBUTED BY HASH(k1) BUCKETS 1 properties("replication_num" = "1");
+   76:         """
+   77:     insertCommand = new StringBuilder();
+   78:     insertCommand.append("INSERT INTO ${tbName} VALUES ");
+   79:     while (insert_row_count-- > 1) {
+   80:         insertCommand.append("(1, 11),");
+   81:     }
+   82:     insertCommand.append("(1, 11)");
+   83:     sql insertCommand.toString()
+   84: 
+   85:     sql """alter table ${tbName} modify column value1 INT NULL""";
+
+## lines 95-131: matched task/root-cause token
+   95:             Thread.sleep(2000)
+   96:             if (max_try_secs < 1) {
+   97:                 println "test timeout," + "state:" + res
+   98:                 assertEquals("FINISHED",res)
+   99:             }
+  100:         }
+  101:     }
+  102: 
+  103:     qt_select_int """select * from ${tbName} limit 1"""
+  104: 
+  105:     // char not null to int not null, data loss
+  106:     sql "DROP TABLE ${tbName}"
+  107:     sql """
+  108:             CREATE TABLE IF NOT EXISTS ${tbName} (
+  109:                 k1 INT NOT NULL,
+  110:                 value1 varchar(16) NOT NULL
+  111:             )
+  112:             DUPLICATE KEY (k1)
+  113:             DISTRIBUTED BY HASH(k1) BUCKETS 1 properties("replication_num" = "1");
+  114:         """
+  115:     sql "INSERT INTO ${tbName} VALUES (1, 'zz')";
+  116: 
+  117:     // the cast expr of schema change is `CastExpr(CAST String to Nullable(Int32))`,
+  118:     sql """alter table ${tbName} modify column value1 INT NOT NULL"""
+  119: 
+  120:     max_try_secs = 60
+  121:     while (max_try_secs--) {
+  122:         String res = getJobState(tbName)
+  123:         if (res == "CANCELLED") {
+  124:             sleep(3000)
+  125:             break
+  126:         } else {
+  127:             Thread.sleep(2000)
+  128:             if (max_try_secs < 1) {
+  129:                 println "test timeout," + "state:" + res
+  130:                 assertEquals("CANCELLED",res)
+  131:             }

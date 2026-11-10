@@ -1,0 +1,81 @@
+# fe/fe-common/src/main/java/org/apache/doris/common/io/DataInputBuffer.java
+score=77.5 bucket=supporting priority=medium
+reason=semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: buffer, common, input | production expansion symbol terms: buffer, byte, input, stream | matched production symbols: DataInputBuffer, Buffer, reset, getData | semantic supporting candidate | Token overlap: buffer, byte, common, input, stream
+
+## lines 28-64: matched class symbol DataInputBuffer
+   28:  * This saves memory over creating a new DataInputStream and
+   29:  * ByteArrayInputStream each time data is read.
+   30:  *
+   31:  * <p>
+   32:  * Typical usage is something like the following:
+   33:  *
+   34:  * <pre>
+   35:  *
+   36:  * DataInputBuffer buffer = new DataInputBuffer();
+   37:  * while (... loop condition ...) {
+   38:  *   byte[] data = ... get data ...;
+   39:  *   int dataLength = ... get data length ...;
+   40:  *   buffer.reset(data, dataLength);
+   41:  *   ... read buffer using DataInput methods ...
+   42:  * }
+   43:  * </pre>
+   44:  *
+   45:  */
+   46: public class DataInputBuffer extends DataInputStream {
+   47:     private static class Buffer extends ByteArrayInputStream {
+   48:         public Buffer() {
+   49:             super(new byte[] {});
+   50:         }
+   51: 
+   52:         public void reset(byte[] input, int start, int length) {
+   53:             this.buf = input;
+   54:             this.count = start + length;
+   55:             this.mark = start;
+   56:             this.pos = start;
+   57:         }
+   58: 
+   59:         public byte[] getData() {
+   60:             return buf;
+   61:         }
+   62: 
+   63:         public int getPosition() {
+   64:             return pos;
+
+## lines 67-103: matched method symbol reset
+   67:         public int getLength() {
+   68:             return count;
+   69:         }
+   70:     }
+   71: 
+   72:     private Buffer buffer;
+   73: 
+   74:     /** Constructs a new empty buffer. */
+   75:     public DataInputBuffer() {
+   76:         this(new Buffer());
+   77:     }
+   78: 
+   79:     private DataInputBuffer(Buffer buffer) {
+   80:         super(buffer);
+   81:         this.buffer = buffer;
+   82:     }
+   83: 
+   84:     /** Resets the data that the buffer reads. */
+   85:     public void reset(byte[] input, int length) {
+   86:         buffer.reset(input, 0, length);
+   87:     }
+   88: 
+   89:     /** Resets the data that the buffer reads. */
+   90:     public void reset(byte[] input, int start, int length) {
+   91:         buffer.reset(input, start, length);
+   92:     }
+   93: 
+   94:     public byte[] getData() {
+   95:         return buffer.getData();
+   96:     }
+   97: 
+   98:     /** Returns the current position in the input. */
+   99:     public int getPosition() {
+  100:         return buffer.getPosition();
+  101:     }
+  102: 
+  103:     /** Returns the length of the input. */
