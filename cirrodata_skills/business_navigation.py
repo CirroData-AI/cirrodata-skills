@@ -166,29 +166,40 @@ class BusinessSymbols:
         evidence = entry_evidence(text, candidate['indexed_type'], member_names=requested,
             include_overrides=origin.get('confidence') != 'written_receiver_type_candidate',
             override_focus_terms=candidate.get('declared_focus_terms', []) if explicit_focus else (),
-            returned_member_requests=origin.get('returned_member_requests', {}))
+            returned_member_requests=origin.get('returned_member_requests', {}),
+            member_arities=origin.get('referenced_member_arities'))
         if explicit_focus:
             evidence['entry_seed_basis'] = 'explicit_description_type_and_override_body_identifier_not_dispatch'
-        result = []
+        result, thrown = [], []
         focus = set(candidate.get('declared_focus_terms', []))
         for receiver in [*evidence['parents'], *evidence['receivers']]:
             for target in self.classes.get(receiver['target_type'], []):
                 if (target.get('language') != 'java' or target['path'] == source_path
                         or test_path(target['path'])):
                     continue
-                result.append({'path': target['path'], 'symbol': receiver['target_type'],
+                record = {'path': target['path'], 'symbol': receiver['target_type'],
                     'target_line': target['line'], 'source_method': receiver.get('source_method', candidate['indexed_type']),
                     'source_line': receiver['line'],
                     'referenced_member': receiver.get('member', ''),
                     'referenced_members': receiver.get('referenced_members', [receiver['member']] if 'member' in receiver else []),
                     'returned_member_requests': receiver.get('returned_member_requests', {}),
+                    'referenced_member_arities': receiver.get('referenced_member_arities', {}),
                     'receiver_binding': receiver.get('receiver_binding', 'declared_parent_type'),
                     'expected_qualified_name': receiver['target_qualified_name'],
                     'confidence': 'written_receiver_type_candidate' if 'member' in receiver else 'declared_parent_type_candidate',
                     'receiver_and_override_resolution': 'not_evaluated',
                     'target_body_and_import_match': 'review_required',
                     'necessary_companion': False,
-                    'focus_match': bool(parts(receiver['target_type']) & focus)})
+                    'focus_match': bool(parts(receiver['target_type']) & focus)}
+                if receiver.get('construction_role') == 'thrown_value':
+                    # A written throw dependency is retained, but does not
+                    # automatically compete with business members as initial
+                    # responsibility context. Exact diagnostic routes are
+                    # independent and are not removed by this scheduling rule.
+                    record['deferred_reason'] = 'thrown_constructor_not_business_target'
+                    thrown.append(record)
+                else:
+                    result.append(record)
         # Multiple calls to the same type must not silently keep only the last
         # member (e.g. initialize then translate). Keep the exact written names,
         # and retain the existing bounded candidate/body limits downstream.
@@ -199,9 +210,28 @@ class BusinessSymbols:
                 unique[key] = record
                 continue
             previous = unique[key]
+            prior_members = set(previous['referenced_members'])
             members = sorted(set(previous['referenced_members']) | set(record['referenced_members']))
             member_truncated |= len(members) > 8
             previous['referenced_members'] = members[:8]
+            overlap = set(previous['referenced_member_arities']) & set(record['referenced_member_arities'])
+            # Missing count evidence for a repeated member must not become an
+            # exact count merely because another call happened to be simple.
+            for name in list(previous['referenced_member_arities']):
+                if name in record['referenced_members'] and name not in overlap:
+                    previous['referenced_member_arities'].pop(name)
+            for name, values in record['referenced_member_arities'].items():
+                if name not in previous['referenced_members']:
+                    continue
+                if name not in prior_members:
+                    previous['referenced_member_arities'][name] = values
+                elif name in previous['referenced_member_arities']:
+                    counts = sorted(set(previous['referenced_member_arities'][name]) | set(values))
+                    member_truncated |= len(counts) > 8
+                    if len(counts) > 8:
+                        previous['referenced_member_arities'].pop(name)
+                    else:
+                        previous['referenced_member_arities'][name] = counts
             requests = previous['returned_member_requests']
             for name, next_members in record['returned_member_requests'].items():
                 merged = sorted(set(requests.get(name, [])) | set(next_members))
@@ -210,10 +240,13 @@ class BusinessSymbols:
                     requests[name] = merged[:8]
             previous['source_line'] = min(previous['source_line'], record['source_line'])
         ordered = sorted(unique.values(), key=lambda r: (not r['focus_match'], r['source_line'], r['path']))
-        if len(ordered) > 4:
-            evidence['deferred_type_candidates'] = ordered[4:16]
+        deferred = ordered[4:] + sorted(thrown, key=lambda r: (r['source_line'], r['path']))
+        if deferred:
+            evidence['deferred_type_candidates'] = deferred[:12]
             evidence['deferred_type_candidates_status'] = 'metadata_only_not_body_inspected_not_necessary_companions'
-        return evidence, ordered[:4], len(ordered) > 4 or member_truncated
+        if thrown:
+            evidence['gaps'].append('thrown_constructor_dependencies_deferred_not_semantic_exclusion')
+        return evidence, ordered[:4], len(ordered) > 4 or member_truncated or len(deferred) > 12
 
     def accessor_companions(self, text, source_path):
         """Compare declared producer/consumer names; never assert data flow."""

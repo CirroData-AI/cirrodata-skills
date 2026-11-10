@@ -1,0 +1,2674 @@
+{
+  "schema_version": "cirrodata.localization-investigation/v2",
+  "run_id": "issue-64803-string-split-return",
+  "mode": "investigation_only",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "dd93c7729ee831511e1f46ed6e9b1c778a91250d972d80565eca8124411c871b",
+  "status": "clues_found",
+  "search_terms": [
+    "split_by_string"
+  ],
+  "files": [
+    {
+      "path": "be/src/vec/functions/function_string.h",
+      "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+      "kind": "source",
+      "matched_terms": [
+        "split_by_string"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "named_callable_declaration_candidate",
+        "operation_tokens": [
+          "split_by_string"
+        ],
+        "retrieval_priority": 0,
+        "score": 8,
+        "confidence": "literal_declaration_pattern_not_registration_proof",
+        "auxiliary_operation_evidence": {}
+      },
+      "native_symbol_candidates": [],
+      "direct_term_matches": [
+        "split_by_string"
+      ],
+      "direct_evidence_strength": 0,
+      "inspection_status": "deferred_budget",
+      "symbol_evidence": [],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+      "kind": "source",
+      "matched_terms": [
+        "split_by_string"
+      ],
+      "editable": false,
+      "evidence_kind": "exact_identifier_reference",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {},
+      "native_symbol_candidates": [
+        "splitByString",
+        "split_by_string"
+      ],
+      "direct_term_matches": [
+        "split_by_string"
+      ],
+      "direct_evidence_strength": 1,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "splitByString",
+          "kind": "function_definition",
+          "line": 720,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 719,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "comment_reference",
+          "line": 717,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "splitByString",
+          "line": 720,
+          "end_line": 737,
+          "status": "body_inspected",
+          "body_sha256": "4a18f9e74d347e6081e8e971b55106adddb3db54040c48ace8036eb48eb105f3",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "ArrayLiteral",
+            "add",
+            "castStringLikeLiteral",
+            "getDataType",
+            "getValue",
+            "isEmpty",
+            "length",
+            "newArrayListWithExpectedSize",
+            "of",
+            "quote",
+            "split",
+            "splitByGrapheme"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java",
+      "blob_id": "a6cdf778cf934b6bb749a388f4f59b1978da6603",
+      "kind": "source",
+      "matched_terms": [
+        "split_by_string"
+      ],
+      "editable": false,
+      "evidence_kind": "exact_identifier_reference",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {},
+      "native_symbol_candidates": [
+        "SplitByString",
+        "split_by_string"
+      ],
+      "direct_term_matches": [
+        "split_by_string"
+      ],
+      "direct_evidence_strength": 1,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "SplitByString",
+          "kind": "type_definition",
+          "line": 38,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "SplitByString",
+          "kind": "function_definition",
+          "line": 49,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "SplitByString",
+          "kind": "code_reference",
+          "line": 57,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "SplitByString",
+          "kind": "code_reference",
+          "line": 59,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 50,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "comment_reference",
+          "line": 36,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "SplitByString",
+          "line": 49,
+          "end_line": 51,
+          "status": "body_inspected",
+          "body_sha256": "3d0e5437d98b6dcc5fb26c142d843f9c697872b9df0287ba8c8528414eb9388b",
+          "conversion_target_types": [],
+          "operation_ids": [],
+          "call_references": [
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java",
+      "blob_id": "fad1c787ead12d96a9ff3304c5abec0362aba73a",
+      "kind": "source",
+      "matched_terms": [
+        "split_by_string"
+      ],
+      "editable": false,
+      "evidence_kind": "exact_identifier_reference",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {},
+      "native_symbol_candidates": [
+        "split_by_string"
+      ],
+      "direct_term_matches": [
+        "split_by_string"
+      ],
+      "direct_evidence_strength": 1,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 64,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+      "blob_id": "ad051d1977ebc1a811862864d83d8f90bbe18b51",
+      "kind": "test",
+      "matched_terms": [
+        "split_by_string"
+      ],
+      "editable": false,
+      "evidence_kind": "exact_identifier_reference",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {},
+      "native_symbol_candidates": [
+        "split_by_string"
+      ],
+      "direct_term_matches": [
+        "split_by_string"
+      ],
+      "direct_evidence_strength": 1,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 37,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 37,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 37,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 43,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 43,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 43,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [
+        {
+          "tag": "select_mv",
+          "line": 46,
+          "query_sha256": "735fa837cc82b184153fddf49c82a59b4d71e7f848405e4aa966965f76125c73",
+          "tag_unique_in_source": true,
+          "golden": {
+            "path": "regression-test/data/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.out",
+            "blob_id": "7985242a1ab0f71f519cfa868697a4cb5a203488",
+            "status": "bound_static",
+            "block_line": 2,
+            "block_sha256": "2e7495385738fc595793cb5cbd797c569982b53b632e713e6ec75831669c6cd5"
+          },
+          "semantic_match": "features_only",
+          "coverage": "unreviewed",
+          "layout": "default_suite_data_layout",
+          "control_flow": "not_evaluated"
+        }
+      ],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed",
+      "test_clue_assessment": {
+        "status": "pending_assertion_review",
+        "reasons": [],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 1,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      }
+    },
+    {
+      "path": "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy",
+      "blob_id": "6b7f32b5aae1b174c540e41d3ef1db3d72327a71",
+      "kind": "test",
+      "matched_terms": [
+        "split_by_string"
+      ],
+      "editable": false,
+      "evidence_kind": "exact_identifier_reference",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {},
+      "native_symbol_candidates": [
+        "split_by_string"
+      ],
+      "direct_term_matches": [
+        "split_by_string"
+      ],
+      "direct_evidence_strength": 1,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 20,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 21,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 22,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 23,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 24,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "split_by_string",
+          "kind": "string_reference",
+          "line": 25,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [
+        {
+          "tag": "sql_1",
+          "line": 132,
+          "query_sha256": "75c2ab13d92e6915762c8ff768fb4c3357206a632c51d0de2e58030ffed52091",
+          "tag_unique_in_source": true,
+          "golden": {
+            "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+            "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+            "status": "bound_static",
+            "block_line": 94,
+            "block_sha256": "47ec1221502562b1fee0eed5650130e9885e0cf6d194cb1a89a8e7ab8b16026f"
+          },
+          "semantic_match": "features_only",
+          "coverage": "unreviewed",
+          "layout": "default_suite_data_layout",
+          "control_flow": "not_evaluated"
+        },
+        {
+          "tag": "sql_2",
+          "line": 141,
+          "query_sha256": "496b371cb793f9dffc57bbe5b0075a7efb4b14c6e8d49a9dd3d13d6bee15d1df",
+          "tag_unique_in_source": true,
+          "golden": {
+            "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+            "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+            "status": "bound_static",
+            "block_line": 98,
+            "block_sha256": "93370651b107cdb4e0e8c38a99607ef91b1c707c8a8816ed398878ecf5143de3"
+          },
+          "semantic_match": "features_only",
+          "coverage": "unreviewed",
+          "layout": "default_suite_data_layout",
+          "control_flow": "not_evaluated"
+        },
+        {
+          "tag": "sql_3",
+          "line": 151,
+          "query_sha256": "27b393bdcbc0c4ee791bb2c778f72b30dc225241396ac411bc04614ddaf10219",
+          "tag_unique_in_source": true,
+          "golden": {
+            "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+            "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+            "status": "bound_static",
+            "block_line": 102,
+            "block_sha256": "bc2be21aa4cfeb94c1ed651dac3dbe81381715442b3431390987986f18053234"
+          },
+          "semantic_match": "features_only",
+          "coverage": "unreviewed",
+          "layout": "default_suite_data_layout",
+          "control_flow": "not_evaluated"
+        },
+        {
+          "tag": "sql_4",
+          "line": 159,
+          "query_sha256": "269ccdb4f2608b663624c9d2d3822fcec1b965361c6c6c33b226428bf9108099",
+          "tag_unique_in_source": true,
+          "golden": {
+            "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+            "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+            "status": "bound_static",
+            "block_line": 108,
+            "block_sha256": "aecef9dc20bac0bbb91259978c143b82ffc266a00da5107f301dea28c3062cce"
+          },
+          "semantic_match": "features_only",
+          "coverage": "unreviewed",
+          "layout": "default_suite_data_layout",
+          "control_flow": "not_evaluated"
+        },
+        {
+          "tag": "sql",
+          "line": 20,
+          "query_sha256": "1aa4087a9445e0c8175bd592c6c3289873011a7fe0e711854d1b6a69dc64e56c",
+          "tag_unique_in_source": false,
+          "golden": {
+            "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+            "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+            "status": "ambiguous_tag"
+          },
+          "semantic_match": "features_only",
+          "coverage": "unreviewed",
+          "layout": "default_suite_data_layout",
+          "control_flow": "not_evaluated"
+        },
+        {
+          "tag": "sql",
+          "line": 21,
+          "query_sha256": "4f59022171825da7b081a7baba1cd6b4dabd340a4f41073419a0216e6ebd1e53",
+          "tag_unique_in_source": false,
+          "golden": {
+            "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+            "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+            "status": "ambiguous_tag"
+          },
+          "semantic_match": "features_only",
+          "coverage": "unreviewed",
+          "layout": "default_suite_data_layout",
+          "control_flow": "not_evaluated"
+        },
+        {
+          "tag": "sql",
+          "line": 22,
+          "query_sha256": "a0b40d6262ec6193269b5e574be672734f9014522d90f14e8ad82b09356e7529",
+          "tag_unique_in_source": false,
+          "golden": {
+            "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+            "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+            "status": "ambiguous_tag"
+          },
+          "semantic_match": "features_only",
+          "coverage": "unreviewed",
+          "layout": "default_suite_data_layout",
+          "control_flow": "not_evaluated"
+        },
+        {
+          "tag": "sql",
+          "line": 23,
+          "query_sha256": "c2f5aa637e8a7b1edde41f760244abd0041ae61946121f8229f172e08698b9af",
+          "tag_unique_in_source": false,
+          "golden": {
+            "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+            "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+            "status": "ambiguous_tag"
+          },
+          "semantic_match": "features_only",
+          "coverage": "unreviewed",
+          "layout": "default_suite_data_layout",
+          "control_flow": "not_evaluated"
+        }
+      ],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 2,
+        "queries_truncated": true
+      },
+      "assertion_coverage": "unreviewed",
+      "test_clue_assessment": {
+        "status": "pending_assertion_review",
+        "reasons": [],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 4,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      }
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+      "blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+      "kind": "source",
+      "matched_terms": [
+        "SplitByString",
+        "split_by_string"
+      ],
+      "editable": false,
+      "evidence_kind": "exact_identifier_reference",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {},
+      "native_symbol_candidates": [],
+      "direct_term_matches": [
+        "SplitByString",
+        "split_by_string"
+      ],
+      "direct_evidence_strength": 0,
+      "inspection_status": "deferred_budget",
+      "symbol_evidence": [],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    }
+  ],
+  "problem_features": {
+    "projection": "conservative_sql_features",
+    "sql_context": true,
+    "projection_limits": [
+      "not_a_sql_parser",
+      "statement_spans_not_full_grammar",
+      "AS_target_types_only",
+      "call_scan_limit_4096_chars"
+    ],
+    "function_calls": [
+      "split_by_string"
+    ],
+    "operations": [],
+    "description_name_hints": [
+      "split_by_string"
+    ],
+    "observed_route": false,
+    "statement_heads": [],
+    "conversion_target_types": [],
+    "direct_terms": [
+      "split_by_string"
+    ],
+    "excluded_background_identifiers": [],
+    "semantic_correctness": "not_evaluated",
+    "focus_terms": [
+      "an",
+      "array",
+      "by",
+      "empty",
+      "input",
+      "instead",
+      "of",
+      "one",
+      "returns",
+      "split",
+      "string",
+      "with"
+    ],
+    "query_source": {
+      "kind": "bound_behavior_input",
+      "sha256": "5f27cce7ee0ce8ad8a9412777ce5bb7d97f6b77a6efcc96a63e64532cc27c3e9"
+    }
+  },
+  "semantics_policy_sha256": "dcfae9df4d933ce64ccc78e0dda440b06012eda9358dc73af22e5a0e06cc916e",
+  "review_assessment": {
+    "scope": {
+      "decision": "evidence_required",
+      "candidate_groups": [],
+      "minimum_review_files": [],
+      "search_incomplete": true,
+      "scope_completeness": "unreviewed",
+      "human_review_required": true
+    },
+    "tests": {
+      "decision": "scope_blocked",
+      "assertion_candidates": [],
+      "sql_assertion_candidates": [
+        {
+          "path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+          "blob_id": "ad051d1977ebc1a811862864d83d8f90bbe18b51",
+          "evidence": [
+            {
+              "tag": "select_mv",
+              "line": 46,
+              "query_sha256": "735fa837cc82b184153fddf49c82a59b4d71e7f848405e4aa966965f76125c73",
+              "tag_unique_in_source": true,
+              "golden": {
+                "path": "regression-test/data/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.out",
+                "blob_id": "7985242a1ab0f71f519cfa868697a4cb5a203488",
+                "status": "bound_static",
+                "block_line": 2,
+                "block_sha256": "2e7495385738fc595793cb5cbd797c569982b53b632e713e6ec75831669c6cd5"
+              },
+              "semantic_match": "features_only",
+              "coverage": "unreviewed",
+              "layout": "default_suite_data_layout",
+              "control_flow": "not_evaluated"
+            }
+          ]
+        },
+        {
+          "path": "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy",
+          "blob_id": "6b7f32b5aae1b174c540e41d3ef1db3d72327a71",
+          "evidence": [
+            {
+              "tag": "sql_1",
+              "line": 132,
+              "query_sha256": "75c2ab13d92e6915762c8ff768fb4c3357206a632c51d0de2e58030ffed52091",
+              "tag_unique_in_source": true,
+              "golden": {
+                "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                "status": "bound_static",
+                "block_line": 94,
+                "block_sha256": "47ec1221502562b1fee0eed5650130e9885e0cf6d194cb1a89a8e7ab8b16026f"
+              },
+              "semantic_match": "features_only",
+              "coverage": "unreviewed",
+              "layout": "default_suite_data_layout",
+              "control_flow": "not_evaluated"
+            },
+            {
+              "tag": "sql_2",
+              "line": 141,
+              "query_sha256": "496b371cb793f9dffc57bbe5b0075a7efb4b14c6e8d49a9dd3d13d6bee15d1df",
+              "tag_unique_in_source": true,
+              "golden": {
+                "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                "status": "bound_static",
+                "block_line": 98,
+                "block_sha256": "93370651b107cdb4e0e8c38a99607ef91b1c707c8a8816ed398878ecf5143de3"
+              },
+              "semantic_match": "features_only",
+              "coverage": "unreviewed",
+              "layout": "default_suite_data_layout",
+              "control_flow": "not_evaluated"
+            },
+            {
+              "tag": "sql_3",
+              "line": 151,
+              "query_sha256": "27b393bdcbc0c4ee791bb2c778f72b30dc225241396ac411bc04614ddaf10219",
+              "tag_unique_in_source": true,
+              "golden": {
+                "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                "status": "bound_static",
+                "block_line": 102,
+                "block_sha256": "bc2be21aa4cfeb94c1ed651dac3dbe81381715442b3431390987986f18053234"
+              },
+              "semantic_match": "features_only",
+              "coverage": "unreviewed",
+              "layout": "default_suite_data_layout",
+              "control_flow": "not_evaluated"
+            },
+            {
+              "tag": "sql_4",
+              "line": 159,
+              "query_sha256": "269ccdb4f2608b663624c9d2d3822fcec1b965361c6c6c33b226428bf9108099",
+              "tag_unique_in_source": true,
+              "golden": {
+                "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                "status": "bound_static",
+                "block_line": 108,
+                "block_sha256": "aecef9dc20bac0bbb91259978c143b82ffc266a00da5107f301dea28c3062cce"
+              },
+              "semantic_match": "features_only",
+              "coverage": "unreviewed",
+              "layout": "default_suite_data_layout",
+              "control_flow": "not_evaluated"
+            },
+            {
+              "tag": "sql",
+              "line": 20,
+              "query_sha256": "1aa4087a9445e0c8175bd592c6c3289873011a7fe0e711854d1b6a69dc64e56c",
+              "tag_unique_in_source": false,
+              "golden": {
+                "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                "status": "ambiguous_tag"
+              },
+              "semantic_match": "features_only",
+              "coverage": "unreviewed",
+              "layout": "default_suite_data_layout",
+              "control_flow": "not_evaluated"
+            },
+            {
+              "tag": "sql",
+              "line": 21,
+              "query_sha256": "4f59022171825da7b081a7baba1cd6b4dabd340a4f41073419a0216e6ebd1e53",
+              "tag_unique_in_source": false,
+              "golden": {
+                "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                "status": "ambiguous_tag"
+              },
+              "semantic_match": "features_only",
+              "coverage": "unreviewed",
+              "layout": "default_suite_data_layout",
+              "control_flow": "not_evaluated"
+            },
+            {
+              "tag": "sql",
+              "line": 22,
+              "query_sha256": "a0b40d6262ec6193269b5e574be672734f9014522d90f14e8ad82b09356e7529",
+              "tag_unique_in_source": false,
+              "golden": {
+                "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                "status": "ambiguous_tag"
+              },
+              "semantic_match": "features_only",
+              "coverage": "unreviewed",
+              "layout": "default_suite_data_layout",
+              "control_flow": "not_evaluated"
+            },
+            {
+              "tag": "sql",
+              "line": 23,
+              "query_sha256": "c2f5aa637e8a7b1edde41f760244abd0041ae61946121f8229f172e08698b9af",
+              "tag_unique_in_source": false,
+              "golden": {
+                "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+                "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e",
+                "status": "ambiguous_tag"
+              },
+              "semantic_match": "features_only",
+              "coverage": "unreviewed",
+              "layout": "default_suite_data_layout",
+              "control_flow": "not_evaluated"
+            }
+          ]
+        }
+      ],
+      "sql_scan_incomplete": true,
+      "minimum_review_tests": [],
+      "assertion_coverage": "unreviewed",
+      "human_review_required": true,
+      "sql_regression": "static_binding_review_required",
+      "authoring_decision": "review_existing_assertions_before_authoring",
+      "automatic_waiver": false
+    },
+    "authority": "review_only",
+    "limitations": [
+      "lexical_definitions_not_semantic_ownership",
+      "companion_changes_not_excluded",
+      "native_assertions_same_line_only",
+      "sql_literal_subset_only",
+      "static_golden_binding_not_runtime_or_defect_coverage",
+      "bounded_search_not_repository_wide_proof"
+    ]
+  },
+  "broad_terms": [],
+  "test_review_candidates": [
+    "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+    "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy"
+  ],
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 18,
+    "selected_files": 7,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [],
+    "total_search_probes": 2,
+    "callable_declaration_probes": [
+      {
+        "term": "split_by_string",
+        "matched_files": 1,
+        "truncated": false
+      }
+    ],
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 12,
+    "inspected_bytes": 164369,
+    "golden_files": 2,
+    "golden_bytes": 2151,
+    "golden_deferred": [],
+    "deferred_test_review": [
+      {
+        "path": "regression-test/suites/function_p0/test_array_map.groovy",
+        "blob_id": "10274b56ed7325db3b6340e327e173cf682ae877",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/mysql_fulltext_array_contains/load.groovy",
+        "blob_id": "4e94553259b782d5ee6c9adcbbd7d225232a0c47",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/query_p0/sql_functions/array_functions/sql/q04.sql",
+        "blob_id": "0e26d95d0606a6cecefdfae52af90ac94f21c455",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/load_p0/stream_load/test_array_with_func_load.groovy",
+        "blob_id": "44e12a14fb293937aa18fb81e3a9077ada3fc8f2",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/nereids_p0/system/test_query_sys.groovy",
+        "blob_id": "81b41fe76cff0b0f20a37d4f07483bd889d48c89",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+        "blob_id": "0c189a7ca6a2c6e7ad001ec387921aa91ed86919",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/nereids_function_p0/scalar_function/Array.groovy",
+        "blob_id": "4eb6fbc6430becbf1c3fedfe2f8a7cdb34820128",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+        "blob_id": "148532db541dc5029843173e08e9b952d42d29c7",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      },
+      {
+        "path": "regression-test/suites/query_p0/sql_functions/array_functions/test_array_functions_by_literal.groovy",
+        "blob_id": "f6c3cd15f38883e5421e4f46ae8f2f3c9a2aa2ce",
+        "status": "deferred_assertion_evidence_required",
+        "reasons": [
+          "no_source_symbol_assertion_or_bound_sql_golden"
+        ],
+        "source_symbol_assertions": [],
+        "static_sql_bindings": 0,
+        "defect_coverage": "unreviewed",
+        "required_test_authority": false
+      }
+    ],
+    "unreviewed_expected_exception_tests": [
+      {
+        "path": "regression-test/suites/nereids_p0/system/test_query_sys.groovy",
+        "blob_id": "81b41fe76cff0b0f20a37d4f07483bd889d48c89",
+        "candidates": [
+          {
+            "line": 60,
+            "query_sha256": "871f1cb4499e53891ee1c8b012565b3f6fed70230c3740332d48f3f52e7c8852",
+            "expected_exception_sha256": "fc781e15ebb405d0998b518b03a98ce3a712b2c595cda9c67f9d69905ce60b1d",
+            "block_sha256": "a0eb0b3925fd67f03de7359878a4acd10b4a36e89c5286d519c6c4fd47cd3244",
+            "status": "literal_expected_exception_candidate",
+            "framework_semantics": "not_verified",
+            "control_flow": "not_evaluated",
+            "golden_binding": false,
+            "defect_coverage": "unreviewed",
+            "required_test_authority": false
+          }
+        ],
+        "truncated": false
+      }
+    ],
+    "unreviewed_sql_helper_tests": [
+      {
+        "path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+        "blob_id": "ad051d1977ebc1a811862864d83d8f90bbe18b51",
+        "candidates": [
+          {
+            "helper": "createMV",
+            "line": 37,
+            "query_sha256": "a38ffd11b96a7c7a76c749e906f386168312bbf92235739114382fb5e2590f89",
+            "status": "literal_sql_helper_candidate",
+            "helper_definition": "not_bound",
+            "assertion_semantics": "not_verified",
+            "control_flow": "not_evaluated",
+            "golden_binding": false,
+            "coverage": "unreviewed",
+            "required_test_authority": false,
+            "local_qt_forwarding": {
+              "status": "local_helper_missing_or_ambiguous"
+            }
+          }
+        ],
+        "truncated": false,
+        "static_qt_queries": []
+      }
+    ],
+    "inspection_deferred": [
+      "be/src/vec/functions/function_string.h",
+      "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+      "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+      "regression-test/suites/nereids_function_p0/scalar_function/Array.groovy",
+      "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "regression-test/suites/query_p0/sql_functions/array_functions/test_array_functions_by_literal.groovy"
+    ],
+    "excluded_comment_only": [
+      "regression-test/suites/external_table_p0/dialect_compatible/sql/presto/scalar/TestStringFunctions.sql",
+      "regression-test/suites/nereids_p0/sql_functions/string_functions/test_split_by_string.groovy"
+    ],
+    "excluded_no_operation_evidence": [],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": [],
+    "deferred_navigation": [
+      {
+        "path": "be/src/vec/functions/function_string.h",
+        "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+        "anchor_line": 2179,
+        "anchor_symbol": "split_by_string",
+        "anchor_byte_offset": 97651,
+        "request": {
+          "fragments": [
+            {
+              "path": "be/src/vec/functions/function_string.h",
+              "offset": 97651,
+              "length": 4096,
+              "terms": [
+                "split_by_string"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+        "blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+        "anchor_line": 897,
+        "anchor_symbol": "SplitByString",
+        "anchor_byte_offset": 60745,
+        "request": {
+          "fragments": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "offset": 60745,
+              "length": 4096,
+              "terms": [
+                "SplitByString"
+              ]
+            }
+          ]
+        },
+        "reason": "indexed_anchor_in_deferred_source",
+        "review_required": true,
+        "automatic_execution": false,
+        "root_cause_confirmed": false
+      }
+    ],
+    "deferred_written_dependencies": {
+      "candidates": [
+        {
+          "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+          "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+          "anchor_line": 787,
+          "evidence_kind": "written_dependency_target_body_not_read",
+          "written_dependency": {
+            "source_path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+            "source_blob_id": "ad051d1977ebc1a811862864d83d8f90bbe18b51",
+            "source_member": "createMV",
+            "source_line": 37,
+            "target_qualified_name": null,
+            "target_symbol": "createMV",
+            "runtime_dispatch_verified": false,
+            "binding": "indexed_helper_name_not_receiver_or_overload_resolution",
+            "query_sha256": [
+              "a38ffd11b96a7c7a76c749e906f386168312bbf92235739114382fb5e2590f89"
+            ],
+            "referenced_members": [],
+            "target_initial_read_status": "not_read",
+            "necessary_companion": false
+          },
+          "request": {
+            "schema_version": "cirrodata.fragment-request/v2",
+            "fragments": [
+              {
+                "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+                "line_start": 787,
+                "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+                "anchor_symbol": "createMV",
+                "length": 8192,
+                "terms": [
+                  "createMV"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+          "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+          "anchor_line": 794,
+          "evidence_kind": "written_dependency_target_body_not_read",
+          "written_dependency": {
+            "source_path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+            "source_blob_id": "ad051d1977ebc1a811862864d83d8f90bbe18b51",
+            "source_member": "createMV",
+            "source_line": 37,
+            "target_qualified_name": null,
+            "target_symbol": "createMV",
+            "runtime_dispatch_verified": false,
+            "binding": "indexed_helper_name_not_receiver_or_overload_resolution",
+            "query_sha256": [
+              "a38ffd11b96a7c7a76c749e906f386168312bbf92235739114382fb5e2590f89"
+            ],
+            "referenced_members": [],
+            "target_initial_read_status": "not_read",
+            "necessary_companion": false
+          },
+          "request": {
+            "schema_version": "cirrodata.fragment-request/v2",
+            "fragments": [
+              {
+                "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+                "line_start": 794,
+                "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+                "anchor_symbol": "createMV",
+                "length": 8192,
+                "terms": [
+                  "createMV"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "metadata_tree_lookups": 2,
+      "metadata_tree_lookup_limit": 8,
+      "body_bytes_read": 0,
+      "candidates_truncated": false,
+      "gaps": [
+        {
+          "path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+          "status": "helper_receiver_or_language_binding_unresolved",
+          "symbol": "createMV",
+          "excluded_cross_language_declarations": 1
+        }
+      ],
+      "automatic_execution": false,
+      "necessary_companions_inferred": false
+    },
+    "deferred_indexed_operations": {
+      "candidates": [],
+      "metadata_tree_lookups": 0,
+      "metadata_tree_lookup_limit": 6,
+      "body_bytes_read": 0,
+      "candidates_truncated": false,
+      "semantic_responsibility": "unreviewed",
+      "automatic_execution": false,
+      "test_paths_excluded": 4,
+      "shared_metadata_tree_lookup_limit": 8
+    },
+    "candidate_sampling": {
+      "strategy": "parent_directory_round_robin/v1",
+      "group_semantics": "lexical_path_parent_not_confirmed_module",
+      "candidate_groups": 18,
+      "scheduled_paths": [
+        "be/src/vec/functions/function_string.h",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java",
+        "fe/fe-core/src/test/java/org/apache/doris/nereids/rules/analysis/GenerateFunction.java",
+        "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java",
+        "regression-test/suites/external_table_p0/dialect_compatible/sql/presto/scalar/TestStringFunctions.sql",
+        "regression-test/suites/function_p0/test_array_map.groovy",
+        "regression-test/suites/load_p0/stream_load/test_array_with_func_load.groovy",
+        "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+        "regression-test/suites/mysql_fulltext_array_contains/load.groovy",
+        "regression-test/suites/nereids_function_p0/scalar_function/Array.groovy",
+        "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+        "regression-test/suites/nereids_p0/sql_functions/string_functions/test_split_by_string.groovy",
+        "regression-test/suites/nereids_p0/system/test_query_sys.groovy",
+        "regression-test/suites/query_p0/sql_functions/array_functions/sql/q04.sql",
+        "regression-test/suites/query_p0/sql_functions/array_functions/test_array_functions_by_literal.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy"
+      ],
+      "deferred_paths": [],
+      "final_selection": "evidence_ranked_not_group_quota"
+    },
+    "hypothesis_schedule": {
+      "strategy": "evidence_and_navigation/v2",
+      "hypotheses": [
+        {
+          "id": "62b5c001c6663be5",
+          "group": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite",
+          "group_basis": "indexed_anchor_not_body",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+              "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+              "symbols": [],
+              "anchor_line": 787,
+              "evidence_kind": "written_dependency_target_body_not_read"
+            },
+            {
+              "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+              "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+              "symbols": [],
+              "anchor_line": 794,
+              "evidence_kind": "written_dependency_target_body_not_read"
+            }
+          ],
+          "evidence_sha256": "c3ea64118a653ef9cabdd8dda21069669f1509d34ab6d7deb4032b5af7988878",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "49194b91f6e88698",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "symbols": [
+                {
+                  "term": "splitByString",
+                  "kind": "function_definition",
+                  "line": 720,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "split_by_string",
+                  "kind": "string_reference",
+                  "line": 719,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "split_by_string",
+                  "kind": "comment_reference",
+                  "line": 717,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "daebcb1ea70bc2748a8702eccd0ad49f183ae37fd157554e327c23790cf43a1f",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "function_execution",
+              "source_anchor_key": "split_by_string",
+              "source_path": "be/src/vec/functions/function_string.h",
+              "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+              "source_symbol": "split_by_string",
+              "source_line": 2179,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "target_symbol": "split_by_string",
+              "target_line": 719,
+              "source_byte_offset": 97651,
+              "target_byte_offset": 26995,
+              "source_group_id": "dc15fbace4c9dcae",
+              "target_group_id": "49194b91f6e88698",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "function_registration",
+              "source_anchor_key": "split_by_string",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+              "source_symbol": "SplitByString",
+              "source_line": 897,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "target_symbol": "split_by_string",
+              "target_line": 719,
+              "source_byte_offset": 60745,
+              "target_byte_offset": 26995,
+              "source_group_id": "43c04e61cf22af3e",
+              "target_group_id": "49194b91f6e88698",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "function_fold",
+              "source_anchor_key": "split_by_string",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "source_symbol": "split_by_string",
+              "source_line": 719,
+              "target_path": "be/src/vec/functions/function_string.h",
+              "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+              "target_symbol": "split_by_string",
+              "target_line": 2179,
+              "source_byte_offset": 26995,
+              "target_byte_offset": 97651,
+              "source_group_id": "49194b91f6e88698",
+              "target_group_id": "dc15fbace4c9dcae",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "function_fold",
+              "source_anchor_key": "split_by_string",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "source_symbol": "split_by_string",
+              "source_line": 719,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+              "target_symbol": "SplitByString",
+              "target_line": 897,
+              "source_byte_offset": 26995,
+              "target_byte_offset": 60745,
+              "source_group_id": "49194b91f6e88698",
+              "target_group_id": "43c04e61cf22af3e",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        },
+        {
+          "id": "d2dab6c117cfd892",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java",
+              "blob_id": "a6cdf778cf934b6bb749a388f4f59b1978da6603",
+              "symbols": [
+                {
+                  "term": "SplitByString",
+                  "kind": "type_definition",
+                  "line": 38,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SplitByString",
+                  "kind": "function_definition",
+                  "line": 49,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SplitByString",
+                  "kind": "code_reference",
+                  "line": 57,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "SplitByString",
+                  "kind": "code_reference",
+                  "line": 59,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "split_by_string",
+                  "kind": "string_reference",
+                  "line": 50,
+                  "confidence": "lexical_only"
+                },
+                {
+                  "term": "split_by_string",
+                  "kind": "comment_reference",
+                  "line": 36,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "f0217a87d9caadbb33fe52db9d6772bbf32da6c115b47d2459e1e0ed880aee57",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "29fe35cb414b8e7e",
+          "group": "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark",
+          "group_basis": "lexical_path_parent",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java",
+              "blob_id": "fad1c787ead12d96a9ff3304c5abec0362aba73a",
+              "symbols": [
+                {
+                  "term": "split_by_string",
+                  "kind": "string_reference",
+                  "line": 64,
+                  "confidence": "lexical_only"
+                }
+              ]
+            }
+          ],
+          "evidence_sha256": "ccb6a9b1425f47f327647ee088f71def67fd33ae980a59a682cdc89180eccd0e",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence"
+          ]
+        },
+        {
+          "id": "dc15fbace4c9dcae",
+          "group": "be/src/vec/functions",
+          "group_basis": "indexed_anchor_not_body",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "be/src/vec/functions/function_string.h",
+              "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+              "symbols": [],
+              "anchor_line": 2179,
+              "evidence_kind": "indexed_anchor_body_not_read"
+            }
+          ],
+          "evidence_sha256": "63b9714b204f24b5a0c26e6f4992aadd98e55ccd9012bb992f1e7e27e62b0709",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "function_execution",
+              "source_anchor_key": "split_by_string",
+              "source_path": "be/src/vec/functions/function_string.h",
+              "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+              "source_symbol": "split_by_string",
+              "source_line": 2179,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+              "target_symbol": "SplitByString",
+              "target_line": 897,
+              "source_byte_offset": 97651,
+              "target_byte_offset": 60745,
+              "source_group_id": "dc15fbace4c9dcae",
+              "target_group_id": "43c04e61cf22af3e",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "function_execution",
+              "source_anchor_key": "split_by_string",
+              "source_path": "be/src/vec/functions/function_string.h",
+              "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+              "source_symbol": "split_by_string",
+              "source_line": 2179,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "target_symbol": "split_by_string",
+              "target_line": 719,
+              "source_byte_offset": 97651,
+              "target_byte_offset": 26995,
+              "source_group_id": "dc15fbace4c9dcae",
+              "target_group_id": "49194b91f6e88698",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "function_registration",
+              "source_anchor_key": "split_by_string",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+              "source_symbol": "SplitByString",
+              "source_line": 897,
+              "target_path": "be/src/vec/functions/function_string.h",
+              "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+              "target_symbol": "split_by_string",
+              "target_line": 2179,
+              "source_byte_offset": 60745,
+              "target_byte_offset": 97651,
+              "source_group_id": "43c04e61cf22af3e",
+              "target_group_id": "dc15fbace4c9dcae",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "function_fold",
+              "source_anchor_key": "split_by_string",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "source_symbol": "split_by_string",
+              "source_line": 719,
+              "target_path": "be/src/vec/functions/function_string.h",
+              "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+              "target_symbol": "split_by_string",
+              "target_line": 2179,
+              "source_byte_offset": 26995,
+              "target_byte_offset": 97651,
+              "source_group_id": "49194b91f6e88698",
+              "target_group_id": "dc15fbace4c9dcae",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        },
+        {
+          "id": "43c04e61cf22af3e",
+          "group": "fe/fe-core/src/main/java/org/apache/doris/catalog",
+          "group_basis": "indexed_anchor_not_body",
+          "status": "unconfirmed",
+          "evidence": [
+            {
+              "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+              "symbols": [],
+              "anchor_line": 897,
+              "evidence_kind": "indexed_anchor_body_not_read"
+            }
+          ],
+          "evidence_sha256": "cd1270c7686d5e29df0d8180ac4192840c7fae400392b46dde14dde3e23c4fc0",
+          "counterevidence_status": "not_checked",
+          "next_action": "inspect_responsibility_and_seek_counterevidence",
+          "editable": false,
+          "review_tasks": [
+            "verify_implementation_responsibility",
+            "seek_competing_owner",
+            "check_input_to_output_path",
+            "identify_missing_evidence",
+            "compare_explicit_source_and_target_responsibilities"
+          ],
+          "navigation_comparisons": [
+            {
+              "kind": "function_execution",
+              "source_anchor_key": "split_by_string",
+              "source_path": "be/src/vec/functions/function_string.h",
+              "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+              "source_symbol": "split_by_string",
+              "source_line": 2179,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+              "target_symbol": "SplitByString",
+              "target_line": 897,
+              "source_byte_offset": 97651,
+              "target_byte_offset": 60745,
+              "source_group_id": "dc15fbace4c9dcae",
+              "target_group_id": "43c04e61cf22af3e",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "function_registration",
+              "source_anchor_key": "split_by_string",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+              "source_symbol": "SplitByString",
+              "source_line": 897,
+              "target_path": "be/src/vec/functions/function_string.h",
+              "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+              "target_symbol": "split_by_string",
+              "target_line": 2179,
+              "source_byte_offset": 60745,
+              "target_byte_offset": 97651,
+              "source_group_id": "43c04e61cf22af3e",
+              "target_group_id": "dc15fbace4c9dcae",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "function_registration",
+              "source_anchor_key": "split_by_string",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+              "source_symbol": "SplitByString",
+              "source_line": 897,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "target_symbol": "split_by_string",
+              "target_line": 719,
+              "source_byte_offset": 60745,
+              "target_byte_offset": 26995,
+              "source_group_id": "43c04e61cf22af3e",
+              "target_group_id": "49194b91f6e88698",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            },
+            {
+              "kind": "function_fold",
+              "source_anchor_key": "split_by_string",
+              "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+              "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+              "source_symbol": "split_by_string",
+              "source_line": 719,
+              "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+              "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+              "target_symbol": "SplitByString",
+              "target_line": 897,
+              "source_byte_offset": 26995,
+              "target_byte_offset": 60745,
+              "source_group_id": "49194b91f6e88698",
+              "target_group_id": "43c04e61cf22af3e",
+              "basis": "explicit_index_navigation_not_semantic_ownership",
+              "root_cause_confirmed": false
+            }
+          ]
+        }
+      ],
+      "deferred_hypothesis_ids": [],
+      "query_proposals": [
+        {
+          "hypothesis_id": "62b5c001c6663be5",
+          "hypothesis_evidence_sha256": "c3ea64118a653ef9cabdd8dda21069669f1509d34ab6d7deb4032b5af7988878",
+          "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+          "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v2",
+            "fragments": [
+              {
+                "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+                "line_start": 787,
+                "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+                "anchor_symbol": "createMV",
+                "length": 8192,
+                "terms": [
+                  "createMV"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Already-read createMV in regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy writes a reference to createMV. Inspect its exact declared type and the conditions selecting this implementation. Seek alternate paths, overloads and counterevidence. Initial target read status: not_read; the target member is not semantically verified and this is not a necessary-file approval.",
+          "expected_observations": [
+            "exact_target_declaration",
+            "delegation_or_implementation",
+            "selection_conditions_and_counterevidence"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "inspect_written_dependency_target",
+          "written_dependency": {
+            "source_path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+            "source_blob_id": "ad051d1977ebc1a811862864d83d8f90bbe18b51",
+            "source_member": "createMV",
+            "source_line": 37,
+            "target_qualified_name": null,
+            "target_symbol": "createMV",
+            "runtime_dispatch_verified": false,
+            "binding": "indexed_helper_name_not_receiver_or_overload_resolution",
+            "query_sha256": [
+              "a38ffd11b96a7c7a76c749e906f386168312bbf92235739114382fb5e2590f89"
+            ],
+            "referenced_members": [],
+            "target_initial_read_status": "not_read",
+            "necessary_companion": false
+          },
+          "id": "1b52d6b4dc4e8f50b775860bf8352a6cf8bc1587519c1416901dc26247942ee9"
+        },
+        {
+          "hypothesis_id": "62b5c001c6663be5",
+          "hypothesis_evidence_sha256": "c3ea64118a653ef9cabdd8dda21069669f1509d34ab6d7deb4032b5af7988878",
+          "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+          "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v2",
+            "fragments": [
+              {
+                "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+                "line_start": 794,
+                "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+                "anchor_symbol": "createMV",
+                "length": 8192,
+                "terms": [
+                  "createMV"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Already-read createMV in regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy writes a reference to createMV. Inspect its exact declared type and the conditions selecting this implementation. Seek alternate paths, overloads and counterevidence. Initial target read status: not_read; the target member is not semantically verified and this is not a necessary-file approval.",
+          "expected_observations": [
+            "exact_target_declaration",
+            "delegation_or_implementation",
+            "selection_conditions_and_counterevidence"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "inspect_written_dependency_target",
+          "written_dependency": {
+            "source_path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+            "source_blob_id": "ad051d1977ebc1a811862864d83d8f90bbe18b51",
+            "source_member": "createMV",
+            "source_line": 37,
+            "target_qualified_name": null,
+            "target_symbol": "createMV",
+            "runtime_dispatch_verified": false,
+            "binding": "indexed_helper_name_not_receiver_or_overload_resolution",
+            "query_sha256": [
+              "a38ffd11b96a7c7a76c749e906f386168312bbf92235739114382fb5e2590f89"
+            ],
+            "referenced_members": [],
+            "target_initial_read_status": "not_read",
+            "necessary_companion": false
+          },
+          "id": "f00a8768fff68c5748e11cc73e7e43e0adbbd56644796a7b3ff5d31fec76daa0"
+        },
+        {
+          "hypothesis_id": "49194b91f6e88698",
+          "hypothesis_evidence_sha256": "daebcb1ea70bc2748a8702eccd0ad49f183ae37fd157554e327c23790cf43a1f",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+          "blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                "offset": 26995,
+                "length": 4096,
+                "terms": [
+                  "split_by_string"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the target side of the explicit function_execution anchor split_by_string from split_by_string in be/src/vec/functions/function_string.h to split_by_string in fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java. Check compare_registered_signature_and_nullable_arguments, compare_folded_and_row_execution_results, seek_delegated_or_unsupported_path; check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "compare_registered_signature_and_nullable_arguments",
+            "compare_folded_and_row_execution_results",
+            "seek_delegated_or_unsupported_path"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "relation_side": "target",
+          "distinguishing_relation": {
+            "kind": "function_execution",
+            "source_anchor_key": "split_by_string",
+            "source_path": "be/src/vec/functions/function_string.h",
+            "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+            "source_symbol": "split_by_string",
+            "source_line": 2179,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+            "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+            "target_symbol": "split_by_string",
+            "target_line": 719,
+            "source_byte_offset": 97651,
+            "target_byte_offset": 26995,
+            "source_group_id": "dc15fbace4c9dcae",
+            "target_group_id": "49194b91f6e88698",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "responsibility_comparison": {
+            "group_basis": "exact_relation_endpoints_not_directory",
+            "endpoints": {
+              "entry_or_guard_owns_behavior": {
+                "anchor": {
+                  "path": "be/src/vec/functions/function_string.h",
+                  "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                  "symbol": "split_by_string",
+                  "line": 2179,
+                  "byte_offset": 97651
+                },
+                "group_id": "53a146ade00222db7ba7ee27b5b4d41d40c695077f4670fb7b437bf3ea95ff1b",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              },
+              "declared_target_owns_behavior": {
+                "anchor": {
+                  "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                  "blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+                  "symbol": "split_by_string",
+                  "line": 719,
+                  "byte_offset": 26995
+                },
+                "group_id": "c09cb66059abce2711403389a6900127b047c38ccada92c00414ab2585a1e6d9",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              }
+            },
+            "different_runtime_path_or_missing_contract": {
+              "status": "unknown",
+              "automatic_rejection": false
+            },
+            "conditions": [],
+            "independent_review": false,
+            "automatic_selection": false
+          },
+          "id": "8bd369872df5521acebe181f23d7afbc0f67c8fd7eeb93586076b7660e5a6547"
+        },
+        {
+          "hypothesis_id": "d2dab6c117cfd892",
+          "hypothesis_evidence_sha256": "f0217a87d9caadbb33fe52db9d6772bbf32da6c115b47d2459e1e0ed880aee57",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java",
+          "blob_id": "a6cdf778cf934b6bb749a388f4f59b1978da6603",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SplitByString.java",
+                "offset": 1663,
+                "length": 1041,
+                "terms": [
+                  "SplitByString"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "51a394bdd2110383bfd78434399eeeba740a1c1e563fd4355ba4f993f7df231d"
+        },
+        {
+          "hypothesis_id": "dc15fbace4c9dcae",
+          "hypothesis_evidence_sha256": "63b9714b204f24b5a0c26e6f4992aadd98e55ccd9012bb992f1e7e27e62b0709",
+          "path": "be/src/vec/functions/function_string.h",
+          "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "be/src/vec/functions/function_string.h",
+                "offset": 97651,
+                "length": 4096,
+                "terms": [
+                  "split_by_string"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the source side of the explicit function_execution anchor split_by_string from split_by_string in be/src/vec/functions/function_string.h to SplitByString in fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java. Check compare_registered_signature_and_nullable_arguments, compare_folded_and_row_execution_results, seek_delegated_or_unsupported_path; check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "compare_registered_signature_and_nullable_arguments",
+            "compare_folded_and_row_execution_results",
+            "seek_delegated_or_unsupported_path"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "relation_side": "source",
+          "distinguishing_relation": {
+            "kind": "function_execution",
+            "source_anchor_key": "split_by_string",
+            "source_path": "be/src/vec/functions/function_string.h",
+            "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+            "source_symbol": "split_by_string",
+            "source_line": 2179,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+            "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+            "target_symbol": "SplitByString",
+            "target_line": 897,
+            "source_byte_offset": 97651,
+            "target_byte_offset": 60745,
+            "source_group_id": "dc15fbace4c9dcae",
+            "target_group_id": "43c04e61cf22af3e",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "responsibility_comparison": {
+            "group_basis": "exact_relation_endpoints_not_directory",
+            "endpoints": {
+              "entry_or_guard_owns_behavior": {
+                "anchor": {
+                  "path": "be/src/vec/functions/function_string.h",
+                  "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                  "symbol": "split_by_string",
+                  "line": 2179,
+                  "byte_offset": 97651
+                },
+                "group_id": "53a146ade00222db7ba7ee27b5b4d41d40c695077f4670fb7b437bf3ea95ff1b",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              },
+              "declared_target_owns_behavior": {
+                "anchor": {
+                  "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                  "blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                  "symbol": "SplitByString",
+                  "line": 897,
+                  "byte_offset": 60745
+                },
+                "group_id": "d2b863b4c3a0c8c320aaff2a2e260afcf9b62ade2b3a97c98c70bd17c4fbe7ba",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              }
+            },
+            "different_runtime_path_or_missing_contract": {
+              "status": "unknown",
+              "automatic_rejection": false
+            },
+            "conditions": [],
+            "independent_review": false,
+            "automatic_selection": false
+          },
+          "id": "13875fa5e66ce55ef30c6ffc5ed2b1aa7e4da879eda86e56220322f140275e8d"
+        },
+        {
+          "hypothesis_id": "43c04e61cf22af3e",
+          "hypothesis_evidence_sha256": "cd1270c7686d5e29df0d8180ac4192840c7fae400392b46dde14dde3e23c4fc0",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+          "blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                "offset": 60745,
+                "length": 4096,
+                "terms": [
+                  "SplitByString"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the target side of the explicit function_execution anchor split_by_string from split_by_string in be/src/vec/functions/function_string.h to SplitByString in fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java. Check compare_registered_signature_and_nullable_arguments, compare_folded_and_row_execution_results, seek_delegated_or_unsupported_path; check delegation, overrides, guards and counterevidence before assigning responsibility; this bounded fragment alone does not establish both sides.",
+          "expected_observations": [
+            "compare_registered_signature_and_nullable_arguments",
+            "compare_folded_and_row_execution_results",
+            "seek_delegated_or_unsupported_path"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "compare_explicit_navigation_sides",
+          "relation_side": "target",
+          "distinguishing_relation": {
+            "kind": "function_execution",
+            "source_anchor_key": "split_by_string",
+            "source_path": "be/src/vec/functions/function_string.h",
+            "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+            "source_symbol": "split_by_string",
+            "source_line": 2179,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+            "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+            "target_symbol": "SplitByString",
+            "target_line": 897,
+            "source_byte_offset": 97651,
+            "target_byte_offset": 60745,
+            "source_group_id": "dc15fbace4c9dcae",
+            "target_group_id": "43c04e61cf22af3e",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          "responsibility_comparison": {
+            "group_basis": "exact_relation_endpoints_not_directory",
+            "endpoints": {
+              "entry_or_guard_owns_behavior": {
+                "anchor": {
+                  "path": "be/src/vec/functions/function_string.h",
+                  "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                  "symbol": "split_by_string",
+                  "line": 2179,
+                  "byte_offset": 97651
+                },
+                "group_id": "53a146ade00222db7ba7ee27b5b4d41d40c695077f4670fb7b437bf3ea95ff1b",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              },
+              "declared_target_owns_behavior": {
+                "anchor": {
+                  "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                  "blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                  "symbol": "SplitByString",
+                  "line": 897,
+                  "byte_offset": 60745
+                },
+                "group_id": "d2b863b4c3a0c8c320aaff2a2e260afcf9b62ade2b3a97c98c70bd17c4fbe7ba",
+                "status": "unconfirmed",
+                "automatic_rejection": false
+              }
+            },
+            "different_runtime_path_or_missing_contract": {
+              "status": "unknown",
+              "automatic_rejection": false
+            },
+            "conditions": [],
+            "independent_review": false,
+            "automatic_selection": false
+          },
+          "id": "eff4162489b8058b11adb187e3dc3df43d8834623f428becef804a9f7a43db9a"
+        }
+      ],
+      "question_candidates_truncated": false,
+      "cross_group_relations": "lexical_links_pending_semantic_review",
+      "relation_review": {
+        "status": "review_required",
+        "edges": [
+          {
+            "kind": "function_execution",
+            "source_anchor_key": "split_by_string",
+            "source_path": "be/src/vec/functions/function_string.h",
+            "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+            "source_symbol": "split_by_string",
+            "source_line": 2179,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+            "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+            "target_symbol": "SplitByString",
+            "target_line": 897,
+            "source_byte_offset": 97651,
+            "target_byte_offset": 60745,
+            "source_group_id": "dc15fbace4c9dcae",
+            "target_group_id": "43c04e61cf22af3e",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "function_execution",
+            "source_anchor_key": "split_by_string",
+            "source_path": "be/src/vec/functions/function_string.h",
+            "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+            "source_symbol": "split_by_string",
+            "source_line": 2179,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+            "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+            "target_symbol": "split_by_string",
+            "target_line": 719,
+            "source_byte_offset": 97651,
+            "target_byte_offset": 26995,
+            "source_group_id": "dc15fbace4c9dcae",
+            "target_group_id": "49194b91f6e88698",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "function_registration",
+            "source_anchor_key": "split_by_string",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+            "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+            "source_symbol": "SplitByString",
+            "source_line": 897,
+            "target_path": "be/src/vec/functions/function_string.h",
+            "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+            "target_symbol": "split_by_string",
+            "target_line": 2179,
+            "source_byte_offset": 60745,
+            "target_byte_offset": 97651,
+            "source_group_id": "43c04e61cf22af3e",
+            "target_group_id": "dc15fbace4c9dcae",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "function_registration",
+            "source_anchor_key": "split_by_string",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+            "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+            "source_symbol": "SplitByString",
+            "source_line": 897,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+            "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+            "target_symbol": "split_by_string",
+            "target_line": 719,
+            "source_byte_offset": 60745,
+            "target_byte_offset": 26995,
+            "source_group_id": "43c04e61cf22af3e",
+            "target_group_id": "49194b91f6e88698",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "function_fold",
+            "source_anchor_key": "split_by_string",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+            "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+            "source_symbol": "split_by_string",
+            "source_line": 719,
+            "target_path": "be/src/vec/functions/function_string.h",
+            "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+            "target_symbol": "split_by_string",
+            "target_line": 2179,
+            "source_byte_offset": 26995,
+            "target_byte_offset": 97651,
+            "source_group_id": "49194b91f6e88698",
+            "target_group_id": "dc15fbace4c9dcae",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          },
+          {
+            "kind": "function_fold",
+            "source_anchor_key": "split_by_string",
+            "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+            "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+            "source_symbol": "split_by_string",
+            "source_line": 719,
+            "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+            "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+            "target_symbol": "SplitByString",
+            "target_line": 897,
+            "source_byte_offset": 26995,
+            "target_byte_offset": 60745,
+            "source_group_id": "49194b91f6e88698",
+            "target_group_id": "43c04e61cf22af3e",
+            "basis": "explicit_index_navigation_not_semantic_ownership",
+            "root_cause_confirmed": false
+          }
+        ],
+        "edges_truncated": false,
+        "edge_limit": 32,
+        "unresolved": [],
+        "unresolved_truncated": false,
+        "automatic_selection": false,
+        "chains": [
+          {
+            "edges": [
+              {
+                "kind": "function_execution",
+                "source_anchor_key": "split_by_string",
+                "source_path": "be/src/vec/functions/function_string.h",
+                "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                "source_symbol": "split_by_string",
+                "source_line": 2179,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                "target_symbol": "SplitByString",
+                "target_line": 897,
+                "source_byte_offset": 97651,
+                "target_byte_offset": 60745,
+                "source_group_id": "dc15fbace4c9dcae",
+                "target_group_id": "43c04e61cf22af3e",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "function_registration",
+                "source_anchor_key": "split_by_string",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                "source_symbol": "SplitByString",
+                "source_line": 897,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+                "target_symbol": "split_by_string",
+                "target_line": 719,
+                "source_byte_offset": 60745,
+                "target_byte_offset": 26995,
+                "source_group_id": "43c04e61cf22af3e",
+                "target_group_id": "49194b91f6e88698",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "compare_registered_signature_and_nullable_arguments",
+              "compare_folded_and_row_execution_results",
+              "seek_delegated_or_unsupported_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "function_execution",
+                "source_anchor_key": "split_by_string",
+                "source_path": "be/src/vec/functions/function_string.h",
+                "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                "source_symbol": "split_by_string",
+                "source_line": 2179,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+                "target_symbol": "split_by_string",
+                "target_line": 719,
+                "source_byte_offset": 97651,
+                "target_byte_offset": 26995,
+                "source_group_id": "dc15fbace4c9dcae",
+                "target_group_id": "49194b91f6e88698",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "function_fold",
+                "source_anchor_key": "split_by_string",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+                "source_symbol": "split_by_string",
+                "source_line": 719,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                "target_symbol": "SplitByString",
+                "target_line": 897,
+                "source_byte_offset": 26995,
+                "target_byte_offset": 60745,
+                "source_group_id": "49194b91f6e88698",
+                "target_group_id": "43c04e61cf22af3e",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "compare_registered_signature_and_nullable_arguments",
+              "compare_folded_and_row_execution_results",
+              "seek_delegated_or_unsupported_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "function_registration",
+                "source_anchor_key": "split_by_string",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                "source_symbol": "SplitByString",
+                "source_line": 897,
+                "target_path": "be/src/vec/functions/function_string.h",
+                "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                "target_symbol": "split_by_string",
+                "target_line": 2179,
+                "source_byte_offset": 60745,
+                "target_byte_offset": 97651,
+                "source_group_id": "43c04e61cf22af3e",
+                "target_group_id": "dc15fbace4c9dcae",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "function_execution",
+                "source_anchor_key": "split_by_string",
+                "source_path": "be/src/vec/functions/function_string.h",
+                "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                "source_symbol": "split_by_string",
+                "source_line": 2179,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+                "target_symbol": "split_by_string",
+                "target_line": 719,
+                "source_byte_offset": 97651,
+                "target_byte_offset": 26995,
+                "source_group_id": "dc15fbace4c9dcae",
+                "target_group_id": "49194b91f6e88698",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "compare_registered_signature_and_nullable_arguments",
+              "compare_folded_and_row_execution_results",
+              "seek_delegated_or_unsupported_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "function_registration",
+                "source_anchor_key": "split_by_string",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                "source_symbol": "SplitByString",
+                "source_line": 897,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                "target_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+                "target_symbol": "split_by_string",
+                "target_line": 719,
+                "source_byte_offset": 60745,
+                "target_byte_offset": 26995,
+                "source_group_id": "43c04e61cf22af3e",
+                "target_group_id": "49194b91f6e88698",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "function_fold",
+                "source_anchor_key": "split_by_string",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+                "source_symbol": "split_by_string",
+                "source_line": 719,
+                "target_path": "be/src/vec/functions/function_string.h",
+                "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                "target_symbol": "split_by_string",
+                "target_line": 2179,
+                "source_byte_offset": 26995,
+                "target_byte_offset": 97651,
+                "source_group_id": "49194b91f6e88698",
+                "target_group_id": "dc15fbace4c9dcae",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "compare_registered_signature_and_nullable_arguments",
+              "compare_folded_and_row_execution_results",
+              "seek_delegated_or_unsupported_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "function_fold",
+                "source_anchor_key": "split_by_string",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+                "source_symbol": "split_by_string",
+                "source_line": 719,
+                "target_path": "be/src/vec/functions/function_string.h",
+                "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                "target_symbol": "split_by_string",
+                "target_line": 2179,
+                "source_byte_offset": 26995,
+                "target_byte_offset": 97651,
+                "source_group_id": "49194b91f6e88698",
+                "target_group_id": "dc15fbace4c9dcae",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "function_execution",
+                "source_anchor_key": "split_by_string",
+                "source_path": "be/src/vec/functions/function_string.h",
+                "source_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                "source_symbol": "split_by_string",
+                "source_line": 2179,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                "target_symbol": "SplitByString",
+                "target_line": 897,
+                "source_byte_offset": 97651,
+                "target_byte_offset": 60745,
+                "source_group_id": "dc15fbace4c9dcae",
+                "target_group_id": "43c04e61cf22af3e",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "compare_registered_signature_and_nullable_arguments",
+              "compare_folded_and_row_execution_results",
+              "seek_delegated_or_unsupported_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          },
+          {
+            "edges": [
+              {
+                "kind": "function_fold",
+                "source_anchor_key": "split_by_string",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+                "source_blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+                "source_symbol": "split_by_string",
+                "source_line": 719,
+                "target_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                "target_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                "target_symbol": "SplitByString",
+                "target_line": 897,
+                "source_byte_offset": 26995,
+                "target_byte_offset": 60745,
+                "source_group_id": "49194b91f6e88698",
+                "target_group_id": "43c04e61cf22af3e",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              },
+              {
+                "kind": "function_registration",
+                "source_anchor_key": "split_by_string",
+                "source_path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+                "source_blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+                "source_symbol": "SplitByString",
+                "source_line": 897,
+                "target_path": "be/src/vec/functions/function_string.h",
+                "target_blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+                "target_symbol": "split_by_string",
+                "target_line": 2179,
+                "source_byte_offset": 60745,
+                "target_byte_offset": 97651,
+                "source_group_id": "43c04e61cf22af3e",
+                "target_group_id": "dc15fbace4c9dcae",
+                "basis": "explicit_index_navigation_not_semantic_ownership",
+                "root_cause_confirmed": false
+              }
+            ],
+            "basis": "exact_index_anchor_join_not_call_graph",
+            "review_tasks": [
+              "compare_registered_signature_and_nullable_arguments",
+              "compare_folded_and_row_execution_results",
+              "seek_delegated_or_unsupported_path"
+            ],
+            "root_cause_confirmed": false,
+            "automatic_selection": false
+          }
+        ],
+        "chains_truncated": false,
+        "chain_limit": 16
+      },
+      "automatic_selection": false
+    },
+    "dependency_boundaries": {
+      "format": "gitlink-boundaries/v1",
+      "entries": [
+        {
+          "path": ".github/actions/action-pr-title",
+          "commit": "10f7ff082a0f1239f8cc39ccba39d11f32ca2407",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/ccache-action",
+          "commit": "ca3acd2731eef11f1572ccb126356c2f9298d35e",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/get-workflow-origin",
+          "commit": "e2dae063368361e4cd1f510e8785cd73bca9352e",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/label-when-approved-action",
+          "commit": "0058d0094da27e116fad6e0da516ebe1107f26de",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": ".github/actions/paths-filter",
+          "commit": "4512585405083f25c027a35db413c2b3b9006d50",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": "be/src/apache-orc",
+          "commit": "70b673c7d299690ced7c4c600fabaee9e1601198",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        },
+        {
+          "path": "be/src/clucene",
+          "commit": "ceffc1cf36f0d22ce47bb17dbff607fa6ac8d5f5",
+          "source_status": "gitlink_only_not_present_in_superproject_tree",
+          "dependency_source_read": false,
+          "relevance": "not_evaluated",
+          "ownership": "not_evaluated",
+          "automatic_fetch": false,
+          "editable": false
+        }
+      ],
+      "total_gitlinks": 7,
+      "truncated": false,
+      "metadata_bytes_read": 3503143,
+      "metadata_commands": 1,
+      "dependency_blob_read_bytes": 0,
+      "automatic_fetch_authorized": false,
+      "inspection_limit": "Gitlink names and commits are not dependency implementation or runtime evidence"
+    },
+    "business_navigation": {
+      "symbols_sha256": "f144d8f66175da026d525ab158b22616ca0c78ab0c3369d33f86824a75282429",
+      "metadata_bytes": 30940776,
+      "metadata_byte_limit": 67108864,
+      "candidate_limit": 44,
+      "method_candidate_limit": 32,
+      "inheritance_candidate_limit": 12,
+      "candidates_truncated": false,
+      "type_keys": [],
+      "unmapped_description_navigation": {
+        "status": "not_needed_named_call_or_focused_operation",
+        "selected": []
+      },
+      "unfocused_create_operations_demoted_not_excluded": [],
+      "source_bytes_read_by_metadata_query": 0,
+      "runtime_dispatch_resolved": false,
+      "automatic_mutation_authorized": false,
+      "getter_companions": [],
+      "entry_method_evidence": [],
+      "entry_type_mismatches": [],
+      "written_receiver_companions": [],
+      "declared_parent_companions": [],
+      "accessor_pair_companions": [],
+      "getter_companions_truncated": false,
+      "getter_companions_are_necessary_files": false,
+      "max_companions_per_source": 4,
+      "companion_additional_depth": 2,
+      "companion_depths": {}
+    },
+    "native_companions": {
+      "status": "bound_file_names_only",
+      "files_sha256": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+      "metadata_bytes": 14869038,
+      "candidate_limit_per_source": 4,
+      "compiler_resolution_verified": false,
+      "necessary_companion_inferred": false,
+      "gaps": [],
+      "truncated": false,
+      "records": [],
+      "shared_metadata_byte_limit": 67108864,
+      "shared_metadata_bytes": 45809814
+    }
+  },
+  "allowed_files": [],
+  "allowed_test_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "next_action": "Review source responsibility and assertion coverage; mapping and Manifest gates remain required.",
+  "claim": "Read-only lexical definition/reference clues, not an AST, Context Pack, Manifest, confirmed root cause or test coverage.",
+  "relation_evidence": [
+    {
+      "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+      "byte_offset": 97651,
+      "confidence": "lexical",
+      "key": "split_by_string",
+      "kind": "function_execution",
+      "line": 2179,
+      "path": "be/src/vec/functions/function_string.h",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "split_by_string",
+      "targets": [
+        {
+          "blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+          "byte_offset": 60745,
+          "kind": "function_registration",
+          "line": 897,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+          "symbol": "SplitByString"
+        },
+        {
+          "blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+          "byte_offset": 26995,
+          "kind": "function_fold",
+          "line": 719,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+          "symbol": "split_by_string"
+        }
+      ],
+      "query_matches": [
+        "split_by_string"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+      "byte_offset": 60745,
+      "confidence": "lexical",
+      "key": "split_by_string",
+      "kind": "function_registration",
+      "line": 897,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "SplitByString",
+      "targets": [
+        {
+          "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+          "byte_offset": 97651,
+          "kind": "function_execution",
+          "line": 2179,
+          "path": "be/src/vec/functions/function_string.h",
+          "symbol": "split_by_string"
+        },
+        {
+          "blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+          "byte_offset": 26995,
+          "kind": "function_fold",
+          "line": 719,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+          "symbol": "split_by_string"
+        }
+      ],
+      "query_matches": [
+        "split_by_string"
+      ],
+      "match_basis": "exact_anchor"
+    },
+    {
+      "blob_id": "3d14895868e5a1ffef42a6fccd9824bb4c073787",
+      "byte_offset": 26995,
+      "confidence": "lexical",
+      "key": "split_by_string",
+      "kind": "function_fold",
+      "line": 719,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+      "resolution": "lexical_candidates",
+      "semantic_resolution": "not_evaluated",
+      "source_complete": true,
+      "symbol": "split_by_string",
+      "targets": [
+        {
+          "blob_id": "094fe6a7fbb0ab64b1f6ddfbc8afb108581d8791",
+          "byte_offset": 97651,
+          "kind": "function_execution",
+          "line": 2179,
+          "path": "be/src/vec/functions/function_string.h",
+          "symbol": "split_by_string"
+        },
+        {
+          "blob_id": "4d6cdc8fc38f821e425dd810c18d22ae53e4229b",
+          "byte_offset": 60745,
+          "kind": "function_registration",
+          "line": 897,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+          "symbol": "SplitByString"
+        }
+      ],
+      "query_matches": [
+        "split_by_string"
+      ],
+      "match_basis": "exact_anchor"
+    }
+  ],
+  "relation_binding": {
+    "binding_schema": "cirrodata.repository-index-binding/v2",
+    "navigation_expansion": {
+      "added_records": 0,
+      "record_limit": 32,
+      "truncated": false,
+      "additional_depth": 1,
+      "automatic_selection": false
+    },
+    "relations_sha256": "a339f93bf21142cb0bec6d9caaa0dd277ef0f2875c98b7e5b6524dd716a5d7af",
+    "inspection_gaps": 18,
+    "navigation_gaps": 1642
+  },
+  "input_projection": "behavior-v1"
+}

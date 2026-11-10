@@ -1,0 +1,753 @@
+{
+  "classification": "development_gap_audit_not_quality_scoring",
+  "cases": [
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b",
+      "development_report_sha256": "8c3d451777a87c2ee01eff5ef2400903dfc723dcd3ed029133e06ab761747914",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "assistance": "autonomous"
+      },
+      "missing_coverage_fields": [
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "be/src/vec/functions/function_cast.h"
+          ],
+          "required_companions": [
+            "be/src/vec/runtime/vdatetime_value.cpp",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+            "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "issue-51008-distribution-column-length",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "f4ce1e0f79446e1c6ac3457f2dfaa1a49683bdaf56436e8b99efeb7c7d19ba4f",
+      "development_report_sha256": "103b4eb2190f003d40a121be9efba30a5d9b2c09dcdd2bb64aacaa29bee17231",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "domain": "catalog/schema-change",
+        "problem_family": "light_schema_change_distribution_key_validation",
+        "without_dedicated_path_rule": false,
+        "cross_layer": false,
+        "assistance": "autonomous",
+        "basis": "FE轻量MODIFY COLUMN分流绕过分布列校验；职责为SchemaChangeHandler。表属性前提未运行核实，主领域不因SQL入口改为FE analysis。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。"
+      },
+      "missing_coverage_fields": [],
+      "unclassified_new_context_paths": [],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/alter/SchemaChangeHandler.java"
+          ],
+          "required_companions": []
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "issue-51062-modulo-boundary",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+      "development_report_sha256": "38d76ef679fe4f7647e781414eed9318ba92aeecf4736c730f58de01faa6be48",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "assistance": "autonomous"
+      },
+      "missing_coverage_fields": [
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/JavaAstBuilder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/ClassDeclaration.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/ClassOrInterfaceModifier.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/EnumDeclaration.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/pattern/generator/javaast/InterfaceDeclaration.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/BinaryArithmetic.java",
+        "regression-test/suites/correctness_p0/test_orderby_mod.groovy"
+      ],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "be/src/vec/functions/modulo.cpp"
+          ],
+          "required_companions": [
+            "be/src/vec/data_types/number_traits.h",
+            "be/test/vec/function/function_arithmetic_test.cpp",
+            "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [
+        {
+          "path": "regression-test/data/correctness_p0/test_orderby_mod.out",
+          "blob_id": "040aa0cedd9325e04346c90a87b4ae8cc1d16f3c"
+        },
+        {
+          "path": "regression-test/suites/correctness_p0/test_orderby_mod.groovy",
+          "blob_id": "2bcdee3d6d2d78bd0d797b9d49e9bda03895799f"
+        }
+      ],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "issue-51168-create-view-analysis",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "45fc0d74447ddc92446575a4401a9e6551b068e8b45fdbce86e7ec0396200f59",
+      "development_report_sha256": "7806907bcbfcc9869f4b59abddc9becb048c200c6df18627a5dd77776a5d9689",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "assistance": "autonomous"
+      },
+      "missing_coverage_fields": [
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/AbstractBatchJobExecutor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AnalyzeCTE.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/OneAnalysisRuleFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/OneRewriteRuleFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/AbstractPlan.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/Command.java"
+      ],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+          ],
+          "required_companions": [
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "issue-51188-mysql-local-infile",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20",
+      "development_report_sha256": "377190499da21fa3ba3debe2a918ef5d0f3cd254d2a990a711e801e4d1cc4943",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "domain": "LOAD/protocol",
+        "problem_family": "local_infile_packet_reader_ownership",
+        "without_dedicated_path_rule": false,
+        "cross_layer": false,
+        "assistance": "autonomous",
+        "basis": "LOCAL INFILE收包与失败排空涉及同一MySQL通道的读取所有权；主职责在FE load/protocol。未排除其他断开原因，不把单FE协议竞态推定为FE/BE联合职责。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。"
+      },
+      "missing_coverage_fields": [],
+      "unclassified_new_context_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlSerializer.java"
+      ],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+          ],
+          "required_companions": [
+            "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "issue-60213-cloud-restore-state",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "5fe508f69bc4e15fd4e5589db39576a4af5dfaaa09f038dbb391daaeb9c5620d",
+      "development_report_sha256": "e473ba5fc4f8fbba2dca3de8d137e4946e58d417269d39bb56540648193fa2cc",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": false,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {},
+      "missing_coverage_fields": [
+        "assistance",
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/RestoreStmt.java"
+      ],
+      "approved_responsibility_alternatives": [],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "issue-64803-string-split-return",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "5f27cce7ee0ce8ad8a9412777ce5bb7d97f6b77a6efcc96a63e64532cc27c3e9",
+      "development_report_sha256": "65abd2e7db72c466b942faf90f18f5debc92d468de43792171c1025e1097c0fe",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "assistance": "autonomous"
+      },
+      "missing_coverage_fields": [
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "be/src/vec/functions/function_string.h",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+          ],
+          "required_companions": [
+            "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+            "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+            "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [
+        {
+          "path": "regression-test/data/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.out",
+          "blob_id": "7985242a1ab0f71f519cfa868697a4cb5a203488"
+        },
+        {
+          "path": "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+          "blob_id": "0a335392197c669f363b98d59d567230e99ffe7e"
+        },
+        {
+          "path": "regression-test/suites/mv_p0/test_dup_mv_expr_priority/test_dup_mv_expr_priority.groovy",
+          "blob_id": "ad051d1977ebc1a811862864d83d8f90bbe18b51"
+        },
+        {
+          "path": "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy",
+          "blob_id": "6b7f32b5aae1b174c540e41d3ef1db3d72327a71"
+        }
+      ],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "issue-64828-integer-division-boundary",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "4e98291d9f35b6eebb5a229bb7039025b9aab69e7835ad2aa54c69b77b6d4db2",
+      "development_report_sha256": "ef1594d2c365c34f3e5d2c0400118533d543b00d4a676302af9eeeae5b0e3344",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": false,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {},
+      "missing_coverage_fields": [
+        "assistance",
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "be/src/vec/functions/int_div.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java"
+      ],
+      "approved_responsibility_alternatives": [],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "bc8a2bac492b207b72fa62b3a5f86d98df28448d73d13c61880fb2d6096c7e02",
+      "development_report_sha256": "2ff0a1c00d83bf585c6a62b755020a99f497d93156d45e379cdb47c188e419df",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "domain": "LOAD/protocol",
+        "problem_family": "local_load_identifier_quoting_transport",
+        "without_dedicated_path_rule": false,
+        "cross_layer": false,
+        "assistance": "autonomous",
+        "basis": "FE把SQL列标识符转换为columns请求头，再由StreamLoadTask解析，必要职责均在FE。BE只读对照不等于跨FE/BE职责；4.0.2报错与3.1源码适用性及未运行限制保留。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。"
+      },
+      "missing_coverage_fields": [],
+      "unclassified_new_context_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlSerializer.java"
+      ],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+          ],
+          "required_companions": [
+            "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "development-68716-41-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+      "development_report_sha256": "456f350978c0090295fde6d0ca9887d9de28d8aad4b6c972e746c295bc3abb47",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": false,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {},
+      "missing_coverage_fields": [
+        "assistance",
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "be/src/exec/sink/vrow_distribution.cpp",
+        "be/src/exprs/function/function_string_search.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java"
+      ],
+      "approved_responsibility_alternatives": [],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "development-69490-41-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "d5d60cec0383fd2bbabc788582513f941005cad6a2724a6f4fa641ff5a1467b8",
+      "development_report_sha256": "434aaf9c54dddd3c2fb6afc82ffdc5082e5833dfbfcddb39d5641b06d407d104",
+      "independent_case_decision": "baseline_not_applicable",
+      "structured_source_approval_reused": false,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {},
+      "missing_coverage_fields": [
+        "assistance",
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "be/src/cloud/cloud_meta_mgr.cpp",
+        "cloud/src/meta-service/meta_service_rate_limit_helper.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/FileQueryScanNode.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/SubqueryToApply.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/EliminateLimitUnderApply.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PullUpCorrelatedFilterUnderApplyAggregateProject.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyAggregateFilter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyFilter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyProjectFilter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowCommand.java"
+      ],
+      "approved_responsibility_alternatives": [],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "community-68714-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "4b50c732e5d0a262c24165a813bf8245224c58a84db2be5248afefb723888cba",
+      "development_report_sha256": "15996f038784e7f58b2eea338fe48245c6e121e2c9e518312c6a2963d1869be9",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "domain": "FE analysis/rewrite",
+        "problem_family": "fractional_literal_boolean_underflow_parity",
+        "without_dedicated_path_rule": true,
+        "cross_layer": true,
+        "assistance": "autonomous",
+        "basis": "极小DOUBLE的FE常量折叠与BE列执行真值语义不同；主职责是FE FractionalLiteral，BE cast作为明确的跨层对照。跨层不表示双方都要修改，也不是运行通过。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。"
+      },
+      "missing_coverage_fields": [],
+      "unclassified_new_context_paths": [],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java"
+          ],
+          "required_companions": [
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "community-68722-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "817d36743a45a0ae6367b31e496635352273a102c84f549ca28143df11c8427e",
+      "development_report_sha256": "569ae2d4b40f6860536ccfa428ec17ba2a5d321aa7c6fdb78228719a38226ab9",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": false,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {},
+      "missing_coverage_fields": [
+        "assistance",
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/lance/source/LancePredicateConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/trinoconnector/source/TrinoConnectorPredicateConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/FoldConstantRuleOnBE.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyComparisonPredicate.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyInPredicate.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteral.java"
+      ],
+      "approved_responsibility_alternatives": [],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "community-68749-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "8eeed5d471605e78793459ca962aa654f3df6f781d9cee4397f6c84e26038f9f",
+      "development_report_sha256": "44d686df6628fc8148a4ca534ce76bbf6ccbf0eac322fccd804439f8c814302e",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "domain": "catalog/schema-change",
+        "problem_family": "hash_distribution_unsupported_type_validation",
+        "without_dedicated_path_rule": true,
+        "cross_layer": false,
+        "assistance": "autonomous",
+        "basis": "CREATE TABLE的分布键类型校验属于catalog/DDL职责；HashDistributionInfo与HashDistributionDesc为已批准职责。Nereids替代方案取舍保留，不把同FE调用链当作跨层案例。 自主仅指冻结首轮输入/单轮预算，无人工源码提示；不包含后续辅助片段、恢复或职责审查。"
+      },
+      "missing_coverage_fields": [],
+      "unclassified_new_context_paths": [],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java"
+          ],
+          "required_companions": [
+            "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "community-69062-v1",
+      "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "input_sha256": "858ca033a26fb20687b72d6df1a5c89d25f083f3a03599441df4f7fafbe8f6a2",
+      "development_report_sha256": "3bf5ec89fd75cfd53728c559835b9a911e83bb738fd0a40804191c6417814918",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": false,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {},
+      "missing_coverage_fields": [
+        "assistance",
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "be/src/exec/sink/vrow_distribution.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/DistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/RandomDistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java"
+      ],
+      "approved_responsibility_alternatives": [],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "community-55729-v1",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "1415961c787c62ee435769b3065adb6bdd2079647192d69c8b3c0cf9c3e896fe",
+      "development_report_sha256": "cc4d0ca1109316fa20d5c86fe21663952497c6dc68e33b0103eb76e300e6a0a3",
+      "independent_case_decision": "baseline_not_applicable",
+      "structured_source_approval_reused": false,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {},
+      "missing_coverage_fields": [
+        "assistance",
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/clone/PartitionRebalancer.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/util/ListUtil.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/iceberg/source/IcebergScanNode.java",
+        "fe/fe-core/src/main/java/org/apache/doris/journal/bdbje/BDBJournalCursor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/routineload/RoutineLoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlProto.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/util/ResponsibilityChain.java",
+        "fe/fe-core/src/main/java/org/apache/doris/persist/gson/RuntimeTypeAdapterFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/JournalObservable.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/cache/CacheAnalyzer.java"
+      ],
+      "approved_responsibility_alternatives": [],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "community-66024-v1",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input_sha256": "63eb9c9add694b743f9573b6a650f8a7f8a2372e292552b436b88c26b587c734",
+      "development_report_sha256": "4c2a4d70bd55158e9d116e3d0343c3b7faf4e143eda778dde8c9742b30eda71e",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {},
+      "missing_coverage_fields": [
+        "assistance",
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/MetaInfoAction.java"
+          ],
+          "required_companions": [
+            "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/QueryStatsAction.java",
+            "regression-test/suites/auth_p0/test_http_meta_databases_auth.groovy"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "historical-auth-61631-v1",
+      "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+      "input_sha256": "08aece47e4d907ccdc59c8713750680231c01d7f2b7a59b827e948a82bc0d42e",
+      "development_report_sha256": "51fd70cb479a22847de978a19c714ab62ed65604bf24851e3cd9670c6b54c4ad",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "assistance": "autonomous"
+      },
+      "missing_coverage_fields": [
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/RangerAccessController.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/RangerDataMaskPolicy.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PlanPreprocessor.java"
+      ],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/CheckPrivileges.java"
+          ],
+          "required_companions": [
+            "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java",
+            "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/AccessControllerManager.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/Rewriter.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/UserAuthentication.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/ColumnPruning.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/RewriteCteChildren.java"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "historical-auth-67345-v1",
+      "baseline_commit": "4a9956e0a9355407b0388001b1f1d7c70ea22cd0",
+      "input_sha256": "f7ffe3ea84cfa0e94952e3368161918bd16c253d64aa9d6db669fd7f018895b8",
+      "development_report_sha256": "e8be7f28a66052623742ccc6776236b986a5b28508ccb8f72b3fddc1b46ac020",
+      "independent_case_decision": "supports_responsibility_draft",
+      "structured_source_approval_reused": true,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "assistance": "autonomous"
+      },
+      "missing_coverage_fields": [
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "be/src/core/cow.h",
+        "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+        "fe/fe-common/src/main/java/org/apache/doris/common/DdlException.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/ShowResultSetMetaData.java"
+      ],
+      "approved_responsibility_alternatives": [
+        {
+          "required_files": [
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ExplainDictionaryCommand.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowDictionariesCommand.java"
+          ],
+          "required_companions": [
+            "fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java",
+            "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/Auth.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/Command.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateDictionaryCommand.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/DropDictionaryCommand.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowCommand.java",
+            "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateDictionaryInfo.java",
+            "fe/fe-core/src/main/java/org/apache/doris/qe/StmtExecutor.java"
+          ]
+        }
+      ],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    },
+    {
+      "case_id": "historical-storage-68715-v1",
+      "baseline_commit": "0c29961f45ee976ef61c6a5dfe7b38b40a6ec131",
+      "input_sha256": "bf0ecf0f76f1039906bde5fd4904b60b80f78b33be2882e6a03ad67fd426b453",
+      "development_report_sha256": "bc48e75769d661e343286fcff3397ed8f61340d68ced2a073d6a7c7b91382256",
+      "independent_case_decision": "unreviewed",
+      "structured_source_approval_reused": false,
+      "reapprove_existing_source_roles": false,
+      "approved_coverage_fields": {
+        "assistance": "autonomous"
+      },
+      "missing_coverage_fields": [
+        "basis",
+        "cross_layer",
+        "domain",
+        "problem_family",
+        "without_dedicated_path_rule"
+      ],
+      "unclassified_new_context_paths": [
+        "fe/fe-catalog/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+        "fe/fe-catalog/src/main/java/org/apache/doris/analysis/StringLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DoubleLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/FractionalLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/StringLikeLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/StringLiteral.java"
+      ],
+      "approved_responsibility_alternatives": [],
+      "retrieved_static_test_evidence": [],
+      "new_human_approvals": 0,
+      "new_arm_metrics_calculated": false
+    }
+  ],
+  "reused_source_fact_labels": 12,
+  "retained_independent_responses": 19,
+  "new_arm_eligible_case_count": null,
+  "new_arm_top5_recall": null,
+  "new_arm_unrelated_context_fraction": null,
+  "quality_metrics_calculated": false,
+  "quality_status": "blocked",
+  "thresholds_changed": false,
+  "thresholds_sha256": "12752260572ee8ae0d9cbaba0420d692e078ab6451e358f66c3284695e0d24c6",
+  "source_roles_require_resigning": false,
+  "new_human_approvals": 0,
+  "release_ready": false,
+  "old_coverage_delta_not_approved": {
+    "path": "review-submissions/2026-11-08-coverage-only-delta-v1/batch.json",
+    "sha256": "c81361ef349bd5a46327b948816e90384e971f81088584a564e07a672b9a4b45"
+  }
+}

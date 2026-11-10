@@ -1,0 +1,33 @@
+{
+  "scenario": "synthetic_return_call_with_trailing_closure_not_a_definition",
+  "retained_snapshot_sha256": "2fa2e8e9dfe5ebcb64ba8e7f4fb0385f662e9a4e113a8c8c227e811caaf32460",
+  "source": "return compareQuery(query) {\n qt_value(query)\n}\n compareQuery(\"select special_value(1)\")\n",
+  "before": [
+    {
+      "status": "single_local_qt_parameter_forwarder",
+      "declaration_line": 1,
+      "sink_line": 2,
+      "body_sha256": "3066fcf671df5092a3936fc3226d9213cca2941736d9cd4b533041c9b7ba5d65",
+      "parameter": "query",
+      "tag": "value",
+      "tag_unique_after_helper_expansion": true,
+      "control_flow": "not_evaluated",
+      "coverage": "unreviewed",
+      "required_test_authority": false
+    },
+    {
+      "tag": "value",
+      "line": 2,
+      "tag_unique_in_source": true
+    }
+  ],
+  "after": [
+    {
+      "status": "local_helper_missing_or_ambiguous"
+    },
+    null
+  ],
+  "production_authority": false,
+  "runtime_doris_executed": false,
+  "new_human_approvals": 0
+}

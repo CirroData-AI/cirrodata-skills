@@ -505,7 +505,13 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 extracted = literal_queries(text, predicate=lambda query: relevant_query(query, features, policy),
                                             prefer_unique=True)
                 sql_scan = {key: extracted[key] for key in ("unresolved_calls", "queries_truncated")}
-                for query in extracted["queries"]:
+                # Only exact, simple local parameter forwarding may link a
+                # literal helper query to a qt tag. The same eight-item cap,
+                # golden read accounting and unreviewed-coverage gate apply.
+                queries = extracted['queries'] + helpers['static_qt_queries']
+                queries.sort(key=lambda query: not query['tag_unique_in_source'])
+                sql_scan['queries_truncated'] |= len(queries) > 8
+                for query in queries[:8]:
                     if not relevant_query(query["query"], features, policy):
                         continue
                     output_path = golden_path(path)

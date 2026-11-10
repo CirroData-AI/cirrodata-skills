@@ -37,12 +37,12 @@ class Builder {
     def test_overload_depth_cycles_and_external_calls_are_not_solved(self):
         text = '''package api; class Builder {
  @Override
- public void run() { first(); overloaded(); external.missing(); }
+ public void run() { first(); overloaded(value); external.missing(); }
  private void first() { second(); run(); }
  private void second() { third(); }
  private void third() { unsafe(); }
- private void overloaded() {}
  private void overloaded(int x) {}
+ private void overloaded(String x) {}
 }'''
         value = entry_evidence(text, 'Builder')
         self.assertEqual(['run', 'first', 'second'], [m['symbol'] for m in value['methods']])

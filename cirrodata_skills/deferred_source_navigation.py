@@ -17,8 +17,10 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
     bound_members = {entry['path']: {method['symbol'] for method in entry['methods']} for entry in entries}
     for entry in entries:
         local = {m['symbol'] for m in entry['methods'] if m.get('local_depth', 0) > 0}
-        candidates = [r for r in entry.get('deferred_type_candidates', []) if r['source_method'] in local]
         read_members = {m['symbol'] for m in entry['methods']}
+        candidates = [r for r in entry.get('deferred_type_candidates', []) if r['source_method'] in local
+                      or r.get('deferred_reason') == 'thrown_constructor_not_business_target'
+                      and r['source_method'] in read_members]
         # A selected factory-return target can lose either the shared body
         # budget or the two-hop member-inspection budget. Preserve a later
         # explicit read, not a larger first pass or a false "unread blob" claim.
