@@ -1,0 +1,81 @@
+# regression-test/suites/schema_change_p0/test_varchar_sc_in_complex.groovy
+score=329.0 bucket=supporting priority=high
+reason=Token overlap: change, complex, groovy, regression, regression_test_suites_schema_change_p0_test_varchar_sc_in_complex_groovy, schema, schema_change_p0, suites, test_varchar_sc_in_complex, varchar | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema
+
+## lines 5-41: matched method symbol getJobState
+    5: // to you under the Apache License, Version 2.0 (the
+    6: // "License"); you may not use this file except in compliance
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: import org.codehaus.groovy.runtime.IOGroovyMethods
+   19: import java.util.concurrent.TimeUnit
+   20: import org.awaitility.Awaitility
+   21: 
+   22: suite ("test_varchar_sc_in_complex") {
+   23:     def getJobState = { tableName ->
+   24:          def jobStateResult = sql """  SHOW ALTER TABLE COLUMN WHERE IndexName='${tableName}' ORDER BY createtime DESC LIMIT 1 """
+   25:          return jobStateResult[0][9]
+   26:     }
+   27: 
+   28:     def tableName = "test_varchar_sc_in_complex"
+   29: 
+   30:     try {
+   31: 
+   32:         String backend_id;
+   33:         def backendId_to_backendIP = [:]
+   34:         def backendId_to_backendHttpPort = [:]
+   35:         getBackendIpHttpPort(backendId_to_backendIP, backendId_to_backendHttpPort);
+   36: 
+   37:         sql """ DROP TABLE IF EXISTS ${tableName} """
+   38:         sql """
+   39:                 CREATE TABLE IF NOT EXISTS ${tableName} (
+   40:                     `c0` LARGEINT NOT NULL,
+   41:                     `c_a` ARRAY<VARCHAR(10)>,
+
+## lines 44-80: matched task/root-cause token
+   44:                 ) DISTRIBUTED BY HASH(c0) BUCKETS 1
+   45:                 PROPERTIES ( "replication_num" = "1", "light_schema_change" = "true" )
+   46:             """
+   47: 
+   48:         sql """ insert into ${tableName} values
+   49:                 (0,['2025-01-01'], {'amory':'better'}, named_struct('col','commiter'));
+   50:             """
+   51:         sql """ insert into ${tableName} values
+   52:                 (1,['2025-01-02'], {'doris':'better'}, named_struct('col','amory'));
+   53:             """
+   54:         // this can be insert but with cut off the left string to 10
+   55:         test {
+   56:             sql """ insert into ${tableName} values
+   57:                 (11, ['2025-01-03-22-33'], {'doris111111111':'better2222222222'}, named_struct('col','amoryIsBetter'));
+   58:             """
+   59:             exception "Insert has filtered data in strict mode"
+   60:         }
+   61: 
+   62:         // case1. can not alter modify column to shorten string length for array/map/struct
+   63:         test {
+   64:             sql """ alter table ${tableName} modify column c_a array<varchar(3)>
+   65:                 """
+   66:             exception "Shorten type length is prohibited"
+   67:         }
+   68: 
+   69:         test {
+   70:             sql """ alter table ${tableName} modify column c_m map<varchar(3),varchar(3)>
+   71:                 """
+   72:             exception "Shorten type length is prohibited"
+   73:         }
+   74: 
+   75:         test {
+   76:             sql """ alter table ${tableName} modify column c_s struct<col:varchar(3)>
+   77:                 """
+   78:             exception "Shorten type length is prohibited"
+   79:         }
+   80: 

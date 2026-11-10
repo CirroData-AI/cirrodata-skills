@@ -1,0 +1,108 @@
+{
+  "control_commit": "facd795f7f22880aa286513f2e031422f79dbfd3",
+  "control_clean_before_and_after": true,
+  "classification": "local_offline_packaging_verification_not_release_readiness",
+  "first_attempt": "isolated_build_environment_blocked_pypi_dns_preserved",
+  "offline_backend": {
+    "python": "3.14.5 (main, May 10 2026, 10:21:34) [Clang 21.0.0 (clang-2100.1.1.101)]",
+    "setuptools": "82.0.0"
+  },
+  "requirements_unchanged": true,
+  "commands": [
+    {
+      "args": [
+        "python3",
+        "-m",
+        "pip",
+        "wheel",
+        "--no-deps",
+        "--no-build-isolation",
+        "--wheel-dir",
+        "/private/tmp/v018-ranking-clean-facd795/package",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills"
+      ],
+      "returncode": 0,
+      "log": "/private/tmp/v018-ranking-clean-facd795/offline-package-step-1.log"
+    },
+    {
+      "args": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python",
+        "scripts/build_release_manifest.py",
+        "--wheel",
+        "/private/tmp/v018-ranking-clean-facd795/package/cirrodata_skills-0.17.0-py3-none-any.whl",
+        "--output",
+        "/private/tmp/v018-ranking-clean-facd795/package/release-manifest.json"
+      ],
+      "returncode": 0,
+      "log": "/private/tmp/v018-ranking-clean-facd795/offline-package-step-2.log"
+    },
+    {
+      "args": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python",
+        "scripts/validate_release_bundle.py",
+        "--wheel",
+        "/private/tmp/v018-ranking-clean-facd795/package/cirrodata_skills-0.17.0-py3-none-any.whl",
+        "--manifest",
+        "/private/tmp/v018-ranking-clean-facd795/package/release-manifest.json"
+      ],
+      "returncode": 0,
+      "log": "/private/tmp/v018-ranking-clean-facd795/offline-package-step-3.log"
+    },
+    {
+      "args": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python",
+        "scripts/smoke_installed_release.py",
+        "--wheel",
+        "/private/tmp/v018-ranking-clean-facd795/package/cirrodata_skills-0.17.0-py3-none-any.whl",
+        "--work-dir",
+        "/private/tmp/v018-ranking-clean-facd795/installed-smoke",
+        "--python",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python"
+      ],
+      "returncode": 0,
+      "log": "/private/tmp/v018-ranking-clean-facd795/offline-package-step-4.log"
+    },
+    {
+      "args": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python",
+        "scripts/release_archive.py",
+        "build",
+        "--wheel",
+        "/private/tmp/v018-ranking-clean-facd795/package/cirrodata_skills-0.17.0-py3-none-any.whl",
+        "--manifest",
+        "/private/tmp/v018-ranking-clean-facd795/package/release-manifest.json",
+        "--archive",
+        "/private/tmp/v018-ranking-clean-facd795/package/cirrodata-skills-0.17.0-release.tar.gz",
+        "--checksums",
+        "/private/tmp/v018-ranking-clean-facd795/package/release-checksums.txt",
+        "--root",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills"
+      ],
+      "returncode": 0,
+      "log": "/private/tmp/v018-ranking-clean-facd795/offline-package-step-5.log"
+    },
+    {
+      "args": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python",
+        "scripts/release_archive.py",
+        "validate",
+        "--wheel",
+        "/private/tmp/v018-ranking-clean-facd795/package/cirrodata_skills-0.17.0-py3-none-any.whl",
+        "--manifest",
+        "/private/tmp/v018-ranking-clean-facd795/package/release-manifest.json",
+        "--archive",
+        "/private/tmp/v018-ranking-clean-facd795/package/cirrodata-skills-0.17.0-release.tar.gz",
+        "--checksums",
+        "/private/tmp/v018-ranking-clean-facd795/package/release-checksums.txt",
+        "--root",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills"
+      ],
+      "returncode": 0,
+      "log": "/private/tmp/v018-ranking-clean-facd795/offline-package-step-6.log"
+    }
+  ],
+  "status": "passed",
+  "release_ready": false,
+  "runtime_doris_executed": false,
+  "new_human_approvals": 0
+}
