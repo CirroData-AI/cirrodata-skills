@@ -1,0 +1,82 @@
+{
+  "hypothesis_id": "54b1944d107ebea7",
+  "hypothesis_evidence_sha256": "ae009f81b91bfa7d901e88a1eaefd5963e21e2529a3fd4aa4232e13a5c4d689d",
+  "path": "fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java",
+  "blob_id": "b389f4756c1efc4e6bb77f72c5d641a7e17e0c0e",
+  "fragment_request": {
+    "schema_version": "cirrodata.fragment-request/v2",
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java",
+        "line_start": 164,
+        "blob_id": "b389f4756c1efc4e6bb77f72c5d641a7e17e0c0e",
+        "anchor_symbol": "createDictionary",
+        "length": 8192,
+        "terms": [
+          "createDictionary"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Already-read getDictionary in fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java writes a reference to createDictionary. Inspect its exact declared type and the conditions selecting this implementation. Seek alternate paths, overloads and counterevidence. Initial target read status: inspected_lexically_member_not_bound; the target member is not semantically verified and this is not a necessary-file approval.",
+  "expected_observations": [
+    "exact_target_declaration",
+    "delegation_or_implementation",
+    "selection_conditions_and_counterevidence"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "inspect_written_dependency_target",
+  "written_dependency": {
+    "source_path": "fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java",
+    "source_blob_id": "b389f4756c1efc4e6bb77f72c5d641a7e17e0c0e",
+    "source_member": "getDictionary",
+    "source_line": 337,
+    "target_qualified_name": "org.apache.doris.dictionary.DictionaryManager",
+    "target_symbol": "createDictionary",
+    "runtime_dispatch_verified": false,
+    "binding": "same_declared_state_field_not_lifecycle_or_permission_ownership",
+    "query_sha256": [],
+    "state_relation_evidence": {
+      "source_access": {
+        "field": "dictionaryIds",
+        "field_line": 97,
+        "declaring_type": "org.apache.doris.dictionary.DictionaryManager",
+        "written_field_type": "ConcurrentMap<String, ConcurrentMap<String, Long>>",
+        "member": "get",
+        "operation_role": "candidate_read",
+        "method": "getDictionary",
+        "method_line": 334,
+        "call_line": 337,
+        "method_offset": 13969,
+        "body_sha256": "7fccf75dcfe077c263d7136a709920a84b24283bea9d001f17c9027a1e2e1dd6",
+        "inspected_entry_body": true,
+        "binding": "same_declared_field_not_key_alias_guard_or_library_semantics"
+      },
+      "target_access": {
+        "field": "dictionaryIds",
+        "field_line": 97,
+        "declaring_type": "org.apache.doris.dictionary.DictionaryManager",
+        "written_field_type": "ConcurrentMap<String, ConcurrentMap<String, Long>>",
+        "member": "computeIfAbsent",
+        "operation_role": "candidate_write",
+        "method": "createDictionary",
+        "method_line": 164,
+        "call_line": 180,
+        "method_offset": 6866,
+        "body_sha256": "02ffb7ca48ef1cac1e710a0e615fb81efef519226d9fa165b577ad1caa54d116",
+        "inspected_entry_body": false,
+        "binding": "same_declared_field_not_key_alias_guard_or_library_semantics"
+      },
+      "same_key_verified": false,
+      "guard_reachability_verified": false,
+      "runtime_effect_verified": false
+    },
+    "referenced_members": [],
+    "target_initial_read_status": "inspected_lexically_member_not_bound",
+    "necessary_companion": false
+  },
+  "id": "20d0c5553a4ed1b38cd6b4d1d662895f0f7fdc2d7519bbdc18822cc88badad23"
+}

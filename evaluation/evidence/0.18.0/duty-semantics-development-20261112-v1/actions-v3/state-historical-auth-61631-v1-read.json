@@ -1,0 +1,46 @@
+{
+  "report_path": "/private/tmp/v018-duty-semantics-development-20261112-v5/workspace/runs/historical-auth-61631-v1/investigation-v2/0001.json",
+  "sha256": "0f0f828d69c6067d26b20994c22c33abd82aba66e0eb6457a85ea28ed37bda17",
+  "report": {
+    "schema_version": "cirrodata.fragment-investigation/v1",
+    "run_id": "historical-auth-61631-v1",
+    "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+    "input_sha256": "7c0a7a48380619752d8b5e87586539e971a38f78a467b02b32b706a34c05105b",
+    "parent_sha256": null,
+    "request_sha256": "1b5b215adc2a8f8979f108ede1d3f8449b3de9f3fc45f6504ae43531c9621989",
+    "sequence": 1,
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+        "blob_id": "18ac63dc60084b19c01c04e7352d59af9835ddb4",
+        "offset": 2717,
+        "length": 8192,
+        "terms": [
+          "visitLogicalSubQueryAlias"
+        ],
+        "text": "    public Plan visitLogicalSubQueryAlias(LogicalSubQueryAlias<? extends Plan> alias,\n                                          StatementContext context) {\n        if (findLeadingHintIgnoreSortAndLimit(alias.child())) {\n            aliasQueries.add((LogicalSubQueryAlias<Plan>) alias);\n            List<String> tableName = new ArrayList<>();\n            tableName.add(alias.getAlias());\n            return new UnboundRelation(StatementScopeIdGenerator.newRelationId(), tableName);\n        }\n        return alias;\n    }\n\n    @Override\n    public Plan visitLogicalCTE(LogicalCTE<? extends Plan> logicalCTE, StatementContext context) {\n        List<LogicalSubQueryAlias<Plan>> subQueryAliases = logicalCTE.getAliasQueries();\n        for (LogicalSubQueryAlias<Plan> subQueryAlias : subQueryAliases) {\n            subQueryAlias.accept(new PullUpSubqueryAliasToCTE(), context);\n        }\n        Plan cte = visitChildren(this, logicalCTE, context);\n        if (!aliasQueries.isEmpty()) {\n            LogicalCTE newLogicalCTE = (LogicalCTE) cte;\n            List<LogicalSubQueryAlias<Plan>> subQueryAliasesOfCte = new ArrayList<>();\n            subQueryAliasesOfCte.addAll(logicalCTE.getAliasQueries());\n            subQueryAliasesOfCte.addAll(aliasQueries);\n            aliasQueries = new ArrayList<>();\n            return new LogicalCTE<>(subQueryAliasesOfCte, (LogicalPlan) newLogicalCTE.child());\n        }\n        return cte;\n    }\n\n    private Plan createCteForRootNode(Plan plan, StatementContext context) {\n        Plan topPlan = visitChildren(this, plan, context);\n        if (!aliasQueries.isEmpty()) {\n            if (topPlan.child(0) instanceof LogicalCTE) {\n                LogicalCTE logicalCTE = (LogicalCTE) topPlan.child(0);\n                List<LogicalSubQueryAlias<Plan>> subQueryAliases = new ArrayList<>();\n                subQueryAliases.addAll(logicalCTE.getAliasQueries());\n                subQueryAliases.addAll(aliasQueries);\n                return topPlan.withChildren(\n                        new LogicalCTE<>(subQueryAliases, (LogicalPlan) topPlan.child(0)));\n            }\n            return topPlan.withChildren(\n                    new LogicalCTE<>(aliasQueries, (LogicalPlan) topPlan.child(0)));\n        }\n        return topPlan;\n    }\n\n    private boolean findLeadingHintIgnoreSortAndLimit(Plan plan) {\n        if (plan instanceof LogicalSelectHint\n                && ((LogicalSelectHint) plan).isIncludeHint(\"Leading\")) {\n            return true;\n        } else if (plan instanceof LogicalLimit || plan instanceof LogicalSort) {\n            return findLeadingHintIgnoreSortAndLimit(plan.child(0));\n        } else {\n            return false;\n        }\n    }\n}\n",
+        "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3",
+        "line_start": 62,
+        "symbols": [
+          {
+            "term": "visitLogicalSubQueryAlias",
+            "kind": "function_definition",
+            "line": 1,
+            "confidence": "lexical_only"
+          }
+        ],
+        "reused": false
+      }
+    ],
+    "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+    "round_read_bytes": 5404,
+    "cumulative_read_bytes": 5404,
+    "cache_read_bytes": 0,
+    "allowed_files": [],
+    "required_tests": [],
+    "automatic_mutation_authorized": false,
+    "semantic_correctness": "not_evaluated",
+    "selection_source": "explicit_caller_request",
+    "symbol_relations": []
+  }
+}

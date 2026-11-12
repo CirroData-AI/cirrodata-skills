@@ -165,6 +165,10 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
     continuations=continuation_questions(schedule,rows,matched,next_questions,reports,
         source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
         fragment_parent_sha256=status['fragment_resume']['parent_sha256']) if not blocked else []
+    from .helper_fragment_review import reviewed_helper_fragments
+    helper_reviews=reviewed_helper_fragments(matched,rows,reports) if not blocked else []
+    from .dependency_fragment_review import reviewed_dependency_fragments
+    dependency_reviews=reviewed_dependency_fragments(matched,rows,reports) if not blocked else []
     if (source_path.is_symlink() or sha256_file(source_path)!=source_sha256
             or sha256_file(contract_path)!=contract_hash or sorted(directory.glob('*.json'))!=history
             or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in hashes.items())
@@ -175,6 +179,8 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
             'fragment_parent_sha256':status['fragment_resume']['parent_sha256'],
             'hypotheses':rows,'excluded_resolutions':excluded,'next_questions':next_questions,
             'continuation_proposals':continuations,'continuation_limit':4,
+            'written_helper_reviews':helper_reviews,
+            'written_dependency_reviews':dependency_reviews,
             'selection_blocked':blocked,'requires_new_bounded_question':bool(touched and not next_questions and not blocked),
             'interpretation':'caller_assessments_not_independent_labels','automatic_selection':False,
             'allowed_files':[],'required_tests':[],'automatic_mutation_authorized':False}

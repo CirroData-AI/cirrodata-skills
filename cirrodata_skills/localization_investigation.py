@@ -228,11 +228,13 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             if operation['id'] in business.unfocused_setup_demotions:
                 operation['retrieval_priority'] = 1
                 operation['statement_role_hint'] = 'possible_setup_behind_description_declarations'
-        from .relation_index import query_relations, navigation_keys
+        from .relation_index import query_relations, navigation_keys, discovery_anchor
         relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
                                                          features['function_calls'] + terms + navigation_keys(problem) + business.type_keys)
         business_candidates.update(business.inheritance_candidates(relation_hits))
         for anchor in relation_hits:
+            if not discovery_anchor(anchor):
+                continue
             candidates.setdefault(anchor['path'], set()).add(anchor['symbol'] or anchor['key'])
             for target in anchor['targets']:
                 candidates.setdefault(target['path'], set()).add(target['symbol'])

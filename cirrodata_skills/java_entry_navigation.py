@@ -30,6 +30,13 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
     methods, receivers, gaps = [], [], []
     declarations = [m for m in METHOD.finditer(layout['code']) if direct_owner(layout, m.start()) is owner]
     local_names = {m[2] for m in declarations}
+    # Abstract/interface declarations still own their names even without a
+    # body. Do not mislabel this.doRun() as inherited just because METHOD
+    # deliberately indexes only inspectable implementations.
+    abstract = re.compile(r'\b(?:(?:public|protected|private|static|final|abstract)\s+)*'
+                          r'[\w.<>,?\[\]]+\s+(\w+)\s*\([^(){};]{0,512}\)\s*'
+                          r'(?:throws\s+[\w., ]+)?\s*;')
+    local_names.update(m[1] for m in abstract.finditer(layout['code']) if direct_owner(layout, m.start()) is owner)
     bodies, local_edges, local_gaps = local_bodies(layout, owner, member_names,
         include_overrides=include_overrides, limit=max_methods, override_focus_terms=override_focus_terms,
         member_arities=member_arities)
@@ -58,7 +65,7 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
                         re.search(r'<([^<>]{1,256})>\s*$', method_prefix)):
             if generic:
                 type_variables.update(re.findall(r'(?:^|,)\s*(\w+)', generic[1]))
-        for match in re.finditer(r'\b([A-Z][\w.]*)\s+(\w+)\s*(?=[,)=;])', body):
+        for match in re.finditer(r'\b([A-Z][\w.]*)\s+(\w+)\s*(?=[,)=;:])', body):
             declared.setdefault(match[2], []).append(match[1])
         declared_fields = {}
         for field, field_owner in fields(layout):
@@ -116,6 +123,12 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
     returned, return_gaps = return_receivers(layout, owner, bodies, returned_member_requests or {})
     receivers.extend(returned)
     gaps.extend(return_gaps)
+    from .java_inherited_calls import inherited_call_candidates
+    inherited, inherited_gaps = inherited_call_candidates(layout, owner, bodies, local_names)
+    gaps.extend(inherited_gaps)
+    from .java_state_navigation import state_peers
+    state_candidates, state_gaps = state_peers(layout, owner, bodies)
+    gaps.extend(state_gaps)
     unique = {}
     for row in receivers:
         key = (row['target_qualified_name'], row['member'], row['source_method'])
@@ -143,25 +156,40 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
     ordered = sorted(unique.values(), key=lambda r: (r['line'], r['target_qualified_name'], r['member']))
     if len(ordered) > 16:
         gaps.append('typed_receiver_limit')
-    parents = []
+    parents, inherited_parents = [], []
     for record in layout['records']:
         if record['kind'] != 'java_inheritance' or record['owner_type'] != owner['qualified_name']:
             continue
         # A call to an explicitly written member is not permission to inspect
         # every lifecycle/serialization override or the entire parent hierarchy.
-        if not include_overrides and set(member_names) & local_names and not super_calls:
-            continue
         target = record['target_qualified_name']
         if target is None:
             package = owner['qualified_name'].removesuffix(owner['local_name']).rstrip('.')
             if (package and not layout['imports'].get(record['target_key'])
                     and not re.search(r'\bimport\s+[\w.]+\.\*\s*;', layout['code'])):
-                target = package + '.' + record['target_key']
+                target = package + '.' + record.get('written_target_name', record['target_key'])
         if target is None:
             gaps.append('declared_parent_qualified_type_unknown:' + record['target_key'])
             continue
+        if inherited:
+            inherited_parents.append({'target_qualified_name': target, 'target_type': record['target_key'],
+                'line': text.count('\n', 0, record['offset']) + 1,
+                'source_method': inherited[0]['source_method'],
+                'referenced_members': sorted({call['member'] for call in inherited}),
+                'inherited_call_candidates': inherited,
+                'deferred_reason': 'inherited_member_ownership_not_resolved',
+                'referenced_member_arities': {name: sorted({call['written_argument_count'] for call in inherited
+                    if call['member'] == name}) for name in {call['member'] for call in inherited}
+                    if all(type(call['written_argument_count']) is int and call['written_argument_count'] <= 32
+                           for call in inherited if call['member'] == name)},
+                'dispatch_verified': False, 'necessary_companion': False})
+        if not include_overrides and set(member_names) & local_names and not super_calls:
+            continue
         parents.append({'target_qualified_name': target, 'target_type': record['target_key'],
             'line': text.count('\n', 0, record['offset']) + 1,
+            **({'deferred_reason': 'interface_declaration_not_business_implementation',
+                'source_method': methods[0]['symbol'] if methods else owner['name']}
+               if record['link_basis'] == 'explicit_implements' else {}),
             'referenced_members': (sorted({call['member'] for call in super_calls}) if super_calls else
                 sorted(set(member_names) | {m['symbol'] for m in methods
                     if m['local_depth'] == 0 and m['symbol'] != '<init>'})),
@@ -173,4 +201,7 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
             'dispatch_verified': False, 'necessary_companion': False})
     return {'methods': methods, 'receivers': ordered[:16], 'parents': parents,
             'local_calls': local_edges, 'gaps': sorted(set(gaps)),
+            'inherited_call_candidates': inherited,
+            'inherited_parent_candidates': inherited_parents,
+            'state_peer_candidates': state_candidates,
             'inspected_owner_type': owner['qualified_name']}

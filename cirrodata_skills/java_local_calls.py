@@ -36,7 +36,8 @@ def local_bodies(layout, owner, member_names=(), *, include_overrides=True, limi
         for match in re.finditer(r'\bnew\s+' + re.escape(owner['name']) + r'\s*\(', code))
     for name, start, symbol, opening, arity in declarations:
         prefix = code[max(owner['opening'] + 1, start - 128):start]
-        override = bool(re.search(r'@Override\s*(?:(?:public|protected|private|static|final)\s+)*$', prefix))
+        override = bool(re.search(r'@Override\s*(?:(?:public|protected|private|static|final)\s+)*'
+                                  r'(?:<[^;{}()]{1,256}>\s*)?$', prefix))
         focused = True
         if override_focus_terms:
             end = layout['ends'].get(opening)

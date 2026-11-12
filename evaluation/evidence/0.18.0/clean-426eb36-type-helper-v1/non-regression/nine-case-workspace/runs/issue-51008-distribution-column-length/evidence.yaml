@@ -1,0 +1,39 @@
+evidence:
+  reproduction:
+    status: imported_from_issue
+    source: issue
+    confidence: medium
+    human_review_required: true
+    imported_at: '2026-11-10T13:08:15Z'
+    imported_by: import_issue_evidence.py
+    script_version: 2026-09-19-v1.3-sql-null-scalar
+  source_artifacts:
+  - label: issue_file
+    path: /private/tmp/v018-clean-426eb36.oVSUtc/non-regression/nine-case-workspace/inputs/issue-51008-distribution-column-length/input.yaml
+    sha256: f4ce1e0f79446e1c6ac3457f2dfaa1a49683bdaf56436e8b99efeb7c7d19ba4f
+    bytes: 601
+  minimal_reproduction_sql: ALTER TABLE fastap_testbaseline_dynamic_partition_table_65 MODIFY COLUMN col_varchar VARCHAR(200);
+  expected_result: FE rejects modification of a distribution column while allowing a non-distribution control
+  actual_result: modifying the distribution column succeeds
+metadata:
+  updated_at: '2026-11-10T13:08:15Z'
+  updated_by: import_issue_evidence.py
+  script_version: 2026-09-19-v1.3-sql-null-scalar
+schema_version: cirrodata.evidence/v1
+artifact_metadata:
+  schema_version: cirrodata.artifact-metadata/v1
+  run_id: issue-51008-distribution-column-length
+  artifact_type: evidence
+  generated_at: '2026-11-10T13:08:15Z'
+  producer:
+    name: import_issue_evidence.py
+    version: 2026-09-19-v1.3-sql-null-scalar
+  run_manifest: /private/tmp/v018-clean-426eb36.oVSUtc/non-regression/nine-case-workspace/runs/issue-51008-distribution-column-length/run-manifest.json
+  repo_state_sha256: 1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee
+  parent_artifacts:
+  - path: /private/tmp/v018-clean-426eb36.oVSUtc/non-regression/nine-case-workspace/inputs/issue-51008-distribution-column-length/input.yaml
+    exists: true
+    sha256: f4ce1e0f79446e1c6ac3457f2dfaa1a49683bdaf56436e8b99efeb7c7d19ba4f
+    size: 601
+    schema_version: cirrodata.localization-input/v1
+  lineage_status: bound

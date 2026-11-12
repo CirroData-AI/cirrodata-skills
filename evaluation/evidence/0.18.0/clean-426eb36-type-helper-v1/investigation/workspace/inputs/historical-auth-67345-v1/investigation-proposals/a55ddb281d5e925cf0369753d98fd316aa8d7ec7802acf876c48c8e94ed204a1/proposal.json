@@ -1,0 +1,49 @@
+{
+  "hypothesis_id": "0b1583c8b02348ed",
+  "hypothesis_evidence_sha256": "89a0680b40ce87fa885fa7c9794faf6f2a613557b36ab362587f65b465d68acd",
+  "path": "fe/fe-common/src/main/java/org/apache/doris/common/DdlException.java",
+  "blob_id": "2c7310ad0bc1ca4b459fe4160f5160cd756a8e79",
+  "fragment_request": {
+    "schema_version": "cirrodata.fragment-request/v2",
+    "fragments": [
+      {
+        "path": "fe/fe-common/src/main/java/org/apache/doris/common/DdlException.java",
+        "line_start": 20,
+        "blob_id": "2c7310ad0bc1ca4b459fe4160f5160cd756a8e79",
+        "anchor_symbol": "DdlException",
+        "length": 8192,
+        "terms": [
+          "DdlException"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Already-read getDictionary in fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java writes a reference to DdlException. Inspect its exact declared type and the conditions selecting this implementation. Seek alternate paths, overloads and counterevidence. Initial target read status: not_read; the target member is not semantically verified and this is not a necessary-file approval.",
+  "expected_observations": [
+    "exact_target_declaration",
+    "delegation_or_implementation",
+    "selection_conditions_and_counterevidence"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "inspect_written_dependency_target",
+  "written_dependency": {
+    "source_path": "fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java",
+    "source_blob_id": "b389f4756c1efc4e6bb77f72c5d641a7e17e0c0e",
+    "source_member": "getDictionary",
+    "source_line": 339,
+    "target_qualified_name": "org.apache.doris.common.DdlException",
+    "target_symbol": "DdlException",
+    "runtime_dispatch_verified": false,
+    "binding": "written_declared_type_not_runtime_dispatch",
+    "query_sha256": [],
+    "referenced_members": [
+      "<init>"
+    ],
+    "target_initial_read_status": "not_read",
+    "necessary_companion": false
+  },
+  "id": "a55ddb281d5e925cf0369753d98fd316aa8d7ec7802acf876c48c8e94ed204a1"
+}

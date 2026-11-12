@@ -63,14 +63,21 @@ def java_layout(text: str) -> dict:
         types.append(value)
         records.append({'kind':'java_type_definition','key':item[1],'symbol':item[1],
                         'offset':item.start(1),'qualified_name':qualified})
-        parent = re.search(r'\bextends\s+([\w.]+)', item[2])
-        if parent:
-            name = parent[1]
-            explicit = name if '.' in name else (imports.get(name,[None])[0] if len(imports.get(name,[]))==1 else None)
+        from .java_written_types import declared_bases
+        parents, parent_gap = declared_bases(code[item.start():opening], item[1])
+        if parent_gap:
+            records.append({'kind': 'java_mapping_gap', 'key': item[1], 'symbol': item[1],
+                            'offset': item.start(1), 'owner_type': qualified, 'reason': parent_gap})
+        for parent in parents:
+            name = parent['written_type']
+            outer, _, suffix = name.partition('.')
+            explicit = (name if outer[:1].islower() else
+                        imports[outer][0] + ('.' + suffix if suffix else '') if len(imports.get(outer, [])) == 1 else None)
             records.append({'kind':'java_inheritance','key':item[1],'symbol':item[1],
                             'offset':item.start(1),'owner_type':qualified,
                             'target_key':name.rsplit('.',1)[-1], 'target_qualified_name':explicit,
-                            'link_basis':'explicit_extends'})
+                            'written_target_name': name,
+                            'link_basis':'explicit_' + parent['relation']})
     return dict(code=code, comments_only=comments_only, ends=ends, imports=imports,
                 types=types, records=records)
 

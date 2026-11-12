@@ -1,0 +1,17 @@
+{
+  "schema_version": "cirrodata.localization-input/v1",
+  "case_id": "historical-storage-68715-v1",
+  "issue_ref": "apache/doris#68715",
+  "task_type": "bugfix",
+  "description": "An inverted index on FLOAT/DOUBLE makes comparisons of negative zero disagree with the same column scan. Index enabled and disabled must return identical rows.",
+  "reproduction": {
+    "sql": "CREATE DATABASE IF NOT EXISTS b065;\nUSE b065;\n\nCREATE TABLE plain (k INT, v DOUBLE)\n  DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1\n  PROPERTIES ('replication_num' = '1');\nCREATE TABLE ixed (k INT, v DOUBLE, INDEX iv (v) USING INVERTED)\n  DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1\n  PROPERTIES ('replication_num' = '1');\n\nINSERT INTO plain VALUES (0, CAST('-0.0' AS DOUBLE)), (1, 0.0), (2, 1.5), (3, -1.5);\nINSERT INTO ixed  VALUES (0, CAST('-0.0' AS DOUBLE)), (1, 0.0), (2, 1.5), (3, -1.5);\n\nSELECT k, v, CAST(v AS STRING) AS v_str FROM ixed ORDER BY k;\n\nSELECT 'plain' AS t, k FROM plain WHERE v = 0  ORDER BY k;\nSELECT 'ixed'  AS t, k FROM ixed  WHERE v = 0  ORDER BY k;\nSELECT 'plain' AS t, k FROM plain WHERE v < 0  ORDER BY k;\nSELECT 'ixed'  AS t, k FROM ixed  WHERE v < 0  ORDER BY k;\nSELECT 'plain' AS t, k FROM plain WHERE v >= 0 ORDER BY k;\nSELECT 'ixed'  AS t, k FROM ixed  WHERE v >= 0 ORDER BY k;\nSELECT 'plain' AS t, count(*) FROM plain WHERE v != 0;\nSELECT 'ixed'  AS t, count(*) FROM ixed  WHERE v != 0;\n\nSET enable_inverted_index_query = false;\nSELECT k FROM ixed WHERE v = 0 ORDER BY k;\nSELECT k FROM ixed WHERE v < 0 ORDER BY k;\n",
+    "operation": "Single FE/BE; default V3 inverted index format. Compare identical indexed and plain rows and repeat with index querying disabled.",
+    "actual": "With the index, equality and greater-or-equal to zero omit the negative-zero row; less-than and not-equal include it.",
+    "expected": "Negative zero compares equal to positive zero; each indexed predicate agrees with the ordinary column scan."
+  },
+  "source_policy": {
+    "historical_patch_available": false,
+    "labels_available": false
+  }
+}

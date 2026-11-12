@@ -51,11 +51,13 @@ def arguments(text, opening):
     return None
 
 
-def _local_body(text, helper, offset):
+def _local_body(text, helper, offset, *, declaration_line=None):
     code = masked_code(text, '.groovy')
     choices = [match for pattern in (GROOVY_METHOD, GROOVY_CLOSURE)
                for match in pattern.finditer(code) if match['name'] == helper
                and match.group().lstrip().split()[0] not in RESERVED]
+    if declaration_line is not None:
+        choices = [m for m in choices if text.count('\n', 0, m.start('name')) + 1 == declaration_line]
     if len(choices) != 1:
         return {'status': 'local_declaration_missing_or_ambiguous'}
     declaration = choices[0]
@@ -65,7 +67,7 @@ def _local_body(text, helper, offset):
             if char == '{': stack.append(pos)
             elif char == '}' and stack: stack.pop()
         return stack
-    if scope(declaration.start('name')) != scope(offset):
+    if declaration_line is None and scope(declaration.start('name')) != scope(offset):
         return {'status': 'local_declaration_scope_mismatch'}
     opening = code.find('{', declaration.start(), declaration.end())
     header = code[declaration.start():declaration.end()]
@@ -100,6 +102,8 @@ def _local_body(text, helper, offset):
                       'byte_offset': len(text[:start].encode()),
                       'argument_parameters': [text[a:b].strip() if text[a:b].strip() in params else None
                                               for a, b in spans],
+                      'written_argument_identifiers': [text[a:b].strip() if text[a:b].strip().isidentifier() else None
+                                                       for a, b in spans],
                       'branch_execution': 'not_evaluated', 'assertion_semantics': 'not_verified'})
         call_spans.append((start, closing + 1, spans))
         assigned = re.search(r'\b(?:def|Object|String|int|boolean)\s+(\w+)\s*=\s*$', body[:match.start()])
@@ -116,13 +120,41 @@ def _local_body(text, helper, offset):
                         'byte_offset': calls[other]['byte_offset'], 'binding': 'syntactic_nesting_not_value_flow'})
         calls[index]['nested_argument_calls'] = nested[:8]
         calls[index]['nested_argument_calls_truncated'] = len(nested) > 8
+    uses = []
+    for assignment in assignments:
+        for call in calls:
+            if call['byte_offset'] <= assignment['source_byte_offset']:
+                continue
+            for argument_index, identifier in enumerate(call['written_argument_identifiers']):
+                if identifier == assignment['variable']:
+                    uses.append({'variable': identifier, 'assignment_line': assignment['line'],
+                        'consumer_symbol': call['symbol'], 'consumer_line': call['line'],
+                        'argument_index': argument_index,
+                        'binding': 'written_identifier_use_not_scope_reassignment_or_value_flow_proof'})
     return {'status': 'local_written_body_not_assertion_proof', 'parameters': params,
             'declaration_line': text.count('\n', 0, declaration.start('name')) + 1,
             'body_sha256': hashlib.sha256(text[body_start:end].encode()).hexdigest(),
             'calls': calls[:8], 'calls_truncated': len(calls) > 8,
             'written_result_assignments': assignments[:8], 'written_result_assignments_truncated': len(assignments) > 8,
+            'written_result_uses': uses[:8], 'written_result_uses_truncated': len(uses) > 8,
             'branches': branches[:8], 'branches_truncated': len(branches) > 8,
             'control_flow': 'not_evaluated', 'golden_binding': False}
+
+
+def inspected_helper_body(text, helper, declaration_line):
+    """Inspect one exact declaration in an already charged UTF-8 fragment.
+
+    The caller binds its blob/excerpt and absolute line. A missing closing body
+    never borrows another fragment, a same-name method or a larger read budget.
+    Receiver dispatch and argument values remain unproven across files.
+    """
+    if (not isinstance(helper, str) or not helper.isidentifier()
+            or type(declaration_line) is not int or declaration_line < 1):
+        raise ValueError('helper body requires an exact symbol and positive line')
+    evidence = _local_body(text, helper, 0, declaration_line=declaration_line)
+    if evidence.get('status') == 'local_written_body_not_assertion_proof':
+        evidence['status'] = 'inspected_written_body_not_assertion_proof'
+    return evidence
 
 
 def complex_helper_queries(text, predicate, *, limit=8):

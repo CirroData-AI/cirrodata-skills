@@ -134,8 +134,10 @@ class BusinessSymbols:
             return {}
         operation = conversion[0]
         result = {}
+        from .relation_index import discovery_anchor
         for anchor in anchors:
-            if anchor['kind'] != 'java_inheritance' or anchor['symbol'] not in self.type_keys:
+            if (anchor['kind'] != 'java_inheritance' or anchor['symbol'] not in self.type_keys
+                    or not discovery_anchor(anchor)):
                 continue
             for target in [anchor, *anchor['targets']]:
                 if test_path(target['path']):
@@ -182,7 +184,7 @@ class BusinessSymbols:
             evidence['entry_seed_basis'] = 'explicit_description_type_and_override_body_identifier_not_dispatch'
         result, thrown = [], []
         focus = set(candidate.get('declared_focus_terms', []))
-        for receiver in [*evidence['parents'], *evidence['receivers']]:
+        for receiver in [*evidence['parents'], *evidence['receivers'], *evidence.get('inherited_parent_candidates', [])]:
             for target in self.classes.get(receiver['target_type'], []):
                 if (target.get('language') != 'java' or target['path'] == source_path
                         or test_path(target['path'])):
@@ -196,6 +198,8 @@ class BusinessSymbols:
                     'referenced_member_arities': receiver.get('referenced_member_arities', {}),
                     **({'explicit_super_calls': receiver['explicit_super_calls']}
                        if receiver.get('explicit_super_calls') else {}),
+                    **({'inherited_call_candidates': receiver['inherited_call_candidates']}
+                       if receiver.get('inherited_call_candidates') else {}),
                     'receiver_binding': receiver.get('receiver_binding', 'declared_parent_type'),
                     'expected_qualified_name': receiver['target_qualified_name'],
                     'confidence': 'written_receiver_type_candidate' if 'member' in receiver else 'declared_parent_type_candidate',
@@ -203,7 +207,11 @@ class BusinessSymbols:
                     'target_body_and_import_match': 'review_required',
                     'necessary_companion': False,
                     'focus_match': bool(parts(receiver['target_type']) & focus)}
-                if receiver.get('construction_role') == 'thrown_value':
+                if receiver.get('deferred_reason') in ('inherited_member_ownership_not_resolved',
+                                                       'interface_declaration_not_business_implementation'):
+                    record['deferred_reason'] = receiver['deferred_reason']
+                    thrown.append(record)
+                elif receiver.get('construction_role') == 'thrown_value':
                     # A written throw dependency is retained, but does not
                     # automatically compete with business members as initial
                     # responsibility context. Exact diagnostic routes are
@@ -256,8 +264,12 @@ class BusinessSymbols:
         if deferred:
             evidence['deferred_type_candidates'] = deferred[:12]
             evidence['deferred_type_candidates_status'] = 'metadata_only_not_body_inspected_not_necessary_companions'
-        if thrown:
+        if any(r.get('deferred_reason') == 'thrown_constructor_not_business_target' for r in thrown):
             evidence['gaps'].append('thrown_constructor_dependencies_deferred_not_semantic_exclusion')
+        if any(r.get('deferred_reason') == 'inherited_member_ownership_not_resolved' for r in thrown):
+            evidence['gaps'].append('inherited_member_ownership_deferred_not_dispatch_proof')
+        if any(r.get('deferred_reason') == 'interface_declaration_not_business_implementation' for r in thrown):
+            evidence['gaps'].append('interface_declarations_deferred_not_business_implementation')
         return evidence, ordered[:4], len(ordered) > 4 or member_truncated or len(deferred) > 12
 
     def accessor_companions(self, text, source_path):

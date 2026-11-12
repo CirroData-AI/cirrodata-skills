@@ -32,8 +32,54 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
         local = {m['symbol'] for m in entry['methods'] if m.get('local_depth', 0) > 0}
         read_members = {m['symbol'] for m in entry['methods']}
         candidates = [r for r in entry.get('deferred_type_candidates', []) if r['source_method'] in local
-                      or r.get('deferred_reason') == 'thrown_constructor_not_business_target'
+                      or r.get('deferred_reason') in ('thrown_constructor_not_business_target',
+                                                     'inherited_member_ownership_not_resolved',
+                                                     'interface_declaration_not_business_implementation')
                       and r['source_method'] in read_members]
+        expanded = []
+        for record in candidates:
+            if record.get('deferred_reason') not in ('inherited_member_ownership_not_resolved',
+                                                    'interface_declaration_not_business_implementation'):
+                expanded.append(record)
+                continue
+            interface = record.get('deferred_reason') == 'interface_declaration_not_business_implementation'
+            for member in record.get('referenced_members', [])[:8]:
+                anchors = [r for r in (declarations or {}).get(member, []) if r['path'] == record['path']]
+                if len(anchors) != 1:
+                    gaps.append({'path': record['path'], 'symbol': member,
+                                 'status': ('interface_member_missing_or_overloaded' if interface else
+                                            'inherited_member_missing_or_overloaded')})
+                    continue
+                from .java_call_arity import parameter_count
+                counts = record.get('referenced_member_arities', {}).get(member)
+                formal_count = parameter_count(anchors[0].get('signature', ''))
+                if counts is not None and formal_count is not None and formal_count not in counts:
+                    gaps.append({'path': record['path'], 'symbol': member,
+                                 'status': 'inherited_member_written_argument_count_mismatch'})
+                    continue
+                observed = body_anchors.get((record['path'], member, anchors[0]['line']), set())
+                if len(observed) == 1:
+                    blob, body_sha = next(iter(observed))
+                    already_read.append({'path': record['path'], 'symbol': member,
+                        'line': anchors[0]['line'], 'blob_id': blob, 'body_sha256': body_sha,
+                        'status': 'body_already_inspected_inherited_ownership_still_unreviewed',
+                        'necessary_companion': False})
+                    continue
+                expanded.append({**record, 'symbol': member, 'target_line': anchors[0]['line'],
+                    'target_binding': ('written_interface_member_not_business_implementation' if interface else
+                                       'written_unresolved_call_and_parent_member_not_dispatch')})
+        candidates = expanded
+        for peer in entry.get('state_peer_candidates', []):
+            observed = body_anchors.get((entry['path'], peer['symbol'], peer['target_line']), set())
+            if len(observed) == 1:
+                blob, body_sha = next(iter(observed))
+                already_read.append({'path': entry['path'], 'symbol': peer['symbol'],
+                    'line': peer['target_line'], 'blob_id': blob, 'body_sha256': body_sha,
+                    'status': 'state_peer_body_already_inspected_role_still_unreviewed',
+                    'necessary_companion': False})
+                continue
+            candidates.append({**peer, 'path': entry['path'], 'expected_qualified_name': entry.get('inspected_owner_type'),
+                'target_binding': 'same_declared_state_field_not_lifecycle_or_permission_ownership'})
         # A selected factory-return target can lose either the shared body
         # budget or the two-hop member-inspection budget. Preserve a later
         # explicit read, not a larger first pass or a false "unread blob" claim.
@@ -166,6 +212,10 @@ def deferred_type_requests(entries, tree_blob, *, limit=8, helper_entries=(), de
                                if 'type_reference_evidence' in record else {}),
                             **({'helper_invocations': record['helper_invocations']}
                                if 'helper_invocations' in record else {}),
+                            **({'inherited_call_candidates': record['inherited_call_candidates']}
+                               if 'inherited_call_candidates' in record else {}),
+                            **({'state_relation_evidence': record['state_relation_evidence']}
+                               if 'state_relation_evidence' in record else {}),
                             'referenced_members': record.get('referenced_members', []),
                             'target_initial_read_status': read_status,
                             'necessary_companion': False},

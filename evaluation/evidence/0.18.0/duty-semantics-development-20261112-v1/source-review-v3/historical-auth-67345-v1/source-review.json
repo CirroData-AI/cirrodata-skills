@@ -1,0 +1,139 @@
+{
+  "case_id": "historical-auth-67345-v1",
+  "baseline_commit": "4a9956e0a9355407b0388001b1f1d7c70ea22cd0",
+  "source_blobs": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ExplainDictionaryCommand.java",
+      "blob_id": "c6a6fa449c727a94835154cf1e53e1b1833d0101",
+      "sha256": "b56eb50724df207e0ed57f47d9b2addd57e6b6886e51c5f8f5471f37ed916594",
+      "size_bytes": 3601,
+      "written_line_anchors": {
+        "getDictionary": [
+          68,
+          70
+        ],
+        "doRun": [
+          65
+        ]
+      },
+      "authority": "source_fact_only_no_role_or_permission_approval"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowDictionariesCommand.java",
+      "blob_id": "a5b332ced4dbd262f03e9e528c39893d0d53ac89",
+      "sha256": "538dc5e95eb4521911edcb475df3d32268e74053f7a7f8df887ce44d83e719dc",
+      "size_bytes": 5009,
+      "written_line_anchors": {
+        "getDictionaries": [
+          76,
+          77
+        ],
+        "doRun": [
+          71
+        ]
+      },
+      "authority": "source_fact_only_no_role_or_permission_approval"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowCommand.java",
+      "blob_id": "39f91cfa544728ee4952b7ad3c5198296554ccac",
+      "sha256": "b24ed5a4cb5c646702bfdd14e2b72073b23490cb6717800c2f1893c7cf4a0dd6",
+      "size_bytes": 4701,
+      "written_line_anchors": {
+        "doRun(ctx, executor)": [
+          55
+        ]
+      },
+      "authority": "source_fact_only_no_role_or_permission_approval"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateDictionaryCommand.java",
+      "blob_id": "e09d3cf6da7032f9b83d24f10d580346f78366c6",
+      "sha256": "f316f7d9466b606981ab32e9bdbbedd5d74b4627a0798fad10943137dbc51c1f",
+      "size_bytes": 5196,
+      "written_line_anchors": {
+        "createDictionary": [
+          47,
+          53,
+          71,
+          82,
+          84,
+          85,
+          99,
+          103,
+          104,
+          105
+        ],
+        "checkTblPriv": [
+          98,
+          106
+        ]
+      },
+      "authority": "source_fact_only_no_role_or_permission_approval"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/DropDictionaryCommand.java",
+      "blob_id": "3e7a564e58b6ecb19e2e4f60338f6351e9bca5bb",
+      "sha256": "727ea09ff2d0168435739eb8cb689d2a4529e86dc90e7cc96004a4d911d7d52a",
+      "size_bytes": 3179,
+      "written_line_anchors": {
+        "dropDictionary": [
+          75
+        ],
+        "checkTblPriv": [
+          70
+        ]
+      },
+      "authority": "source_fact_only_no_role_or_permission_approval"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java",
+      "blob_id": "b389f4756c1efc4e6bb77f72c5d641a7e17e0c0e",
+      "sha256": "72f2dc1fda3592548ad1061d8bcf925f00e438d72acaa1ee33c2ff7a0cc3e37d",
+      "size_bytes": 43557,
+      "written_line_anchors": {
+        "createDictionary(": [
+          164
+        ],
+        "dropDictionary(": [
+          204
+        ],
+        "getDictionary(": [
+          170,
+          334,
+          347,
+          759,
+          840,
+          880,
+          881,
+          895,
+          896
+        ],
+        "idToDictionary.put": [
+          179,
+          853
+        ],
+        "idToDictionary.remove": [
+          217,
+          247,
+          272,
+          866
+        ]
+      },
+      "authority": "source_fact_only_no_role_or_permission_approval"
+    }
+  ],
+  "observations": [
+    "CREATE/DROP contain written manager calls and table-privilege checks. SHOW/EXPLAIN doRun directly query the manager; their ShowCommand.run parent delegates doRun. These differences are source observations, not an executed authorization result.",
+    "A same-declared-field link supports a bounded follow-up read of lifecycle methods, not a sibling-name guess."
+  ],
+  "counterevidence_and_unknowns": [
+    "Same field does not establish the same key, runtime execution, the correct privilege model, or a necessary companion label.",
+    "SHOW/EXPLAIN behavior with a table/dictionary name collision and actual user privileges was not executed.",
+    "Source analyst has seen investigation results; this dossier cannot be counted as independent review or autonomous discovery."
+  ],
+  "status": "pending_independent_review",
+  "human_approval": null,
+  "doris_runtime_executed": false,
+  "source_responsibilities_approved": false
+}

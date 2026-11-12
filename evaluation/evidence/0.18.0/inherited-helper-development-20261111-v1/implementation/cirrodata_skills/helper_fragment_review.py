@@ -1,0 +1,74 @@
+"""Helper declaration facts from verified action fragments, never coverage."""
+import hashlib
+
+from .helper_call_evidence import inspected_helper_body
+from .fragment_requests import LINE_VERSION
+
+
+def reviewed_helper_fragments(questions, rows, reports):
+    """Reuse only matching completed reads. No source/index IO or new question.
+
+    Positional mappings are conditional on this declaration being the real
+    receiver/overload. Branches, assignment aliases and comparator calls are
+    written evidence only; not verified flow or required-test authorization.
+    """
+    events = {row['hypothesis_id']: row['events'] for row in rows}
+    output, seen = [], set()
+    for question in questions:
+        dependency = question.get('written_dependency', {})
+        invocations = dependency.get('helper_invocations', [])
+        request = question['fragment_request']
+        if not invocations or request.get('schema_version') != LINE_VERSION:
+            continue
+        wanted = request['fragments'][0]
+        for event in events.get(question['hypothesis_id'], []):
+            report = reports.get(event.get('fragment_report_sha256'))
+            if not report:
+                continue
+            for fragment in report['fragments']:
+                if (fragment['path'] != question['path'] or fragment['blob_id'] != question['blob_id']
+                        or fragment.get('line_start') != wanted['line_start']
+                        or fragment['length'] != wanted['length'] or fragment['terms'] != wanted['terms']):
+                    continue
+                key = (question['id'], event['fragment_report_sha256'])
+                if key in seen:
+                    continue
+                seen.add(key)
+                if hashlib.sha256(fragment['text'].encode()).hexdigest() != fragment['excerpt_sha256']:
+                    raise ValueError('helper excerpt hash drift')
+                body = inspected_helper_body(fragment['text'], wanted['anchor_symbol'], 1)
+                params = body.get('parameters')
+                mappings = []
+                for call in invocations[:8]:
+                    index = call.get('query_argument_index')
+                    count = call.get('written_argument_count')
+                    mapped = (params is not None and type(count) is int and count == len(params)
+                              and type(index) is int and 0 <= index < len(params))
+                    parameter = params[index] if mapped else None
+                    sinks = [sink for sink in body.get('calls', [])
+                             if parameter is not None and parameter in sink['argument_parameters']]
+                    mappings.append({'source_call': call, 'candidate_parameter': parameter,
+                        'written_parameter_sinks': sinks,
+                        'status': 'conditional_written_position_not_receiver_binding' if mapped else 'unresolved',
+                        'runtime_value_flow_verified': False})
+                checks = ['verify_receiver_and_overload_before_using_positional_mapping']
+                if body.get('branches'):
+                    checks.append('determine_which_written_branch_executes_for_the_frozen_input')
+                if body.get('written_result_uses'):
+                    checks.append('check_assignment_scope_reassignment_and_actual_comparator_implementation')
+                if any(c['symbol'].startswith(('qt_', 'order_qt_')) for c in body.get('calls', [])):
+                    checks.append('check_dynamic_tag_and_golden_block_do_not_infer_static_binding')
+                if not body.get('calls'):
+                    checks.append('body_missing_or_no_known_sink_inspect_delegation_not_test_coverage')
+                output.append({'question_id': question['id'], 'action_sequence': event['sequence'],
+                    'fragment_report_sha256': event['fragment_report_sha256'],
+                    'path': fragment['path'], 'blob_id': fragment['blob_id'],
+                    'excerpt_sha256': fragment['excerpt_sha256'], 'declaration_line': wanted['line_start'],
+                    'body_line_coordinates': 'relative_to_excerpt_declaration_line',
+                    'body_evidence': body, 'invocation_mapping_candidates': mappings,
+                    'discriminating_checks': checks, 'receiver_binding': 'not_verified',
+                    'assertion_semantics': 'not_verified', 'golden_binding': False,
+                    'required_test_authority': False, 'automatic_execution': False})
+                if len(output) == 8:
+                    return output
+    return output

@@ -1,0 +1,324 @@
+{
+  "format": "historical-domain-duty-evidence/v2",
+  "cases": [
+    {
+      "case_id": "issue-60213-cloud-restore-state",
+      "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "input": "inputs/issue-60213-cloud-restore-state.yaml",
+      "input_sha256": "5fe508f69bc4e15fd4e5589db39576a4af5dfaaa09f038dbb391daaeb9c5620d",
+      "sources": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/backup/RestoreJob.java",
+          "blob_id": "cbddef392614b8acdb84a7fe30c231c4d2f7be70",
+          "source": "sources/cbddef392614b8acdb84a7fe30c231c4d2f7be70.blob",
+          "sha256": "d7101dc4baba2a0e7a7db1b5ce60a45fb22b8cc5353734779b745ad027d384bd",
+          "size_bytes": 137868,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/cloud/backup/CloudRestoreJob.java",
+          "blob_id": "4f0a7bce1b9b5bd28b5a901a358996343cfa03a1",
+          "source": "sources/4f0a7bce1b9b5bd28b5a901a358996343cfa03a1.blob",
+          "sha256": "db3334747313e216c18b67739fe89ec9de5f7513a44f7cf7e098caa1f26cd7ba",
+          "size_bytes": 27456,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/persist/gson/GsonUtils.java",
+          "blob_id": "98a4bdbe4e3162327487240fa56bf63ff3d5c298",
+          "source": "sources/98a4bdbe4e3162327487240fa56bf63ff3d5c298.blob",
+          "sha256": "c44dbc69858c00845f6299c2207accde669fc468bbf7d38681dfcf49f1a6c2c1",
+          "size_bytes": 57090,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/test/java/org/apache/doris/backup/RestoreJobTest.java",
+          "blob_id": "75d211b39a4da9a245fb01c83fdc2865a1316aaf",
+          "source": "sources/75d211b39a4da9a245fb01c83fdc2865a1316aaf.blob",
+          "sha256": "20956d658917024598e06a5aacb2c6305d96ad0eaf6c0eb57d5a7f831b66fe35",
+          "size_bytes": 12734,
+          "role": "test_clue_pending_assertion_review"
+        },
+        {
+          "path": "fe/fe-core/src/test/java/org/apache/doris/cloud/backup/CloudRestoreJobTest.java",
+          "blob_id": "b38ada93ea88840b911f883a4b3a04457887ff7b",
+          "source": "sources/b38ada93ea88840b911f883a4b3a04457887ff7b.blob",
+          "sha256": "e47b780764dcfea68e21ac8e98a1c9c1393925350037ee7949b10539c4f4665e",
+          "size_bytes": 11080,
+          "role": "test_clue_pending_assertion_review"
+        }
+      ],
+      "analyst_observations": [
+        "RestoreJob serializes replica allocation and properties; a missing-persistence-only explanation is contradicted.",
+        "GsonUtils invokes the dynamic GsonPostProcessable hook; CloudRestoreJob overrides it without super.gsonPostProcess, unlike the parent reserveReplica restoration.",
+        "Cloud resetTabletForRestore ignores replicaAlloc but creates a CloudReplica; this may be deliberate Cloud allocation semantics, not evidence that source allocation must be copied."
+      ],
+      "remaining_evidence_gaps": [
+        "Need actual replay class and before/after reserveReplica/properties/replica allocation metadata; do not equate two competing mechanisms.",
+        "Existing RestoreJobTest and CloudRestoreJobTest are unreviewed test clues, not required tests."
+      ],
+      "historical_development_not_held_out": true,
+      "original_predictions_preserved": true,
+      "new_human_approval": null,
+      "runtime_executed": false
+    },
+    {
+      "case_id": "historical-storage-68715-v1",
+      "baseline_commit": "0c29961f45ee976ef61c6a5dfe7b38b40a6ec131",
+      "input": "inputs/input.json",
+      "input_sha256": "bf0ecf0f76f1039906bde5fd4904b60b80f78b33be2882e6a03ad67fd426b453",
+      "sources": [
+        {
+          "path": "be/src/storage/key_coder.h",
+          "blob_id": "f8d8a1e009b84ab2264ce1e7edde2d437344df48",
+          "source": "sources/f8d8a1e009b84ab2264ce1e7edde2d437344df48.blob",
+          "sha256": "642c4f372679e80504f919e1f0f2e99681f55123a0449fe59a74394d27a7c9db",
+          "size_bytes": 21897,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "be/src/storage/key_coder.cpp",
+          "blob_id": "2d8d7ab1b80e0594aeb1b7e85372667dd84fe34f",
+          "source": "sources/2d8d7ab1b80e0594aeb1b7e85372667dd84fe34f.blob",
+          "sha256": "b3274b916f8efab358dd12e7fa68fa1dadfa10f9305a0e2bfd3c0cf82952c273",
+          "size_bytes": 3825,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "be/src/storage/index/inverted/inverted_index_writer.cpp",
+          "blob_id": "758d6ff812b47a138c778cd224675c31791121d8",
+          "source": "sources/758d6ff812b47a138c778cd224675c31791121d8.blob",
+          "sha256": "cb682b75221907406c8404b9a7ce3e99ce5a5d6dbd54285302dcc651395356cd",
+          "size_bytes": 34751,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "be/src/storage/index/inverted/inverted_index_reader.cpp",
+          "blob_id": "84e2f110b661d875955fb74123d5221dbd15ae1a",
+          "source": "sources/84e2f110b661d875955fb74123d5221dbd15ae1a.blob",
+          "sha256": "f5eff56985fe40db86dca3848aa0b69d6e7e53ee4fb181ae2e052182507cf33e",
+          "size_bytes": 60718,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "be/src/storage/index/bkd_field_encoding.h",
+          "blob_id": "d89ba3a8d7422d275da787759f91b00bec4eae1d",
+          "source": "sources/d89ba3a8d7422d275da787759f91b00bec4eae1d.blob",
+          "sha256": "7467abb73e15becb9d509e7602a3acfcbbed0e363374a828d54cdcca5fb78348",
+          "size_bytes": 1912,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "be/src/storage/index/bkd_field_encoding.cpp",
+          "blob_id": "ba50871897e1ea76d30c6f079242861a0eff1b41",
+          "source": "sources/ba50871897e1ea76d30c6f079242861a0eff1b41.blob",
+          "sha256": "4e2c6ce8cef672bbb5c68be37cb3cd04e43dafe1aeafd09d88785672ca2bc6d4",
+          "size_bytes": 3561,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "be/test/storage/key_coder_test.cpp",
+          "blob_id": "07d3f5021eb3aa297fa7df0aae037aee5184ab42",
+          "source": "sources/07d3f5021eb3aa297fa7df0aae037aee5184ab42.blob",
+          "sha256": "ef230d6ebd4a6e9dd9fc4a06cf2d6244c6e21b81b720c64f1fc1fdcbc9b02b0d",
+          "size_bytes": 95145,
+          "role": "test_clue_pending_assertion_review"
+        },
+        {
+          "path": "be/test/storage/segment/inverted_index_reader_test.cpp",
+          "blob_id": "a2ca5d29ac99b89705c1633619ed7f6836de1d06",
+          "source": "sources/a2ca5d29ac99b89705c1633619ed7f6836de1d06.blob",
+          "sha256": "6a8282f5985ea9642936bcc27452bb21dec562b7f63cbed68edb769f6d20c394",
+          "size_bytes": 256990,
+          "role": "test_clue_pending_assertion_review"
+        }
+      ],
+      "analyst_observations": [
+        "Writer add_value uses full_encode_ascending; reader equality constructs both closed bounds through encode_bkd_field_ascending.",
+        "The shared BKD helper dispatches by index field type and delegates to the key coder; correct type dispatch does not normalize signed zero.",
+        "Existing FloatOrdering/FloatSpecialValues explicitly expect distinct -0 and +0 encodings. Global coder normalization may violate that contract; inspect predicate range normalization and SQL equality semantics before choosing a modification side."
+      ],
+      "remaining_evidence_gaps": [
+        "Need end-to-end indexed-versus-scan results on the reported baseline; no Doris service was started.",
+        "The original autonomous prediction did not discover this chain. New analyst evidence is supplemental, not a replacement prediction or independent label."
+      ],
+      "historical_development_not_held_out": true,
+      "original_predictions_preserved": true,
+      "new_human_approval": null,
+      "runtime_executed": false
+    },
+    {
+      "case_id": "historical-auth-61631-v1",
+      "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+      "input": "inputs/historical-auth-61631-v1.json",
+      "input_sha256": "08aece47e4d907ccdc59c8713750680231c01d7f2b7a59b827e948a82bc0d42e",
+      "sources": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/CheckPrivileges.java",
+          "blob_id": "b65f7245ca7603827e2c9e925deaaaff257b96ec",
+          "source": "sources/b65f7245ca7603827e2c9e925deaaaff257b96ec.blob",
+          "sha256": "e73902b174ce94879cd9b69edb1cc920e75d6fd317ddb5fa7b11f1e6ab1c0ee0",
+          "size_bytes": 5624,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/ColumnPruning.java",
+          "blob_id": "cc2eb7d2057dce85b25374781654f33137d67326",
+          "source": "sources/cc2eb7d2057dce85b25374781654f33137d67326.blob",
+          "sha256": "02e89fc607112e593f0fc14bd0bbdf9f8145346d95e1931fb54121e6d52444b6",
+          "size_bytes": 27714,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/UserAuthentication.java",
+          "blob_id": "6bfe9efb3d4c1d90bcaffbdb94dbe99ccd6b8248",
+          "source": "sources/6bfe9efb3d4c1d90bcaffbdb94dbe99ccd6b8248.blob",
+          "sha256": "1572aae2e866546c2f6843bde4656401f074dbd3266d291c96615c3c365b8b86",
+          "size_bytes": 2843,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/AccessControllerManager.java",
+          "blob_id": "121d5a1f3949937f11017614ddb91a9ffd920d96",
+          "source": "sources/121d5a1f3949937f11017614ddb91a9ffd920d96.blob",
+          "sha256": "05815f60b414e07c8dfddb5458ef3121adad8de28e498d0879edbd4339361a14",
+          "size_bytes": 16637,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java",
+          "blob_id": "9ed9daa08f8604df6c025f3ea98e3ebe91ba7ce4",
+          "source": "sources/9ed9daa08f8604df6c025f3ea98e3ebe91ba7ce4.blob",
+          "sha256": "dfa6edbde8cd5419ee3ab364ffd5dcfd8c0e3c9a8e53ef84f466113a7faa89ea",
+          "size_bytes": 16405,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/Rewriter.java",
+          "blob_id": "a814d903a3421784aa6c7ad843a98731705b2b48",
+          "source": "sources/a814d903a3421784aa6c7ad843a98731705b2b48.blob",
+          "sha256": "376d8433c3ac93823dfcfc8d378f6167e5f9a5f237f2d159a857d36e41331cf7",
+          "size_bytes": 59370,
+          "role": "source_duty_evidence_not_edit_permission"
+        }
+      ],
+      "analyst_observations": [
+        "核对 Rewriter 安装 CheckPrivileges、继承 ColumnPruning 的 CTE producer/consumer 访问分派。",
+        "核对 checkColumnPrivileges → UserAuthentication.checkPermission → checkColumnsPriv → checkColsPriv。",
+        "区分职责修改点、必须核对的继承/授权实现和普通上下文；静态链不证明 Ranger 实际部署或运行绕过。",
+        "自动检索尚未完整找到 CheckPrivileges；这些是冻结预测后的人工补查，不计自主发现。"
+      ],
+      "remaining_evidence_gaps": [
+        "Existing human source-role approvals remain valid; this package adds no approval or coverage classification.",
+        "61631 retains its reviewer-confirmed FE analysis/rewrite domain, not relabeled to fill auth/transaction.",
+        "An explicit permission call in one method is not proof of runtime authorization or the absence of upstream checks."
+      ],
+      "historical_development_not_held_out": true,
+      "original_predictions_preserved": true,
+      "new_human_approval": null,
+      "runtime_executed": false
+    },
+    {
+      "case_id": "historical-auth-67345-v1",
+      "baseline_commit": "4a9956e0a9355407b0388001b1f1d7c70ea22cd0",
+      "input": "inputs/historical-auth-67345-v1.json",
+      "input_sha256": "f7ffe3ea84cfa0e94952e3368161918bd16c253d64aa9d6db669fd7f018895b8",
+      "sources": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ExplainDictionaryCommand.java",
+          "blob_id": "c6a6fa449c727a94835154cf1e53e1b1833d0101",
+          "source": "sources/c6a6fa449c727a94835154cf1e53e1b1833d0101.blob",
+          "sha256": "b56eb50724df207e0ed57f47d9b2addd57e6b6886e51c5f8f5471f37ed916594",
+          "size_bytes": 3601,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowDictionariesCommand.java",
+          "blob_id": "a5b332ced4dbd262f03e9e528c39893d0d53ac89",
+          "source": "sources/a5b332ced4dbd262f03e9e528c39893d0d53ac89.blob",
+          "sha256": "538dc5e95eb4521911edcb475df3d32268e74053f7a7f8df887ce44d83e719dc",
+          "size_bytes": 5009,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowCommand.java",
+          "blob_id": "39f91cfa544728ee4952b7ad3c5198296554ccac",
+          "source": "sources/39f91cfa544728ee4952b7ad3c5198296554ccac.blob",
+          "sha256": "b24ed5a4cb5c646702bfdd14e2b72073b23490cb6717800c2f1893c7cf4a0dd6",
+          "size_bytes": 4701,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/dictionary/DictionaryManager.java",
+          "blob_id": "b389f4756c1efc4e6bb77f72c5d641a7e17e0c0e",
+          "source": "sources/b389f4756c1efc4e6bb77f72c5d641a7e17e0c0e.blob",
+          "sha256": "72f2dc1fda3592548ad1061d8bcf925f00e438d72acaa1ee33c2ff7a0cc3e37d",
+          "size_bytes": 43557,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/qe/StmtExecutor.java",
+          "blob_id": "7645633095154a1d56aaffc65300dad8909cb734",
+          "source": "sources/7645633095154a1d56aaffc65300dad8909cb734.blob",
+          "sha256": "4c23c51968266cfbe2098565b32fcc0a94d9832261cb9a1508db373127b37ac9",
+          "size_bytes": 122898,
+          "role": "source_duty_evidence_not_edit_permission"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+          "blob_id": "b27aa93a45f68c33546c3ffcdf2300a1015335ff",
+          "source": "sources/b27aa93a45f68c33546c3ffcdf2300a1015335ff.blob",
+          "sha256": "29f048bff711d034d4d8728e0f4fc843d61ed87805d88b94bf10e7f845e0f3c6",
+          "size_bytes": 489259,
+          "role": "source_duty_evidence_not_edit_permission"
+        }
+      ],
+      "analyst_observations": [
+        "核对 SQL visitor → Command.run/ShowCommand.run → 两个 doRun → DictionaryManager。",
+        "入口与 manager 层缺少权限调用仅是本层证据；仍须检查上游是否另有统一授权，不把缺调用当完整运行证明。",
+        "必要 companion 是必须核对的证据，不表示这些生产文件都应修改；保留两个命令的覆盖差异。",
+        "分开记录自主入口/typed receiver 发现和人工补充的 parent/executor 调查。"
+      ],
+      "remaining_evidence_gaps": [
+        "Existing human source-role approvals remain valid; this package adds no approval or coverage classification.",
+        "61631 retains its reviewer-confirmed FE analysis/rewrite domain, not relabeled to fill auth/transaction.",
+        "An explicit permission call in one method is not proof of runtime authorization or the absence of upstream checks."
+      ],
+      "historical_development_not_held_out": true,
+      "original_predictions_preserved": true,
+      "new_human_approval": null,
+      "runtime_executed": false
+    }
+  ],
+  "signed_zero_probe": {
+    "scope": "host_semantic_probe_extracted_methods_not_doris_runtime",
+    "compiler": "Homebrew clang version 16.0.6\nTarget: arm64-apple-darwin25.5.0\nThread model: posix\nInstalledDir: /opt/homebrew/Homebrew/opt/llvm@16/bin\n",
+    "compile_flags": [
+      "-std=c++17",
+      "-O0"
+    ],
+    "methods": [
+      {
+        "line": 365,
+        "sha256": "cf73dcb9b7f7f0250d6ff266277fd342db062f739d5c602fff7907a7a8f7adea"
+      },
+      {
+        "line": 408,
+        "sha256": "319e0230805b995f0394f53835caf353e7b4caee39feea97ed20c16729e19c99"
+      },
+      {
+        "line": 422,
+        "sha256": "124fd7d3af386610521f39e5c2b521aec5878f91d92ca90d70c51ea72a6f6299"
+      }
+    ],
+    "runtime_cluster_reproduction": false,
+    "unique_fix_side_determined": false
+  },
+  "quality_cases_added": 0,
+  "source_labels_added": 0,
+  "required_tests": [],
+  "allowed_files": [],
+  "automatic_mutation_authorized": false,
+  "runtime_executed": false,
+  "release_ready": false
+}

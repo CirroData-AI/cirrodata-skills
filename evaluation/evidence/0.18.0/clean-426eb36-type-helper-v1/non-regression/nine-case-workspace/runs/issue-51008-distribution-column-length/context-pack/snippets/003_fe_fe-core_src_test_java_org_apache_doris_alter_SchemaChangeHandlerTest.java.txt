@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/alter/SchemaChangeHandlerTest.java
+score=331.0 bucket=supporting priority=high
+reason=Token overlap: alter, before, change, column, fe_fe_core_src_test_java_org_apache_doris_alter_schema_change_handler_test_java, handler, modify, schema, schema_change_handler_test, table | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path token group:change,schema | semantic symbol term:execute,schemaChange
+
+## lines 29-65: matched class symbol SchemaChangeHandlerTest
+   29: import org.apache.doris.catalog.OlapTable;
+   30: import org.apache.doris.catalog.Table;
+   31: import org.apache.doris.common.FeConstants;
+   32: import org.apache.doris.common.jmockit.Deencapsulation;
+   33: import org.apache.doris.utframe.TestWithFeService;
+   34: 
+   35: import com.google.common.collect.Maps;
+   36: import com.google.common.collect.Sets;
+   37: import mockit.Expectations;
+   38: import mockit.Injectable;
+   39: import org.apache.logging.log4j.LogManager;
+   40: import org.apache.logging.log4j.Logger;
+   41: import org.junit.Assert;
+   42: import org.junit.jupiter.api.Assertions;
+   43: import org.junit.jupiter.api.Test;
+   44: 
+   45: import java.util.Map;
+   46: 
+   47: public class SchemaChangeHandlerTest extends TestWithFeService {
+   48:     private static final Logger LOG = LogManager.getLogger(SchemaChangeHandlerTest.class);
+   49:     private int jobSize = 0;
+   50: 
+   51:     @Override
+   52:     protected void runBeforeAll() throws Exception {
+   53:         FeConstants.default_scheduler_interval_millisecond = 10;
+   54:         // create database db1
+   55:         createDatabase("test");
+   56: 
+   57:         // create tables
+   58:         String createAggTblStmtStr = "CREATE TABLE IF NOT EXISTS test.sc_agg (\n" + "user_id LARGEINT NOT NULL,\n"
+   59:                 + "date DATE NOT NULL,\n" + "city VARCHAR(20),\n" + "age SMALLINT,\n" + "sex TINYINT,\n"
+   60:                 + "last_visit_date DATETIME REPLACE DEFAULT '1970-01-01 00:00:00',\n" + "cost BIGINT SUM DEFAULT '0',\n"
+   61:                 + "max_dwell_time INT MAX DEFAULT '0',\n" + "min_dwell_time INT MIN DEFAULT '99999')\n"
+   62:                 + "AGGREGATE KEY(user_id, date, city, age, sex)\n" + "DISTRIBUTED BY HASH(user_id) BUCKETS 1\n"
+   63:                 + "PROPERTIES ('replication_num' = '1', 'light_schema_change' = 'true');";
+   64:         createTable(createAggTblStmtStr);
+   65: 
+
+## lines 87-123: matched method symbol waitAlterJobDone
+   87:         createTable(createAggTblStmtStrForStruct);
+   88: 
+   89:         String createUniqTblStmtStrForStruct = "CREATE TABLE IF NOT EXISTS test.sc_uniq_s (\n"
+   90:                 + "user_id LARGEINT NOT NULL,\n"
+   91:                 + "username VARCHAR(50) NOT NULL,\n" + "city VARCHAR(20),\n" + "age SMALLINT,\n" + "sex TINYINT,\n"
+   92:                 + "phone LARGEINT,\n" + "address VARCHAR(500),\n" + "register_time DATETIME)\n"
+   93:                 + "UNIQUE  KEY(user_id, username)\n" + "DISTRIBUTED BY HASH(user_id) BUCKETS 1\n"
+   94:                 + "PROPERTIES ('replication_num' = '1', 'light_schema_change' = 'true',\n"
+   95:                 + "'enable_unique_key_merge_on_write' = 'true');";
+   96:         createTable(createUniqTblStmtStrForStruct);
+   97: 
+   98:         String createDupTblStmtStrForStruct = "CREATE TABLE IF NOT EXISTS test.sc_dup_s (\n" + "timestamp DATETIME,\n"
+   99:                 + "type INT,\n" + "error_code INT,\n" + "error_msg VARCHAR(1024),\n" + "op_id BIGINT,\n"
+  100:                 + "op_time DATETIME)\n" + "DUPLICATE  KEY(timestamp, type)\n" + "DISTRIBUTED BY HASH(type) BUCKETS 1\n"
+  101:                 + "PROPERTIES ('replication_num' = '1', 'light_schema_change' = 'true');";
+  102:         createTable(createDupTblStmtStrForStruct);
+  103:     }
+  104: 
+  105:     private void waitAlterJobDone(Map<Long, AlterJobV2> alterJobs) throws Exception {
+  106:         for (AlterJobV2 alterJobV2 : alterJobs.values()) {
+  107:             while (!alterJobV2.getJobState().isFinalState()) {
+  108:                 LOG.info("alter job {} is running. state: {}", alterJobV2.getJobId(), alterJobV2.getJobState());
+  109:                 Thread.sleep(1000);
+  110:             }
+  111:             LOG.info("alter job {} is done. state: {}", alterJobV2.getJobId(), alterJobV2.getJobState());
+  112:             Assert.assertEquals(AlterJobV2.JobState.FINISHED, alterJobV2.getJobState());
+  113: 
+  114:             Database db = Env.getCurrentInternalCatalog().getDbOrMetaException(alterJobV2.getDbId());
+  115:             OlapTable tbl = (OlapTable) db.getTableOrMetaException(alterJobV2.getTableId(), Table.TableType.OLAP);
+  116:             while (tbl.getState() != OlapTable.OlapTableState.NORMAL) {
+  117:                 Thread.sleep(1000);
+  118:             }
+  119:         }
+  120:     }
+  121: 
+  122:     private void executeAlterAndVerify(String alterStmt, OlapTable tbl, String expectedStruct, int expectSchemaVersion,
+  123:             String columnName) throws Exception {
+
+## lines 126-162: matched method symbol expectException
+  126:         waitAlterJobDone(Env.getCurrentEnv().getSchemaChangeHandler().getAlterJobsV2());
+  127:         jobSize++;
+  128: 
+  129:         tbl.readLock();
+  130:         try {
+  131:             Column column = tbl.getColumn(columnName);
+  132:             Assertions.assertTrue(column.getType().toSql().toLowerCase().contains(expectedStruct.toLowerCase()),
+  133:                     "Actual struct: " + column.getType().toSql());
+  134:             // then check schema version increase
+  135:             MaterializedIndexMeta indexMeta = tbl.getIndexMetaByIndexId(tbl.getBaseIndexId());
+  136:             int schemaVersion = indexMeta.getSchemaVersion();
+  137:             LOG.info("schema version: {}", schemaVersion);
+  138:             Assertions.assertEquals(expectSchemaVersion, schemaVersion);
+  139:         } finally {
+  140:             tbl.readUnlock();
+  141:         }
+  142:     }
+  143: 
+  144:     private void expectException(String alterStmt, String expectedErrorMsg) {
+  145:         try {
+  146:             AlterTableStmt stmt = (AlterTableStmt) parseAndAnalyzeStmt(alterStmt);
+  147:             Env.getCurrentEnv().getAlterInstance().processAlterTable(stmt);
+  148:             waitAlterJobDone(Env.getCurrentEnv().getSchemaChangeHandler().getAlterJobsV2());
+  149:             Assertions.fail("Expected exception: " + expectedErrorMsg);
+  150:         } catch (Exception e) {
+  151:             System.out.println(e.getMessage());
+  152:             Assertions.assertTrue(e.getMessage().contains(expectedErrorMsg),
+  153:                     "Actual error: " + e.getMessage() + "\nExpected: " + expectedErrorMsg);
+  154:         }
+  155:     }
+  156: 
+  157:     // In this test we should cover this following cases:
+  158:     //  Positive Test Case
+  159:     //    3.1 add sub-column
+  160:     //    3.2 add sub-columns
+  161:     //    3.3 add sub-column + lengthen sub-varchar-column
+  162:     //  Negative Test Case

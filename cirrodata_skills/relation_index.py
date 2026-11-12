@@ -11,6 +11,39 @@ from .index_binding import validate_index, RELATION_SCHEMA, IndexBindingError
 from .source_clues import TOKENS
 
 
+RELATION_BYTE_LIMIT = 64 * 1024 * 1024
+RELATION_RECORD_LIMIT = 100000
+RELATION_LINE_LIMIT = 1024 * 1024
+
+
+def read_relation_records(path: Path) -> list[dict]:
+    """Bound the larger multi-branch metadata, without an unbounded read_text.
+
+    Actual interfaces add records in large 4.x trees. The metadata file budget
+    is explicit and separate from unchanged source/read/question budgets.
+    """
+    if path.stat().st_size > RELATION_BYTE_LIMIT:
+        raise IndexBindingError('RELATION_INDEX_BUDGET: relation file exceeds 64 MiB')
+    records, total = [], 0
+    with path.open('rb') as stream:
+        while True:
+            line = stream.readline(RELATION_LINE_LIMIT + 1)
+            if not line:
+                break
+            total += len(line)
+            if total > RELATION_BYTE_LIMIT or len(line) > RELATION_LINE_LIMIT:
+                raise IndexBindingError('RELATION_INDEX_BUDGET: byte or per-record bound exceeded')
+            if not line.strip():
+                continue
+            if len(records) == RELATION_RECORD_LIMIT:
+                raise IndexBindingError('RELATION_INDEX_BUDGET: record count exceeds 100000')
+            record = json.loads(line)
+            if not isinstance(record, dict):
+                raise IndexBindingError('RELATION_INDEX_FORMAT: object record required')
+            records.append(record)
+    return records
+
+
 def navigation_keys(problem: str) -> list[str]:
     """Literal input anchors only; no issue-specific paths or root-cause hints."""
     routes = re.findall(r'(/api/(?:[A-Za-z0-9_{}:.-]+/)*[A-Za-z0-9_{}:.-]+)', problem)
@@ -21,6 +54,17 @@ def navigation_keys(problem: str) -> list[str]:
     entries = ['load'] if re.search(r'\bLOAD\s+DATA\b', problem, re.I) else []
     paths = re.findall(r'(?<![\w/.])(?:[\w.-]+/)+[\w.-]+\.(?:cpp|cc|h|hpp|java|groovy|cmake|txt)\b', problem)
     return sorted(set(routes + grammar + entries + paths))[:32]
+
+
+def discovery_anchor(record: dict) -> bool:
+    """Interface implementation is a navigation fact, not extra issue relevance.
+
+    Keep it in relation evidence and exact-read parent/member navigation. An
+    independently matched file is not excluded; only this edge's rank donation
+    is disabled, so framework markers cannot displace business evidence.
+    """
+    return not (record['kind'] == 'java_inheritance'
+                and record.get('link_basis') == 'explicit_implements')
 
 
 def route_matches(template: str, actual: str) -> bool:
@@ -182,13 +226,17 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
 
 def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> tuple[list[dict], dict]:
     binding = validate_index(repo, index, baseline)
+    # Old bytes remain verifiable and frozen reports stay readable. Fresh
+    # navigation must not consume the old generic-bound-as-parent extraction.
+    version = re.search(r'-v(\d+)\.(\d+)-', binding.get('producer_version', ''))
+    if version and tuple(map(int, version.groups())) < (2, 29):
+        raise IndexBindingError('RELATION_JAVA_SUPERTYPE_REBUILD_REQUIRED: old extractor can confuse '
+                                'generic bounds with supertype clauses; rebuild with v2.29 or newer')
     if binding['schema_version'] != RELATION_SCHEMA:
         raise IndexBindingError('RELATION_INDEX_MISSING: rebuild the shared index with relation extraction')
     path = index / 'relations.jsonl'
-    if path.stat().st_size > 33554432:
-        raise IndexBindingError('RELATION_INDEX_BUDGET: relation file exceeds 32 MiB')
     wanted = {key if key.startswith('/api/') else key.lower() for key in keys}
-    records = [json.loads(line) for line in path.read_text().splitlines() if line]
+    records = read_relation_records(path)
     qualified_types = {}
     for item in records:
         if item['kind'] == 'java_type_definition':

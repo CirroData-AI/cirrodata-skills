@@ -17,7 +17,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCES = tuple('cirrodata_skills/' + name + '.py' for name in (
     'java_written_types', 'java_entry_navigation', 'business_navigation',
     'deferred_source_navigation', 'helper_call_evidence', 'test_helper_clues',
-    'localization_investigation'))
+    'localization_investigation', 'java_inherited_calls', 'helper_fragment_review',
+    'investigation_feedback', 'java_navigation', 'java_local_calls', 'java_state_navigation',
+    'groovy_body_navigation', 'relation_index'))
 
 
 def sha(path):
@@ -88,6 +90,10 @@ def probe(output, mappings, prior_reports):
             paths_added=sorted(set(new_paths) - set(old_paths)), paths_removed=sorted(set(old_paths) - set(new_paths)),
             prior_source_bytes=old['budget']['inspected_bytes'], source_bytes=current['budget']['inspected_bytes'],
             signature_user_candidates=sum(len(e.get('signature_user_candidates', [])) for e in entries),
+            inherited_call_candidates=sum(len(e.get('inherited_call_candidates', [])) for e in entries),
+            inherited_parent_questions=[q for q in questions if q.get('written_dependency', {}).get('inherited_call_candidates')],
+            state_peer_candidates=sum(len(e.get('state_peer_candidates', [])) for e in entries),
+            state_peer_questions=[q for q in questions if q.get('written_dependency', {}).get('state_relation_evidence')],
             typed_user_questions=[q for q in questions if q.get('written_dependency', {}).get('type_reference_evidence')],
             test_helper_candidates=current['budget'].get('unreviewed_sql_helper_tests', []))
     assert before == {path: sha(ROOT / path) for path in SOURCES}

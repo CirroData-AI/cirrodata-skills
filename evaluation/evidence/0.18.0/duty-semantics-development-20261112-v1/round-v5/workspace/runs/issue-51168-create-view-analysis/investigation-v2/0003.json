@@ -1,0 +1,71 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "issue-51168-create-view-analysis",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "347c519ab51e5f8befd02c3471fa2d2aa6f74e3ffecf2d490ba158b3cdae80fa",
+  "parent_sha256": "423963c34276d5969eeb29e1caaea74954bc8550275cfee52205e8fc8a7cd0e5",
+  "request_sha256": "91870f96c5b35b2b576d13645f664c8119b92a9920d2a052d828186bb425e9cf",
+  "sequence": 3,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+      "blob_id": "f8a1678bf4225541dd4cdf4d5162ecc4f63a9453",
+      "offset": 13512,
+      "length": 8192,
+      "terms": [
+        "remove"
+      ],
+      "text": "    public static void remove() {\n        threadLocalInfo.remove();\n    }\n\n    public void setIsSend(boolean isSend) {\n        this.isSend = isSend;\n    }\n\n    public boolean isSend() {\n        return this.isSend;\n    }\n\n    public void addLastDBOfCatalog(String catalog, String db) {\n        lastDBOfCatalog.put(catalog, db);\n    }\n\n    public String getLastDBOfCatalog(String catalog) {\n        return lastDBOfCatalog.get(catalog);\n    }\n\n    public String removeLastDBOfCatalog(String catalog) {\n        return lastDBOfCatalog.get(catalog);\n    }\n\n    // Used by COM_RESET_CONNECTION\n    public void clearLastDBOfCatalog() {\n        lastDBOfCatalog.clear();\n    }\n\n    public void setNotEvalNondeterministicFunction(boolean notEvalNondeterministicFunction) {\n        this.notEvalNondeterministicFunction = notEvalNondeterministicFunction;\n    }\n\n    public boolean notEvalNondeterministicFunction() {\n        return notEvalNondeterministicFunction;\n    }\n\n    public ConnectType getConnectType() {\n        return connectType;\n    }\n\n    public void init() {\n        state = new QueryState();\n        returnRows = 0;\n        isKilled = false;\n        sessionVariable = VariableMgr.newSessionVariable();\n        userVars = new HashMap<>();\n        command = MysqlCommand.COM_SLEEP;\n        if (Config.use_fuzzy_session_variable) {\n            sessionVariable.initFuzzyModeVariables();\n        }\n\n        sessionId = UUID.randomUUID().toString();\n        if (!FeConstants.runningUnitTest) {\n            Env.getCurrentEnv().registerSessionInfo(sessionId);\n        }\n    }\n\n    public ConnectContext() {\n        this(null);\n    }\n\n    public ConnectContext(StreamConnection connection) {\n        this(connection, false);\n    }\n\n    public ConnectContext(StreamConnection connection, boolean isProxy, String sessionId) {\n        this(connection, isProxy);\n        // used for binding new created temporary table with its original session\n        this.sessionId = sessionId;\n    }\n\n    public ConnectContext(StreamConnection connection, boolean isProxy) {\n        connectType = ConnectType.MYSQL;\n        serverCapability = MysqlCapability.DEFAULT_CAPABILITY;\n        if (connection != null) {\n            mysqlChannel = new MysqlChannel(connection, this);\n        } else if (isProxy) {\n            mysqlChannel = new ProxyMysqlChannel();\n            this.isProxy = isProxy;\n        } else {\n            mysqlChannel = new DummyMysqlChannel();\n        }\n        init();\n    }\n\n    public ConnectContext cloneContext() {\n        ConnectContext context = new ConnectContext();\n        context.mysqlChannel = mysqlChannel;\n        context.setSessionVariable(VariableMgr.cloneSessionVariable(sessionVariable)); // deep copy\n        context.setEnv(env);\n        context.setDatabase(currentDb);\n        context.setQualifiedUser(qualifiedUser);\n        context.setCurrentUserIdentity(currentUserIdentity);\n        context.setProcedureExec(exec);\n        return context;\n    }\n\n    public boolean isTxnModel() {\n        return txnEntry != null && txnEntry.isTxnModel();\n    }\n\n    public boolean isInsertValuesTxnIniting() {\n        return txnEntry != null && txnEntry.isInsertValuesTxnIniting();\n    }\n\n    public void addPreparedStatementContext(String stmtName, PreparedStatementContext ctx) throws UserException {\n        if (!sessionVariable.enableServeSidePreparedStatement) {\n            throw new UserException(\"Failed to do prepared command, server side prepared statement is disabled\");\n        }\n        if (this.preparedStatementContextMap.size() > sessionVariable.maxPreparedStmtCount) {\n            throw new UserException(\"Failed to create a server prepared statement\"\n                    + \" possibly because there are too many active prepared statements on server already.\"\n                    + \"set max_prepared_stmt_count with larger number than \" + sessionVariable.maxPreparedStmtCount);\n        }\n        this.preparedStatementContextMap.put(stmtName, ctx);\n        incPreparedStmtId();\n    }\n\n    public void removePrepareStmt(String stmtName) {\n        this.preparedStatementContextMap.remove(stmtName);\n    }\n\n    public PreparedStatementContext getPreparedStementContext(String stmtName) {\n        return this.preparedStatementContextMap.get(stmtName);\n    }\n\n    public void closeTxn() {\n        if (isTxnModel()) {\n            try {\n                txnEntry.abortTransaction();\n            } catch (Exception e) {\n                LOG.error(\"db: {}, txnId: {}, rollback error.\", currentDb,\n                        txnEntry.getTransactionId(), e);\n            }\n            txnEntry = null;\n        }\n    }\n\n    public long getStmtId() {\n        return stmtId;\n    }\n\n    public long getPreparedStmtId() {\n        return preparedStmtId;\n    }\n\n    public void incPreparedStmtId() {\n        ++preparedStmtId;\n    }\n\n    public long getBackendId() {\n        return backendId;\n    }\n\n    public void setBackendId(long backendId) {\n        this.backendId = backendId;\n    }\n\n    public TUniqueId getLoadId() {\n        return loadId;\n    }\n\n    public void setLoadId(TUniqueId loadId) {\n        this.loadId = loadId;\n    }\n\n    public void setStreamLoadInfo(LoadTaskInfo streamLoadInfo) {\n        this.streamLoadInfo = streamLoadInfo;\n    }\n\n    public LoadTaskInfo getStreamLoadInfo() {\n        return streamLoadInfo;\n    }\n\n    public void setStmtId(long stmtId) {\n        this.stmtId = stmtId;\n    }\n\n    public long getForwardedStmtId() {\n        return forwardedStmtId;\n    }\n\n    public void setForwardedStmtId(long forwardedStmtId) {\n        this.forwardedStmtId = forwardedStmtId;\n    }\n\n    public String getRemoteIP() {\n        return remoteIP;\n    }\n\n    public void setRemoteIP(String remoteIP) {\n        this.remoteIP = remoteIP;\n    }\n\n    public void setQueryDetail(QueryDetail queryDetail) {\n        this.queryDetail = queryDetail;\n    }\n\n    public QueryDetail getQueryDetail() {\n        return queryDetail;\n    }\n\n    public AuditEventBuilder getAuditEventBuilder() {\n        return auditEventBuilder;\n    }\n\n    public void setThreadLocalInfo() {\n        threadLocalInfo.set(this);\n    }\n\n    public long getCurrentDbId() {\n        return currentDbId;\n    }\n\n    public TransactionEntry getTxnEntry() {\n        return txnEntry;\n    }\n\n    public void setTxnEntry(TransactionEntry txnEntry) {\n        this.txnEntry = txnEntry;\n    }\n\n    public void setEnv(Env env) {\n        this.env = env;\n        defaultCatalog = env.getInternalCatalog().getName();\n    }\n\n    public void setUserVar(SetVar setVar) {\n        userVars.put(setVar.getVariable().toLowerCase(), setVar.getResult());\n    }\n\n    public @Nullable Literal getLiteralForUserVar(String varName) {\n        varName = varName.toLowerCase();\n        if (userVars.containsKey(varName)) {\n            LiteralExpr literalExpr = userVars.get(varName);\n            if (literalExpr instanceof BoolLiteral) {\n                return Literal.of(((BoolLiteral) literalExpr).getValue());\n            } else if (literalExpr instanceof IntLiteral) {\n                return Literal.of(((IntLiteral) literalExpr).getValue());\n            } else if (literalExpr instanceof FloatLiteral) {\n                return Literal.of(((FloatLiteral) literalExpr).getValue());\n            } else if (literalExpr instanceof DecimalLiteral) {\n                return Literal.of(((DecimalLiteral) literalExpr).getValue());\n            } else if (literalExpr instanceof StringLiteral) {\n                return Literal.of(((StringLiteral) literalExpr).getValue());\n            } else if (literalExpr instanceof NullLiteral) {\n                return Literal.of(null);\n            } else {\n                return Literal.of(literalExpr.getStringValue());\n            }\n        } else {\n            // If there are no such user defined var, just return the NULL value.\n            return Literal.of(null);\n        }\n    }\n\n    // Get variable value through variable name, used to satisfy statement like `SELECT @@comment_version`\n    public void fillValueForUserDefinedVar(VariableExpr desc) {\n        String varName = desc.getName().toLowerCase();\n        if (userVars.containsKey(varName)) {\n            LiteralExpr literalExpr = userVars.get(v",
+      "excerpt_sha256": "828a71eb0b9a138ab7784fe975882687b5a8db656f214abe8775af8fe6021344",
+      "line_start": 340,
+      "symbols": [
+        {
+          "term": "remove",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "remove",
+          "kind": "code_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "remove",
+          "kind": "code_reference",
+          "line": 121,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "f4c3dcba2dedca167ff27a1c75c095f82be8a97932d68b6b243d0d66dd9e8bfc",
+  "round_read_bytes": 55841,
+  "cumulative_read_bytes": 74018,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+      "term": "remove",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+      "term": "remove",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

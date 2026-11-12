@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java
+score=254.5 bucket=supporting priority=high
+reason=Token overlap: analysis, arithmetic, code, function, int, int_divide, integer, sql, table | Exact identifier overlap: int_divide | Exact identifier overlap: int_divide (file content) | semantic path term:analysis | semantic symbol term:analyze
+
+## lines 32-68: matched class symbol ArithmeticExpr
+   32: import org.apache.doris.common.AnalysisException;
+   33: import org.apache.doris.common.Config;
+   34: import org.apache.doris.common.io.Text;
+   35: import org.apache.doris.qe.ConnectContext;
+   36: import org.apache.doris.qe.SessionVariable;
+   37: import org.apache.doris.thrift.TExprNode;
+   38: import org.apache.doris.thrift.TExprNodeType;
+   39: import org.apache.doris.thrift.TExprOpcode;
+   40: 
+   41: import com.google.common.base.Preconditions;
+   42: import com.google.common.collect.Lists;
+   43: import com.google.gson.annotations.SerializedName;
+   44: 
+   45: import java.io.DataInput;
+   46: import java.io.IOException;
+   47: import java.util.List;
+   48: import java.util.Objects;
+   49: 
+   50: public class ArithmeticExpr extends Expr {
+   51: 
+   52:     enum OperatorPosition {
+   53:         BINARY_INFIX,
+   54:         UNARY_PREFIX,
+   55:         UNARY_POSTFIX,
+   56:     }
+   57: 
+   58:     public enum Operator {
+   59:         MULTIPLY("*", "multiply", OperatorPosition.BINARY_INFIX, TExprOpcode.MULTIPLY),
+   60:         DIVIDE("/", "divide", OperatorPosition.BINARY_INFIX, TExprOpcode.DIVIDE),
+   61:         MOD("%", "mod", OperatorPosition.BINARY_INFIX, TExprOpcode.MOD),
+   62:         INT_DIVIDE("DIV", "int_divide", OperatorPosition.BINARY_INFIX, TExprOpcode.INT_DIVIDE),
+   63:         ADD("+", "add", OperatorPosition.BINARY_INFIX, TExprOpcode.ADD),
+   64:         SUBTRACT("-", "subtract", OperatorPosition.BINARY_INFIX, TExprOpcode.SUBTRACT),
+   65:         BITAND("&", "bitand", OperatorPosition.BINARY_INFIX, TExprOpcode.BITAND),
+   66:         BITOR("|", "bitor", OperatorPosition.BINARY_INFIX, TExprOpcode.BITOR),
+   67:         BITXOR("^", "bitxor", OperatorPosition.BINARY_INFIX, TExprOpcode.BITXOR),
+   68:         BITNOT("~", "bitnot", OperatorPosition.UNARY_PREFIX, TExprOpcode.BITNOT),
+
+## lines 92-128: matched method symbol initBuiltins
+   92:         public OperatorPosition getPos() {
+   93:             return pos;
+   94:         }
+   95: 
+   96:         public TExprOpcode getOpcode() {
+   97:             return opcode;
+   98:         }
+   99: 
+  100:         public boolean isUnary() {
+  101:             return pos == OperatorPosition.UNARY_PREFIX
+  102:                     || pos == OperatorPosition.UNARY_POSTFIX;
+  103:         }
+  104: 
+  105:         public boolean isBinary() {
+  106:             return pos == OperatorPosition.BINARY_INFIX;
+  107:         }
+  108:     }
+  109: 
+  110:     public static void initBuiltins(FunctionSet functionSet) {
+  111:         // init vec build function
+  112:         for (int i = 0; i < Type.getNumericTypes().size(); i++) {
+  113:             Type t1 = Type.getNumericTypes().get(i);
+  114:             for (int j = 0; j < Type.getNumericTypes().size(); j++) {
+  115:                 Type t2 = Type.getNumericTypes().get(j);
+  116: 
+  117:                 // For old planner, set enableDecimal256 to false to keep the original behaviour
+  118:                 Type retType = Type.getNextNumType(Type.getAssignmentCompatibleType(t1, t2, false, false));
+  119:                 NullableMode mode = retType.isDecimalV3() ? NullableMode.CUSTOM : NullableMode.DEPEND_ON_ARGUMENT;
+  120:                 functionSet.addBuiltin(ScalarFunction.createBuiltinOperator(
+  121:                         Operator.MULTIPLY.getName(), Lists.newArrayList(t1, t2), retType, mode));
+  122:                 functionSet.addBuiltin(ScalarFunction.createBuiltinOperator(
+  123:                         Operator.ADD.getName(), Lists.newArrayList(t1, t2), retType, mode));
+  124:                 functionSet.addBuiltin(ScalarFunction.createBuiltinOperator(
+  125:                         Operator.SUBTRACT.getName(), Lists.newArrayList(t1, t2), retType, mode));
+  126:             }
+  127:         }
+  128: 
+
+## lines 248-284: matched method symbol toSqlImpl
+  248:      * Copy c'tor used in clone().
+  249:      */
+  250:     protected ArithmeticExpr(ArithmeticExpr other) {
+  251:         super(other);
+  252:         this.op = other.op;
+  253:     }
+  254: 
+  255:     @Override
+  256:     public String toString() {
+  257:         return toSql();
+  258:     }
+  259: 
+  260:     @Override
+  261:     public Expr clone() {
+  262:         return new ArithmeticExpr(this);
+  263:     }
+  264: 
+  265:     @Override
+  266:     public String toSqlImpl() {
+  267:         if (children.size() == 1) {
+  268:             return op.toString() + " " + getChild(0).toSql();
+  269:         } else {
+  270:             return "(" + getChild(0).toSql() + " " + op.toString() + " " + getChild(1).toSql() + ")";
+  271:         }
+  272:     }
+  273: 
+  274:     @Override
+  275:     public String toSqlImpl(boolean disableTableName, boolean needExternalSql, TableType tableType,
+  276:             TableIf table) {
+  277:         if (children.size() == 1) {
+  278:             return op.toString() + " " + getChild(0).toSql(disableTableName, needExternalSql, tableType, table);
+  279:         } else {
+  280:             return "(" + getChild(0).toSql(disableTableName, needExternalSql, tableType, table) + " " + op.toString()
+  281:                     + " " + getChild(1).toSql(disableTableName, needExternalSql, tableType, table) + ")";
+  282:         }
+  283:     }
+  284: 
