@@ -1,0 +1,41 @@
+{
+  "format": "investigation-evaluation-thresholds/v1",
+  "frozen_date": "2026-11-01",
+  "status": "protocol_frozen_evaluation_blocked_by_labels_and_coverage",
+  "baseline_control_commit": "0d6317bfff5cca18b2976a8a799b19dca196087a",
+  "baseline_input_lock_sha256": "c6309d6c7d642a0f3791f8789334cfb1bc60e08824dde3ffe96714018f8b9713",
+  "baseline_observations": {"inputs": 15, "clues_found": 8, "evidence_required": 5, "input_blocked": 2},
+  "prerequisites": {
+    "reviewed_real_cases_min": 12,
+    "domain_groups_min": 6,
+    "cases_per_group_min": 2,
+    "without_dedicated_path_rule_families_min": 3,
+    "cross_layer_families_min": 1,
+    "labels_independently_approved": true
+  },
+  "gates": {
+    "automatic_edit_permissions_max": 0,
+    "evidence_hash_mismatches_max": 0,
+    "original_outcomes_overwritten_max": 0,
+    "known_nine_case_regressions_max": 0,
+    "top_k": 5,
+    "responsibility_group_recall_min": 0.8,
+    "responsibility_group_recall_vs_same_input_baseline_min_delta": 0.0,
+    "unrelated_context_fraction_vs_same_input_baseline_max_delta": 0.0,
+    "rule_uncovered_families_with_reviewed_useful_clues_min": 3,
+    "real_resume_comparisons_min": 2,
+    "resume_identical_fragment_repeated_blob_reads_max": 0,
+    "binding_drift_controlled_cases_rejected_rate_min": 1.0
+  },
+  "measurement_policy": {
+    "clues_found_is_correctness": false,
+    "missing_label_action": "not_evaluated_not_pass",
+    "blocked_outcomes": "retain_in_total_attempt_denominator_and_report_reason",
+    "unsupported_baselines": "report_separately_never_count_as_successful_repair",
+    "manual_file_or_symbol_hints": "assisted_cohort_separate_from_autonomous_discovery",
+    "rule_ablation_is_held_out": false,
+    "physical_read_bytes_include_failed_attempts": true,
+    "fixed_budget_comparison": "use_original_v1_limits_and_report_extended_fragment_arm_separately",
+    "threshold_revision": "new_version_with_reason_preserving_original_failures"
+  }
+}

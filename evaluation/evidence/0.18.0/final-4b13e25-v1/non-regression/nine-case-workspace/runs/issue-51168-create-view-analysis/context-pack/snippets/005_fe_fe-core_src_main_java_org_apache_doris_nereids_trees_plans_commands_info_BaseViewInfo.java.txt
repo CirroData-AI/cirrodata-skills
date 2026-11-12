@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java
+score=138.0 bucket=primary priority=high
+reason=Nereids module inferred. | Declarative production candidate from create_view_sql_rewrite. | Token overlap: aggregate, analysis, analyzer, check, clause, column, create, cte, nereids, plan | semantic path term:view | semantic symbol term:analyze,check,rewrite,slot
+
+## lines 70-106: matched class symbol BaseViewInfo
+   70: import org.apache.doris.nereids.util.TypeCoercionUtils;
+   71: import org.apache.doris.nereids.util.Utils;
+   72: import org.apache.doris.qe.ConnectContext;
+   73: 
+   74: import com.google.common.collect.ImmutableSet;
+   75: import com.google.common.collect.Lists;
+   76: import com.google.common.collect.Sets;
+   77: import org.antlr.v4.runtime.ParserRuleContext;
+   78: import org.antlr.v4.runtime.tree.ParseTree;
+   79: import org.antlr.v4.runtime.tree.RuleNode;
+   80: import org.apache.commons.lang3.StringUtils;
+   81: 
+   82: import java.util.List;
+   83: import java.util.Map;
+   84: import java.util.Set;
+   85: import java.util.TreeMap;
+   86: 
+   87: /** BaseViewInfo */
+   88: public class BaseViewInfo {
+   89:     protected final TableNameInfo viewName;
+   90:     protected LogicalPlan logicalQuery;
+   91:     protected final String querySql;
+   92:     protected final List<SimpleColumnDefinition> simpleColumnDefinitions;
+   93:     protected final List<Column> finalCols = Lists.newArrayList();
+   94:     protected Plan analyzedPlan;
+   95: 
+   96:     public BaseViewInfo(TableNameInfo viewName,
+   97:             String querySql, List<SimpleColumnDefinition> simpleColumnDefinitions) {
+   98:         this.viewName = viewName;
+   99:         this.querySql = querySql;
+  100:         this.simpleColumnDefinitions = simpleColumnDefinitions;
+  101:     }
+  102: 
+  103:     protected void analyzeAndFillRewriteSqlMap(String sql, ConnectContext ctx) throws AnalysisException {
+  104:         StatementContext stmtCtx = ctx.getStatementContext();
+  105:         LogicalPlan parsedViewPlan = new NereidsParser().parseForCreateView(sql);
+  106:         logicalQuery = parsedViewPlan;
+
+## lines 110-146: matched method symbol rewriteSql
+  110:         CascadesContext viewContextForStar = CascadesContext.initContext(
+  111:                 stmtCtx, parsedViewPlan, PhysicalProperties.ANY);
+  112:         AnalyzerForCreateView analyzerForStar = new AnalyzerForCreateView(viewContextForStar);
+  113:         analyzerForStar.analyze();
+  114:         analyzedPlan = viewContextForStar.getRewritePlan();
+  115:         // Traverse all slots in the plan, and add the slot's location information
+  116:         // and the fully qualified replacement string to the indexInSqlToString of the StatementContext.
+  117:         analyzedPlan.accept(PlanSlotFinder.INSTANCE, ctx.getStatementContext());
+  118:     }
+  119: 
+  120:     /**
+  121:      * Add the full path to the field
+  122:      *
+  123:      * @param indexStringSqlMap key is the start and end position of the sql substring that needs to be replaced,
+  124:      *         and value is the new string used for replacement.
+  125:      * @param querySql origin query sql
+  126:      * @return sql rewritten sql
+  127:      */
+  128:     public static String rewriteSql(TreeMap<Pair<Integer, Integer>, String> indexStringSqlMap, String querySql) {
+  129:         StringBuilder builder = new StringBuilder();
+  130:         int beg = 0;
+  131:         for (Map.Entry<Pair<Integer, Integer>, String> entry : indexStringSqlMap.entrySet()) {
+  132:             Pair<Integer, Integer> index = entry.getKey();
+  133:             builder.append(querySql, beg, index.first);
+  134:             builder.append(entry.getValue());
+  135:             beg = index.second + 1;
+  136:         }
+  137:         builder.append(querySql, beg, querySql.length());
+  138:         return builder.toString();
+  139:     }
+  140: 
+  141:     protected String rewriteProjectsToUserDefineAlias(String resSql) {
+  142:         IndexFinder finder = new IndexFinder();
+  143:         ParserRuleContext tree = NereidsParser.toAst(resSql, DorisParser::singleStatement);
+  144:         finder.visit(tree);
+  145:         if (simpleColumnDefinitions.isEmpty()) {
+  146:             return resSql;
+
+## lines 150-186: matched method symbol createFinalCols
+  150:         for (int i = 0; i < namedExpressionContexts.size(); ++i) {
+  151:             NamedExpressionContext namedExpressionContext = namedExpressionContexts.get(i);
+  152:             int start = namedExpressionContext.expression().start.getStartIndex();
+  153:             int stop = namedExpressionContext.expression().stop.getStopIndex();
+  154:             replaceWithColsBuilder.append(resSql, start, stop + 1);
+  155:             replaceWithColsBuilder.append(" AS `");
+  156:             String escapeBacktick = finalCols.get(i).getName().replace("`", "``");
+  157:             replaceWithColsBuilder.append(escapeBacktick);
+  158:             replaceWithColsBuilder.append('`');
+  159:             if (i != namedExpressionContexts.size() - 1) {
+  160:                 replaceWithColsBuilder.append(", ");
+  161:             }
+  162:         }
+  163:         String replaceWithCols = replaceWithColsBuilder.toString();
+  164:         return StringUtils.overlay(resSql, replaceWithCols, finder.getIndex().first,
+  165:                 finder.getIndex().second + 1);
+  166:     }
+  167: 
+  168:     protected void createFinalCols(List<Slot> outputs) throws org.apache.doris.common.AnalysisException {
+  169:         if (simpleColumnDefinitions.isEmpty()) {
+  170:             for (Slot output : outputs) {
+  171:                 DataType dataType = TypeCoercionUtils.replaceSpecifiedType(output.getDataType(), NullType.class,
+  172:                         TinyIntType.INSTANCE);
+  173:                 Column column = new Column(output.getName(), dataType.toCatalogDataType(), output.nullable());
+  174:                 finalCols.add(column);
+  175:             }
+  176:         } else {
+  177:             if (outputs.size() != simpleColumnDefinitions.size()) {
+  178:                 ErrorReport.reportAnalysisException(ErrorCode.ERR_VIEW_WRONG_LIST);
+  179:             }
+  180:             for (int i = 0; i < simpleColumnDefinitions.size(); ++i) {
+  181:                 Slot output = outputs.get(i);
+  182:                 DataType dataType = TypeCoercionUtils.replaceSpecifiedType(output.getDataType(), NullType.class,
+  183:                         TinyIntType.INSTANCE);
+  184:                 Column column = new Column(simpleColumnDefinitions.get(i).getName(),
+  185:                         dataType.toCatalogDataType(), output.nullable());
+  186:                 column.setComment(simpleColumnDefinitions.get(i).getComment());

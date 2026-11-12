@@ -1,0 +1,107 @@
+# regression-test/suites/schema_change_p0/test_alter_table_modify_column.groovy
+score=453.0 bucket=tests priority=high
+reason=Executable declarative test candidate from fe_schema_change_column_validation. | Token overlap: alter, alter_table_modify_column, change, column, groovy, modify, regression, regression_test_suites_schema_change_p0_test_alter_table_modify_column_groovy, schema, schema_change_p0 | Exact identifier overlap: varchar (file content) | semantic path term:alter_table | semantic path term:modify_column | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:alter,column | semantic path token group:column,modify
+
+## lines 14-37: matched method symbol waitRollupJob
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_alter_table_modify_column") {
+   19:     def waitRollupJob = { String tableName /* param */ ->
+   20:         int tryTimes = 30
+   21:         while (tryTimes-- > 0) {
+   22:             def jobResult = sql """SHOW ALTER TABLE ROLLUP WHERE TableName='${tableName}' ORDER BY CreateTime DESC LIMIT 1"""
+   23:             def jobState = jobResult[0][8].toString()
+   24:             if ('cancelled'.equalsIgnoreCase(jobState)) {
+   25:                 logger.info("jobResult:{}", jobResult)
+   26:                 throw new IllegalStateException("${tableName}'s job has been cancelled")
+   27:             }
+   28:             if ('finished'.equalsIgnoreCase(jobState)) {
+   29:                 logger.info("jobResult:{}", jobResult)
+   30:                 return;
+   31:             }
+   32:             sleep(10000)
+   33:         }
+   34:         assertTrue(false)
+   35:     }
+   36: 
+   37:     // unique model table
+
+## lines 47-83: matched task/root-cause token
+   47:             `pv` BIGINT DEFAULT '0'
+   48:         )
+   49:         UNIQUE KEY(`siteid`, `citycode`, `username`)
+   50:         DISTRIBUTED BY HASH(siteid) BUCKETS 1
+   51:         PROPERTIES (
+   52:             "replication_num" = "1"
+   53:         );
+   54:     """
+   55: 
+   56:     sql """ INSERT INTO ${uniqueTableName} VALUES
+   57:             (1, 1, "xxx", 1),
+   58:             (2, 2, "xxx", 2),
+   59:             (3, 3, "xxx", 3);
+   60:         """
+   61: 
+   62:     qt_order """select * from ${uniqueTableName} order by siteid"""
+   63: 
+   64:     test {
+   65:         sql """alter table ${uniqueTableName} modify COLUMN siteid INT SUM DEFAULT '0';"""
+   66:         // check exception message contains
+   67:         exception "Can not assign aggregation method on column in Unique data model table"
+   68:     }
+   69: 
+   70:     sql "DROP TABLE IF EXISTS ${uniqueTableName} FORCE"
+   71: 
+   72:     // aggregate model table
+   73:     def aggTableName = "test_alter_table_modify_column_agg"
+   74: 
+   75:     sql "DROP TABLE IF EXISTS ${aggTableName} FORCE"
+   76:     sql """
+   77:         CREATE TABLE `${aggTableName}`
+   78:         (
+   79:             `siteid` INT DEFAULT '10',
+   80:             `citycode` SMALLINT,
+   81:             `username` VARCHAR(32) DEFAULT 'test',
+   82:             `pv` BIGINT SUM DEFAULT '0'
+   83:         )
+
+## lines 84-120: matched task/root-cause token
+   84:         AGGREGATE KEY(`siteid`, `citycode`, `username`)
+   85:         DISTRIBUTED BY HASH(siteid) BUCKETS 1
+   86:         PROPERTIES (
+   87:             "replication_num" = "1"
+   88:         );
+   89:     """
+   90: 
+   91:     sql """ INSERT INTO ${aggTableName} VALUES
+   92:             (1, 1, "xxx", 1),
+   93:             (2, 2, "xxx", 2),
+   94:             (3, 3, "xxx", 3);
+   95:         """
+   96: 
+   97:     qt_order """select * from ${aggTableName} order by siteid"""
+   98: 
+   99:     test {
+  100:         sql """alter table ${aggTableName} modify COLUMN siteid INT key SUM DEFAULT '0';"""
+  101:         // check exception message contains
+  102:         exception "Key column can not set aggregation type"
+  103:     }
+  104: 
+  105:     test {
+  106:         sql """alter table ${aggTableName} modify COLUMN pv BIGINT DEFAULT '0';"""
+  107:         // check exception message contains
+  108:         exception "Can not change aggregation typ"
+  109:     }
+  110: 
+  111:     sql "DROP TABLE IF EXISTS ${aggTableName} FORCE"
+  112: 
+  113:     // duplicate model table
+  114:     def dupTableName = "test_alter_table_modify_column_dup"
+  115:     def dupTableRollupName = "test_alter_table_modify_column_dup_rollup"
+  116: 
+  117:     sql "DROP TABLE IF EXISTS ${dupTableName} FORCE"
+  118:     sql """
+  119:         CREATE TABLE `${dupTableName}`
+  120:         (

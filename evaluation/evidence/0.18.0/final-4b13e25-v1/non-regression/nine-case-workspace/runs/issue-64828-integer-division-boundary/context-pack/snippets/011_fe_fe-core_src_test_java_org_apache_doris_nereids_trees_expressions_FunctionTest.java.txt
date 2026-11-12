@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/nereids/trees/expressions/FunctionTest.java
+score=159.0 bucket=supporting priority=high
+reason=Token overlap: expressions, fe_fe_core_src_test_java_org_apache_doris_nereids_trees_expressions_function_test_java, function, function_test, nereids, trees | Exact identifier overlap: int_divide (file content) | semantic path term:function | semantic path term:nereids
+
+## lines 25-61: matched class symbol FunctionTest
+   25: import org.apache.doris.catalog.Type;
+   26: import org.apache.doris.common.Pair;
+   27: import org.apache.doris.nereids.analyzer.UnboundFunction;
+   28: import org.apache.doris.nereids.parser.NereidsParser;
+   29: import org.apache.doris.nereids.trees.expressions.functions.BuiltinFunctionBuilder;
+   30: import org.apache.doris.nereids.trees.expressions.functions.FunctionBuilder;
+   31: 
+   32: import com.google.common.collect.ImmutableSet;
+   33: import org.junit.jupiter.api.Disabled;
+   34: import org.junit.jupiter.api.Test;
+   35: 
+   36: import java.util.Arrays;
+   37: import java.util.HashSet;
+   38: import java.util.List;
+   39: import java.util.Optional;
+   40: import java.util.Set;
+   41: import java.util.stream.Collectors;
+   42: 
+   43: class FunctionTest {
+   44: 
+   45:     @Disabled
+   46:     @Test
+   47:     void testCatalog() {
+   48:         FunctionRegistry functionRegistry = new FunctionRegistry();
+   49:         Set<Pair<String, List<String>>> catalogFunc = getAllCatalogFunc();
+   50:         Set<String> unBounded = new HashSet<>();
+   51:         Set<String> notUnBoundedFunc = new HashSet<>();
+   52:         Set<String> unParsed = new HashSet<>();
+   53:         Set<String> unmatchedArg = new HashSet<>();
+   54:         NereidsParser parser = new NereidsParser();
+   55:         for (Pair<String, List<String>> func : catalogFunc) {
+   56:             try {
+   57:                 String funcCall = construncFuncCall(func);
+   58:                 Expression unboundedFunc = parser.parseExpression(funcCall);
+   59:                 if (unboundedFunc instanceof UnboundFunction) {
+   60:                     Optional<List<FunctionBuilder>> builders = functionRegistry.tryGetBuiltinBuilders(func.first);
+   61:                     if (builders.isPresent() && builders.get().stream().allMatch(b -> b instanceof BuiltinFunctionBuilder)) {
+
+## lines 64-100: matched task/root-cause token
+   64:                         } catch (Exception e) {
+   65:                             if (BuiltinWindowFunctions.INSTANCE.windowFunctions.stream()
+   66:                                     .anyMatch(w -> w.names.contains(func.first))) {
+   67:                                 // nereids' window function is different with legacy's
+   68:                                 continue;
+   69:                             }
+   70:                             unmatchedArg.add(String.format("%s %s", func.first, func.second));
+   71:                         }
+   72:                         continue;
+   73:                     }
+   74:                     unBounded.add(func.first);
+   75:                 } else {
+   76:                     notUnBoundedFunc.add(func.first);
+   77:                 }
+   78:             } catch (Exception exception) {
+   79:                 unParsed.add(func.first);
+   80:             }
+   81:         }
+   82:         System.out.println(unmatchedArg.stream().sorted().map(s -> s + "\n").collect(Collectors.toList()));
+   83:         System.out.println(unBounded.stream().sorted().map(s -> s + "\n").collect(Collectors.toList()));
+   84:         System.out.println(notUnBoundedFunc);
+   85:         System.out.println(unParsed);
+   86:     }
+   87: 
+   88:     private List<String> constructArg(List<String> argTypes) {
+   89:         return argTypes.stream().map(
+   90:                 typeStr -> "null"
+   91:         ).collect(Collectors.toList());
+   92:     }
+   93: 
+   94:     private String construncFuncCall(Pair<String, List<String>> func) {
+   95:         List<String> args = constructArg(func.second);
+   96:         ImmutableSet<String> simpleFunc = ImmutableSet.<String>builder()
+   97:                 .add("add")
+   98:                 .add("subtract")
+   99:                 .add("divide")
+  100:                 .add("multiply")
+
+## lines 119-155: matched task/root-cause token
+  119:                 .add("n")
+  120:                 .build();
+  121:         ImmutableSet<String> inPredicate = ImmutableSet.<String>builder()
+  122:                 .add("in_set_lookup")
+  123:                 .add("not_in_set_lookup")
+  124:                 .add("in_iterate")
+  125:                 .add("not_in_iterate")
+  126:                 .build();
+  127:         if (func.first.contains("match_")) {
+  128:             return String.format("'a' %s 'abcdefg'", func.first);
+  129:         } else if (simpleFunc.contains(func.first)) {
+  130:             return "1 + 1";
+  131:         } else if (func.first.contains("like")) {
+  132:             return String.format("'a' %s '%%a%%'", func.first);
+  133:         } else if (func.first.contains("regexp")) {
+  134:             return String.format("'a' %s '^a'", func.first);
+  135:         } else if (inPredicate.contains(func.first)) {
+  136:             return String.format("continue");
+  137:         } else if (LambdaFunctionCallExpr.LAMBDA_FUNCTION_SET.contains(func.first)) {
+  138:             return String.format("%s(null)", func.first);
+  139:         }
+  140:         return String.format("%s%s", func.first,
+  141:                 args.stream().collect(Collectors.joining(", ", "(", ")")));
+  142:     }
+  143: 
+  144:     private Set<Pair<String, List<String>>> getAllCatalogFunc() {
+  145:         FunctionSet<Function> functionSet = new FunctionSet<>();
+  146:         functionSet.init();
+  147:         return functionSet.getAllFunctions().stream()
+  148:                 .filter(f -> filterUnvaliedFuncName(f.functionName()))
+  149:                 .map(f -> Pair.of(f.getFunctionName().toString(),
+  150:                         Arrays.stream(f.getArgs()).map(Type::toSql).collect(Collectors.toList())))
+  151:                 .collect(Collectors.toSet());
+  152:     }
+  153: 
+  154:     private boolean filterUnvaliedFuncName(String name) {
+  155:         if (name.contains("castto")) {

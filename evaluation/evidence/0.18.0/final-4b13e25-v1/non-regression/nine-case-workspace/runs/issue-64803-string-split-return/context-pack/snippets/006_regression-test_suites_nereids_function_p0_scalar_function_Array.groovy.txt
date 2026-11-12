@@ -1,0 +1,28 @@
+# regression-test/suites/nereids_function_p0/scalar_function/Array.groovy
+score=266.0 bucket=supporting priority=high
+reason=Token overlap: array, array_map, function, groovy, nereids, nereids_function_p0, regression, regression_test_suites_nereids_function_p0_scalar_function_array_groovy, scalar, scalar_function | Exact identifier overlap: split_by_string | Exact identifier overlap: split_by_string (file content) | semantic path term:function | semantic path term:nereids | semantic path term:scalar
+
+## lines 14-36: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("nereids_scalar_fn_Array") {
+   19:     sql 'use regression_test_nereids_function_p0'
+   20:     sql 'set enable_nereids_planner=true'
+   21:     sql 'set enable_fallback_to_original_planner=false'
+   22: 
+   23:     // array avg
+   24:     order_qt_sql_array_avg_Double "select array_avg(kadbl) from fn_test"
+   25:     order_qt_sql_array_avg_Double_notnull "select array_avg(kadbl) from fn_test_not_nullable"
+   26:     order_qt_sql_array_avg_Float "select array_avg(kafloat) from fn_test"
+   27:     order_qt_sql_array_avg_Float_notnull "select array_avg(kafloat) from fn_test_not_nullable"
+   28:     order_qt_sql_array_avg_LargeInt "select array_avg(kalint) from fn_test"
+   29:     order_qt_sql_array_avg_LargeInt_notnull "select array_avg(kalint) from fn_test_not_nullable"
+   30:     order_qt_sql_array_avg_BigInt "select array_avg(kabint) from fn_test"
+   31:     order_qt_sql_array_avg_BigInt_notnull "select array_avg(kabint) from fn_test_not_nullable"
+   32:     order_qt_sql_array_avg_SmallInt "select array_avg(kasint) from fn_test"
+   33:     order_qt_sql_array_avg_SmallInt_notnull "select array_avg(kasint) from fn_test_not_nullable"
+   34:     order_qt_sql_array_avg_Integer "select array_avg(kaint) from fn_test"
+   35:     order_qt_sql_array_avg_Integer_notnull "select array_avg(kaint) from fn_test_not_nullable"
+   36:     order_qt_sql_array_avg_TinyInt "select array_avg(katint) from fn_test"
