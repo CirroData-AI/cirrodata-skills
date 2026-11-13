@@ -1,0 +1,81 @@
+# regression-test/suites/schema_change_p0/modify_col_type_agg/schema_change_modify_mv_column_type_agg.groovy
+score=310.5 bucket=supporting priority=high
+reason=Token overlap: change, col, column, groovy, modify, regression, schema, schema_change_p0, suites | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema | semantic path token group:column,modify
+
+## lines 2-38: matched task/root-cause token
+    2: // or more contributor license agreements.  See the NOTICE file
+    3: // distributed with this work for additional information
+    4: // regarding copyright ownership.  The ASF licenses this file
+    5: // to you under the Apache License, Version 2.0 (the
+    6: // "License"); you may not use this file except in compliance
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: import org.codehaus.groovy.runtime.IOGroovyMethods
+   19: 
+   20: suite("schema_change_modify_mv_column_type_agg") {
+   21:     //test legacy planner
+   22: 
+   23:     def dataFile = """${getS3Url()}/regression/datatypes/test_scalar_types_10w.csv"""
+   24: 
+   25:     // define dup key table1
+   26:     def testTable = "tbl_scalar_types_agg"
+   27:     sql "DROP TABLE IF EXISTS ${testTable} FORCE"
+   28:     sql """
+   29:         CREATE TABLE IF NOT EXISTS ${testTable} (
+   30:             `k1` bigint(11) NULL,
+   31:             `k2` bigint(11) NULL,
+   32:             `c_bool` boolean replace NULL,
+   33:             `c_tinyint` tinyint(4) min NULL,
+   34:             `c_smallint` smallint(6) max NULL,
+   35:             `c_int` int(11) max NULL,
+   36:             `c_bigint` bigint(20) sum NULL,
+   37:             `c_largeint` largeint(40) min NULL,
+   38:             `c_float` float min NULL,
+
+## lines 44-80: matched task/root-cause token
+   44:             `c_datev2` datev2 replace NULL,
+   45:             `c_datetimev2` datetimev2(0)replace NULL,
+   46:             `c_char` char(15) replace NULL,
+   47:             `c_varchar` varchar(100) replace NULL,
+   48:             `c_string` text replace NULL
+   49:         ) ENGINE=OLAP
+   50:         AGGREGATE KEY(`k1`, `k2`)
+   51:         COMMENT 'OLAP'
+   52:         DISTRIBUTED BY HASH(`k1`) BUCKETS 1
+   53:         PROPERTIES("replication_num" = "1");
+   54:         """
+   55: 
+   56:     // load data
+   57:     streamLoad {
+   58:         table testTable
+   59:         file dataFile
+   60:         time 60000
+   61: 
+   62:         check { result, exception, startTime, endTime ->
+   63:             if (exception != null) {
+   64:                 throw exception
+   65:             }
+   66:             log.info("Stream load result: ${result}".toString())
+   67:             def json = parseJson(result)
+   68:         }
+   69:     }
+   70:     createMV ("""CREATE MATERIALIZED VIEW mv_${testTable}_1 AS SELECT k2, k1, max(c_int) FROM ${testTable} GROUP BY k2, k1""")
+   71:     qt_sql """ desc ${testTable} all """
+   72:     sql "set topn_opt_limit_threshold = 100"
+   73:     qt_sql "SELECT * from ${testTable} order by 1, 2, 3 limit 10"
+   74:     qt_sql "SELECT * from ${testTable} where c_tinyint = 10 order by 1, 2, 3 limit 10 "
+   75: 
+   76:     test {
+   77:         sql """ ALTER table ${testTable} MODIFY COLUMN c_int BIGINT max """
+   78:         exception "Can not modify column contained by mv"
+   79:     }
+   80: }

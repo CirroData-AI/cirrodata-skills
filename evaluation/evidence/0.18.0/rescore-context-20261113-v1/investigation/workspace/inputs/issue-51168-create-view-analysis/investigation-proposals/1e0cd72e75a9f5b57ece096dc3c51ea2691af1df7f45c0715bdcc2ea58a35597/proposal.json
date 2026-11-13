@@ -1,0 +1,105 @@
+{
+  "hypothesis_id": "6f9e902e0c76af1c",
+  "hypothesis_evidence_sha256": "708274bdeb8c47a2be9b2a0e1784b1080b94ddfbfa58d3e35eed4b5a46e6627e",
+  "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+  "blob_id": "c575bed5cc7c40d1a5d371426a2348dc5b5984fd",
+  "fragment_request": {
+    "schema_version": "cirrodata.fragment-request/v2",
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java",
+        "line_start": 103,
+        "blob_id": "c575bed5cc7c40d1a5d371426a2348dc5b5984fd",
+        "anchor_symbol": "analyzeAndFillRewriteSqlMap",
+        "length": 8192,
+        "terms": [
+          "analyzeAndFillRewriteSqlMap"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Already-read init in fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateViewInfo.java writes a reference to analyzeAndFillRewriteSqlMap. Inspect its exact declared type and the conditions selecting this implementation. Seek alternate paths, overloads and counterevidence. Initial target read status: inspected_lexically_member_not_bound; the target member is not semantically verified and this is not a necessary-file approval.",
+  "expected_observations": [
+    "exact_target_declaration",
+    "delegation_or_implementation",
+    "selection_conditions_and_counterevidence"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "inspect_written_dependency_target",
+  "written_dependency": {
+    "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateViewInfo.java",
+    "source_blob_id": "d0605753ae986f3ed9e74d9c8d6a71a39d116a63",
+    "source_member": "init",
+    "source_line": 42,
+    "target_qualified_name": "org.apache.doris.nereids.trees.plans.commands.info.BaseViewInfo",
+    "target_symbol": "analyzeAndFillRewriteSqlMap",
+    "runtime_dispatch_verified": false,
+    "binding": "written_unresolved_call_and_parent_member_not_dispatch",
+    "query_sha256": [],
+    "inherited_call_candidates": [
+      {
+        "member": "analyzeAndFillRewriteSqlMap",
+        "source_method": "init",
+        "line": 68,
+        "written_argument_count": 2,
+        "receiver": "unqualified",
+        "binding": "written_call_missing_local_declaration_not_parent_resolution",
+        "execution_verified": false,
+        "necessary_companion": false
+      },
+      {
+        "member": "createFinalCols",
+        "source_method": "init",
+        "line": 72,
+        "written_argument_count": 1,
+        "receiver": "unqualified",
+        "binding": "written_call_missing_local_declaration_not_parent_resolution",
+        "execution_verified": false,
+        "necessary_companion": false
+      },
+      {
+        "member": "rewriteSql",
+        "source_method": "translateToLegacyStmt",
+        "line": 78,
+        "written_argument_count": 2,
+        "receiver": "unqualified",
+        "binding": "written_call_missing_local_declaration_not_parent_resolution",
+        "execution_verified": false,
+        "necessary_companion": false
+      },
+      {
+        "member": "rewriteProjectsToUserDefineAlias",
+        "source_method": "translateToLegacyStmt",
+        "line": 80,
+        "written_argument_count": 1,
+        "receiver": "unqualified",
+        "binding": "written_call_missing_local_declaration_not_parent_resolution",
+        "execution_verified": false,
+        "necessary_companion": false
+      },
+      {
+        "member": "checkViewSql",
+        "source_method": "translateToLegacyStmt",
+        "line": 81,
+        "written_argument_count": 1,
+        "receiver": "unqualified",
+        "binding": "written_call_missing_local_declaration_not_parent_resolution",
+        "execution_verified": false,
+        "necessary_companion": false
+      }
+    ],
+    "referenced_members": [
+      "analyzeAndFillRewriteSqlMap",
+      "checkViewSql",
+      "createFinalCols",
+      "rewriteProjectsToUserDefineAlias",
+      "rewriteSql"
+    ],
+    "target_initial_read_status": "inspected_lexically_member_not_bound",
+    "necessary_companion": false
+  },
+  "id": "1e0cd72e75a9f5b57ece096dc3c51ea2691af1df7f45c0715bdcc2ea58a35597"
+}

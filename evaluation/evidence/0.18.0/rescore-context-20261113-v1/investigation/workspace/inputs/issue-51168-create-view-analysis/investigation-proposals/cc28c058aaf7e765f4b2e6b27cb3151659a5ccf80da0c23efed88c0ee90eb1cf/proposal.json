@@ -1,0 +1,82 @@
+{
+  "hypothesis_id": "c881b36d2cd7c871",
+  "hypothesis_evidence_sha256": "c6a4193b99b507231dde304fc25414e48c130c9bfe480bf8515321b7a66e453a",
+  "path": "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+  "blob_id": "f8a1678bf4225541dd4cdf4d5162ecc4f63a9453",
+  "fragment_request": {
+    "schema_version": "cirrodata.fragment-request/v2",
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+        "line_start": 340,
+        "blob_id": "f8a1678bf4225541dd4cdf4d5162ecc4f63a9453",
+        "anchor_symbol": "remove",
+        "length": 8192,
+        "terms": [
+          "remove"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Already-read get in fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java writes a reference to remove. Inspect its exact declared type and the conditions selecting this implementation. Seek alternate paths, overloads and counterevidence. Initial target read status: inspected_lexically_member_not_bound; the target member is not semantically verified and this is not a necessary-file approval.",
+  "expected_observations": [
+    "exact_target_declaration",
+    "delegation_or_implementation",
+    "selection_conditions_and_counterevidence"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "inspect_written_dependency_target",
+  "written_dependency": {
+    "source_path": "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+    "source_blob_id": "f8a1678bf4225541dd4cdf4d5162ecc4f63a9453",
+    "source_member": "get",
+    "source_line": 337,
+    "target_qualified_name": "org.apache.doris.qe.ConnectContext",
+    "target_symbol": "remove",
+    "runtime_dispatch_verified": false,
+    "binding": "same_declared_state_field_not_lifecycle_or_permission_ownership",
+    "query_sha256": [],
+    "state_relation_evidence": {
+      "source_access": {
+        "field": "threadLocalInfo",
+        "field_line": 114,
+        "declaring_type": "org.apache.doris.qe.ConnectContext",
+        "written_field_type": "FastThreadLocal<ConnectContext>",
+        "member": "get",
+        "operation_role": "candidate_read",
+        "method": "get",
+        "method_line": 336,
+        "call_line": 337,
+        "method_offset": 13459,
+        "body_sha256": "8a86d2e8b8ccad41146537283e4fab56fd3fdbc475021fd22474b65cbeb4341a",
+        "inspected_entry_body": true,
+        "binding": "same_declared_field_not_key_alias_guard_or_library_semantics"
+      },
+      "target_access": {
+        "field": "threadLocalInfo",
+        "field_line": 114,
+        "declaring_type": "org.apache.doris.qe.ConnectContext",
+        "written_field_type": "FastThreadLocal<ConnectContext>",
+        "member": "remove",
+        "operation_role": "candidate_write",
+        "method": "remove",
+        "method_line": 340,
+        "call_line": 341,
+        "method_offset": 13535,
+        "body_sha256": "aad5f2f8a6a37b8e41c1c78da32dd5a27624e5c3f2b6b7a6e1951bf640781b4c",
+        "inspected_entry_body": false,
+        "binding": "same_declared_field_not_key_alias_guard_or_library_semantics"
+      },
+      "same_key_verified": false,
+      "guard_reachability_verified": false,
+      "runtime_effect_verified": false
+    },
+    "referenced_members": [],
+    "target_initial_read_status": "inspected_lexically_member_not_bound",
+    "necessary_companion": false
+  },
+  "id": "cc28c058aaf7e765f4b2e6b27cb3151659a5ccf80da0c23efed88c0ee90eb1cf"
+}

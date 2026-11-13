@@ -1,0 +1,81 @@
+# fe/fe-common/src/main/java/org/apache/doris/common/io/ByteBufferNetworkInputStream.java
+score=140.5 bucket=primary priority=high
+reason=Declarative production candidate from mysql_local_infile_packet_lifecycle. | semantic_supporting. Inferred from selected tests / SQL hints. production expansion path terms: buffer, byte, common, input, network, stream | production expansion symbol terms: buffer, byte, input, network, stream | matched production symbols: ByteBufferNetworkInputStream, fillByteBuffer, bytesCopy, getNextByteArrayStream, read | semantic supporting candidate | Token overlap: buffer, byte, common, input, network, next, stream | semantic path term:network | semantic symbol term:finish,read
+
+## lines 9-45: matched class symbol ByteBufferNetworkInputStream
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: package org.apache.doris.common.io;
+   19: 
+   20: import java.io.ByteArrayInputStream;
+   21: import java.io.IOException;
+   22: import java.io.InputStream;
+   23: import java.nio.ByteBuffer;
+   24: import java.util.concurrent.ArrayBlockingQueue;
+   25: import java.util.concurrent.TimeUnit;
+   26: 
+   27: public class ByteBufferNetworkInputStream extends InputStream {
+   28:     private ArrayBlockingQueue<ByteArrayInputStream> queue;
+   29:     private ByteArrayInputStream currentInputStream;
+   30:     private volatile boolean finished = false;
+   31:     private volatile boolean closed = false;
+   32: 
+   33:     public ByteBufferNetworkInputStream() {
+   34:         this(32);
+   35:     }
+   36: 
+   37:     public ByteBufferNetworkInputStream(int capacity) {
+   38:         this.queue = new ArrayBlockingQueue<>(capacity);
+   39:     }
+   40: 
+   41:     public void fillByteBuffer(ByteBuffer buffer) throws IOException, InterruptedException {
+   42:         if (closed) {
+   43:             throw new IOException("Stream is already closed.");
+   44:         }
+   45:         ByteArrayInputStream inputStream = new ByteArrayInputStream(bytesCopy(buffer));
+
+## lines 69-105: matched method symbol read
+   69:                     throw new IOException("Failed to get next stream");
+   70:                 }
+   71:             }
+   72:             return null;
+   73:         }
+   74:         return currentInputStream;
+   75:     }
+   76: 
+   77:     @Override
+   78:     public int read() throws IOException {
+   79:         ByteArrayInputStream stream = getNextByteArrayStream();
+   80:         if (stream == null) {
+   81:             return -1;
+   82:         }
+   83: 
+   84:         return stream.read();
+   85:     }
+   86: 
+   87:     public int read(byte[] b, int off, int len) throws IOException {
+   88:         ByteArrayInputStream stream = getNextByteArrayStream();
+   89:         if (stream == null) {
+   90:             return -1;
+   91:         }
+   92:         return stream.read(b, off, len);
+   93:     }
+   94: 
+   95:     public int read(byte[] b) throws IOException {
+   96:         return read(b, 0, b.length);
+   97:     }
+   98: 
+   99:     public void close() throws IOException {
+  100:         closed = true;
+  101:         ByteArrayInputStream stream = getNextByteArrayStream();
+  102:         if (stream == null) {
+  103:             return;
+  104:         }
+  105:         stream.close();

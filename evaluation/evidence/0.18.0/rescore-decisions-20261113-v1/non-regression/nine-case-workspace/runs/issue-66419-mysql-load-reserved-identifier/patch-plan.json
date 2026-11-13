@@ -1,0 +1,229 @@
+{
+  "version": "2026-10-27-v1.26-reviewed-semantic-families",
+  "task": {
+    "query": "LOAD DATA LOCAL INFILE rejects a backtick-quoted reserved-word column in its SQL column list even though SELECT, INSERT, and a direct Stream Load columns header accept the quoted identifier.\nApache Doris 4.0.2; replay routing target remains branch-3.1 and does not claim runtime reproduction on 3.1\nCREATE TABLE test_execute (id INT NOT NULL, `execute` VARCHAR(100), name VARCHAR(100)) UNIQUE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES(\"replication_num\"=\"1\");\ntwo comma-separated rows with id, execute, and name values\nLOAD DATA LOCAL INFILE '/tmp/test.csv' INTO TABLE test_execute COLUMNS TERMINATED BY ',' LINES TERMINATED BY '\\n' (id,`execute`,name);\nSyntaxParseException reports mismatched input 'execute'\nthe quoted identifier is preserved and both rows load successfully",
+    "task_type": "bugfix",
+    "classification_reasons": [
+      "explicit task_type=bugfix",
+      "default classification"
+    ],
+    "risk_level": "high",
+    "inferred_modules": [
+      "SQLAnalysis",
+      "SQLCorrectness",
+      "BEExecution",
+      "Load",
+      "FE"
+    ],
+    "changed_files_count": 0,
+    "target_branch": "branch-3.1"
+  },
+  "evidence": {
+    "available": [
+      {
+        "id": "task_description",
+        "status": "available",
+        "detail": "Task description or issue text is available.",
+        "source": "query/issue"
+      },
+      {
+        "id": "evidence_file",
+        "status": "available",
+        "detail": "Structured evidence file is available.",
+        "source": "evidence-file"
+      },
+      {
+        "id": "reproduction_status",
+        "status": "available",
+        "detail": "reproduction.status=imported_from_issue",
+        "source": "evidence-file"
+      }
+    ],
+    "missing": [
+      {
+        "id": "changed_files",
+        "status": "missing",
+        "detail": "No changed files were provided. Planning will be conservative.",
+        "source": ""
+      },
+      {
+        "id": "route_or_pr_check",
+        "status": "missing",
+        "detail": "No route/pr-check JSON was provided.",
+        "source": ""
+      },
+      {
+        "id": "selected_tests",
+        "status": "missing",
+        "detail": "No dynamic selected-tests plan was provided.",
+        "source": ""
+      },
+      {
+        "id": "test_execution",
+        "status": "missing",
+        "detail": "No test-execution-report.json was provided.",
+        "source": ""
+      }
+    ]
+  },
+  "candidate_root_causes": [
+    {
+      "id": "mysql_local_load_request_semantics",
+      "layer": "FE MySQL Load Protocol",
+      "confidence": "medium",
+      "reason": "MYSQL/LOCAL LOAD content, delimiter, quoting, escaping, or length differences require checking how FE translates statement defaults and explicit file-format properties into Stream Load request headers.",
+      "required_next_evidence": [
+        "minimal input preserving the changed bytes",
+        "generated Stream Load headers",
+        "loaded value length and content comparison"
+      ],
+      "suggested_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/property/fileformat/CsvFileFormatProperties.java",
+        "be/src/http/action/stream_load.cpp",
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy"
+      ],
+      "production_candidates": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+      ],
+      "review_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/property/fileformat/CsvFileFormatProperties.java",
+        "be/src/http/action/stream_load.cpp"
+      ],
+      "test_candidates": [
+        "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy"
+      ]
+    }
+  ],
+  "context_to_read": {
+    "primary": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java",
+        "reason": "Declarative production candidate from mysql_local_load_request_semantics.",
+        "priority": "high",
+        "source": "root-cause"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/load/",
+        "reason": "FE load-ingestion module inferred.",
+        "priority": "medium",
+        "source": "heuristic"
+      }
+    ],
+    "supporting": [
+      {
+        "path": "be/src/",
+        "reason": "BE execution/vectorized module inferred.",
+        "priority": "medium",
+        "source": "heuristic"
+      },
+      {
+        "path": "be/src/http/action/stream_load.cpp",
+        "reason": "Read-only declarative review context from mysql_local_load_request_semantics.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      },
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/property/fileformat/CsvFileFormatProperties.java",
+        "reason": "Read-only declarative review context from mysql_local_load_request_semantics.",
+        "priority": "medium",
+        "source": "rule-review-context"
+      }
+    ],
+    "tests": [
+      {
+        "path": "regression-test/suites/",
+        "reason": "SQL correctness tasks require minimal SQL regression case.",
+        "priority": "high",
+        "source": "heuristic"
+      },
+      {
+        "path": "regression-test/suites/load_p0/mysql_load/test_mysql_load.groovy",
+        "reason": "Executable declarative test candidate from mysql_local_load_request_semantics.",
+        "priority": "high",
+        "source": "rule-test-candidate"
+      },
+      {
+        "path": "be/test/",
+        "reason": "Prefer fast BE unit tests before heavier regression.",
+        "priority": "medium",
+        "source": "heuristic"
+      },
+      {
+        "path": "fe/fe-core/src/test/java/org/apache/doris/load/",
+        "reason": "Load-ingestion changes require targeted FE unit tests.",
+        "priority": "medium",
+        "source": "heuristic"
+      }
+    ]
+  },
+  "recommended_actions": [
+    "Review changed files, selected tests, and risks before generating a patch."
+  ],
+  "validation_plan": {
+    "fast": [],
+    "medium": [],
+    "heavy": [],
+    "knowledge_map_recommended_tests": [],
+    "last_execution_summary": {}
+  },
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "warnings": [
+    "No selected-tests JSON was available; run select_tests.py before patch planning.",
+    "No test-execution-report JSON was available; run selected tests before patching when possible."
+  ],
+  "inputs": {
+    "route_report": "",
+    "pr_check_report": "",
+    "selected_tests_file": "/private/tmp/v018-final-frozen.gPoEVE/results/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/selected-tests.json",
+    "test_execution_report": "/private/tmp/v018-final-frozen.gPoEVE/results/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/test-runs/test-execution-report.json",
+    "evidence_file": "/private/tmp/v018-final-frozen.gPoEVE/results/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/evidence.yaml",
+    "repo_dir": "/private/tmp/v018-source-31-20261111",
+    "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "source_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "target_branch": "branch-3.1"
+  },
+  "schema_version": "cirrodata.patch-plan/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-66419-mysql-load-reserved-identifier",
+    "artifact_type": "patch_plan",
+    "generated_at": "2026-11-12T07:29:04Z",
+    "producer": {
+      "name": "patch_planner.py",
+      "version": "2026-10-27-v1.26-reviewed-semantic-families"
+    },
+    "run_manifest": "/private/tmp/v018-final-frozen.gPoEVE/results/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/v018-final-frozen.gPoEVE/results/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/selected-tests.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-final-frozen.gPoEVE/results/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/test-runs/test-execution-report.json",
+        "exists": false
+      },
+      {
+        "path": "/private/tmp/v018-final-frozen.gPoEVE/results/non-regression/nine-case-workspace/runs/issue-66419-mysql-load-reserved-identifier/evidence.yaml",
+        "exists": true,
+        "sha256": "a6103b647479e4639e8f478888365189b33f8898d5629dd0f3486e7e31313168",
+        "size": 1936,
+        "run_id": "issue-66419-mysql-load-reserved-identifier",
+        "schema_version": "cirrodata.evidence/v1"
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

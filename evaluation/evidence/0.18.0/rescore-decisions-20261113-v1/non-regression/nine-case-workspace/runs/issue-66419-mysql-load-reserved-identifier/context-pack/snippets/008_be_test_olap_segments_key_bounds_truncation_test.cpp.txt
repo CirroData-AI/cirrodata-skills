@@ -1,0 +1,120 @@
+# be/test/olap/segments_key_bounds_truncation_test.cpp
+score=354.0 bucket=tests priority=high
+reason=Prefer fast BE unit tests before heavier regression. | Token overlap: be_test_olap_segments_key_bounds_truncation_test_cpp, bounds, cpp, create, int, key, length, olap, segments, segments_key_bounds_truncation_test | Exact identifier overlap: key, varchar | Exact identifier overlap: key, varchar (file content)
+
+## lines 27-63: matched class symbol SegmentsKeyBoundsTruncationTest
+   27: 
+   28: #include "common/config.h"
+   29: #include "io/fs/local_file_system.h"
+   30: #include "olap/cumulative_compaction.h"
+   31: #include "olap/rowset/rowset_factory.h"
+   32: #include "olap/rowset/segment_v2/segment.h"
+   33: #include "olap/rowset/segment_v2/segment_writer.h"
+   34: #include "olap/storage_engine.h"
+   35: #include "olap/tablet_meta.h"
+   36: #include "olap/tablet_reader.h"
+   37: #include "olap/tablet_schema.h"
+   38: #include "runtime/exec_env.h"
+   39: #include "util/key_util.h"
+   40: #include "vec/olap/block_reader.h"
+   41: 
+   42: namespace doris {
+   43: static std::string kSegmentDir = "./ut_dir/segments_key_bounds_truncation_test";
+   44: 
+   45: class SegmentsKeyBoundsTruncationTest : public testing::Test {
+   46: private:
+   47:     StorageEngine* engine_ref = nullptr;
+   48:     string absolute_dir;
+   49:     std::unique_ptr<DataDir> data_dir;
+   50:     int cur_version {2};
+   51: 
+   52: public:
+   53:     void SetUp() override {
+   54:         auto st = io::global_local_filesystem()->delete_directory(kSegmentDir);
+   55:         ASSERT_TRUE(st.ok()) << st;
+   56:         st = io::global_local_filesystem()->create_directory(kSegmentDir);
+   57:         ASSERT_TRUE(st.ok()) << st;
+   58:         doris::EngineOptions options;
+   59:         auto engine = std::make_unique<StorageEngine>(options);
+   60:         engine_ref = engine.get();
+   61:         data_dir = std::make_unique<DataDir>(*engine_ref, kSegmentDir);
+   62:         ASSERT_TRUE(data_dir->update_capacity().ok());
+   63:         ExecEnv::GetInstance()->set_storage_engine(std::move(engine));
+
+## lines 92-128: matched function symbol create_tablet
+   92:         column_1->set_is_nullable(false);
+   93:         column_1->set_is_bf_column(false);
+   94: 
+   95:         ColumnPB* column_2 = tablet_schema_pb.add_column();
+   96:         column_2->set_unique_id(2);
+   97:         column_2->set_name("c1");
+   98:         column_2->set_type("INT");
+   99:         column_2->set_length(4);
+  100:         column_2->set_index_length(4);
+  101:         column_2->set_is_nullable(true);
+  102:         column_2->set_is_key(false);
+  103:         column_2->set_is_nullable(true);
+  104:         column_2->set_is_bf_column(false);
+  105: 
+  106:         tablet_schema->init_from_pb(tablet_schema_pb);
+  107:         return tablet_schema;
+  108:     }
+  109: 
+  110:     TabletSharedPtr create_tablet(const TabletSchema& tablet_schema,
+  111:                                   bool enable_unique_key_merge_on_write) {
+  112:         std::vector<TColumn> cols;
+  113:         std::unordered_map<uint32_t, uint32_t> col_ordinal_to_unique_id;
+  114:         for (auto i = 0; i < tablet_schema.num_columns(); i++) {
+  115:             const TabletColumn& column = tablet_schema.column(i);
+  116:             TColumn col;
+  117:             col.column_type.type = TPrimitiveType::INT;
+  118:             col.__set_column_name(column.name());
+  119:             col.__set_is_key(column.is_key());
+  120:             cols.push_back(col);
+  121:             col_ordinal_to_unique_id[i] = column.unique_id();
+  122:         }
+  123: 
+  124:         TTabletSchema t_tablet_schema;
+  125:         t_tablet_schema.__set_short_key_column_count(tablet_schema.num_short_key_columns());
+  126:         t_tablet_schema.__set_schema_hash(3333);
+  127:         if (tablet_schema.keys_type() == UNIQUE_KEYS) {
+  128:             t_tablet_schema.__set_keys_type(TKeysType::UNIQUE_KEYS);
+
+## lines 144-180: matched function symbol create_and_init_rowset_reader
+  144:     }
+  145: 
+  146:     RowsetWriterContext create_rowset_writer_context(TabletSchemaSPtr tablet_schema,
+  147:                                                      const SegmentsOverlapPB& overlap,
+  148:                                                      uint32_t max_rows_per_segment,
+  149:                                                      Version version) {
+  150:         RowsetWriterContext rowset_writer_context;
+  151:         rowset_writer_context.rowset_id = engine_ref->next_rowset_id();
+  152:         rowset_writer_context.rowset_type = BETA_ROWSET;
+  153:         rowset_writer_context.rowset_state = VISIBLE;
+  154:         rowset_writer_context.tablet_schema = tablet_schema;
+  155:         rowset_writer_context.tablet_path = kSegmentDir;
+  156:         rowset_writer_context.version = version;
+  157:         rowset_writer_context.segments_overlap = overlap;
+  158:         rowset_writer_context.max_rows_per_segment = max_rows_per_segment;
+  159:         return rowset_writer_context;
+  160:     }
+  161: 
+  162:     void create_and_init_rowset_reader(Rowset* rowset, RowsetReaderContext& context,
+  163:                                        RowsetReaderSharedPtr* result) {
+  164:         auto s = rowset->create_reader(result);
+  165:         EXPECT_TRUE(s.ok());
+  166:         EXPECT_TRUE(*result != nullptr);
+  167: 
+  168:         s = (*result)->init(&context);
+  169:         EXPECT_TRUE(s.ok());
+  170:     }
+  171: 
+  172:     std::vector<vectorized::Block> generate_blocks(
+  173:             TabletSchemaSPtr tablet_schema, const std::vector<std::vector<std::string>>& data) {
+  174:         std::vector<vectorized::Block> ret;
+  175:         int const_value = 999;
+  176:         for (const auto& segment_rows : data) {
+  177:             vectorized::Block block = tablet_schema->create_block();
+  178:             auto columns = block.mutate_columns();
+  179:             for (const auto& row : segment_rows) {
+  180:                 columns[0]->insert_data(row.data(), row.size());

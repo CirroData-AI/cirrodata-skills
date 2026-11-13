@@ -1,0 +1,81 @@
+# regression-test/suites/schema_change_p0/datev2/test_schema_change_varchar_to_datev2.groovy
+score=329.0 bucket=supporting priority=high
+reason=Token overlap: change, datev2, groovy, regression, regression_test_suites_schema_change_p0_datev2_test_schema_change_varchar_to_datev2_groovy, schema, schema_change_p0, schema_change_varchar_to_datev2, suites, test_schema_change_varchar_to_datev2 | Exact identifier overlap: varchar | Exact identifier overlap: varchar (file content) | semantic path term:schema_change | semantic path token group:change,schema
+
+## lines 6-42: matched method symbol getJobState
+    6: // "License"); you may not use this file except in compliance
+    7: // with the License.  You may obtain a copy of the License at
+    8: //
+    9: //   http://www.apache.org/licenses/LICENSE-2.0
+   10: //
+   11: // Unless required by applicable law or agreed to in writing,
+   12: // software distributed under the License is distributed on an
+   13: // "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: import org.codehaus.groovy.runtime.IOGroovyMethods
+   19: import java.util.concurrent.TimeUnit
+   20: import org.awaitility.Awaitility
+   21: 
+   22: suite("test_schema_change_varchar_to_datev2") {
+   23:     def tbName = "test_schema_change_varchar_to_datev2"
+   24:     def getJobState = { tableName ->
+   25:          def jobStateResult = sql """  SHOW ALTER TABLE COLUMN WHERE IndexName='${tableName}' ORDER BY createtime DESC LIMIT 1 """
+   26:          return jobStateResult[0][9]
+   27:     }
+   28: 
+   29:     String backend_id;
+   30:     def backendId_to_backendIP = [:]
+   31:     def backendId_to_backendHttpPort = [:]
+   32:     getBackendIpHttpPort(backendId_to_backendIP, backendId_to_backendHttpPort);
+   33: 
+   34:     backend_id = backendId_to_backendIP.keySet()[0]
+   35:     def (code, out, err) = show_be_config(backendId_to_backendIP.get(backend_id), backendId_to_backendHttpPort.get(backend_id))
+   36:     logger.info("Show config: code=" + code + ", out=" + out + ", err=" + err)
+   37:     assertEquals(code, 0)
+   38:     def configList = parseJson(out.trim())
+   39:     assert configList instanceof List
+   40: 
+   41:     sql """ DROP TABLE IF EXISTS ${tbName} FORCE"""
+   42:     // Create table and disable light weight schema change
+
+## lines 43-79: matched task/root-cause token
+   43:     sql """
+   44:             CREATE TABLE IF NOT EXISTS ${tbName}
+   45:             (
+   46:                 `k1` int(11) NOT NULL,
+   47:                 `k2` varchar(4096) NOT NULL,
+   48:                 `k3` VARCHAR(4096) NOT NULL,
+   49:                 `v1` float SUM NOT NULL,
+   50:                 `v2` decimal(20, 7) SUM NOT NULL
+   51:             )
+   52:             AGGREGATE KEY(`k1`,`k2`,`k3`)
+   53:             DISTRIBUTED BY HASH(`k1`,`k2`) BUCKETS 1
+   54:             PROPERTIES("replication_num" = "1", "light_schema_change" = "false");
+   55:         """
+   56:     // insert
+   57:     sql """ insert into ${tbName} values(1,"1","20200101",1,1), (2,"2","2020/01/02",2,2), (3,"3","2020-01-03",3,3), (4,"4","200104",4,4), (5,"5","20/01/05",5,5), (6,"6","20-01-06",6,6)"""
+   58:     // select
+   59:     qt_sql_1 """select * from ${tbName} ORDER BY `k1`;"""
+   60: 
+   61:     sql """ alter table ${tbName} modify column `k3` date; """
+   62:     int max_try_secs = 300
+   63:     Awaitility.await().atMost(max_try_secs, TimeUnit.SECONDS).with().pollDelay(100, TimeUnit.MILLISECONDS).await().until(() -> {
+   64:         String result = getJobState(tbName)
+   65:         if (result == "FINISHED") {
+   66:             return true;
+   67:         }
+   68:         return false;
+   69:     });
+   70: 
+   71: 
+   72:     sql """sync"""
+   73:     qt_sql_2 """select * from ${tbName} ORDER BY `k1`;"""
+   74:     trigger_and_wait_compaction(tbName, "cumulative")
+   75:     sql """sync"""
+   76:     qt_sql_3 """select * from ${tbName} ORDER BY `k1`;"""
+   77:     sql """delete from ${tbName} where `k3` = '2020-01-02';"""
+   78:     sql """sync"""
+   79:     qt_sql_4 """select * from ${tbName} ORDER BY `k1`;"""

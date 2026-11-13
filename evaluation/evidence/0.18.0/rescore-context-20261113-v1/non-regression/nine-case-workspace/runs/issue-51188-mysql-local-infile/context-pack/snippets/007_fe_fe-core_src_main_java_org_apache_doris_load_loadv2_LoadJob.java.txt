@@ -1,0 +1,120 @@
+# fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadJob.java
+score=88.0 bucket=primary priority=medium
+reason=FE load-ingestion module inferred. | Token overlap: before, check, command, error, info, input, job, json, load, loadv2 | semantic path term:load | semantic symbol term:cancel,finish,load,read
+
+## lines 70-106: matched class symbol LoadJob
+   70: import com.google.common.collect.Lists;
+   71: import com.google.common.collect.Maps;
+   72: import com.google.common.collect.Sets;
+   73: import com.google.gson.Gson;
+   74: import com.google.gson.GsonBuilder;
+   75: import com.google.gson.annotations.SerializedName;
+   76: import org.apache.logging.log4j.LogManager;
+   77: import org.apache.logging.log4j.Logger;
+   78: 
+   79: import java.io.DataInput;
+   80: import java.io.DataOutput;
+   81: import java.io.IOException;
+   82: import java.util.List;
+   83: import java.util.Map;
+   84: import java.util.Optional;
+   85: import java.util.Set;
+   86: import java.util.concurrent.locks.ReentrantReadWriteLock;
+   87: 
+   88: public abstract class LoadJob extends AbstractTxnStateChangeCallback
+   89:                 implements LoadTaskCallback, Writable, GsonPostProcessable {
+   90: 
+   91:     private static final Logger LOG = LogManager.getLogger(LoadJob.class);
+   92: 
+   93:     public static final String DPP_NORMAL_ALL = "dpp.norm.ALL";
+   94:     public static final String DPP_ABNORMAL_ALL = "dpp.abnorm.ALL";
+   95:     public static final String UNSELECTED_ROWS = "unselected.rows";
+   96: 
+   97:     @SerializedName("id")
+   98:     protected long id;
+   99:     // input params
+  100:     @SerializedName("did")
+  101:     protected long dbId;
+  102:     @SerializedName("lb")
+  103:     protected String label;
+  104:     @SerializedName("st")
+  105:     protected JobState state = JobState.PENDING;
+  106:     @SerializedName("jt")
+
+## lines 196-232: matched method symbol getState
+  196:     }
+  197: 
+  198:     public long getId() {
+  199:         return id;
+  200:     }
+  201: 
+  202:     public Database getDb() throws MetaNotFoundException {
+  203:         return Env.getCurrentInternalCatalog().getDbOrMetaException(dbId);
+  204:     }
+  205: 
+  206:     public long getDbId() {
+  207:         return dbId;
+  208:     }
+  209: 
+  210:     public String getLabel() {
+  211:         return label;
+  212:     }
+  213: 
+  214:     public JobState getState() {
+  215:         return state;
+  216:     }
+  217: 
+  218:     public EtlJobType getJobType() {
+  219:         return jobType;
+  220:     }
+  221: 
+  222:     public long getCreateTimestamp() {
+  223:         return createTimestamp;
+  224:     }
+  225: 
+  226:     protected long getDeadlineMs() {
+  227:         return createTimestamp + getTimeout() * 1000;
+  228:     }
+  229: 
+  230:     private boolean isTimeout() {
+  231:         return System.currentTimeMillis() > getDeadlineMs();
+  232:     }
+
+## lines 233-269: matched method symbol setLoadFileInfo
+  233: 
+  234:     public long getFinishTimestamp() {
+  235:         return finishTimestamp;
+  236:     }
+  237: 
+  238:     public long getTransactionId() {
+  239:         return transactionId;
+  240:     }
+  241: 
+  242:     public void initLoadProgress(TUniqueId loadId, Set<TUniqueId> fragmentIds, List<Long> relatedBackendIds) {
+  243:         loadStatistic.initLoad(loadId, fragmentIds, relatedBackendIds);
+  244:     }
+  245: 
+  246:     public void updateProgress(Long beId, TUniqueId loadId, TUniqueId fragmentId, long scannedRows,
+  247:                                long scannedBytes, boolean isDone) {
+  248:         loadStatistic.updateLoadProgress(beId, loadId, fragmentId, scannedRows, scannedBytes, isDone);
+  249:     }
+  250: 
+  251:     public void setLoadFileInfo(int fileNum, long fileSize) {
+  252:         this.loadStatistic.fileNum = fileNum;
+  253:         this.loadStatistic.totalFileSizeB = fileSize;
+  254:     }
+  255: 
+  256:     /**
+  257:      * Show table names for frontend
+  258:      * If table name could not be found by id, the table id will be used instead.
+  259:      *
+  260:      * @return
+  261:      */
+  262:     abstract Set<String> getTableNamesForShow();
+  263: 
+  264:     /**
+  265:      * Return the real table names by table ids.
+  266:      * The method is invoked by 'checkAuth' when authorization info is null in job.
+  267:      * Also it is invoked by 'gatherAuthInfo' which saves the auth info in the constructor of job.
+  268:      * Throw MetaNofFoundException when table name could not be found.
+  269:      *

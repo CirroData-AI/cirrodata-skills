@@ -1,0 +1,120 @@
+# be/src/vec/functions/round.h
+score=259.5 bucket=primary priority=high
+reason=BE execution/vectorized module inferred. | Read-only declarative review context from be_string_split_return_semantics. | direct_hint_match. Inferred from selected tests / SQL hints. production expansion path terms: functions | production expansion symbol terms: function, load, scalar | matched production symbols: load, load1, store, FunctionRounding, create | direct SQL/CBO hint match: load | Token overlap: bevectorized, bevectorized_functions, create, function, functions, load, one, return, scalar | semantic path term:function | semantic symbol term:load
+
+## lines 65-101: matched function symbol prepare
+   65: #else
+   66:     Round = 8, /// Values are correspond to above just in case.
+   67:     Floor = 9,
+   68:     Ceil = 10,
+   69:     Trunc = 11,
+   70: #endif
+   71: };
+   72: 
+   73: enum class TieBreakingMode {
+   74:     Auto,    // use round up
+   75:     Bankers, // use banker's rounding
+   76: };
+   77: 
+   78: template <typename T, RoundingMode rounding_mode, ScaleMode scale_mode,
+   79:           TieBreakingMode tie_breaking_mode, typename U>
+   80: struct IntegerRoundingComputation {
+   81:     static const size_t data_count = 1;
+   82: 
+   83:     static size_t prepare(size_t scale) { return scale; }
+   84: 
+   85:     /// Integer overflow is Ok.
+   86:     static ALWAYS_INLINE T compute_impl(T x, T scale, T target_scale) {
+   87:         switch (rounding_mode) {
+   88:         case RoundingMode::Trunc: {
+   89:             return target_scale > 1 ? x / scale * target_scale : x / scale;
+   90:         }
+   91:         case RoundingMode::Floor: {
+   92:             if (x < 0) {
+   93:                 x -= scale - 1;
+   94:             }
+   95:             return target_scale > 1 ? x / scale * target_scale : x / scale;
+   96:         }
+   97:         case RoundingMode::Ceil: {
+   98:             if (x >= 0) {
+   99:                 x += scale - 1;
+  100:             }
+  101:             return target_scale > 1 ? x / scale * target_scale : x / scale;
+
+## lines 243-279: matched function symbol load
+  243:     case RoundingMode::Floor:
+  244:         return floor(x);
+  245:     case RoundingMode::Ceil:
+  246:         return ceil(x);
+  247:     case RoundingMode::Trunc:
+  248:         return trunc(x);
+  249:     }
+  250:     throw doris::Exception(ErrorCode::INTERNAL_ERROR, "roundWithMode __builtin_unreachable ", mode);
+  251:     __builtin_unreachable();
+  252: }
+  253: 
+  254: template <typename T, TieBreakingMode tie_breaking_mode>
+  255: class BaseFloatRoundingComputation {
+  256: public:
+  257:     using ScalarType = T;
+  258:     using VectorType = T;
+  259:     static const size_t data_count = 1;
+  260: 
+  261:     static VectorType load(const ScalarType* in) { return *in; }
+  262:     static VectorType load1(const ScalarType in) { return in; }
+  263:     static VectorType store(ScalarType* out, ScalarType val) { return *out = val; }
+  264:     static VectorType multiply(VectorType val, VectorType scale) { return val * scale; }
+  265:     static VectorType divide(VectorType val, VectorType scale) { return val / scale; }
+  266:     template <RoundingMode mode>
+  267:     static VectorType apply(VectorType val) {
+  268:         return roundWithMode<tie_breaking_mode>(val, mode);
+  269:     }
+  270: 
+  271:     static VectorType prepare(size_t scale) { return load1(scale); }
+  272: };
+  273: 
+  274: /** Implementation of low-level round-off functions for floating-point values.
+  275:   */
+  276: template <typename T, RoundingMode rounding_mode, ScaleMode scale_mode,
+  277:           TieBreakingMode tie_breaking_mode>
+  278: class FloatRoundingComputation : public BaseFloatRoundingComputation<T, tie_breaking_mode> {
+  279:     using Base = BaseFloatRoundingComputation<T, tie_breaking_mode>;
+
+## lines 300-336: matched function symbol apply
+  300:         Base::store(out, val);
+  301:     }
+  302: };
+  303: 
+  304: /** Implementing high-level rounding functions.
+  305:   */
+  306: template <typename T, RoundingMode rounding_mode, ScaleMode scale_mode,
+  307:           TieBreakingMode tie_breaking_mode>
+  308: struct FloatRoundingImpl {
+  309: private:
+  310:     static_assert(!IsDecimalNumber<T>);
+  311: 
+  312:     using Op = FloatRoundingComputation<T, rounding_mode, scale_mode, tie_breaking_mode>;
+  313:     using Data = std::array<T, Op::data_count>;
+  314:     using ColumnType = ColumnVector<T>;
+  315:     using Container = typename ColumnType::Container;
+  316: 
+  317: public:
+  318:     static NO_INLINE void apply(const Container& in, size_t scale, Container& out) {
+  319:         auto mm_scale = Op::prepare(scale);
+  320: 
+  321:         const size_t data_count = std::tuple_size<Data>();
+  322: 
+  323:         const T* end_in = in.data() + in.size();
+  324:         const T* limit = in.data() + in.size() / data_count * data_count;
+  325: 
+  326:         const T* __restrict p_in = in.data();
+  327:         T* __restrict p_out = out.data();
+  328: 
+  329:         while (p_in < limit) {
+  330:             Op::compute(p_in, mm_scale, p_out);
+  331:             p_in += data_count;
+  332:             p_out += data_count;
+  333:         }
+  334: 
+  335:         if (p_in < end_in) {
+  336:             Data tmp_src {{}};

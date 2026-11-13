@@ -1,0 +1,60 @@
+{
+  "case_id": "issue-51168-create-view-analysis",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "45fc0d74447ddc92446575a4401a9e6551b068e8b45fdbce86e7ec0396200f59",
+  "responsibility_groups": [
+    {
+      "required_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java"
+      ],
+      "required_companions": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java"
+      ],
+      "read_only_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/util/Utils.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/StatementContext.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalSubQueryAlias.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateViewInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateViewStmt.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateViewCommand.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/AbstractBatchJobExecutor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AnalyzeCTE.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/OneAnalysisRuleFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/OneRewriteRuleFactory.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/AbstractPlan.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/Command.java"
+      ]
+    }
+  ],
+  "source_blobs": {
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForCreateView.java": "12c206dc0845a78c6db4c64fccf85a85850d2347",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java": "c6f057f46d7f08eabd892ef2065e9300c3b7c005",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BaseViewInfo.java": "c575bed5cc7c40d1a5d371426a2348dc5b5984fd",
+    "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java": "f8a1678bf4225541dd4cdf4d5162ecc4f63a9453",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/util/Utils.java": "0040c35992bdff261bfe2de1732885941d1ac159",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/StatementContext.java": "41a9944edabd65f322949624e891cef65e36cfca",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalSubQueryAlias.java": "e019d0e308405389230e405b65c815e727cd4f55",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalPlan.java": "93031c7d15069aae0b0afd04fae6f750312db50f",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/CreateViewInfo.java": "d0605753ae986f3ed9e74d9c8d6a71a39d116a63",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateViewStmt.java": "682c553943995d46a6feec4cf57a38558d232535",
+    "fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java": "e28a88c8a6ee20bfa4ed9ea0f8adc77ad3b80c67",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/CreateViewCommand.java": "2f597a1a85e5e06ab0c98483667a688e5c5d34d6",
+    "fe/fe-core/src/main/java/org/apache/doris/common/FeNameFormat.java": "c3422fb7f1c5be7ce605e3800e645bf0a84033b8",
+    "fe/fe-core/src/main/java/org/apache/doris/common/util/Util.java": "6bade4db43bcc855eb956ec1f0f013ac8f6b1663",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/executor/AbstractBatchJobExecutor.java": "4eebf6ffc05f4b5b907024176d60989fc782b541",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AnalyzeCTE.java": "129b0860a74ee49aacd07ea37849d2fa1cb49431",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/OneAnalysisRuleFactory.java": "595c63181345ec68d25a43d04ec34ba4abb0d00b",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/OneRewriteRuleFactory.java": "5ba245cf7ff3a3007900aa9c25203ac5eb5b0b86",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/AbstractPlan.java": "5b08bdd2e5b034e467c466e90148145b75bb2b2b",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/Command.java": "363adb63945cf1bba33345bfe62bb365e816da92"
+  },
+  "relevant_context_paths": [],
+  "unrelated_paths": [
+    "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalPlan.java",
+    "fe/fe-core/src/main/java/org/apache/doris/common/FeNameFormat.java",
+    "fe/fe-core/src/main/java/org/apache/doris/common/util/Util.java"
+  ]
+}

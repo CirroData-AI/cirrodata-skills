@@ -1,0 +1,66 @@
+{
+  "case_id": "issue-51188-mysql-local-infile",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20",
+  "responsibility_groups": [
+    {
+      "required_files": [
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java"
+      ],
+      "required_companions": [
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java"
+      ],
+      "read_only_context": [
+        "fe/fe-core/src/main/java/org/apache/doris/qe/StmtExecutor.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManagerAdapter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/UnifiedLoadStmt.java"
+      ]
+    }
+  ],
+  "source_blobs": {
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/MysqlLoadManager.java": "86d587bc9f653c037162daef657325540ace1da7",
+    "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlChannel.java": "27a057817085263d284ae9b17f41bad56878c74c",
+    "extension/DataX/doriswriter/src/main/java/com/alibaba/datax/plugin/writer/doriswriter/DorisStreamLoadObserver.java": "2a23a07fac4c776fa94c91aae1db1d4f5ad635ef",
+    "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4": "55270771dfd39af45bb86b86cd3a3ce0066b294f",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateRoutineLoadStmt.java": "b16ef30876048b8077f1618c249731512d75f63a",
+    "fe/fe-core/src/main/java/org/apache/doris/clone/BackendLoadStatistic.java": "1856d91a716beeebb86c6c67734d508b8b4df286",
+    "fe/fe-core/src/main/java/org/apache/doris/clone/LoadStatisticForTag.java": "60a0d147917f6f69cc49035434d318a97cbe631e",
+    "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudLoadManager.java": "1ab541bcb29914ecedac7aeb81de90f6ff64e613",
+    "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudRoutineLoadManager.java": "399b33e32d476120dd02f465b02be70892ce6602",
+    "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/LoadAction.java": "5af0f0e4990f7769f5183f082ccb48b5ca289797",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java": "beb4160e482eb112dd1eb75f85973f393553f757",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java": "d495c164b56bd4a8cf7b8ae8dac96c9421a0e3a0",
+    "fe/fe-core/src/main/java/org/apache/doris/qe/StmtExecutor.java": "fb90cddb24268e54bfb1f1e6042e661fba0134fc",
+    "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java": "23117ec8d4aa8682482844cac1266b2a7ecf587a",
+    "pytest/sys/test_sys_delete_load.py": "50880afde1c93b4e73b12e778ee5f84f6210c6df",
+    "fe/fe-core/src/main/java/org/apache/doris/load/LoadExprTransformUtils.java": "e8498b0aff7fd332634cbfbdc4d4d29556ae0352",
+    "fe/fe-core/src/main/java/org/apache/doris/common/proc/LoadProcDir.java": "8201c0176e07760629d6ccc6424937f84bc60b65",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadColumnsInfo.java": "26fc24578230396832135d60a394a89a760e671f",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BulkLoadDataDesc.java": "7d87d878fb8f90d5d81ab803ac0f7980109179fc",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManager.java": "c35e898ad05b33bd897503339e21a3387bce388d",
+    "fe/fe-core/src/main/java/org/apache/doris/load/loadv2/LoadManagerAdapter.java": "4191f4d5dddeb8750ed21c71ded8d86d035b6758",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/UnifiedLoadStmt.java": "996a3334b4daf94b34a897e5fe6b54a1d577c39b",
+    "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlSerializer.java": "a04f0e7d56ad47df17dc60a5b58895d85ae88cc5"
+  },
+  "relevant_context_paths": [],
+  "unrelated_paths": [
+    "extension/DataX/doriswriter/src/main/java/com/alibaba/datax/plugin/writer/doriswriter/DorisStreamLoadObserver.java",
+    "fe/fe-core/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/CreateRoutineLoadStmt.java",
+    "fe/fe-core/src/main/java/org/apache/doris/clone/BackendLoadStatistic.java",
+    "fe/fe-core/src/main/java/org/apache/doris/clone/LoadStatisticForTag.java",
+    "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudLoadManager.java",
+    "fe/fe-core/src/main/java/org/apache/doris/cloud/load/CloudRoutineLoadManager.java",
+    "fe/fe-core/src/main/java/org/apache/doris/httpv2/rest/LoadAction.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilder.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+    "fe/fe-core/src/main/java/org/apache/doris/task/StreamLoadTask.java",
+    "pytest/sys/test_sys_delete_load.py",
+    "fe/fe-core/src/main/java/org/apache/doris/load/LoadExprTransformUtils.java",
+    "fe/fe-core/src/main/java/org/apache/doris/common/proc/LoadProcDir.java",
+    "fe/fe-core/src/main/java/org/apache/doris/analysis/LoadColumnsInfo.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/BulkLoadDataDesc.java",
+    "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlSerializer.java"
+  ]
+}

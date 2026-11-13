@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 0.18.0 已完成候选 `4b13e25` 的固定收尾，结论为不发布，VERSION 保持 0.17.0。
 没有新的明确范围授权时，不新增关系类型、问题族、解析分支或复核表，不因质量 blocked 自动继续开发。
 原质量门槛和未完成能力保留，旧批准不重签；见 `docs/v0.18.0-final-freeze-2026-11-12.md`。
+2026-11-13 补齐独立审查后质量门槛为“已评估，未通过”（命中 0.56 < 0.8），按原门槛结项；见 `docs/v0.18.0-quality-evaluated-failed-2026-11-13.md`。
 
 ## What this repository is
 

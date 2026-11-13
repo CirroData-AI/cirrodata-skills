@@ -1,0 +1,2151 @@
+{
+  "schema_version": "cirrodata.localization-investigation/v1",
+  "run_id": "v018-old-issue-50939-numeric-date-cast",
+  "mode": "investigation_only",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "a8df7bfce52a2bc4a000fcc2b3f9317c21bc6474bdffbcb524dfd1b2346ad537",
+  "status": "clues_found",
+  "search_terms": [],
+  "files": [
+    {
+      "path": "be/src/util/binary_cast.hpp",
+      "blob_id": "8a91ab3a57915206c4848f4f4766771d0d5fb3d2",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "cast"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "binary_cast"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "binary_cast",
+          "kind": "function_definition",
+          "line": 71,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "binary_cast",
+          "line": 71,
+          "end_line": 143,
+          "status": "body_inspected",
+          "body_sha256": "5b06d61706af172a6c2ce6e26edaafa9e956cd3030815355f495954718879a8c",
+          "conversion_target_types": [
+            "date"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "LOG",
+            "__builtin_unreachable",
+            "constexpr",
+            "static_assert"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/vec/data_types/convert_field_to_type.cpp",
+      "blob_id": "5a50b446b9b95b97a2f310342f26d94f5929a2af",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "convert"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "convertNumeric",
+        "convert_field_to_type",
+        "convert_field_to_typeImpl",
+        "convert_numeric_type_impl",
+        "convert_numric_type"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "convert",
+          "kind": "string_reference",
+          "line": 299,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convertNumeric",
+          "kind": "code_reference",
+          "line": 187,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_field_to_type",
+          "kind": "function_definition",
+          "line": 312,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_field_to_type",
+          "kind": "code_reference",
+          "line": 297,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_field_to_type",
+          "kind": "dependency_reference",
+          "line": 21,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_field_to_type",
+          "kind": "comment_reference",
+          "line": 18,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_field_to_typeImpl",
+          "kind": "function_definition",
+          "line": 212,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_field_to_typeImpl",
+          "kind": "code_reference",
+          "line": 333,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_field_to_typeImpl",
+          "kind": "code_reference",
+          "line": 335,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "function_definition",
+          "line": 185,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "code_reference",
+          "line": 196,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "code_reference",
+          "line": 198,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "code_reference",
+          "line": 200,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "code_reference",
+          "line": 204,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numeric_type_impl",
+          "kind": "comment_reference",
+          "line": 202,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numric_type",
+          "kind": "function_definition",
+          "line": 194,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numric_type",
+          "kind": "code_reference",
+          "line": 222,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numric_type",
+          "kind": "code_reference",
+          "line": 225,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numric_type",
+          "kind": "code_reference",
+          "line": 228,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numric_type",
+          "kind": "code_reference",
+          "line": 231,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert_numric_type",
+          "kind": "code_reference",
+          "line": 237,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "convert_field_to_type",
+          "line": 312,
+          "end_line": 337,
+          "status": "body_inspected",
+          "body_sha256": "b49fa0070d4e9b44be620da3954ab34d3c3151456ba4dcfe4f5e3b2496700525",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "WhichDataType",
+            "convert_field_to_typeImpl",
+            "equals",
+            "get_nested_type",
+            "is_nothing",
+            "is_null"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert_field_to_typeImpl",
+          "line": 212,
+          "end_line": 310,
+          "status": "body_inspected",
+          "body_sha256": "fcdf5800f68ec779575051692383e449678a5c4f66e1fcafd8caf0e72b224193",
+          "conversion_target_types": [
+            "date"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "Exception",
+            "Field",
+            "FieldVisitorToJsonb",
+            "FieldVisitorToStringSimple",
+            "JsonbField",
+            "apply_visitor",
+            "convert_field_to_type",
+            "dispatch",
+            "equals",
+            "getBuffer",
+            "getOutput",
+            "getSize",
+            "get_name",
+            "get_nested_type",
+            "get_type",
+            "is_date"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert_numeric_type_impl",
+          "line": 185,
+          "end_line": 191,
+          "status": "body_inspected",
+          "body_sha256": "ada8f04615e98a8e5703130efcff5b1d552bf266b46bac929f14887243d04662",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "convertNumeric"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert_numric_type",
+          "line": 194,
+          "end_line": 210,
+          "status": "body_inspected",
+          "body_sha256": "9adc1f566d9fffdced2ff421e2a7897e90520807165f1c9b820c18b50570b83d",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "Exception",
+            "get_name",
+            "get_type"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/vec/exec/format/column_type_convert.h",
+      "blob_id": "ca82e0ecb5c60f70b292e4f9aed57edf04bc9e44",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "convert"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "CastStringConverter",
+        "convert",
+        "safe_cast_string"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "CastStringConverter",
+          "kind": "type_definition",
+          "line": 540,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastStringConverter",
+          "kind": "code_reference",
+          "line": 545,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CastStringConverter",
+          "kind": "code_reference",
+          "line": 546,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 173,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 226,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 282,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 587,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 630,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 642,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 94,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 146,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 155,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 202,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 242,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 263,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 365,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 379,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 391,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 408,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 426,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "safe_cast_string",
+          "kind": "function_definition",
+          "line": 437,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "convert",
+          "line": 94,
+          "end_line": 94,
+          "status": "body_inspected",
+          "body_sha256": "a5d80b7c278b50dc9ed530cae9f35f8ec4b58ebb6c4ad1f94b2a7a4304cd7380",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "OK"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 146,
+          "end_line": 148,
+          "status": "body_inspected",
+          "body_sha256": "b46419f3027989fcde62ea602deace1eeec95e9e5cd0296fbd2a485b6f9686c0",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "InternalError"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 155,
+          "end_line": 181,
+          "status": "body_inspected",
+          "body_sha256": "5661f69504d2ec28696a99a5340d580bb950dd7b140af17feb9ee230c38c94b6",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "InternalError",
+            "OK",
+            "assume_mutable",
+            "constexpr",
+            "get",
+            "get_data",
+            "get_name",
+            "get_ptr",
+            "max",
+            "min",
+            "remove_nullable",
+            "resize",
+            "size",
+            "sizeof"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 202,
+          "end_line": 237,
+          "status": "body_inspected",
+          "body_sha256": "a6d6707a702a09d774ff1b12c3ceff93c3547bfd3ecec1f0468e131c6d955505",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "InternalError",
+            "OK",
+            "assume_mutable",
+            "constexpr",
+            "get",
+            "get_data",
+            "get_name",
+            "get_null_map_data",
+            "get_ptr",
+            "is_nullable",
+            "overflow",
+            "remove_nullable",
+            "resize",
+            "size"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 242,
+          "end_line": 255,
+          "status": "body_inspected",
+          "body_sha256": "afa4e430ab9c36c6bb861824b98787644df5becd24a3ed2ee76b5402df4e8280",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "OK",
+            "assume_mutable",
+            "data",
+            "get",
+            "get_data",
+            "get_ptr",
+            "insert_data",
+            "remove_nullable",
+            "size"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 263,
+          "end_line": 308,
+          "status": "body_inspected",
+          "body_sha256": "7d2b46f3e15e2069736e4f5a21d8df8144a30edf1f423dd7fcd136d807770503",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "FastDoubleToBuffer",
+            "FastFloatToBuffer",
+            "InternalError",
+            "OK",
+            "assume_mutable",
+            "constexpr",
+            "data",
+            "get",
+            "get_data",
+            "get_name",
+            "get_null_map_data",
+            "get_ptr",
+            "insert_data",
+            "int128_to_string",
+            "is_nullable",
+            "isnan"
+          ],
+          "call_references_truncated": true,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 365,
+          "end_line": 372,
+          "status": "body_inspected",
+          "body_sha256": "81b3a9c3eb84cfa2dd1c38a4231eac6fc408ff2cccb80c265b980bdf65af76af",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "begin",
+            "end",
+            "find",
+            "str_value",
+            "transform"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 379,
+          "end_line": 386,
+          "status": "body_inspected",
+          "body_sha256": "4a832ddb2250a1970191914cf43dd9c4e00eef2ac3440052a7b4ba21566bd295",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "safe_strto64",
+            "str_value"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 391,
+          "end_line": 403,
+          "status": "body_inspected",
+          "body_sha256": "986b982a287b1d50acce121a260186ede8218c921eb59901c2e04b8e011159d9",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "max",
+            "min",
+            "safe_strto32"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 408,
+          "end_line": 421,
+          "status": "body_inspected",
+          "body_sha256": "482ba2ea276c24664bc507c76f2867236a75c3ab2dc0388695c291990ad5fe7f",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "max",
+            "min",
+            "safe_strto32"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 426,
+          "end_line": 432,
+          "status": "body_inspected",
+          "body_sha256": "ff7b4cae4e14a80da55a80f4eb03247d021c23cc0fe951304ba77b60876d2e0b",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "safe_strto32"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "safe_cast_string",
+          "line": 437,
+          "end_line": 443,
+          "status": "body_inspected",
+          "body_sha256": "75497558385d009dcce8f065e2361782c60733960c4aecedd1e523d7c031fb97",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "safe_strto64"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": true,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/vec/exec/format/parquet/parquet_column_convert.h",
+      "blob_id": "4bf8cbdbf8a652cea061176fc2422097c678d598",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "convert"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "_convert_internal",
+        "convert",
+        "physical_convert"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "_convert_internal",
+          "kind": "function_definition",
+          "line": 435,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "_convert_internal",
+          "kind": "code_reference",
+          "line": 387,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "function_definition",
+          "line": 190,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "code_reference",
+          "line": 216,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 144,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 152,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "comment_reference",
+          "line": 153,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "physical_convert",
+          "kind": "function_definition",
+          "line": 186,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "physical_convert",
+          "kind": "function_definition",
+          "line": 253,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "physical_convert",
+          "kind": "function_definition",
+          "line": 261,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "physical_convert",
+          "kind": "function_definition",
+          "line": 317,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "physical_convert",
+          "kind": "function_definition",
+          "line": 349,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "physical_convert",
+          "kind": "function_definition",
+          "line": 381,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "_convert_internal",
+          "line": 435,
+          "end_line": 467,
+          "status": "body_inspected",
+          "body_sha256": "cfad3a5962a3a4542dc5a415f6699eadc1187d936191b167487ea8019d9ffa7b",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "LOG",
+            "OK",
+            "__builtin_unreachable",
+            "big_endian_to_host",
+            "constexpr",
+            "data",
+            "get",
+            "get_data",
+            "memcpy",
+            "resize",
+            "size",
+            "sizeof"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "convert",
+          "line": 190,
+          "end_line": 217,
+          "status": "body_inspected",
+          "body_sha256": "16ce3e9428891b7c3ba838a4b161e60388f8fc089f74495c6ab93b840471cca3",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "OK",
+            "RETURN_IF_ERROR",
+            "TypeDescriptor",
+            "assume_mutable",
+            "convert",
+            "create",
+            "get",
+            "get_column",
+            "get_null_map_column_ptr",
+            "is_consistent",
+            "is_nullable",
+            "physical_convert"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "physical_convert",
+          "line": 186,
+          "end_line": 188,
+          "status": "body_inspected",
+          "body_sha256": "4671d0e290bb4a2b8b0d06cc728ef4537783109c0d429c15d2a98c814d52f190",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "OK"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "physical_convert",
+          "line": 253,
+          "end_line": 255,
+          "status": "body_inspected",
+          "body_sha256": "5eec67b2515856c6b77fa2e11f4a40307ba8474d86103daf3c427adffc8c55fb",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "InternalError"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "physical_convert",
+          "line": 261,
+          "end_line": 278,
+          "status": "body_inspected",
+          "body_sha256": "448ae47893c5c0f0f64c0ff8db4fad1d42dceb04b3fa0364ccdbc21d11e1adc2",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "OK",
+            "assume_mutable",
+            "get",
+            "get_data",
+            "remove_nullable",
+            "resize",
+            "size"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "physical_convert",
+          "line": 317,
+          "end_line": 339,
+          "status": "body_inspected",
+          "body_sha256": "1ffd81f37639aa7eebdaf9eb91380e5bf603ec21464dee51369ad18196b4b8c4",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "OK",
+            "assume_mutable",
+            "get",
+            "get_data",
+            "remove_nullable",
+            "resize",
+            "size"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "physical_convert",
+          "line": 349,
+          "end_line": 373,
+          "status": "body_inspected",
+          "body_sha256": "0fdb5f92a825f756d2b15881e043f7ee47385e49c89fbdc04d3ade13aafaa983",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "OK",
+            "assume_mutable",
+            "data",
+            "get",
+            "get_chars",
+            "get_data",
+            "get_offsets",
+            "memcpy",
+            "remove_nullable",
+            "resize",
+            "size"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "physical_convert",
+          "line": 381,
+          "end_line": 432,
+          "status": "body_inspected",
+          "body_sha256": "afd821dd3a338379bc7a3fd88afe00d5e02fd26f68f98cbe809de78c5c194d35",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "APPLY_FOR_DECIMALS",
+            "LOG",
+            "M",
+            "OK",
+            "__builtin_unreachable",
+            "assume_mutable",
+            "remove_nullable"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": true,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/vec/functions/function_convert_tz.cpp",
+      "blob_id": "f5e66f9b5553fc90e84327cb53e057cb6ead0998",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "convert"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "register_function_convert_tz"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "register_function_convert_tz",
+          "kind": "function_definition",
+          "line": 26,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "register_function_convert_tz",
+          "line": 26,
+          "end_line": 31,
+          "status": "body_inspected",
+          "body_sha256": "c3aede38423294c683af27bbf7d79e09d25a297ab1be88a5cd27d879cea0aba0",
+          "conversion_target_types": [
+            "date"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/src/vec/functions/function_convert_tz.h",
+      "blob_id": "b570c6d3153909076de5ce61c73cbe721b934c35",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "convert"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "convert_to_full_column",
+        "init_convert_tz_state"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "convert_to_full_column",
+          "kind": "code_reference",
+          "line": 163,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "init_convert_tz_state",
+          "kind": "function_definition",
+          "line": 120,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "init_convert_tz_state",
+          "kind": "code_reference",
+          "line": 112,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "init_convert_tz_state",
+          "line": 120,
+          "end_line": 144,
+          "status": "body_inspected",
+          "body_sha256": "61cbdcca88e1f801758f48c87afdb63fb61c16e245565d0e043286ba7f2deaa7",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "find_cctz_time_zone",
+            "get_data_at",
+            "to_string"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/check/CheckCast.java",
+      "blob_id": "35144b6e9b542a8671d21ed96dfe5f02e4489018",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "cast"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "CheckCast"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "CheckCast",
+          "kind": "type_definition",
+          "line": 41,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CheckCast",
+          "kind": "code_reference",
+          "line": 42,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CheckCast",
+          "kind": "code_reference",
+          "line": 42,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "CheckCast",
+          "kind": "code_reference",
+          "line": 47,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "code_reference",
+          "line": 51,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "code_reference",
+          "line": 52,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "code_reference",
+          "line": 53,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "code_reference",
+          "line": 57,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 55,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 39,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+      "blob_id": "127cdabb001d751216f853237937d0902ccefd67",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "cast"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "Cast",
+        "visitCast"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "Cast",
+          "kind": "type_definition",
+          "line": 37,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Cast",
+          "kind": "function_definition",
+          "line": 44,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Cast",
+          "kind": "function_definition",
+          "line": 48,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Cast",
+          "kind": "function_definition",
+          "line": 52,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Cast",
+          "kind": "code_reference",
+          "line": 91,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Cast",
+          "kind": "code_reference",
+          "line": 93,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "code_reference",
+          "line": 122,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "code_reference",
+          "line": 123,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 98,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 103,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "string_reference",
+          "line": 109,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 35,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "visitCast",
+          "kind": "code_reference",
+          "line": 69,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "Cast",
+          "line": 44,
+          "end_line": 46,
+          "status": "body_inspected",
+          "body_sha256": "dd582c88da5422211d407fbaf70002d00fb7c9015a89cd13f45788be19dca662",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "this"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "Cast",
+          "line": 48,
+          "end_line": 50,
+          "status": "body_inspected",
+          "body_sha256": "e6ba2db50581667e40b6c164903428023513d9f0cb836e80fa99aea6ea05e389",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "of",
+            "this"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "Cast",
+          "line": 52,
+          "end_line": 56,
+          "status": "body_inspected",
+          "body_sha256": "490d3c293df02d539ace23298dfe78f20f885d9f665109f6570ba3634a428080",
+          "conversion_target_types": [],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "requireNonNull",
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ConvertTz.java",
+      "blob_id": "2dbd5cbd31b8a95e7dba975fd07f5850d5737c45",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "convert"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "Cast",
+        "ConvertTz",
+        "castDateTime",
+        "visitConvertTz"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "Cast",
+          "kind": "code_reference",
+          "line": 65,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "Cast",
+          "kind": "dependency_reference",
+          "line": 21,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ConvertTz",
+          "kind": "type_definition",
+          "line": 44,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ConvertTz",
+          "kind": "function_definition",
+          "line": 57,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ConvertTz",
+          "kind": "code_reference",
+          "line": 76,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ConvertTz",
+          "kind": "code_reference",
+          "line": 78,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "ConvertTz",
+          "kind": "code_reference",
+          "line": 108,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 63,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 63,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "castDateTime",
+          "kind": "function_definition",
+          "line": 61,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "castDateTime",
+          "kind": "code_reference",
+          "line": 58,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "visitConvertTz",
+          "kind": "code_reference",
+          "line": 88,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [
+        {
+          "symbol": "ConvertTz",
+          "line": 57,
+          "end_line": 59,
+          "status": "body_inspected",
+          "body_sha256": "8d13ce65d65d03ab1170d34bd331acca96ea4dac9ccd25642184ec18316eafa0",
+          "conversion_target_types": [
+            "date"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "castDateTime",
+            "super"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        },
+        {
+          "symbol": "castDateTime",
+          "line": 61,
+          "end_line": 70,
+          "status": "body_inspected",
+          "body_sha256": "8525b650b456aafc9414e8145a402a18169b2aaf9a6530b284527f6151c7deb5",
+          "conversion_target_types": [
+            "date"
+          ],
+          "operation_ids": [
+            "type_conversion"
+          ],
+          "call_references": [
+            "Cast",
+            "NullLiteral",
+            "forTypeFromString",
+            "getStringValue"
+          ],
+          "call_references_truncated": false,
+          "confidence": "method_local_text_only"
+        }
+      ],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/rewrite/EraseRedundantCastExpr.java",
+      "blob_id": "829562f783329d3ae09bef317616b88b27160273",
+      "kind": "source",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "cast"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "EraseRedundantCastExpr"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "EraseRedundantCastExpr",
+          "kind": "type_definition",
+          "line": 45,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "EraseRedundantCastExpr",
+          "kind": "code_reference",
+          "line": 46,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "EraseRedundantCastExpr",
+          "kind": "code_reference",
+          "line": 48,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "EraseRedundantCastExpr",
+          "kind": "code_reference",
+          "line": 48,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "cast",
+          "kind": "comment_reference",
+          "line": 36,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    },
+    {
+      "path": "be/test/vec/exec/column_type_convert_test.cpp",
+      "blob_id": "bbc5a5b947c17cb7c56584a83997c1152f6314f3",
+      "kind": "test",
+      "matched_terms": [
+        "cast",
+        "convert"
+      ],
+      "editable": false,
+      "evidence_kind": "semantic_text_cooccurrence",
+      "semantic_role": "unreviewed",
+      "operation_evidence": {
+        "operation_id": "type_conversion",
+        "operation_tokens": [
+          "cast",
+          "convert"
+        ],
+        "type_references": [
+          "date"
+        ],
+        "filename_context": [],
+        "filename_operation": [
+          "convert"
+        ],
+        "score": 4,
+        "confidence": "text_cooccurrence_only"
+      },
+      "native_symbol_candidates": [
+        "convert"
+      ],
+      "direct_term_matches": [],
+      "direct_evidence_strength": 0,
+      "inspection_status": "inspected_lexically",
+      "symbol_evidence": [
+        {
+          "term": "convert",
+          "kind": "code_reference",
+          "line": 68,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "code_reference",
+          "line": 101,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "code_reference",
+          "line": 135,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "code_reference",
+          "line": 165,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "code_reference",
+          "line": 199,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "convert",
+          "kind": "code_reference",
+          "line": 243,
+          "confidence": "lexical_only"
+        }
+      ],
+      "implementation_evidence": [],
+      "sql_assertion_evidence": [],
+      "implementation_evidence_incomplete": false,
+      "sql_assertion_scan": {
+        "unresolved_calls": 0,
+        "queries_truncated": false
+      },
+      "assertion_coverage": "unreviewed"
+    }
+  ],
+  "problem_features": {
+    "projection": "conservative_sql_features",
+    "sql_context": true,
+    "projection_limits": [
+      "not_a_sql_parser",
+      "statement_spans_not_full_grammar",
+      "AS_target_types_only",
+      "call_scan_limit_4096_chars"
+    ],
+    "function_calls": [],
+    "operations": [
+      {
+        "id": "type_conversion",
+        "calls": [
+          "cast"
+        ],
+        "symbol_tokens": [
+          "cast",
+          "convert"
+        ],
+        "context_tokens": []
+      }
+    ],
+    "conversion_target_types": [
+      "date"
+    ],
+    "direct_terms": [],
+    "excluded_background_identifiers": [],
+    "semantic_correctness": "not_evaluated",
+    "query_source": {
+      "kind": "bound_localization_input",
+      "sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b"
+    }
+  },
+  "semantics_policy_sha256": "1c430bc269bc2ce3dcc29b774eb894ca2aa3b2735379e61746a624e57deb1513",
+  "review_assessment": {
+    "scope": {
+      "decision": "evidence_required",
+      "candidate_groups": [
+        {
+          "path": "be/src/util/binary_cast.hpp",
+          "blob_id": "8a91ab3a57915206c4848f4f4766771d0d5fb3d2",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "binary_cast",
+              "kind": "function_definition",
+              "line": 71,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "binary_cast",
+              "line": 71,
+              "end_line": 143,
+              "status": "body_inspected",
+              "body_sha256": "5b06d61706af172a6c2ce6e26edaafa9e956cd3030815355f495954718879a8c",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "LOG",
+                "__builtin_unreachable",
+                "constexpr",
+                "static_assert"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "be/src/vec/data_types/convert_field_to_type.cpp",
+          "blob_id": "5a50b446b9b95b97a2f310342f26d94f5929a2af",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "convert_field_to_typeImpl",
+              "kind": "function_definition",
+              "line": 212,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "convert_field_to_typeImpl",
+              "line": 212,
+              "end_line": 310,
+              "status": "body_inspected",
+              "body_sha256": "fcdf5800f68ec779575051692383e449678a5c4f66e1fcafd8caf0e72b224193",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "Exception",
+                "Field",
+                "FieldVisitorToJsonb",
+                "FieldVisitorToStringSimple",
+                "JsonbField",
+                "apply_visitor",
+                "convert_field_to_type",
+                "dispatch",
+                "equals",
+                "getBuffer",
+                "getOutput",
+                "getSize",
+                "get_name",
+                "get_nested_type",
+                "get_type",
+                "is_date"
+              ],
+              "call_references_truncated": true,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "be/src/vec/functions/function_convert_tz.cpp",
+          "blob_id": "f5e66f9b5553fc90e84327cb53e057cb6ead0998",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "register_function_convert_tz",
+              "kind": "function_definition",
+              "line": 26,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "register_function_convert_tz",
+              "line": 26,
+              "end_line": 31,
+              "status": "body_inspected",
+              "body_sha256": "c3aede38423294c683af27bbf7d79e09d25a297ab1be88a5cd27d879cea0aba0",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/ConvertTz.java",
+          "blob_id": "2dbd5cbd31b8a95e7dba975fd07f5850d5737c45",
+          "anchor": "operation_definition",
+          "evidence": [
+            {
+              "term": "ConvertTz",
+              "kind": "function_definition",
+              "line": 57,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "castDateTime",
+              "kind": "function_definition",
+              "line": 61,
+              "confidence": "lexical_only"
+            }
+          ],
+          "responsibility_evidence": [
+            {
+              "symbol": "ConvertTz",
+              "line": 57,
+              "end_line": 59,
+              "status": "body_inspected",
+              "body_sha256": "8d13ce65d65d03ab1170d34bd331acca96ea4dac9ccd25642184ec18316eafa0",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "castDateTime",
+                "super"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            },
+            {
+              "symbol": "castDateTime",
+              "line": 61,
+              "end_line": 70,
+              "status": "body_inspected",
+              "body_sha256": "8525b650b456aafc9414e8145a402a18169b2aaf9a6530b284527f6151c7deb5",
+              "conversion_target_types": [
+                "date"
+              ],
+              "operation_ids": [
+                "type_conversion"
+              ],
+              "call_references": [
+                "Cast",
+                "NullLiteral",
+                "forTypeFromString",
+                "getStringValue"
+              ],
+              "call_references_truncated": false,
+              "confidence": "method_local_text_only"
+            }
+          ]
+        }
+      ],
+      "minimum_review_files": [],
+      "search_incomplete": true,
+      "scope_completeness": "unreviewed",
+      "human_review_required": true
+    },
+    "tests": {
+      "decision": "scope_blocked",
+      "assertion_candidates": [],
+      "sql_assertion_candidates": [],
+      "sql_scan_incomplete": false,
+      "minimum_review_tests": [],
+      "assertion_coverage": "unreviewed",
+      "human_review_required": true,
+      "sql_regression": "assertion_and_golden_binding_required",
+      "authoring_decision": "review_existing_assertions_before_authoring",
+      "automatic_waiver": false
+    },
+    "authority": "review_only",
+    "limitations": [
+      "lexical_definitions_not_semantic_ownership",
+      "companion_changes_not_excluded",
+      "native_assertions_same_line_only",
+      "sql_literal_subset_only",
+      "static_golden_binding_not_runtime_or_defect_coverage",
+      "bounded_search_not_repository_wide_proof"
+    ]
+  },
+  "broad_terms": [],
+  "test_review_candidates": [
+    "be/test/vec/exec/column_type_convert_test.cpp"
+  ],
+  "budget": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "matched_files": 2183,
+    "selected_files": 11,
+    "matched_files_is_lower_bound": false,
+    "semantic_probe_terms": [
+      "cast",
+      "convert",
+      "date"
+    ],
+    "total_search_probes": 3,
+    "semantic_probes_truncated": false,
+    "semantic_type_budget_truncated": false,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "inspected_files": 19,
+    "inspected_bytes": 261190,
+    "golden_files": 0,
+    "golden_bytes": 0,
+    "golden_deferred": [],
+    "inspection_deferred": [
+      "be/src/vec/functions/function_cast.h",
+      "fe/fe-core/src/main/java/org/apache/doris/analysis/CastExpr.java",
+      "regression-test/suites/cast_p0/cast_ignore.groovy",
+      "regression-test/suites/correctness/test_cast_as_time.groovy",
+      "regression-test/suites/correctness/test_cast_time_to_datetime.groovy",
+      "regression-test/suites/correctness/test_scan_with_cast_null_value.groovy",
+      "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "regression-test/suites/correctness_p0/test_cast_in.groovy",
+      "regression-test/suites/correctness_p0/test_cast_null.groovy",
+      "regression-test/suites/correctness_p0/test_implict_cast.groovy",
+      "regression-test/suites/correctness_p0/test_topn_with_cast_to_date.groovy",
+      "regression-test/suites/external_table_p0/jdbc/test_jdbc_catalog_push_cast.groovy",
+      "regression-test/suites/load_p0/stream_load/test_stream_load_cast.groovy",
+      "regression-test/suites/nereids_function_p0/cast_function/test_cast_map_function.groovy",
+      "regression-test/suites/nereids_p0/datatype/test_cast.groovy",
+      "regression-test/suites/nereids_p0/datatype/test_date_implicit_cast.groovy",
+      "regression-test/suites/nereids_p0/insert_into_table/ddl/agg_type_cast.sql",
+      "regression-test/suites/nereids_p0/insert_into_table/ddl/dup_type_cast.sql",
+      "regression-test/suites/nereids_p0/insert_into_table/ddl/uni_type_cast.sql",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_function.groovy",
+      "regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_string_to_array.groovy",
+      "regression-test/suites/nereids_rules_p0/partition_prune/month_quarter_cast_in_prune.groovy",
+      "regression-test/suites/nereids_rules_p0/partition_prune/test_convert_tz.groovy",
+      "regression-test/suites/nereids_syntax_p0/cast.groovy",
+      "regression-test/suites/nereids_syntax_p0/test_cast_datetime.groovy",
+      "regression-test/suites/nereids_syntax_p0/test_convert.groovy",
+      "regression-test/suites/nereids_syntax_p0/type_cast.groovy",
+      "regression-test/suites/query_p0/cast/test_cast.groovy",
+      "regression-test/suites/query_p0/join/test_join_with_cast_array.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_array_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_map_function.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_string_to_array.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_struct.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_to_datetime.groovy",
+      "regression-test/suites/query_p0/sql_functions/cast_function/test_cast_with_scale_type.groovy",
+      "regression-test/suites/query_p0/sql_functions/datetime_functions/test_convert_tz.groovy",
+      "regression-test/suites/schema_change_p0/test_move_column_with_cast.groovy",
+      "be/src/agent/cgroup_cpu_ctl.cpp",
+      "be/src/agent/heartbeat_server.cpp",
+      "be/src/agent/task_worker_pool.cpp",
+      "be/src/cloud/cloud_base_compaction.cpp",
+      "be/src/cloud/cloud_cumulative_compaction.cpp",
+      "be/src/cloud/cloud_cumulative_compaction_policy.cpp"
+    ],
+    "excluded_comment_only": [
+      "be/src/vec/exec/format/column_type_convert.cpp",
+      "be/test/vec/exec/orc/orc_convert_to_orc_literal_test.cpp"
+    ],
+    "excluded_no_operation_evidence": [
+      "be/src/pipeline/exec/multi_cast_data_stream_sink.cpp",
+      "be/src/util/datetype_cast.hpp",
+      "be/src/vec/exec/format/parquet/parquet_column_convert.cpp",
+      "be/test/vec/function/function_convert_tz_test.cpp"
+    ],
+    "files_truncated": true,
+    "terms_truncated": false,
+    "hit_limit_terms": []
+  },
+  "allowed_files": [],
+  "allowed_test_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "next_action": "Review source responsibility and assertion coverage; mapping and Manifest gates remain required.",
+  "claim": "Read-only lexical definition/reference clues, not an AST, Context Pack, Manifest, confirmed root cause or test coverage."
+}

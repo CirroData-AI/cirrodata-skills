@@ -1,0 +1,82 @@
+{
+  "hypothesis_id": "521ccc84a7844995",
+  "hypothesis_evidence_sha256": "feef3f43e712954d712f365dc8f0d5dfac42b449952f8d79d13eba545662b931",
+  "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+  "blob_id": "18ac63dc60084b19c01c04e7352d59af9835ddb4",
+  "fragment_request": {
+    "schema_version": "cirrodata.fragment-request/v2",
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+        "line_start": 62,
+        "blob_id": "18ac63dc60084b19c01c04e7352d59af9835ddb4",
+        "anchor_symbol": "visitLogicalSubQueryAlias",
+        "length": 8192,
+        "terms": [
+          "visitLogicalSubQueryAlias"
+        ]
+      }
+    ]
+  },
+  "automatic_execution": false,
+  "review_required": true,
+  "purpose": "Already-read visitLogicalCTE in fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java writes a reference to visitLogicalSubQueryAlias. Inspect its exact declared type and the conditions selecting this implementation. Seek alternate paths, overloads and counterevidence. Initial target read status: inspected_lexically_member_not_bound; the target member is not semantically verified and this is not a necessary-file approval.",
+  "expected_observations": [
+    "exact_target_declaration",
+    "delegation_or_implementation",
+    "selection_conditions_and_counterevidence"
+  ],
+  "interpretation": "caller_assessment_required",
+  "root_cause_confirmed": false,
+  "question_kind": "inspect_written_dependency_target",
+  "written_dependency": {
+    "source_path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+    "source_blob_id": "18ac63dc60084b19c01c04e7352d59af9835ddb4",
+    "source_member": "visitLogicalCTE",
+    "source_line": 80,
+    "target_qualified_name": "org.apache.doris.nereids.processor.pre.PullUpSubqueryAliasToCTE",
+    "target_symbol": "visitLogicalSubQueryAlias",
+    "runtime_dispatch_verified": false,
+    "binding": "same_declared_state_field_not_lifecycle_or_permission_ownership",
+    "query_sha256": [],
+    "state_relation_evidence": {
+      "source_access": {
+        "field": "aliasQueries",
+        "field_line": 41,
+        "declaring_type": "org.apache.doris.nereids.processor.pre.PullUpSubqueryAliasToCTE",
+        "written_field_type": "List<LogicalSubQueryAlias<Plan>>",
+        "member": "isEmpty",
+        "operation_role": "candidate_read",
+        "method": "visitLogicalCTE",
+        "method_line": 74,
+        "call_line": 80,
+        "method_offset": 3267,
+        "body_sha256": "dbfb7f5c9d48e1d060fa4163a01035b08781d8862a9fcf80e75a5a3d6fa9bd2d",
+        "inspected_entry_body": true,
+        "binding": "same_declared_field_not_key_alias_guard_or_library_semantics"
+      },
+      "target_access": {
+        "field": "aliasQueries",
+        "field_line": 41,
+        "declaring_type": "org.apache.doris.nereids.processor.pre.PullUpSubqueryAliasToCTE",
+        "written_field_type": "List<LogicalSubQueryAlias<Plan>>",
+        "member": "add",
+        "operation_role": "candidate_write",
+        "method": "visitLogicalSubQueryAlias",
+        "method_line": 62,
+        "call_line": 65,
+        "method_offset": 2733,
+        "body_sha256": "23b9e30319271d6a221f29d72c2509ee2e0278d8af7e32a709c737e39bb1a1fd",
+        "inspected_entry_body": false,
+        "binding": "same_declared_field_not_key_alias_guard_or_library_semantics"
+      },
+      "same_key_verified": false,
+      "guard_reachability_verified": false,
+      "runtime_effect_verified": false
+    },
+    "referenced_members": [],
+    "target_initial_read_status": "inspected_lexically_member_not_bound",
+    "necessary_companion": false
+  },
+  "id": "52babd3c299bd6466fcb68eab461e7df0f8e9abe12a7273b1b6700036073b0e9"
+}
