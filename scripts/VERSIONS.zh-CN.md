@@ -9,7 +9,7 @@
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
 | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
-| `build_repo_index.py` | `2026-11-12-v2.29-written-java-supertype-clauses` | 稳定 |
+| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | 稳定 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
 | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
 | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | 稳定 |
@@ -35,7 +35,7 @@
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | 稳定 |
-| `release_readiness.py` | `2026-10-21-v3-candidate-bound-approvals` | 稳定 |
+| `release_readiness.py` | `2026-11-16-v4-investigation-quality-binding` | 稳定 |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 稳定 |
 | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 稳定 |
 | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | 稳定 |
@@ -43,7 +43,7 @@
 | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | 稳定 |
 | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
 | `test_runtime_preflight.py` | `2026-10-14-v1.4-topology-dependencies` | 稳定 |
-| `validate_artifact_contract.py` | `2026-11-02-v3.9-investigation-actions` | 稳定 |
+| `validate_artifact_contract.py` | `2026-11-16-v3.10-investigation-summary` | 稳定 |
 | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | 稳定 |
 | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
 | `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | 稳定 |

@@ -18,12 +18,12 @@ def investigation_guidance(workspace: Path, run_id: str, *, control_root=None,
     common = ['--workspace', str(workspace), '--run-id', run_id]
     resume = status['fragment_resume']
     pending = status['pending']
+    latest = None
     guidance = {'read_only': True, 'automatic_execution': False,
                 'action_parent_sha256': status['parent_sha256'],
                 'fragment_parent_sha256': resume['parent_sha256'],
                 'command': '', 'required_tests': [], 'allowed_files': []}
     if pending:
-        latest = None
         if resume['completed_rounds']:
             path = run_directory(workspace, run_id)/'investigation-v2'/f"{resume['completed_rounds']:04d}.json"
             if path.is_symlink() or sha256_file(path) != resume['parent_sha256']:
@@ -68,6 +68,15 @@ def investigation_guidance(workspace: Path, run_id: str, *, control_root=None,
         if not pending and resume['status']!='budget_exhausted':
             guidance.update(step='review_hypothesis_feedback',requires_caller_input=True,
                             reason='Review caller assessments and fragment-grounded continuation proposals, then explicitly choose a question; no root cause is approved.')
+        from .investigation_summary import summarize
+        summary=summarize(status,value,guidance,workspace=workspace,run_id=run_id,
+            source_path=source_path,source_sha256=source_sha256,latest=latest)
+        if summary['state'].endswith('_by_caller'):
+            guidance.update(step='stopped_by_caller',command='',reason=summary['reason'],requires_caller_input=True)
+        import jsonschema
+        root=control_root or Path(__file__).resolve().parents[1]
+        jsonschema.validate(summary,json.loads((root/'schemas/investigation-summary.schema.json').read_bytes()))
+        feedback['investigation_summary']=summary
     if action_status(workspace, run_id, control_root=control_root) != status:
         raise QualificationError('investigation changed while preparing recovery guidance')
     return {**status, **feedback, 'next_step': guidance}

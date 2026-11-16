@@ -1,0 +1,10 @@
+schema_version: cirrodata.localization-input/v1
+case_id: issue-51008-distribution-column-length
+issue_ref: internal#51008
+task_type: bugfix
+description: ALTER TABLE MODIFY COLUMN changes the length of a DISTRIBUTED BY HASH column without rejection.
+reproduction:
+  sql: ALTER TABLE fastap_testbaseline_dynamic_partition_table_65 MODIFY COLUMN col_varchar VARCHAR(200);
+  actual: modifying the distribution column succeeds
+  expected: FE rejects modification of a distribution column while allowing a non-distribution control
+source_policy: {historical_patch_available: false, labels_available: false}

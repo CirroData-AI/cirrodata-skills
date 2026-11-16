@@ -7,7 +7,7 @@ from .localization_investigation import git_output
 from .qualification import QualificationError,validate_document
 from .repair_cycle_bootstrap import sha256_file
 from .replay_workflow import run_directory
-from .fragment_requests import validate_request
+from .fragment_requests import validate_request, MATCH_VERSION
 
 def prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sha256: str,
                      proposal_id: str, *, control_root: Path | None = None) -> dict:
@@ -78,7 +78,8 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     metadata,separator,name=tree.partition(b'\t');fields=metadata.split()
     if (not separator or len(fields)!=3 or fields[0] not in (b'100644',b'100755')
             or name.decode()!=fragment['path'] or fields[2].decode()!=proposal['blob_id']
-            or (line_mode and fragment['blob_id'] != proposal['blob_id'])):
+            or ((line_mode or fragments.get('schema_version') == MATCH_VERSION)
+                and fragment['blob_id'] != proposal['blob_id'])):
         raise QualificationError('proposal source tree/blob mismatch')
     if (sha256_file(source_path)!=source_sha256 or sha256_file(contract_path)!=input_hash
             or fragment_status(workspace,run_id,control_root=root)!=snapshot):
@@ -103,7 +104,9 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     raw=(json.dumps(fragments,indent=2)+'\n').encode();publish_report(fragment_path,raw)
     request={'source_report':{'path':str(source_path),'sha256':source_sha256},
              'hypothesis_id':proposal['hypothesis_id'],'purpose':proposal['purpose'],
-             'fragment_request':{'path':str(fragment_path),'sha256':hashlib.sha256(raw).hexdigest()}}
+             'fragment_request':{'path':str(fragment_path),'sha256':hashlib.sha256(raw).hexdigest()},
+             'selected_proposal':{'path':str(output/'proposal.json'),
+                                  'sha256':sha256_file(output/'proposal.json')}}
     action_path=output/'action.json'
     publish_report(action_path,(json.dumps(request,indent=2)+'\n').encode())
     if sha256_file(source_path)!=source_sha256:

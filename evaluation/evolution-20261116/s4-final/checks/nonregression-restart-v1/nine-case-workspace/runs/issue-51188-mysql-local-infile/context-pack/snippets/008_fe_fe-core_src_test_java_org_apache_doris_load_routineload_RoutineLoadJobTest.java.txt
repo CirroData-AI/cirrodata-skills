@@ -1,0 +1,120 @@
+# fe/fe-core/src/test/java/org/apache/doris/load/routineload/RoutineLoadJobTest.java
+score=84.0 bucket=tests priority=medium
+reason=Load-ingestion changes require targeted FE unit tests. | Token overlap: broker, catalog, changed, error, fe_fe_core_src_test_java_org_apache_doris_load_routineload_routine_load_job_test_java, info, job, load, partition, routine | semantic path term:load | semantic symbol term:load
+
+## lines 37-73: matched class symbol RoutineLoadJobTest
+   37: 
+   38: import com.google.common.base.Strings;
+   39: import com.google.common.collect.Lists;
+   40: import com.google.common.collect.Maps;
+   41: import java_cup.runtime.Symbol;
+   42: import mockit.Expectations;
+   43: import mockit.Injectable;
+   44: import mockit.Mock;
+   45: import mockit.MockUp;
+   46: import mockit.Mocked;
+   47: import org.apache.kafka.common.PartitionInfo;
+   48: import org.junit.Assert;
+   49: import org.junit.Test;
+   50: 
+   51: import java.util.ArrayList;
+   52: import java.util.List;
+   53: import java.util.Map;
+   54: 
+   55: public class RoutineLoadJobTest {
+   56: 
+   57:     @Mocked
+   58:     EditLog editLog;
+   59:     @Mocked
+   60:     SqlParser sqlParser;
+   61:     @Mocked
+   62:     CreateRoutineLoadStmt createRoutineLoadStmt;
+   63:     @Mocked
+   64:     Symbol symbol;
+   65: 
+   66:     @Test
+   67:     public void testAfterAbortedReasonOffsetOutOfRange(@Mocked Env env,
+   68:                                                        @Injectable TransactionState transactionState,
+   69:                                                        @Injectable RoutineLoadTaskInfo routineLoadTaskInfo)
+   70:             throws UserException {
+   71: 
+   72:         List<RoutineLoadTaskInfo> routineLoadTaskInfoList = Lists.newArrayList();
+   73:         routineLoadTaskInfoList.add(routineLoadTaskInfo);
+
+## lines 166-202: matched method symbol testGetShowInfo
+  166:         new MockUp<RoutineLoadJob>() {
+  167:             @Mock
+  168:             void writeUnlock() {
+  169:             }
+  170:         };
+  171: 
+  172:         RoutineLoadJob routineLoadJob = new KafkaRoutineLoadJob();
+  173:         Deencapsulation.setField(routineLoadJob, "state", RoutineLoadJob.JobState.RUNNING);
+  174:         Deencapsulation.setField(routineLoadJob, "routineLoadTaskInfoList", routineLoadTaskInfoList);
+  175:         Deencapsulation.setField(routineLoadJob, "progress", progress);
+  176:         try {
+  177:             routineLoadJob.afterCommitted(transactionState, true);
+  178:         } catch (TransactionException e) {
+  179:             Assert.fail();
+  180:         }
+  181:     }
+  182: 
+  183:     @Test
+  184:     public void testGetShowInfo(@Mocked KafkaProgress kafkaProgress, @Injectable UserIdentity userIdentity) {
+  185:         new Expectations() {
+  186:             {
+  187:                 userIdentity.getQualifiedUser();
+  188:                 minTimes = 0;
+  189:                 result = "root";
+  190:             }
+  191:         };
+  192:         RoutineLoadJob routineLoadJob = new KafkaRoutineLoadJob();
+  193:         Deencapsulation.setField(routineLoadJob, "state", RoutineLoadJob.JobState.PAUSED);
+  194:         ErrorReason errorReason = new ErrorReason(InternalErrorCode.INTERNAL_ERR,
+  195:                 TransactionState.TxnStatusChangeReason.OFFSET_OUT_OF_RANGE.toString());
+  196:         Deencapsulation.setField(routineLoadJob, "pauseReason", errorReason);
+  197:         Deencapsulation.setField(routineLoadJob, "progress", kafkaProgress);
+  198:         Deencapsulation.setField(routineLoadJob, "userIdentity", userIdentity);
+  199: 
+  200:         List<String> showInfo = routineLoadJob.getShowInfo();
+  201:         Assert.assertEquals(true, showInfo.stream().filter(entity -> !Strings.isNullOrEmpty(entity))
+  202:                 .anyMatch(entity -> entity.equals(errorReason.toString())));
+
+## lines 212-248: matched method symbol testUpdateWhileTableDeleted
+  212:             }
+  213:         };
+  214: 
+  215:         new Expectations() {
+  216:             {
+  217:                 catalog.getDbNullable(anyLong);
+  218:                 minTimes = 0;
+  219:                 result = null;
+  220:             }
+  221:         };
+  222: 
+  223:         RoutineLoadJob routineLoadJob = new KafkaRoutineLoadJob();
+  224:         routineLoadJob.update();
+  225: 
+  226:         Assert.assertEquals(RoutineLoadJob.JobState.CANCELLED, routineLoadJob.getState());
+  227:     }
+  228: 
+  229:     @Test
+  230:     public void testUpdateWhileTableDeleted(@Mocked Env env, @Mocked InternalCatalog catalog,
+  231:             @Injectable Database database) throws UserException {
+  232:         new Expectations() {
+  233:             {
+  234:                 env.getInternalCatalog();
+  235:                 minTimes = 0;
+  236:                 result = catalog;
+  237:                 catalog.getDbNullable(anyLong);
+  238:                 minTimes = 0;
+  239:                 result = database;
+  240:                 database.getTableNullable(anyLong);
+  241:                 minTimes = 0;
+  242:                 result = null;
+  243:             }
+  244:         };
+  245:         RoutineLoadJob routineLoadJob = new KafkaRoutineLoadJob();
+  246:         routineLoadJob.update();
+  247: 
+  248:         Assert.assertEquals(RoutineLoadJob.JobState.CANCELLED, routineLoadJob.getState());

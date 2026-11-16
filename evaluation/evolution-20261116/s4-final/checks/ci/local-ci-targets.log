@@ -1,0 +1,23 @@
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/generate_localization_predictions.py \
+		--dataset evaluation/datasets/regression-v1/dataset.yaml \
+		--output-dir /private/tmp/cirrodata-evolution-s4-20261116/ci/predictions \
+		--root /private/tmp/cirrodata-evolution-s3-20261116/final-control
+Generated current localization predictions: 9
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/evaluate_localization.py \
+		--dataset evaluation/datasets/regression-v1/dataset.yaml \
+		--predictions-dir /private/tmp/cirrodata-evolution-s4-20261116/ci/predictions \
+		--labels-root evaluation/datasets/regression-v1/labels \
+		--source-root /private/tmp/cirrodata-evolution-s3-20261116/final-control \
+		--output /private/tmp/cirrodata-evolution-s4-20261116/ci/localization-current.json
+Localization evaluation: evaluated
+Report: /private/tmp/cirrodata-evolution-s4-20261116/ci/localization-current.json
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python scripts/compare_localization_reports.py \
+		--baseline evaluation/baselines/0.10.0/localization-non-regression-baseline.json \
+		--current /private/tmp/cirrodata-evolution-s4-20261116/ci/localization-current.json \
+		--output /private/tmp/cirrodata-evolution-s4-20261116/ci/localization-comparison.json
+Localization non-regression gate passed
+Report: /private/tmp/cirrodata-evolution-s4-20261116/ci/localization-comparison.json
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python -m cirrodata_skills.index_evaluation --dataset evaluation/index-ranking-v1/dataset.yaml --output /private/tmp/cirrodata-evolution-s4-20261116/ci/index-ranking.json
+Index ranking benchmark: passed (4 controlled cases)
+/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python evaluation/clue-impact-v1/evaluate.py --control-root "/private/tmp/cirrodata-evolution-s3-20261116/final-control" --dataset evaluation/clue-impact-v1/dataset.yaml --labels evaluation/clue-impact-v1/labels.yaml --output "/private/tmp/cirrodata-evolution-s4-20261116/ci/clue-impact.json"
+Controlled clue comparison: passed (2 families, 8 primary observations)

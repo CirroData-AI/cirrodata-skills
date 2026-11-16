@@ -1,0 +1,17 @@
+{
+  "schema_version": "cirrodata.localization-input/v1",
+  "case_id": "historical-auth-61631-v1",
+  "issue_ref": "apache/doris#61631",
+  "task_type": "bugfix",
+  "description": "With ranger-doris, a user denied a plain SELECT can read the same restricted table through a CTE self-JOIN. The query must retain column-level authorization checks.",
+  "reproduction": {
+    "sql": "CREATE DATABASE IF NOT EXISTS test_db;\nCREATE TABLE IF NOT EXISTS test_db.restricted_table (id VARCHAR(50), name VARCHAR(100), department VARCHAR(200), salary DECIMAL(10,2)) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES (\"replication_num\"=\"1\");\nINSERT INTO test_db.restricted_table VALUES ('E001','Alice','Engineering',10000),('E002','Bob','Product',12000),('E003','Charlie','Engineering',11000);\nCREATE TABLE IF NOT EXISTS test_db.public_table (id VARCHAR(50), info VARCHAR(100)) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES (\"replication_num\"=\"1\");\nINSERT INTO test_db.public_table VALUES ('E001','public info');\nCREATE USER IF NOT EXISTS 'test_user'@'%' IDENTIFIED BY 'TestPass123!';\n-- Reconnect as test_user after applying the documented Ranger policies.\nSELECT * FROM test_db.public_table;\nSELECT * FROM test_db.restricted_table LIMIT 1;\nSELECT t.id,t.name FROM (WITH base AS (SELECT * FROM internal.test_db.restricted_table) SELECT b1.id,b1.name FROM base b1 LEFT JOIN base b2 ON b1.id=b2.id) AS t LIMIT 3;",
+    "operation": "FE access_controller_type=ranger-doris; skip_localhost_auth_check=false; Ranger Admin 2.7.0. Configure test_user SELECT on public_table only, no restricted_table privilege; wait for policy synchronization and reconnect as test_user.",
+    "actual": "The direct restricted-table SELECT is denied but the CTE self-JOIN returns restricted rows.",
+    "expected": "Both restricted-table queries must be denied regardless of SQL structure."
+  },
+  "source_policy": {
+    "historical_patch_available": false,
+    "labels_available": false
+  }
+}

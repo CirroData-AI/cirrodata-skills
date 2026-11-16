@@ -1,0 +1,223 @@
+diff --git a/cirrodata_skills/business_navigation.py b/cirrodata_skills/business_navigation.py
+index c66fb46d..6c0c60e6 100644
+--- a/cirrodata_skills/business_navigation.py
++++ b/cirrodata_skills/business_navigation.py
+@@ -9,6 +9,7 @@ from .index_binding import validate_index, IndexBindingError
+ from .source_clues import TOKENS
+ from .sql_problem_features import identifier_parts
+ from .symbol_roles import ranking_symbols, require_scoped_ranking
++from .file_roles import is_test_path as test_path
+ 
+ 
+ def parts(value):
+@@ -16,10 +17,6 @@ def parts(value):
+     return tokens | {t[:-1] for t in tokens if len(t) > 4 and t.endswith('s') and not t.endswith('ss')}
+ 
+ 
+-def test_path(path):
+-    return bool({'test', 'tests'} & set(Path(path).parts)) or path.endswith(('Test.java', '.groovy', '.sql'))
+-
+-
+ class BusinessSymbols:
+     """Read one already-bound metadata file; source reads keep their old budget."""
+     def __init__(self, repo: Path, index: Path, baseline: str, features: dict):
+diff --git a/cirrodata_skills/localization_investigation.py b/cirrodata_skills/localization_investigation.py
+index bb3e6a0b..7a8c7a94 100644
+--- a/cirrodata_skills/localization_investigation.py
++++ b/cirrodata_skills/localization_investigation.py
+@@ -16,6 +16,7 @@ from .semantic_retrieval import operation_candidates
+ from .scope_test_assessment import assess_scope_and_tests
+ from .implementation_evidence import implementation_evidence
+ from .sql_assertion_evidence import literal_queries, relevant_query, golden_path, bind_golden
++from .file_roles import is_test_path as is_test
+ 
+ SOURCE_PATTERNS = ("*.java", "*.cpp", "*.cc", "*.c", "*.h", "*.hpp", "*.groovy", "*.sql")
+ IGNORED_CALLS = {"values", "in", "key", "hash", "range", "if", "while", "for", "cast", "properties"}
+@@ -40,11 +41,6 @@ def git_output(repo: Path, *args: str, missing_ok: bool = False, input_bytes: by
+     return result.stdout
+ 
+ 
+-def is_test(path: str) -> bool:
+-    parts = PurePosixPath(path).parts
+-    return "test" in parts or "tests" in parts or path.endswith((".groovy", ".sql"))
+-
+-
+ def bound_problem(contract: dict, *, behavior: bool = False) -> tuple[str, str | None, dict]:
+     """Use only an explicitly bound, label-free localization input, if present.
+ 
+diff --git a/evaluation/investigation_scoring.py b/evaluation/investigation_scoring.py
+index 6aa145ff..f14a1b42 100644
+--- a/evaluation/investigation_scoring.py
++++ b/evaluation/investigation_scoring.py
+@@ -62,7 +62,8 @@ def validate_protocol(reader, ref):
+     return data
+ 
+ 
+-def score_separated(label, arm, top_k):
++def score_separated(label, arm, top_k, *, role_classifier=None):
++    classify_test = is_test_path if role_classifier is None else role_classifier
+     if top_k != 5:
+         raise ValueError('frozen source top-5 required')
+     ranked = []
+@@ -74,7 +75,7 @@ def score_separated(label, arm, top_k):
+         if path in approved_blobs and item['blob_id'] != approved_blobs[path]:
+             raise ValueError('retrieved source differs from approved blob')
+         if item['kind'] == 'source':
+-            if is_test_path(path):
++            if classify_test(path):
+                 raise ValueError('test path cannot be scored as a production source')
+             parent = path.rpartition('/')[0] or '.'
+             if parent not in ranked:
+@@ -82,20 +83,20 @@ def score_separated(label, arm, top_k):
+             if parent in ranked[:top_k]:
+                 selected.add(path)
+         else:
+-            if not is_test_path(path):
++            if not classify_test(path):
+                 raise ValueError('test kind requires a test path')
+             test_paths.add(path)
+     for item in arm.get('test_evidence', []):
+         path = item['path']
+         if path in approved_blobs and item['blob_id'] != approved_blobs[path]:
+             raise ValueError('retrieved test evidence differs from approved blob')
+-        if not is_test_path(path):
++        if not classify_test(path):
+             raise ValueError('non-test path cannot enter the test evidence channel')
+         test_paths.add(path)
+     alternatives = []
+     for group in label['responsibility_groups']:
+         necessary = set(group['required_files'] + group['required_companions'])
+-        tests = {p for p in necessary if is_test_path(p)}
++        tests = {p for p in necessary if classify_test(p)}
+         sources = necessary - tests
+         if not sources:
+             raise ValueError('a responsibility alternative requires production source')
+diff --git a/scripts/VERSIONS.md b/scripts/VERSIONS.md
+index 34119cd7..3d58198e 100644
+--- a/scripts/VERSIONS.md
++++ b/scripts/VERSIONS.md
+@@ -9,7 +9,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | Stable |
+-| `build_repo_index.py` | `2026-11-12-v2.29-written-java-supertype-clauses` | Stable |
++| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | Stable |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Stable |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | Stable |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | Stable |
+diff --git a/scripts/VERSIONS.zh-CN.md b/scripts/VERSIONS.zh-CN.md
+index 0e189a4a..b5c3d204 100644
+--- a/scripts/VERSIONS.zh-CN.md
++++ b/scripts/VERSIONS.zh-CN.md
+@@ -9,7 +9,7 @@
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
+-| `build_repo_index.py` | `2026-11-12-v2.29-written-java-supertype-clauses` | 稳定 |
++| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | 稳定 |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | 稳定 |
+diff --git a/scripts/build_repo_index.py b/scripts/build_repo_index.py
+index deb9bf7d..d9a24043 100644
+--- a/scripts/build_repo_index.py
++++ b/scripts/build_repo_index.py
+@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
+ from pathlib import Path
+ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+ 
+-VERSION = "2026-11-12-v2.29-written-java-supertype-clauses"
++VERSION = "2026-11-15-v2.30-consistent-file-roles"
+ DEFAULT_OUTPUT_DIR = ".generated/repo-index"
+ 
+ IGNORE_DIR_PARTS = {
+@@ -85,13 +85,6 @@ MODULE_RULES: List[Tuple[str, str]] = [
+     ("thirdparty/", "ThirdParty"),
+ ]
+ 
+-TEST_PATH_HINTS = ["test/", "tests/", "src/test/", "regression-test/suites/", "pytest/"]
+-TEST_NAME_PATTERNS = [
+-    re.compile(r"(^|[_./-])test($|[_./-])", re.I),
+-    re.compile(r"Test\.(java|cpp|cc|py)$"),
+-    re.compile(r"_test\.(cpp|cc|py|go)$"),
+-    re.compile(r"\.groovy$"),
+-]
+ 
+ SYMBOL_PATTERNS: Dict[str, List[Tuple[str, re.Pattern[str]]]] = {
+     ".java": [
+@@ -795,10 +788,13 @@ def sha1_file(path: Path, max_bytes: Optional[int] = None) -> str:
+ 
+ 
+ def is_test_file(rel_path: str) -> bool:
+-    lower = rel_path.lower()
+-    if any(hint in lower for hint in TEST_PATH_HINTS):
+-        return True
+-    return any(p.search(rel_path) for p in TEST_NAME_PATTERNS)
++    # Keep script invocation usable without requiring an installed package.
++    try:
++        from cirrodata_skills.file_roles import is_test_path
++    except ModuleNotFoundError:
++        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++        from cirrodata_skills.file_roles import is_test_path
++    return is_test_path(rel_path)
+ 
+ 
+ def detect_test_type(rel_path: str, ext: str) -> Optional[str]:
+diff --git a/tests/test_symbol_roles.py b/tests/test_symbol_roles.py
+index b5a5e41a..f946d309 100644
+--- a/tests/test_symbol_roles.py
++++ b/tests/test_symbol_roles.py
+@@ -16,7 +16,7 @@ from cirrodata_skills.sql_problem_features import project_problem
+ 
+ 
+ class SymbolRoleTest(unittest.TestCase):
+-    def navigation_symbol(self, path='framework/Harness.groovy', name='executeMysqlLoad'):
++    def navigation_symbol(self, path='regression-test/framework/Harness.groovy', name='executeMysqlLoad'):
+         return {'path': path, 'name': name, 'kind': 'method', 'line': 2,
+                 'signature': 'void ' + name + '(String value) {',
+                 'retrieval_role': NAVIGATION_ONLY, 'extraction_method': 'regex'}
+@@ -30,7 +30,7 @@ class SymbolRoleTest(unittest.TestCase):
+         self.assertEqual([legacy], ranking_symbols([self.navigation_symbol()] * 200 + [legacy]))
+ 
+     def test_navigation_symbols_do_not_add_tokens_semantic_or_expansion_score(self):
+-        path = 'framework/Harness.groovy'
++        path = 'regression-test/framework/Harness.groovy'
+         row = self.navigation_symbol(path, 'executeLoadCloseReadFinish')
+         plan = {'task': {'query': 'Vectorized modulo has invalid argument for minimal signed remainder. SELECT mod(k, d);', 'task_type': 'bugfix'},
+                 'patch_permission': {'status': 'investigation_only'}}
+@@ -50,7 +50,7 @@ class SymbolRoleTest(unittest.TestCase):
+         self.assertGreater(context_pack.semantic_symbol_bonus([legacy], tokens, plan)[0], 0)
+ 
+     def test_explicit_source_identifier_evidence_is_not_disabled(self):
+-        path = 'framework/Harness.groovy'
++        path = 'regression-test/framework/Harness.groovy'
+         row = self.navigation_symbol(path, 'compareValues')
+         record = {'tokens': [], 'module': 'Framework', 'language': 'groovy'}
+         plan = {'task': {'query': 'Investigate compareValues(value)'}}
+@@ -67,7 +67,7 @@ class SymbolRoleTest(unittest.TestCase):
+         _, repo = fixtures.LocalizationInvestigationTest().fixture(root, 'LOAD DATA LOCAL INFILE', {
+             'native/MysqlWriter.cpp': 'Status executeMysqlLoad(int a,\n int b) { return Status::OK(); }\n',
+             'business/MysqlEntry.java': 'class MysqlEntry {\n public void executeMysqlLoad() {}\n}',
+-            'framework/Harness.groovy': 'class Harness {\n void compareRows(String query) { }\n}\n',
++            'regression-test/framework/Harness.groovy': 'class Harness {\n void compareRows(String query) { }\n}\n',
+         })
+         index = root / 'index'
+         build_repo_index.build_index(repo, index, 512, False, [], True)
+@@ -78,7 +78,7 @@ class SymbolRoleTest(unittest.TestCase):
+         with tempfile.TemporaryDirectory() as directory:
+             repo, index, baseline = self.fixture(directory)
+             records = [json.loads(line) for line in (index / 'files.jsonl').read_text().splitlines()]
+-            helper = next(r for r in records if r['path'] == 'framework/Harness.groovy')
++            helper = next(r for r in records if r['path'] == 'regression-test/framework/Harness.groovy')
+             self.assertEqual([], helper['symbols'])
+             self.assertNotIn('compare', helper['tokens'])
+             self.assertIn('compare_rows', helper['tokens'])  # Existing compound-call evidence is unchanged.
+@@ -106,7 +106,7 @@ class SymbolRoleTest(unittest.TestCase):
+             rows, stats = deferred_type_requests([], lambda path: subprocess.check_output(
+                 ['git', '-C', str(repo), 'rev-parse', baseline + ':' + path]).decode().strip(),
+                 helper_entries=[helper], declarations=business.declared_functions)
+-            self.assertEqual(['framework/Harness.groovy'], [r['path'] for r in rows])
++            self.assertEqual(['regression-test/framework/Harness.groovy'], [r['path'] for r in rows])
+             self.assertEqual(0, stats['body_bytes_read'])
+             self.assertFalse(rows[0]['written_dependency']['necessary_companion'])
+ 

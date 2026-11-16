@@ -1,0 +1,73 @@
+"""One read-only view of verified text, caller interpretations and open gaps."""
+import shlex
+
+
+def summarize(status, feedback, guidance, *, workspace, run_id, source_path, source_sha256, latest=None):
+    resume = status['fragment_resume']
+    resolution = status.get('last_resolution') or {}
+    rows = feedback.get('hypotheses', [])
+    facts = list(feedback.get('read_facts', []))
+    if latest is not None and not any(f['fragment_report_sha256'] == resume['parent_sha256'] for f in facts):
+        facts.extend({'fragment_report_sha256': resume['parent_sha256'], 'length':len(f['text'].encode()),
+            'requested_length':f['length'], **{k: f[k] for k in
+            ('path', 'blob_id', 'offset', 'line_start', 'excerpt_sha256', 'symbols')}}
+            for f in latest['fragments'])
+    disposition = resolution.get('disposition')
+    if status['pending']:
+        state, reason = 'awaiting_action_resolution', 'Complete or terminate the pending action before selecting another.'
+    elif disposition:
+        state, reason = disposition + '_by_caller', resolution['terminate_reason']
+    elif resume['status'] == 'budget_exhausted':
+        state, reason = 'budget_exhausted', 'Preserve charged reads and existing evidence; do not reset this run.'
+    elif any(r['counts']['supports'] and r['counts']['refutes'] for r in rows):
+        state, reason = 'conflicting_caller_interpretations', 'Keep both interpretations and seek independent review.'
+    elif any(r['counts']['supports'] for r in rows):
+        state, reason = 'caller_support_requires_counterevidence', 'Caller support is not an approved root cause.'
+    elif any(r['counts']['refutes'] for r in rows):
+        state, reason = 'caller_refutation_requires_review', 'Caller refutation is not an automatic semantic rejection.'
+    elif rows and any(r['events'] for r in rows):
+        state, reason = 'insufficient_evidence', 'Completed reads have not resolved responsibility.'
+    else:
+        state, reason = 'not_investigated', 'Select a bounded generated question or stop with a specific reason.'
+    gaps = []
+    for row in feedback.get('written_helper_reviews', []):
+        missing = row['body_evidence'].get('status') != 'local_written_body_not_assertion_proof'
+        gaps.append({'kind': 'helper_declaration_or_semantics_unresolved', 'path': row['path'],
+            'fragment_report_sha256': row['fragment_report_sha256'], 'excerpt_sha256': row['excerpt_sha256'],
+            'reason': row['body_evidence'].get('status', 'unknown'),
+            'stop_reason': ('No unique helper declaration in the verified excerpt; stop this direction until an exact target is supplied.'
+                if missing else 'Written parameters and sinks do not verify receiver, overload, comparator or runtime coverage.'),
+            'selected_proposal_id': row.get('selected_proposal_id')})
+    for row in feedback.get('written_dependency_reviews', []):
+        gaps.append({'kind': 'dependency_reachability_unverified', 'path': row['path'],
+            'fragment_report_sha256': row['fragment_report_sha256'], 'excerpt_sha256': row['excerpt_sha256'],
+            'reason': 'Written declaration is not authorization, lifecycle or runtime dispatch proof.',
+            'stop_reason': 'Frozen-input guards, actual caller and read/write keys require evidence before assigning responsibility.'})
+    choices = []
+    if not status['pending'] and not disposition and resume['status'] != 'budget_exhausted':
+        for q in feedback.get('next_requests', []):
+            command = ['cirrodata-skills', 'replay', 'investigation-proposal', '--workspace', str(workspace),
+                '--run-id', run_id, '--source-report', str(source_path), '--source-sha256', source_sha256,
+                '--proposal-id', q['id']]
+            choices.append({'proposal_id': q['id'], 'hypothesis_id': q['hypothesis_id'],
+                'purpose': q['purpose'], 'fragment_request': q['fragment_request'],
+                'prepare_command': shlex.join(command), 'automatic_execution': False})
+    for context in feedback.get('source_context', []):
+        if context['inspection_status'] != 'inspected_lexically':
+            matching=[q['proposal_id'] for q in choices
+                      if q['fragment_request']['fragments'][0]['path']==context['path']]
+            gaps.append({'kind':'initial_body_not_read','path':context['path'],
+                'blob_id':context['blob_id'],'next_proposal_ids':matching,
+                'reason':context['inspection_status'],
+                'stop_reason':None if matching else 'No exact generated request remains; stop this direction pending a bounded source address.'})
+    return {'schema_version': 'cirrodata.investigation-summary/v1', 'state': state, 'reason': reason,
+        'source_binding':feedback['source_binding'],
+        'source_report_sha256': source_sha256,
+        'source_context': feedback.get('source_context', []),
+        'read_facts': facts, 'fact_interpretation': 'hash_bound_text_not_runtime_or_semantic_truth',
+        'caller_interpretations': rows, 'gaps': gaps, 'next_requests': choices,
+        'stop_reason': reason if disposition or resume['status'] == 'budget_exhausted' or not choices else None,
+        'cost': {k: resume[k] for k in ('completed_rounds', 'charged_read_bytes',
+            'charged_cache_read_bytes', 'unreported_read_bytes', 'remaining_read_bytes')},
+        'read_only': True, 'independent_review': False, 'root_cause_confirmed': False,
+        'allowed_files': [], 'required_tests': [], 'automatic_mutation_authorized': False}

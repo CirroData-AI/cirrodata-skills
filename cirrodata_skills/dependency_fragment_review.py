@@ -63,7 +63,9 @@ def reviewed_dependency_fragments(questions, rows, reports):
                         'field': target.get('field'), 'target_written_call': written_call,
                         'question': 'Compare actual read/write key provenance and guard inputs; shared field alone does not prove the same object lifecycle or authorization.',
                         'runtime_answer': 'unknown'})
-                result.append({'question_id': question['id'], 'fragment_report_sha256': event['fragment_report_sha256'],
+                result.append({'question_id': event.get('selected_proposal_id'),
+                    'selected_proposal_id':event.get('selected_proposal_id'), 'review_question_id':question['id'],
+                    'fragment_report_sha256': event['fragment_report_sha256'],
                     'action_sequence': event['sequence'], 'path': fragment['path'], 'blob_id': fragment['blob_id'],
                     'excerpt_sha256': fragment['excerpt_sha256'], 'declaration_line': wanted['line_start'],
                     'body_coordinates': 'relative_to_excerpt_declaration_line', 'written_method_evidence': body,

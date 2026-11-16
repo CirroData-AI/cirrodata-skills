@@ -17,7 +17,7 @@ except ImportError:
     from validate_team_trial import validate as validate_team_trial
 
 
-VERSION = "2026-10-21-v3-candidate-bound-approvals"
+VERSION = "2026-11-16-v4-investigation-quality-binding"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -53,6 +53,9 @@ def evaluate(
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from cirrodata_skills.release_binding import validate_binding
     errors.extend(validate_binding(root, team_trial_plan))
+    from cirrodata_skills.release_investigation_quality import validate_quality
+    investigation_quality = validate_quality(root, team_trial_plan)
+    errors.extend(investigation_quality['errors'])
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -83,6 +86,7 @@ def evaluate(
         "archive": str(archive_path),
         "checksums": str(checksums),
         "team_trial": trial,
+        "investigation_quality": investigation_quality,
         "errors": errors,
         "automatic_release_authorized": False,
     }

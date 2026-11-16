@@ -1,0 +1,14 @@
+schema_version: cirrodata.localization-input/v1
+case_id: issue-51062-modulo-boundary
+issue_ref: apache/doris#51062
+task_type: wrong_result_bugfix
+description: >-
+  On branch-3.1, vectorized modulo raises INVALID_ARGUMENT for the minimum signed INT value divided
+  by minus one. Modulo should return zero instead of inheriting signed division overflow behavior.
+reproduction:
+  sql: SELECT MOD(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT));
+  actual: Division of minimal signed number by minus one is an undefined behavior.
+  expected: "0"
+source_policy:
+  historical_patch_available: false
+  labels_available: false

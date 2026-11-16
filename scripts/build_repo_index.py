@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
-VERSION = "2026-11-12-v2.29-written-java-supertype-clauses"
+VERSION = "2026-11-15-v2.30-consistent-file-roles"
 DEFAULT_OUTPUT_DIR = ".generated/repo-index"
 
 IGNORE_DIR_PARTS = {
@@ -85,13 +85,6 @@ MODULE_RULES: List[Tuple[str, str]] = [
     ("thirdparty/", "ThirdParty"),
 ]
 
-TEST_PATH_HINTS = ["test/", "tests/", "src/test/", "regression-test/suites/", "pytest/"]
-TEST_NAME_PATTERNS = [
-    re.compile(r"(^|[_./-])test($|[_./-])", re.I),
-    re.compile(r"Test\.(java|cpp|cc|py)$"),
-    re.compile(r"_test\.(cpp|cc|py|go)$"),
-    re.compile(r"\.groovy$"),
-]
 
 SYMBOL_PATTERNS: Dict[str, List[Tuple[str, re.Pattern[str]]]] = {
     ".java": [
@@ -795,10 +788,13 @@ def sha1_file(path: Path, max_bytes: Optional[int] = None) -> str:
 
 
 def is_test_file(rel_path: str) -> bool:
-    lower = rel_path.lower()
-    if any(hint in lower for hint in TEST_PATH_HINTS):
-        return True
-    return any(p.search(rel_path) for p in TEST_NAME_PATTERNS)
+    # Keep script invocation usable without requiring an installed package.
+    try:
+        from cirrodata_skills.file_roles import is_test_path
+    except ModuleNotFoundError:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from cirrodata_skills.file_roles import is_test_path
+    return is_test_path(rel_path)
 
 
 def detect_test_type(rel_path: str, ext: str) -> Optional[str]:

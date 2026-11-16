@@ -12,7 +12,7 @@ from .qualification import QualificationError
 from .repair_cycle_bootstrap import verify_contract, sha256_file
 from .replay_workflow import run_directory
 from .source_clues import source_clues
-from .fragment_requests import validate_request, line_offset
+from .fragment_requests import validate_request, line_offset, match_offset, MATCH_VERSION
 
 
 def digest(raw: bytes) -> str:
@@ -164,6 +164,8 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
     request_raw = request_path.read_bytes()
     request = json.loads(request_raw)
     line_mode = validate_request(request)
+    match_mode = request.get('schema_version') == MATCH_VERSION
+    bound_mode = line_mode or match_mode
     history_dir.mkdir(exist_ok=True)
     repo, commit = Path(binding['path']), binding['base_sha']
     fragments = []
@@ -180,10 +182,10 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
         if not separator or len(fields) != 3 or fields[0] not in (b'100644', b'100755') or name.decode() != path:
             raise QualificationError('fragment requires an exact regular tree file')
         blob = fields[2].decode()
-        if line_mode and item['blob_id'] != blob:
+        if bound_mode and item['blob_id'] != blob:
             raise QualificationError('line anchor source tree/blob mismatch')
         key = (path, offset, length, tuple(terms))
-        if not line_mode and key in cache:
+        if not bound_mode and key in cache:
             fragment = dict(cache[key])
             if fragment['blob_id'] != blob:
                 raise QualificationError('cached blob mismatch')
@@ -226,6 +228,9 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
             if line_mode:
                 offset = line_offset(raw, item)
                 key = (path, offset, length, tuple(terms))
+            elif match_mode:
+                offset = match_offset(raw, item)
+                key = (path, offset, length, tuple(terms))
             if offset >= len(raw):
                 raise QualificationError('fragment offset beyond blob')
             try:
@@ -239,7 +244,7 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
                         'terms': terms, 'text': excerpt, 'excerpt_sha256': digest(excerpt.encode()),
                         'line_start': raw[:offset].count(b'\n') + 1,
                         'symbols': source_clues(excerpt, terms, test=is_test(path)), 'reused': False}
-            if line_mode and key in cache:
+            if bound_mode and key in cache:
                 if cache[key]['blob_id'] != blob or cache[key]['excerpt_sha256'] != fragment['excerpt_sha256']:
                     raise QualificationError('cached line fragment mismatch')
                 fragment['reused'] = True

@@ -1,0 +1,209 @@
+{
+  "format": "bounded-validation-selection-results/v1",
+  "rule_sha256": "529a636bb6ba8c1b1f7232ca19ead60d383d1aa4d90b6b5ccb788c77c4a70f5a",
+  "search_response_sha256": "a2cd8a6852d84283b70030eb0587fff628c7f5c0e4d46a8333848015428c6c0e",
+  "candidate_count": 17,
+  "selected_count": 3,
+  "target_count": 4,
+  "shortfall": 1,
+  "existing_evaluation_reference_matches": {
+    "62746": [],
+    "62968": [],
+    "65741": []
+  },
+  "cases": [
+    {
+      "number": 61186,
+      "url": "https://github.com/apache/doris/issues/61186",
+      "title": "[Bug](MTMV) Materialized view rewrite filed",
+      "created_at": "2026-03-10T09:51:01Z",
+      "updated_at": "2026-11-07T00:10:36Z",
+      "closed_at": "2026-11-07T00:10:35Z",
+      "decision": "excluded",
+      "reason": "物化视图改写，非类型转换或标量执行差异",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 62395,
+      "url": "https://github.com/apache/doris/issues/62395",
+      "title": "[Feature] Support date_add/date_sub hour offset in MTMV partition expressions for timezone-aware partitioning",
+      "created_at": "2026-04-11T11:27:14Z",
+      "updated_at": "2026-11-01T00:14:55Z",
+      "closed_at": "2026-11-01T00:14:55Z",
+      "decision": "excluded",
+      "reason": "物化视图分区表达式功能请求，非转换结果或执行差异",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 62498,
+      "url": "https://github.com/apache/doris/issues/62498",
+      "title": "[Enhancement] Fix GEO Functions Logic",
+      "created_at": "2026-04-15T01:27:39Z",
+      "updated_at": "2026-11-08T00:14:06Z",
+      "closed_at": "2026-11-08T00:14:06Z",
+      "decision": "excluded",
+      "reason": "泛化 GEO 改进，无具体 SQL/行为与预期实际对照",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 62727,
+      "url": "https://github.com/apache/doris/issues/62727",
+      "title": "[Bug] REGRESSION in 4.1 for CLUSTER BY now errors on SQL parsing for UNIQUE KEY tables",
+      "created_at": "2026-04-22T19:29:56Z",
+      "updated_at": "2026-11-02T00:12:55Z",
+      "closed_at": "2026-11-02T00:12:55Z",
+      "decision": "excluded",
+      "reason": "DDL 语法解析回归，不属于本轮筛选范围",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 62729,
+      "url": "https://github.com/apache/doris/issues/62729",
+      "title": "[Bug] CREATE ROW POLICY with correlated EXISTS subquery silently succeeds but policy is never enforced",
+      "created_at": "2026-04-23T01:50:37Z",
+      "updated_at": "2026-11-01T00:14:42Z",
+      "closed_at": "2026-11-01T00:14:42Z",
+      "decision": "excluded",
+      "reason": "权限策略，不属于范围；正文含根因及修复建议，已暴露",
+      "repair_material_exposed_in_description": true
+    },
+    {
+      "number": 62746,
+      "url": "https://github.com/apache/doris/issues/62746",
+      "title": "INSERT overflow in stored procedure silently fails (no error, no data) with enable_insert_strict=true[Bug]",
+      "created_at": "2026-04-23T07:09:04Z",
+      "updated_at": "2026-11-01T00:14:39Z",
+      "closed_at": "2026-11-01T00:14:39Z",
+      "decision": "selected",
+      "reason": "BIGINT 值写入 DECIMAL 溢出；直接 INSERT 报错而存储过程静默成功；正文有具体值与预期实际对照",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 62883,
+      "url": "https://github.com/apache/doris/issues/62883",
+      "title": "[Bug] (dynamic-partition) DynamicPartitionScheduler.runtimeInfos leaks entries on DROP TABLE, causing FE OOM",
+      "created_at": "2026-04-27T16:53:44Z",
+      "updated_at": "2026-11-05T00:12:31Z",
+      "closed_at": "2026-11-05T00:12:31Z",
+      "decision": "excluded",
+      "reason": "分区调度内存泄漏，不属于范围；正文含修复 diff，已暴露",
+      "repair_material_exposed_in_description": true
+    },
+    {
+      "number": 62910,
+      "url": "https://github.com/apache/doris/issues/62910",
+      "title": "[Bug] Incorrect result of show create MTMV when partition by date_trunc alias",
+      "created_at": "2026-04-28T10:50:04Z",
+      "updated_at": "2026-11-06T00:12:50Z",
+      "closed_at": "2026-11-06T00:12:50Z",
+      "decision": "excluded",
+      "reason": "SHOW CREATE MTMV 表达式序列化，不属于范围",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 62933,
+      "url": "https://github.com/apache/doris/issues/62933",
+      "title": "[Bug] 幻读",
+      "created_at": "2026-04-29T07:10:12Z",
+      "updated_at": "2026-11-07T00:10:24Z",
+      "closed_at": "2026-11-07T00:10:24Z",
+      "decision": "excluded",
+      "reason": "查询结果波动，无转换或标量差异证据",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 62968,
+      "url": "https://github.com/apache/doris/issues/62968",
+      "title": "[Bug] Doris bigint column join will auto cast to double, result repeat. bigint类型关联时自动转double, 导致重复关联。",
+      "created_at": "2026-04-30T06:58:05Z",
+      "updated_at": "2026-11-08T00:13:58Z",
+      "closed_at": "2026-11-08T00:13:58Z",
+      "decision": "selected",
+      "reason": "BIGINT 隐式转 DOUBLE 造成重复关联；正文有 SQL 和预期实际差异",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 62987,
+      "url": "https://github.com/apache/doris/issues/62987",
+      "title": "[Feature] Support Google Authentication for Iceberg REST Catalog",
+      "created_at": "2026-05-01T13:37:36Z",
+      "updated_at": "2026-11-09T00:13:39Z",
+      "closed_at": "2026-11-09T00:13:39Z",
+      "decision": "excluded",
+      "reason": "外部目录认证功能，不属于范围",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 65741,
+      "url": "https://github.com/apache/doris/issues/65741",
+      "title": "[Bug] ArrowFlight SQL result automatically converts timezone naive date to UTC (which is wrong)",
+      "created_at": "2026-07-17T01:34:01Z",
+      "updated_at": "2026-11-07T14:59:06Z",
+      "closed_at": "2026-11-07T14:59:06Z",
+      "decision": "selected",
+      "reason": "DATETIME 查询结果转换为 Arrow/Python 值时错误附加 UTC；正文有 SQL 和预期实际差异",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 66661,
+      "url": "https://github.com/apache/doris/issues/66661",
+      "title": "[Feature] Add user query SQL history and query result cache to the SQL console in the Web UI.",
+      "created_at": "2026-08-11T09:35:31Z",
+      "updated_at": "2026-11-10T09:57:40Z",
+      "closed_at": "2026-11-10T09:57:40Z",
+      "decision": "excluded",
+      "reason": "Web UI 历史及缓存功能，不属于范围",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 69926,
+      "url": "https://github.com/apache/doris/issues/69926",
+      "title": "[Bug] 对 Hive textfile + JsonSerDe 分区表，count(*) + 分区列过滤 恒为 0，而 select * 有数据",
+      "created_at": "2026-11-01T15:36:44Z",
+      "updated_at": "2026-11-04T06:00:37Z",
+      "closed_at": "2026-11-04T06:00:37Z",
+      "decision": "excluded",
+      "reason": "Hive 分区扫描/聚合差异，非类型转换或标量常量与列执行差异",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 70146,
+      "url": "https://github.com/apache/doris/issues/70146",
+      "title": "[Enhancement]",
+      "created_at": "2026-11-03T21:13:03Z",
+      "updated_at": "2026-11-03T21:45:28Z",
+      "closed_at": "2026-11-03T21:45:28Z",
+      "decision": "excluded",
+      "reason": "正文未提供可判断的错误行为及预期实际差异",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 70285,
+      "url": "https://github.com/apache/doris/issues/70285",
+      "title": "[Bug] doris:be-4.1.5 container restarts after 60 seconds because the entrypoint reports node failed to start.",
+      "created_at": "2026-11-05T09:52:31Z",
+      "updated_at": "2026-11-10T06:51:05Z",
+      "closed_at": "2026-11-10T06:51:05Z",
+      "decision": "excluded",
+      "reason": "容器启动问题，不属于范围",
+      "repair_material_exposed_in_description": false
+    },
+    {
+      "number": 70375,
+      "url": "https://github.com/apache/doris/issues/70375",
+      "title": "[Feature] Support predicate pushdown on struct columns",
+      "created_at": "2026-11-08T11:30:55Z",
+      "updated_at": "2026-11-08T12:07:11Z",
+      "closed_at": "2026-11-08T12:06:48Z",
+      "decision": "excluded",
+      "reason": "struct 谓词下推功能请求，非转换正确性差异",
+      "repair_material_exposed_in_description": false
+    }
+  ],
+  "limitations": [
+    "REST search is current closed-issue state, not a historical event reconstruction; reopened/deleted issues may be absent.",
+    "Body means issue description returned by REST at capture, not verified creation-time revision.",
+    "Excluded descriptions 62729 and 62883 exposed repair information during screening; neither is admitted.",
+    "No comments, linked repair patches, external documents or independent labels fetched."
+  ]
+}

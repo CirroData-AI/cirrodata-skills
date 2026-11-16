@@ -75,6 +75,114 @@
         "sql_assertion_evidence": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/sqlAssertion"}},
         "sql_assertion_scan": {"type": "object", "required": ["unresolved_calls", "queries_truncated"],
           "properties": {"unresolved_calls": {"type": "integer", "minimum": 0}, "queries_truncated": {"type": "boolean"}}, "additionalProperties": false},
+        "static_assertion_links": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "status",
+              "line",
+              "support",
+              "runtime_dispatch",
+              "defect_coverage",
+              "required_test_authority"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "native_factory_status_assertion",
+                  "literal_expected_error_assertion"
+                ]
+              },
+              "status": {
+                "const": "static_assertion_link"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "term": {
+                "type": "string"
+              },
+              "query_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "expected_exception_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "support": {
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "blob_id",
+                    "sha256",
+                    "length",
+                    "offset",
+                    "truncated",
+                    "status"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "blob_id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{40}$"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "length": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 65536
+                    },
+                    "offset": {
+                      "const": 0
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "enum": [
+                        "full_blob_read",
+                        "prefix_read"
+                      ]
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "body_sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "runtime_dispatch": {
+                "const": "not_verified"
+              },
+              "defect_coverage": {
+                "const": "unreviewed"
+              },
+              "required_test_authority": {
+                "const": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "symbol_evidence": {"type": "array", "items": {
           "type": "object", "required": ["term", "kind", "line", "confidence"],
           "properties": {

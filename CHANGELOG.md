@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Tighten the 0.18 release quality proof gate to require the six canonical domains with consistent case counts, and reject changed term limits, negative counters and non-integer initial budgets. This submission review preserves the frozen S4 evidence and does not authorize a release.
+
+- Complete the bounded 0.18 engineering milestone at `607efc2`: primary-test priority, exact deferred-test/helper reads, cached recovery, non-authorizing investigation summaries and release quality binding. Fixed development progress is 6/9 with the original five retained; 1100 tests, recovery and installed-wheel investigation pass; downstream core selections remain unchanged, with diagnostic differences retained for review. Formal quality remains blocked; independent effectiveness, coverage and release evidence are incomplete. Keep VERSION at 0.17.0, preserve prior failures, and stop at 3/3 behavior candidates; no release or rc1.
+
 - Freeze candidate `4b13e25` and close the fixed 0.18.0 verification without release: 1,078 clean-commit tests, twenty fresh investigations, six inconclusive explicit reads, two real source recoveries, controlled drift refusal, nine-case comparison and six cross-branch checks completed. Strict quality remains blocked with three scorable cases; retain original thresholds, incomplete capability claims and historical Cloud 8/9. Stop automatic feature expansion; no version bump, rc1, package/readiness, tag or Release is authorized by this closure.
 
 - Consume completed exact Java dependency reads into non-authorizing method/guard/state facts. Bind lifecycle operations to the exact body hash and call line; retain braced if/else enclosure, fluent unresolved receivers, argument identities and evidence-specific counterchecks without asserting dominance, key aliases, runtime authorization or necessary companions. Expose the same written branch facts for Groovy helpers, preserving unknown control flow and overloads. Reuse frozen predictions and approved source facts; new feedback is not independent quality or SQL/golden value-flow acceptance.

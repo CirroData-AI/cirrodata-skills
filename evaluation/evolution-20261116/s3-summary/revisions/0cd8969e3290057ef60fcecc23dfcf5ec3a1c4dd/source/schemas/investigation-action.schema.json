@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "input_sha256", "baseline_commit", "producer_sha256", "parent_sha256", "sequence", "request_sha256", "request", "state", "hypothesis_id", "selection_source", "allowed_files", "required_tests", "automatic_mutation_authorized", "root_cause_confirmed"],
+  "properties": {
+    "schema_version": {"const": "cirrodata.investigation-action/v1"},
+    "run_id": {"type": "string"},
+    "input_sha256": {"$ref": "#/$defs/hash"},
+    "baseline_commit": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+    "producer_sha256": {"$ref": "#/$defs/hash"},
+    "parent_sha256": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type": "null"}]},
+    "sequence": {"type": "integer", "minimum": 1},
+    "request_sha256": {"$ref": "#/$defs/hash"},
+    "request": {"oneOf": [{"$ref": "#/$defs/plan"}, {"$ref": "#/$defs/assessment"}, {"$ref": "#/$defs/termination"}]},
+    "state": {"enum": ["awaiting_fragments", "assessed_unreviewed", "terminated_blocked"]},
+    "hypothesis_id": {"type": "string", "pattern": "^[a-f0-9]{16}$"},
+    "selection_source": {"const": "explicit_caller_request"},
+    "allowed_files": {"const": []}, "required_tests": {"const": []},
+    "automatic_mutation_authorized": {"const": false}, "root_cause_confirmed": {"const": false}
+  },
+  "allOf": [
+    {"if": {"properties": {"state": {"const": "awaiting_fragments"}}},
+     "then": {"properties": {"request": {"$ref": "#/$defs/plan"}}},
+     "else": {"if": {"properties": {"state": {"const": "terminated_blocked"}}},
+              "then": {"properties": {"request": {"$ref": "#/$defs/termination"}}},
+              "else": {"properties": {"request": {"$ref": "#/$defs/assessment"}}}}}
+  ],
+  "$defs": {
+    "termination": {"type": "object", "required": ["terminate_reason"], "additionalProperties": false,
+      "properties": {"terminate_reason": {"type": "string", "minLength": 1, "maxLength": 4000},
+        "disposition": {"enum": ["insufficient_evidence", "baseline_not_applicable"]}}},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "reference": {"type": "object", "required": ["path", "sha256"], "additionalProperties": false,
+      "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"$ref": "#/$defs/hash"}}},
+    "plan": {"type": "object", "additionalProperties": false,
+      "required": ["source_report", "hypothesis_id", "purpose", "fragment_request"],
+      "properties": {"source_report": {"$ref": "#/$defs/reference"}, "fragment_request": {"$ref": "#/$defs/reference"},
+        "selected_proposal": {"$ref": "#/$defs/reference"},
+        "hypothesis_id": {"type": "string", "pattern": "^[a-f0-9]{16}$"},
+        "purpose": {"type": "string", "minLength": 1, "maxLength": 2000}}},
+    "assessment": {"type": "object", "additionalProperties": false,
+      "required": ["outcome", "observation", "fragment_report_sha256"],
+      "properties": {"outcome": {"enum": ["supports", "refutes", "inconclusive"]},
+        "observation": {"type": "string", "minLength": 1, "maxLength": 4000},
+        "fragment_report_sha256": {"$ref": "#/$defs/hash"},
+        "explanation_assessments": {"type": "array", "maxItems": 3,
+          "items": {"type": "object", "additionalProperties": false,
+            "required": ["explanation_id", "state", "reason", "fragment_index", "excerpt_sha256"],
+            "properties": {
+              "explanation_id": {"enum": ["entry_or_guard_owns_behavior", "declared_target_owns_behavior", "different_runtime_path_or_missing_contract"]},
+              "state": {"enum": ["supported_by_caller", "contradicted_by_caller", "unknown"]},
+              "reason": {"type": "string", "minLength": 1, "maxLength": 2000},
+              "fragment_index": {"type": "integer", "minimum": 0, "maximum": 7},
+              "excerpt_sha256": {"$ref": "#/$defs/hash"}
+            }}}}}
+  }
+}

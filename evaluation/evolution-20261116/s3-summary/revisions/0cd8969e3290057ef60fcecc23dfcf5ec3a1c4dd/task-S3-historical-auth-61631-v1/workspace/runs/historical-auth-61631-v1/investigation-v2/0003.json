@@ -1,0 +1,42 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "historical-auth-61631-v1",
+  "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+  "input_sha256": "161f059d4db4f3faf4dd80c4ba2560574dde18d496a807d8e6122b980e54a4bc",
+  "parent_sha256": "9dd34ab97e863ee8dd6d62aae6d1819a7c5b55fa69631f8ddf7ff670c78202d3",
+  "request_sha256": "1b5b215adc2a8f8979f108ede1d3f8449b3de9f3fc45f6504ae43531c9621989",
+  "sequence": 3,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+      "blob_id": "18ac63dc60084b19c01c04e7352d59af9835ddb4",
+      "offset": 2717,
+      "length": 8192,
+      "terms": [
+        "visitLogicalSubQueryAlias"
+      ],
+      "text": "    public Plan visitLogicalSubQueryAlias(LogicalSubQueryAlias<? extends Plan> alias,\n                                          StatementContext context) {\n        if (findLeadingHintIgnoreSortAndLimit(alias.child())) {\n            aliasQueries.add((LogicalSubQueryAlias<Plan>) alias);\n            List<String> tableName = new ArrayList<>();\n            tableName.add(alias.getAlias());\n            return new UnboundRelation(StatementScopeIdGenerator.newRelationId(), tableName);\n        }\n        return alias;\n    }\n\n    @Override\n    public Plan visitLogicalCTE(LogicalCTE<? extends Plan> logicalCTE, StatementContext context) {\n        List<LogicalSubQueryAlias<Plan>> subQueryAliases = logicalCTE.getAliasQueries();\n        for (LogicalSubQueryAlias<Plan> subQueryAlias : subQueryAliases) {\n            subQueryAlias.accept(new PullUpSubqueryAliasToCTE(), context);\n        }\n        Plan cte = visitChildren(this, logicalCTE, context);\n        if (!aliasQueries.isEmpty()) {\n            LogicalCTE newLogicalCTE = (LogicalCTE) cte;\n            List<LogicalSubQueryAlias<Plan>> subQueryAliasesOfCte = new ArrayList<>();\n            subQueryAliasesOfCte.addAll(logicalCTE.getAliasQueries());\n            subQueryAliasesOfCte.addAll(aliasQueries);\n            aliasQueries = new ArrayList<>();\n            return new LogicalCTE<>(subQueryAliasesOfCte, (LogicalPlan) newLogicalCTE.child());\n        }\n        return cte;\n    }\n\n    private Plan createCteForRootNode(Plan plan, StatementContext context) {\n        Plan topPlan = visitChildren(this, plan, context);\n        if (!aliasQueries.isEmpty()) {\n            if (topPlan.child(0) instanceof LogicalCTE) {\n                LogicalCTE logicalCTE = (LogicalCTE) topPlan.child(0);\n                List<LogicalSubQueryAlias<Plan>> subQueryAliases = new ArrayList<>();\n                subQueryAliases.addAll(logicalCTE.getAliasQueries());\n                subQueryAliases.addAll(aliasQueries);\n                return topPlan.withChildren(\n                        new LogicalCTE<>(subQueryAliases, (LogicalPlan) topPlan.child(0)));\n            }\n            return topPlan.withChildren(\n                    new LogicalCTE<>(aliasQueries, (LogicalPlan) topPlan.child(0)));\n        }\n        return topPlan;\n    }\n\n    private boolean findLeadingHintIgnoreSortAndLimit(Plan plan) {\n        if (plan instanceof LogicalSelectHint\n                && ((LogicalSelectHint) plan).isIncludeHint(\"Leading\")) {\n            return true;\n        } else if (plan instanceof LogicalLimit || plan instanceof LogicalSort) {\n            return findLeadingHintIgnoreSortAndLimit(plan.child(0));\n        } else {\n            return false;\n        }\n    }\n}\n",
+      "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3",
+      "line_start": 62,
+      "symbols": [
+        {
+          "term": "visitLogicalSubQueryAlias",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "fc3b5c874f3e3d9cc4275f304e7bcdf4a3677d8aba5dbd21257a4067fec60b1b",
+  "round_read_bytes": 5404,
+  "cumulative_read_bytes": 44771,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": []
+}

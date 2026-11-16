@@ -1,0 +1,1129 @@
+diff --git a/cirrodata_skills/business_navigation.py b/cirrodata_skills/business_navigation.py
+index c66fb46d..6c0c60e6 100644
+--- a/cirrodata_skills/business_navigation.py
++++ b/cirrodata_skills/business_navigation.py
+@@ -9,6 +9,7 @@ from .index_binding import validate_index, IndexBindingError
+ from .source_clues import TOKENS
+ from .sql_problem_features import identifier_parts
+ from .symbol_roles import ranking_symbols, require_scoped_ranking
++from .file_roles import is_test_path as test_path
+ 
+ 
+ def parts(value):
+@@ -16,10 +17,6 @@ def parts(value):
+     return tokens | {t[:-1] for t in tokens if len(t) > 4 and t.endswith('s') and not t.endswith('ss')}
+ 
+ 
+-def test_path(path):
+-    return bool({'test', 'tests'} & set(Path(path).parts)) or path.endswith(('Test.java', '.groovy', '.sql'))
+-
+-
+ class BusinessSymbols:
+     """Read one already-bound metadata file; source reads keep their old budget."""
+     def __init__(self, repo: Path, index: Path, baseline: str, features: dict):
+diff --git a/cirrodata_skills/file_roles.py b/cirrodata_skills/file_roles.py
+new file mode 100644
+index 00000000..c545873a
+--- /dev/null
++++ b/cirrodata_skills/file_roles.py
+@@ -0,0 +1,26 @@
++"""Versioned path roles for discovery; never test coverage or edit authority."""
++from pathlib import PurePosixPath
++import re
++
++ROLE_POLICY = 'repository-file-roles/v1'
++
++
++def file_role(path: str) -> str:
++    parts = PurePosixPath(path).parts
++    lower = tuple(part.lower() for part in parts)
++    name = parts[-1] if parts else ''
++    if lower[:2] == ('regression-test', 'framework') or lower[:2] == ('pytest', 'lib'):
++        return 'test_framework'
++    if lower[:2] == ('regression-test', 'data'):
++        return 'test_golden'
++    in_tests = bool({'test', 'tests', 'pytest'} & set(lower)) or lower[:2] == ('regression-test', 'suites')
++    named_test = bool(re.search(r'(^|[_-])test([_.-]|$)', name, re.I)
++                      or re.search(r'Test\.(java|cpp|cc|py)$', name))
++    if in_tests or named_test:
++        return 'test_golden' if name.endswith('.out') else 'test'
++    return 'source'
++
++
++def is_test_path(path: str) -> bool:
++    """Compatibility projection: support artifacts must never rank as production."""
++    return file_role(path) != 'source'
+diff --git a/cirrodata_skills/localization_investigation.py b/cirrodata_skills/localization_investigation.py
+index bb3e6a0b..87fdb0ea 100644
+--- a/cirrodata_skills/localization_investigation.py
++++ b/cirrodata_skills/localization_investigation.py
+@@ -2,6 +2,7 @@
+ from __future__ import annotations
+ 
+ import re
++import hashlib
+ import subprocess
+ from pathlib import Path, PurePosixPath
+ 
+@@ -16,6 +17,7 @@ from .semantic_retrieval import operation_candidates
+ from .scope_test_assessment import assess_scope_and_tests
+ from .implementation_evidence import implementation_evidence
+ from .sql_assertion_evidence import literal_queries, relevant_query, golden_path, bind_golden
++from .file_roles import is_test_path as is_test
+ 
+ SOURCE_PATTERNS = ("*.java", "*.cpp", "*.cc", "*.c", "*.h", "*.hpp", "*.groovy", "*.sql")
+ IGNORED_CALLS = {"values", "in", "key", "hash", "range", "if", "while", "for", "cast", "properties"}
+@@ -40,9 +42,26 @@ def git_output(repo: Path, *args: str, missing_ok: bool = False, input_bytes: by
+     return result.stdout
+ 
+ 
+-def is_test(path: str) -> bool:
+-    parts = PurePosixPath(path).parts
+-    return "test" in parts or "tests" in parts or path.endswith((".groovy", ".sql"))
++
++def git_prefix(repo: Path, blob: str, limit: int) -> bytes:
++    """Read at most limit blob bytes; never buffer an oversized object in full."""
++    process = subprocess.Popen(["git", "--no-replace-objects", "-C", str(repo),
++                                "cat-file", "blob", blob], stdout=subprocess.PIPE,
++                               stderr=subprocess.DEVNULL, bufsize=0)
++    try:
++        pieces, remaining = [], limit
++        while remaining:
++            piece = process.stdout.read(remaining)
++            if not piece:
++                break
++            pieces.append(piece)
++            remaining -= len(piece)
++        return b"".join(pieces)
++    finally:
++        process.stdout.close()
++        if process.poll() is None:
++            process.terminate()
++        process.wait(timeout=30)
+ 
+ 
+ def bound_problem(contract: dict, *, behavior: bool = False) -> tuple[str, str | None, dict]:
+@@ -212,6 +231,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+     business = None
+     native = None
+     business_candidates = {}
++    named_tests, test_metadata = [], None
+     companion_records = []
+     entry_records = []
+     entry_type_mismatches = []
+@@ -260,6 +280,13 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         candidates[path].update(r['symbol'] for r in proposal.get('indexed_declarations', []))
+         if proposal.get('indexed_type'):
+             candidates[path].add(proposal['indexed_type'])
++    if relation_index is not None and callable_names:
++        from .test_assertion_links import named_test_candidates
++        named_tests, test_metadata = named_test_candidates(relation_index, callable_names,
++            available_bytes=64 * 1024 * 1024 - business.bytes - native.bytes)
++        # Metadata guides inspection only, never assertion admission or source rank.
++        for path in named_tests:
++            candidates.setdefault(path, set()).update(callable_names)
+     ranked = sorted(candidates, key=lambda path: (proposals.get(path, {}).get('retrieval_priority', 0),
+                                                 path not in callable_candidates,
+                                                 path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
+@@ -273,6 +300,14 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+             + [p for p in group if p in business_candidates and p not in callable_candidates]
+             + package_round_robin([p for p in group if p not in business_candidates and p not in callable_candidates]))
+             if relation_index is not None else group)
++    # Inspect exact named tests after primary declarations, before broad peers.
++    promoted = [path for path in named_tests if proposals.get(path, {}).get('retrieval_priority', 0) == 0]
++    if promoted:
++        remaining = [path for path in inspection_order if path not in promoted]
++        split = 0
++        while split < len(remaining) and remaining[split] in callable_candidates:
++            split += 1
++        inspection_order = remaining[:split] + promoted + remaining[split:]
+     files = []
+     inspected_bytes = 0
+     inspected_files = 0
+@@ -286,6 +321,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+     source_requests = []
+     expected_exception_clues = []
+     helper_query_clues = []
++    support_cache, support_reads = {}, []
+ 
+     def read_golden(path: str) -> tuple[dict, str | None]:
+         nonlocal inspected_bytes, golden_files, golden_bytes
+@@ -319,6 +355,47 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                     result = (evidence, None)
+         golden_cache[path] = result
+         return result
++    def read_test_support(path: str, *, prefix: bool):
++        nonlocal inspected_bytes, inspected_files
++        if path in support_cache:
++            return support_cache[path]
++        empty = ({"path": path, "status": "deferred_budget"}, None)
++        if len(support_cache) >= 4:
++            return empty
++        parts = PurePosixPath(path).parts
++        if path.startswith('/') or '..' in parts or '\\' in path:
++            return empty
++        raw = git_output(repo, 'ls-tree', '-z', baseline, '--', path).split(b'\0')[0]
++        fields, separator, name = raw.partition(b'\t')
++        metadata = fields.split()
++        if (not separator or name.decode() != path or len(metadata) != 3
++                or metadata[0] not in (b'100644', b'100755')):
++            support_cache[path] = empty
++            return empty
++        blob = metadata[2].decode()
++        size = int(git_output(repo, 'cat-file', '-s', blob))
++        amount = min(size, 65536) if prefix else size
++        if amount > 65536 or inspected_bytes + amount > 262144 or inspected_files + golden_files >= 64:
++            support_cache[path] = empty
++            return empty
++        content = git_prefix(repo, blob, amount) if size > amount else git_output(repo, 'cat-file', 'blob', blob)
++        if len(content) != amount:
++            raise QualificationError('test support blob read incomplete')
++        inspected_bytes += len(content)
++        inspected_files += 1
++        record = {'path': path, 'blob_id': blob, 'offset': 0, 'length': len(content),
++                  'sha256': hashlib.sha256(content).hexdigest(), 'truncated': size > amount,
++                  'status': 'prefix_read' if size > amount else 'full_blob_read'}
++        support_reads.append(record)
++        # Parse only complete UTF-8 lines when an oversized blob prefix is read.
++        parsed = content[:content.rfind(b'\n') + 1] if size > amount else content
++        try:
++            result = (record, parsed.decode('utf-8'))
++        except UnicodeDecodeError:
++            result = (record, None)
++        support_cache[path] = result
++        return result
++
+     # Git objects, not working-tree bytes or historical patches, bind each clue.
+     inspected_paths = set()
+     physically_read_paths = set()
+@@ -368,6 +445,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         native_symbols = []
+         responsibility = []
+         sql_evidence = []
++        assertion_links = []
+         sql_scan = {"unresolved_calls": 0, "queries_truncated": False}
+         inspection = "deferred_budget"
+         if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
+@@ -493,6 +571,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                     source_requests.append({'path':path,'blob_id':blob,'anchor_line':anchor['line'],
+                         'request':{'fragments':[{'path':path,'offset':offset,
+                             'length':min(8192,len(content)-offset),'terms':[anchor['term']]}]}})
++            if is_test(path) and path.endswith(('.cpp', '.cc')):
++                from .test_assertion_links import native_links
++                assertion_links = native_links(text, path, callable_names, read_test_support)
+             if not is_test(path):
+                 responsibility = implementation_evidence(text, clues, features)
+             elif path.endswith(".groovy"):
+@@ -504,6 +585,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                 error_forms = exception_test_clues(text, lambda query: relevant_query(query, features, policy))
+                 if error_forms['candidates']:
+                     expected_exception_clues.append({'path': path, 'blob_id': blob, **error_forms})
++                    from .test_assertion_links import expected_error_links
++                    assertion_links = expected_error_links(text, path, error_forms['candidates'], read_test_support)
+                 extracted = literal_queries(text, predicate=lambda query: relevant_query(query, features, policy),
+                                             prefer_unique=True)
+                 sql_scan = {key: extracted[key] for key in ("unresolved_calls", "queries_truncated")}
+@@ -554,7 +637,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                       "implementation_evidence": responsibility, "sql_assertion_evidence": sql_evidence,
+                       "implementation_evidence_incomplete": implementation_incomplete,
+                       "sql_assertion_scan": sql_scan,
+-                      "assertion_coverage": "unreviewed"})
++                      "assertion_coverage": "unreviewed", "static_assertion_links": assertion_links})
+     files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
+                                 item['path'] not in business_priority_paths and item['path'] not in companion_paths,
+                                 -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
+@@ -569,6 +652,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
+         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
+         or any(probe['truncated'] for probe in callable_probes)
++        or any(record['truncated'] for record in support_reads)
+         or native_gaps or native_truncated or (native is not None and native.status != 'bound_file_names_only')
+         or getter_companions_truncated or entry_type_mismatches
+         or any(entry['gaps'] for entry in entry_records)
+@@ -642,6 +726,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                        "deferred_test_review": deferred_test_clues,
+                        "unreviewed_expected_exception_tests": expected_exception_clues,
+                        "unreviewed_sql_helper_tests": helper_query_clues,
++                       "test_assertion_support_reads": support_reads,
++                       "named_test_metadata": test_metadata,
+                        "inspection_deferred": inspection_deferred, "excluded_comment_only": excluded_comment_only,
+                        "excluded_no_operation_evidence": excluded_no_operation_evidence,
+                        "files_truncated": len(ranked) > max_files,
+diff --git a/cirrodata_skills/test_assertion_links.py b/cirrodata_skills/test_assertion_links.py
+new file mode 100644
+index 00000000..b537ec94
+--- /dev/null
++++ b/cirrodata_skills/test_assertion_links.py
+@@ -0,0 +1,203 @@
++"""Small static assertion idioms, not runtime dispatch or defect-coverage proof."""
++import hashlib
++import json
++import re
++from pathlib import PurePosixPath
++
++from .helper_declarations import CPP_METHOD, masked_code
++from .source_clues import TOKENS
++from .test_registration_navigation import registrations
++
++
++def named_test_candidates(index, calls, *, available_bytes):
++    """Prioritize at most four already-indexed registrations/named suites."""
++    path = index / 'tests.jsonl'
++    size = path.stat().st_size
++    stats = {'metadata_bytes': 0, 'candidate_limit': 4, 'status': 'deferred_metadata_budget'}
++    if size > available_bytes:
++        return [], stats
++    stats.update(metadata_bytes=size, status='bound_test_metadata')
++    selected = []
++    names = {name.lower() for name in calls if name.isidentifier()}
++    for line in path.read_text().splitlines():
++        row = json.loads(line)
++        p = row['path']
++        stem = PurePosixPath(p).stem.lower()
++        # No directory/issue map: suite stem must be exactly test_<call>.
++        exact = any(stem == 'test_' + name or stem == name + '_test' for name in names)
++        anchors = [a for a in row.get('registration_anchors', [])
++                   if any(re.search(r'(^|_)' + re.escape(name) + r'(_|$)', a['name'].lower()) for name in names)]
++        if exact or anchors:
++            selected.append((not exact, p))
++    selected.sort()
++    stats['truncated'] = len(selected) > 4
++    return [p for _, p in selected[:4]], stats
++
++
++def body_at(code, opening, *, limit=16384):
++    depth = 1
++    for end in range(opening + 1, min(len(code), opening + limit + 1)):
++        depth += (code[end] == '{') - (code[end] == '}')
++        if not depth:
++            return end
++    return None
++
++
++def native_calls(text, calls):
++    """Literal local name passed to a bare helper inside an ordinary gtest."""
++    code = masked_code(text, '.cpp')
++    if re.search(r'(?m)^\s*#\s*(?:if|define|else|elif|endif)\b', text):
++        return []
++    result = []
++    for registration in registrations(text):
++        if registration['macro'] != 'TEST':
++            continue
++        start = sum(len(line) for line in text.splitlines(keepends=True)[:registration['line'] - 1])
++        opening = code.find('{', start)
++        end = body_at(code, opening)
++        if end is None:
++            continue
++        body, raw = code[opening + 1:end], text[opening + 1:end]
++        assignment = re.search(r'\b(?:const\s+)?std::string\s+(\w+)\s*=\s*"([A-Za-z_]\w*)"\s*;', raw)
++        if assignment is None or assignment[2].lower() not in {n.lower() for n in calls}:
++            continue
++        if not body[assignment.start():assignment.end()].lstrip().startswith(('std::string', 'const std::string')):
++            continue
++        variable = assignment[1]
++        # One declaration, no reassignment; only the single supported bare call.
++        if len(re.findall(r'\b' + re.escape(variable) + r'\s*=', body)) != 1:
++            continue
++        call = re.search(r'(?<![\w.:])([A-Za-z_]\w*)\s*<[^;{}()]{1,160}>\s*\(\s*'
++                         + re.escape(variable) + r'\s*,\s*\w+\s*,\s*\w+\s*\)', body)
++        if call is None:
++            continue
++        result.append({'helper': call[1], 'term': assignment[2].lower(),
++                       'line': text.count('\n', 0, opening + 1 + call.start()) + 1,
++                       'registration': registration['filter_candidate']})
++    return result[:4]
++
++
++def native_helper_body(text, helper):
++    """Recognize factory(name) -> func -> execute -> status assertion in one body."""
++    code = masked_code(text, '.h')
++    definitions = [m for m in CPP_METHOD.finditer(code) if m['name'] == helper]
++    if len(definitions) != 1:
++        return None
++    match = definitions[0]
++    opening = code.rfind('{', match.start(), match.end())
++    end = body_at(code, opening)
++    if end is None:
++        return None
++    header, body = code[match.start():opening], code[opening + 1:end]
++    parameter = re.search(r'\(\s*const\s+std::string\s*&\s*(\w+)\s*,', header)
++    if parameter is None:
++        return None
++    name = parameter[1]
++    factory = re.search(r'\bauto\s+(\w+)\s*=\s*SimpleFunctionFactory::instance\(\)\.get_function\(\s*'
++                        + re.escape(name) + r'\s*,', body)
++    if factory is None:
++        return None
++    function = factory[1]
++    execution = re.search(r'\bauto\s+(\w+)\s*=\s*' + re.escape(function) + r'->execute\([^;]+\);', body)
++    if execution is None:
++        return None
++    status = execution[1]
++    assertion = re.search(r'\bEXPECT_EQ\s*\(\s*Status::OK\(\)\s*,\s*'
++                          + re.escape(status) + r'\s*\)', body[execution.end():])
++    if assertion is None:
++        return None
++    # Reject reassignment of each link after its definition.
++    if len(re.findall(r'\b' + re.escape(function) + r'\s*=(?!=)', body)) != 1:
++        return None
++    if len(re.findall(r'\b' + re.escape(status) + r'\s*=(?!=)', body)) != 1:
++        return None
++    return {'line': text.count('\n', 0, match.start()) + 1,
++            'body_sha256': hashlib.sha256(text[opening:end + 1].encode()).hexdigest()}
++
++
++def native_links(text, path, calls, read_support):
++    candidates = native_calls(text, calls)
++    if not candidates:
++        return []
++    # Resolve only written same-directory quoted headers; no suffix guessing.
++    includes = re.findall(r'(?m)^\s*#\s*include\s+"([^"\n]+)"', text)
++    headers = [str(PurePosixPath(path).parent / name) for name in includes
++               if '/' not in name and '\\' not in name and name.endswith(('.h', '.hpp'))]
++    links = []
++    for candidate in candidates:
++        for header in headers[:2]:
++            record, content = read_support(header, prefix=False)
++            if content is None:
++                continue
++            body = native_helper_body(content, candidate['helper'])
++            if body is None:
++                continue
++            links.append({'kind': 'native_factory_status_assertion', 'term': candidate['term'],
++                          'line': candidate['line'], 'status': 'static_assertion_link',
++                          'support': [{**record, **body}], 'runtime_dispatch': 'not_verified',
++                          'defect_coverage': 'unreviewed', 'required_test_authority': False})
++            break
++    return links[:4]
++
++
++def expected_error_links(text, path, error_forms, read_support):
++    """Explicit Doris regression DSL adapter, guarded by read framework bodies."""
++    if not error_forms or not path.startswith('regression-test/suites/'):
++        return []
++    code = masked_code(text, '.groovy')
++    # Shadowed/dynamic helpers cannot inherit framework semantics by spelling.
++    if re.search(r'\b(?:def|void|Closure)\s+(?:test|sql|exception)\b|\b(?:test|sql|exception)\s*=', code):
++        return []
++    base = 'regression-test/framework/src/main/groovy/org/apache/doris/regression/'
++    suite, suite_text = read_support(base + 'suite/Suite.groovy', prefix=True)
++    if suite_text is None:
++        return []
++    suite_code = masked_code(suite_text, '.groovy')
++    if (not re.search(r'\bclass\s+Suite\s+implements\s+GroovyInterceptable\b', suite_code)
++            or 'import org.apache.doris.regression.action.TestAction' not in suite_code):
++        return []
++    signatures = (
++        r'void\s+test\s*\(Closure\s+actionSupplier\)\s*\{\s*runAction\(new\s+TestAction\(context\),\s*actionSupplier\)\s*\}',
++        r'void\s+runAction\(SuiteAction\s+action,\s*Closure\s+actionSupplier\)\s*\{\s*'
++        r'actionSupplier.setDelegate\(action\)\s*actionSupplier.setResolveStrategy\(Closure.DELEGATE_FIRST\)\s*'
++        r'actionSupplier.call\(action\)\s*action.run\(\)\s*\}',
++    )
++    if not all(re.search(pattern, suite_code) for pattern in signatures):
++        return []
++    action, action_text = read_support(base + 'action/TestAction.groovy', prefix=False)
++    if action_text is None:
++        return []
++    action_code = masked_code(action_text, '.groovy')
++    if not re.search(r'\bclass\s+TestAction\s+implements\s+SuiteAction\b', action_code):
++        return []
++    def method(signature):
++        matches = list(re.finditer(signature + r'\s*\{', action_code))
++        if len(matches) != 1:
++            return ''
++        opening = matches[0].end() - 1
++        end = body_at(action_code, opening)
++        return action_code[opening + 1:end] if end is not None else ''
++    setter_sql = method(r'void\s+sql\(String\s+sql,\s*boolean\s+setRandomParallel\s*=\s*true\)')
++    setter_exception = method(r'void\s+exception\(String\s+exceptionMsg\)')
++    run = method(r'void\s+run\(\)')
++    execute = method(r'ActionResult\s+doRun\(Connection\s+conn\)')
++    if (not re.fullmatch(r'\s*this.sql\s*=\s*sql\s*', setter_sql)
++            or not re.fullmatch(r'\s*this.exception\s*=\s*exceptionMsg\s*', setter_exception)):
++        return []
++    required = (
++        (execute, r'JdbcUtils.executeToList\(conn,\s*sql\)'),
++        (execute, r'catch\s*\(Throwable\s+t\)\s*\{\s*ex\s*=\s*t\s*\}'),
++        (execute, r'return\s+new\s+ActionResult\(result,\s*ex,\s*startTime,\s*endTime,\s*meta\)'),
++        (run, r'def\s+result\s*=\s*doRun\(context.getConnection\(\)\)'),
++        (run, r'if\s*\(exception\s*!=\s*null\s*\|\|\s*result.exception\s*!=\s*null\)'),
++        (run, r'def\s+msg\s*=\s*result.exception\?\.toString\(\)'),
++        # Require an actual assertion predicate inside run(), not comments or another method.
++        (run, r'Assert.assertTrue\(\s*,\s*msg\s*!=\s*null\s*&&\s*exception\s*!=\s*null\s*&&\s*msg.contains\(exception\)\)'),
++    )
++    if not all(re.search(pattern, body) for body, pattern in required):
++        return []
++    return [{'kind': 'literal_expected_error_assertion', 'line': row['line'],
++             'query_sha256': row['query_sha256'], 'expected_exception_sha256': row['expected_exception_sha256'],
++             'status': 'static_assertion_link', 'support': [suite, action],
++             'runtime_dispatch': 'not_verified', 'defect_coverage': 'unreviewed',
++             'required_test_authority': False} for row in error_forms[:4]]
+diff --git a/cirrodata_skills/test_clue_selection.py b/cirrodata_skills/test_clue_selection.py
+index 088707f4..389d3e64 100644
+--- a/cirrodata_skills/test_clue_selection.py
++++ b/cirrodata_skills/test_clue_selection.py
+@@ -15,10 +15,13 @@ def select_clues(files, max_files):
+         native = sorted({c['term'] for c in row['symbol_evidence']
+                          if c['kind'] == 'assertion_reference' and c['term'].lower() in symbols})
+         bound = [r for r in row.get('sql_assertion_evidence', []) if r['golden']['status'] == 'bound_static']
++        links = [link for link in row.get('static_assertion_links', [])
++                 if link.get('status') == 'static_assertion_link'
++                 and (link['kind'] == 'literal_expected_error_assertion' or link.get('term') in symbols)]
+         reasons = []
+         if row.get('operation_evidence', {}).get('retrieval_priority', 0) > priority:
+             reasons.append('lower_priority_preparation_operation')
+-        if not native and not bound:
++        if not native and not bound and not links:
+             reasons.append('no_source_symbol_assertion_or_bound_sql_golden')
+         assessment = {'status': 'deferred_assertion_evidence_required' if reasons else 'pending_assertion_review',
+             'reasons': reasons, 'source_symbol_assertions': native, 'static_sql_bindings': len(bound),
+@@ -32,4 +35,14 @@ def select_clues(files, max_files):
+     tests = [r for r in admitted if r['kind'] == 'test']
+     if max_files >= 2 and tests and not any(r['kind'] == 'test' for r in selected):
+         selected = selected[:max_files - 1] + tests[:1]
++    # Keep at most two newly body-linked assertion tests in the display budget.
++    # This is review-only evidence, independent of the required-test channel.
++    linked = [r for r in admitted if r['kind'] == 'test' and r.get('static_assertion_links')][:2]
++    for row in linked:
++        if max_files < 3 or row in selected:
++            continue
++        for offset in range(len(selected) - 1, 0, -1):
++            if selected[offset] not in linked:
++                selected[offset] = row
++                break
+     return selected, deferred
+diff --git a/evaluation/investigation_scoring.py b/evaluation/investigation_scoring.py
+index 6aa145ff..f14a1b42 100644
+--- a/evaluation/investigation_scoring.py
++++ b/evaluation/investigation_scoring.py
+@@ -62,7 +62,8 @@ def validate_protocol(reader, ref):
+     return data
+ 
+ 
+-def score_separated(label, arm, top_k):
++def score_separated(label, arm, top_k, *, role_classifier=None):
++    classify_test = is_test_path if role_classifier is None else role_classifier
+     if top_k != 5:
+         raise ValueError('frozen source top-5 required')
+     ranked = []
+@@ -74,7 +75,7 @@ def score_separated(label, arm, top_k):
+         if path in approved_blobs and item['blob_id'] != approved_blobs[path]:
+             raise ValueError('retrieved source differs from approved blob')
+         if item['kind'] == 'source':
+-            if is_test_path(path):
++            if classify_test(path):
+                 raise ValueError('test path cannot be scored as a production source')
+             parent = path.rpartition('/')[0] or '.'
+             if parent not in ranked:
+@@ -82,20 +83,20 @@ def score_separated(label, arm, top_k):
+             if parent in ranked[:top_k]:
+                 selected.add(path)
+         else:
+-            if not is_test_path(path):
++            if not classify_test(path):
+                 raise ValueError('test kind requires a test path')
+             test_paths.add(path)
+     for item in arm.get('test_evidence', []):
+         path = item['path']
+         if path in approved_blobs and item['blob_id'] != approved_blobs[path]:
+             raise ValueError('retrieved test evidence differs from approved blob')
+-        if not is_test_path(path):
++        if not classify_test(path):
+             raise ValueError('non-test path cannot enter the test evidence channel')
+         test_paths.add(path)
+     alternatives = []
+     for group in label['responsibility_groups']:
+         necessary = set(group['required_files'] + group['required_companions'])
+-        tests = {p for p in necessary if is_test_path(p)}
++        tests = {p for p in necessary if classify_test(p)}
+         sources = necessary - tests
+         if not sources:
+             raise ValueError('a responsibility alternative requires production source')
+diff --git a/schemas/localization-investigation-v2.schema.json b/schemas/localization-investigation-v2.schema.json
+index 7fab7f5a..463a8ee4 100644
+--- a/schemas/localization-investigation-v2.schema.json
++++ b/schemas/localization-investigation-v2.schema.json
+@@ -381,6 +381,114 @@
+             },
+             "additionalProperties": false
+           },
++          "static_assertion_links": {
++            "type": "array",
++            "maxItems": 4,
++            "items": {
++              "type": "object",
++              "required": [
++                "kind",
++                "status",
++                "line",
++                "support",
++                "runtime_dispatch",
++                "defect_coverage",
++                "required_test_authority"
++              ],
++              "properties": {
++                "kind": {
++                  "enum": [
++                    "native_factory_status_assertion",
++                    "literal_expected_error_assertion"
++                  ]
++                },
++                "status": {
++                  "const": "static_assertion_link"
++                },
++                "line": {
++                  "type": "integer",
++                  "minimum": 1
++                },
++                "term": {
++                  "type": "string"
++                },
++                "query_sha256": {
++                  "type": "string",
++                  "pattern": "^[a-f0-9]{64}$"
++                },
++                "expected_exception_sha256": {
++                  "type": "string",
++                  "pattern": "^[a-f0-9]{64}$"
++                },
++                "support": {
++                  "type": "array",
++                  "maxItems": 2,
++                  "minItems": 1,
++                  "items": {
++                    "type": "object",
++                    "required": [
++                      "path",
++                      "blob_id",
++                      "sha256",
++                      "length",
++                      "offset",
++                      "truncated",
++                      "status"
++                    ],
++                    "properties": {
++                      "path": {
++                        "type": "string"
++                      },
++                      "blob_id": {
++                        "type": "string",
++                        "pattern": "^[a-f0-9]{40}$"
++                      },
++                      "sha256": {
++                        "type": "string",
++                        "pattern": "^[a-f0-9]{64}$"
++                      },
++                      "length": {
++                        "type": "integer",
++                        "minimum": 0,
++                        "maximum": 65536
++                      },
++                      "offset": {
++                        "const": 0
++                      },
++                      "truncated": {
++                        "type": "boolean"
++                      },
++                      "status": {
++                        "enum": [
++                          "full_blob_read",
++                          "prefix_read"
++                        ]
++                      },
++                      "line": {
++                        "type": "integer",
++                        "minimum": 1
++                      },
++                      "body_sha256": {
++                        "type": "string",
++                        "pattern": "^[a-f0-9]{64}$"
++                      }
++                    },
++                    "additionalProperties": false
++                  }
++                },
++                "runtime_dispatch": {
++                  "const": "not_verified"
++                },
++                "defect_coverage": {
++                  "const": "unreviewed"
++                },
++                "required_test_authority": {
++                  "const": false
++                }
++              },
++              "additionalProperties": false
++            }
++          },
+           "symbol_evidence": {
+             "type": "array",
+             "items": {
+diff --git a/schemas/localization-investigation.schema.json b/schemas/localization-investigation.schema.json
+index 2447b514..e01ab6d9 100644
+--- a/schemas/localization-investigation.schema.json
++++ b/schemas/localization-investigation.schema.json
+@@ -75,6 +75,114 @@
+         "sql_assertion_evidence": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/sqlAssertion"}},
+         "sql_assertion_scan": {"type": "object", "required": ["unresolved_calls", "queries_truncated"],
+           "properties": {"unresolved_calls": {"type": "integer", "minimum": 0}, "queries_truncated": {"type": "boolean"}}, "additionalProperties": false},
++        "static_assertion_links": {
++          "type": "array",
++          "maxItems": 4,
++          "items": {
++            "type": "object",
++            "required": [
++              "kind",
++              "status",
++              "line",
++              "support",
++              "runtime_dispatch",
++              "defect_coverage",
++              "required_test_authority"
++            ],
++            "properties": {
++              "kind": {
++                "enum": [
++                  "native_factory_status_assertion",
++                  "literal_expected_error_assertion"
++                ]
++              },
++              "status": {
++                "const": "static_assertion_link"
++              },
++              "line": {
++                "type": "integer",
++                "minimum": 1
++              },
++              "term": {
++                "type": "string"
++              },
++              "query_sha256": {
++                "type": "string",
++                "pattern": "^[a-f0-9]{64}$"
++              },
++              "expected_exception_sha256": {
++                "type": "string",
++                "pattern": "^[a-f0-9]{64}$"
++              },
++              "support": {
++                "type": "array",
++                "maxItems": 2,
++                "minItems": 1,
++                "items": {
++                  "type": "object",
++                  "required": [
++                    "path",
++                    "blob_id",
++                    "sha256",
++                    "length",
++                    "offset",
++                    "truncated",
++                    "status"
++                  ],
++                  "properties": {
++                    "path": {
++                      "type": "string"
++                    },
++                    "blob_id": {
++                      "type": "string",
++                      "pattern": "^[a-f0-9]{40}$"
++                    },
++                    "sha256": {
++                      "type": "string",
++                      "pattern": "^[a-f0-9]{64}$"
++                    },
++                    "length": {
++                      "type": "integer",
++                      "minimum": 0,
++                      "maximum": 65536
++                    },
++                    "offset": {
++                      "const": 0
++                    },
++                    "truncated": {
++                      "type": "boolean"
++                    },
++                    "status": {
++                      "enum": [
++                        "full_blob_read",
++                        "prefix_read"
++                      ]
++                    },
++                    "line": {
++                      "type": "integer",
++                      "minimum": 1
++                    },
++                    "body_sha256": {
++                      "type": "string",
++                      "pattern": "^[a-f0-9]{64}$"
++                    }
++                  },
++                  "additionalProperties": false
++                }
++              },
++              "runtime_dispatch": {
++                "const": "not_verified"
++              },
++              "defect_coverage": {
++                "const": "unreviewed"
++              },
++              "required_test_authority": {
++                "const": false
++              }
++            },
++            "additionalProperties": false
++          }
++        },
+         "symbol_evidence": {"type": "array", "items": {
+           "type": "object", "required": ["term", "kind", "line", "confidence"],
+           "properties": {
+diff --git a/scripts/VERSIONS.md b/scripts/VERSIONS.md
+index 34119cd7..3d58198e 100644
+--- a/scripts/VERSIONS.md
++++ b/scripts/VERSIONS.md
+@@ -9,7 +9,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | Stable |
+-| `build_repo_index.py` | `2026-11-12-v2.29-written-java-supertype-clauses` | Stable |
++| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | Stable |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Stable |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | Stable |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | Stable |
+diff --git a/scripts/VERSIONS.zh-CN.md b/scripts/VERSIONS.zh-CN.md
+index 0e189a4a..b5c3d204 100644
+--- a/scripts/VERSIONS.zh-CN.md
++++ b/scripts/VERSIONS.zh-CN.md
+@@ -9,7 +9,7 @@
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
+-| `build_repo_index.py` | `2026-11-12-v2.29-written-java-supertype-clauses` | 稳定 |
++| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | 稳定 |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | 稳定 |
+diff --git a/scripts/build_repo_index.py b/scripts/build_repo_index.py
+index deb9bf7d..d9a24043 100644
+--- a/scripts/build_repo_index.py
++++ b/scripts/build_repo_index.py
+@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
+ from pathlib import Path
+ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+ 
+-VERSION = "2026-11-12-v2.29-written-java-supertype-clauses"
++VERSION = "2026-11-15-v2.30-consistent-file-roles"
+ DEFAULT_OUTPUT_DIR = ".generated/repo-index"
+ 
+ IGNORE_DIR_PARTS = {
+@@ -85,13 +85,6 @@ MODULE_RULES: List[Tuple[str, str]] = [
+     ("thirdparty/", "ThirdParty"),
+ ]
+ 
+-TEST_PATH_HINTS = ["test/", "tests/", "src/test/", "regression-test/suites/", "pytest/"]
+-TEST_NAME_PATTERNS = [
+-    re.compile(r"(^|[_./-])test($|[_./-])", re.I),
+-    re.compile(r"Test\.(java|cpp|cc|py)$"),
+-    re.compile(r"_test\.(cpp|cc|py|go)$"),
+-    re.compile(r"\.groovy$"),
+-]
+ 
+ SYMBOL_PATTERNS: Dict[str, List[Tuple[str, re.Pattern[str]]]] = {
+     ".java": [
+@@ -795,10 +788,13 @@ def sha1_file(path: Path, max_bytes: Optional[int] = None) -> str:
+ 
+ 
+ def is_test_file(rel_path: str) -> bool:
+-    lower = rel_path.lower()
+-    if any(hint in lower for hint in TEST_PATH_HINTS):
+-        return True
+-    return any(p.search(rel_path) for p in TEST_NAME_PATTERNS)
++    # Keep script invocation usable without requiring an installed package.
++    try:
++        from cirrodata_skills.file_roles import is_test_path
++    except ModuleNotFoundError:
++        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++        from cirrodata_skills.file_roles import is_test_path
++    return is_test_path(rel_path)
+ 
+ 
+ def detect_test_type(rel_path: str, ext: str) -> Optional[str]:
+diff --git a/tests/test_file_roles.py b/tests/test_file_roles.py
+new file mode 100644
+index 00000000..6af7ab86
+--- /dev/null
++++ b/tests/test_file_roles.py
+@@ -0,0 +1,44 @@
++import tempfile
++import unittest
++from pathlib import Path
++
++from cirrodata_skills.file_roles import file_role, is_test_path
++from cirrodata_skills.localization_investigation import is_test, investigate_run
++from cirrodata_skills.business_navigation import test_path
++from scripts.build_repo_index import is_test_file
++from evaluation.investigation_scoring import score_separated
++
++
++class FileRolesTest(unittest.TestCase):
++    def test_discovery_consumers_share_roles_without_extension_or_substring_false_positives(self):
++        roles = {'pytest/sys/check.py': 'test', 'qa/FooTest.java': 'test',
++                 'be/test/util.h': 'test', 'qa/test_value.py': 'test',
++                 'regression-test/suites/math/value.groovy': 'test',
++                 'regression-test/data/math/value.out': 'test_golden',
++                 'regression-test/framework/src/Suite.groovy': 'test_framework',
++                 'pytest/lib/client.py': 'test_framework',
++                 'src/latest/Value.java': 'source', 'tools/migrate.sql': 'source',
++                 'src/pipeline.groovy': 'source', 'src/Contest.java': 'source'}
++        for path, role in roles.items():
++            with self.subTest(path=path):
++                self.assertEqual(role, file_role(path))
++                for classifier in (is_test, test_path, is_test_file, is_test_path):
++                    self.assertEqual(role != 'source', classifier(path))
++
++    def test_assertion_outside_test_directory_is_not_a_production_responsibility(self):
++        from tests.test_localization_investigation import LocalizationInvestigationTest
++        with tempfile.TemporaryDirectory() as tmp:
++            workspace, _ = LocalizationInvestigationTest().fixture(Path(tmp), 'decimal_shift(0)', {
++                'qa/FooTest.java': 'assertEquals(0, decimal_shift(0));\n'})
++            report = investigate_run(workspace, 'test-run')
++            row = next(r for r in report['files'] if r['path'] == 'qa/FooTest.java')
++            self.assertEqual('test', row['kind'])
++            self.assertFalse(report['required_tests'])
++            label = {'source_blobs': {}, 'responsibility_groups': [{'required_files': ['src/Decimal.cpp'],
++                     'required_companions': ['qa/FooTest.java']}], 'unrelated_paths': []}
++            arm = {'context': report['files'], 'test_evidence': []}
++            with self.assertRaises(ValueError):
++                score_separated(label, arm, 5)  # Legacy interpretation remains frozen.
++            scored = score_separated(label, arm, 5, role_classifier=is_test_path)
++            self.assertTrue(scored['complete_responsibility_hit'])
++            self.assertFalse(scored['required_test_authority'])
+diff --git a/tests/test_symbol_roles.py b/tests/test_symbol_roles.py
+index b5a5e41a..f946d309 100644
+--- a/tests/test_symbol_roles.py
++++ b/tests/test_symbol_roles.py
+@@ -16,7 +16,7 @@ from cirrodata_skills.sql_problem_features import project_problem
+ 
+ 
+ class SymbolRoleTest(unittest.TestCase):
+-    def navigation_symbol(self, path='framework/Harness.groovy', name='executeMysqlLoad'):
++    def navigation_symbol(self, path='regression-test/framework/Harness.groovy', name='executeMysqlLoad'):
+         return {'path': path, 'name': name, 'kind': 'method', 'line': 2,
+                 'signature': 'void ' + name + '(String value) {',
+                 'retrieval_role': NAVIGATION_ONLY, 'extraction_method': 'regex'}
+@@ -30,7 +30,7 @@ class SymbolRoleTest(unittest.TestCase):
+         self.assertEqual([legacy], ranking_symbols([self.navigation_symbol()] * 200 + [legacy]))
+ 
+     def test_navigation_symbols_do_not_add_tokens_semantic_or_expansion_score(self):
+-        path = 'framework/Harness.groovy'
++        path = 'regression-test/framework/Harness.groovy'
+         row = self.navigation_symbol(path, 'executeLoadCloseReadFinish')
+         plan = {'task': {'query': 'Vectorized modulo has invalid argument for minimal signed remainder. SELECT mod(k, d);', 'task_type': 'bugfix'},
+                 'patch_permission': {'status': 'investigation_only'}}
+@@ -50,7 +50,7 @@ class SymbolRoleTest(unittest.TestCase):
+         self.assertGreater(context_pack.semantic_symbol_bonus([legacy], tokens, plan)[0], 0)
+ 
+     def test_explicit_source_identifier_evidence_is_not_disabled(self):
+-        path = 'framework/Harness.groovy'
++        path = 'regression-test/framework/Harness.groovy'
+         row = self.navigation_symbol(path, 'compareValues')
+         record = {'tokens': [], 'module': 'Framework', 'language': 'groovy'}
+         plan = {'task': {'query': 'Investigate compareValues(value)'}}
+@@ -67,7 +67,7 @@ class SymbolRoleTest(unittest.TestCase):
+         _, repo = fixtures.LocalizationInvestigationTest().fixture(root, 'LOAD DATA LOCAL INFILE', {
+             'native/MysqlWriter.cpp': 'Status executeMysqlLoad(int a,\n int b) { return Status::OK(); }\n',
+             'business/MysqlEntry.java': 'class MysqlEntry {\n public void executeMysqlLoad() {}\n}',
+-            'framework/Harness.groovy': 'class Harness {\n void compareRows(String query) { }\n}\n',
++            'regression-test/framework/Harness.groovy': 'class Harness {\n void compareRows(String query) { }\n}\n',
+         })
+         index = root / 'index'
+         build_repo_index.build_index(repo, index, 512, False, [], True)
+@@ -78,7 +78,7 @@ class SymbolRoleTest(unittest.TestCase):
+         with tempfile.TemporaryDirectory() as directory:
+             repo, index, baseline = self.fixture(directory)
+             records = [json.loads(line) for line in (index / 'files.jsonl').read_text().splitlines()]
+-            helper = next(r for r in records if r['path'] == 'framework/Harness.groovy')
++            helper = next(r for r in records if r['path'] == 'regression-test/framework/Harness.groovy')
+             self.assertEqual([], helper['symbols'])
+             self.assertNotIn('compare', helper['tokens'])
+             self.assertIn('compare_rows', helper['tokens'])  # Existing compound-call evidence is unchanged.
+@@ -106,7 +106,7 @@ class SymbolRoleTest(unittest.TestCase):
+             rows, stats = deferred_type_requests([], lambda path: subprocess.check_output(
+                 ['git', '-C', str(repo), 'rev-parse', baseline + ':' + path]).decode().strip(),
+                 helper_entries=[helper], declarations=business.declared_functions)
+-            self.assertEqual(['framework/Harness.groovy'], [r['path'] for r in rows])
++            self.assertEqual(['regression-test/framework/Harness.groovy'], [r['path'] for r in rows])
+             self.assertEqual(0, stats['body_bytes_read'])
+             self.assertFalse(rows[0]['written_dependency']['necessary_companion'])
+ 
+diff --git a/tests/test_test_assertion_links.py b/tests/test_test_assertion_links.py
+new file mode 100644
+index 00000000..06ca79ab
+--- /dev/null
++++ b/tests/test_test_assertion_links.py
+@@ -0,0 +1,165 @@
++import hashlib
++import json
++from pathlib import Path
++import subprocess
++import tempfile
++import unittest
++
++from cirrodata_skills.test_assertion_links import (
++    named_test_candidates, native_calls, native_helper_body, native_links, expected_error_links)
++from cirrodata_skills.exception_test_clues import exception_test_clues
++from cirrodata_skills.localization_investigation import git_prefix, investigate_run
++from tests import test_localization_investigation as fixtures
++
++HELPER = '''template <typename ReturnType, bool nullable = false>
++Status exercise(const std::string& function_name, const InputTypeSet& inputs,
++                const DataSet& data) {
++ auto function = SimpleFunctionFactory::instance().get_function(function_name, inputs, type);
++ auto result = function->execute(context, block, arguments, output, count);
++ EXPECT_EQ(Status::OK(), result);
++ return result;
++}
++'''
++NATIVE = '''#include "assertions.h"
++TEST(ScalarTest, special_value_test) {
++ std::string name = "special_value";
++ InputTypeSet inputs = {};
++ DataSet expected = {{{1}, 1}};
++ static_cast<void>(exercise<DataTypeInt32, true>(name, inputs, expected));
++}
++'''
++SUITE = '''import org.apache.doris.regression.action.TestAction
++class Suite implements GroovyInterceptable {
++ void test(Closure actionSupplier) { runAction(new TestAction(context), actionSupplier) }
++ void runAction(SuiteAction action, Closure actionSupplier) {
++  actionSupplier.setDelegate(action)
++  actionSupplier.setResolveStrategy(Closure.DELEGATE_FIRST)
++  actionSupplier.call(action)
++  action.run()
++ }
++}
++'''
++ACTION = '''class TestAction implements SuiteAction {
++ void sql(String sql, boolean setRandomParallel = true) { this.sql = sql }
++ void exception(String exceptionMsg) { this.exception = exceptionMsg }
++ ActionResult doRun(Connection conn) {
++  try { (result, meta) = JdbcUtils.executeToList(conn, sql) }
++  catch (Throwable t) { ex = t }
++  return new ActionResult(result, ex, startTime, endTime, meta)
++ }
++ void run() {
++  def result = doRun(context.getConnection())
++  if (exception != null || result.exception != null) {
++   def msg = result.exception?.toString()
++   Assert.assertTrue("expected", msg != null && exception != null && msg.contains(exception))
++  }
++ }
++}
++'''
++ERROR = '''suite("test_special_value") {
++ test {
++  sql "select special_value(1)"
++  exception "bad input"
++ }
++}
++'''
++BASE = 'regression-test/framework/src/main/groovy/org/apache/doris/regression/'
++
++
++class TestAssertionLinksTest(unittest.TestCase):
++    def support(self, sources):
++        def read(path, *, prefix):
++            value = sources.get(path)
++            if value is None:
++                return {'path': path, 'status': 'deferred_budget'}, None
++            raw = value.encode()
++            return {'path': path, 'blob_id': 'a' * 40, 'offset': 0, 'length': len(raw),
++                    'sha256': hashlib.sha256(raw).hexdigest(), 'truncated': False,
++                    'status': 'full_blob_read'}, value
++        return read
++
++    def test_factory_execute_status_link_is_review_only_and_same_scope(self):
++        calls = native_calls(NATIVE, ['special_value'])
++        self.assertEqual(['special_value'], [r['term'] for r in calls])
++        rows = native_links(NATIVE, 'be/test/x/value_test.cpp', ['special_value'],
++                            self.support({'be/test/x/assertions.h': HELPER}))
++        self.assertEqual(1, len(rows))
++        self.assertEqual('native_factory_status_assertion', rows[0]['kind'])
++        self.assertFalse(rows[0]['required_test_authority'])
++        self.assertEqual('unreviewed', rows[0]['defect_coverage'])
++        for bad in (HELPER.replace('EXPECT_EQ(Status::OK(), result);', ''),
++                    HELPER.replace('function->execute', 'other->execute'),
++                    HELPER.replace('get_function(function_name', 'get_function(other_name'),
++                    HELPER.replace('EXPECT_EQ(Status::OK(), result);', 'EXPECT_EQ(Status::OK(), other);'),
++                    HELPER + HELPER,
++                    HELPER.replace('return result;', 'function = other;\n return result;')):
++            self.assertIsNone(native_helper_body(bad, 'exercise'))
++
++    def test_native_comments_reassignment_receiver_and_fixture_are_not_bound(self):
++        for bad in ('/*' + NATIVE + '*/', NATIVE.replace('std::string', '// std::string'),
++                    NATIVE.replace(' InputTypeSet', ' name = other;\n InputTypeSet'),
++                    NATIVE.replace('exercise<DataType', 'receiver.exercise<DataType'),
++                    NATIVE.replace('TEST(', 'TEST_F(')):
++            self.assertEqual([], native_calls(bad, ['special_value']))
++
++    def test_error_dsl_requires_live_framework_route_setters_and_assertion(self):
++        forms = exception_test_clues(ERROR, lambda q: 'special_value' in q)['candidates']
++        sources = {BASE + 'suite/Suite.groovy': SUITE, BASE + 'action/TestAction.groovy': ACTION}
++        def links(source=ERROR, values=sources):
++            return expected_error_links(source, 'regression-test/suites/x/test_value.groovy', forms, self.support(values))
++        self.assertEqual(1, len(links()))
++        for value in (ACTION.replace('Assert.assertTrue', '// Assert.assertTrue'),
++                      ACTION.replace('msg.contains(exception)', 'true'),
++                      ACTION.replace('this.exception = exceptionMsg', 'this.exception = other'),
++                      ACTION.replace('JdbcUtils.executeToList(conn, sql)', 'JdbcUtils.executeToList(conn, other)'),
++                      ACTION.replace('void run()', 'void unrelated()')):
++            self.assertEqual([], links(values={**sources, BASE + 'action/TestAction.groovy': value}))
++        for value in (SUITE.replace('action.run()', ''), SUITE.replace('DELEGATE_FIRST', 'OWNER_FIRST')):
++            self.assertEqual([], links(values={**sources, BASE + 'suite/Suite.groovy': value}))
++        self.assertEqual([], links(source='def test = { -> }\n' + ERROR))
++        self.assertEqual([], links(values={}))
++
++    def test_metadata_has_shared_cap_and_does_not_use_a_case_file_map(self):
++        with tempfile.TemporaryDirectory() as directory:
++            p = Path(directory)
++            (p/'tests.jsonl').write_text('\n'.join(json.dumps(x) for x in [
++                {'path': 'regression-test/suites/x/test_special_value.groovy'},
++                {'path': 'be/test/x/value_test.cpp', 'registration_anchors': [{'name': 'function_special_value_test'}]},
++                {'path': 'regression-test/suites/x/noise.groovy'}]))
++            paths, stats = named_test_candidates(p, ['special_value'], available_bytes=10000)
++            # Compound callable names are matched at registration-name boundaries.
++            self.assertIn('regression-test/suites/x/test_special_value.groovy', paths)
++            self.assertIn('be/test/x/value_test.cpp', paths)
++            self.assertNotIn('regression-test/suites/x/noise.groovy', paths)
++            self.assertEqual([], named_test_candidates(p, ['special_value'], available_bytes=1)[0])
++            self.assertGreater(stats['metadata_bytes'], 0)
++
++    def test_budgeted_helper_read_admits_test_but_never_authorizes_execution(self):
++        with tempfile.TemporaryDirectory() as directory:
++            workspace, _ = fixtures.LocalizationInvestigationTest().fixture(Path(directory), 'select special_value(1)', {
++                'src/value.cpp': 'int special_value(int x) { return x; }',
++                'be/test/x/value_test.cpp': NATIVE,
++                'be/test/x/assertions.h': HELPER,
++                'regression-test/suites/x/test_value.groovy': ERROR,
++                BASE + 'suite/Suite.groovy': SUITE,
++                BASE + 'action/TestAction.groovy': ACTION})
++            report = investigate_run(workspace, 'test-run')
++            selected = {r['path']: r for r in report['files']}
++            self.assertIn('be/test/x/value_test.cpp', selected)
++            self.assertIn('regression-test/suites/x/test_value.groovy', selected)
++            self.assertTrue(selected['be/test/x/value_test.cpp']['static_assertion_links'])
++            reads = report['budget']['test_assertion_support_reads']
++            self.assertEqual(3, len(reads))
++            self.assertLessEqual(report['budget']['inspected_bytes'], 262144)
++            self.assertFalse(report['allowed_test_files'])
++            self.assertFalse(report['required_tests'])
++            self.assertFalse(report['automatic_mutation_authorized'])
++
++    def test_prefix_reader_never_returns_unbudgeted_tail(self):
++        with tempfile.TemporaryDirectory() as directory:
++            workspace, repo = fixtures.LocalizationInvestigationTest().fixture(Path(directory), 'value', {
++                'test/large.txt': 'a' * 70000 + 'FORBIDDEN_TAIL'})
++            blob = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD:test/large.txt'], text=True).strip()
++            content = git_prefix(repo, blob, 65536)
++            self.assertEqual(65536, len(content))
++            self.assertNotIn(b'FORBIDDEN_TAIL', content)

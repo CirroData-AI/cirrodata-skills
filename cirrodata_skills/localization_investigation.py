@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import hashlib
 import subprocess
 from pathlib import Path, PurePosixPath
 
@@ -16,6 +17,7 @@ from .semantic_retrieval import operation_candidates
 from .scope_test_assessment import assess_scope_and_tests
 from .implementation_evidence import implementation_evidence
 from .sql_assertion_evidence import literal_queries, relevant_query, golden_path, bind_golden
+from .file_roles import is_test_path as is_test
 
 SOURCE_PATTERNS = ("*.java", "*.cpp", "*.cc", "*.c", "*.h", "*.hpp", "*.groovy", "*.sql")
 IGNORED_CALLS = {"values", "in", "key", "hash", "range", "if", "while", "for", "cast", "properties"}
@@ -40,9 +42,26 @@ def git_output(repo: Path, *args: str, missing_ok: bool = False, input_bytes: by
     return result.stdout
 
 
-def is_test(path: str) -> bool:
-    parts = PurePosixPath(path).parts
-    return "test" in parts or "tests" in parts or path.endswith((".groovy", ".sql"))
+
+def git_prefix(repo: Path, blob: str, limit: int) -> bytes:
+    """Read at most limit blob bytes; never buffer an oversized object in full."""
+    process = subprocess.Popen(["git", "--no-replace-objects", "-C", str(repo),
+                                "cat-file", "blob", blob], stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, bufsize=0)
+    try:
+        pieces, remaining = [], limit
+        while remaining:
+            piece = process.stdout.read(remaining)
+            if not piece:
+                break
+            pieces.append(piece)
+            remaining -= len(piece)
+        return b"".join(pieces)
+    finally:
+        process.stdout.close()
+        if process.poll() is None:
+            process.terminate()
+        process.wait(timeout=30)
 
 
 def bound_problem(contract: dict, *, behavior: bool = False) -> tuple[str, str | None, dict]:
@@ -212,6 +231,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     business = None
     native = None
     business_candidates = {}
+    named_tests, test_metadata = [], None
     companion_records = []
     entry_records = []
     entry_type_mismatches = []
@@ -260,6 +280,23 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         candidates[path].update(r['symbol'] for r in proposal.get('indexed_declarations', []))
         if proposal.get('indexed_type'):
             candidates[path].add(proposal['indexed_type'])
+    if relation_index is not None and callable_names:
+        from .test_assertion_links import named_test_candidates
+        named_tests, test_metadata = named_test_candidates(relation_index, callable_names,
+            available_bytes=64 * 1024 * 1024 - business.bytes - native.bytes)
+        # Metadata guides inspection only, never assertion admission or source rank.
+        for path in named_tests:
+            candidates.setdefault(path, set()).update(callable_names)
+            # Independent primary-call registrations/names must survive a
+            # secondary operation found elsewhere in the same test file. Keep
+            # that evidence, but propagate the primary priority through both
+            # inspection scheduling and the later assertion-clue assessment.
+            previous = proposals.get(path, {})
+            if not previous or previous.get('retrieval_priority', 0) > 0:
+                proposals[path] = {'operation_id': 'named_callable_test_candidate',
+                    'operation_tokens': sorted(callable_names), 'retrieval_priority': 0, 'score': 8,
+                    'confidence': 'indexed_test_name_not_assertion_proof',
+                    'auxiliary_operation_evidence': previous}
     ranked = sorted(candidates, key=lambda path: (proposals.get(path, {}).get('retrieval_priority', 0),
                                                 path not in callable_candidates,
                                                 path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
@@ -273,6 +310,14 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             + [p for p in group if p in business_candidates and p not in callable_candidates]
             + package_round_robin([p for p in group if p not in business_candidates and p not in callable_candidates]))
             if relation_index is not None else group)
+    # Inspect exact named tests after primary declarations, before broad peers.
+    promoted = [path for path in named_tests if proposals.get(path, {}).get('retrieval_priority', 0) == 0]
+    if promoted:
+        remaining = [path for path in inspection_order if path not in promoted]
+        split = 0
+        while split < len(remaining) and remaining[split] in callable_candidates:
+            split += 1
+        inspection_order = remaining[:split] + promoted + remaining[split:]
     files = []
     inspected_bytes = 0
     inspected_files = 0
@@ -286,6 +331,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     source_requests = []
     expected_exception_clues = []
     helper_query_clues = []
+    support_cache, support_reads = {}, []
 
     def read_golden(path: str) -> tuple[dict, str | None]:
         nonlocal inspected_bytes, golden_files, golden_bytes
@@ -319,6 +365,47 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                     result = (evidence, None)
         golden_cache[path] = result
         return result
+    def read_test_support(path: str, *, prefix: bool):
+        nonlocal inspected_bytes, inspected_files
+        if path in support_cache:
+            return support_cache[path]
+        empty = ({"path": path, "status": "deferred_budget"}, None)
+        if len(support_cache) >= 4:
+            return empty
+        parts = PurePosixPath(path).parts
+        if path.startswith('/') or '..' in parts or '\\' in path:
+            return empty
+        raw = git_output(repo, 'ls-tree', '-z', baseline, '--', path).split(b'\0')[0]
+        fields, separator, name = raw.partition(b'\t')
+        metadata = fields.split()
+        if (not separator or name.decode() != path or len(metadata) != 3
+                or metadata[0] not in (b'100644', b'100755')):
+            support_cache[path] = empty
+            return empty
+        blob = metadata[2].decode()
+        size = int(git_output(repo, 'cat-file', '-s', blob))
+        amount = min(size, 65536) if prefix else size
+        if amount > 65536 or inspected_bytes + amount > 262144 or inspected_files + golden_files >= 64:
+            support_cache[path] = empty
+            return empty
+        content = git_prefix(repo, blob, amount) if size > amount else git_output(repo, 'cat-file', 'blob', blob)
+        if len(content) != amount:
+            raise QualificationError('test support blob read incomplete')
+        inspected_bytes += len(content)
+        inspected_files += 1
+        record = {'path': path, 'blob_id': blob, 'offset': 0, 'length': len(content),
+                  'sha256': hashlib.sha256(content).hexdigest(), 'truncated': size > amount,
+                  'status': 'prefix_read' if size > amount else 'full_blob_read'}
+        support_reads.append(record)
+        # Parse only complete UTF-8 lines when an oversized blob prefix is read.
+        parsed = content[:content.rfind(b'\n') + 1] if size > amount else content
+        try:
+            result = (record, parsed.decode('utf-8'))
+        except UnicodeDecodeError:
+            result = (record, None)
+        support_cache[path] = result
+        return result
+
     # Git objects, not working-tree bytes or historical patches, bind each clue.
     inspected_paths = set()
     physically_read_paths = set()
@@ -368,6 +455,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         native_symbols = []
         responsibility = []
         sql_evidence = []
+        assertion_links = []
         sql_scan = {"unresolved_calls": 0, "queries_truncated": False}
         inspection = "deferred_budget"
         if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
@@ -493,6 +581,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                     source_requests.append({'path':path,'blob_id':blob,'anchor_line':anchor['line'],
                         'request':{'fragments':[{'path':path,'offset':offset,
                             'length':min(8192,len(content)-offset),'terms':[anchor['term']]}]}})
+            if is_test(path) and path.endswith(('.cpp', '.cc')):
+                from .test_assertion_links import native_links
+                assertion_links = native_links(text, path, callable_names, read_test_support)
             if not is_test(path):
                 responsibility = implementation_evidence(text, clues, features)
             elif path.endswith(".groovy"):
@@ -504,6 +595,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 error_forms = exception_test_clues(text, lambda query: relevant_query(query, features, policy))
                 if error_forms['candidates']:
                     expected_exception_clues.append({'path': path, 'blob_id': blob, **error_forms})
+                    from .test_assertion_links import expected_error_links
+                    assertion_links = expected_error_links(text, path, error_forms['candidates'], read_test_support)
                 extracted = literal_queries(text, predicate=lambda query: relevant_query(query, features, policy),
                                             prefer_unique=True)
                 sql_scan = {key: extracted[key] for key in ("unresolved_calls", "queries_truncated")}
@@ -554,7 +647,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       "implementation_evidence": responsibility, "sql_assertion_evidence": sql_evidence,
                       "implementation_evidence_incomplete": implementation_incomplete,
                       "sql_assertion_scan": sql_scan,
-                      "assertion_coverage": "unreviewed"})
+                      "assertion_coverage": "unreviewed", "static_assertion_links": assertion_links})
     files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
                                 item['path'] not in business_priority_paths and item['path'] not in companion_paths,
                                 -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
@@ -569,6 +662,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
         or any(probe['truncated'] for probe in callable_probes)
+        or any(record['truncated'] for record in support_reads)
         or native_gaps or native_truncated or (native is not None and native.status != 'bound_file_names_only')
         or getter_companions_truncated or entry_type_mismatches
         or any(entry['gaps'] for entry in entry_records)
@@ -597,10 +691,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             deferred_source_paths, proposals, business.declarations_by_path, tree_blob,
             budget=8 - deferred_type_stats['metadata_tree_lookups'])
         deferred_operation_stats['test_paths_excluded'] = len(inspection_deferred) - len(deferred_source_paths)
+        from .test_fragment_navigation import deferred_test_requests
+        deferred_tests, deferred_test_stats = deferred_test_requests(
+            [p for p in inspection_deferred if is_test(p)], candidates, callable_names, tree_blob,
+            budget=8 - deferred_type_stats['metadata_tree_lookups'] - deferred_operation_stats['metadata_tree_lookups'])
         hypothesis_schedule = schedule_hypotheses(files,
             navigation=deferred_navigation(relation_hits,inspection_deferred),source_requests=source_requests,
             written_dependencies=deferred_types,
             indexed_operations=deferred_operations,
+            deferred_tests=deferred_tests,
             relations=relation_hits)
     files = selected
     # Detect input/source drift during the read; no reports or original artifacts are written.
@@ -642,6 +741,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                        "deferred_test_review": deferred_test_clues,
                        "unreviewed_expected_exception_tests": expected_exception_clues,
                        "unreviewed_sql_helper_tests": helper_query_clues,
+                       "test_assertion_support_reads": support_reads,
+                       "named_test_metadata": test_metadata,
                        "inspection_deferred": inspection_deferred, "excluded_comment_only": excluded_comment_only,
                        "excluded_no_operation_evidence": excluded_no_operation_evidence,
                        "files_truncated": len(ranked) > max_files,
@@ -656,6 +757,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         report['budget']['deferred_navigation'] = deferred_navigation(relation_hits, inspection_deferred)
         report['budget']['deferred_written_dependencies'] = {'candidates': deferred_types, **deferred_type_stats}
         report['budget']['deferred_indexed_operations'] = {'candidates': deferred_operations, **deferred_operation_stats,
+            'shared_metadata_tree_lookup_limit': 8}
+        report['budget']['deferred_test_fragments'] = {'candidates': deferred_tests, **deferred_test_stats,
             'shared_metadata_tree_lookup_limit': 8}
         report['budget']['candidate_sampling'] = {
             'strategy': 'parent_directory_round_robin/v1',

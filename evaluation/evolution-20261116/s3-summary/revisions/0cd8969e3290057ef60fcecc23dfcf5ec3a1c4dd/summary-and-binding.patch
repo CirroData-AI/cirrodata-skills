@@ -1,0 +1,1198 @@
+diff --git a/cirrodata_skills/cli.py b/cirrodata_skills/cli.py
+index 6f9f7cb6..8af57e73 100644
+--- a/cirrodata_skills/cli.py
++++ b/cirrodata_skills/cli.py
+@@ -568,9 +568,13 @@ def command_replay_investigation_proposal(args: argparse.Namespace) -> int:
+ def command_replay_action_status(args: argparse.Namespace) -> int:
+     from .investigation_guidance import investigation_guidance
+     require_caller_workspace(args.workspace)
+-    print(json.dumps(investigation_guidance(Path(args.workspace), args.run_id, control_root=control_plane_root(),
++    if getattr(args,'summary_only',False) and not (args.source_report and args.source_sha256):
++        raise CliError('--summary-only requires --source-report and --source-sha256')
++    value=investigation_guidance(Path(args.workspace), args.run_id, control_root=control_plane_root(),
+         source_path=Path(args.source_report) if args.source_report else None,
+-        source_sha256=args.source_sha256), indent=2, ensure_ascii=False))
++        source_sha256=args.source_sha256)
++    print(json.dumps(value['investigation_summary'] if getattr(args,'summary_only',False) else value,
++                     indent=2, ensure_ascii=False))
+     return 0
+ 
+ 
+@@ -720,6 +724,7 @@ def build_parser() -> argparse.ArgumentParser:
+     add_environment_argument(action_state, '--run-id', 'RUN_ID')
+     action_state.add_argument('--source-report', help='Optional hash-bound v2 report inside this run input root for feedback summary')
+     action_state.add_argument('--source-sha256', help='Explicit SHA-256; required together with --source-report')
++    action_state.add_argument('--summary-only', action='store_true', help='Show bound read facts, caller interpretations, gaps and explicit next requests')
+     action_state.set_defaults(handler=command_replay_action_status)
+     for name in ('review-prepare', 'review-approve'):
+         review = replay_commands.add_parser(name, help='Review declared candidates or narrow an existing Manifest; never apply source edits')
+diff --git a/cirrodata_skills/dependency_fragment_review.py b/cirrodata_skills/dependency_fragment_review.py
+index dda2a81f..dd4bb917 100644
+--- a/cirrodata_skills/dependency_fragment_review.py
++++ b/cirrodata_skills/dependency_fragment_review.py
+@@ -63,7 +63,9 @@ def reviewed_dependency_fragments(questions, rows, reports):
+                         'field': target.get('field'), 'target_written_call': written_call,
+                         'question': 'Compare actual read/write key provenance and guard inputs; shared field alone does not prove the same object lifecycle or authorization.',
+                         'runtime_answer': 'unknown'})
+-                result.append({'question_id': question['id'], 'fragment_report_sha256': event['fragment_report_sha256'],
++                result.append({'question_id': event.get('selected_proposal_id'),
++                    'selected_proposal_id':event.get('selected_proposal_id'), 'review_question_id':question['id'],
++                    'fragment_report_sha256': event['fragment_report_sha256'],
+                     'action_sequence': event['sequence'], 'path': fragment['path'], 'blob_id': fragment['blob_id'],
+                     'excerpt_sha256': fragment['excerpt_sha256'], 'declaration_line': wanted['line_start'],
+                     'body_coordinates': 'relative_to_excerpt_declaration_line', 'written_method_evidence': body,
+diff --git a/cirrodata_skills/helper_fragment_review.py b/cirrodata_skills/helper_fragment_review.py
+index 7cb124a2..80b40d1c 100644
+--- a/cirrodata_skills/helper_fragment_review.py
++++ b/cirrodata_skills/helper_fragment_review.py
+@@ -68,7 +68,11 @@ def reviewed_helper_fragments(questions, rows, reports):
+                     checks.append('check_dynamic_tag_and_golden_block_do_not_infer_static_binding')
+                 if not body.get('calls'):
+                     checks.append('body_missing_or_no_known_sink_inspect_delegation_not_test_coverage')
+-                output.append({'question_id': question['id'], 'action_sequence': event['sequence'],
++                output.append({'question_id': event.get('selected_proposal_id'),
++                    'selected_proposal_id': event.get('selected_proposal_id'),
++                    'review_question_id': question['id'],
++                    'selection_identity': 'historical_generated_proposal' if event.get('selected_proposal_id') else 'manual_or_legacy_no_generated_identity',
++                    'action_sequence': event['sequence'],
+                     'fragment_report_sha256': event['fragment_report_sha256'],
+                     'path': fragment['path'], 'blob_id': fragment['blob_id'],
+                     'excerpt_sha256': fragment['excerpt_sha256'], 'declaration_line': fragment['line_start'],
+diff --git a/cirrodata_skills/investigation_cycle.py b/cirrodata_skills/investigation_cycle.py
+index 421d7407..c3b7e473 100644
+--- a/cirrodata_skills/investigation_cycle.py
++++ b/cirrodata_skills/investigation_cycle.py
+@@ -11,6 +11,7 @@ from .repair_cycle_bootstrap import sha256_file
+ from .replay_workflow import run_directory
+ from .investigation_explanations import validate_assessments
+ from .fragment_requests import validate_request
++from .investigation_selection import selected_proposal
+ 
+ 
+ def append_action(workspace: Path, run_id: str, request_path: Path, *, parent_sha256=None,
+@@ -66,6 +67,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
+     validator = jsonschema.Draft202012Validator(json.loads(schema_raw))
+     producer = digest(Path(__file__).read_bytes() + schema_raw +
+                       Path(__file__).with_name('investigation_explanations.py').read_bytes() +
++                      Path(__file__).with_name('investigation_selection.py').read_bytes() +
+                       Path(__file__).with_name('fragment_requests.py').read_bytes())
+     directory = run/'investigation-actions'
+     if directory.is_symlink():
+@@ -92,6 +94,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
+                 or value['producer_sha256'] != producer or value['baseline_commit'] != contract['repository']['base_sha']):
+             raise QualificationError('action history binding drift')
+         if value['state'] == 'awaiting_fragments':
++            selected_proposal(value['request'], read_input)
+             if last and last['state'] == 'awaiting_fragments':
+                 raise QualificationError('action history replaced an unresolved pending action')
+             if value['hypothesis_id'] != value['request']['hypothesis_id']:
+@@ -112,7 +115,8 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
+         if (fragment_status(workspace, run_id, control_root=root) != snapshot
+                 or sha256_file(contract_path) != input_hash
+                 or sorted(directory.glob('*.json')) != history
+-                or any(p.is_symlink() or sha256_file(p) != h for p, h in history_hashes.items())):
++                or any(p.is_symlink() or sha256_file(p) != h for p, h in history_hashes.items())
++                or any(p.is_symlink() or sha256_file(p) != h for p, h in consumed.items())):
+             raise QualificationError('action state changed during inspection')
+         pending = last if last and last['state'] == 'awaiting_fragments' else None
+         return {'run_id':run_id, 'parent_sha256':previous, 'records':len(history),
+@@ -124,7 +128,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
+                 'fragment_resume':snapshot, 'allowed_files':[], 'automatic_mutation_authorized':False}
+     if parent != previous:
+         raise QualificationError('action requires exact previous action hash')
+-    if set(request) == {'source_report', 'hypothesis_id', 'purpose', 'fragment_request'}:
++    if set(request) - {'selected_proposal'} == {'source_report', 'hypothesis_id', 'purpose', 'fragment_request'}:
+         if len(history) >= 63:
+             raise QualificationError('reserve the final history slot for assessment or blocked termination')
+         if last and last['state'] == 'awaiting_fragments':
+@@ -144,6 +148,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
+         if fragment_hash != request['fragment_request']['sha256']:
+             raise QualificationError('fragment request binding drift')
+         validate_request(fragments)
++        selected_proposal(request, read_input, source=source, parent=previous, snapshot=snapshot)
+         state, hypothesis = 'awaiting_fragments', matches[0]['id']
+     elif (set(request) - {'explanation_assessments'} == {'outcome', 'observation', 'fragment_report_sha256'}):
+         if not last or last['state'] != 'awaiting_fragments':
+@@ -158,11 +163,13 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
+             raise QualificationError('fragment evidence does not execute the pending request')
+         validate_assessments(request, evidence)
+         state, hypothesis = 'assessed_unreviewed', last['hypothesis_id']
+-    elif set(request) == {'terminate_reason'}:
++    elif set(request) - {'disposition'} == {'terminate_reason'}:
+         if not last or last['state'] != 'awaiting_fragments':
+             raise QualificationError('termination requires a pending action')
+         if not isinstance(request['terminate_reason'], str) or not 1 <= len(request['terminate_reason'].strip()) <= 4000:
+             raise QualificationError('termination requires a bounded non-empty reason')
++        if request.get('disposition', 'insufficient_evidence') not in ('insufficient_evidence', 'baseline_not_applicable'):
++            raise QualificationError('unsupported caller termination disposition')
+         state, hypothesis = 'terminated_blocked', last['hypothesis_id']
+     else:
+         raise QualificationError('unsupported investigation action fields')
+diff --git a/cirrodata_skills/investigation_feedback.py b/cirrodata_skills/investigation_feedback.py
+index 63c8d8ef..86285db4 100644
+--- a/cirrodata_skills/investigation_feedback.py
++++ b/cirrodata_skills/investigation_feedback.py
+@@ -55,6 +55,13 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
+     directory=run/'investigation-actions'
+     history=sorted(directory.glob('*.json'))
+     hashes={path:sha256_file(path) for path in history}
++    selected_inputs={}
++    def read_selection(value):
++        path=Path(value).absolute()
++        if (path.is_symlink() or not path.resolve().is_relative_to(input_root) or path.stat().st_size>65536):
++            raise QualificationError('selected proposal must be bounded inside current input root')
++        raw=path.read_bytes();actual=hashlib.sha256(raw).hexdigest();selected_inputs[path]=actual
++        return json.loads(raw),actual
+     if len(history)!=status['records'] or (hashes[history[-1]] if history else None)!=status['parent_sha256']:
+         raise QualificationError('feedback history changed during inspection')
+     for path in history:
+@@ -74,12 +81,18 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
+             excluded.append({'sequence':value['sequence'],'reason':'different_source_snapshot_or_hypothesis'})
+         else:
+             outcome=value['request'].get('outcome','terminated_blocked')
++            from .investigation_selection import selected_proposal
++            historical_id=selected_proposal(pending['request'],read_selection)
+             counters[hypothesis_id][outcome]+=1
+             events[hypothesis_id].append({'sequence':value['sequence'],'action_sha256':hashes[path],
+                 'outcome':outcome,'fragment_report_sha256':value['request'].get('fragment_report_sha256'),
+                 'observation':value['request'].get('observation'),
++                'selected_proposal_id':historical_id,
++                'planned_action_sha256':hashes[history[pending['sequence']-1]],
++                'fragment_request_sha256':pending['request']['fragment_request']['sha256'],
+                 'explanation_assessments':value['request'].get('explanation_assessments', []),
+-                'termination_reason':value['request'].get('terminate_reason')})
++                'termination_reason':value['request'].get('terminate_reason'),
++                'caller_disposition':value['request'].get('disposition')})
+         pending=None
+     rows=[]
+     for hypothesis in hypotheses:
+@@ -174,19 +187,31 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
+     helper_reviews=reviewed_helper_fragments(matched+helper_questions,rows,reports) if not blocked else []
+     from .dependency_fragment_review import reviewed_dependency_fragments
+     dependency_reviews=reviewed_dependency_fragments(matched,rows,reports) if not blocked else []
++    read_facts=[{'fragment_report_sha256':report_sha, 'length':len(f['text'].encode()),
++        'requested_length':f['length'], **{k:f[k] for k in
++        ('path','blob_id','offset','line_start','excerpt_sha256','symbols')}}
++        for report_sha,report in reports.items() for f in report['fragments']]
++    next_ids={q['proposal_id'] for q in next_questions}
++    next_requests=([q for q in questions if q['id'] in next_ids]+continuations)[:8] if not blocked else []
+     if (source_path.is_symlink() or sha256_file(source_path)!=source_sha256
+             or sha256_file(contract_path)!=contract_hash or sorted(directory.glob('*.json'))!=history
+             or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in hashes.items())
+             or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in report_hashes.items())
++            or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in selected_inputs.items())
+             or action_status(workspace,run_id,control_root=root)!=status):
+         raise QualificationError('feedback inputs or history changed during inspection')
+     return {'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
++            'source_binding':{k:source[k] for k in ('run_id','baseline_commit','input_sha256')},
+             'fragment_parent_sha256':status['fragment_resume']['parent_sha256'],
+             'hypotheses':rows,'excluded_resolutions':excluded,'next_questions':next_questions,
+             'continuation_proposals':continuations,'continuation_limit':4,
+             'written_helper_reviews':helper_reviews,
+             'written_test_reviews':test_reviews,
+             'written_dependency_reviews':dependency_reviews,
++            'read_facts':read_facts,
++            'source_context':[{'path':f['path'],'blob_id':f['blob_id'],
++                'inspection_status':f['inspection_status']} for f in source['files']],
++            'next_requests':next_requests,
+             'selection_blocked':blocked,'requires_new_bounded_question':bool(touched and not next_questions and not blocked),
+             'interpretation':'caller_assessments_not_independent_labels','automatic_selection':False,
+             'allowed_files':[],'required_tests':[],'automatic_mutation_authorized':False}
+diff --git a/cirrodata_skills/investigation_guidance.py b/cirrodata_skills/investigation_guidance.py
+index dd8149fc..e5f0c8fc 100644
+--- a/cirrodata_skills/investigation_guidance.py
++++ b/cirrodata_skills/investigation_guidance.py
+@@ -18,12 +18,12 @@ def investigation_guidance(workspace: Path, run_id: str, *, control_root=None,
+     common = ['--workspace', str(workspace), '--run-id', run_id]
+     resume = status['fragment_resume']
+     pending = status['pending']
++    latest = None
+     guidance = {'read_only': True, 'automatic_execution': False,
+                 'action_parent_sha256': status['parent_sha256'],
+                 'fragment_parent_sha256': resume['parent_sha256'],
+                 'command': '', 'required_tests': [], 'allowed_files': []}
+     if pending:
+-        latest = None
+         if resume['completed_rounds']:
+             path = run_directory(workspace, run_id)/'investigation-v2'/f"{resume['completed_rounds']:04d}.json"
+             if path.is_symlink() or sha256_file(path) != resume['parent_sha256']:
+@@ -68,6 +68,15 @@ def investigation_guidance(workspace: Path, run_id: str, *, control_root=None,
+         if not pending and resume['status']!='budget_exhausted':
+             guidance.update(step='review_hypothesis_feedback',requires_caller_input=True,
+                             reason='Review caller assessments and fragment-grounded continuation proposals, then explicitly choose a question; no root cause is approved.')
++        from .investigation_summary import summarize
++        summary=summarize(status,value,guidance,workspace=workspace,run_id=run_id,
++            source_path=source_path,source_sha256=source_sha256,latest=latest)
++        if summary['state'].endswith('_by_caller'):
++            guidance.update(step='stopped_by_caller',command='',reason=summary['reason'],requires_caller_input=True)
++        import jsonschema
++        root=control_root or Path(__file__).resolve().parents[1]
++        jsonschema.validate(summary,json.loads((root/'schemas/investigation-summary.schema.json').read_bytes()))
++        feedback['investigation_summary']=summary
+     if action_status(workspace, run_id, control_root=control_root) != status:
+         raise QualificationError('investigation changed while preparing recovery guidance')
+     return {**status, **feedback, 'next_step': guidance}
+diff --git a/cirrodata_skills/investigation_proposals.py b/cirrodata_skills/investigation_proposals.py
+index 694feb6e..070acb6d 100644
+--- a/cirrodata_skills/investigation_proposals.py
++++ b/cirrodata_skills/investigation_proposals.py
+@@ -104,7 +104,9 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
+     raw=(json.dumps(fragments,indent=2)+'\n').encode();publish_report(fragment_path,raw)
+     request={'source_report':{'path':str(source_path),'sha256':source_sha256},
+              'hypothesis_id':proposal['hypothesis_id'],'purpose':proposal['purpose'],
+-             'fragment_request':{'path':str(fragment_path),'sha256':hashlib.sha256(raw).hexdigest()}}
++             'fragment_request':{'path':str(fragment_path),'sha256':hashlib.sha256(raw).hexdigest()},
++             'selected_proposal':{'path':str(output/'proposal.json'),
++                                  'sha256':sha256_file(output/'proposal.json')}}
+     action_path=output/'action.json'
+     publish_report(action_path,(json.dumps(request,indent=2)+'\n').encode())
+     if sha256_file(source_path)!=source_sha256:
+diff --git a/cirrodata_skills/investigation_selection.py b/cirrodata_skills/investigation_selection.py
+new file mode 100644
+index 00000000..19a27ec4
+--- /dev/null
++++ b/cirrodata_skills/investigation_selection.py
+@@ -0,0 +1,32 @@
++"""Historical generated-question identity, separate from reconstructed reviews."""
++import hashlib
++import json
++
++from .qualification import QualificationError
++
++
++def selected_proposal(request, read_input, *, source=None, parent=None, snapshot=None):
++    reference = request.get('selected_proposal')
++    if reference is None:
++        return None  # An explicit manual action has no generated proposal ID.
++    proposal, actual = read_input(reference['path'])
++    payload = {k: v for k, v in proposal.items() if k != 'id'}
++    identity = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
++    fragment_sha = hashlib.sha256((json.dumps(proposal['fragment_request'], indent=2) + '\n').encode()).hexdigest()
++    if (actual != reference['sha256'] or proposal['id'] != identity
++            or proposal['hypothesis_id'] != request['hypothesis_id']
++            or proposal['purpose'] != request['purpose']
++            or fragment_sha != request['fragment_request']['sha256']
++            or proposal['automatic_execution'] is not False or proposal['root_cause_confirmed'] is not False):
++        raise QualificationError('historical selected proposal binding drift')
++    if source is not None:
++        hypotheses = source['budget']['hypothesis_schedule']['hypotheses']
++        owners = [h for h in hypotheses if h['id'] == proposal['hypothesis_id']]
++        if len(owners) != 1 or owners[0]['evidence_sha256'] != proposal['hypothesis_evidence_sha256']:
++            raise QualificationError('selected proposal lacks source hypothesis evidence')
++        continuation = proposal.get('continuation_binding')
++        if continuation is not None and continuation != {
++                'source_report_sha256': request['source_report']['sha256'],
++                'action_parent_sha256': parent, 'fragment_parent_sha256': snapshot['parent_sha256']}:
++            raise QualificationError('selected continuation parent binding drift')
++    return proposal['id']
+diff --git a/cirrodata_skills/investigation_summary.py b/cirrodata_skills/investigation_summary.py
+new file mode 100644
+index 00000000..368b0248
+--- /dev/null
++++ b/cirrodata_skills/investigation_summary.py
+@@ -0,0 +1,73 @@
++"""One read-only view of verified text, caller interpretations and open gaps."""
++import shlex
++
++
++def summarize(status, feedback, guidance, *, workspace, run_id, source_path, source_sha256, latest=None):
++    resume = status['fragment_resume']
++    resolution = status.get('last_resolution') or {}
++    rows = feedback.get('hypotheses', [])
++    facts = list(feedback.get('read_facts', []))
++    if latest is not None and not any(f['fragment_report_sha256'] == resume['parent_sha256'] for f in facts):
++        facts.extend({'fragment_report_sha256': resume['parent_sha256'], 'length':len(f['text'].encode()),
++            'requested_length':f['length'], **{k: f[k] for k in
++            ('path', 'blob_id', 'offset', 'line_start', 'excerpt_sha256', 'symbols')}}
++            for f in latest['fragments'])
++    disposition = resolution.get('disposition')
++    if status['pending']:
++        state, reason = 'awaiting_action_resolution', 'Complete or terminate the pending action before selecting another.'
++    elif disposition:
++        state, reason = disposition + '_by_caller', resolution['terminate_reason']
++    elif resume['status'] == 'budget_exhausted':
++        state, reason = 'budget_exhausted', 'Preserve charged reads and existing evidence; do not reset this run.'
++    elif any(r['counts']['supports'] and r['counts']['refutes'] for r in rows):
++        state, reason = 'conflicting_caller_interpretations', 'Keep both interpretations and seek independent review.'
++    elif any(r['counts']['supports'] for r in rows):
++        state, reason = 'caller_support_requires_counterevidence', 'Caller support is not an approved root cause.'
++    elif any(r['counts']['refutes'] for r in rows):
++        state, reason = 'caller_refutation_requires_review', 'Caller refutation is not an automatic semantic rejection.'
++    elif rows and any(r['events'] for r in rows):
++        state, reason = 'insufficient_evidence', 'Completed reads have not resolved responsibility.'
++    else:
++        state, reason = 'not_investigated', 'Select a bounded generated question or stop with a specific reason.'
++    gaps = []
++    for row in feedback.get('written_helper_reviews', []):
++        missing = row['body_evidence'].get('status') != 'local_written_body_not_assertion_proof'
++        gaps.append({'kind': 'helper_declaration_or_semantics_unresolved', 'path': row['path'],
++            'fragment_report_sha256': row['fragment_report_sha256'], 'excerpt_sha256': row['excerpt_sha256'],
++            'reason': row['body_evidence'].get('status', 'unknown'),
++            'stop_reason': ('No unique helper declaration in the verified excerpt; stop this direction until an exact target is supplied.'
++                if missing else 'Written parameters and sinks do not verify receiver, overload, comparator or runtime coverage.'),
++            'selected_proposal_id': row.get('selected_proposal_id')})
++    for row in feedback.get('written_dependency_reviews', []):
++        gaps.append({'kind': 'dependency_reachability_unverified', 'path': row['path'],
++            'fragment_report_sha256': row['fragment_report_sha256'], 'excerpt_sha256': row['excerpt_sha256'],
++            'reason': 'Written declaration is not authorization, lifecycle or runtime dispatch proof.',
++            'stop_reason': 'Frozen-input guards, actual caller and read/write keys require evidence before assigning responsibility.'})
++    choices = []
++    if not status['pending'] and not disposition and resume['status'] != 'budget_exhausted':
++        for q in feedback.get('next_requests', []):
++            command = ['cirrodata-skills', 'replay', 'investigation-proposal', '--workspace', str(workspace),
++                '--run-id', run_id, '--source-report', str(source_path), '--source-sha256', source_sha256,
++                '--proposal-id', q['id']]
++            choices.append({'proposal_id': q['id'], 'hypothesis_id': q['hypothesis_id'],
++                'purpose': q['purpose'], 'fragment_request': q['fragment_request'],
++                'prepare_command': shlex.join(command), 'automatic_execution': False})
++    for context in feedback.get('source_context', []):
++        if context['inspection_status'] != 'inspected_lexically':
++            matching=[q['proposal_id'] for q in choices
++                      if q['fragment_request']['fragments'][0]['path']==context['path']]
++            gaps.append({'kind':'initial_body_not_read','path':context['path'],
++                'blob_id':context['blob_id'],'next_proposal_ids':matching,
++                'reason':context['inspection_status'],
++                'stop_reason':None if matching else 'No exact generated request remains; stop this direction pending a bounded source address.'})
++    return {'schema_version': 'cirrodata.investigation-summary/v1', 'state': state, 'reason': reason,
++        'source_binding':feedback['source_binding'],
++        'source_report_sha256': source_sha256,
++        'source_context': feedback.get('source_context', []),
++        'read_facts': facts, 'fact_interpretation': 'hash_bound_text_not_runtime_or_semantic_truth',
++        'caller_interpretations': rows, 'gaps': gaps, 'next_requests': choices,
++        'stop_reason': reason if disposition or resume['status'] == 'budget_exhausted' or not choices else None,
++        'cost': {k: resume[k] for k in ('completed_rounds', 'charged_read_bytes',
++            'charged_cache_read_bytes', 'unreported_read_bytes', 'remaining_read_bytes')},
++        'read_only': True, 'independent_review': False, 'root_cause_confirmed': False,
++        'allowed_files': [], 'required_tests': [], 'automatic_mutation_authorized': False}
+diff --git a/cirrodata_skills/release_investigation_quality.py b/cirrodata_skills/release_investigation_quality.py
+new file mode 100644
+index 00000000..79c8cea0
+--- /dev/null
++++ b/cirrodata_skills/release_investigation_quality.py
+@@ -0,0 +1,137 @@
++"""0.18 release quality binding; an engineering pass cannot replace evaluation."""
++import hashlib
++import json
++import math
++from pathlib import Path
++import re
++
++import yaml
++
++THRESHOLDS_SHA = '12752260572ee8ae0d9cbaba0420d692e078ab6451e358f66c3284695e0d24c6'
++PROTOCOL_SHA = '6718f691dc4a4c58678dc43a488819aff83d83762a12d3a89cfd846078af5286'
++CHECKS = {'reviewed_real_cases', 'six_domain_coverage', 'rule_uncovered_families',
++    'cross_layer_families', 'all_supported_cases_consumed', 'reviewed_useful_uncovered_families',
++    'recall_threshold', 'recall_non_regression', 'unrelated_non_regression'}
++
++
++def validate_quality(root: Path, plan_path: Path):
++    version = (root/'VERSION').read_text().strip()
++    if not re.match(r'^0\.18(?:\.|$)', version):
++        return {'status': 'not_applicable_to_this_version', 'errors': []}
++    try:
++        plan = yaml.safe_load(plan_path.read_text())
++        reference = plan.get('investigation_quality')
++        if not isinstance(reference, dict) or set(reference) != {'path', 'sha256'}:
++            raise ValueError('0.18 requires a hash-bound investigation_quality reference in the approved trial plan')
++        proof_path = Path(reference['path'])
++        if not proof_path.is_absolute():
++            proof_path = root/proof_path
++        base = proof_path.absolute().parent
++        consumed, total_bytes = {}, 0
++
++        def read_path(path, expected):
++            nonlocal total_bytes
++            if (path.is_symlink() or not path.is_file() or path.stat().st_size > 16777216
++                    or not isinstance(expected, str) or not re.fullmatch('[a-f0-9]{64}', expected)):
++                raise ValueError('quality reference is not a bounded regular hash-bound file')
++            raw = path.read_bytes(); total_bytes += len(raw)
++            if total_bytes > 67108864 or hashlib.sha256(raw).hexdigest() != expected:
++                raise ValueError('quality evidence hash or total metadata budget mismatch')
++            consumed[path] = expected
++            return raw
++
++        def read(ref):
++            if not isinstance(ref, dict) or set(ref) != {'path', 'sha256'}:
++                raise ValueError('quality evidence requires path and SHA-256')
++            relative = Path(ref['path'])
++            if relative.is_absolute() or '..' in relative.parts:
++                raise ValueError('quality evidence must stay inside its exported evidence directory')
++            path = base/relative
++            if not path.resolve().is_relative_to(base.resolve()):
++                raise ValueError('quality evidence escapes its exported directory')
++            return read_path(path, ref['sha256'])
++
++        proof = json.loads(read_path(proof_path, reference['sha256']))
++        binding = plan.get('candidate_binding', {})
++        if (proof.get('format') != 'cirrodata.release-investigation-quality/v1'
++                or proof.get('candidate_binding') != binding
++                or not re.fullmatch('[a-f0-9]{40}', str(binding.get('candidate_commit', '')))):
++            raise ValueError('quality proof is not bound to the approved accurate candidate')
++        quality = json.loads(read(proof['quality_report']))
++        refs = {'candidate_manifest': 'candidate_manifest_sha256', 'baseline_manifest': 'baseline_manifest_sha256',
++                'review_summary': 'summary_sha256', 'thresholds': 'thresholds_sha256', 'scoring_protocol': 'scoring_protocol_sha256'}
++        data = {}
++        for name, field in refs.items():
++            if proof[name]['sha256'] != quality.get(field):
++                raise ValueError('quality report reference mismatch: '+name)
++            data[name] = json.loads(read(proof[name]))
++        if proof['thresholds']['sha256'] != THRESHOLDS_SHA or proof['scoring_protocol']['sha256'] != PROTOCOL_SHA:
++            raise ValueError('0.18 requires the unchanged thresholds-v1 and approved separated scoring protocol')
++        if (quality.get('format') != 'investigation-paired-quality/v2' or quality.get('status') != 'passed'
++                or quality.get('quality_metrics_calculated') is not True
++                or not CHECKS <= set(quality.get('checks', {}))
++                or any(quality['checks'][key] is not True for key in CHECKS)
++                or quality.get('prediction_input') is not False
++                or quality.get('automatic_mutation_authorized') is not False
++                or quality.get('allowed_files') != [] or quality.get('required_tests') != []):
++            raise ValueError('investigation quality is missing, incomplete, blocked or failed')
++        metrics=quality['original_metrics'];gates=data['thresholds']['gates'];prerequisites=data['thresholds']['prerequisites']
++        numbers=[metrics['candidate']['responsibility_group_recall'],metrics['recall_delta'],metrics['unrelated_context_delta']]
++        if (any(type(n) not in (int,float) or not math.isfinite(n) for n in numbers)
++                or not 0<=numbers[0]<=1 or any(not -1<=n<=1 for n in numbers[1:])
++                or numbers[0]<gates['responsibility_group_recall_min']
++                or numbers[1]<gates['responsibility_group_recall_vs_same_input_baseline_min_delta']
++                or numbers[2]>gates['unrelated_context_fraction_vs_same_input_baseline_max_delta']
++                or type(quality['scored_autonomous_cases']) is not int
++                or quality['scored_autonomous_cases']<prerequisites['reviewed_real_cases_min']
++                or sum(type(n) is int and n>=prerequisites['cases_per_group_min']
++                       for n in quality['domain_counts'].values())<prerequisites['domain_groups_min']
++                or quality.get('scoring_protocol')!=data['scoring_protocol']):
++            raise ValueError('quality metrics do not satisfy the unchanged v1 protocol')
++        cases = data['candidate_manifest']['cases']
++        if (not isinstance(cases, dict) or not cases
++                or not quality['scored_autonomous_cases']<=len(cases)
++                or sum(bool(row.get('report')) for row in cases.values())<quality['scored_autonomous_cases']
++                or any(row.get('control_commit') != binding['candidate_commit'] for row in cases.values())):
++            raise ValueError('quality predictions belong to a stale or mixed control candidate')
++        locked = set()
++        for name in ('input_locks', 'labels'):
++            refs_list = proof[name]
++            if not isinstance(refs_list, list) or not 1 <= len(refs_list) <= 64:
++                raise ValueError('quality proof requires bounded input locks and label evidence')
++            for ref in refs_list:
++                value = json.loads(read(ref))
++                if name == 'input_locks':
++                    locked.update(row['case_id'] for row in value['cases'])
++        if locked != set(cases) or quality.get('attempt_denominator') != len(cases):
++            raise ValueError('quality attempt denominator or locked cases differ from predictions')
++        # Preserve all original read/report evidence, including unscored attempts.
++        for case_id,row in cases.items():
++            contract=json.loads(read(row['contract'])) if row.get('contract') else None
++            for key in ('input', 'contract', 'report', 'result'):
++                if row.get(key):
++                    raw = read(row[key])
++                    if key == 'report':
++                        report = json.loads(raw)
++                        budget = report['budget']
++                        limits = {'max_files':11,'max_inspected_files':64,'max_blob_bytes':65536,'max_source_bytes':262144}
++                        if (any(budget.get(k) != v for k,v in limits.items())
++                                or budget['inspected_bytes'] > 262144 or budget['total_search_probes'] > 12):
++                            raise ValueError('quality initial prediction budget mismatch')
++                        if (contract is None or report.get('input_sha256')!=row['contract']['sha256']
++                                or report.get('run_id')!=case_id
++                                or report.get('baseline_commit')!=contract['repository']['base_sha']
++                                or report.get('automatic_mutation_authorized') is not False
++                                or any(report.get(k)!=[] for k in ('allowed_files','allowed_test_files','required_tests'))):
++                            raise ValueError('quality prediction input/baseline/authority binding mismatch')
++            for ref in row.get('provenance', {}).values():
++                read(ref)
++        if any(path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != h for path,h in consumed.items()):
++            raise ValueError('quality evidence changed during verification')
++        return {'status':'passed', 'errors':[], 'candidate_commit':binding['candidate_commit'],
++            'proof_sha256':reference['sha256'], 'quality_report_sha256':proof['quality_report']['sha256'],
++            'thresholds_sha256':THRESHOLDS_SHA, 'scoring_protocol_sha256':PROTOCOL_SHA,
++            'inputs_sha256':[r['sha256'] for r in proof['input_locks']],
++            'labels_sha256':[r['sha256'] for r in proof['labels']]}
++    except (OSError, ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError) as exc:
++        return {'status':'blocked','errors':['0.18 investigation quality binding: '+str(exc)]}
+diff --git a/docs/v0.18.0-investigation-summary.md b/docs/v0.18.0-investigation-summary.md
+new file mode 100644
+index 00000000..9770df63
+--- /dev/null
++++ b/docs/v0.18.0-investigation-summary.md
+@@ -0,0 +1,43 @@
++# 0.18.0 调查摘要与发布质量绑定（实验实现）
++
++稳定版仍为0.17.0。这里描述工程演进候选的只读能力，不是正式发布验收结论。
++
++`replay investigation-status` 增加 `--summary-only`，同时要求当前run输入根中的准确
++`--source-report` 和 `--source-sha256`。输出契约为 `cirrodata.investigation-summary/v1`：
++
++| 字段 | 含义 |
++| --- | --- |
++| read_facts | 完成读取的blob、实际字节范围、请求长度、片段报告与摘录哈希；不等于运行或语义真值 |
++| source_context | 原首轮文件及读取状态；延期文件不冒充已读 |
++| caller_interpretations | 原假设与调用者支持/反证/未知记录；保留冲突，不自动裁定根因 |
++| gaps | helper、receiver、参数、授权可达性等断点；有准确请求或明确停止理由 |
++| next_requests | 既有或片段衍生的问题、准确请求与可执行prepare命令；需要显式选择 |
++| cost | 已计费源码、缓存、未形成报告的读取及剩余预算；查询不追加读取 |
++
++历史已选提案引用进入动作请求，并在追加、恢复及反馈时核对内容哈希。helper/dependency审查的
++`question_id` 和 `selected_proposal_id` 指向历史实际选择；当前重建模板单列 `review_question_id`。
++手工行动/旧记录没有生成提案ID时保留空值，不借当前模板补写过去。
++
++终止输入可以显式带 `disposition=baseline_not_applicable` 或 `insufficient_evidence`，必须保留
++`terminate_reason`。它只表示调用者判断，摘要状态带 `_by_caller`，不变成独立标签；漂移/运行失败不能
++自动转成基线不适用。停止后不推荐新读取，原历史及成本保留。实现/动作schema变化拒绝续写旧producer链；
++历史候选与证据不改写，比较使用新run。
++
++## Readiness 的0.18专用质量门禁
++
++`release-readiness` 对0.18版本（含rc）要求受批准trial plan中的 `investigation_quality: {path, sha256}`。
++这不修改0.17流程，不升VERSION，不替代双角色批准。缺失、错绑、过期、失败或不完整证据均blocked。
++
++该引用指向单独导出的JSON证明包，格式 `cirrodata.release-investigation-quality/v1`。证明包需包含：
++
++- `candidate_binding`：与受批准trial plan完全相同的准确候选/产品指纹绑定。
++- `quality_report`、`candidate_manifest`、`baseline_manifest`、`review_summary`、`thresholds`、`scoring_protocol`：均为path/SHA-256引用；与质量报告内的哈希一致。
++- `input_locks`、`labels`：非空且有上限的path/SHA-256引用列表，保留全部尝试及独立标签材料。
++
++证明包内引用相对于证明包目录，禁止逃逸与符号链接文件；质量报告仍由独立评估轨产生，不能手填通过来核销
++质量。验证器检查原thresholds-v1及获审分离评分协议的固定哈希、passed状态、全部必要检查、绝对召回、
++非回退、至少12例和六领域覆盖；核对candidate manifest中每例准确control commit、锁定案例/分母、首轮预算、
++报告与输入契约/源码基线/只读权限，以及全部引用哈希。读取前后重验，质量通过也不自动发布。
++
++评估器继续位于不打入wheel的 `evaluation/`。产品门禁只验证明确导出的、由trial plan哈希绑定的质量材料，
++不运行评估器、不读私有答案。原失败结果和S1/S2的6/9开发集结果不能作为通过的发布质量证明。
+diff --git a/schemas/investigation-action.schema.json b/schemas/investigation-action.schema.json
+index c305a91e..9936fb89 100644
+--- a/schemas/investigation-action.schema.json
++++ b/schemas/investigation-action.schema.json
+@@ -28,13 +28,15 @@
+   ],
+   "$defs": {
+     "termination": {"type": "object", "required": ["terminate_reason"], "additionalProperties": false,
+-      "properties": {"terminate_reason": {"type": "string", "minLength": 1, "maxLength": 4000}}},
++      "properties": {"terminate_reason": {"type": "string", "minLength": 1, "maxLength": 4000},
++        "disposition": {"enum": ["insufficient_evidence", "baseline_not_applicable"]}}},
+     "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+     "reference": {"type": "object", "required": ["path", "sha256"], "additionalProperties": false,
+       "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"$ref": "#/$defs/hash"}}},
+     "plan": {"type": "object", "additionalProperties": false,
+       "required": ["source_report", "hypothesis_id", "purpose", "fragment_request"],
+       "properties": {"source_report": {"$ref": "#/$defs/reference"}, "fragment_request": {"$ref": "#/$defs/reference"},
++        "selected_proposal": {"$ref": "#/$defs/reference"},
+         "hypothesis_id": {"type": "string", "pattern": "^[a-f0-9]{16}$"},
+         "purpose": {"type": "string", "minLength": 1, "maxLength": 2000}}},
+     "assessment": {"type": "object", "additionalProperties": false,
+diff --git a/schemas/investigation-summary.schema.json b/schemas/investigation-summary.schema.json
+new file mode 100644
+index 00000000..563d3b20
+--- /dev/null
++++ b/schemas/investigation-summary.schema.json
+@@ -0,0 +1,203 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "investigation-summary.schema.json",
++  "type": "object",
++  "required": [
++    "schema_version",
++    "state",
++    "reason",
++    "source_report_sha256",
++    "source_context",
++    "read_facts",
++    "fact_interpretation",
++    "caller_interpretations",
++    "gaps",
++    "next_requests",
++    "stop_reason",
++    "cost",
++    "read_only",
++    "independent_review",
++    "root_cause_confirmed",
++    "allowed_files",
++    "required_tests",
++    "automatic_mutation_authorized",
++    "source_binding"
++  ],
++  "additionalProperties": false,
++  "properties": {
++    "state": {
++      "enum": [
++        "awaiting_action_resolution",
++        "baseline_not_applicable_by_caller",
++        "insufficient_evidence_by_caller",
++        "budget_exhausted",
++        "conflicting_caller_interpretations",
++        "caller_support_requires_counterevidence",
++        "caller_refutation_requires_review",
++        "insufficient_evidence",
++        "not_investigated"
++      ]
++    },
++    "reason": {
++      "type": "string",
++      "minLength": 1
++    },
++    "source_report_sha256": {
++      "type": "string",
++      "pattern": "^[a-f0-9]{64}$"
++    },
++    "source_context": {
++      "type": "array",
++      "maxItems": 32,
++      "items": {
++        "type": "object"
++      }
++    },
++    "read_facts": {
++      "type": "array",
++      "maxItems": 512,
++      "items": {
++        "type": "object",
++        "required": [
++          "fragment_report_sha256",
++          "path",
++          "blob_id",
++          "offset",
++          "length",
++          "requested_length",
++          "line_start",
++          "excerpt_sha256",
++          "symbols"
++        ],
++        "properties": {
++          "offset": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "length": {
++            "type": "integer",
++            "minimum": 0,
++            "maximum": 16384
++          },
++          "requested_length": {
++            "type": "integer",
++            "minimum": 1,
++            "maximum": 16384
++          },
++          "fragment_report_sha256": {
++            "type": "string",
++            "pattern": "^[a-f0-9]{64}$"
++          },
++          "excerpt_sha256": {
++            "type": "string",
++            "pattern": "^[a-f0-9]{64}$"
++          }
++        }
++      }
++    },
++    "fact_interpretation": {
++      "const": "hash_bound_text_not_runtime_or_semantic_truth"
++    },
++    "caller_interpretations": {
++      "type": "array",
++      "maxItems": 8,
++      "items": {
++        "type": "object"
++      }
++    },
++    "gaps": {
++      "type": "array",
++      "maxItems": 48,
++      "items": {
++        "type": "object"
++      }
++    },
++    "next_requests": {
++      "type": "array",
++      "maxItems": 8,
++      "items": {
++        "type": "object",
++        "required": [
++          "proposal_id",
++          "hypothesis_id",
++          "purpose",
++          "fragment_request",
++          "prepare_command",
++          "automatic_execution"
++        ],
++        "properties": {
++          "automatic_execution": {
++            "const": false
++          },
++          "prepare_command": {
++            "type": "string",
++            "minLength": 1
++          }
++        }
++      }
++    },
++    "stop_reason": {
++      "type": [
++        "string",
++        "null"
++      ]
++    },
++    "cost": {
++      "type": "object",
++      "required": [
++        "completed_rounds",
++        "charged_read_bytes",
++        "charged_cache_read_bytes",
++        "unreported_read_bytes",
++        "remaining_read_bytes"
++      ],
++      "additionalProperties": {
++        "type": "integer",
++        "minimum": 0
++      }
++    },
++    "read_only": {
++      "const": true
++    },
++    "independent_review": {
++      "const": false
++    },
++    "root_cause_confirmed": {
++      "const": false
++    },
++    "allowed_files": {
++      "const": []
++    },
++    "required_tests": {
++      "const": []
++    },
++    "automatic_mutation_authorized": {
++      "const": false
++    },
++    "schema_version": {
++      "const": "cirrodata.investigation-summary/v1"
++    },
++    "source_binding": {
++      "type": "object",
++      "required": [
++        "run_id",
++        "baseline_commit",
++        "input_sha256"
++      ],
++      "additionalProperties": false,
++      "properties": {
++        "run_id": {
++          "type": "string"
++        },
++        "baseline_commit": {
++          "type": "string",
++          "pattern": "^[a-f0-9]{40}$"
++        },
++        "input_sha256": {
++          "type": "string",
++          "pattern": "^[a-f0-9]{64}$"
++        }
++      }
++    }
++  }
++}
+diff --git a/scripts/VERSIONS.md b/scripts/VERSIONS.md
+index 3d58198e..c317e158 100644
+--- a/scripts/VERSIONS.md
++++ b/scripts/VERSIONS.md
+@@ -35,7 +35,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that
+ | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | Stable |
+ | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | Stable |
+ | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | Stable |
+-| `release_readiness.py` | `2026-10-21-v3-candidate-bound-approvals` | Stable |
++| `release_readiness.py` | `2026-11-16-v4-investigation-quality-binding` | Stable |
+ | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | Stable |
+ | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | Stable |
+ | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | Stable |
+@@ -43,7 +43,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that
+ | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | Stable |
+ | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | Stable |
+ | `test_runtime_preflight.py` | `2026-10-14-v1.4-topology-dependencies` | Stable |
+-| `validate_artifact_contract.py` | `2026-11-02-v3.9-investigation-actions` | Stable |
++| `validate_artifact_contract.py` | `2026-11-16-v3.10-investigation-summary` | Stable |
+ | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | Stable |
+ | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | Stable |
+ | `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | Stable |
+diff --git a/scripts/VERSIONS.zh-CN.md b/scripts/VERSIONS.zh-CN.md
+index b5c3d204..50f19cf7 100644
+--- a/scripts/VERSIONS.zh-CN.md
++++ b/scripts/VERSIONS.zh-CN.md
+@@ -35,7 +35,7 @@
+ | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
+ | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
+ | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | 稳定 |
+-| `release_readiness.py` | `2026-10-21-v3-candidate-bound-approvals` | 稳定 |
++| `release_readiness.py` | `2026-11-16-v4-investigation-quality-binding` | 稳定 |
+ | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 稳定 |
+ | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 稳定 |
+ | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | 稳定 |
+@@ -43,7 +43,7 @@
+ | `smoke_installed_release.py` | `2026-09-11-v6-jdk17-auto-detection` | 稳定 |
+ | `spec_change.py` | `2026-07-22-v1.2-task-bound-requirements` | 稳定 |
+ | `test_runtime_preflight.py` | `2026-10-14-v1.4-topology-dependencies` | 稳定 |
+-| `validate_artifact_contract.py` | `2026-11-02-v3.9-investigation-actions` | 稳定 |
++| `validate_artifact_contract.py` | `2026-11-16-v3.10-investigation-summary` | 稳定 |
+ | `validate_knowledge_map.py` | `2026-10-13-v3.5-exact-baseline-overlays` | 稳定 |
+ | `validate_localization_debt.py` | `2026-09-10-v1-localization-debt-budget` | 稳定 |
+ | `validate_release_bundle.py` | `2026-10-19-v9-read-only-context-bundle` | 稳定 |
+diff --git a/scripts/release_readiness.py b/scripts/release_readiness.py
+index 2086470d..472c13be 100644
+--- a/scripts/release_readiness.py
++++ b/scripts/release_readiness.py
+@@ -17,7 +17,7 @@ except ImportError:
+     from validate_team_trial import validate as validate_team_trial
+ 
+ 
+-VERSION = "2026-10-21-v3-candidate-bound-approvals"
++VERSION = "2026-11-16-v4-investigation-quality-binding"
+ ROOT = Path(__file__).resolve().parents[1]
+ 
+ 
+@@ -53,6 +53,9 @@ def evaluate(
+         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+         from cirrodata_skills.release_binding import validate_binding
+     errors.extend(validate_binding(root, team_trial_plan))
++    from cirrodata_skills.release_investigation_quality import validate_quality
++    investigation_quality = validate_quality(root, team_trial_plan)
++    errors.extend(investigation_quality['errors'])
+     try:
+         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+     except (OSError, json.JSONDecodeError) as exc:
+@@ -83,6 +86,7 @@ def evaluate(
+         "archive": str(archive_path),
+         "checksums": str(checksums),
+         "team_trial": trial,
++        "investigation_quality": investigation_quality,
+         "errors": errors,
+         "automatic_release_authorized": False,
+     }
+diff --git a/scripts/validate_artifact_contract.py b/scripts/validate_artifact_contract.py
+index f9014ddf..44368ffe 100644
+--- a/scripts/validate_artifact_contract.py
++++ b/scripts/validate_artifact_contract.py
+@@ -14,8 +14,9 @@ except ImportError:
+     from artifact_metadata import validate_artifact_lineage  # type: ignore
+ 
+ 
+-VERSION = "2026-11-02-v3.9-investigation-actions"
++VERSION = "2026-11-16-v3.10-investigation-summary"
+ SCHEMA_FILES = {
++    "cirrodata.investigation-summary/v1": "investigation-summary.schema.json",
+     "cirrodata.investigation-action/v1": "investigation-action.schema.json",
+     "cirrodata.localization-investigation/v2": "localization-investigation-v2.schema.json",
+     "cirrodata.fragment-investigation/v1": "fragment-investigation.schema.json",
+@@ -75,6 +76,7 @@ SCHEMA_FILES = {
+     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
+ }
+ FALLBACK_REQUIRED = {
++    "cirrodata.investigation-summary/v1": ["state", "read_facts", "caller_interpretations", "gaps", "next_requests", "allowed_files", "required_tests", "automatic_mutation_authorized"],
+     "cirrodata.investigation-action/v1": ["run_id", "input_sha256", "parent_sha256", "state", "allowed_files", "automatic_mutation_authorized"],
+     "cirrodata.localization-investigation/v2": ["run_id", "baseline_commit", "input_sha256", "relation_binding", "allowed_files", "required_tests", "automatic_mutation_authorized"],
+     "cirrodata.fragment-investigation/v1": ["run_id", "baseline_commit", "input_sha256", "parent_sha256", "fragments", "allowed_files", "required_tests", "automatic_mutation_authorized"],
+@@ -178,6 +180,7 @@ PROFILE_ARTIFACTS = {
+ PROFILE_ARTIFACTS["replay-runtime"] = ["repair-cycle-input.json", "replay-runtime-options.json"]
+ BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift", "replay-runtime"}
+ STANDALONE_CONTRACTS = {
++    "cirrodata.investigation-summary/v1",
+     "cirrodata.investigation-action/v1",
+     "cirrodata.localization-investigation/v2",
+     "cirrodata.fragment-investigation/v1",
+@@ -386,7 +389,7 @@ def fallback_validate(payload: Dict[str, Any]) -> List[str]:
+             errors.append('mapped semantic review requires jsonschema; fail closed without full schema validation')
+         if review.get("authority") != "narrow_existing_manifest_only" or review.get("execution_authorized") is not False:
+             errors.append("localization review cannot grant execution or wider scope")
+-    if version in ("cirrodata.fragment-investigation/v1", "cirrodata.localization-investigation/v2", "cirrodata.investigation-action/v1"):
++    if version in ("cirrodata.fragment-investigation/v1", "cirrodata.localization-investigation/v2", "cirrodata.investigation-action/v1", "cirrodata.investigation-summary/v1"):
+         errors.append('versioned investigation requires full schema validation; fail closed')
+     if version == "cirrodata.localization-investigation/v1":
+         if payload.get("mode") != "investigation_only" or payload.get("automatic_mutation_authorized") is not False:
+diff --git a/skills/doris-repair-cycle/SKILL.md b/skills/doris-repair-cycle/SKILL.md
+index 317ad21a..9ecb4f0d 100644
+--- a/skills/doris-repair-cycle/SKILL.md
++++ b/skills/doris-repair-cycle/SKILL.md
+@@ -31,6 +31,9 @@ Read [references/repair-state-machine.md](references/repair-state-machine.md) wh
+ stage or proposing read-only investigation after a localization blocker. It defines transitions, approvals and closure.
+ For branch qualification or repeatable replay, read [references/branch-replay.md](references/branch-replay.md)
+ for mapping explanations, saved runtime options, environment checks and single-step resume.
++For an explicitly requested read-only investigation, read
++[references/read-only-investigation.md](references/read-only-investigation.md): use the bound summary to
++separate read text, caller explanations and gaps, then select an exact request or record why to stop.
+ 
+ Delegate only `ready_for_human_or_agent_patch` to `$doris-candidate-patch`. Compilation, deployment, restart,
+ Executor apply, commit, push, tag, PR, and issue changes require their existing explicit gates or authority.
+diff --git a/skills/doris-repair-cycle/references/read-only-investigation.md b/skills/doris-repair-cycle/references/read-only-investigation.md
+new file mode 100644
+index 00000000..2a41de80
+--- /dev/null
++++ b/skills/doris-repair-cycle/references/read-only-investigation.md
+@@ -0,0 +1,56 @@
++# Read-only investigation and stopping
++
++Use this mode when the user asks for source investigation or an existing localization blocker needs
++bounded evidence. It does not require a runtime, grant repair permissions, or replace a bound plan with
++an approved Manifest. Retain the exact input, source commit/tree, index and prior evidence.
++
++For a bound run, `replay investigate-v2 --index-dir <exact-index>` prints the first-pass investigation.
++Preserve its output as a new file inside the run's input root and record its SHA-256; do not overwrite an
++old report. Source/test candidates that exceed the first-pass budget remain unread. Generated questions
++can guide later reads; they do not make the first-pass result complete.
++
++Read the concise source-bound view with explicit caller-provided paths and hashes:
++
++```bash
++cirrodata-skills replay investigation-status \
++  --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID" \
++  --source-report "$SOURCE_REPORT" --source-sha256 "$SOURCE_SHA256" --summary-only
++```
++
++`read_facts` cite actual byte ranges, blobs, fragment report hashes and excerpts. These are lexical text
++facts. `caller_interpretations` retain support, refutation, disagreement and unknowns without certifying
++a root cause. `gaps` retain missing declarations, unresolved receiver/overload, guard inputs and coverage.
++Each direction has a generated request or a reason to stop; do not fill a gap with a same-name guess.
++
++Select one existing `next_requests` entry when it can distinguish a remaining explanation. Its
++`prepare_command` materializes an explicit request through `replay investigation-proposal`; it does not
++read source. Submit the returned action with `replay investigation-action`, then follow
++`investigation-status` to read pending fragments or assess already-read evidence. Action and fragment
++parents are separate exact hashes. The full status view, without `--summary-only`, retains resume
++commands and request templates. Recheck status before appending after an interruption.
++
++State evidence and counterevidence in the assessment; cite the actual fragment and excerpt hash when
++using `explanation_assessments`. A written branch is not proof of which branch runs for the frozen input.
++An unresolved receiver, comparator or authorization path remains unknown. Do not infer required tests,
++runtime reproduction or a fix from a static helper link.
++
++For explicit text-location requests, v3 binds a blob and word/occurrence, excludes comments, and can
++locate SQL strings. It charges the full blob before returning at most16KiB. A helper's first occurrence
++may be a call rather than a declaration; preserve that limitation. Repeated reads can have zero new Git
++bytes while still incurring full cache I/O. Do not reset a run to evade either budget.
++
++When an unresolved pending direction cannot proceed, `investigation-action` accepts a caller-owned
++termination input. `terminate_reason` is required; optional `disposition` is `insufficient_evidence` or
++`baseline_not_applicable`. The summary marks these **by_caller**, preserves the reason and recommends
++no further reads. Cite baseline evidence for an inapplicable decision; a tool failure, drift rejection or
++missing runtime is not evidence that the baseline is inapplicable. This disposition is not an independent
++quality label. A new action requires a deliberate new choice.
++
++Historical `selected_proposal_id` identifies the generated question actually recorded by the action.
++`review_question_id` is a current review template and may change as feedback parents change. Manual
++actions have no generated selection ID; do not replace it with a reconstructed template ID.
++
++Stop on binding drift, ambiguous evidence without an exact next address, or exhausted budget. Preserve
++failed reads and residual locks for inspection; do not remove locks automatically or grant edit/test
++authority. Skills and CLI tests establish engineering behavior; independent review still decides whether
++the investigation distinguished useful explanations.
+diff --git a/tests/test_investigation_summary.py b/tests/test_investigation_summary.py
+new file mode 100644
+index 00000000..d06c2f9e
+--- /dev/null
++++ b/tests/test_investigation_summary.py
+@@ -0,0 +1,99 @@
++import contextlib
++import io
++import json
++from pathlib import Path
++import shlex
++import tempfile
++import unittest
++
++from cirrodata_skills import cli
++from cirrodata_skills.investigation_cycle import append_action, action_status
++from cirrodata_skills.investigation_guidance import investigation_guidance
++from cirrodata_skills.investigation_proposals import prepare_proposal
++from cirrodata_skills.investigation_session import inspect_next
++from cirrodata_skills.qualification import QualificationError
++from cirrodata_skills.repair_cycle_bootstrap import sha256_file
++from tests import test_investigation_proposals as fixtures
++from tests import test_test_fragment_navigation as large_fixtures
++from scripts.validate_artifact_contract import validate_path
++
++
++class InvestigationSummaryTest(unittest.TestCase):
++    def test_cli_summary_separates_read_text_from_caller_support_and_exact_next_requests(self):
++        with tempfile.TemporaryDirectory(prefix='summary space ') as d:
++            workspace, source, report = fixtures.InvestigationProposalTest().fixture(Path(d))
++            q = report['budget']['hypothesis_schedule']['query_proposals'][0]
++            selected = prepare_proposal(workspace,'test-run',source,sha256_file(source),q['id'])
++            planned = append_action(workspace,'test-run',Path(selected['action_request']))
++            read = inspect_next(workspace,'test-run',Path(selected['fragment_request']))
++            assessment=source.parent/'assessment.json'
++            assessment.write_text(json.dumps({'outcome':'supports','observation':'Caller interpretation only.',
++                'fragment_report_sha256':read['sha256']}))
++            append_action(workspace,'test-run',assessment,parent_sha256=planned['sha256'])
++            before={p:sha256_file(p) for p in workspace.rglob('*') if p.is_file()}
++            with contextlib.redirect_stdout(io.StringIO()) as output:
++                rc=cli.main(['replay','investigation-status','--workspace',str(workspace),'--run-id','test-run',
++                    '--source-report',str(source),'--source-sha256',sha256_file(source),'--summary-only'])
++            self.assertEqual(0,rc); summary=json.loads(output.getvalue())
++            self.assertEqual('caller_support_requires_counterevidence',summary['state'])
++            self.assertFalse(summary['root_cause_confirmed'] or summary['independent_review'])
++            fact=summary['read_facts'][0]
++            self.assertEqual(read['sha256'],fact['fragment_report_sha256'])
++            self.assertEqual(len(read['report']['fragments'][0]['text'].encode()),fact['length'])
++            event=next(r for r in summary['caller_interpretations'] if r['events'])['events'][0]
++            self.assertEqual(q['id'],event['selected_proposal_id'])
++            for request in summary['next_requests']:
++                argv=shlex.split(request['prepare_command'])
++                self.assertEqual(str(source),argv[argv.index('--source-report')+1])
++                self.assertFalse(request['automatic_execution'])
++            self.assertEqual(before,{p:sha256_file(p) for p in workspace.rglob('*') if p.is_file()})
++            saved=Path(d)/'summary.json';saved.write_text(json.dumps(summary))
++            self.assertEqual('pass',validate_path(saved,Path(__file__).resolve().parents[1]/'schemas')['status'])
++
++    def test_explicit_baseline_inapplicable_stops_without_source_read_or_quality_claim(self):
++        for disposition in ('baseline_not_applicable','insufficient_evidence'):
++            with self.subTest(disposition=disposition), tempfile.TemporaryDirectory() as d:
++                workspace,source,report=fixtures.InvestigationProposalTest().fixture(Path(d))
++                q=report['budget']['hypothesis_schedule']['query_proposals'][0]
++                selected=prepare_proposal(workspace,'test-run',source,sha256_file(source),q['id'])
++                planned=append_action(workspace,'test-run',Path(selected['action_request']))
++                termination=source.parent/'stop.json';termination.write_text(json.dumps({
++                    'terminate_reason':'Explicit caller disposition with source/version evidence; not an independent label.',
++                    'disposition':disposition}))
++                append_action(workspace,'test-run',termination,parent_sha256=planned['sha256'])
++                value=investigation_guidance(workspace,'test-run',source_path=source,source_sha256=sha256_file(source))
++                self.assertEqual(disposition+'_by_caller',value['investigation_summary']['state'])
++                self.assertEqual([],value['investigation_summary']['next_requests'])
++                self.assertEqual(0,value['fragment_resume']['charged_read_bytes'])
++                self.assertEqual('stopped_by_caller',value['next_step']['step'])
++
++    def test_selected_proposal_drift_is_rejected_on_resume(self):
++        with tempfile.TemporaryDirectory() as d:
++            workspace,source,report=fixtures.InvestigationProposalTest().fixture(Path(d))
++            q=report['budget']['hypothesis_schedule']['query_proposals'][0]
++            selected=prepare_proposal(workspace,'test-run',source,sha256_file(source),q['id'])
++            append_action(workspace,'test-run',Path(selected['action_request']))
++            path=Path(selected['action_request']).parent/'proposal.json'
++            original=path.read_bytes(); value=json.loads(original);value['purpose']='forged historical choice';path.write_text(json.dumps(value))
++            with self.assertRaises(QualificationError):action_status(workspace,'test-run')
++            path.write_bytes(original)
++            self.assertEqual('awaiting_fragments',action_status(workspace,'test-run')['state'])
++
++    def test_helper_review_uses_historical_selection_after_feedback_parent_changes(self):
++        with tempfile.TemporaryDirectory() as d:
++            f=large_fixtures.TestFragmentNavigationTest();workspace,source,report,_,_=f.fixture(d)
++            q=next(q for q in report['budget']['hypothesis_schedule']['query_proposals'] if q.get('deferred_test'))
++            _, assessed, _=f.resolve(workspace,source,q)
++            feedback=investigation_guidance(workspace,'business',source_path=source,source_sha256=sha256_file(source))['hypothesis_feedback']
++            helper=next(q for q in feedback['continuation_proposals'] if q['question_kind']=='inspect_fragment_test_helper')
++            _,_,_=f.resolve(workspace,source,helper,assessed['sha256'])
++            value=investigation_guidance(workspace,'business',source_path=source,source_sha256=sha256_file(source))
++            review=value['hypothesis_feedback']['written_helper_reviews'][0]
++            self.assertEqual(helper['id'],review['selected_proposal_id'])
++            self.assertEqual(helper['id'],review['question_id'])
++            self.assertNotEqual(helper['id'],review['review_question_id'])
++            self.assertTrue(value['investigation_summary']['gaps'])
++
++    def test_summary_only_requires_an_explicit_hash_bound_source(self):
++        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stderr(io.StringIO()):
++            self.assertEqual(2,cli.main(['replay','investigation-status','--workspace',d,'--run-id','test-run','--summary-only']))
+diff --git a/tests/test_release_investigation_quality.py b/tests/test_release_investigation_quality.py
+new file mode 100644
+index 00000000..fcf6a6a4
+--- /dev/null
++++ b/tests/test_release_investigation_quality.py
+@@ -0,0 +1,108 @@
++import hashlib
++import json
++from pathlib import Path
++import subprocess
++import tempfile
++import unittest
++from unittest.mock import patch
++
++import yaml
++
++from cirrodata_skills.release_investigation_quality import validate_quality, CHECKS
++from scripts import release_readiness
++
++ROOT=Path(__file__).resolve().parents[1]
++
++
++class ReleaseInvestigationQualityTest(unittest.TestCase):
++    def fixture(self, root):
++        """Synthetic binding contract only; these are not independent labels."""
++        (root/'VERSION').write_text('0.18.0rc1')
++        self.root=root
++        def write(name, value):
++            p=root/name;p.write_text(json.dumps(value,indent=2)+'\n')
++            return {'path':name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
++        self.write=write
++        binding={'schema_version':'cirrodata.release-candidate-binding/v1','candidate_commit':'a'*40,'product_fingerprint':'b'*64}
++        thresholds=ROOT/'evaluation/global-investigation-v1/thresholds-v1.json'
++        target=root/'thresholds.json';target.write_bytes(thresholds.read_bytes())
++        threshold_ref={'path':target.name,'sha256':hashlib.sha256(target.read_bytes()).hexdigest()}
++        from evaluation.investigation_scoring import PROTOCOL_V2
++        # Freeze exact canonical protocol bytes, rather than depending on JSON whitespace.
++        protocol_file=ROOT/'evaluation/global-investigation-v1/scoring-protocol-v2.json'
++        (root/'protocol.json').write_bytes(protocol_file.read_bytes())
++        protocol_ref={'path':'protocol.json','sha256':hashlib.sha256(protocol_file.read_bytes()).hexdigest()}
++        cases={};locks=[]
++        for i in range(12):
++            cid=f'synthetic-{i}'
++            contract=write(f'contract-{i}.json',{'repository':{'base_sha':'c'*40}})
++            report=write(f'report-{i}.json',{'run_id':cid,'input_sha256':contract['sha256'],'baseline_commit':'c'*40,
++                'budget':{'max_files':11,'max_inspected_files':64,'max_blob_bytes':65536,'max_source_bytes':262144,
++                    'inspected_bytes':20,'total_search_probes':1},'automatic_mutation_authorized':False,
++                'allowed_files':[],'allowed_test_files':[],'required_tests':[]})
++            cases[cid]={'control_commit':'a'*40,'contract':contract,'report':report}
++            locks.append({'case_id':cid})
++        arm=write('candidate.json',{'format':'investigation-evaluation-arm/v2','arm':'candidate','cases':cases})
++        base=write('baseline.json',{'fixture':'synthetic baseline'})
++        summary=write('reviews.json',{'fixture':'unit-only review binding'})
++        q={'format':'investigation-paired-quality/v2','status':'passed','quality_metrics_calculated':True,
++            'checks':{k:True for k in CHECKS},'prediction_input':False,'automatic_mutation_authorized':False,
++            'allowed_files':[],'required_tests':[],'scored_autonomous_cases':12,'attempt_denominator':12,
++            'domain_counts':{k:2 for k in ('FE','BE','LOAD','storage','catalog','auth')},
++            'original_metrics':{'candidate':{'responsibility_group_recall':8/9},'recall_delta':0.2,'unrelated_context_delta':-0.1},
++            'scoring_protocol':PROTOCOL_V2,'candidate_manifest_sha256':arm['sha256'],
++            'baseline_manifest_sha256':base['sha256'],'summary_sha256':summary['sha256'],
++            'thresholds_sha256':threshold_ref['sha256'],'scoring_protocol_sha256':protocol_ref['sha256']}
++        proof={'format':'cirrodata.release-investigation-quality/v1','candidate_binding':binding,
++            'quality_report':write('quality.json',q),'candidate_manifest':arm,'baseline_manifest':base,
++            'review_summary':summary,'thresholds':threshold_ref,'scoring_protocol':protocol_ref,
++            'input_locks':[write('locks.json',{'cases':locks})],
++            'labels':[write('labels.json',{'fixture':'synthetic only, not release evidence'})]}
++        plan=root/'plan.yaml';plan.write_text(yaml.safe_dump({'candidate_binding':binding,
++            'investigation_quality':write('proof.json',proof)}))
++        return plan,proof,q
++
++    def reseal(self, plan, proof, q):
++        proof['quality_report']=self.write('quality.json',q)
++        value=yaml.safe_load(plan.read_text());value['investigation_quality']=self.write('proof.json',proof)
++        plan.write_text(yaml.safe_dump(value))
++
++    def test_valid_exported_binding_and_post_hash_tamper(self):
++        with tempfile.TemporaryDirectory() as d:
++            root=Path(d);plan,proof,q=self.fixture(root)
++            self.assertEqual('passed',validate_quality(root,plan)['status'])
++            (root/'labels.json').write_text('{}')
++            self.assertEqual('blocked',validate_quality(root,plan)['status'])
++
++    def test_failed_forged_metrics_stale_candidate_and_changed_budget_are_blocked(self):
++        for failure in ('failed','metric','stale_candidate','budget'):
++            with self.subTest(failure=failure),tempfile.TemporaryDirectory() as d:
++                root=Path(d);plan,proof,q=self.fixture(root)
++                if failure=='failed':q['status']='failed'
++                elif failure=='metric':q['original_metrics']['candidate']['responsibility_group_recall']=0.56
++                else:
++                    arm=json.loads((root/'candidate.json').read_text())
++                    if failure=='stale_candidate':arm['cases']['synthetic-0']['control_commit']='d'*40
++                    else:
++                        ref=arm['cases']['synthetic-0']['report'];r=json.loads((root/ref['path']).read_text())
++                        r['budget']['max_blob_bytes']=1048576;arm['cases']['synthetic-0']['report']=self.write(ref['path'],r)
++                    proof['candidate_manifest']=self.write('candidate.json',arm);q['candidate_manifest_sha256']=proof['candidate_manifest']['sha256']
++                self.reseal(plan,proof,q)
++                self.assertEqual('blocked',validate_quality(root,plan)['status'])
++
++    def test_engineering_and_approvals_alone_cannot_make_018_ready_stable_is_unchanged(self):
++        with tempfile.TemporaryDirectory() as d:
++            root=Path(d);plan=root/'plan.yaml';plan.write_text('{}')
++            manifest=root/'manifest.json'
++            for version in ('0.18.0rc1','0.18.0','0.17.0'):
++                (root/'VERSION').write_text(version)
++                manifest.write_text(json.dumps({'product_version':version,'source_dirty':False,'source_commit':'a'*40}))
++                def git(_root,*args):return subprocess.CompletedProcess(args,0,'a'*40 if args[0]=='rev-parse' else '', '')
++                with patch.object(release_readiness,'validate_archive',return_value=[]),\
++                     patch.object(release_readiness,'validate_team_trial',return_value=([],{})),\
++                     patch('cirrodata_skills.release_binding.validate_binding',return_value=[]),\
++                     patch.object(release_readiness,'git_result',side_effect=git):
++                    r=release_readiness.evaluate(root=root,wheel=root/'x.whl',manifest_path=manifest,
++                        archive_path=root/'x.tar',checksums=root/'checksums',team_trial_plan=plan)
++                self.assertEqual('ready_for_human_release' if version=='0.17.0' else 'blocked',r['status'])
++                self.assertFalse(r['automatic_release_authorized'])

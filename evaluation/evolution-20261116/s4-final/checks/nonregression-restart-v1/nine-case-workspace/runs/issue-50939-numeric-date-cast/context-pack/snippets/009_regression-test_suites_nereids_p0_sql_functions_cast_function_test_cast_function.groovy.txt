@@ -1,0 +1,27 @@
+# regression-test/suites/nereids_p0/sql_functions/cast_function/test_cast_function.groovy
+score=189.0 bucket=tests priority=high
+reason=SQL correctness tasks require minimal SQL regression case. | Token overlap: cast, cast_function, function, functions, groovy, nereids, nereids_p0, regression, regression_test_suites_nereids_p0_sql_functions_cast_function_test_cast_function_groovy, sql | semantic path term:cast | semantic path term:function | semantic path term:nereids | semantic path term:sql | semantic path token group:cast,function | test context preferred for active semantic profile
+
+## lines 14-35: matched task/root-cause token
+   14: // KIND, either express or implied.  See the License for the
+   15: // specific language governing permissions and limitations
+   16: // under the License.
+   17: 
+   18: suite("test_cast_function") {
+   19:     sql "SET enable_nereids_planner=true"
+   20:     sql "SET enable_fallback_to_original_planner=false"
+   21:     qt_sql """ select cast (1 as BIGINT) """
+   22:     qt_sql """ select cast(cast ("11.2" as double) as bigint) """
+   23:     qt_sql """ select cast ("0.0101031417" as datetime) """
+   24:     qt_sql """ select cast ("0.0000031417" as datetime) """
+   25:     qt_sql """ select cast (NULL AS CHAR(1)); """
+   26:     qt_sql """ select cast ('20190101' AS CHAR(2)); """
+   27:     qt_sql """ select cast(cast(10000.00001 as double) as string); """
+   28:     qt_sql """ select cast('123.123' as float); """
+   29:     qt_sql_null_cast_bitmap """ select cast (case when BITMAP_EMPTY() is NULL then null else null end as bitmap) is NULL; """
+   30:     qt_sql_to_tiny """ select cast('1212.31' as tinyint);""" 
+   31:     qt_sql_to_small """ select cast('1212.31' as smallint);""" 
+   32:     qt_sql_to_int """ select cast('1212.31' as int);""" 
+   33:     qt_sql_to_big """ select cast('1212.31' as bigint);""" 
+   34: }
+   35: 

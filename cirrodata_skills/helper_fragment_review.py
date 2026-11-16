@@ -2,7 +2,8 @@
 import hashlib
 
 from .helper_call_evidence import inspected_helper_body
-from .fragment_requests import LINE_VERSION
+from .fragment_requests import LINE_VERSION, MATCH_VERSION
+import json
 
 
 def reviewed_helper_fragments(questions, rows, reports):
@@ -18,16 +19,20 @@ def reviewed_helper_fragments(questions, rows, reports):
         dependency = question.get('written_dependency', {})
         invocations = dependency.get('helper_invocations', [])
         request = question['fragment_request']
-        if not invocations or request.get('schema_version') != LINE_VERSION:
+        if not invocations or request.get('schema_version') not in (LINE_VERSION, MATCH_VERSION):
             continue
         wanted = request['fragments'][0]
         for event in events.get(question['hypothesis_id'], []):
             report = reports.get(event.get('fragment_report_sha256'))
             if not report:
                 continue
+            match_mode = request.get('schema_version') == MATCH_VERSION
+            if match_mode and report.get('request_sha256') != hashlib.sha256(
+                    (json.dumps(request, indent=2) + '\n').encode()).hexdigest():
+                continue
             for fragment in report['fragments']:
                 if (fragment['path'] != question['path'] or fragment['blob_id'] != question['blob_id']
-                        or fragment.get('line_start') != wanted['line_start']
+                        or (not match_mode and fragment.get('line_start') != wanted['line_start'])
                         or fragment['length'] != wanted['length'] or fragment['terms'] != wanted['terms']):
                     continue
                 key = (question['id'], event['fragment_report_sha256'])
@@ -36,9 +41,10 @@ def reviewed_helper_fragments(questions, rows, reports):
                 seen.add(key)
                 if hashlib.sha256(fragment['text'].encode()).hexdigest() != fragment['excerpt_sha256']:
                     raise ValueError('helper excerpt hash drift')
-                body = inspected_helper_body(fragment['text'], wanted['anchor_symbol'], 1)
+                symbol = wanted['match_term'] if match_mode else wanted['anchor_symbol']
+                body = inspected_helper_body(fragment['text'], symbol, 1)
                 from .groovy_body_navigation import declaration_facts
-                declaration = declaration_facts(fragment['text'], wanted['anchor_symbol'], 1)
+                declaration = declaration_facts(fragment['text'], symbol, 1)
                 params = body.get('parameters')
                 mappings = []
                 for call in invocations[:8]:
@@ -62,10 +68,14 @@ def reviewed_helper_fragments(questions, rows, reports):
                     checks.append('check_dynamic_tag_and_golden_block_do_not_infer_static_binding')
                 if not body.get('calls'):
                     checks.append('body_missing_or_no_known_sink_inspect_delegation_not_test_coverage')
-                output.append({'question_id': question['id'], 'action_sequence': event['sequence'],
+                output.append({'question_id': event.get('selected_proposal_id'),
+                    'selected_proposal_id': event.get('selected_proposal_id'),
+                    'review_question_id': question['id'],
+                    'selection_identity': 'historical_generated_proposal' if event.get('selected_proposal_id') else 'manual_or_legacy_no_generated_identity',
+                    'action_sequence': event['sequence'],
                     'fragment_report_sha256': event['fragment_report_sha256'],
                     'path': fragment['path'], 'blob_id': fragment['blob_id'],
-                    'excerpt_sha256': fragment['excerpt_sha256'], 'declaration_line': wanted['line_start'],
+                    'excerpt_sha256': fragment['excerpt_sha256'], 'declaration_line': fragment['line_start'],
                     'body_line_coordinates': 'relative_to_excerpt_declaration_line',
                     'body_evidence': body, 'invocation_mapping_candidates': mappings,
                     'written_declaration_evidence': declaration,

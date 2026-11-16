@@ -1,0 +1,109 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "issue-64803-string-split-return",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "dee2612aa12ef7d678d01ac2b5996e7ded1112c80b6a357f6ea9cacd0b1d20c9",
+  "parent_sha256": "0fb2f66d0ead5cdee23080f9b47e352077eaa607393d8fd1cda7e81badb70dc5",
+  "request_sha256": "68f8d066d0a4e484102fa635e81ad637d8cfe04288a4d7a502a6958ccba4118b",
+  "sequence": 3,
+  "fragments": [
+    {
+      "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "blob_id": "148532db541dc5029843173e08e9b952d42d29c7",
+      "offset": 1029,
+      "length": 16384,
+      "terms": [
+        "testFoldConst"
+      ],
+      "text": "    testFoldConst(\"select append_trailing_char_if_absent('', '!')\")\n    testFoldConst(\"select append_trailing_char_if_absent(12345, '!')\")\n    testFoldConst(\"select append_trailing_char_if_absent('a','c')\")\n    testFoldConst(\"select append_trailing_char_if_absent('ac','c')\")\n    testFoldConst(\"select append_trailing_char_if_absent(cast('a' as string), cast('c' as string))\")\n    testFoldConst(\"select append_trailing_char_if_absent(cast('ac' as string), cast('c' as string))\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello!', '!')\")\n//    testFoldConst(\"select append_trailing_char_if_absent('hello', '😊')\")\n//    testFoldConst(\"select append_trailing_char_if_absent('hello😊', '😊')\")\n//    testFoldConst(\"select append_trailing_char_if_absent('hello😊', '(ಥ _ ಥ)')\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello', ' ')\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello', '')\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello', '?')\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello?', '!')\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello', '1')\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello', 1)\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello', 'ab')\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello', NULL)\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello', 'ell')\")\n    testFoldConst(\"select append_trailing_char_if_absent('hello', 'ello')\")\n    testFoldConst(\"select append_trailing_char_if_absent('ello', 'hello')\")\n    testFoldConst(\"select append_trailing_char_if_absent('it','a')\")\n    testFoldConst(\"select append_trailing_char_if_absent(NULL, '!')\")\n    testFoldConst(\"select append_trailing_char_if_absent('This is a very long string', '.')\")\n    testFoldConst(\"select append_trailing_char_if_absent('Привет', '!')\")\n    testFoldConst(\"select append_trailing_char_if_absent('Привет', 'вет')\")\n    testFoldConst(\"select append_trailing_char_if_absent('こんにちは', '!')\")\n    testFoldConst(\"select append_trailing_char_if_absent('\\n\\t', '\\n')\")\n    testFoldConst(\"select append_trailing_char_if_absent('こんにちは', 'ちは')\")\n    testFoldConst(\"select append_trailing_char_if_absent('中文', '文')\")\n    testFoldConst(\"select append_trailing_char_if_absent('中', '文')\")\n    testFoldConst(\"select append_trailing_char_if_absent('', '文')\")\n    \n    // ascii\n    testFoldConst(\"select ascii('!')\")\n    testFoldConst(\"select ascii('1')\")\n    testFoldConst(\"select ascii('a')\")\n    testFoldConst(\"select ascii('A')\")\n    testFoldConst(\"select ascii('こ')\")\n    testFoldConst(\"select ascii('안')\")\n    testFoldConst(\"select ascii('안こ')\")\n    testFoldConst(\"select ascii('')\")\n    testFoldConst(\"select ascii('中')\")\n\n    // bin\n    testFoldConst(\"select bin(5)\")\n    testFoldConst(\"select bin(-5)\")\n    testFoldConst(\"select bin(9223372036854775807)\")\n    testFoldConst(\"select bin(9223372036854775808)\")\n    testFoldConst(\"select bin(-9223372036854775809)\")\n\n    // bit_length\n    testFoldConst(\"select bit_length('abc')\")\n    testFoldConst(\"select bit_length(cast('abc' as string))\")\n    testFoldConst(\"select bit_length('こんにちは世界')\")\n    testFoldConst(\"select bit_length('안녕하세요 세계!')\")\n    testFoldConst(\"select bit_length('')\")\n\n    // char\n    testFoldConst(\"select char(65)\")\n    testFoldConst(\"select char(-1)\")\n    testFoldConst(\"select char(65535)\")\n\n    // character_length\n    testFoldConst(\"select character_length(cast('Hello World' as string))\")\n    testFoldConst(\"select character_length('Hello World')\")\n    testFoldConst(\"select character_length('你好 世界')\")\n    testFoldConst(\"select character_length(' Hello World')\")\n    testFoldConst(\"select character_length('  你好 世界')\")\n    testFoldConst(\"select character_length('Hello World  ')\")\n    testFoldConst(\"select character_length('  你好 世界  ')\")\n    testFoldConst(\"select char_length('abc')\")\n    testFoldConst(\"select char_length(cast('abc' as string))\")\n    testFoldConst(\"select char_length('你好 世界')\")\n    testFoldConst(\"select char_length('  abc')\")\n    testFoldConst(\"select char_length('  你好 世界')\")\n    testFoldConst(\"select char_length('你好 世界  ')\")\n\n    // concat\n    testFoldConst(\"select concat('a', 'b')\")\n    testFoldConst(\"select concat('a', 'b', 'c')\")\n    testFoldConst(\"select concat('a', null, 'c')\")\n    testFoldConst(\"select concat('Hello', NULL, 'World')\")\n    testFoldConst(\"select concat('Hello', ' ', 'World')\")\n    testFoldConst(\"select concat('你好', ' ', '世界')\")\n    testFoldConst(\"select concat('', '你好', ' ', '世界')\")\n    testFoldConst(\"select concat('你好', ' ', '世界', '')\")\n\n    // concat_ws\n    testFoldConst(\"select concat_ws('-', '2024', '09', '02')\")\n    testFoldConst(\"select concat_ws('', '2024', '09', '02')\")\n    testFoldConst(\"select concat_ws('-', '', '2024', '09', '02')\")\n    testFoldConst(\"select concat_ws(NULL, ['d', 'is'])\")\n    testFoldConst(\"select concat_ws(NULL, 'd', 'is')\")\n    testFoldConst(\"select concat_ws('or', ['d', '','is'])\")\n    testFoldConst(\"select concat_ws('or', ['d', 'is'])\")\n    testFoldConst(\"select concat_ws('or', 'd', 'is')\")\n    testFoldConst(\"select concat_ws('or', ['d', NULL,'is'])\")\n    testFoldConst(\"select concat_ws('or', 'd', NULL,'is')\")\n    testFoldConst(\"select concat_ws(' ', '你好', '世界')\")\n    testFoldConst(\"select concat_ws(' ', [])\")\n\n    // elt\n    testFoldConst(\"select elt(0, cast('hello' as string), cast('doris' as string))\")\n    testFoldConst(\"select elt(0, 'hello', 'doris')\")\n    testFoldConst(\"select elt(1, cast('hello' as string), cast('doris' as string))\")\n    testFoldConst(\"select elt(1, 'hello', 'doris')\")\n    testFoldConst(\"select elt(2, cast('hello' as string), cast('doris' as string))\")\n    testFoldConst(\"select elt(2, 'hello', 'doris')\")\n    testFoldConst(\"select elt(3, cast('hello' as string), cast('doris' as string))\")\n    testFoldConst(\"select elt(3, 'hello', 'doris')\")\n    testFoldConst(\"select c1, c2, elt(c1, c2) from (select number as c1, 'varchar' as c2 from numbers('number'='5') where number > 0) a\")\n\n    // ends_with\n    testFoldConst(\"select ends_with(cast('Hello doris' as string), cast('doris' as string))\")\n    testFoldConst(\"select ends_with('Hello doris', 'doris')\")\n    testFoldConst(\"select ends_with('こんにちは世界！안녕하세요 세계', '안녕하세요 세계')\")\n    testFoldConst(\"select ends_with('안녕하세요 세계こんにちは世界！', 'こんにちは世界！')\")\n    testFoldConst(\"select ends_with('안녕하세요 세계こんにちは世界', 'こんにちは世界')\")\n    testFoldConst(\"select ends_with('안녕하세요 세계こんにちは世界', 'こんにちは')\")\n    testFoldConst(\"select ends_with('Hello doris', '')\")\n    testFoldConst(\"select ends_with('', 'Hello doris')\")\n    testFoldConst(\"select ends_with(null, 'Hello doris')\")\n    testFoldConst(\"select ends_with('Hello doris', null)\")\n    testFoldConst(\"select ends_with(' ', '')\")\n    testFoldConst(\"select ends_with(' ', ' ')\")\n    testFoldConst(\"select ends_with('', ' ')\")\n    testFoldConst(\"select ends_with('', '')\")\n\n    // field\n    testFoldConst(\"select field('b', 'a', 'b', 'c')\")\n    testFoldConst(\"select field('d', 'a', 'b', 'c')\")\n    testFoldConst(\"select field('こ', 'ん', 'に', 'ち', 'こ')\")\n    testFoldConst(\"select field('=', '+', '=', '=', 'こ')\")\n    testFoldConst(\"select field('==', '+', '=', '==', 'こ')\")\n    testFoldConst(\"select field('=', '+', '==', '==', 'こ')\")\n\n    // find_in_set\n    testFoldConst(\"select find_in_set('a', null)\")\n    testFoldConst(\"select find_in_set('b', 'a,b,c')\")\n    testFoldConst(\"select find_in_set('b', ' a,b,c')\")\n    testFoldConst(\"select find_in_set('b', 'a ,b,c')\")\n    testFoldConst(\"select find_in_set('b', 'a, b,c')\")\n    testFoldConst(\"select find_in_set('b', 'a,b,c ')\")\n    testFoldConst(\"select find_in_set('a,b,c ', 'a,b,c')\")\n    testFoldConst(\"select find_in_set('b', 'a,b,c')\")\n    testFoldConst(\"select find_in_set(cast('a' as string), NULL)\")\n    testFoldConst(\"select find_in_set(cast('b' as string), cast('a,b,c' as string))\")\n    testFoldConst(\"select find_in_set(cast('b' as string), cast('a,b,c' as string))\")\n    testFoldConst(\"select find_in_set(cast('d' as string), cast('a,b,c' as string))\")\n    testFoldConst(\"select find_in_set(cast('d' as string), cast('a,b,c' as string))\")\n    testFoldConst(\"select find_in_set('d', 'a,b,c')\")\n    testFoldConst(\"select find_in_set('d', 'a,b,c')\")\n    testFoldConst(\"select find_in_set(null, 'a,b,c')\")\n    testFoldConst(\"select find_in_set(NULL, cast('a,b,c' as string))\")\n    testFoldConst(\"SELECT find_in_set('A', '哈哈哈AAA')\")\n    testFoldConst(\"SELECT find_in_set('哈','哈哈哈AAA')\")\n    testFoldConst(\"SELECT find_in_set(' ','哈哈哈AAA')\")\n    testFoldConst(\"SELECT find_in_set('','哈哈哈AAA')\")\n    testFoldConst(\"SELECT find_in_set(',','a,')\")\n    testFoldConst(\"SELECT find_in_set(',','哈哈哈AAA')\")\n\n    // hex\n    testFoldConst(\"select hex('@')\")\n    testFoldConst(\"select hex('1')\")\n    testFoldConst(\"select hex(-1)\")\n    testFoldConst(\"select hex(-1)\")\n    testFoldConst(\"select hex('12')\")\n    testFoldConst(\"select hex(12)\")\n    testFoldConst(\"select hex(12)\")\n    testFoldConst(\"select hex(-255)\")\n    testFoldConst(\"select hex(-255)\")\n    testFoldConst(\"select hex(255)\")\n    testFoldConst(\"select hex(255)\")\n    testFoldConst(\"select hex('A')\")\n    testFoldConst(\"select hex(cast('12' as string))\")\n    testFoldConst(\"select hex(cast('1' as string))\")\n    testFoldConst(\"select hex(cast('A' as string))\")\n    testFoldConst(\"select hex(cast('@' as string))\")\n    testFoldConst(\"select hex(cast('hello,doris' as string))\")\n    testFoldConst(\"select hex('hello,doris')\")\n\n    // ifnull\n    testFoldConst(\"select ifnull(null,3)\")\n    testFoldConst(\"select ifnull(3,null)\")\n    testFoldConst(\"select ifnull(null,null)\")\n\n    // initcap\n    // testFoldConst(\"select initcap('AbC123abc abc.abc,?|abc')\")\n    // testFoldConst(\"select initcap(cast('AbC123abc abc.abc,?|abc' as string))\")\n    // testFoldConst(\"select initcap(cast('hello world' as string))\")\n    // testFoldConst(\"select initcap('hello world')\")\n    // testFoldConst(\"select initcap(' hello world')\")\n    // testFoldConst(\"select initcap('こんにちは')\")\n    // testFoldConst(\"select initcap('上海天津北京杭州')\")\n    // testFoldConst(\"select initcap('ab')\")\n    // testFoldConst(\"select initcap('aBc')\")\n    // testFoldConst(\"select initcap('a,b,c')\")\n    // testFoldConst(\"select initcap('a;b;c')\")\n    // testFoldConst(\"select initcap(null)\")\n    // testFoldConst(\"select initcap('')\")\n    // testFoldConst(\"select initcap(123)\")\n    // testFoldConst(\"select initcap(0)\")\n    // testFoldConst(\"select initcap(true)\")\n    // testFoldConst(\"select initcap(' a ')\")\n    // testFoldConst(\"select initcap('中文字')\")\n    // testFoldConst(\"select initcap('<d83d><dc3c>abc')\")\n    // testFoldConst(\"select initcap('2023-01-01')\")\n    // testFoldConst(\"select initcap('aBcDeF')\")\n    // testFoldConst(\"select initcap('hello world!')\")\n    // testFoldConst(\"select initcap('123abcDEF')\")\n    // testFoldConst(\"select initcap(' ')\")\n    // testFoldConst(\"select initcap('null')\")\n    // testFoldConst(\"select initcap('ärger')\")\n    // testFoldConst(\"select initcap('über')\")\n    // testFoldConst(\"select initcap('a1!b2@c3#')\")\n    // testFoldConst(\"select initcap('john o''connor')\")\n    // testFoldConst(\"select initcap('mcdonald''s')\")\n    // testFoldConst(\"select initcap('abc-def')\")\n    // testFoldConst(\"select initcap('foo_bar')\")\n    // testFoldConst(\"select initcap(' test ')\")\n    // testFoldConst(\"select initcap('xyz,zyx')\")\n    // testFoldConst(\"select initcap('123 456')\")\n    // testFoldConst(\"select initcap('.,abc')\")\n    // testFoldConst(\"select initcap('[]test')\")\n    // testFoldConst(\"select initcap('<d83d><dc3c><d83d><dc3b>')\")\n    // testFoldConst(\"select initcap('aaAAaa')\")\n    // testFoldConst(\"select initcap(substring('abcd', 2))\")\n    // testFoldConst(\"select initcap(concat('a', '-test'))\")\n    // testFoldConst(\"select initcap('hello world')\")\n    // testFoldConst(\"select initcap('mixedCASE')\")\n    // testFoldConst(\"select initcap('UPPERCASE')\")\n    // testFoldConst(\"select initcap('lowercase')\")\n    // testFoldConst(\"select initcap('multiple spaces')\")\n    // testFoldConst(\"select initcap('hyphenated-word')\")\n    // testFoldConst(\"select initcap('under_score')\")\n    // testFoldConst(\"select initcap('dot.test')\")\n    // testFoldConst(\"select initcap('colon:test')\")\n    // testFoldConst(\"select initcap('semi;test')\")\n    // testFoldConst(\"select initcap('quote''test')\")\n    // testFoldConst(\"select initcap('slash/test')\")\n    // testFoldConst(\"select initcap('emoji<d83d><dc3c>test')\")\n    // testFoldConst(\"select initcap('数字123test')\")\n    // testFoldConst(\"select initcap(' leading space')\")\n    // testFoldConst(\"select initcap('trailing space ')\")\n    // testFoldConst(\"select initcap(' multiple ')\")\n    // testFoldConst(\"select initcap('a.b.c.d')\")\n    // testFoldConst(\"select initcap('test-123-test')\")\n    // testFoldConst(\"select initcap('mixed_separators-here')\")\n    // testFoldConst(\"select initcap('ÄÖÜäöü')\")\n    // testFoldConst(\"select initcap('àçèñ')\")\n    // testFoldConst(\"select initcap('')\")\n    // testFoldConst(\"select initcap(' ')\")\n    // testFoldConst(\"select initcap('9am')\")\n    // testFoldConst(\"select initcap('sign')\")\n    // testFoldConst(\"select initcap('hash#tag')\")\n    // testFoldConst(\"select initcap('at@sign')\")\n    // testFoldConst(\"select initcap('caret^test')\")\n    // testFoldConst(\"select initcap('amp&test')\")\n    // testFoldConst(\"select initcap('star*test')\")\n    // testFoldConst(\"select initcap('plus+test')\")\n    // testFoldConst(\"select initcap('minus-test')\")\n    // testFoldConst(\"select initcap('equals=test')\")\n    // testFoldConst(\"select initcap('tilde~test')\")\n    // testFoldConst(\"select initcap('backtick`test')\")\n    // testFoldConst(\"select initcap('pipe|test')\")\n    // testFoldConst(\"select initcap('brace{test')\")\n    // testFoldConst(\"select initcap('bracket[test')\")\n    // testFoldConst(\"select initcap('less<test')\")\n    // testFoldConst(\"select initcap('greater>test')\")\n    // testFoldConst(\"select initcap('slash/test')\")\n    // testFoldConst(\"select initcap('question?test')\")\n    // testFoldConst(\"select initcap('space test')\")\n    // testFoldConst(\"select initcap('emoji<d83d><dc3c>mix')\")\n    // testFoldConst(\"select initcap('unicodeñtest')\")\n    // testFoldConst(\"select initcap('ÆØÅtest')\")\n    // testFoldConst(\"select initcap('çédîñ')\")\n    // testFoldConst(\"select initcap('русский')\")\n    // testFoldConst(\"select initcap('日本語')\")\n    // testFoldConst(\"select initcap('한글')\")\n    // testFoldConst(\"select initcap('ﺎﻠﻋﺮﺒﻳﺓ')\")\n    // testFoldConst(\"select initcap('<d83d><de0a>test')\")\n    // testFoldConst(\"select initcap('<d834><dd1e>music')\")\n    // testFoldConst(\"select initcap('<d83c><dd71>button')\")\n    // testFoldConst(\"select initcap('<d83c><ddfa><d83c><ddf8>flag')\")\n    // testFoldConst(\"select initcap('<d83d><dc68><d83d><dc69><d83d><dc67><d83d><dc66>family')\")\n    // testFoldConst(\"select initcap('<d83d><dd25>fire')\")\n    // testFoldConst(\"select initcap('<d83d><de80>rocket')\")\n    // testFoldConst(\"select initcap('<d83d><dcc5>2023')\")\n    // testFoldConst(\"select initcap('√square')\")\n    // testFoldConst(\"select initcap('∞infinity')\")\n    // testFoldConst(\"select initcap('µmicro')\")\n    // testFoldConst(\"select initcap('¶pilcrow')\")\n    // testFoldConst(\"select initcap('©copyright')\")\n    // testFoldConst(\"select initcap('®registered')\")\n    // testFoldConst(\"select initcap('™trademark')\")\n    // testFoldConst(\"select initcap('§section')\")\n    // testFoldConst(\"select initcap('°degree')\")\n    // testFoldConst(\"select initcap('±plusminus')\")\n    // testFoldConst(\"select initcap('×multiply')\")\n    // testFoldConst(\"select initcap('÷divide')\")\n    // testFoldConst(\"select initcap('¹superscript')\")\n    // testFoldConst(\"select initcap('₂subscript')\")\n    // testFoldConst(\"select initcap('Ωomega')\")\n    // testFoldConst(\"select initcap('∆delta')\")\n    // testFoldConst(\"selec",
+      "excerpt_sha256": "349738469d4de51e748da8cdf7a6934adca379d5d45d4ae1e17f848f69c2f285",
+      "line_start": 24,
+      "symbols": [
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 3,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 4,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 5,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 6,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "fc3b5c874f3e3d9cc4275f304e7bcdf4a3677d8aba5dbd21257a4067fec60b1b",
+  "round_read_bytes": 0,
+  "cumulative_read_bytes": 248832,
+  "cache_read_bytes": 134535,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "term": "testFoldConst",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "term": "testFoldConst",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "term": "testFoldConst",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "term": "testFoldConst",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "term": "testFoldConst",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    },
+    {
+      "source": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "term": "testFoldConst",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

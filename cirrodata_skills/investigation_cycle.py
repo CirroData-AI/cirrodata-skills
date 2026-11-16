@@ -11,6 +11,7 @@ from .repair_cycle_bootstrap import sha256_file
 from .replay_workflow import run_directory
 from .investigation_explanations import validate_assessments
 from .fragment_requests import validate_request
+from .investigation_selection import selected_proposal
 
 
 def append_action(workspace: Path, run_id: str, request_path: Path, *, parent_sha256=None,
@@ -66,6 +67,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
     validator = jsonschema.Draft202012Validator(json.loads(schema_raw))
     producer = digest(Path(__file__).read_bytes() + schema_raw +
                       Path(__file__).with_name('investigation_explanations.py').read_bytes() +
+                      Path(__file__).with_name('investigation_selection.py').read_bytes() +
                       Path(__file__).with_name('fragment_requests.py').read_bytes())
     directory = run/'investigation-actions'
     if directory.is_symlink():
@@ -92,6 +94,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
                 or value['producer_sha256'] != producer or value['baseline_commit'] != contract['repository']['base_sha']):
             raise QualificationError('action history binding drift')
         if value['state'] == 'awaiting_fragments':
+            selected_proposal(value['request'], read_input)
             if last and last['state'] == 'awaiting_fragments':
                 raise QualificationError('action history replaced an unresolved pending action')
             if value['hypothesis_id'] != value['request']['hypothesis_id']:
@@ -112,7 +115,8 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
         if (fragment_status(workspace, run_id, control_root=root) != snapshot
                 or sha256_file(contract_path) != input_hash
                 or sorted(directory.glob('*.json')) != history
-                or any(p.is_symlink() or sha256_file(p) != h for p, h in history_hashes.items())):
+                or any(p.is_symlink() or sha256_file(p) != h for p, h in history_hashes.items())
+                or any(p.is_symlink() or sha256_file(p) != h for p, h in consumed.items())):
             raise QualificationError('action state changed during inspection')
         pending = last if last and last['state'] == 'awaiting_fragments' else None
         return {'run_id':run_id, 'parent_sha256':previous, 'records':len(history),
@@ -124,7 +128,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
                 'fragment_resume':snapshot, 'allowed_files':[], 'automatic_mutation_authorized':False}
     if parent != previous:
         raise QualificationError('action requires exact previous action hash')
-    if set(request) == {'source_report', 'hypothesis_id', 'purpose', 'fragment_request'}:
+    if set(request) - {'selected_proposal'} == {'source_report', 'hypothesis_id', 'purpose', 'fragment_request'}:
         if len(history) >= 63:
             raise QualificationError('reserve the final history slot for assessment or blocked termination')
         if last and last['state'] == 'awaiting_fragments':
@@ -144,6 +148,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
         if fragment_hash != request['fragment_request']['sha256']:
             raise QualificationError('fragment request binding drift')
         validate_request(fragments)
+        selected_proposal(request, read_input, source=source, parent=previous, snapshot=snapshot)
         state, hypothesis = 'awaiting_fragments', matches[0]['id']
     elif (set(request) - {'explanation_assessments'} == {'outcome', 'observation', 'fragment_report_sha256'}):
         if not last or last['state'] != 'awaiting_fragments':
@@ -158,11 +163,13 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
             raise QualificationError('fragment evidence does not execute the pending request')
         validate_assessments(request, evidence)
         state, hypothesis = 'assessed_unreviewed', last['hypothesis_id']
-    elif set(request) == {'terminate_reason'}:
+    elif set(request) - {'disposition'} == {'terminate_reason'}:
         if not last or last['state'] != 'awaiting_fragments':
             raise QualificationError('termination requires a pending action')
         if not isinstance(request['terminate_reason'], str) or not 1 <= len(request['terminate_reason'].strip()) <= 4000:
             raise QualificationError('termination requires a bounded non-empty reason')
+        if request.get('disposition', 'insufficient_evidence') not in ('insufficient_evidence', 'baseline_not_applicable'):
+            raise QualificationError('unsupported caller termination disposition')
         state, hypothesis = 'terminated_blocked', last['hypothesis_id']
     else:
         raise QualificationError('unsupported investigation action fields')

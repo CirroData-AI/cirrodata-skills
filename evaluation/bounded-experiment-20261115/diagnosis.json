@@ -1,0 +1,34 @@
+{
+  "format": "bounded-test-omission-diagnosis/v1",
+  "baseline": "4b13e25f6681be26e12feceb1a50e2b119a14f29",
+  "cases": [
+    {
+      "case_id": "issue-51062-modulo-boundary",
+      "unit_test": {
+        "path": "be/test/vec/function/function_arithmetic_test.cpp",
+        "size_bytes": 4445,
+        "first_loss": "candidate_sampling: absent from scheduled first 64; at deferred_paths zero-based index 11",
+        "secondary_gap": "Named function stored in a string and passed to check_function; current direct assertion recognizer does not prove helper assertion semantics. Promoting the file alone cannot make a valid assertion-bound test clue."
+      },
+      "regression_test": {
+        "path": "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy",
+        "first_loss": "read and extracted as literal expected-exception candidate, then excluded by assertion/golden admission",
+        "existing_evidence": "two relevant literal SQL/exception pairs; framework_semantics=not_verified; no bound SQL golden",
+        "unsafe_shortcut_rejected": "Do not admit an unverified expected-exception candidate as bound assertion evidence or hardcode its path."
+      }
+    },
+    {
+      "case_id": "issue-64803-string-split-return",
+      "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "size_bytes": 134535,
+      "max_blob_bytes": 65536,
+      "first_loss": "scheduled but deferred before reading: blob exceeds single-file cap",
+      "secondary_gap": "testFoldConst literal query forwarding/comparison has no proven assertion/golden binding under current recognizer",
+      "unsafe_shortcut_rejected": "Do not raise the blob budget, treat metadata hits as inspected body evidence, or silently assign golden/coverage authority."
+    }
+  ],
+  "candidate_1_scope": "shared file roles; no test admission gate changes",
+  "scope_stop_if_no_target_improvement": "The remaining fixes require bounded fragment-to-helper/assertion evidence work, not merely role correction or a ranking weight change. Do not automatically extend this experiment into general parser/relationship development.",
+  "development_labels_only": true,
+  "private_62746_labels_read": false
+}

@@ -6,7 +6,8 @@ import json
 
 
 def _relation_side(candidate, edge):
-    if candidate.get('request', {}).get('schema_version') == 'cirrodata.fragment-request/v2':
+    if candidate.get('request', {}).get('schema_version') in (
+            'cirrodata.fragment-request/v2', 'cirrodata.fragment-request/v3'):
         return None  # Not an exact byte-offset relation anchor.
     for side in ('source', 'target'):
         if (candidate['path'] != edge[side + '_path']
@@ -54,6 +55,12 @@ def _question(hypothesis, candidate, members, links):
                      "and representation handling, and seek a different implementation or a condition that rules this direction out."),
             expected_observations=['exact_declared_symbol', 'source_and_target_type_contract',
                                    'representation_and_delegation_counterevidence'])
+    if candidate.get('deferred_test'):
+        proposal.update(question_kind='inspect_deferred_test_candidate', deferred_test=candidate['deferred_test'],
+            purpose='Inspect the deferred test at its first matching text occurrence, including literal SQL. '
+                    'Check the actual invocation, helper and assertion; a lexical match does not prove coverage. '
+                    'Keep missing declarations, overloads and truncated bodies explicit.',
+            expected_observations=['literal_query_or_call', 'helper_or_assertion', 'missing_context_or_counterevidence'])
     related = next((edge for edge in links if _relation_side(candidate, edge)), None)
     if related:
         from .investigation_relations import duty_checks
@@ -80,6 +87,7 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
                         source_requests: list[dict] | None = None,
                         written_dependencies: list[dict] | None = None,
                         indexed_operations: list[dict] | None = None,
+                        deferred_tests: list[dict] | None = None,
                         relations: list[dict] | None = None) -> dict:
     if type(limit) is not int or not 1 <= limit <= 8:
         raise ValueError('hypothesis budget must be 1..8')
@@ -93,7 +101,7 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
     # question than a whole-directory text hit. Neither is a semantic verdict.
     written_dependencies = written_dependencies or []
     indexed_operations = indexed_operations or []
-    targeted = written_dependencies + indexed_operations
+    targeted = written_dependencies + indexed_operations + (deferred_tests or [])
     navigation = targeted + (navigation or [])
     for item in targeted:
         groups.setdefault(item['path'].rpartition('/')[0] or '.', [])
@@ -139,7 +147,7 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
             hypothesis['navigation_comparisons'] = links
             hypothesis['review_tasks'].append('compare_explicit_source_and_target_responsibilities')
         hypotheses.append(hypothesis)
-        written = [r for r in deferred if r.get('written_dependency') or r.get('indexed_operation')]
+        written = [r for r in deferred if r.get('written_dependency') or r.get('indexed_operation') or r.get('deferred_test')]
         candidates = written or [request for item in members for request in requests.get(item['path'], [])] or deferred
         if candidates and len(hypotheses) <= limit:
             candidate = next((c for c in candidates if any(_relation_side(c, edge) for edge in links)), candidates[0])

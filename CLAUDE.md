@@ -9,6 +9,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 原质量门槛和未完成能力保留，旧批准不重签；见 `docs/v0.18.0-final-freeze-2026-11-12.md`。
 2026-11-13 补齐独立审查后质量门槛为“已评估，未通过”（命中 0.56 < 0.8），按原门槛结项；见 `docs/v0.18.0-quality-evaluated-failed-2026-11-13.md`。
 
+2026-11-16 后续工作主入口为 [0.18.0 工程演进主计划](docs/v0.18.0-evolution-plan-2026-11-16.md)。
+原有界实验已用完两个候选，目标未达到；其结果不可改写。新里程碑 S1 已按明确授权完成，第一个候选为 `7da0be2`：原九例完整命中 6/9，旧五例保留，1088 项单元测试通过。
+S2 候选 `c535f2e` 已验证延期测试片段、缓存及新进程恢复；首轮20例与S1相同，1092项单元测试通过。#64803 helper声明/断言语义仍未解，不能计作完整命中；见[结果](evaluation/evolution-20261116/s2-fragments/README.md)。
+S3/S4已收束，准确快照 `607efc2`：1100项测试、恢复、安装包调查及本地非回退验证完成；正式质量blocked，独立使用有效性未验证。已用3/3候选，停止本轮行为开发，不自动追加closeout；见[最终验收](docs/v0.18.0-evolution-final-acceptance-2026-11-16.md)与[总账](evaluation/evolution-20261116/ledger.json)。仅处理冻结材料的独立审查，不撤销不发布结论。
+迁移验证不再作为开发前置；原质量阈值、只读权限和发布授权边界不变。
+提交前审查仅收紧发布质量证明的领域/预算检查，原S4快照与SHA清单不改写，不能将其验收转移给新提交。后续发布缺项见[审查与发布状态](docs/v0.18.0-review-and-release-status-2026-11-16.md)。
+
 ## What this repository is
 
 `cirrodata-skills` is an **evidence-gated workflow control plane** for agent-assisted Apache Doris /

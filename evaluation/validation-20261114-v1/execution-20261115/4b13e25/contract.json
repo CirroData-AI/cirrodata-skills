@@ -1,0 +1,36 @@
+{
+  "schema_version": "cirrodata.repair-cycle-input/v1",
+  "status": "ready",
+  "created_at": "2026-11-15T06:45:53Z",
+  "run_id": "validation-62746-v1",
+  "workspace": "/private/tmp/cirrodata-validation-20261115/workspace-4b13e25",
+  "run_dir": "/private/tmp/cirrodata-validation-20261115/workspace-4b13e25/runs/validation-62746-v1",
+  "input_root": "/private/tmp/cirrodata-validation-20261115/workspace-4b13e25/inputs/validation-62746-v1",
+  "query": "INSERT overflow in stored procedure silently fails (no error, no data) with enable_insert_strict=true[Bug]\n\n### Search before asking\n\n- [x] I had searched in the [issues](https://github.com/apache/doris/issues?q=is%3Aissue) and found no similar issues.\n\n\n### Version\n\n- Apache Doris: doris-4.0.2-rc02-30d2df0459\n\n- version(): 5.7.99 (MySQL protocol compatibility value)\n\n- enable_insert_strict = true\n\n- sql_mode = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES\n\n### What's Wrong?\n\nEnvironment:\n- Apache Doris: doris-4.0.2-rc02-30d2df0459\n- version(): 5.7.99 (MySQL protocol compatibility value)\n- enable_insert_strict = true\n- sql_mode = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES\n\nRepro:\n1. Create table with sid DECIMAL(10,0)\n2. Direct INSERT of 10000000000 -> error\n3. Create procedure:\n   DECLARE v_sid BIGINT DEFAULT 10000000000;\n   INSERT INTO test_decimal_overflow(id, sid) VALUES (1, v_sid);\n4. CALL proc_test()\n\nActual:\n- CALL returns successfully\n- Updated Rows = 0\n- no row inserted\n- no visible error thrown to client\n\nExpected:\n- same overflow error as direct INSERT, or at least an explicit error to client\n\n### What You Expected?\n\nThe stored procedure should throw the same overflow error as a direct INSERT when inserting an out-of-range value into a DECIMAL column.\n\nAlternatively, the system should at least return an explicit error to the client instead of silently succeeding with 0 affected rows.\n\nThe behavior should be consistent with direct INSERT statements when enable_insert_strict=true.\n\n### How to Reproduce?\n\n_No response_\n\n### Anything Else?\n\n_No response_\n\n### Are you willing to submit PR?\n\n- [ ] Yes I am willing to submit a PR!\n\n### Code of Conduct\n\n- [x] I agree to follow this project's [Code of Conduct](https://www.apache.org/foundation/policies/conduct)",
+  "repository": {
+    "path": "/private/tmp/cirrodata-validation-20261115/source-62746",
+    "base_ref": "30d2df045941c55c57ce7cc67314d06216b1a9de",
+    "head_sha": "30d2df045941c55c57ce7cc67314d06216b1a9de",
+    "base_sha": "30d2df045941c55c57ce7cc67314d06216b1a9de"
+  },
+  "evidence": [
+    {
+      "path": "/private/tmp/cirrodata-validation-20261115/workspace-4b13e25/inputs/validation-62746-v1/input.json",
+      "sha256": "70ee56288ce97d85c6bab7751075dac08053180da9b9cc1aa03ba4eba267ce1f",
+      "size": 2278
+    }
+  ],
+  "allowed_read_roots": [
+    "/private/tmp/cirrodata-validation-20261115/control-4b13e25",
+    "/private/tmp/cirrodata-validation-20261115/source-62746",
+    "/private/tmp/cirrodata-validation-20261115/workspace-4b13e25/inputs/validation-62746-v1",
+    "/private/tmp/cirrodata-validation-20261115/workspace-4b13e25/runs/validation-62746-v1"
+  ],
+  "source_policy": {
+    "filesystem_discovery_allowed": false,
+    "prior_run_used": false,
+    "prior_candidate_used": false,
+    "historical_fix_used": false
+  },
+  "binding_sha256": "5880cf70480ff16685a1e6298830dbd350a8d04a349288152d3394b7672b7f71"
+}

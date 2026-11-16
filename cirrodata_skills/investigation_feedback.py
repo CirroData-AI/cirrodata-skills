@@ -55,6 +55,13 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
     directory=run/'investigation-actions'
     history=sorted(directory.glob('*.json'))
     hashes={path:sha256_file(path) for path in history}
+    selected_inputs={}
+    def read_selection(value):
+        path=Path(value).absolute()
+        if (path.is_symlink() or not path.resolve().is_relative_to(input_root) or path.stat().st_size>65536):
+            raise QualificationError('selected proposal must be bounded inside current input root')
+        raw=path.read_bytes();actual=hashlib.sha256(raw).hexdigest();selected_inputs[path]=actual
+        return json.loads(raw),actual
     if len(history)!=status['records'] or (hashes[history[-1]] if history else None)!=status['parent_sha256']:
         raise QualificationError('feedback history changed during inspection')
     for path in history:
@@ -74,12 +81,18 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
             excluded.append({'sequence':value['sequence'],'reason':'different_source_snapshot_or_hypothesis'})
         else:
             outcome=value['request'].get('outcome','terminated_blocked')
+            from .investigation_selection import selected_proposal
+            historical_id=selected_proposal(pending['request'],read_selection)
             counters[hypothesis_id][outcome]+=1
             events[hypothesis_id].append({'sequence':value['sequence'],'action_sha256':hashes[path],
                 'outcome':outcome,'fragment_report_sha256':value['request'].get('fragment_report_sha256'),
                 'observation':value['request'].get('observation'),
+                'selected_proposal_id':historical_id,
+                'planned_action_sha256':hashes[history[pending['sequence']-1]],
+                'fragment_request_sha256':pending['request']['fragment_request']['sha256'],
                 'explanation_assessments':value['request'].get('explanation_assessments', []),
-                'termination_reason':value['request'].get('terminate_reason')})
+                'termination_reason':value['request'].get('terminate_reason'),
+                'caller_disposition':value['request'].get('disposition')})
         pending=None
     rows=[]
     for hypothesis in hypotheses:
@@ -166,21 +179,39 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
         source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
         fragment_parent_sha256=status['fragment_resume']['parent_sha256']) if not blocked else []
     from .helper_fragment_review import reviewed_helper_fragments
-    helper_reviews=reviewed_helper_fragments(matched,rows,reports) if not blocked else []
+    from .test_fragment_navigation import test_fragment_followups
+    test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
+        source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
+        fragment_parent_sha256=status['fragment_resume']['parent_sha256']) if not blocked else ([],[],[])
+    continuations=(continuations+test_continuations)[:4]
+    helper_reviews=reviewed_helper_fragments(matched+helper_questions,rows,reports) if not blocked else []
     from .dependency_fragment_review import reviewed_dependency_fragments
     dependency_reviews=reviewed_dependency_fragments(matched,rows,reports) if not blocked else []
+    read_facts=[{'fragment_report_sha256':report_sha, 'length':len(f['text'].encode()),
+        'requested_length':f['length'], **{k:f[k] for k in
+        ('path','blob_id','offset','line_start','excerpt_sha256','symbols')}}
+        for report_sha,report in reports.items() for f in report['fragments']]
+    next_ids={q['proposal_id'] for q in next_questions}
+    next_requests=([q for q in questions if q['id'] in next_ids]+continuations)[:8] if not blocked else []
     if (source_path.is_symlink() or sha256_file(source_path)!=source_sha256
             or sha256_file(contract_path)!=contract_hash or sorted(directory.glob('*.json'))!=history
             or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in hashes.items())
             or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in report_hashes.items())
+            or any(p.is_symlink() or sha256_file(p)!=digest for p,digest in selected_inputs.items())
             or action_status(workspace,run_id,control_root=root)!=status):
         raise QualificationError('feedback inputs or history changed during inspection')
     return {'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
+            'source_binding':{k:source[k] for k in ('run_id','baseline_commit','input_sha256')},
             'fragment_parent_sha256':status['fragment_resume']['parent_sha256'],
             'hypotheses':rows,'excluded_resolutions':excluded,'next_questions':next_questions,
             'continuation_proposals':continuations,'continuation_limit':4,
             'written_helper_reviews':helper_reviews,
+            'written_test_reviews':test_reviews,
             'written_dependency_reviews':dependency_reviews,
+            'read_facts':read_facts,
+            'source_context':[{'path':f['path'],'blob_id':f['blob_id'],
+                'inspection_status':f['inspection_status']} for f in source['files']],
+            'next_requests':next_requests,
             'selection_blocked':blocked,'requires_new_bounded_question':bool(touched and not next_questions and not blocked),
             'interpretation':'caller_assessments_not_independent_labels','automatic_selection':False,
             'allowed_files':[],'required_tests':[],'automatic_mutation_authorized':False}

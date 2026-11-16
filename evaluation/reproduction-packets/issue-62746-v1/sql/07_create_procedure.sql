@@ -1,0 +1,7 @@
+DELIMITER $$
+CREATE PROCEDURE proc_test()
+BEGIN
+  DECLARE v_sid BIGINT DEFAULT 10000000000;
+  INSERT INTO test_decimal_overflow(id, sid) VALUES (1, v_sid);
+END;$$
+DELIMITER ;

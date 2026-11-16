@@ -1,0 +1,40 @@
+---
+name: doris-repair-cycle
+description: Start or resume the human-approved CirroData workflow for one Apache Doris repair run using bounded evidence and explicit gates.
+---
+# Doris Repair Cycle
+
+Use this default entry for one explicit `RUN_ID`. Resolve `CIRRODATA_SKILLS_ROOT` with
+`cirrodata-skills root`; verify `Makefile` and `scripts/candidate_cycle.py`. Keep the control plane, caller-owned
+workspace, and Doris repository separate. Do not discover missing inputs, other runs, or historical fixes.
+
+Run `cirrodata-skills doctor --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF"`, then use the optional issue
+intake in [references/issue-intake.md](references/issue-intake.md) to configure a project, draft/check one
+issue, and resume a selected task. It copies only explicitly named attachments and still binds through the
+existing clean-checkout bootstrap contract.
+
+Alternatively stage reviewed evidence under `$CIRRODATA_WORKSPACE/inputs/$RUN_ID/` and bind directly:
+
+```bash
+cirrodata-skills bootstrap --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID" \
+  --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF" --query "reviewed issue summary" \
+  --evidence "$CIRRODATA_WORKSPACE/inputs/$RUN_ID/evidence-file"
+cirrodata-skills status --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID"
+```
+
+For resume, run `bootstrap-check` first. Execute only the single `next_command` reported by status through
+`cirrodata-skills make --workspace "$CIRRODATA_WORKSPACE" ...`, then check status again. Never merge stages,
+expand ambiguous groups, or treat Context Pack drops as readable context.
+
+Read [references/repair-state-machine.md](references/repair-state-machine.md) when selecting or reviewing a
+stage or proposing read-only investigation after a localization blocker. It defines transitions, approvals and closure.
+For branch qualification or repeatable replay, read [references/branch-replay.md](references/branch-replay.md)
+for mapping explanations, saved runtime options, environment checks and single-step resume.
+For an explicitly requested read-only investigation, read
+[references/read-only-investigation.md](references/read-only-investigation.md): use the bound summary to
+separate read text, caller explanations and gaps, then select an exact request or record why to stop.
+
+Delegate only `ready_for_human_or_agent_patch` to `$doris-candidate-patch`. Compilation, deployment, restart,
+Executor apply, commit, push, tag, PR, and issue changes require their existing explicit gates or authority.
+Default closure is `committed_local`. The CLI internally uses `make -C "$CIRRODATA_SKILLS_ROOT"` and stores
+runtime artifacts only in the caller workspace.

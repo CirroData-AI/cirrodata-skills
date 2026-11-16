@@ -14,8 +14,9 @@ except ImportError:
     from artifact_metadata import validate_artifact_lineage  # type: ignore
 
 
-VERSION = "2026-11-02-v3.9-investigation-actions"
+VERSION = "2026-11-16-v3.10-investigation-summary"
 SCHEMA_FILES = {
+    "cirrodata.investigation-summary/v1": "investigation-summary.schema.json",
     "cirrodata.investigation-action/v1": "investigation-action.schema.json",
     "cirrodata.localization-investigation/v2": "localization-investigation-v2.schema.json",
     "cirrodata.fragment-investigation/v1": "fragment-investigation.schema.json",
@@ -75,6 +76,7 @@ SCHEMA_FILES = {
     "cirrodata.delivery-status/v1": "delivery-status.schema.json",
 }
 FALLBACK_REQUIRED = {
+    "cirrodata.investigation-summary/v1": ["state", "read_facts", "caller_interpretations", "gaps", "next_requests", "allowed_files", "required_tests", "automatic_mutation_authorized"],
     "cirrodata.investigation-action/v1": ["run_id", "input_sha256", "parent_sha256", "state", "allowed_files", "automatic_mutation_authorized"],
     "cirrodata.localization-investigation/v2": ["run_id", "baseline_commit", "input_sha256", "relation_binding", "allowed_files", "required_tests", "automatic_mutation_authorized"],
     "cirrodata.fragment-investigation/v1": ["run_id", "baseline_commit", "input_sha256", "parent_sha256", "fragments", "allowed_files", "required_tests", "automatic_mutation_authorized"],
@@ -178,6 +180,7 @@ PROFILE_ARTIFACTS = {
 PROFILE_ARTIFACTS["replay-runtime"] = ["repair-cycle-input.json", "replay-runtime-options.json"]
 BOUND_LINEAGE_PROFILES = set(PROFILE_ARTIFACTS) - {"bootstrap", "run-lineage", "repository-drift", "replay-runtime"}
 STANDALONE_CONTRACTS = {
+    "cirrodata.investigation-summary/v1",
     "cirrodata.investigation-action/v1",
     "cirrodata.localization-investigation/v2",
     "cirrodata.fragment-investigation/v1",
@@ -386,7 +389,7 @@ def fallback_validate(payload: Dict[str, Any]) -> List[str]:
             errors.append('mapped semantic review requires jsonschema; fail closed without full schema validation')
         if review.get("authority") != "narrow_existing_manifest_only" or review.get("execution_authorized") is not False:
             errors.append("localization review cannot grant execution or wider scope")
-    if version in ("cirrodata.fragment-investigation/v1", "cirrodata.localization-investigation/v2", "cirrodata.investigation-action/v1"):
+    if version in ("cirrodata.fragment-investigation/v1", "cirrodata.localization-investigation/v2", "cirrodata.investigation-action/v1", "cirrodata.investigation-summary/v1"):
         errors.append('versioned investigation requires full schema validation; fail closed')
     if version == "cirrodata.localization-investigation/v1":
         if payload.get("mode") != "investigation_only" or payload.get("automatic_mutation_authorized") is not False:

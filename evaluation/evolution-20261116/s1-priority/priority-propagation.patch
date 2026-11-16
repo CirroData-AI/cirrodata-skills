@@ -1,0 +1,85 @@
+diff --git a/cirrodata_skills/localization_investigation.py b/cirrodata_skills/localization_investigation.py
+index 87fdb0ea..eb95b2bd 100644
+--- a/cirrodata_skills/localization_investigation.py
++++ b/cirrodata_skills/localization_investigation.py
+@@ -287,6 +287,16 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         # Metadata guides inspection only, never assertion admission or source rank.
+         for path in named_tests:
+             candidates.setdefault(path, set()).update(callable_names)
++            # Independent primary-call registrations/names must survive a
++            # secondary operation found elsewhere in the same test file. Keep
++            # that evidence, but propagate the primary priority through both
++            # inspection scheduling and the later assertion-clue assessment.
++            previous = proposals.get(path, {})
++            if not previous or previous.get('retrieval_priority', 0) > 0:
++                proposals[path] = {'operation_id': 'named_callable_test_candidate',
++                    'operation_tokens': sorted(callable_names), 'retrieval_priority': 0, 'score': 8,
++                    'confidence': 'indexed_test_name_not_assertion_proof',
++                    'auxiliary_operation_evidence': previous}
+     ranked = sorted(candidates, key=lambda path: (proposals.get(path, {}).get('retrieval_priority', 0),
+                                                 path not in callable_candidates,
+                                                 path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
+diff --git a/tests/test_test_assertion_links.py b/tests/test_test_assertion_links.py
+index 06ca79ab..60a8b9ff 100644
+--- a/tests/test_test_assertion_links.py
++++ b/tests/test_test_assertion_links.py
+@@ -10,6 +10,7 @@ from cirrodata_skills.test_assertion_links import (
+ from cirrodata_skills.exception_test_clues import exception_test_clues
+ from cirrodata_skills.localization_investigation import git_prefix, investigate_run
+ from tests import test_localization_investigation as fixtures
++from tests import test_business_navigation as indexed_fixtures
+ 
+ HELPER = '''template <typename ReturnType, bool nullable = false>
+ Status exercise(const std::string& function_name, const InputTypeSet& inputs,
+@@ -155,6 +156,51 @@ class TestAssertionLinksTest(unittest.TestCase):
+             self.assertFalse(report['required_tests'])
+             self.assertFalse(report['automatic_mutation_authorized'])
+ 
++    def test_named_primary_test_keeps_priority_despite_secondary_conversion(self):
++        with tempfile.TemporaryDirectory() as directory:
++            report = indexed_fixtures.BusinessNavigationTest().report(directory,
++                'Wrong function result', 'SELECT special_value(CAST(x AS INT));', {
++                    'src/value.cpp': 'constexpr auto name = "special_value";\n'
++                                     'int special_value(int x) { return x; }',
++                    'be/test/x/value_test.cpp': NATIVE,
++                    'be/test/x/assertions.h': HELPER,
++                    # Matching metadata is inspection evidence, not an assertion.
++                    'regression-test/suites/x/test_special_value.groovy':
++                        'suite("test_special_value") { sql "select 1" }',
++                    'regression-test/suites/x/test_unrelated.groovy':
++                        'suite("test_unrelated") { sql "select 1" }',
++                })
++            path = 'be/test/x/value_test.cpp'
++            row = next(r for r in report['files'] if r['path'] == path)
++            evidence = row['operation_evidence']
++            self.assertEqual(0, evidence['retrieval_priority'])
++            self.assertEqual('type_conversion', evidence['auxiliary_operation_evidence']['operation_id'])
++            self.assertEqual(1, evidence['auxiliary_operation_evidence']['retrieval_priority'])
++            scheduled = report['budget']['candidate_sampling']['scheduled_paths']
++            self.assertLess(scheduled.index('src/value.cpp'), scheduled.index(path))
++            self.assertTrue(row['static_assertion_links'])
++            self.assertNotIn('regression-test/suites/x/test_special_value.groovy',
++                             [r['path'] for r in report['files']])
++            self.assertNotIn('regression-test/suites/x/test_unrelated.groovy', scheduled)
++            self.assertFalse(report['allowed_test_files'])
++            self.assertFalse(report['required_tests'])
++
++    def test_primary_conversion_does_not_promote_its_named_argument_test(self):
++        with tempfile.TemporaryDirectory() as directory:
++            report = indexed_fixtures.BusinessNavigationTest().report(directory,
++                'Wrong conversion result', 'SELECT CAST(special_value(x) AS INT);', {
++                    'src/value.cpp': 'int special_value(int x) { return x; }',
++                    'be/test/x/value_test.cpp': NATIVE,
++                    'be/test/x/assertions.h': HELPER,
++                })
++            rows = [r for r in report['files'] if r['path'] == 'be/test/x/value_test.cpp']
++            conversion = next(op for op in report['problem_features']['operations']
++                              if op['id'] == 'type_conversion')
++            self.assertEqual(0, conversion['retrieval_priority'])
++            self.assertTrue(all(r.get('operation_evidence', {}).get('operation_id') !=
++                                'named_callable_test_candidate' for r in rows))
++            self.assertFalse(report['required_tests'])
++
+     def test_prefix_reader_never_returns_unbudgeted_tail(self):
+         with tempfile.TemporaryDirectory() as directory:
+             workspace, repo = fixtures.LocalizationInvestigationTest().fixture(Path(directory), 'value', {

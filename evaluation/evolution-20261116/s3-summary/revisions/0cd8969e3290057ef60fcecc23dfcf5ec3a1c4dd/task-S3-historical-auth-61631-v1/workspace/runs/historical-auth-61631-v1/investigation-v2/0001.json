@@ -1,0 +1,75 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "historical-auth-61631-v1",
+  "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+  "input_sha256": "161f059d4db4f3faf4dd80c4ba2560574dde18d496a807d8e6122b980e54a4bc",
+  "parent_sha256": null,
+  "request_sha256": "8df2ea811275930c29b1e8093b0cb26eb132e8d461415ab9f543aa4205b55c31",
+  "sequence": 1,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java",
+      "blob_id": "9ed9daa08f8604df6c025f3ea98e3ebe91ba7ce4",
+      "offset": 1971,
+      "length": 8192,
+      "terms": [
+        "RangerDorisAccessController"
+      ],
+      "text": "public class RangerDorisAccessController extends RangerAccessController {\n    private static final Logger LOG = LogManager.getLogger(RangerDorisAccessController.class);\n    // ranger must set name, we agreed that this name must be used\n    private static final String GLOBAL_PRIV_FIXED_NAME = \"*\";\n\n    private RangerBasePlugin dorisPlugin;\n    // private static ScheduledThreadPoolExecutor logFlushTimer = ThreadPoolManager.newDaemonScheduledThreadPool(1,\n    //        \"ranger-doris-audit-log-flusher-timer\", true);\n    // private RangerHiveAuditHandler auditHandler;\n\n    public RangerDorisAccessController(String serviceName) {\n        this(serviceName, null);\n    }\n\n    public RangerDorisAccessController(String serviceName, RangerAuthContextListener rangerAuthContextListener) {\n        dorisPlugin = new RangerDorisPlugin(serviceName, rangerAuthContextListener);\n        // auditHandler = new RangerHiveAuditHandler(dorisPlugin.getConfig());\n        // start a timed log flusher\n        // logFlushTimer.scheduleAtFixedRate(new RangerHiveAuditLogFlusher(auditHandler), 10, 20L, TimeUnit.SECONDS);\n    }\n\n    @VisibleForTesting\n    public RangerDorisAccessController(RangerBasePlugin plugin) {\n        dorisPlugin = plugin;\n    }\n\n    private RangerAccessRequestImpl createRequest(UserIdentity currentUser, DorisAccessType accessType) {\n        RangerAccessRequestImpl request = createRequest(currentUser);\n        request.setAction(accessType.name());\n        request.setAccessType(accessType.name());\n        return request;\n    }\n\n    @Override\n    protected RangerAccessRequestImpl createRequest(UserIdentity currentUser) {\n        RangerAccessRequestImpl request = new RangerAccessRequestImpl();\n        request.setUser(ClusterNamespace.getNameFromFullName(currentUser.getQualifiedUser()));\n        request.setClientIPAddress(currentUser.getHost());\n        request.setClusterType(CLIENT_TYPE_DORIS);\n        request.setClientType(CLIENT_TYPE_DORIS);\n        request.setAccessTime(new Date());\n\n        return request;\n    }\n\n    private boolean checkPrivilegeByPlugin(UserIdentity currentUser, DorisAccessType accessType,\n            RangerDorisResource resource) {\n        RangerAccessRequestImpl request = createRequest(currentUser, accessType);\n        request.setResource(resource);\n        if (LOG.isDebugEnabled()) {\n            LOG.debug(\"ranger request: {}\", request);\n        }\n        RangerAccessResult result = dorisPlugin.isAccessAllowed(request);\n        return checkRequestResult(request, result, accessType.name());\n    }\n\n    private boolean checkShowPrivilegeByPlugin(UserIdentity currentUser, RangerDorisResource resource) {\n        RangerAccessRequestImpl request = createRequest(currentUser);\n        request.setResource(resource);\n        request.setResourceMatchingScope(ResourceMatchingScope.SELF_OR_DESCENDANTS);\n        if (LOG.isDebugEnabled()) {\n            LOG.debug(\"ranger request: {}\", request);\n        }\n        RangerAccessResult result = dorisPlugin.isAccessAllowed(request);\n        return checkRequestResult(request, result, DorisAccessType.NONE.name());\n    }\n\n    private boolean checkPrivilege(UserIdentity currentUser, PrivPredicate wanted,\n            RangerDorisResource resource, PrivBitSet checkedPrivs) {\n        PrivBitSet copy = wanted.getPrivs().copy();\n        // avoid duplicate check auth at different levels\n        copy.remove(checkedPrivs);\n        for (Privilege privilege : copy.toPrivilegeList()) {\n            boolean res = checkPrivilegeByPlugin(currentUser, DorisAccessType.toAccessType(privilege), resource);\n            if (res) {\n                checkedPrivs.set(privilege.getIdx());\n            }\n            if (Privilege.satisfy(checkedPrivs, wanted)) {\n                return true;\n            }\n        }\n        return false;\n    }\n\n    @Override\n    public boolean checkGlobalPriv(UserIdentity currentUser, PrivPredicate wanted) {\n        PrivBitSet checkedPrivs = PrivBitSet.of();\n        return checkGlobalPrivInternal(currentUser, wanted, checkedPrivs);\n    }\n\n    private boolean checkGlobalPrivInternal(UserIdentity currentUser, PrivPredicate wanted, PrivBitSet checkedPrivs) {\n        RangerDorisResource resource = new RangerDorisResource(DorisObjectType.GLOBAL, GLOBAL_PRIV_FIXED_NAME);\n        return checkPrivilege(currentUser, wanted, resource, checkedPrivs);\n    }\n\n    @Override\n    public boolean checkCtlPriv(UserIdentity currentUser, String ctl, PrivPredicate wanted) {\n        PrivBitSet checkedPrivs = PrivBitSet.of();\n        if (checkGlobalPrivInternal(currentUser, wanted, checkedPrivs)\n                || checkCtlPrivInternal(currentUser, ctl, wanted, checkedPrivs)) {\n            return true;\n        }\n        if (wanted == PrivPredicate.SHOW && checkAnyPrivWithinCtl(currentUser, ctl)) {\n            return true;\n        }\n        return false;\n    }\n\n    private boolean checkCtlPrivInternal(UserIdentity currentUser, String ctl, PrivPredicate wanted,\n            PrivBitSet checkedPrivs) {\n        RangerDorisResource resource = new RangerDorisResource(DorisObjectType.CATALOG, ctl);\n        return checkPrivilege(currentUser, wanted, resource, checkedPrivs);\n    }\n\n    private boolean checkAnyPrivWithinCtl(UserIdentity currentUser, String ctl) {\n        RangerDorisResource resource = new RangerDorisResource(DorisObjectType.CATALOG, ctl);\n        return checkShowPrivilegeByPlugin(currentUser, resource);\n    }\n\n    @Override\n    public boolean checkDbPriv(UserIdentity currentUser, String ctl, String db, PrivPredicate wanted) {\n        PrivBitSet checkedPrivs = PrivBitSet.of();\n        if (checkGlobalPrivInternal(currentUser, wanted, checkedPrivs)\n                || checkCtlPrivInternal(currentUser, ctl, wanted, checkedPrivs)\n                || checkDbPrivInternal(currentUser, ctl, db, wanted, checkedPrivs)) {\n            return true;\n        }\n        if (wanted == PrivPredicate.SHOW && checkAnyPrivWithinDb(currentUser, ctl, db)) {\n            return true;\n        }\n        return false;\n    }\n\n    private boolean checkDbPrivInternal(UserIdentity currentUser, String ctl, String db, PrivPredicate wanted,\n            PrivBitSet checkedPrivs) {\n        RangerDorisResource resource = new RangerDorisResource(DorisObjectType.DATABASE, ctl,\n                ClusterNamespace.getNameFromFullName(db));\n        return checkPrivilege(currentUser, wanted, resource, checkedPrivs);\n    }\n\n    private boolean checkAnyPrivWithinDb(UserIdentity currentUser, String ctl, String db) {\n        RangerDorisResource resource = new RangerDorisResource(DorisObjectType.DATABASE, ctl,\n                ClusterNamespace.getNameFromFullName(db));\n        return checkShowPrivilegeByPlugin(currentUser, resource);\n    }\n\n    @Override\n    public boolean checkTblPriv(UserIdentity currentUser, String ctl, String db, String tbl, PrivPredicate wanted) {\n        PrivBitSet checkedPrivs = PrivBitSet.of();\n        if (checkGlobalPrivInternal(currentUser, wanted, checkedPrivs)\n                || checkCtlPrivInternal(currentUser, ctl, wanted, checkedPrivs)\n                || checkDbPrivInternal(currentUser, ctl, db, wanted, checkedPrivs)\n                || checkTblPrivInternal(currentUser, ctl, db, tbl, wanted, checkedPrivs)) {\n            return true;\n        }\n        if (wanted == PrivPredicate.SHOW && checkAnyPrivWithinTbl(currentUser, ctl, db, tbl)) {\n            return true;\n        }\n        return false;\n    }\n\n    private boolean checkTblPrivInternal(UserIdentity currentUser, String ctl, String db, String tbl,\n            PrivPredicate wanted, PrivBitSet checkedPrivs) {\n        RangerDorisResource resource = new RangerDorisResource(DorisObjectType.TABLE,\n                ctl, ClusterNamespace.getNameFromFullName(db), tbl);\n        return checkPrivilege(currentUser, wanted, resource, checkedPrivs);\n    }\n\n    private boolean checkAnyPrivWithinTbl(UserIdentity currentUser, String ctl, String db, String tbl) {\n        RangerDorisResource resource = new RangerDorisResource(DorisObjectType.TABLE,\n                ctl, ClusterNamespace.getNameFromFullName(db), tbl);\n        return checkShowPrivilegeByPlugin(currentUser, resource);\n    }\n\n    @Override\n    public voi",
+      "excerpt_sha256": "1e1957f55c91dbd4d4839a77466818de0a4cf4903f690e7f30e7293452aeb154",
+      "line_start": 43,
+      "symbols": [
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "type_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "function_definition",
+          "line": 11,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "function_definition",
+          "line": 15,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "function_definition",
+          "line": 23,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "code_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "fc3b5c874f3e3d9cc4275f304e7bcdf4a3677d8aba5dbd21257a4067fec60b1b",
+  "round_read_bytes": 16405,
+  "cumulative_read_bytes": 16405,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java",
+      "term": "RangerDorisAccessController",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

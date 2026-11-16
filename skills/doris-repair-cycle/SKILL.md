@@ -2,7 +2,6 @@
 name: doris-repair-cycle
 description: Start or resume the human-approved CirroData workflow for one Apache Doris repair run using bounded evidence and explicit gates.
 ---
-
 # Doris Repair Cycle
 
 Use this default entry for one explicit `RUN_ID`. Resolve `CIRRODATA_SKILLS_ROOT` with
@@ -31,6 +30,9 @@ Read [references/repair-state-machine.md](references/repair-state-machine.md) wh
 stage or proposing read-only investigation after a localization blocker. It defines transitions, approvals and closure.
 For branch qualification or repeatable replay, read [references/branch-replay.md](references/branch-replay.md)
 for mapping explanations, saved runtime options, environment checks and single-step resume.
+For an explicitly requested read-only investigation, read
+[references/read-only-investigation.md](references/read-only-investigation.md): use the bound summary to
+separate read text, caller explanations and gaps, then select an exact request or record why to stop.
 
 Delegate only `ready_for_human_or_agent_patch` to `$doris-candidate-patch`. Compilation, deployment, restart,
 Executor apply, commit, push, tag, PR, and issue changes require their existing explicit gates or authority.

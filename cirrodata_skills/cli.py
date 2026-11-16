@@ -568,9 +568,13 @@ def command_replay_investigation_proposal(args: argparse.Namespace) -> int:
 def command_replay_action_status(args: argparse.Namespace) -> int:
     from .investigation_guidance import investigation_guidance
     require_caller_workspace(args.workspace)
-    print(json.dumps(investigation_guidance(Path(args.workspace), args.run_id, control_root=control_plane_root(),
+    if getattr(args,'summary_only',False) and not (args.source_report and args.source_sha256):
+        raise CliError('--summary-only requires --source-report and --source-sha256')
+    value=investigation_guidance(Path(args.workspace), args.run_id, control_root=control_plane_root(),
         source_path=Path(args.source_report) if args.source_report else None,
-        source_sha256=args.source_sha256), indent=2, ensure_ascii=False))
+        source_sha256=args.source_sha256)
+    print(json.dumps(value['investigation_summary'] if getattr(args,'summary_only',False) else value,
+                     indent=2, ensure_ascii=False))
     return 0
 
 
@@ -720,6 +724,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_environment_argument(action_state, '--run-id', 'RUN_ID')
     action_state.add_argument('--source-report', help='Optional hash-bound v2 report inside this run input root for feedback summary')
     action_state.add_argument('--source-sha256', help='Explicit SHA-256; required together with --source-report')
+    action_state.add_argument('--summary-only', action='store_true', help='Show bound read facts, caller interpretations, gaps and explicit next requests')
     action_state.set_defaults(handler=command_replay_action_status)
     for name in ('review-prepare', 'review-approve'):
         review = replay_commands.add_parser(name, help='Review declared candidates or narrow an existing Manifest; never apply source edits')

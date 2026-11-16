@@ -1,0 +1,85 @@
+{
+  "script_version": "2026-07-22-v1.2-task-bound-requirements",
+  "change_id": "2026-11-16-alter-table-modify-column-changes-the-length-of-a-distributed-by-hash-column-wit",
+  "title": "ALTER TABLE MODIFY COLUMN changes the length of a DISTRIBUTED BY HASH column without rejection.\nALTER TABLE fastap_testbaseline_dynamic_partition_table_65 MODIFY COLUMN col_varchar VARCHAR(200);\nmodifying the distribution column succeeds\nFE rejects modification of a distribution column while allowing a non-distribution control",
+  "query": "ALTER TABLE MODIFY COLUMN changes the length of a DISTRIBUTED BY HASH column without rejection.\nALTER TABLE fastap_testbaseline_dynamic_partition_table_65 MODIFY COLUMN col_varchar VARCHAR(200);\nmodifying the distribution column succeeds\nFE rejects modification of a distribution column while allowing a non-distribution control",
+  "generated_at": "2026-11-16T09:12:15Z",
+  "change_type": "bugfix",
+  "patch_permission": {
+    "status": "patch_allowed",
+    "reason": "reproduction.status=imported_from_issue is available; pre-patch changed_files/selected_tests are deferred to post-patch validation.",
+    "required_before_patch": [],
+    "required_after_patch": [
+      "changed_files",
+      "selected_tests",
+      "test_execution"
+    ],
+    "patch_phase": "pre_patch",
+    "human_review_required": true
+  },
+  "evidence_state": {
+    "status": "imported_from_issue",
+    "source": "issue",
+    "confidence": "medium",
+    "human_review_required": true
+  },
+  "candidate_files": [],
+  "tests": [],
+  "requirements": [
+    "- The change SHALL preserve SQL correctness and existing compatibility unless the proposal explicitly says otherwise.",
+    "- The change SHALL include regression validation or a documented reason why local validation is not possible.",
+    "- The change SHALL keep patching blocked when reproduction evidence is missing or only `not_reproduced`.",
+    "- Imported issue/CI evidence SHALL be reviewed by a human before patch merge."
+  ],
+  "inputs": {
+    "patch_plan": "/private/tmp/cirrodata-evolution-s4-20261116/nonregression-restart-v1/nine-case-workspace/runs/issue-51008-distribution-column-length/patch-plan.json",
+    "context_pack": "/private/tmp/cirrodata-evolution-s4-20261116/nonregression-restart-v1/nine-case-workspace/runs/issue-51008-distribution-column-length/context-pack/context-pack.json",
+    "evidence": "/private/tmp/cirrodata-evolution-s4-20261116/nonregression-restart-v1/nine-case-workspace/runs/issue-51008-distribution-column-length/evidence.yaml",
+    "regression_report_json": "/private/tmp/cirrodata-evolution-s4-20261116/nonregression-restart-v1/nine-case-workspace/runs/issue-51008-distribution-column-length/evidence-candidates/regression-batch-execution-report.json"
+  },
+  "regression_summary": {},
+  "schema_version": "cirrodata.spec-change/v1",
+  "artifact_metadata": {
+    "schema_version": "cirrodata.artifact-metadata/v1",
+    "run_id": "issue-51008-distribution-column-length",
+    "artifact_type": "spec_change",
+    "generated_at": "2026-11-16T09:12:15Z",
+    "producer": {
+      "name": "spec_change.py",
+      "version": "2026-07-22-v1.2-task-bound-requirements"
+    },
+    "run_manifest": "/private/tmp/cirrodata-evolution-s4-20261116/nonregression-restart-v1/nine-case-workspace/runs/issue-51008-distribution-column-length/run-manifest.json",
+    "repo_state_sha256": "1ffa0fbb409e682d8f240ad599f6a2bc751161c20de0d2b549fc97d82a21b3ee",
+    "parent_artifacts": [
+      {
+        "path": "/private/tmp/cirrodata-evolution-s4-20261116/nonregression-restart-v1/nine-case-workspace/runs/issue-51008-distribution-column-length/patch-plan.json",
+        "exists": true,
+        "sha256": "303b771308d049837459c164ad6682c8ffc8afbd116d6e38599e0ef8ba118953",
+        "size": 7315,
+        "run_id": "issue-51008-distribution-column-length",
+        "schema_version": "cirrodata.patch-plan/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-evolution-s4-20261116/nonregression-restart-v1/nine-case-workspace/runs/issue-51008-distribution-column-length/context-pack/context-pack.json",
+        "exists": true,
+        "sha256": "98c27df4ac9e0c1ac31fe4e89f706b4f89a4f91264ee4f9d875f55c380581ff1",
+        "size": 107404,
+        "run_id": "issue-51008-distribution-column-length",
+        "schema_version": "cirrodata.context-pack/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-evolution-s4-20261116/nonregression-restart-v1/nine-case-workspace/runs/issue-51008-distribution-column-length/evidence.yaml",
+        "exists": true,
+        "sha256": "c8839ddea43310ad1beebede1a20009dfa0df72c9c40f49fdceaf9048dc47a8b",
+        "size": 1916,
+        "run_id": "issue-51008-distribution-column-length",
+        "schema_version": "cirrodata.evidence/v1"
+      },
+      {
+        "path": "/private/tmp/cirrodata-evolution-s4-20261116/nonregression-restart-v1/nine-case-workspace/runs/issue-51008-distribution-column-length/evidence-candidates/regression-batch-execution-report.json",
+        "exists": false
+      }
+    ],
+    "lineage_status": "bound"
+  }
+}

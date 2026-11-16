@@ -16,7 +16,7 @@ from cirrodata_skills.sql_problem_features import project_problem
 
 
 class SymbolRoleTest(unittest.TestCase):
-    def navigation_symbol(self, path='framework/Harness.groovy', name='executeMysqlLoad'):
+    def navigation_symbol(self, path='regression-test/framework/Harness.groovy', name='executeMysqlLoad'):
         return {'path': path, 'name': name, 'kind': 'method', 'line': 2,
                 'signature': 'void ' + name + '(String value) {',
                 'retrieval_role': NAVIGATION_ONLY, 'extraction_method': 'regex'}
@@ -30,7 +30,7 @@ class SymbolRoleTest(unittest.TestCase):
         self.assertEqual([legacy], ranking_symbols([self.navigation_symbol()] * 200 + [legacy]))
 
     def test_navigation_symbols_do_not_add_tokens_semantic_or_expansion_score(self):
-        path = 'framework/Harness.groovy'
+        path = 'regression-test/framework/Harness.groovy'
         row = self.navigation_symbol(path, 'executeLoadCloseReadFinish')
         plan = {'task': {'query': 'Vectorized modulo has invalid argument for minimal signed remainder. SELECT mod(k, d);', 'task_type': 'bugfix'},
                 'patch_permission': {'status': 'investigation_only'}}
@@ -50,7 +50,7 @@ class SymbolRoleTest(unittest.TestCase):
         self.assertGreater(context_pack.semantic_symbol_bonus([legacy], tokens, plan)[0], 0)
 
     def test_explicit_source_identifier_evidence_is_not_disabled(self):
-        path = 'framework/Harness.groovy'
+        path = 'regression-test/framework/Harness.groovy'
         row = self.navigation_symbol(path, 'compareValues')
         record = {'tokens': [], 'module': 'Framework', 'language': 'groovy'}
         plan = {'task': {'query': 'Investigate compareValues(value)'}}
@@ -67,7 +67,7 @@ class SymbolRoleTest(unittest.TestCase):
         _, repo = fixtures.LocalizationInvestigationTest().fixture(root, 'LOAD DATA LOCAL INFILE', {
             'native/MysqlWriter.cpp': 'Status executeMysqlLoad(int a,\n int b) { return Status::OK(); }\n',
             'business/MysqlEntry.java': 'class MysqlEntry {\n public void executeMysqlLoad() {}\n}',
-            'framework/Harness.groovy': 'class Harness {\n void compareRows(String query) { }\n}\n',
+            'regression-test/framework/Harness.groovy': 'class Harness {\n void compareRows(String query) { }\n}\n',
         })
         index = root / 'index'
         build_repo_index.build_index(repo, index, 512, False, [], True)
@@ -78,7 +78,7 @@ class SymbolRoleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             repo, index, baseline = self.fixture(directory)
             records = [json.loads(line) for line in (index / 'files.jsonl').read_text().splitlines()]
-            helper = next(r for r in records if r['path'] == 'framework/Harness.groovy')
+            helper = next(r for r in records if r['path'] == 'regression-test/framework/Harness.groovy')
             self.assertEqual([], helper['symbols'])
             self.assertNotIn('compare', helper['tokens'])
             self.assertIn('compare_rows', helper['tokens'])  # Existing compound-call evidence is unchanged.
@@ -106,7 +106,7 @@ class SymbolRoleTest(unittest.TestCase):
             rows, stats = deferred_type_requests([], lambda path: subprocess.check_output(
                 ['git', '-C', str(repo), 'rev-parse', baseline + ':' + path]).decode().strip(),
                 helper_entries=[helper], declarations=business.declared_functions)
-            self.assertEqual(['framework/Harness.groovy'], [r['path'] for r in rows])
+            self.assertEqual(['regression-test/framework/Harness.groovy'], [r['path'] for r in rows])
             self.assertEqual(0, stats['body_bytes_read'])
             self.assertFalse(rows[0]['written_dependency']['necessary_companion'])
 

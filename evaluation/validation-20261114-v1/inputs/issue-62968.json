@@ -1,0 +1,11 @@
+{
+  "schema_version": "cirrodata.localization-input/v1",
+  "case_id": "validation-62968-v1",
+  "issue_ref": "apache/doris#62968",
+  "task_type": "wrong_result_bugfix",
+  "description": "[Bug] Doris bigint column join will auto cast to double, result repeat. bigint类型关联时自动转double, 导致重复关联。\n\n### Search before asking\n\n- [x] I had searched in the [issues](https://github.com/apache/doris/issues?q=is%3Aissue) and found no similar issues.\n\n\n### Version\n\n2.1.11\n\n### What's Wrong?\n\nDoris bigint column join will auto cast to double. so that join result repeat.\n\n<img width=\"777\" height=\"485\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/a74a3f03-6ca2-4be8-89bf-74141dc81eca\" />\n\n### What You Expected?\n\n正常关联，或者转varchar关联。\n\n### How to Reproduce?\n\nwith users as (\n    SELECT\n        cua.id as user_id\n    from (select id,user_name,user_type from ssp_portal_user where is_delete = false)  cua\n             left join ssp_user_login sul on cua.id = sul.user_id\n    where cua.user_type = 1\n    group by cua.id -- 这里也 group by 了id\n),\n     person_all as (\n         SELECT\n             asmp.user_id as user_id ,\n             SUM(asmp.person_login_count) as totalLoginNum,\n             SUM(asmp.person_dwell_time)/SUM(asmp.person_pv) AS avgDuration,\n             MAX(asmp.last_action_date) as recentActive\n         from ads_ssp_metrics_person asmp\n         group by asmp.user_id -- 这里 group by 了id\n     )\n\t SELECT\n          u.*,pa.*\nfrom users u\n     join person_all pa on u.user_id = pa.user_id\nwhere u.user_id = 2012037927747854336\n\n\n### Anything Else?\n\n<img width=\"1088\" height=\"772\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/f3732759-686c-4e1e-bb3b-c5a461f9b2bb\" />\n\n### Are you willing to submit PR?\n\n- [ ] Yes I am willing to submit a PR!\n\n### Code of Conduct\n\n- [x] I agree to follow this project's [Code of Conduct](https://www.apache.org/foundation/policies/conduct)\n",
+  "source_policy": {
+    "historical_patch_available": false,
+    "labels_available": false
+  }
+}

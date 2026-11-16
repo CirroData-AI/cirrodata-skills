@@ -9,15 +9,12 @@ from .index_binding import validate_index, IndexBindingError
 from .source_clues import TOKENS
 from .sql_problem_features import identifier_parts
 from .symbol_roles import ranking_symbols, require_scoped_ranking
+from .file_roles import is_test_path as test_path
 
 
 def parts(value):
     tokens = identifier_parts(value)
     return tokens | {t[:-1] for t in tokens if len(t) > 4 and t.endswith('s') and not t.endswith('ss')}
-
-
-def test_path(path):
-    return bool({'test', 'tests'} & set(Path(path).parts)) or path.endswith(('Test.java', '.groovy', '.sql'))
 
 
 class BusinessSymbols:

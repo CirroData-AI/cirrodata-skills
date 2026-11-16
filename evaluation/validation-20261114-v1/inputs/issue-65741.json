@@ -1,0 +1,11 @@
+{
+  "schema_version": "cirrodata.localization-input/v1",
+  "case_id": "validation-65741-v1",
+  "issue_ref": "apache/doris#65741",
+  "task_type": "wrong_result_bugfix",
+  "description": "[Bug] ArrowFlight SQL result automatically converts timezone naive date to UTC (which is wrong)\n\n### Search before asking\n\n- [x] I had searched in the [issues](https://github.com/apache/doris/issues?q=is%3Aissue) and found no similar issues.\n\n\n### Version\n\nWhen using arrow to execute sql:\nSELECT CAST('2026-07-02 01:36:22.069504' AS DATETIME(6)) AS ts\n\n\n\n\n\n### What's Wrong?\n\nThe result is automatically converted to UTC.\n2026-07-02 01:36:22.069504+00:00\n\n### What You Expected?\n\nThe result sould be \n2026-07-02 01:36:22.069504\n\nThis is the wrong assumption. the original timestamp might be local timezone timestamp.\n\n\n### How to Reproduce?\n\nExecute \nSELECT CAST('2026-07-02 01:36:22.069504' AS DATETIME(6)) AS ts\n\nin python:\nimport adbc_driver_flightsql.dbapi as flightsql\nfrom adbc_driver_manager import DatabaseOptions\nfrom q_secrets import get_connection_details\n\ndetails = get_connection_details(\"doris\", flightsql=True)\nconnection = flightsql.connect(\n    uri=f\"{details['driver']}://{details['hostname']}:{details['port']}\",\n    db_kwargs={\n        DatabaseOptions.USERNAME.value: details[\"username\"],\n        DatabaseOptions.PASSWORD.value: details[\"pwd\"],\n    },\n)\n\nwith connection.cursor() as cursor:\n    cursor.execute(\"SELECT CAST('2026-07-02 01:36:22.069504' AS DATETIME(6)) AS ts\")\n    table = cursor.fetch_arrow_table()\n\nfield = table.schema.field(\"ts\")\nprint(\"Arrow field:\", field)\nprint(\"Field metadata:\", field.metadata)\nprint(\"Value:\", table[\"ts\"].to_pylist())\n\nconnection.close()\n\n \n\n\n### Anything Else?\n\n_No response_\n\n### Are you willing to submit PR?\n\n- [ ] Yes I am willing to submit a PR!\n\n### Code of Conduct\n\n- [x] I agree to follow this project's [Code of Conduct](https://www.apache.org/foundation/policies/conduct)\n",
+  "source_policy": {
+    "historical_patch_available": false,
+    "labels_available": false
+  }
+}

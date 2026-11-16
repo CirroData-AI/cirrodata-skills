@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "investigation-summary.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "state",
+    "reason",
+    "source_report_sha256",
+    "source_context",
+    "read_facts",
+    "fact_interpretation",
+    "caller_interpretations",
+    "gaps",
+    "next_requests",
+    "stop_reason",
+    "cost",
+    "read_only",
+    "independent_review",
+    "root_cause_confirmed",
+    "allowed_files",
+    "required_tests",
+    "automatic_mutation_authorized",
+    "source_binding"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "state": {
+      "enum": [
+        "awaiting_action_resolution",
+        "baseline_not_applicable_by_caller",
+        "insufficient_evidence_by_caller",
+        "budget_exhausted",
+        "conflicting_caller_interpretations",
+        "caller_support_requires_counterevidence",
+        "caller_refutation_requires_review",
+        "insufficient_evidence",
+        "not_investigated"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_report_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_context": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object"
+      }
+    },
+    "read_facts": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "type": "object",
+        "required": [
+          "fragment_report_sha256",
+          "path",
+          "blob_id",
+          "offset",
+          "length",
+          "requested_length",
+          "line_start",
+          "excerpt_sha256",
+          "symbols"
+        ],
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16384
+          },
+          "requested_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16384
+          },
+          "fragment_report_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "excerpt_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "fact_interpretation": {
+      "const": "hash_bound_text_not_runtime_or_semantic_truth"
+    },
+    "caller_interpretations": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object"
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "maxItems": 48,
+      "items": {
+        "type": "object"
+      }
+    },
+    "next_requests": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "proposal_id",
+          "hypothesis_id",
+          "purpose",
+          "fragment_request",
+          "prepare_command",
+          "automatic_execution"
+        ],
+        "properties": {
+          "automatic_execution": {
+            "const": false
+          },
+          "prepare_command": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "stop_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cost": {
+      "type": "object",
+      "required": [
+        "completed_rounds",
+        "charged_read_bytes",
+        "charged_cache_read_bytes",
+        "unreported_read_bytes",
+        "remaining_read_bytes"
+      ],
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "read_only": {
+      "const": true
+    },
+    "independent_review": {
+      "const": false
+    },
+    "root_cause_confirmed": {
+      "const": false
+    },
+    "allowed_files": {
+      "const": []
+    },
+    "required_tests": {
+      "const": []
+    },
+    "automatic_mutation_authorized": {
+      "const": false
+    },
+    "schema_version": {
+      "const": "cirrodata.investigation-summary/v1"
+    },
+    "source_binding": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "baseline_commit",
+        "input_sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "baseline_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "input_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

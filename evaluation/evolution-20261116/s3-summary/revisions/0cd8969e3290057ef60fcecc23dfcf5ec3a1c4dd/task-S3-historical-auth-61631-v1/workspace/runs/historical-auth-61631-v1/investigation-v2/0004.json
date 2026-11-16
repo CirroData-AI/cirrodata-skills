@@ -1,0 +1,57 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "historical-auth-61631-v1",
+  "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+  "input_sha256": "161f059d4db4f3faf4dd80c4ba2560574dde18d496a807d8e6122b980e54a4bc",
+  "parent_sha256": "e3e78dfcaace94044f47230bba4042e51ead97e58f9fb0de8223b1439086e874",
+  "request_sha256": "dbdc5a587bae1e2c190f6ed838ac59cbe33df9cde61aafb07cd2dfdcea1d7d9e",
+  "sequence": 4,
+  "fragments": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/UpdateMvByPartitionCommand.java",
+      "blob_id": "3ec8aa36f3b36367c691c61f69bb15ec6466f12c",
+      "offset": 11817,
+      "length": 8192,
+      "terms": [
+        "visitLogicalCTE"
+      ],
+      "text": "        public Plan visitLogicalCTE(LogicalCTE<? extends Plan> cte, PredicateAddContext predicates) {\n            if (predicates.isEmpty()) {\n                return cte;\n            }\n            List<LogicalSubQueryAlias<Plan>> rewrittenSubQueryAlias = new ArrayList<>();\n            for (LogicalSubQueryAlias<Plan> subQueryAlias : cte.getAliasQueries()) {\n                List<Plan> subQueryAliasChildren = new ArrayList<>();\n                this.virtualRelationNamePartSet.add(subQueryAlias.getQualifier());\n                subQueryAlias.children().forEach(subQuery ->\n                        subQueryAliasChildren.add(subQuery.accept(this, predicates))\n                );\n                rewrittenSubQueryAlias.add(subQueryAlias.withChildren(subQueryAliasChildren));\n            }\n            return super.visitLogicalCTE(new LogicalCTE<>(rewrittenSubQueryAlias, cte.child()), predicates);\n        }\n\n        @Override\n        public Plan visitLogicalSubQueryAlias(LogicalSubQueryAlias<? extends Plan> subQueryAlias,\n                PredicateAddContext predicates) {\n            if (predicates.isEmpty()) {\n                return subQueryAlias;\n            }\n            this.virtualRelationNamePartSet.add(subQueryAlias.getQualifier());\n            return super.visitLogicalSubQueryAlias(subQueryAlias, predicates);\n        }\n\n        @Override\n        public Plan visitLogicalCatalogRelation(LogicalCatalogRelation catalogRelation,\n                PredicateAddContext predicates) {\n            if (predicates.isEmpty()) {\n                return catalogRelation;\n            }\n            TableIf table = catalogRelation.getTable();\n            if (predicates.getPredicates() != null) {\n                if (predicates.getPredicates().containsKey(table)) {\n                    return new LogicalFilter<>(\n                            ExpressionUtils.extractConjunctionToSet(\n                                    ExpressionUtils.or(predicates.getPredicates().get(table))\n                            ),\n                            catalogRelation);\n                }\n            }\n            if (predicates.getPartitions() != null) {\n                if (!(table instanceof MTMVRelatedTableIf)) {\n                    return catalogRelation;\n                }\n                for (Map.Entry<BaseColInfo, Set<String>> filterTableEntry : predicates.getPartitions().entrySet()) {\n                    BaseColInfo relatedTableColumnInfo = filterTableEntry.getKey();\n                    if (!Objects.equals(new BaseTableInfo(table), relatedTableColumnInfo.getTableInfo())) {\n                        continue;\n                    }\n                    Slot partitionSlot = null;\n                    for (Slot slot : catalogRelation.getOutput()) {\n                        if (slot.getName().equals(relatedTableColumnInfo.getColName())) {\n                            partitionSlot = slot;\n                            break;\n                        }\n                    }\n                    if (partitionSlot == null) {\n                        predicates.setHandleSuccess(false);\n                        return catalogRelation;\n                    }\n                    // if partition has no data, doesn't add filter\n                    Set<PartitionItem> partitionHasDataItems = new HashSet<>();\n                    MTMVRelatedTableIf targetTable = (MTMVRelatedTableIf) table;\n                    for (String partitionName : filterTableEntry.getValue()) {\n                        if (targetTable instanceof OlapTable) {\n                            Partition partition = targetTable.getPartition(partitionName);\n                            if (partition == null) {\n                                // partition maybe deleted, skip it\n                                continue;\n                            }\n                            if (!((OlapTable) targetTable).selectNonEmptyPartitionIds(\n                                    Lists.newArrayList(partition.getId())).isEmpty()) {\n                                // Add filter only when partition has data when olap table\n                                partitionHasDataItems.add(\n                                        ((OlapTable) targetTable).getPartitionInfo().getItem(partition.getId()));\n                            }\n                        }\n                        if (targetTable instanceof ExternalTable) {\n                            PartitionItem partitionItem = ((ExternalTable) targetTable).getNameToPartitionItems(\n                                    MvccUtil.getSnapshotFromContext(targetTable)).get(partitionName);\n                            // Add filter only when partition has data when external table\n                            if (partitionItem != null) {\n                                partitionHasDataItems.add(partitionItem);\n                            }\n                        }\n                    }\n                    if (partitionHasDataItems.isEmpty()) {\n                        predicates.setNeedAddFilter(false);\n                    }\n                    if (!partitionHasDataItems.isEmpty()) {\n                        return new LogicalFilter<>(\n                                ExpressionUtils.extractConjunctionToSet(\n                                        ExpressionUtils.or(constructPredicates(partitionHasDataItems, partitionSlot))\n                                ),\n                                catalogRelation\n                        );\n                    }\n                }\n            }\n            return catalogRelation;\n        }\n    }\n\n    /**\n     * Predicate context, which support add predicate by expression or by partition name\n     * Add by predicates has high priority\n     */\n    public static class PredicateAddContext {\n\n        private final Map<TableIf, Set<Expression>> predicates;\n        private final Map<BaseColInfo, Set<String>> partitions;\n        private boolean handleSuccess = true;\n        // when add filter by partition, if partition has no data, doesn't need to add filter. should be false\n        private boolean needAddFilter = true;\n\n        public PredicateAddContext(Map<TableIf, Set<Expression>> predicates,\n                Map<BaseColInfo, Set<String>> partitions) {\n            this.predicates = predicates;\n            this.partitions = partitions;\n        }\n\n        public Map<TableIf, Set<Expression>> getPredicates() {\n            return predicates;\n        }\n\n        public Map<BaseColInfo, Set<String>> getPartitions() {\n            return partitions;\n        }\n\n        public boolean isEmpty() {\n            return predicates == null && partitions == null;\n        }\n\n        public boolean isHandleSuccess() {\n            return handleSuccess;\n        }\n\n        public void setHandleSuccess(boolean handleSuccess) {\n            this.handleSuccess = handleSuccess;\n        }\n\n        public boolean isNeedAddFilter() {\n            return needAddFilter;\n        }\n\n        public void setNeedAddFilter(boolean needAddFilter) {\n            this.needAddFilter = needAddFilter;\n        }\n    }\n}\n",
+      "excerpt_sha256": "8d02b2daa64cbb3ca23b241b347e28b05236da66a798d6610d402ad204b76ef0",
+      "line_start": 259,
+      "symbols": [
+        {
+          "term": "visitLogicalCTE",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "visitLogicalCTE",
+          "kind": "code_reference",
+          "line": 14,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false
+    }
+  ],
+  "producer_sha256": "fc3b5c874f3e3d9cc4275f304e7bcdf4a3677d8aba5dbd21257a4067fec60b1b",
+  "round_read_bytes": 18854,
+  "cumulative_read_bytes": 63625,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/UpdateMvByPartitionCommand.java",
+      "term": "visitLogicalCTE",
+      "candidate_targets": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/UpdateMvByPartitionCommand.java"
+      ],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

@@ -1,0 +1,805 @@
+{
+  "schema_version": "cirrodata.investigation-summary/v1",
+  "state": "insufficient_evidence_by_caller",
+  "reason": "Fixed four-read bound reached. Written declarations and calls do not establish actual guard inputs, runtime dispatch or complete FE/BE/authorization responsibility; preserve unknowns and stop.",
+  "source_binding": {
+    "run_id": "historical-auth-61631-v1",
+    "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+    "input_sha256": "161f059d4db4f3faf4dd80c4ba2560574dde18d496a807d8e6122b980e54a4bc"
+  },
+  "source_report_sha256": "030e40e61b252e34be6f48132472d542703d8bd64f7536c77f61ffa877ab0210",
+  "source_context": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java",
+      "blob_id": "9ed9daa08f8604df6c025f3ea98e3ebe91ba7ce4",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/RangerDorisAccessControllerFactory.java",
+      "blob_id": "28093ad7886ee7c2c9630655285e4a9d9efa123f",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisPlugin.java",
+      "blob_id": "0da65aaeb7f097f707e4d99c74a77e64b7ee16a1",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisResource.java",
+      "blob_id": "672c06ec2813dcbf803972bc6645a2a3829f04a0",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/RangerAccessController.java",
+      "blob_id": "7a2779b43b1c6b49f732f538c41e4f15778709dc",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/RangerDataMaskPolicy.java",
+      "blob_id": "91010f80cb378f060f74fb4333622f3f6376aeca",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+      "blob_id": "18ac63dc60084b19c01c04e7352d59af9835ddb4",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PlanPreprocessor.java",
+      "blob_id": "72858668bc512f199ac9a39181eabda2527fd451",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/AnalyzeCTE.java",
+      "blob_id": "4287e8ca7dea2cd17c460cfec1f361c7d6fd0c76",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/ExpressionRewrite.java",
+      "blob_id": "e41ce5c39925d9c06dcba918c22ea9cb1b25530b",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/CTEContext.java",
+      "blob_id": "f2266133b31baf4f32e3c1fd62c0e393aff10f91",
+      "inspection_status": "inspected_lexically"
+    }
+  ],
+  "read_facts": [
+    {
+      "fragment_report_sha256": "a684f45843d9858864b780e57c4844254de19b0c5e2f9460f5e43cb08b2c43c1",
+      "length": 8192,
+      "requested_length": 8192,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java",
+      "blob_id": "9ed9daa08f8604df6c025f3ea98e3ebe91ba7ce4",
+      "offset": 1971,
+      "line_start": 43,
+      "excerpt_sha256": "1e1957f55c91dbd4d4839a77466818de0a4cf4903f690e7f30e7293452aeb154",
+      "symbols": [
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "type_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "function_definition",
+          "line": 11,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "function_definition",
+          "line": 15,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "function_definition",
+          "line": 23,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "RangerDorisAccessController",
+          "kind": "code_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        }
+      ]
+    },
+    {
+      "fragment_report_sha256": "9dd34ab97e863ee8dd6d62aae6d1819a7c5b55fa69631f8ddf7ff670c78202d3",
+      "length": 7422,
+      "requested_length": 8192,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/CascadesContext.java",
+      "blob_id": "6980765049f37b3473b02741d1a15b80a18a5830",
+      "offset": 15540,
+      "line_start": 380,
+      "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297",
+      "symbols": [
+        {
+          "term": "setCteContext",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        }
+      ]
+    },
+    {
+      "fragment_report_sha256": "e3e78dfcaace94044f47230bba4042e51ead97e58f9fb0de8223b1439086e874",
+      "length": 2687,
+      "requested_length": 8192,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+      "blob_id": "18ac63dc60084b19c01c04e7352d59af9835ddb4",
+      "offset": 2717,
+      "line_start": 62,
+      "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3",
+      "symbols": [
+        {
+          "term": "visitLogicalSubQueryAlias",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        }
+      ]
+    },
+    {
+      "fragment_report_sha256": "8a79f8c122a658f620df31ac3284c2ecdc639619cf5978c294920bbddabcab53",
+      "length": 7037,
+      "requested_length": 8192,
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/UpdateMvByPartitionCommand.java",
+      "blob_id": "3ec8aa36f3b36367c691c61f69bb15ec6466f12c",
+      "offset": 11817,
+      "line_start": 259,
+      "excerpt_sha256": "8d02b2daa64cbb3ca23b241b347e28b05236da66a798d6610d402ad204b76ef0",
+      "symbols": [
+        {
+          "term": "visitLogicalCTE",
+          "kind": "function_definition",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "visitLogicalCTE",
+          "kind": "code_reference",
+          "line": 14,
+          "confidence": "lexical_only"
+        }
+      ]
+    }
+  ],
+  "fact_interpretation": "hash_bound_text_not_runtime_or_semantic_truth",
+  "caller_interpretations": [
+    {
+      "hypothesis_id": "f138343c4513cad8",
+      "evidence_sha256": "6a95fd80c26b63151a4d8f8ea8373ef647882db1d5583def033cf1b57917b9b0",
+      "feedback_state": "insufficient_evidence",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 1,
+        "terminated_blocked": 1
+      },
+      "events": [
+        {
+          "sequence": 2,
+          "action_sha256": "81d94e399b4e6a25333d0cfd717392105ea6e87b987abca0f01aef3f87ce5537",
+          "outcome": "inconclusive",
+          "fragment_report_sha256": "a684f45843d9858864b780e57c4844254de19b0c5e2f9460f5e43cb08b2c43c1",
+          "observation": "Read hash-bound fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java at byte 1971; written symbols are lexical facts. Frozen-input guards, actual dispatch and complete responsibility remain unverified.",
+          "selected_proposal_id": "eccd4497aa00bfb2242b6df385ee31d222fabe2bbd0de4b31ae07238445728f5",
+          "planned_action_sha256": "663b41e602ed8e4c3094479627b698e85d11a3977e30bc7e6dea9c50fbeb0231",
+          "fragment_request_sha256": "8df2ea811275930c29b1e8093b0cb26eb132e8d461415ab9f543aa4205b55c31",
+          "explanation_assessments": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "1e1957f55c91dbd4d4839a77466818de0a4cf4903f690e7f30e7293452aeb154"
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "1e1957f55c91dbd4d4839a77466818de0a4cf4903f690e7f30e7293452aeb154"
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "1e1957f55c91dbd4d4839a77466818de0a4cf4903f690e7f30e7293452aeb154"
+            }
+          ],
+          "termination_reason": null,
+          "caller_disposition": null
+        },
+        {
+          "sequence": 10,
+          "action_sha256": "b95ad11cd5ed3f31c894dcad4ce99d4e9dd162779a474429d4218976e0349e14",
+          "outcome": "terminated_blocked",
+          "fragment_report_sha256": null,
+          "observation": null,
+          "selected_proposal_id": null,
+          "planned_action_sha256": "f4418616b1088a745bd8bdf7f5f5ab13dc0d19c6c1d75372f907e7586c851d39",
+          "fragment_request_sha256": "8df2ea811275930c29b1e8093b0cb26eb132e8d461415ab9f543aa4205b55c31",
+          "explanation_assessments": [],
+          "termination_reason": "Fixed four-read bound reached. Written declarations and calls do not establish actual guard inputs, runtime dispatch or complete FE/BE/authorization responsibility; preserve unknowns and stop.",
+          "caller_disposition": "insufficient_evidence"
+        }
+      ],
+      "next_check": "form_a_new_bounded_question_for_the_remaining_gap",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "81d94e399b4e6a25333d0cfd717392105ea6e87b987abca0f01aef3f87ce5537",
+              "fragment_report_sha256": "a684f45843d9858864b780e57c4844254de19b0c5e2f9460f5e43cb08b2c43c1",
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "1e1957f55c91dbd4d4839a77466818de0a4cf4903f690e7f30e7293452aeb154"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "81d94e399b4e6a25333d0cfd717392105ea6e87b987abca0f01aef3f87ce5537",
+              "fragment_report_sha256": "a684f45843d9858864b780e57c4844254de19b0c5e2f9460f5e43cb08b2c43c1",
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "1e1957f55c91dbd4d4839a77466818de0a4cf4903f690e7f30e7293452aeb154"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [
+            {
+              "action_sha256": "81d94e399b4e6a25333d0cfd717392105ea6e87b987abca0f01aef3f87ce5537",
+              "fragment_report_sha256": "a684f45843d9858864b780e57c4844254de19b0c5e2f9460f5e43cb08b2c43c1",
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "1e1957f55c91dbd4d4839a77466818de0a4cf4903f690e7f30e7293452aeb154"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "9664dc5dbb9b657b",
+      "evidence_sha256": "4dc5934a4b809b29a890cc50ddbf22433c18649217ba3eeb08bb792f1416de3c",
+      "feedback_state": "insufficient_evidence",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 1,
+        "terminated_blocked": 0
+      },
+      "events": [
+        {
+          "sequence": 4,
+          "action_sha256": "bb27d9b27d3664fac9b4942b364a37ee62775c299db707f285861dc4b92151e8",
+          "outcome": "inconclusive",
+          "fragment_report_sha256": "9dd34ab97e863ee8dd6d62aae6d1819a7c5b55fa69631f8ddf7ff670c78202d3",
+          "observation": "Read hash-bound fe/fe-core/src/main/java/org/apache/doris/nereids/CascadesContext.java at byte 15540; written symbols are lexical facts. Frozen-input guards, actual dispatch and complete responsibility remain unverified.",
+          "selected_proposal_id": "0db535cf64da7120d2d0eb8ad41ade8cbbbc0eca7ebcc05e2492bd574e934179",
+          "planned_action_sha256": "58c13ca1a9e526a7a3d7d9762ce062392d3ad25c250655579a03052b6552ef42",
+          "fragment_request_sha256": "675a2f2b3d0bec91e6802db79f899e89187ffc99b40e1d145a1542aa09cc7dce",
+          "explanation_assessments": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+            }
+          ],
+          "termination_reason": null,
+          "caller_disposition": null
+        }
+      ],
+      "next_check": "form_a_new_bounded_question_for_the_remaining_gap",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "bb27d9b27d3664fac9b4942b364a37ee62775c299db707f285861dc4b92151e8",
+              "fragment_report_sha256": "9dd34ab97e863ee8dd6d62aae6d1819a7c5b55fa69631f8ddf7ff670c78202d3",
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "bb27d9b27d3664fac9b4942b364a37ee62775c299db707f285861dc4b92151e8",
+              "fragment_report_sha256": "9dd34ab97e863ee8dd6d62aae6d1819a7c5b55fa69631f8ddf7ff670c78202d3",
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [
+            {
+              "action_sha256": "bb27d9b27d3664fac9b4942b364a37ee62775c299db707f285861dc4b92151e8",
+              "fragment_report_sha256": "9dd34ab97e863ee8dd6d62aae6d1819a7c5b55fa69631f8ddf7ff670c78202d3",
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "521ccc84a7844995",
+      "evidence_sha256": "feef3f43e712954d712f365dc8f0d5dfac42b449952f8d79d13eba545662b931",
+      "feedback_state": "insufficient_evidence",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 1,
+        "terminated_blocked": 0
+      },
+      "events": [
+        {
+          "sequence": 6,
+          "action_sha256": "a77db62e5f185458428d59b17e2cf4ce2c44b3f359ee5808736b5073289a0c7f",
+          "outcome": "inconclusive",
+          "fragment_report_sha256": "e3e78dfcaace94044f47230bba4042e51ead97e58f9fb0de8223b1439086e874",
+          "observation": "Read hash-bound fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java at byte 2717; written symbols are lexical facts. Frozen-input guards, actual dispatch and complete responsibility remain unverified.",
+          "selected_proposal_id": "52babd3c299bd6466fcb68eab461e7df0f8e9abe12a7273b1b6700036073b0e9",
+          "planned_action_sha256": "f5596cc345c62e9ce6e9504fb2d5c03f3b4f55eb9d54b09e1b4774af4c3636ef",
+          "fragment_request_sha256": "1b5b215adc2a8f8979f108ede1d3f8449b3de9f3fc45f6504ae43531c9621989",
+          "explanation_assessments": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3"
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3"
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3"
+            }
+          ],
+          "termination_reason": null,
+          "caller_disposition": null
+        }
+      ],
+      "next_check": "form_a_new_bounded_question_for_the_remaining_gap",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "a77db62e5f185458428d59b17e2cf4ce2c44b3f359ee5808736b5073289a0c7f",
+              "fragment_report_sha256": "e3e78dfcaace94044f47230bba4042e51ead97e58f9fb0de8223b1439086e874",
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "a77db62e5f185458428d59b17e2cf4ce2c44b3f359ee5808736b5073289a0c7f",
+              "fragment_report_sha256": "e3e78dfcaace94044f47230bba4042e51ead97e58f9fb0de8223b1439086e874",
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [
+            {
+              "action_sha256": "a77db62e5f185458428d59b17e2cf4ce2c44b3f359ee5808736b5073289a0c7f",
+              "fragment_report_sha256": "e3e78dfcaace94044f47230bba4042e51ead97e58f9fb0de8223b1439086e874",
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "6eb304eef1c9e0f9",
+      "evidence_sha256": "bf131fa3b260e9010119968b46c14e99bbf53dd21978eeeb97436d21617bf530",
+      "feedback_state": "insufficient_evidence",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 1,
+        "terminated_blocked": 0
+      },
+      "events": [
+        {
+          "sequence": 8,
+          "action_sha256": "78500a08f7d5753cef5cc538acef17a58657561f810036a543ebc710b64eaf4a",
+          "outcome": "inconclusive",
+          "fragment_report_sha256": "8a79f8c122a658f620df31ac3284c2ecdc639619cf5978c294920bbddabcab53",
+          "observation": "Read hash-bound fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/UpdateMvByPartitionCommand.java at byte 11817; written symbols are lexical facts. Frozen-input guards, actual dispatch and complete responsibility remain unverified.",
+          "selected_proposal_id": "a939795b646eeb8b200fcd3036475f5689c0eee050db033bb4e4dc40c4a980d9",
+          "planned_action_sha256": "92129567a86b658cee4014cb3398aa9e0328b904030b2548c13db4b53f0ec108",
+          "fragment_request_sha256": "dbdc5a587bae1e2c190f6ed838ac59cbe33df9cde61aafb07cd2dfdcea1d7d9e",
+          "explanation_assessments": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "8d02b2daa64cbb3ca23b241b347e28b05236da66a798d6610d402ad204b76ef0"
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "8d02b2daa64cbb3ca23b241b347e28b05236da66a798d6610d402ad204b76ef0"
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "8d02b2daa64cbb3ca23b241b347e28b05236da66a798d6610d402ad204b76ef0"
+            }
+          ],
+          "termination_reason": null,
+          "caller_disposition": null
+        }
+      ],
+      "next_check": "form_a_new_bounded_question_for_the_remaining_gap",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "78500a08f7d5753cef5cc538acef17a58657561f810036a543ebc710b64eaf4a",
+              "fragment_report_sha256": "8a79f8c122a658f620df31ac3284c2ecdc639619cf5978c294920bbddabcab53",
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "8d02b2daa64cbb3ca23b241b347e28b05236da66a798d6610d402ad204b76ef0"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "78500a08f7d5753cef5cc538acef17a58657561f810036a543ebc710b64eaf4a",
+              "fragment_report_sha256": "8a79f8c122a658f620df31ac3284c2ecdc639619cf5978c294920bbddabcab53",
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "8d02b2daa64cbb3ca23b241b347e28b05236da66a798d6610d402ad204b76ef0"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [
+            {
+              "action_sha256": "78500a08f7d5753cef5cc538acef17a58657561f810036a543ebc710b64eaf4a",
+              "fragment_report_sha256": "8a79f8c122a658f620df31ac3284c2ecdc639619cf5978c294920bbddabcab53",
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "8d02b2daa64cbb3ca23b241b347e28b05236da66a798d6610d402ad204b76ef0"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "c5b6f314809c9e37",
+      "evidence_sha256": "40f8c7ca6b3fec3e70dc293ce52db23a81f8b5c119dfc89d4e09d51168e0af33",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "4185d85ba01044c9",
+      "evidence_sha256": "7659de8daa5f698b1aeaa78036ca58cc4a0856ee4d6dc88abc2f3e192f45a402",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "04e69d73a1e0e0eb",
+      "evidence_sha256": "15bf4867016373b147704394a03c6bf215326f3fdb998464953c814cb6eb7edb",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "af1fab5579b94010",
+      "evidence_sha256": "535965eab798be55502054404a8e1fa610168a591888f906c2e79ad5d9a1d54b",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    }
+  ],
+  "gaps": [
+    {
+      "kind": "dependency_reachability_unverified",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/authorizer/ranger/doris/RangerDorisAccessController.java",
+      "fragment_report_sha256": "a684f45843d9858864b780e57c4844254de19b0c5e2f9460f5e43cb08b2c43c1",
+      "excerpt_sha256": "1e1957f55c91dbd4d4839a77466818de0a4cf4903f690e7f30e7293452aeb154",
+      "reason": "Written declaration is not authorization, lifecycle or runtime dispatch proof.",
+      "stop_reason": "Frozen-input guards, actual caller and read/write keys require evidence before assigning responsibility."
+    },
+    {
+      "kind": "dependency_reachability_unverified",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/CascadesContext.java",
+      "fragment_report_sha256": "9dd34ab97e863ee8dd6d62aae6d1819a7c5b55fa69631f8ddf7ff670c78202d3",
+      "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297",
+      "reason": "Written declaration is not authorization, lifecycle or runtime dispatch proof.",
+      "stop_reason": "Frozen-input guards, actual caller and read/write keys require evidence before assigning responsibility."
+    },
+    {
+      "kind": "dependency_reachability_unverified",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/processor/pre/PullUpSubqueryAliasToCTE.java",
+      "fragment_report_sha256": "e3e78dfcaace94044f47230bba4042e51ead97e58f9fb0de8223b1439086e874",
+      "excerpt_sha256": "93d19f199f14d5613e9c441b65ed996f25aa65be6ad480cd651c9efd859627c3",
+      "reason": "Written declaration is not authorization, lifecycle or runtime dispatch proof.",
+      "stop_reason": "Frozen-input guards, actual caller and read/write keys require evidence before assigning responsibility."
+    },
+    {
+      "kind": "dependency_reachability_unverified",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/UpdateMvByPartitionCommand.java",
+      "fragment_report_sha256": "8a79f8c122a658f620df31ac3284c2ecdc639619cf5978c294920bbddabcab53",
+      "excerpt_sha256": "8d02b2daa64cbb3ca23b241b347e28b05236da66a798d6610d402ad204b76ef0",
+      "reason": "Written declaration is not authorization, lifecycle or runtime dispatch proof.",
+      "stop_reason": "Frozen-input guards, actual caller and read/write keys require evidence before assigning responsibility."
+    }
+  ],
+  "next_requests": [],
+  "stop_reason": "Fixed four-read bound reached. Written declarations and calls do not establish actual guard inputs, runtime dispatch or complete FE/BE/authorization responsibility; preserve unknowns and stop.",
+  "cost": {
+    "completed_rounds": 4,
+    "charged_read_bytes": 63625,
+    "charged_cache_read_bytes": 0,
+    "unreported_read_bytes": 0,
+    "remaining_read_bytes": 16713591
+  },
+  "read_only": true,
+  "independent_review": false,
+  "root_cause_confirmed": false,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false
+}

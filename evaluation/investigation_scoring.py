@@ -62,7 +62,8 @@ def validate_protocol(reader, ref):
     return data
 
 
-def score_separated(label, arm, top_k):
+def score_separated(label, arm, top_k, *, role_classifier=None):
+    classify_test = is_test_path if role_classifier is None else role_classifier
     if top_k != 5:
         raise ValueError('frozen source top-5 required')
     ranked = []
@@ -74,7 +75,7 @@ def score_separated(label, arm, top_k):
         if path in approved_blobs and item['blob_id'] != approved_blobs[path]:
             raise ValueError('retrieved source differs from approved blob')
         if item['kind'] == 'source':
-            if is_test_path(path):
+            if classify_test(path):
                 raise ValueError('test path cannot be scored as a production source')
             parent = path.rpartition('/')[0] or '.'
             if parent not in ranked:
@@ -82,20 +83,20 @@ def score_separated(label, arm, top_k):
             if parent in ranked[:top_k]:
                 selected.add(path)
         else:
-            if not is_test_path(path):
+            if not classify_test(path):
                 raise ValueError('test kind requires a test path')
             test_paths.add(path)
     for item in arm.get('test_evidence', []):
         path = item['path']
         if path in approved_blobs and item['blob_id'] != approved_blobs[path]:
             raise ValueError('retrieved test evidence differs from approved blob')
-        if not is_test_path(path):
+        if not classify_test(path):
             raise ValueError('non-test path cannot enter the test evidence channel')
         test_paths.add(path)
     alternatives = []
     for group in label['responsibility_groups']:
         necessary = set(group['required_files'] + group['required_companions'])
-        tests = {p for p in necessary if is_test_path(p)}
+        tests = {p for p in necessary if classify_test(p)}
         sources = necessary - tests
         if not sources:
             raise ValueError('a responsibility alternative requires production source')

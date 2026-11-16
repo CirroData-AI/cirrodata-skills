@@ -1,0 +1,872 @@
+{
+  "schema_version": "cirrodata.investigation-summary/v1",
+  "state": "insufficient_evidence_by_caller",
+  "reason": "Fixed four-read bound reached. Written declarations and calls do not establish actual guard inputs, runtime dispatch or complete FE/BE/authorization responsibility; preserve unknowns and stop.",
+  "source_binding": {
+    "run_id": "development-68716-41-v1",
+    "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "input_sha256": "e83c6b30521d9ca2fc06b003b04968ea831f2676749c9db06fced28bc3a20d4e"
+  },
+  "source_report_sha256": "5ce243fa0cccf9ada84d430c1b34062e6d7e733ffe7367828a68fecfeae643fb",
+  "source_context": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+      "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+      "blob_id": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+      "blob_id": "6fbc931341d5498fc054972292be3095e38d4b08",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+      "blob_id": "4ffc24fdb19a2c52f75156e4731f2f71cafb307e",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+      "blob_id": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+      "blob_id": "a727d4386f774ac30e72e2389fac5eb660d27373",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+      "blob_id": "6a08bfab63a5ab22d1849c57f8999850022eb1b8",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+      "blob_id": "5aa46f8a57b10a9f32a32fbc5323098e0e3b5d58",
+      "inspection_status": "deferred_budget"
+    },
+    {
+      "path": "be/src/exprs/function/function_string_search.cpp",
+      "blob_id": "a7e3fa0cbf3b977563a70c5fc262f3117944d7f8",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java",
+      "blob_id": "ef9a823fd01e3199c19cf47d2d432355a2099f36",
+      "inspection_status": "inspected_lexically"
+    },
+    {
+      "path": "be/src/exec/sink/vrow_distribution.cpp",
+      "blob_id": "460467d74e1c1bb170a57c23d11cdbd7c97f28b7",
+      "inspection_status": "deferred_budget"
+    }
+  ],
+  "read_facts": [
+    {
+      "fragment_report_sha256": "477a387114cc33f4d0e030fe40cca2e40bda5a198ddcf09126a683b36992ac8a",
+      "length": 1979,
+      "requested_length": 16384,
+      "path": "regression-test/suites/function_p0/test_substring_index.groovy",
+      "blob_id": "cd094c396afb844a03e15cc95778f615de69b7b6",
+      "offset": 3250,
+      "line_start": 83,
+      "excerpt_sha256": "5a26dbbde5e10cc4cf4c2600ea50b3dcf885a3de06c5c93d73f5b5254370c28b",
+      "symbols": [
+        {
+          "term": "substring_index",
+          "kind": "code_reference",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "code_reference",
+          "line": 13,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "code_reference",
+          "line": 25,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "code_reference",
+          "line": 37,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "code_reference",
+          "line": 46,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "code_reference",
+          "line": 47,
+          "confidence": "lexical_only"
+        }
+      ]
+    },
+    {
+      "fragment_report_sha256": "58fc8395109278cce30b9ac381e105e9dff12b7bc8a06dabdc7e9587aa7ee662",
+      "length": 507,
+      "requested_length": 16384,
+      "path": "regression-test/suites/nereids_function_p0/scalar_function/S.groovy",
+      "blob_id": "cce6d4ac83e7b1024bff75edc49c14c26fb551fe",
+      "offset": 27378,
+      "line_start": 259,
+      "excerpt_sha256": "06521565a2da7ac3c368da892525b8708fb739def7ff20d5aa7c009fdb82ead3",
+      "symbols": [
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 3,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 4,
+          "confidence": "lexical_only"
+        }
+      ]
+    },
+    {
+      "fragment_report_sha256": "98cfda7d9204bfe8ad1fc61db40afaf87e9cc98a412d42a00284dc19977f44c5",
+      "length": 16384,
+      "requested_length": 16384,
+      "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "blob_id": "6e68587f8fefc3695aa428421a5fee5877300bf0",
+      "offset": 82500,
+      "line_start": 1372,
+      "excerpt_sha256": "02b71ab7437a7d6aab136c114a71b2832ee01c357a1b05904d0b7e7f011c611f",
+      "symbols": [
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 3,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 4,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 5,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "substring_index",
+          "kind": "string_reference",
+          "line": 6,
+          "confidence": "lexical_only"
+        }
+      ]
+    },
+    {
+      "fragment_report_sha256": "cbe0f272ef3152a05ac2e60c65ea5a86c4a8d75e8db0ed1f66b9945481d9e38a",
+      "length": 16384,
+      "requested_length": 16384,
+      "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "blob_id": "6e68587f8fefc3695aa428421a5fee5877300bf0",
+      "offset": 1029,
+      "line_start": 24,
+      "excerpt_sha256": "ea1f1222a17ec603d20dfc10aa4e2915cddda5a0a0506e5b866fc79bb6bf16f5",
+      "symbols": [
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 1,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 2,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 3,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 4,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 5,
+          "confidence": "lexical_only"
+        },
+        {
+          "term": "testFoldConst",
+          "kind": "code_reference",
+          "line": 6,
+          "confidence": "lexical_only"
+        }
+      ]
+    }
+  ],
+  "fact_interpretation": "hash_bound_text_not_runtime_or_semantic_truth",
+  "caller_interpretations": [
+    {
+      "hypothesis_id": "c6a6795ea4a46589",
+      "evidence_sha256": "c00defcc86d31f34c8f8a175845e052a63a2d1b960e08701ea047655f2b1e681",
+      "feedback_state": "insufficient_evidence",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 1,
+        "terminated_blocked": 1
+      },
+      "events": [
+        {
+          "sequence": 2,
+          "action_sha256": "2cf1f4ec62e9dd30cbfa4b3e69ae34541943136fdfa02d650f8d280edce0d661",
+          "outcome": "inconclusive",
+          "fragment_report_sha256": "477a387114cc33f4d0e030fe40cca2e40bda5a198ddcf09126a683b36992ac8a",
+          "observation": "Read hash-bound regression-test/suites/function_p0/test_substring_index.groovy at byte 3250; written symbols are lexical facts. Frozen-input guards, actual dispatch and complete responsibility remain unverified.",
+          "selected_proposal_id": "48cffb3954a973b025a70ebfd1636a8506c33f2d37a628e5be0eb5720f1dfbf7",
+          "planned_action_sha256": "cac6308c62fefc2b3f43c5b7524cfe16ff94f4c82527326027305f5040dbc39f",
+          "fragment_request_sha256": "28bdb27f7b5128c0ea5b019379e24de1b5c2b090784baeb2a9aa15e8ab641313",
+          "explanation_assessments": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "5a26dbbde5e10cc4cf4c2600ea50b3dcf885a3de06c5c93d73f5b5254370c28b"
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "5a26dbbde5e10cc4cf4c2600ea50b3dcf885a3de06c5c93d73f5b5254370c28b"
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "5a26dbbde5e10cc4cf4c2600ea50b3dcf885a3de06c5c93d73f5b5254370c28b"
+            }
+          ],
+          "termination_reason": null,
+          "caller_disposition": null
+        },
+        {
+          "sequence": 10,
+          "action_sha256": "a3415098d20dd68808ae8bc4a8f696dbac31a5deba2bca8081fca01774aecf0e",
+          "outcome": "terminated_blocked",
+          "fragment_report_sha256": null,
+          "observation": null,
+          "selected_proposal_id": null,
+          "planned_action_sha256": "b68b9a088a280bb9d997dcc82df90b12611c44a934b93498ec2fc9660d750b4b",
+          "fragment_request_sha256": "28bdb27f7b5128c0ea5b019379e24de1b5c2b090784baeb2a9aa15e8ab641313",
+          "explanation_assessments": [],
+          "termination_reason": "Fixed four-read bound reached. Written declarations and calls do not establish actual guard inputs, runtime dispatch or complete FE/BE/authorization responsibility; preserve unknowns and stop.",
+          "caller_disposition": "insufficient_evidence"
+        }
+      ],
+      "next_check": "form_a_new_bounded_question_for_the_remaining_gap",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "2cf1f4ec62e9dd30cbfa4b3e69ae34541943136fdfa02d650f8d280edce0d661",
+              "fragment_report_sha256": "477a387114cc33f4d0e030fe40cca2e40bda5a198ddcf09126a683b36992ac8a",
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "5a26dbbde5e10cc4cf4c2600ea50b3dcf885a3de06c5c93d73f5b5254370c28b"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "2cf1f4ec62e9dd30cbfa4b3e69ae34541943136fdfa02d650f8d280edce0d661",
+              "fragment_report_sha256": "477a387114cc33f4d0e030fe40cca2e40bda5a198ddcf09126a683b36992ac8a",
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "5a26dbbde5e10cc4cf4c2600ea50b3dcf885a3de06c5c93d73f5b5254370c28b"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [
+            {
+              "action_sha256": "2cf1f4ec62e9dd30cbfa4b3e69ae34541943136fdfa02d650f8d280edce0d661",
+              "fragment_report_sha256": "477a387114cc33f4d0e030fe40cca2e40bda5a198ddcf09126a683b36992ac8a",
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "5a26dbbde5e10cc4cf4c2600ea50b3dcf885a3de06c5c93d73f5b5254370c28b"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "2a3ec5d746d72d22",
+      "evidence_sha256": "444e947a03b34ec9d1cef05aac938de2718e9f17e28c59640e633329f05c99b8",
+      "feedback_state": "insufficient_evidence",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 1,
+        "terminated_blocked": 0
+      },
+      "events": [
+        {
+          "sequence": 4,
+          "action_sha256": "4745b6a0949de422f4076f1665fe694b60549a357116d7aa3182cb71b5b94b84",
+          "outcome": "inconclusive",
+          "fragment_report_sha256": "58fc8395109278cce30b9ac381e105e9dff12b7bc8a06dabdc7e9587aa7ee662",
+          "observation": "Read hash-bound regression-test/suites/nereids_function_p0/scalar_function/S.groovy at byte 27378; written symbols are lexical facts. Frozen-input guards, actual dispatch and complete responsibility remain unverified.",
+          "selected_proposal_id": "384b6d0210617e37454b560703fcf89c72b0116bb116fd4895354f189a72882b",
+          "planned_action_sha256": "f254dc4540e27e4ceafc87e67e11ea02ea6249752044379e2da13ad4cf19b7ed",
+          "fragment_request_sha256": "be05b03fec098c97e2f044b2eb57bce601c2975708c37d9aaa9dd449fbb2b29a",
+          "explanation_assessments": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "06521565a2da7ac3c368da892525b8708fb739def7ff20d5aa7c009fdb82ead3"
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "06521565a2da7ac3c368da892525b8708fb739def7ff20d5aa7c009fdb82ead3"
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "06521565a2da7ac3c368da892525b8708fb739def7ff20d5aa7c009fdb82ead3"
+            }
+          ],
+          "termination_reason": null,
+          "caller_disposition": null
+        }
+      ],
+      "next_check": "form_a_new_bounded_question_for_the_remaining_gap",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "4745b6a0949de422f4076f1665fe694b60549a357116d7aa3182cb71b5b94b84",
+              "fragment_report_sha256": "58fc8395109278cce30b9ac381e105e9dff12b7bc8a06dabdc7e9587aa7ee662",
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "06521565a2da7ac3c368da892525b8708fb739def7ff20d5aa7c009fdb82ead3"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "4745b6a0949de422f4076f1665fe694b60549a357116d7aa3182cb71b5b94b84",
+              "fragment_report_sha256": "58fc8395109278cce30b9ac381e105e9dff12b7bc8a06dabdc7e9587aa7ee662",
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "06521565a2da7ac3c368da892525b8708fb739def7ff20d5aa7c009fdb82ead3"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [
+            {
+              "action_sha256": "4745b6a0949de422f4076f1665fe694b60549a357116d7aa3182cb71b5b94b84",
+              "fragment_report_sha256": "58fc8395109278cce30b9ac381e105e9dff12b7bc8a06dabdc7e9587aa7ee662",
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "06521565a2da7ac3c368da892525b8708fb739def7ff20d5aa7c009fdb82ead3"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "cf2e0edbf0875e8b",
+      "evidence_sha256": "6b4023928bdc0821642c2f1da60a29ff10f57375abff43fc6f50b0cc5557001f",
+      "feedback_state": "insufficient_evidence",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 2,
+        "terminated_blocked": 0
+      },
+      "events": [
+        {
+          "sequence": 6,
+          "action_sha256": "9a94e4e4d745762bf77ec0a09b64d432dda51c8a044f6e6304b585007ce80f8b",
+          "outcome": "inconclusive",
+          "fragment_report_sha256": "98cfda7d9204bfe8ad1fc61db40afaf87e9cc98a412d42a00284dc19977f44c5",
+          "observation": "Read hash-bound regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy at byte 82500; written symbols are lexical facts. Frozen-input guards, actual dispatch and complete responsibility remain unverified.",
+          "selected_proposal_id": "21ae4db36cdccee063f28f98a70fc93d526d4c6ecdab90b55ea7df738d57b626",
+          "planned_action_sha256": "c7021d5bbc7549fc27e12fcd6723bf9bd1942d05b22bb221227ee1f86ae61d71",
+          "fragment_request_sha256": "a51e8a6aab06ffbfe65a1c0dd6fab72792ab6fa67249b5ab58388e54636481b0",
+          "explanation_assessments": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "02b71ab7437a7d6aab136c114a71b2832ee01c357a1b05904d0b7e7f011c611f"
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "02b71ab7437a7d6aab136c114a71b2832ee01c357a1b05904d0b7e7f011c611f"
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "02b71ab7437a7d6aab136c114a71b2832ee01c357a1b05904d0b7e7f011c611f"
+            }
+          ],
+          "termination_reason": null,
+          "caller_disposition": null
+        },
+        {
+          "sequence": 8,
+          "action_sha256": "7ce38122b697bc8bfebf798cffb0db8f5230294c4d589882b8e21283b4cd305b",
+          "outcome": "inconclusive",
+          "fragment_report_sha256": "cbe0f272ef3152a05ac2e60c65ea5a86c4a8d75e8db0ed1f66b9945481d9e38a",
+          "observation": "Read hash-bound regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy at byte 1029; written symbols are lexical facts. Frozen-input guards, actual dispatch and complete responsibility remain unverified.",
+          "selected_proposal_id": "4ca4fdb5614aafe5775ab022670ea1c2861596566d7aed7baeec55b1845460c8",
+          "planned_action_sha256": "204cce9a7da4c53ba7b2307642bf975ce186117601084962b32a4bc7e98e026a",
+          "fragment_request_sha256": "61085605e90b94f77cb596baa3e37a6310d30d86041507de10271fcb64034354",
+          "explanation_assessments": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "ea1f1222a17ec603d20dfc10aa4e2915cddda5a0a0506e5b866fc79bb6bf16f5"
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "ea1f1222a17ec603d20dfc10aa4e2915cddda5a0a0506e5b866fc79bb6bf16f5"
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "ea1f1222a17ec603d20dfc10aa4e2915cddda5a0a0506e5b866fc79bb6bf16f5"
+            }
+          ],
+          "termination_reason": null,
+          "caller_disposition": null
+        }
+      ],
+      "next_check": "form_a_new_bounded_question_for_the_remaining_gap",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "9a94e4e4d745762bf77ec0a09b64d432dda51c8a044f6e6304b585007ce80f8b",
+              "fragment_report_sha256": "98cfda7d9204bfe8ad1fc61db40afaf87e9cc98a412d42a00284dc19977f44c5",
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "02b71ab7437a7d6aab136c114a71b2832ee01c357a1b05904d0b7e7f011c611f"
+            },
+            {
+              "action_sha256": "7ce38122b697bc8bfebf798cffb0db8f5230294c4d589882b8e21283b4cd305b",
+              "fragment_report_sha256": "cbe0f272ef3152a05ac2e60c65ea5a86c4a8d75e8db0ed1f66b9945481d9e38a",
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "ea1f1222a17ec603d20dfc10aa4e2915cddda5a0a0506e5b866fc79bb6bf16f5"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [
+            {
+              "action_sha256": "9a94e4e4d745762bf77ec0a09b64d432dda51c8a044f6e6304b585007ce80f8b",
+              "fragment_report_sha256": "98cfda7d9204bfe8ad1fc61db40afaf87e9cc98a412d42a00284dc19977f44c5",
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "02b71ab7437a7d6aab136c114a71b2832ee01c357a1b05904d0b7e7f011c611f"
+            },
+            {
+              "action_sha256": "7ce38122b697bc8bfebf798cffb0db8f5230294c4d589882b8e21283b4cd305b",
+              "fragment_report_sha256": "cbe0f272ef3152a05ac2e60c65ea5a86c4a8d75e8db0ed1f66b9945481d9e38a",
+              "explanation_id": "declared_target_owns_behavior",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "ea1f1222a17ec603d20dfc10aa4e2915cddda5a0a0506e5b866fc79bb6bf16f5"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [
+            {
+              "action_sha256": "9a94e4e4d745762bf77ec0a09b64d432dda51c8a044f6e6304b585007ce80f8b",
+              "fragment_report_sha256": "98cfda7d9204bfe8ad1fc61db40afaf87e9cc98a412d42a00284dc19977f44c5",
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "02b71ab7437a7d6aab136c114a71b2832ee01c357a1b05904d0b7e7f011c611f"
+            },
+            {
+              "action_sha256": "7ce38122b697bc8bfebf798cffb0db8f5230294c4d589882b8e21283b4cd305b",
+              "fragment_report_sha256": "cbe0f272ef3152a05ac2e60c65ea5a86c4a8d75e8db0ed1f66b9945481d9e38a",
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "state": "unknown",
+              "reason": "This bounded text alone does not verify the competing runtime responsibility.",
+              "fragment_index": 0,
+              "excerpt_sha256": "ea1f1222a17ec603d20dfc10aa4e2915cddda5a0a0506e5b866fc79bb6bf16f5"
+            }
+          ],
+          "status": "caller_assessment_requires_review",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "ddaa058cd35d531e",
+      "evidence_sha256": "c4e67eae53e00d7bdef5dd4ccc6aba0d9b486ca3fb26ca13c2cb247a2cb909d4",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "dff916c2fd530b60",
+      "evidence_sha256": "0b1c872f813f6e14572b66cd4bf03e3e3362b1f0129f610de9efecf4c08ea3b4",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "43c04e61cf22af3e",
+      "evidence_sha256": "3057d31352e516d2f9f460645ba27c3e17336eaedd0af9389e5d10d00c34460e",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "1eb46dcd4c50dc9d",
+      "evidence_sha256": "7b6c11735ac24ff1b71dcc5ff5ef98480e45f5ca25a8b3d870be9bf699a0e8af",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    },
+    {
+      "hypothesis_id": "6f9e902e0c76af1c",
+      "evidence_sha256": "f3ffe43615f986087fcd033ffa1052e5d38b51fef6281c90d6f4687ae235dd7b",
+      "feedback_state": "not_investigated",
+      "counts": {
+        "supports": 0,
+        "refutes": 0,
+        "inconclusive": 0,
+        "terminated_blocked": 0
+      },
+      "events": [],
+      "next_check": "inspect_existing_bounded_question",
+      "explanations": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "history": [],
+          "status": "not_assessed",
+          "automatic_rejection": false,
+          "independent_review": false
+        }
+      ],
+      "root_cause_confirmed": false,
+      "independent_review": false
+    }
+  ],
+  "gaps": [
+    {
+      "kind": "helper_declaration_or_semantics_unresolved",
+      "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "fragment_report_sha256": "cbe0f272ef3152a05ac2e60c65ea5a86c4a8d75e8db0ed1f66b9945481d9e38a",
+      "excerpt_sha256": "ea1f1222a17ec603d20dfc10aa4e2915cddda5a0a0506e5b866fc79bb6bf16f5",
+      "reason": "local_declaration_missing_or_ambiguous",
+      "stop_reason": "No unique helper declaration in the verified excerpt; stop this direction until an exact target is supplied.",
+      "selected_proposal_id": "4ca4fdb5614aafe5775ab022670ea1c2861596566d7aed7baeec55b1845460c8"
+    },
+    {
+      "kind": "initial_body_not_read",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+      "blob_id": "5aa46f8a57b10a9f32a32fbc5323098e0e3b5d58",
+      "next_proposal_ids": [],
+      "reason": "deferred_budget",
+      "stop_reason": "No exact generated request remains; stop this direction pending a bounded source address."
+    },
+    {
+      "kind": "initial_body_not_read",
+      "path": "be/src/exec/sink/vrow_distribution.cpp",
+      "blob_id": "460467d74e1c1bb170a57c23d11cdbd7c97f28b7",
+      "next_proposal_ids": [],
+      "reason": "deferred_budget",
+      "stop_reason": "No exact generated request remains; stop this direction pending a bounded source address."
+    }
+  ],
+  "next_requests": [],
+  "stop_reason": "Fixed four-read bound reached. Written declarations and calls do not establish actual guard inputs, runtime dispatch or complete FE/BE/authorization responsibility; preserve unknowns and stop.",
+  "cost": {
+    "completed_rounds": 4,
+    "charged_read_bytes": 174107,
+    "charged_cache_read_bytes": 140993,
+    "unreported_read_bytes": 0,
+    "remaining_read_bytes": 16603109
+  },
+  "read_only": true,
+  "independent_review": false,
+  "root_cause_confirmed": false,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false
+}
