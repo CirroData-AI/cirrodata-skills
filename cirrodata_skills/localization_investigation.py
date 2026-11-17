@@ -410,6 +410,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     # Git objects, not working-tree bytes or historical patches, bind each clue.
     inspected_paths = set()
     physically_read_paths = set()
+    source_read_bytes = {}
     companion_paths = set()
     companion_depth = {}
     business_priority_paths = set()
@@ -483,6 +484,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
             content = git_output(repo, "cat-file", "blob", blob)
             physically_read_paths.add(path)
+            source_read_bytes[path] = len(content)
             inspected_bytes += len(content)
             inspected_files += 1
             text = content.decode("utf-8", errors="replace")
@@ -681,6 +683,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       | set(features["conversion_target_types"][:4]))
     from .test_clue_selection import select_clues
     selected, deferred_test_clues = select_clues(files, max_files)
+    from .source_context_selection import select_source_context
+    observed_route_paths = {anchor['path'] for anchor in relation_hits
+                            if features.get('observed_route') and anchor['kind'] == 'http_route'}
+    selected, source_context_selection = select_source_context(selected, callable_paths=callable_candidates,
+        behavior_anchor_paths=observed_route_paths)
+    for deferred in source_context_selection['deferred']:
+        deferred['already_accounted_read_bytes'] = source_read_bytes.get(deferred['path'], 0)
+    source_context_selection['deferred_already_accounted_bytes'] = sum(
+        row['already_accounted_read_bytes'] for row in source_context_selection['deferred'])
     assessment = assess_scope_and_tests(files, features, incomplete=bool(
         (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
@@ -762,6 +773,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                        "golden_files": golden_files, "golden_bytes": golden_bytes,
                        "golden_deferred": golden_deferred,
                        "deferred_test_review": deferred_test_clues,
+                       "source_context_selection": source_context_selection,
                        "unreviewed_expected_exception_tests": expected_exception_clues,
                        "unreviewed_sql_helper_tests": helper_query_clues,
                        "test_assertion_support_reads": support_reads,

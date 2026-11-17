@@ -1,0 +1,194 @@
+diff --git a/cirrodata_skills/localization_investigation.py b/cirrodata_skills/localization_investigation.py
+index 2cc48e74..9c5a88f7 100644
+--- a/cirrodata_skills/localization_investigation.py
++++ b/cirrodata_skills/localization_investigation.py
+@@ -410,6 +410,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+     # Git objects, not working-tree bytes or historical patches, bind each clue.
+     inspected_paths = set()
+     physically_read_paths = set()
++    source_read_bytes = {}
+     companion_paths = set()
+     companion_depth = {}
+     business_priority_paths = set()
+@@ -483,6 +484,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
+             content = git_output(repo, "cat-file", "blob", blob)
+             physically_read_paths.add(path)
++            source_read_bytes[path] = len(content)
+             inspected_bytes += len(content)
+             inspected_files += 1
+             text = content.decode("utf-8", errors="replace")
+@@ -681,6 +683,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                       | set(features["conversion_target_types"][:4]))
+     from .test_clue_selection import select_clues
+     selected, deferred_test_clues = select_clues(files, max_files)
++    from .source_context_selection import select_source_context
++    observed_route_paths = {anchor['path'] for anchor in relation_hits
++                            if features.get('observed_route') and anchor['kind'] == 'http_route'}
++    selected, source_context_selection = select_source_context(selected, callable_paths=callable_candidates,
++        behavior_anchor_paths=observed_route_paths)
++    for deferred in source_context_selection['deferred']:
++        deferred['already_accounted_read_bytes'] = source_read_bytes.get(deferred['path'], 0)
++    source_context_selection['deferred_already_accounted_bytes'] = sum(
++        row['already_accounted_read_bytes'] for row in source_context_selection['deferred'])
+     assessment = assess_scope_and_tests(files, features, incomplete=bool(
+         (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
+         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
+@@ -762,6 +773,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                        "golden_files": golden_files, "golden_bytes": golden_bytes,
+                        "golden_deferred": golden_deferred,
+                        "deferred_test_review": deferred_test_clues,
++                       "source_context_selection": source_context_selection,
+                        "unreviewed_expected_exception_tests": expected_exception_clues,
+                        "unreviewed_sql_helper_tests": helper_query_clues,
+                        "test_assertion_support_reads": support_reads,
+diff --git a/cirrodata_skills/source_context_selection.py b/cirrodata_skills/source_context_selection.py
+new file mode 100644
+index 00000000..c10413f9
+--- /dev/null
++++ b/cirrodata_skills/source_context_selection.py
+@@ -0,0 +1,41 @@
++"""Definition-supported display, without declaring references unrelated."""
++
++
++DECLARATIONS = {'type_definition', 'function_definition', 'type_declaration'}
++
++
++def select_source_context(selected, *, callable_paths=(), behavior_anchor_paths=()):
++    """Refine an already capped display; never read, backfill or change tests.
++
++    Pure references remain valid follow-up clues. When no declaration body is
++    available at all, preserve the existing display rather than returning only
++    unread metadata or losing the caller's only available evidence.
++    """
++    explicit_paths = set(callable_paths) | set(behavior_anchor_paths)
++
++    def inspected_declaration(row):
++        return (row['kind'] == 'source' and row['inspection_status'] == 'inspected_lexically'
++                and any(clue['kind'] in DECLARATIONS for clue in row['symbol_evidence']))
++
++    fallback = not any(inspected_declaration(row) for row in selected)
++    kept, deferred = [], []
++    for row in selected:
++        evidence = row.get('operation_evidence', {})
++        indexed_deferred = (row['inspection_status'] == 'deferred_budget'
++                            and (evidence.get('indexed_declarations') or evidence.get('indexed_type')))
++        if (fallback or row['kind'] != 'source' or inspected_declaration(row)
++                or row['path'] in explicit_paths or indexed_deferred):
++            kept.append(row)
++        else:
++            deferred.append({'path': row['path'], 'blob_id': row['blob_id'],
++                'inspection_status': row['inspection_status'],
++                'status': 'navigation_only_pending_source_review',
++                'reason': ('reference_without_matched_declaration' if row['inspection_status'] == 'inspected_lexically'
++                           else 'unread_without_bound_declaration'),
++                'semantic_relevance': 'unreviewed', 'necessary_file_authority': False})
++    return kept, {'policy': 'declaration_supported_display/v1',
++        'fallback_no_inspected_declaration': fallback,
++        'input_display_count': len(selected), 'selected_display_count': len(kept),
++        'deferred': deferred, 'deferred_count': len(deferred),
++        'backfilled': False, 'source_bytes_read': 0, 'all_physical_read_costs_retained': True,
++        'unrelated_labels_created': False, 'automatic_mutation_authorized': False}
+diff --git a/tests/test_source_context_selection.py b/tests/test_source_context_selection.py
+new file mode 100644
+index 00000000..8bf7c393
+--- /dev/null
++++ b/tests/test_source_context_selection.py
+@@ -0,0 +1,97 @@
++import tempfile
++import unittest
++from pathlib import Path
++from unittest.mock import patch
++
++from cirrodata_skills.source_context_selection import select_source_context
++from cirrodata_skills.test_clue_selection import select_clues
++
++
++def row(path, evidence='function_definition', *, status='inspected_lexically', kind='source', operation=None):
++    return {'path': path, 'blob_id': 'a' * 40, 'kind': kind, 'inspection_status': status,
++            'operation_evidence': operation or {},
++            'symbol_evidence': [{'kind': evidence, 'term': 'target'}] if evidence else []}
++
++
++class SourceContextSelectionTest(unittest.TestCase):
++    def test_pure_references_remain_auditable_without_filling_display(self):
++        definition = row('src/Engine.cpp')
++        references = [row('src/' + name + '.cpp', kind) for name, kind in
++                      [('Caller', 'code_reference'), ('Import', 'dependency_reference'),
++                       ('Message', 'string_reference'), ('Comment', 'comment_reference')]]
++        test = row('tests/EngineTest.cpp', 'assertion_reference', kind='test')
++        selected, audit = select_source_context([definition, *references, test])
++        self.assertEqual([definition, test], selected)
++        self.assertEqual([r['path'] for r in references], [r['path'] for r in audit['deferred']])
++        self.assertTrue(all(r['semantic_relevance'] == 'unreviewed' for r in audit['deferred']))
++        self.assertFalse(audit['unrelated_labels_created'] or audit['automatic_mutation_authorized'])
++
++    def test_reference_only_fallback_preserves_available_caller_evidence(self):
++        sources = [row('src/Caller.cpp', 'code_reference'), row('src/Message.cpp', 'string_reference')]
++        selected, audit = select_source_context(sources)
++        self.assertEqual(sources, selected)
++        self.assertTrue(audit['fallback_no_inspected_declaration'])
++        self.assertEqual([], audit['deferred'])
++
++    def test_bound_unread_declarations_and_named_callable_survive(self):
++        sources = [row('src/Root.java'),
++                   row('src/Large.java', None, status='deferred_budget',
++                       operation={'indexed_declarations': [{'symbol': 'target'}]}),
++                   row('src/Type.java', None, status='deferred_budget', operation={'indexed_type': 'Target'}),
++                   row('src/Large.h', None, status='deferred_budget'),
++                   row('src/Unbound.java', None, status='deferred_budget')]
++        selected, audit = select_source_context(sources, callable_paths={'src/Large.h'})
++        self.assertEqual(sources[:4], selected)
++        self.assertEqual('src/Unbound.java', audit['deferred'][0]['path'])
++        self.assertEqual('deferred_budget', selected[1]['inspection_status'])
++
++    def test_unread_metadata_alone_does_not_suppress_the_only_read_caller(self):
++        sources = [row('src/Large.h', None, status='deferred_budget'), row('src/Caller.cpp', 'code_reference')]
++        self.assertEqual(sources, select_source_context(sources, callable_paths={'src/Large.h'})[0])
++
++    def test_no_backfill_after_capping_and_tests_remain_unchanged(self):
++        sources = [row('src/Root.cpp'), row('src/Caller.cpp', 'code_reference'), row('src/Other.cpp')]
++        capped, _ = select_clues(sources, 2)
++        selected, audit = select_source_context(capped)
++        self.assertEqual([sources[0]], selected)
++        self.assertNotIn(sources[2], selected)
++        self.assertFalse(audit['backfilled'])
++
++    def test_declared_types_and_forward_declarations_are_not_just_references(self):
++        sources = [row('src/Type.java', 'type_definition'), row('src/Type.h', 'type_declaration')]
++        self.assertEqual(sources, select_source_context(sources)[0])
++
++    def test_bound_behavior_entry_survives_lexical_definition_scan_limits(self):
++        sources = [row('shared/Guard.java', 'type_definition'), row('api/Endpoint.java', 'code_reference')]
++        self.assertEqual(sources, select_source_context(sources, behavior_anchor_paths={'api/Endpoint.java'})[0])
++        # An unobserved, unbound reference does not receive this protection.
++        self.assertEqual([sources[0]], select_source_context(sources)[0])
++
++    def test_deferring_a_read_reference_does_not_erase_its_io_cost_or_trace(self):
++        from tests import test_localization_investigation as fixtures
++        from cirrodata_skills import localization_investigation as engine
++        with tempfile.TemporaryDirectory() as directory:
++            workspace, repo = fixtures.LocalizationInvestigationTest().fixture(Path(directory), 'target_symbol fails', {
++                'src/Own.cpp': 'int target_symbol(int x) { return x; }\n',
++                'src/Caller.cpp': 'int invoke(int x) { return target_symbol(x); }\n',
++                'test/OwnTest.cpp': 'assert(target_symbol(1) == 1);\n'})
++            reads = []
++            original = engine.git_output
++            def record(repo, *args, **kwargs):
++                data = original(repo, *args, **kwargs)
++                if args[:2] == ('cat-file', 'blob'):
++                    reads.append(len(data))
++                return data
++            with patch.object(engine, 'git_output', side_effect=record):
++                report = engine.investigate_run(workspace, 'test-run')
++        self.assertNotIn('src/Caller.cpp', [r['path'] for r in report['files']])
++        audit = report['budget']['source_context_selection']
++        self.assertIn('src/Caller.cpp', [r['path'] for r in audit['deferred']])
++        caller = next(r for r in audit['deferred'] if r['path'] == 'src/Caller.cpp')
++        self.assertEqual(len('int invoke(int x) { return target_symbol(x); }\n'.encode()),
++                         caller['already_accounted_read_bytes'])
++        self.assertEqual(caller['already_accounted_read_bytes'], audit['deferred_already_accounted_bytes'])
++        self.assertEqual(sum(reads), report['budget']['inspected_bytes'])
++        self.assertEqual(len(reads), report['budget']['inspected_files'])
++        self.assertTrue(audit['all_physical_read_costs_retained'])
++        self.assertFalse(report['automatic_mutation_authorized'])
