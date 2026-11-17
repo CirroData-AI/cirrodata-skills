@@ -797,7 +797,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             'shared_metadata_tree_lookup_limit': 8}
         from .helper_continuations import declaration_catalog
         report['budget']['helper_declaration_catalog'] = declaration_catalog(
-            business.declared_functions, files + deferred_types + deferred_tests)
+            business.declared_functions, files + deferred_types + deferred_tests,
+            indexed_files=native.helper_files)
         report['budget']['candidate_sampling'] = {
             'strategy': 'parent_directory_round_robin/v1',
             'group_semantics': 'lexical_path_parent_not_confirmed_module',

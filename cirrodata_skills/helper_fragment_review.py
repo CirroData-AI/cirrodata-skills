@@ -46,6 +46,8 @@ def reviewed_helper_fragments(questions, rows, reports):
                 from .groovy_body_navigation import declaration_facts
                 declaration = declaration_facts(fragment['text'], symbol, 1)
                 params = body.get('parameters')
+                if params is None and declaration.get('formal_parameters') is not None:
+                    params = [p['name'] for p in declaration['formal_parameters']]
                 mappings = []
                 for call in invocations[:8]:
                     index = call.get('query_argument_index')
@@ -71,7 +73,9 @@ def reviewed_helper_fragments(questions, rows, reports):
                 if any(c['symbol'].startswith(('qt_', 'order_qt_')) for c in body.get('calls', [])):
                     checks.append('check_dynamic_tag_and_golden_block_do_not_infer_static_binding')
                 if not body.get('calls'):
-                    checks.append('body_missing_or_no_known_sink_inspect_delegation_not_test_coverage')
+                    checks.append('written_callees_not_known_test_sinks_inspect_semantics'
+                        if declaration.get('status') == 'exact_read_declaration_body'
+                        else 'body_missing_or_no_known_sink_inspect_delegation_not_test_coverage')
                 output.append({'question_id': event.get('selected_proposal_id'),
                     'selected_proposal_id': event.get('selected_proposal_id'),
                     'review_question_id': question['id'],

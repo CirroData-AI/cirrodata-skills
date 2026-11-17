@@ -33,9 +33,11 @@ def summarize(status, feedback, guidance, *, workspace, run_id, source_path, sou
     for row in feedback.get('written_helper_reviews', []):
         missing = row['body_evidence'].get('status') not in (
             'local_written_body_not_assertion_proof', 'inspected_written_body_not_assertion_proof')
+        missing = missing and row.get('written_declaration_evidence', {}).get('status') != 'exact_read_declaration_body'
         gaps.append({'kind': 'helper_declaration_or_semantics_unresolved', 'path': row['path'],
             'fragment_report_sha256': row['fragment_report_sha256'], 'excerpt_sha256': row['excerpt_sha256'],
-            'reason': row['body_evidence'].get('status', 'unknown'),
+            'reason': ('exact_declaration_read_semantics_unresolved' if not missing
+                else row['body_evidence'].get('status', 'unknown')),
             'stop_reason': ('No unique helper declaration in the verified excerpt; stop this direction until an exact target is supplied.'
                 if missing else 'Written parameters and sinks do not verify receiver, overload, comparator or runtime coverage.'),
             'selected_proposal_id': row.get('selected_proposal_id'),
@@ -57,6 +59,7 @@ def summarize(status, feedback, guidance, *, workspace, run_id, source_path, sou
                 '--proposal-id', q['id']]
             choices.append({'proposal_id': q['id'], 'hypothesis_id': q['hypothesis_id'],
                 'purpose': q['purpose'], 'fragment_request': q['fragment_request'],
+                'requires_tree_binding':q.get('requires_tree_binding', False),
                 'prepare_command': shlex.join(command), 'automatic_execution': False})
     for context in feedback.get('source_context', []):
         if context['inspection_status'] != 'inspected_lexically':

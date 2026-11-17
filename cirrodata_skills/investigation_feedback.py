@@ -55,7 +55,7 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
     directory=run/'investigation-actions'
     history=sorted(directory.glob('*.json'))
     hashes={path:sha256_file(path) for path in history}
-    selected_inputs={}
+    selected_inputs={}; selected_questions=[]
     def read_selection(value):
         path=Path(value).absolute()
         if (path.is_symlink() or not path.resolve().is_relative_to(input_root) or path.stat().st_size>65536):
@@ -83,6 +83,12 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
             outcome=value['request'].get('outcome','terminated_blocked')
             from .investigation_selection import selected_proposal
             historical_id=selected_proposal(pending['request'],read_selection)
+            if historical_id:
+                reference = pending['request']['selected_proposal']
+                selected, selected_sha = read_selection(reference['path'])
+                if selected_sha != reference['sha256']:
+                    raise QualificationError('historical selected question changed during feedback')
+                selected_questions.append(selected)
             counters[hypothesis_id][outcome]+=1
             events[hypothesis_id].append({'sequence':value['sequence'],'action_sha256':hashes[path],
                 'outcome':outcome,'fragment_report_sha256':value['request'].get('fragment_report_sha256'),
@@ -183,17 +189,23 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
     test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
         source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
         fragment_parent_sha256=status['fragment_resume']['parent_sha256'],
-        catalog=source['budget'].get('helper_declaration_catalog', {})) if not blocked else ([],[],[])
+        catalog=source['budget'].get('helper_declaration_catalog', {}),
+        selections=selected_questions) if not blocked else ([],[],[])
     continuations=(continuations+test_continuations)[:4]
+    from .helper_tree_binding import resolve_from_history
+    helper_questions=[resolve_from_history(q,selected_questions) for q in helper_questions]
     helper_reviews=reviewed_helper_fragments(matched+helper_questions,rows,reports) if not blocked else []
-    from .helper_continuations import helper_delegations
+    from .helper_continuations import helper_delegations, helper_callees
+    binding={'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
+             'fragment_parent_sha256':status['fragment_resume']['parent_sha256']}
     delegated=helper_delegations(matched+helper_questions,helper_reviews,reports,
-        source['budget'].get('helper_declaration_catalog', {}),
-        {'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
-         'fragment_parent_sha256':status['fragment_resume']['parent_sha256']}) if not blocked else []
-    helper_reviews=reviewed_helper_fragments(matched+helper_questions+delegated,rows,reports) if not blocked else []
+        source['budget'].get('helper_declaration_catalog', {}),binding) if not blocked else []
+    callees=helper_callees(matched+helper_questions,helper_reviews,reports,
+        source['budget'].get('helper_declaration_catalog', {}),binding) if not blocked else []
+    extra=[resolve_from_history(q,selected_questions) for q in delegated+callees]
+    helper_reviews=reviewed_helper_fragments(matched+helper_questions+extra,rows,reports) if not blocked else []
     completed_requests={r.get('request_sha256') for r in reports.values()}
-    delegated=[q for q in delegated if hashlib.sha256(
+    delegated=[q for q in delegated+callees if resolve_from_history(q,selected_questions) is q and hashlib.sha256(
         (json.dumps(q['fragment_request'],indent=2)+'\n').encode()).hexdigest() not in completed_requests]
     continuations=(continuations+delegated)[:4]
     from .dependency_fragment_review import reviewed_dependency_fragments

@@ -57,12 +57,20 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
         if parsed is None or parsed[1] > end:
             continue
         spans, _ = parsed
+        call_at = opening + 1 + call_start
+        prefix = code[code.rfind('\n', 0, call_at) + 1:call_at]
+        assignment = re.search(r'(?<![\w.])([A-Za-z_]\w*)\s*=\s*$', prefix)
+        variable = assignment[1] if assignment else None
+        conditions = [r['condition_line'] for r in regions if variable
+                      and variable in r.get('condition_identifiers', []) and r['condition_start'] > call_at]
         calls.append({'written_name': written_name, 'symbol': name,
             'line': text.count('\n', 0, opening + 1 + call_start) + 1,
             'argument_count': len(spans),
             'argument_identifiers': [text[a:b].strip() if text[a:b].strip().isidentifier() else None for a, b in spans],
             'argument_sha256': [hashlib.sha256(text[a:b].strip().encode()).hexdigest() for a, b in spans],
             'written_branch_context': call_context(regions, opening + 1 + call_start),
+            'written_result_identifier': variable, 'later_condition_lines': sorted(set(conditions))[:4],
+            'result_condition_binding': 'written_identifier_only_not_scope_or_runtime_value_flow',
             'receiver_binding': 'fluent_receiver_unresolved' if fluent else 'written_name_only_not_type_resolution',
             'binding': 'written_call_not_receiver_or_overload_resolution'})
     branches = [{'kind': m[1], 'line': text.count('\n', 0, opening + 1 + m.start()) + 1}

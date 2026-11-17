@@ -40,7 +40,7 @@ def deferred_test_requests(paths, matched, calls, tree_blob, *, budget):
 
 
 def test_fragment_followups(schedule, rows, reports, *, source_sha256,
-                            action_parent_sha256, fragment_parent_sha256, catalog=None):
+                            action_parent_sha256, fragment_parent_sha256, catalog=None, selections=()):
     """Only completed, request-bound reads; never inspect full blobs or caches.
 
     A same-file helper name is a new explicit question, not receiver binding.
@@ -82,11 +82,17 @@ def test_fragment_followups(schedule, rows, reports, *, source_sha256,
                         ('query_sha256', 'written_argument_count', 'query_argument_index', 'receiver', 'invocation_form')
                         if k in clue}, 'line': fragment['line_start'] + clue['line'] - 1})
                 for helper, invocations in sorted(by_helper.items())[:2]:
-                    from .helper_continuations import helper_candidates, declaration_question
+                    from .helper_continuations import helper_candidates, declaration_question, filename_targets
+                    from .helper_tree_binding import resolve_from_history
                     binding = {'source_report_sha256': source_sha256,
                         'action_parent_sha256': action_parent_sha256,
                         'fragment_parent_sha256': fragment_parent_sha256}
                     targets = helper_candidates(catalog or {}, helper, fragment['path'], invocations)
+                    if not targets:
+                        receivers = {r.get('receiver') for r in invocations}
+                        if len(receivers) == 1:
+                            targets = [{**r, 'symbol':helper} for r in
+                                       filename_targets(catalog or {}, next(iter(receivers)))]
                     if targets:
                         for target in targets[:4]:
                             q = declaration_question(original, target, invocations,
@@ -94,8 +100,9 @@ def test_fragment_followups(schedule, rows, reports, *, source_sha256,
                                 event=event, fragment=fragment, binding=binding)
                             helper_questions.append(q)
                             helper_sha = hashlib.sha256((json.dumps(q['fragment_request'], indent=2) + '\n').encode()).hexdigest()
-                            completed = any(reports.get(e.get('fragment_report_sha256'), {}).get('request_sha256') == helper_sha
-                                            for e in events.get(original['hypothesis_id'], []))
+                            completed = resolve_from_history(q, selections) is not q or any(
+                                reports.get(e.get('fragment_report_sha256'), {}).get('request_sha256') == helper_sha
+                                for e in events.get(original['hypothesis_id'], []))
                             if not completed and len(questions) < 4:
                                 questions.append(q)
                         continue
