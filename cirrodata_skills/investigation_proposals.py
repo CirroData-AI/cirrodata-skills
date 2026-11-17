@@ -51,10 +51,17 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     if hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=proposal_id:
         raise QualificationError('generated proposal content drift')
     hypotheses=[h for h in schedule.get('hypotheses',[]) if h['id']==proposal['hypothesis_id']]
+    evidence_target = {'path': proposal['path'], 'blob_id': proposal['blob_id']}
+    # A regenerated helper continuation is owned by its observed test's
+    # hypothesis. The new target still passes exact baseline tree validation.
+    if continuation is not None and proposal.get('question_kind') in (
+            'inspect_fragment_test_helper', 'inspect_fragment_helper_delegation'):
+        evidence_target = proposal.get('continuation_anchor', evidence_target)
     if (len(hypotheses)!=1 or hypotheses[0]['evidence_sha256']!=proposal['hypothesis_evidence_sha256']
             or hashlib.sha256(json.dumps(hypotheses[0]['evidence'],sort_keys=True,separators=(',',':')).encode()).hexdigest()!=hypotheses[0]['evidence_sha256']
             or hypotheses[0]['editable'] is not False or hypotheses[0]['status']!='unconfirmed'
-            or not any(e['path']==proposal['path'] and e['blob_id']==proposal['blob_id'] for e in hypotheses[0]['evidence'])
+            or not any(e['path']==evidence_target['path'] and e['blob_id']==evidence_target['blob_id']
+                       for e in hypotheses[0]['evidence'])
             or proposal['automatic_execution'] is not False or proposal['root_cause_confirmed'] is not False):
         raise QualificationError('proposal lacks matching unconfirmed hypothesis evidence')
     if not isinstance(proposal['purpose'],str) or not 1<=len(proposal['purpose'])<=2000:

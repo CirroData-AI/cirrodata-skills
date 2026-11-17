@@ -57,6 +57,8 @@ def reviewed_helper_fragments(questions, rows, reports):
                              if parameter is not None and parameter in sink['argument_parameters']]
                     mappings.append({'source_call': call, 'candidate_parameter': parameter,
                         'written_parameter_sinks': sinks,
+                        'written_call_argument_uses': [c for c in declaration.get('calls', [])
+                            if parameter is not None and parameter in c['argument_identifiers']],
                         'status': 'conditional_written_position_not_receiver_binding' if mapped else 'unresolved',
                         'runtime_value_flow_verified': False})
                 checks = ['verify_receiver_and_overload_before_using_positional_mapping']
@@ -64,6 +66,8 @@ def reviewed_helper_fragments(questions, rows, reports):
                     checks.append('determine_which_written_branch_executes_for_the_frozen_input')
                 if body.get('written_result_uses'):
                     checks.append('check_assignment_scope_reassignment_and_actual_comparator_implementation')
+                if any('.' in c['written_name'] for c in declaration.get('calls', [])):
+                    checks.append('inspect_written_callee_implementation_before_claiming_execution_or_comparison')
                 if any(c['symbol'].startswith(('qt_', 'order_qt_')) for c in body.get('calls', [])):
                     checks.append('check_dynamic_tag_and_golden_block_do_not_infer_static_binding')
                 if not body.get('calls'):

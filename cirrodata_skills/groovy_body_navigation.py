@@ -28,7 +28,7 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
             candidates.append((match, parameters, closing + 1 + following.end() - 1))
     if len(candidates) != 1:
         return {'status': 'declaration_missing_or_ambiguous', 'required_test_authority': False}
-    match, parameters, opening = candidates[0]
+    declaration, parameters, opening = candidates[0]
     depth, end = 1, None
     for pos in range(opening + 1, min(len(code), opening + 8193)):
         if code[pos] == '{': depth += 1
@@ -50,7 +50,7 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
             shapes.append((match.start(), match.end(), '.' + match[1], True))
     for call_start, call_end, written_name, fluent in sorted(shapes):
         name = written_name.rsplit('.', 1)[-1]
-        if name in RESERVED:
+        if name in RESERVED or name == 'def':
             continue
         at = opening + 1 + call_end - 1
         parsed = arguments(text, at)
@@ -68,9 +68,9 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
     branches = [{'kind': m[1], 'line': text.count('\n', 0, opening + 1 + m.start()) + 1}
                 for m in re.finditer(r'\b(if|else|while|for|switch|catch|throw|return)\b', body)]
     return {'status': 'exact_read_declaration_body', 'symbol': symbol, 'line': line,
-        'signature_sha256': hashlib.sha256(text[match.start():opening].encode()).hexdigest(),
+        'signature_sha256': hashlib.sha256(text[declaration.start():opening].encode()).hexdigest(),
         'body_sha256': hashlib.sha256(text[opening + 1:end].encode()).hexdigest(),
-        'formal_parameters': formal_types(text[match.start():opening]),
+        'formal_parameters': formal_types(text[declaration.start():opening]),
         'formal_binding': 'fixed_written_types_only_defaults_and_varargs_unresolved',
         'calls': calls[:16], 'calls_truncated': len(calls) > 16,
         'control_branches': branches[:16], 'control_branches_truncated': len(branches) > 16,

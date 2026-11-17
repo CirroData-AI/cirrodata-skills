@@ -31,13 +31,19 @@ def summarize(status, feedback, guidance, *, workspace, run_id, source_path, sou
         state, reason = 'not_investigated', 'Select a bounded generated question or stop with a specific reason.'
     gaps = []
     for row in feedback.get('written_helper_reviews', []):
-        missing = row['body_evidence'].get('status') != 'local_written_body_not_assertion_proof'
+        missing = row['body_evidence'].get('status') not in (
+            'local_written_body_not_assertion_proof', 'inspected_written_body_not_assertion_proof')
         gaps.append({'kind': 'helper_declaration_or_semantics_unresolved', 'path': row['path'],
             'fragment_report_sha256': row['fragment_report_sha256'], 'excerpt_sha256': row['excerpt_sha256'],
             'reason': row['body_evidence'].get('status', 'unknown'),
             'stop_reason': ('No unique helper declaration in the verified excerpt; stop this direction until an exact target is supplied.'
                 if missing else 'Written parameters and sinks do not verify receiver, overload, comparator or runtime coverage.'),
-            'selected_proposal_id': row.get('selected_proposal_id')})
+            'selected_proposal_id': row.get('selected_proposal_id'),
+            'declaration_line': row['declaration_line'],
+            'written_calls': row.get('written_declaration_evidence', {}).get('calls', []),
+            'invocation_mapping_candidates': row.get('invocation_mapping_candidates', []),
+            'call_line_coordinates': 'relative_to_excerpt_declaration_line',
+            'runtime_value_flow_verified': False, 'required_test_authority': False})
     for row in feedback.get('written_dependency_reviews', []):
         gaps.append({'kind': 'dependency_reachability_unverified', 'path': row['path'],
             'fragment_report_sha256': row['fragment_report_sha256'], 'excerpt_sha256': row['excerpt_sha256'],

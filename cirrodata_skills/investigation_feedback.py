@@ -182,9 +182,20 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
     from .test_fragment_navigation import test_fragment_followups
     test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
         source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
-        fragment_parent_sha256=status['fragment_resume']['parent_sha256']) if not blocked else ([],[],[])
+        fragment_parent_sha256=status['fragment_resume']['parent_sha256'],
+        catalog=source['budget'].get('helper_declaration_catalog', {})) if not blocked else ([],[],[])
     continuations=(continuations+test_continuations)[:4]
     helper_reviews=reviewed_helper_fragments(matched+helper_questions,rows,reports) if not blocked else []
+    from .helper_continuations import helper_delegations
+    delegated=helper_delegations(matched+helper_questions,helper_reviews,reports,
+        source['budget'].get('helper_declaration_catalog', {}),
+        {'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
+         'fragment_parent_sha256':status['fragment_resume']['parent_sha256']}) if not blocked else []
+    helper_reviews=reviewed_helper_fragments(matched+helper_questions+delegated,rows,reports) if not blocked else []
+    completed_requests={r.get('request_sha256') for r in reports.values()}
+    delegated=[q for q in delegated if hashlib.sha256(
+        (json.dumps(q['fragment_request'],indent=2)+'\n').encode()).hexdigest() not in completed_requests]
+    continuations=(continuations+delegated)[:4]
     from .dependency_fragment_review import reviewed_dependency_fragments
     dependency_reviews=reviewed_dependency_fragments(matched,rows,reports) if not blocked else []
     read_facts=[{'fragment_report_sha256':report_sha, 'length':len(f['text'].encode()),
@@ -206,6 +217,8 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
             'hypotheses':rows,'excluded_resolutions':excluded,'next_questions':next_questions,
             'continuation_proposals':continuations,'continuation_limit':4,
             'written_helper_reviews':helper_reviews,
+            'helper_navigation_scope':source['budget'].get('helper_declaration_catalog', {}).get('scope', 'legacy_same_file_only'),
+            'helper_catalog_truncated':source['budget'].get('helper_declaration_catalog', {}).get('truncated', False),
             'written_test_reviews':test_reviews,
             'written_dependency_reviews':dependency_reviews,
             'read_facts':read_facts,

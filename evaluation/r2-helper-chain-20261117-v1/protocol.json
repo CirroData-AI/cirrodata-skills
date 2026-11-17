@@ -1,0 +1,66 @@
+{
+  "format": "r2-helper-evidence-protocol/v1",
+  "authorized_by": "user: 聚焦 R2 的 helper／断言证据链；独立审查并行，不作开发前置",
+  "locked_utc": "2026-11-17T04:36:58.149655+00:00",
+  "base_commit": "5561d71be2922cf3fe9a8a04fda6828d63055421",
+  "bindings": {
+    "input_lock": {
+      "path": "evaluation/release-gap-20261116/input-lock.json",
+      "sha256": "d0bd8353c8e087c82b2918c2ab25caf2146b500e07341249a8c4a53d632b1869"
+    },
+    "first_pass_reference": {
+      "path": "evaluation/context-selection-20261117-v1/candidate-2/comparison.json",
+      "sha256": "ca6a82a110bb45439e5e83c07cbf7f1ae8679c6be1ec8554713462bc63b09f98"
+    },
+    "context_classification": {
+      "path": "evaluation/r1-context-review-20261117/returns-gaotianpeng-v1/result.v1.json",
+      "sha256": "743a244a11a68ed20d74a76506f7fe7345ab639e6bd260153c4e240a03ae5d6b"
+    }
+  },
+  "first_pass": {
+    "attempts": 20,
+    "max_files": 11,
+    "max_terms": 12,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "complete_hits_min": 7,
+    "lost_complete_hits_max": 0,
+    "noise_upper_cap": [
+      39,
+      84
+    ]
+  },
+  "followup": {
+    "case_id": "issue-64803-string-split-return",
+    "arms": [
+      "5561d71",
+      "R2_final"
+    ],
+    "method": "same deterministic local operator, no model, no hidden labels or human path additions",
+    "selection": "up to 3 generated deferred test questions in path order; then generated helper declarations and comparator/delegation questions by path/line, within existing max 6 attempts including one exact repeat; no manually supplied source path",
+    "max_fragment_attempts": 6,
+    "max_fragments_per_attempt": 1,
+    "max_excerpt_bytes": 16384,
+    "max_blob_bytes": 1048576,
+    "max_round_source_plus_cache_bytes": 4194304,
+    "max_cumulative_git_bytes": 16777216,
+    "cache_io_reported_separately": true,
+    "failure_policy": "keep raw failure and charge; no manual path fallback; continue only to next already-generated question within attempt cap",
+    "assessments": "fixed inconclusive statement of observed text and remaining binding/coverage gaps; not independent labels",
+    "quality_claim": "tool reachability and read/recovery evidence only; no change to initial top5 scores",
+    "max_helper_or_delegation_reads": 2,
+    "manual_paths_allowed": false,
+    "result_scope": "post-first-pass assisted tool evidence only; never backfill initial 8/9; runtime, receiver and defect coverage remain unapproved"
+  },
+  "max_behavior_snapshots": 2,
+  "active_hour_limit": 8,
+  "first_pass_and_followup_scored_separately": true,
+  "independent_tracks_do_not_block_development": true,
+  "new_case_selection": false,
+  "thresholds_v2": false,
+  "runtime_Doris": false,
+  "private_62746_labels": false,
+  "repeat_completed_reviews": false,
+  "release_ready": false
+}
