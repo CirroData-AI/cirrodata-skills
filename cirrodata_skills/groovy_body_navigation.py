@@ -7,17 +7,12 @@ from .helper_call_evidence import arguments
 from .java_written_types import formal_types
 
 
-def declaration_facts(text, symbol, line, *, language='.groovy'):
-    if not symbol.isidentifier() or type(line) is not int or line < 1:
-        raise ValueError('exact declaration symbol and line required')
-    if language not in ('.groovy', '.java'):
-        raise ValueError('written method facts require Java or Groovy source')
-    code = masked_code(text, language)
-    candidates = []
+def _headers(text, code, symbol, line=None):
     for match in re.finditer(r'(?m)^[ \t]*(?:(?:public|private|protected|static|final|synchronized)\s+)*'
             r'(?:<[^;{}()]{1,256}>\s*)?[A-Za-z_][\w.<>?, \[\]]*?\s+'
             r'(' + re.escape(symbol) + r')\s*\(', code):
-        if text.count('\n', 0, match.start(1)) + 1 != line or match.group().lstrip().split()[0] in RESERVED:
+        if ((line is not None and text.count('\n', 0, match.start(1)) + 1 != line)
+                or match.group().lstrip().split()[0] in RESERVED):
             continue
         parsed = arguments(text, match.end() - 1)
         if parsed is None:
@@ -25,7 +20,25 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
         parameters, closing = parsed
         following = re.match(r'\s*(?:throws\s+[\w., ]+)?\s*\{', code[closing + 1:])
         if following:
-            candidates.append((match, parameters, closing + 1 + following.end() - 1))
+            yield match, parameters, closing + 1 + following.end() - 1
+
+
+def declaration_locations(text, symbol):
+    """At most 65 lexical headers in already charged Groovy text; no dispatch."""
+    from itertools import islice
+    code = masked_code(text, '.groovy')
+    return [{'header_start': match.start(), 'symbol_start': match.start(1),
+             'formal_parameters': formal_types(text[match.start():opening])}
+            for match, _, opening in islice(_headers(text, code, symbol), 65)]
+
+
+def declaration_facts(text, symbol, line, *, language='.groovy'):
+    if not symbol.isidentifier() or type(line) is not int or line < 1:
+        raise ValueError('exact declaration symbol and line required')
+    if language not in ('.groovy', '.java'):
+        raise ValueError('written method facts require Java or Groovy source')
+    code = masked_code(text, language)
+    candidates = list(_headers(text, code, symbol, line))
     if len(candidates) != 1:
         return {'status': 'declaration_missing_or_ambiguous', 'required_test_authority': False}
     declaration, parameters, opening = candidates[0]
@@ -43,7 +56,7 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
     from .written_branch_context import branch_regions, call_context
     regions, branch_gaps = branch_regions(code, opening + 1, end)
     calls = []
-    direct = list(re.finditer(r'(?<![\w.$])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,2})\s*\(', body))
+    direct = list(re.finditer(r'(?<![\w.$])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,7})\s*\(', body))
     shapes = [(m.start(), m.end(), m[1], False) for m in direct]
     for match in re.finditer(r'\.\s*([A-Za-z_]\w*)\s*\(', body):
         if not any(m.start() <= match.start() < m.end() for m in direct):
@@ -81,6 +94,7 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
         'formal_parameters': formal_types(text[declaration.start():opening]),
         'formal_binding': 'fixed_written_types_only_defaults_and_varargs_unresolved',
         'calls': calls[:16], 'calls_truncated': len(calls) > 16,
+        'written_name_parts_limit': 8,
         'control_branches': branches[:16], 'control_branches_truncated': len(branches) > 16,
         'written_branch_regions': regions, 'written_branch_gaps': branch_gaps,
         'branch_context_scope': 'braced_if_else_only_other_control_flow_unresolved',

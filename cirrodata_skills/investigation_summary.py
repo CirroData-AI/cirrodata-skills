@@ -43,6 +43,9 @@ def summarize(status, feedback, guidance, *, workspace, run_id, source_path, sou
             'selected_proposal_id': row.get('selected_proposal_id'),
             'declaration_line': row['declaration_line'],
             'written_calls': row.get('written_declaration_evidence', {}).get('calls', []),
+            'calls_truncated': row.get('written_declaration_evidence', {}).get('calls_truncated'),
+            'control_branches_truncated': row.get('written_declaration_evidence', {}).get('control_branches_truncated'),
+            'declaration_locator': row.get('declaration_locator', {}),
             'invocation_mapping_candidates': row.get('invocation_mapping_candidates', []),
             'call_line_coordinates': 'relative_to_excerpt_declaration_line',
             'runtime_value_flow_verified': False, 'required_test_authority': False})

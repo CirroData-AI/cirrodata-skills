@@ -46,6 +46,17 @@ class DeclarationLookup:
         return self._files
 
 
+def written_type_hints(facts, call, positions):
+    """Exact source formal spellings only, never runtime types or alias lookup."""
+    types = {p['name']: p['written_type'] for p in facts.get('formal_parameters') or []}
+    hints = []
+    for position in positions:
+        value = types.get(call['argument_identifiers'][position])
+        if isinstance(value, str) and len(value) <= 80 and all(p.isidentifier() for p in value.split('.')):
+            hints.append({'index': position, 'written_type': value})
+    return hints
+
+
 def declaration_catalog(declarations, bound_files, *, indexed_files=()):
     """Reuse the already loaded index and exact blobs already bound this pass.
 
@@ -127,13 +138,25 @@ def declaration_question(original, target, invocations, *, source_path, source_b
     if 'line' not in target:
         q['fragment_request'] = dict(schema_version=MATCH_VERSION, fragments=[dict(
             path=target['path'], blob_id=target['blob_id'], match_term=name, occurrence=1,
-            length=8192, terms=[name])])
+            match_kind='groovy_declaration', length=8192, terms=[name])])
+        if target.get('parameter_hints'):
+            q['fragment_request']['fragments'][0]['parameter_hints'] = target['parameter_hints']
+            q['written_dependency']['written_parameter_type_hints'] = target['parameter_hints']
         q['written_dependency']['binding'] = 'observed_qualifier_and_indexed_filename_candidate_not_type_resolution'
         q['written_dependency']['filename_candidate_count'] = target.get('filename_candidate_count', 1)
         q['written_dependency']['filename_candidates_truncated'] = target.get('filename_candidates_truncated', False)
-        q['purpose'] = (f'Inspect first written occurrence of {name} in an indexed filename candidate. '
+        q['purpose'] = (f'Inspect the first written declaration of {name} in a filename/same-file candidate. '
             'Prepare the exact tree/blob before reading. Missing/ambiguous declaration, receiver, '
             'overload, result scope, execution and comparison semantics remain unverified.')
+        if target.get('same_file_candidate'):
+            q['written_dependency']['binding'] = 'observed_bare_symbol_same_file_candidate_not_dispatch'
+        if target.get('written_qualifier'):
+            q['written_dependency']['written_qualifier'] = target['written_qualifier']
+            q['written_dependency']['qualifier_resolution'] = 'not_verified'
+    if target.get('same_file_candidate'):
+        q['written_dependency']['binding'] = 'observed_same_excerpt_declaration_candidate_not_dispatch'
+        q['purpose'] = ('Inspect the same-file declaration header observed in the verified excerpt. '
+                        'Written ownership, execution and defect coverage remain unverified.')
     if target['blob_id'] is None:
         q['requires_tree_binding'] = True
     q['id'] = hashlib.sha256(json.dumps(q, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
@@ -141,11 +164,17 @@ def declaration_question(original, target, invocations, *, source_path, source_b
 
 
 def filename_targets(catalog, qualifier):
-    if not isinstance(qualifier, str) or not qualifier.isidentifier() or not qualifier[0].isupper():
+    if not isinstance(qualifier, str):
         return []
-    rows = (catalog.files.get(qualifier, []) if isinstance(catalog, DeclarationLookup)
-            else [r for r in filename_records(catalog) if r['type_name'] == qualifier])
-    return [{**r, 'filename_candidate_count':len(rows), 'filename_candidates_truncated':len(rows)>4} for r in rows]
+    parts = qualifier.split('.')
+    if (not 1 <= len(parts) <= 7 or any(not p.isidentifier() for p in parts)
+            or not parts[-1][0].isupper() or parts[0] in ('this', 'super')):
+        return []
+    name = parts[-1]
+    rows = (catalog.files.get(name, []) if isinstance(catalog, DeclarationLookup)
+            else [r for r in filename_records(catalog) if r['type_name'] == name])
+    return [{**r, 'filename_candidate_count':len(rows), 'filename_candidates_truncated':len(rows)>4,
+             **({'written_qualifier': qualifier} if len(parts) > 1 else {})} for r in rows]
 
 
 def helper_callees(questions, reviews, reports, catalog, binding):
@@ -158,6 +187,8 @@ def helper_callees(questions, reviews, reports, catalog, binding):
             continue
         fragment = next(f for f in reports[review['fragment_report_sha256']]['fragments']
                         if f['excerpt_sha256'] == review['excerpt_sha256'])
+        parameters = {m['candidate_parameter'] for m in review['invocation_mapping_candidates']
+                      if m.get('candidate_parameter') is not None}
         for call in facts['calls']:
             qualifier, dot, _ = call['written_name'].rpartition('.')
             if not dot:
@@ -168,14 +199,18 @@ def helper_callees(questions, reviews, reports, catalog, binding):
                 if file['path'] == review['path'] or key in seen and seen[key] <= priority:
                     continue
                 seen[key] = priority
+                positions = [i for i, value in enumerate(call['argument_identifiers']) if value in parameters]
                 invocations = [dict(written_name=call['written_name'],
                     line=review['declaration_line']+call['line']-1,
-                    written_argument_count=call['argument_count'], query_argument_index=None,
+                    written_argument_count=call['argument_count'], query_argument_index=position,
                     argument_sha256=call['argument_sha256'],
                     written_result_identifier=call.get('written_result_identifier'),
                     later_condition_lines=call.get('later_condition_lines', []),
-                    binding='written_callee_not_SQL_value_flow_or_comparator_proof')]
-                q = declaration_question(original, {**file, 'symbol':call['symbol']}, invocations,
+                    binding=('conditional_written_formal_forwarding_not_runtime_flow' if position is not None
+                             else 'written_callee_not_SQL_value_flow_or_comparator_proof'))
+                    for position in (positions or [None])][:8]
+                q = declaration_question(original, {**file, 'symbol':call['symbol'],
+                    'parameter_hints':written_type_hints(facts, call, positions)}, invocations,
                     source_path=review['path'], source_blob=review['blob_id'], event=review,
                     fragment=fragment, binding=binding, kind='inspect_fragment_helper_callee')
                 q['written_dependency']['source_member'] = facts['symbol']
@@ -221,8 +256,18 @@ def helper_delegations(questions, reviews, reports, catalog, binding):
             # Preserve such a call as a body fact; do not guess its implementation.
             if '.' in call['written_name']:
                 targets = [t for t in targets if t['path'] == review['path']]
+            elif not targets:
+                from .groovy_body_navigation import declaration_locations
+                targets = []
+                for header in declaration_locations(fragment['text'], call['symbol'])[:4]:
+                    first = fragment['text'].count('\n', 0, header['header_start']) + 1
+                    symbol_line = fragment['text'].count('\n', 0, header['symbol_start']) + 1
+                    if first == symbol_line:
+                        targets.append(dict(path=review['path'], blob_id=review['blob_id'],
+                            symbol=call['symbol'], line=review['declaration_line']+symbol_line-1,
+                            same_file_candidate=True))
             for target in targets[:4]:
-                if target['path'] == review['path'] and target['line'] == review['declaration_line']:
+                if target['path'] == review['path'] and target.get('line') == review['declaration_line']:
                     continue
                 output.append(declaration_question(original, target, invocations,
                     source_path=review['path'], source_blob=review['blob_id'],

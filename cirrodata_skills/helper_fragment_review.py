@@ -35,16 +35,29 @@ def reviewed_helper_fragments(questions, rows, reports):
                         or (not match_mode and fragment.get('line_start') != wanted['line_start'])
                         or fragment['length'] != wanted['length'] or fragment['terms'] != wanted['terms']):
                     continue
-                key = (question['id'], event['fragment_report_sha256'])
+                # Reconstructed parent IDs change after each action. Deduplicate
+                # identical observed reads/mappings, keeping historical selected IDs.
+                key = (event['fragment_report_sha256'], fragment['excerpt_sha256'],
+                       json.dumps(request, sort_keys=True), json.dumps(invocations, sort_keys=True))
                 if key in seen:
                     continue
                 seen.add(key)
                 if hashlib.sha256(fragment['text'].encode()).hexdigest() != fragment['excerpt_sha256']:
                     raise ValueError('helper excerpt hash drift')
                 symbol = wanted['match_term'] if match_mode else wanted['anchor_symbol']
-                body = inspected_helper_body(fragment['text'], symbol, 1)
+                locator = fragment.get('locator', {})
+                if wanted.get('match_kind') == 'groovy_declaration' and (
+                        locator.get('kind') != 'groovy_declaration'
+                        or locator.get('header_line') != fragment['line_start']
+                        or type(locator.get('symbol_line')) is not int
+                        or not fragment['line_start'] <= locator['symbol_line']
+                        <= fragment['line_start'] + fragment['text'].count('\n')):
+                    raise ValueError('declaration locator metadata differs from exact excerpt')
+                symbol_line = (locator['symbol_line'] - fragment['line_start'] + 1
+                               if wanted.get('match_kind') == 'groovy_declaration' else 1)
+                body = inspected_helper_body(fragment['text'], symbol, symbol_line)
                 from .groovy_body_navigation import declaration_facts
-                declaration = declaration_facts(fragment['text'], symbol, 1)
+                declaration = declaration_facts(fragment['text'], symbol, symbol_line)
                 params = body.get('parameters')
                 if params is None and declaration.get('formal_parameters') is not None:
                     params = [p['name'] for p in declaration['formal_parameters']]
@@ -64,6 +77,8 @@ def reviewed_helper_fragments(questions, rows, reports):
                         'status': 'conditional_written_position_not_receiver_binding' if mapped else 'unresolved',
                         'runtime_value_flow_verified': False})
                 checks = ['verify_receiver_and_overload_before_using_positional_mapping']
+                if locator.get('declaration_count', locator.get('candidate_count', 0)) > 1:
+                    checks.append('review_other_written_declarations_not_resolved_overloads')
                 if body.get('branches'):
                     checks.append('determine_which_written_branch_executes_for_the_frozen_input')
                 if body.get('written_result_uses'):
@@ -84,6 +99,7 @@ def reviewed_helper_fragments(questions, rows, reports):
                     'fragment_report_sha256': event['fragment_report_sha256'],
                     'path': fragment['path'], 'blob_id': fragment['blob_id'],
                     'excerpt_sha256': fragment['excerpt_sha256'], 'declaration_line': fragment['line_start'],
+                    'declaration_locator': locator,
                     'body_line_coordinates': 'relative_to_excerpt_declaration_line',
                     'body_evidence': body, 'invocation_mapping_candidates': mappings,
                     'written_declaration_evidence': declaration,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Complete bounded F1/F6 and F3–F5 investigation improvements without changing VERSION or v1 thresholds: retain the eight original-development hits and conservative noise bound 36/84, compact helper catalog output by 42.46%, navigate written qualified Groovy calls/declarations, and carry conditional SQL argument positions to an actually read execution-helper body. Freeze `d20e7c7b` with 1,158 tests, exact internal wheel/CLI/cache/resume acceptance and unchanged comparator evidence. Keep F2 stopped under its original budget/admission contract; followup reads do not become first-pass hits. Independent coverage/usefulness/domain evidence, whole-cohort quality, remote CI and new role approvals remain incomplete; continue internal use, with no 0.18.0/rc1 release.
+
 - Tighten the 0.18 release quality proof gate to require the six canonical domains with consistent case counts, and reject changed term limits, negative counters and non-integer initial budgets. This submission review preserves the frozen S4 evidence and does not authorize a release.
 
 - Complete the bounded 0.18 engineering milestone at `607efc2`: primary-test priority, exact deferred-test/helper reads, cached recovery, non-authorizing investigation summaries and release quality binding. Fixed development progress is 6/9 with the original five retained; 1100 tests, recovery and installed-wheel investigation pass; downstream core selections remain unchanged, with diagnostic differences retained for review. Formal quality remains blocked; independent effectiveness, coverage and release evidence are incomplete. Keep VERSION at 0.17.0, preserve prior failures, and stop at 3/3 behavior candidates; no release or rc1.

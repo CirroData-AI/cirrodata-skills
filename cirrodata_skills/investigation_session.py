@@ -73,6 +73,10 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
     validator = jsonschema.Draft202012Validator(json.loads(schema_bytes))
     producer_hash = digest(Path(__file__).read_bytes() + (Path(__file__).parent/'source_clues.py').read_bytes()
                            + Path(__file__).with_name('fragment_requests.py').read_bytes()
+                           + Path(__file__).with_name('groovy_body_navigation.py').read_bytes()
+                           + Path(__file__).with_name('java_written_types.py').read_bytes()
+                           + Path(__file__).with_name('helper_declarations.py').read_bytes()
+                           + Path(__file__).with_name('helper_call_evidence.py').read_bytes()
                            + Path(__file__).with_name('sql_assertion_evidence.py').read_bytes() + schema_bytes)
     run = run_directory(workspace, run_id)
     contract_path = run / 'repair-cycle-input.json'
@@ -225,11 +229,12 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
             algorithm = 'sha1' if len(blob) == 40 else 'sha256'
             if hashlib.new(algorithm, b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest() != blob:
                 raise QualificationError('blob cache/content hash mismatch')
+            locator = {}
             if line_mode:
                 offset = line_offset(raw, item)
                 key = (path, offset, length, tuple(terms))
             elif match_mode:
-                offset = match_offset(raw, item)
+                offset = match_offset(raw, item, diagnostics=locator)
                 key = (path, offset, length, tuple(terms))
             if offset >= len(raw):
                 raise QualificationError('fragment offset beyond blob')
@@ -244,6 +249,8 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
                         'terms': terms, 'text': excerpt, 'excerpt_sha256': digest(excerpt.encode()),
                         'line_start': raw[:offset].count(b'\n') + 1,
                         'symbols': source_clues(excerpt, terms, test=is_test(path)), 'reused': False}
+            if locator:
+                fragment['locator'] = locator
             if bound_mode and key in cache:
                 if cache[key]['blob_id'] != blob or cache[key]['excerpt_sha256'] != fragment['excerpt_sha256']:
                     raise QualificationError('cached line fragment mismatch')

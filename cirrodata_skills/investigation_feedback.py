@@ -196,16 +196,17 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
     continuations=(continuations+test_continuations)[:4]
     from .helper_tree_binding import resolve_from_history
     helper_questions=[resolve_from_history(q,selected_questions) for q in helper_questions]
-    helper_reviews=reviewed_helper_fragments(matched+helper_questions,rows,reports) if not blocked else []
+    review_questions=list({q['id']:q for q in matched+helper_questions+selected_questions}.values())
+    helper_reviews=reviewed_helper_fragments(review_questions,rows,reports) if not blocked else []
     from .helper_continuations import helper_delegations, helper_callees
     binding={'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
              'fragment_parent_sha256':status['fragment_resume']['parent_sha256']}
-    delegated=helper_delegations(matched+helper_questions,helper_reviews,reports,
+    delegated=helper_delegations(review_questions,helper_reviews,reports,
         catalog,binding) if not blocked else []
-    callees=helper_callees(matched+helper_questions,helper_reviews,reports,
+    callees=helper_callees(review_questions,helper_reviews,reports,
         catalog,binding) if not blocked else []
     extra=[resolve_from_history(q,selected_questions) for q in delegated+callees]
-    helper_reviews=reviewed_helper_fragments(matched+helper_questions+extra,rows,reports) if not blocked else []
+    helper_reviews=reviewed_helper_fragments(review_questions+extra,rows,reports) if not blocked else []
     completed_requests={r.get('request_sha256') for r in reports.values()}
     delegated=[q for q in delegated+callees if resolve_from_history(q,selected_questions) is q and hashlib.sha256(
         (json.dumps(q['fragment_request'],indent=2)+'\n').encode()).hexdigest() not in completed_requests]
