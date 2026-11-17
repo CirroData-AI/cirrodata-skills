@@ -233,6 +233,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     business_candidates = {}
     named_tests, test_metadata = [], None
     companion_records = []
+    conversion_candidates, conversion_navigation = {}, None
     entry_records = []
     entry_type_mismatches = []
     if relation_index is not None:
@@ -249,10 +250,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 operation['retrieval_priority'] = 1
                 operation['statement_role_hint'] = 'possible_setup_behind_description_declarations'
         from .relation_index import query_relations, navigation_keys, discovery_anchor
+        from .conversion_entry_navigation import primary_calls, candidates as conversion_entries
+        literal_includes = {}
         relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
-                                                         features['function_calls'] + terms + navigation_keys(problem) + business.type_keys,
-                                                         qualified_type_paths=business.qualified_type_paths)
+                                                         features['function_calls'] + primary_calls(features) + terms + navigation_keys(problem) + business.type_keys,
+                                                         qualified_type_paths=business.qualified_type_paths,
+                                                         literal_includes=literal_includes)
         business_candidates.update(business.inheritance_candidates(relation_hits))
+        conversion_candidates, conversion_navigation = conversion_entries(features, relation_hits,
+            business.declarations_by_path, native.indexed_files, literal_includes)
         for anchor in relation_hits:
             if not discovery_anchor(anchor):
                 continue
@@ -267,6 +273,11 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         if previous is None or (evidence.get('retrieval_priority', 0), -evidence['score']) <= (
                 previous.get('retrieval_priority', 0), -previous['score']):
             proposals[path] = evidence
+    for path, evidence in conversion_candidates.items():
+        # Preserve independent literal entry / definition-index provenance even
+        # when a broader operation co-occurrence already proposed this file.
+        proposals[path] = {**proposals.get(path, {}), **evidence,
+            'auxiliary_operation_evidence': proposals.get(path, {})}
     for path in callable_candidates:
         # Independent named-call evidence must not inherit an argument CAST's
         # demotion merely because both names occur in the same source file.
@@ -299,6 +310,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                     'confidence': 'indexed_test_name_not_assertion_proof',
                     'auxiliary_operation_evidence': previous}
     ranked = sorted(candidates, key=lambda path: (proposals.get(path, {}).get('retrieval_priority', 0),
+                                                proposals.get(path, {}).get('conversion_navigation_rank', 2),
                                                 path not in callable_candidates,
                                                 path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
                                                 -len(candidates[path]), path))
@@ -319,6 +331,10 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         while split < len(remaining) and remaining[split] in callable_candidates:
             split += 1
         inspection_order = remaining[:split] + promoted + remaining[split:]
+    if conversion_candidates:
+        conversion_first = sorted(conversion_candidates,
+            key=lambda path: (conversion_candidates[path]['conversion_navigation_rank'], path))
+        inspection_order = conversion_first + [p for p in inspection_order if p not in conversion_candidates]
     files = []
     inspected_bytes = 0
     inspected_files = 0
@@ -673,6 +689,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       "sql_assertion_scan": sql_scan,
                       "assertion_coverage": "unreviewed", "static_assertion_links": assertion_links})
     files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
+                                item['operation_evidence'].get('conversion_navigation_rank', 2),
                                 item['operation_evidence'].get('companion_schedule_priority', 0),
                                 item['path'] not in business_priority_paths and item['path'] not in companion_paths,
                                 -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
@@ -687,7 +704,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     observed_route_paths = {anchor['path'] for anchor in relation_hits
                             if features.get('observed_route') and anchor['kind'] == 'http_route'}
     selected, source_context_selection = select_source_context(selected, callable_paths=callable_candidates,
-        behavior_anchor_paths=observed_route_paths)
+        behavior_anchor_paths=observed_route_paths | set(conversion_candidates))
     for deferred in source_context_selection['deferred']:
         deferred['already_accounted_read_bytes'] = source_read_bytes.get(deferred['path'], 0)
     source_context_selection['deferred_already_accounted_bytes'] = sum(
@@ -790,6 +807,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     if relation_index is not None:
         from .relation_index import deferred_navigation
         report['budget']['deferred_navigation'] = deferred_navigation(relation_hits, inspection_deferred)
+        report['budget']['conversion_entry_navigation'] = conversion_navigation
         report['budget']['deferred_written_dependencies'] = {'candidates': deferred_types, **deferred_type_stats}
         report['budget']['deferred_indexed_operations'] = {'candidates': deferred_operations, **deferred_operation_stats,
             'shared_metadata_tree_lookup_limit': 8}

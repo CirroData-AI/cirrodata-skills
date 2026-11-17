@@ -225,7 +225,8 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
 
 
 def query_relations(repo: Path, index: Path, baseline: str, keys: list[str], *,
-                    qualified_type_paths: dict | None = None) -> tuple[list[dict], dict]:
+                    qualified_type_paths: dict | None = None,
+                    literal_includes: dict | None = None) -> tuple[list[dict], dict]:
     binding = validate_index(repo, index, baseline)
     # Old bytes remain verifiable and frozen reports stay readable. Fresh
     # navigation must not consume the old generic-bound-as-parent extraction.
@@ -291,6 +292,11 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str], *,
                 catalog.setdefault(item['qualified_name'], set()).add(item['path'])
         qualified_type_paths.clear()
         qualified_type_paths.update(catalog)
+    if literal_includes is not None:
+        literal_includes.clear()
+        for item in records:
+            if item['kind'] == 'source_include' and item.get('source_complete') is True:
+                literal_includes.setdefault(item['path'], []).append(item)
     return hits, {'binding_schema': RELATION_SCHEMA,
                   'navigation_expansion':expansion,
                   'relations_sha256': binding['index_files_sha256']['relations.jsonl'],
