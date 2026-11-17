@@ -250,7 +250,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 operation['statement_role_hint'] = 'possible_setup_behind_description_declarations'
         from .relation_index import query_relations, navigation_keys, discovery_anchor
         relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
-                                                         features['function_calls'] + terms + navigation_keys(problem) + business.type_keys)
+                                                         features['function_calls'] + terms + navigation_keys(problem) + business.type_keys,
+                                                         qualified_type_paths=business.qualified_type_paths)
         business_candidates.update(business.inheritance_candidates(relation_hits))
         for anchor in relation_hits:
             if not discovery_anchor(anchor):
@@ -418,10 +419,20 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
 
     def enqueue_related(source, position, depth, related):
         companion_records.extend({'source_path': source, 'depth': depth + 1, **record} for record in related)
-        for record in reversed(related):
+        next_written = position + 1
+        for record in related:
             target = record['path']
             candidates.setdefault(target, set()).update([record['symbol'], *record.get('referenced_members', [])])
             if target in inspected_paths:
+                continue
+            schedule_priority = record.get('navigation_priority', 0)
+            # Type.method() without a written receiver declaration is an
+            # imported-name hint, not proof of a static callee. A parent with
+            # unresolved ownership adds no explicit call either. Retain
+            # both after written calls; neither may demote a stronger seed.
+            if schedule_priority and (target in business_candidates or target in callable_candidates
+                    or (target in companion_paths and proposals[target].get('companion_schedule_priority', 0)
+                        < schedule_priority)):
                 continue
             companion_paths.add(target)
             companion_depth[target] = min(companion_depth.get(target, 2), depth + 1)
@@ -429,12 +440,23 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 'score': max(proposals.get(target, {}).get('score', 0), proposals[source]['score']),
                 'retrieval_priority': min(proposals.get(target, proposals[source]).get('retrieval_priority', 0),
                                           proposals[source].get('retrieval_priority', 0)),
+                'companion_schedule_priority': schedule_priority,
                 'companion_origin': record, 'confidence': record['confidence'],
                 'indexed_type': record['symbol'] if record['confidence'] in
                     ('written_receiver_type_candidate', 'declared_parent_type_candidate') else None}
             if target in inspection_order:
                 inspection_order.remove(target)
-            inspection_order.insert(position + 1, target)
+            if schedule_priority:
+                priority = proposals[target].get('retrieval_priority', 0)
+                later = [i for i in range(position + 1, len(inspection_order))
+                         if (proposals.get(inspection_order[i], {}).get('retrieval_priority', 0),
+                             proposals.get(inspection_order[i], {}).get('companion_schedule_priority', 0))
+                         <= (priority, schedule_priority)]
+                insertion = later[-1] + 1 if later else next_written
+                inspection_order.insert(insertion, target)
+            else:
+                inspection_order.insert(next_written, target)
+                next_written += 1
 
     for position in range(64):
         if position >= len(inspection_order):
@@ -649,6 +671,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       "sql_assertion_scan": sql_scan,
                       "assertion_coverage": "unreviewed", "static_assertion_links": assertion_links})
     files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
+                                item['operation_evidence'].get('companion_schedule_priority', 0),
                                 item['path'] not in business_priority_paths and item['path'] not in companion_paths,
                                 -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
                                 -(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),

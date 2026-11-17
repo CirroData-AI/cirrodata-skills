@@ -1,0 +1,540 @@
+diff --git a/cirrodata_skills/business_navigation.py b/cirrodata_skills/business_navigation.py
+index 6c0c60e6..b0c01e77 100644
+--- a/cirrodata_skills/business_navigation.py
++++ b/cirrodata_skills/business_navigation.py
+@@ -17,12 +17,31 @@ def parts(value):
+     return tokens | {t[:-1] for t in tokens if len(t) > 4 and t.endswith('s') and not t.endswith('ss')}
+ 
+ 
++def sample_entry_targets(ordered, limit=4):
++    """Preserve explicit focus, then span written targets rather than a prefix.
++
++    Sampling changes inspection opportunity only. The same four-target cap,
++    qualified-type verification and unresolved dispatch semantics still apply.
++    """
++    def span(rows, slots):
++        if slots <= 0:
++            return []
++        if len(rows) <= slots:
++            return rows
++        if slots == 1:
++            return rows[:1]
++        return [rows[i * (len(rows) - 1) // (slots - 1)] for i in range(slots)]
++    focused = span([r for r in ordered if r['focus_match']], limit)
++    return focused + span([r for r in ordered if not r['focus_match']], limit - len(focused))
++
++
+ class BusinessSymbols:
+     """Read one already-bound metadata file; source reads keep their old budget."""
+     def __init__(self, repo: Path, index: Path, baseline: str, features: dict):
+         binding = validate_index(repo, index, baseline)
+         require_scoped_ranking(binding)
+         self.index_binding = binding
++        self.qualified_type_paths = {}
+         path = index / 'symbols.jsonl'
+         if path.stat().st_size > 64 * 1024 * 1024:
+             raise IndexBindingError('BUSINESS_SYMBOL_BUDGET: symbol metadata exceeds 64 MiB')
+@@ -179,13 +198,20 @@ class BusinessSymbols:
+             evidence['gaps'].append('signature_user_candidate_limit')
+         if explicit_focus:
+             evidence['entry_seed_basis'] = 'explicit_description_type_and_override_body_identifier_not_dispatch'
+-        result, thrown = [], []
++        result, thrown, indexed_rejections = [], [], []
+         focus = set(candidate.get('declared_focus_terms', []))
+         for receiver in [*evidence['parents'], *evidence['receivers'], *evidence.get('inherited_parent_candidates', [])]:
+             for target in self.classes.get(receiver['target_type'], []):
+                 if (target.get('language') != 'java' or target['path'] == source_path
+                         or test_path(target['path'])):
+                     continue
++                known = getattr(self, 'qualified_type_paths', {}).get(receiver['target_qualified_name'])
++                if known is not None and target['path'] not in known:
++                    indexed_rejections.append({'path': target['path'], 'symbol': receiver['target_type'],
++                        'expected_qualified_name': receiver['target_qualified_name'],
++                        'status': 'indexed_qualified_declaration_in_other_file_not_semantic_counterevidence',
++                        'body_read': False, 'necessary_companion': False})
++                    continue
+                 record = {'path': target['path'], 'symbol': receiver['target_type'],
+                     'target_line': target['line'], 'source_method': receiver.get('source_method', candidate['indexed_type']),
+                     'source_line': receiver['line'],
+@@ -198,6 +224,8 @@ class BusinessSymbols:
+                     **({'inherited_call_candidates': receiver['inherited_call_candidates']}
+                        if receiver.get('inherited_call_candidates') else {}),
+                     'receiver_binding': receiver.get('receiver_binding', 'declared_parent_type'),
++                    **({'receiver_binding_evidence': receiver['receiver_binding_evidence']}
++                       if receiver.get('receiver_binding_evidence') else {}),
+                     'expected_qualified_name': receiver['target_qualified_name'],
+                     'confidence': 'written_receiver_type_candidate' if 'member' in receiver else 'declared_parent_type_candidate',
+                     'receiver_and_override_resolution': 'not_evaluated',
+@@ -227,6 +255,10 @@ class BusinessSymbols:
+                 unique[key] = record
+                 continue
+             previous = unique[key]
++            bindings = set(previous.get('receiver_binding_evidence', [previous['receiver_binding']]))
++            bindings.update(record.get('receiver_binding_evidence', [record['receiver_binding']]))
++            if len(bindings) > 1:
++                previous['receiver_binding_evidence'] = sorted(bindings)
+             prior_members = set(previous['referenced_members'])
+             members = sorted(set(previous['referenced_members']) | set(record['referenced_members']))
+             member_truncated |= len(members) > 8
+@@ -257,7 +289,11 @@ class BusinessSymbols:
+                     requests[name] = merged[:8]
+             previous['source_line'] = min(previous['source_line'], record['source_line'])
+         ordered = sorted(unique.values(), key=lambda r: (not r['focus_match'], r['source_line'], r['path']))
+-        deferred = ordered[4:] + sorted(thrown, key=lambda r: (r['source_line'], r['path']))
++        selected = sample_entry_targets(ordered)
++        evidence['indexed_qualified_type_rejections'] = indexed_rejections[:16]
++        evidence['indexed_qualified_type_rejections_truncated'] = len(indexed_rejections) > 16
++        evidence['companion_selection_policy'] = 'explicit_focus_then_written_span/v1'
++        deferred = [r for r in ordered if r not in selected] + sorted(thrown, key=lambda r: (r['source_line'], r['path']))
+         if deferred:
+             evidence['deferred_type_candidates'] = deferred[:12]
+             evidence['deferred_type_candidates_status'] = 'metadata_only_not_body_inspected_not_necessary_companions'
+@@ -267,7 +303,7 @@ class BusinessSymbols:
+             evidence['gaps'].append('inherited_member_ownership_deferred_not_dispatch_proof')
+         if any(r.get('deferred_reason') == 'interface_declaration_not_business_implementation' for r in thrown):
+             evidence['gaps'].append('interface_declarations_deferred_not_business_implementation')
+-        return evidence, ordered[:4], len(ordered) > 4 or member_truncated or len(deferred) > 12
++        return evidence, selected, len(ordered) > 4 or member_truncated or len(deferred) > 12
+ 
+     def accessor_companions(self, text, source_path):
+         """Compare declared producer/consumer names; never assert data flow."""
+diff --git a/cirrodata_skills/file_roles.py b/cirrodata_skills/file_roles.py
+index c545873a..798a8444 100644
+--- a/cirrodata_skills/file_roles.py
++++ b/cirrodata_skills/file_roles.py
+@@ -2,7 +2,7 @@
+ from pathlib import PurePosixPath
+ import re
+ 
+-ROLE_POLICY = 'repository-file-roles/v1'
++ROLE_POLICY = 'repository-file-roles/v2'
+ 
+ 
+ def file_role(path: str) -> str:
+@@ -13,6 +13,8 @@ def file_role(path: str) -> str:
+         return 'test_framework'
+     if lower[:2] == ('regression-test', 'data'):
+         return 'test_golden'
++    if lower[:1] == ('regression-test',) and lower[:2] != ('regression-test', 'suites'):
++        return 'test_framework'
+     in_tests = bool({'test', 'tests', 'pytest'} & set(lower)) or lower[:2] == ('regression-test', 'suites')
+     named_test = bool(re.search(r'(^|[_-])test([_.-]|$)', name, re.I)
+                       or re.search(r'Test\.(java|cpp|cc|py)$', name))
+diff --git a/cirrodata_skills/java_entry_navigation.py b/cirrodata_skills/java_entry_navigation.py
+index a8a4395e..84d1157c 100644
+--- a/cirrodata_skills/java_entry_navigation.py
++++ b/cirrodata_skills/java_entry_navigation.py
+@@ -136,6 +136,12 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
+             unique[key] = row
+             continue
+         previous = unique[key]
++        bindings = set(previous.get('receiver_binding_evidence', [previous['receiver_binding']]))
++        bindings.add(row['receiver_binding'])
++        if len(bindings) > 1:
++            # Keep the original call location, but retain stronger written
++            # receiver evidence when another call shares this type/member.
++            previous['receiver_binding_evidence'] = sorted(bindings)
+         counts = previous.get('referenced_member_arities', {})
+         for name in list(counts):
+             if name not in row.get('referenced_member_arities', {}):
+diff --git a/cirrodata_skills/localization_investigation.py b/cirrodata_skills/localization_investigation.py
+index d65ebc90..6a8ca83f 100644
+--- a/cirrodata_skills/localization_investigation.py
++++ b/cirrodata_skills/localization_investigation.py
+@@ -250,7 +250,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                 operation['statement_role_hint'] = 'possible_setup_behind_description_declarations'
+         from .relation_index import query_relations, navigation_keys, discovery_anchor
+         relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
+-                                                         features['function_calls'] + terms + navigation_keys(problem) + business.type_keys)
++                                                         features['function_calls'] + terms + navigation_keys(problem) + business.type_keys,
++                                                         qualified_type_paths=business.qualified_type_paths)
+         business_candidates.update(business.inheritance_candidates(relation_hits))
+         for anchor in relation_hits:
+             if not discovery_anchor(anchor):
+@@ -410,6 +411,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+     inspected_paths = set()
+     physically_read_paths = set()
+     companion_paths = set()
++    written_companion_paths = set()
+     companion_depth = {}
+     business_priority_paths = set()
+     getter_companions_truncated = False
+@@ -418,23 +420,45 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+ 
+     def enqueue_related(source, position, depth, related):
+         companion_records.extend({'source_path': source, 'depth': depth + 1, **record} for record in related)
+-        for record in reversed(related):
++        next_written = position + 1
++        for record in related:
+             target = record['path']
+             candidates.setdefault(target, set()).update([record['symbol'], *record.get('referenced_members', [])])
+             if target in inspected_paths:
+                 continue
++            imported_hint = (record['confidence'] == 'written_receiver_type_candidate'
++                             and record.get('receiver_binding_evidence', [record.get('receiver_binding')])
++                             == ['explicit_imported_type'])
++            # Type.method() without a written receiver declaration is an
++            # imported-name hint, not proof of a static callee. Retain it after
++            # the existing operation group; it must not preempt written receiver
++            # / construction chains or demote another independent stronger seed.
++            if imported_hint and (target in business_candidates or target in callable_candidates
++                                  or target in written_companion_paths):
++                continue
++            if not imported_hint:
++                written_companion_paths.add(target)
+             companion_paths.add(target)
+             companion_depth[target] = min(companion_depth.get(target, 2), depth + 1)
+             proposals[target] = {**proposals.get(target, proposals[source]),
+                 'score': max(proposals.get(target, {}).get('score', 0), proposals[source]['score']),
+                 'retrieval_priority': min(proposals.get(target, proposals[source]).get('retrieval_priority', 0),
+                                           proposals[source].get('retrieval_priority', 0)),
++                'companion_schedule_priority': 1 if imported_hint else 0,
+                 'companion_origin': record, 'confidence': record['confidence'],
+                 'indexed_type': record['symbol'] if record['confidence'] in
+                     ('written_receiver_type_candidate', 'declared_parent_type_candidate') else None}
+             if target in inspection_order:
+                 inspection_order.remove(target)
+-            inspection_order.insert(position + 1, target)
++            if imported_hint:
++                priority = proposals[target].get('retrieval_priority', 0)
++                later = [i for i in range(position + 1, len(inspection_order))
++                         if proposals.get(inspection_order[i], {}).get('retrieval_priority', 0) <= priority]
++                insertion = later[-1] + 1 if later else next_written
++                inspection_order.insert(insertion, target)
++            else:
++                inspection_order.insert(next_written, target)
++                next_written += 1
+ 
+     for position in range(64):
+         if position >= len(inspection_order):
+@@ -649,6 +673,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                       "sql_assertion_scan": sql_scan,
+                       "assertion_coverage": "unreviewed", "static_assertion_links": assertion_links})
+     files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
++                                item['operation_evidence'].get('companion_schedule_priority', 0),
+                                 item['path'] not in business_priority_paths and item['path'] not in companion_paths,
+                                 -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
+                                 -(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),
+diff --git a/cirrodata_skills/relation_index.py b/cirrodata_skills/relation_index.py
+index 2ef21d86..685001a3 100644
+--- a/cirrodata_skills/relation_index.py
++++ b/cirrodata_skills/relation_index.py
+@@ -224,7 +224,8 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
+     return result
+ 
+ 
+-def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) -> tuple[list[dict], dict]:
++def query_relations(repo: Path, index: Path, baseline: str, keys: list[str], *,
++                    qualified_type_paths: dict | None = None) -> tuple[list[dict], dict]:
+     binding = validate_index(repo, index, baseline)
+     # Old bytes remain verifiable and frozen reports stay readable. Fresh
+     # navigation must not consume the old generic-bound-as-parent extraction.
+@@ -280,6 +281,16 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str]) ->
+     after = validate_index(repo, index, baseline)
+     if after != binding:
+         raise IndexBindingError('RELATION_INDEX_DRIFT: index changed during query')
++    if qualified_type_paths is not None:
++        # Reuse the already-read, hash-bound relation metadata. Missing or
++        # incomplete declarations remain unknown, never a negative type proof.
++        catalog = {}
++        for item in records:
++            if (item['kind'] == 'java_type_definition' and item.get('source_complete') is True
++                    and item.get('qualified_name')):
++                catalog.setdefault(item['qualified_name'], set()).add(item['path'])
++        qualified_type_paths.clear()
++        qualified_type_paths.update(catalog)
+     return hits, {'binding_schema': RELATION_SCHEMA,
+                   'navigation_expansion':expansion,
+                   'relations_sha256': binding['index_files_sha256']['relations.jsonl'],
+diff --git a/scripts/VERSIONS.md b/scripts/VERSIONS.md
+index c317e158..ad96d70e 100644
+--- a/scripts/VERSIONS.md
++++ b/scripts/VERSIONS.md
+@@ -9,7 +9,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | Stable |
+-| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | Stable |
++| `build_repo_index.py` | `2026-11-16-v2.31-regression-support-roles` | Stable |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Stable |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | Stable |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | Stable |
+diff --git a/scripts/VERSIONS.zh-CN.md b/scripts/VERSIONS.zh-CN.md
+index 50f19cf7..cfdcb70d 100644
+--- a/scripts/VERSIONS.zh-CN.md
++++ b/scripts/VERSIONS.zh-CN.md
+@@ -9,7 +9,7 @@
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
+-| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | 稳定 |
++| `build_repo_index.py` | `2026-11-16-v2.31-regression-support-roles` | 稳定 |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | 稳定 |
+diff --git a/scripts/build_repo_index.py b/scripts/build_repo_index.py
+index d9a24043..da64997e 100644
+--- a/scripts/build_repo_index.py
++++ b/scripts/build_repo_index.py
+@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
+ from pathlib import Path
+ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+ 
+-VERSION = "2026-11-15-v2.30-consistent-file-roles"
++VERSION = "2026-11-16-v2.31-regression-support-roles"
+ DEFAULT_OUTPUT_DIR = ".generated/repo-index"
+ 
+ IGNORE_DIR_PARTS = {
+diff --git a/tests/test_companion_sampling.py b/tests/test_companion_sampling.py
+new file mode 100644
+index 00000000..4d813769
+--- /dev/null
++++ b/tests/test_companion_sampling.py
+@@ -0,0 +1,38 @@
++from types import SimpleNamespace
++import unittest
++
++from cirrodata_skills.business_navigation import BusinessSymbols
++
++
++class CompanionSamplingTest(unittest.TestCase):
++    def entry(self, count, focus=()):
++        names=[f'Rule{chr(65+i)}' for i in range(count)]
++        fake=SimpleNamespace(classes={name:[{'name':name,'path':f'rules/{name}.java',
++            'kind':'class','language':'java','line':1,'signature':f'class {name}'}] for name in names},
++            declared_functions={})
++        text='package engine;\n'+''.join(f'import rules.{n};\n' for n in names)+(
++            'class WidgetCommand {\n @Override public void run() {\n')+''.join(
++            f'  new {n}();\n' for n in names)+' }\n}'
++        candidate={'operation_id':'unmapped_description_declared_type','indexed_type':'WidgetCommand',
++            'statement_name_compounds':[['show','widget']],'declared_focus_terms':list(focus)}
++        return BusinessSymbols.entry_companions(fake,text,'engine/WidgetCommand.java',candidate)
++
++    def test_late_written_constructor_survives_without_increasing_four_target_limit(self):
++        evidence,selected,truncated=self.entry(7)
++        self.assertEqual(4,len(selected));self.assertTrue(truncated)
++        names={r['symbol'] for r in selected}
++        self.assertIn('RuleA',names);self.assertIn('RuleG',names)
++        deferred={r['symbol'] for r in evidence['deferred_type_candidates']}
++        self.assertFalse(names & deferred)
++        self.assertEqual(7,len(names|deferred))
++        self.assertTrue(all(r['necessary_companion'] is False for r in selected))
++
++    def test_small_candidate_set_retains_original_order_and_no_fabricated_target(self):
++        _,selected,truncated=self.entry(3)
++        self.assertEqual(['RuleA','RuleB','RuleC'],[r['symbol'] for r in selected])
++        self.assertFalse(truncated)
++
++    def test_explicit_focus_keeps_priority_while_other_sources_retain_span(self):
++        _,selected,_=self.entry(7,('b',))
++        self.assertEqual('RuleB',selected[0]['symbol'])
++        self.assertIn('RuleG',{r['symbol'] for r in selected})
+diff --git a/tests/test_companion_scheduling.py b/tests/test_companion_scheduling.py
+new file mode 100644
+index 00000000..63c0422d
+--- /dev/null
++++ b/tests/test_companion_scheduling.py
+@@ -0,0 +1,91 @@
++"""Scheduling must preserve stronger written dependencies under the byte cap."""
++import tempfile
++import unittest
++
++from tests import test_business_navigation as fixtures
++
++
++def padded(text, size):
++    return text + '\n/*' + ' ' * (size - len(text.encode()) - 5) + '*/'
++
++
++class CompanionSchedulingTest(unittest.TestCase):
++    def test_same_member_merge_preserves_written_receiver_evidence(self):
++        from cirrodata_skills.java_entry_navigation import entry_evidence
++        from cirrodata_skills.business_navigation import BusinessSymbols
++        from types import SimpleNamespace
++        text = '''package api;
++import engine.Store;
++class ShowNebulasCommand { @Override public void run(Store store) {
++ Store.lookup(); store.lookup(); Store.prepare();
++} }'''
++        evidence = entry_evidence(text, 'ShowNebulasCommand')
++        lookup = next(r for r in evidence['receivers'] if r['member'] == 'lookup')
++        self.assertEqual(['explicit_imported_type', 'written_declaration'], lookup['receiver_binding_evidence'])
++        symbols = SimpleNamespace(classes={'Store': [{'path': 'engine/Store.java', 'line': 1,
++            'language': 'java'}]}, declared_functions={})
++        _, records, _ = BusinessSymbols.entry_companions(symbols, text, 'api/ShowNebulasCommand.java',
++            {'operation_id': 'unmapped_description_declared_type', 'indexed_type': 'ShowNebulasCommand',
++             'statement_name_compounds': [['show', 'nebulas']]})
++        self.assertEqual(['lookup', 'prepare'], records[0]['referenced_members'])
++        self.assertIn('written_declaration', records[0]['receiver_binding_evidence'])
++
++    def test_imported_type_hints_do_not_starve_written_receiver_chain(self):
++        sources = {
++            'api/ShowNebulasCommand.java': '''package api;
++import aux.HelperA;
++import aux.HelperB;
++import aux.HelperC;
++import engine.Store;
++class ShowNebulasCommand { @Override
++ public void run(Store store) {
++  HelperA.prepare(); HelperB.prepare(); HelperC.prepare(); store.lookup();
++ }
++}''',
++            'engine/Store.java': padded('''package engine;
++import engine.Resolver;
++class Store { public void lookup() {
++ Resolver resolver = new Resolver(); resolver.resolve();
++} }''', 60000),
++            'engine/Resolver.java': padded('''package engine;
++class Resolver { public void resolve() {} }''', 60000),
++        }
++        sources.update({f'aux/Helper{n}.java': padded(
++            f'package aux; class Helper{n} {{ public static void prepare() {{}} }}', 56000)
++            for n in 'ABC'})
++        with tempfile.TemporaryDirectory() as directory:
++            report = fixtures.BusinessNavigationTest().report(directory, 'Nebula visibility is wrong',
++                'SHOW NEBULAS;', sources)
++        read = [r['path'] for r in report['files'] if r['inspection_status'] == 'inspected_lexically']
++        self.assertIn('engine/Store.java', read)
++        self.assertIn('engine/Resolver.java', read)
++        for helper in ('aux/HelperA.java', 'aux/HelperB.java', 'aux/HelperC.java'):
++            if helper in read:
++                self.assertLess(read.index('engine/Resolver.java'), read.index(helper))
++        hints = [r for r in report['files'] if r['path'].startswith('aux/')]
++        self.assertTrue(hints)
++        self.assertTrue(all(r['operation_evidence']['companion_schedule_priority'] == 1 for r in hints))
++        resolver = next(r for r in report['files'] if r['path'] == 'engine/Resolver.java')
++        self.assertEqual(0, resolver['operation_evidence']['companion_schedule_priority'])
++        self.assertTrue(any(p.startswith('aux/') for p in read))
++        self.assertLessEqual(report['budget']['inspected_bytes'], 262144)
++        self.assertEqual(65536, report['budget']['max_blob_bytes'])
++        self.assertEqual(262144, report['budget']['max_source_bytes'])
++        self.assertEqual([], report['allowed_files'])
++        self.assertEqual([], report['required_tests'])
++
++    def test_only_imported_type_hint_still_gets_body_verification(self):
++        with tempfile.TemporaryDirectory() as directory:
++            report = fixtures.BusinessNavigationTest().report(directory, 'Nebula visibility is wrong',
++                'SHOW NEBULAS;', {
++                    'api/ShowNebulasCommand.java': '''package api;
++import engine.Store;
++class ShowNebulasCommand { @Override public void run() { Store.lookup(); } }''',
++                    'engine/Store.java': 'package engine; class Store { public static void lookup() {} }',
++                })
++        self.assertIn('engine/Store.java', [r['path'] for r in report['files']
++            if r['inspection_status'] == 'inspected_lexically'])
++        records = report['budget']['business_navigation']['written_receiver_companions']
++        self.assertTrue(any(r['path'] == 'engine/Store.java'
++            and r.get('target_type_status') == 'exact_qualified_type_present' for r in records))
++        self.assertFalse(report['automatic_mutation_authorized'])
+diff --git a/tests/test_deferred_source_navigation.py b/tests/test_deferred_source_navigation.py
+index 2af82b8d..2d0942e3 100644
+--- a/tests/test_deferred_source_navigation.py
++++ b/tests/test_deferred_source_navigation.py
+@@ -144,7 +144,13 @@ class ShowNebulasCommand {
+                             for name in ('NoiseA', 'NoiseB', 'NoiseC', 'NoiseD', 'ResolvedFields')})
+             report = business_tests.BusinessNavigationTest().report(directory, 'Nebula visibility is wrong', 'SHOW NEBULAS;', sources)
+             questions = report['budget']['hypothesis_schedule']['query_proposals']
+-            selected = next(q for q in questions if q['path'] == 'rules/ResolvedFields.java')
++            # The late target may already have been read by bounded span
++            # sampling. Exercise the real deferred queue, not a fixed prefix.
++            selected = next(q for q in questions if q['path'].startswith('rules/')
++                and q.get('written_dependency', {}).get('target_initial_read_status') == 'not_read')
++            target = Path(selected['path']).stem
++            self.assertNotIn(selected['path'], [r['path'] for r in report['files']
++                if r['inspection_status'] == 'inspected_lexically'])
+             self.assertEqual(LINE_VERSION, selected['fragment_request']['schema_version'])
+             workspace = Path(directory) / 'workspace'
+             self.assertTrue((workspace / 'runs/business').is_dir())
+@@ -153,7 +159,7 @@ class ShowNebulasCommand {
+             prepared = prepare_proposal(workspace, 'business', source, sha256_file(source), selected['id'])
+             plan = append_action(workspace, 'business', Path(prepared['action_request']))
+             read = inspect_next(workspace, 'business', Path(prepared['fragment_request']))
+-            self.assertIn('ResolvedFields', read['report']['fragments'][0]['text'])
++            self.assertIn(target, read['report']['fragments'][0]['text'])
+             assessment = source.parent / 'assessment.json'
+             assessment.write_text(json.dumps({'outcome': 'inconclusive', 'observation': 'Declaration only, responsibility unknown.',
+                 'fragment_report_sha256': read['sha256']}))
+diff --git a/tests/test_file_roles.py b/tests/test_file_roles.py
+index 6af7ab86..5b80b5d2 100644
+--- a/tests/test_file_roles.py
++++ b/tests/test_file_roles.py
+@@ -16,6 +16,11 @@ class FileRolesTest(unittest.TestCase):
+                  'regression-test/suites/math/value.groovy': 'test',
+                  'regression-test/data/math/value.out': 'test_golden',
+                  'regression-test/framework/src/Suite.groovy': 'test_framework',
++                 'regression-test/java-udf-src/src/main/java/demo/MySum.java': 'test_framework',
++                 'regression-test/plugins/fixture.cpp': 'test_framework',
++                 'regression-test/tools/generate.py': 'test_framework',
++                 'engine/java-udf-src/src/main/java/demo/MySum.java': 'source',
++                 'src/regression-test/Fixture.java': 'source',
+                  'pytest/lib/client.py': 'test_framework',
+                  'src/latest/Value.java': 'source', 'tools/migrate.sql': 'source',
+                  'src/pipeline.groovy': 'source', 'src/Contest.java': 'source'}
+diff --git a/tests/test_java_entry_navigation.py b/tests/test_java_entry_navigation.py
+index dc6b5e25..fdeab9b2 100644
+--- a/tests/test_java_entry_navigation.py
++++ b/tests/test_java_entry_navigation.py
+@@ -138,7 +138,12 @@ class Registry extends BackgroundWorker {
+             self.assertIn('lib/Registry.java', paths)
+             self.assertNotIn('wrong/Registry.java', paths)
+             self.assertNotIn('native/Registry.h', paths)
+-            self.assertTrue(report['budget']['business_navigation']['entry_type_mismatches'])
++            # The same qualified-name guard now rejects a known wrong file
++            # from bound metadata before spending its body-read budget.
++            entries = report['budget']['business_navigation']['entry_method_evidence']
++            rejected = [r for entry in entries for r in entry.get('indexed_qualified_type_rejections', [])]
++            self.assertIn('wrong/Registry.java', [r['path'] for r in rejected])
++            self.assertTrue(all(r['body_read'] is False for r in rejected))
+             self.assertFalse(report['allowed_files'])
+ 
+     def test_override_body_uses_written_local_type_not_receiver_name(self):
+diff --git a/tests/test_qualified_companion_budget.py b/tests/test_qualified_companion_budget.py
+new file mode 100644
+index 00000000..272fa605
+--- /dev/null
++++ b/tests/test_qualified_companion_budget.py
+@@ -0,0 +1,44 @@
++import subprocess
++import tempfile
++from pathlib import Path
++import unittest
++from unittest.mock import patch
++
++from tests import test_business_navigation as fixtures
++from cirrodata_skills import localization_investigation as engine
++
++
++class QualifiedCompanionBudgetTest(unittest.TestCase):
++    def run_case(self, root, imported):
++        reads=[];original=engine.git_output
++        def record(repo,*args,**kwargs):
++            value=original(repo,*args,**kwargs)
++            if args[:2]==('cat-file','blob'):reads.append(args[2])
++            return value
++        sources={'api/ShowNebulasCommand.java':f'''package api;
++import {imported};
++class ShowNebulasCommand {{ @Override public void run() {{ Store store = null; store.lookup(); }} }}''',
++            'right/Store.java':'package right;\nclass Store {\n public void lookup() {}\n}',
++            'wrong/Other.java':'package wrong;\nclass Other {\n public static class Store {\n public void lookup() {}\n}\n}'}
++        with patch.object(engine,'git_output',side_effect=record):
++            report=fixtures.BusinessNavigationTest().report(str(root),'Nebula visibility is wrong','SHOW NEBULAS;',sources)
++        blob=lambda name:subprocess.check_output(['git','-C',str(root/'repo'),'rev-parse','HEAD:'+name],text=True).strip()
++        return report,reads,blob
++
++    def test_indexed_qualified_declaration_avoids_wrong_same_name_blob_before_charge(self):
++        with tempfile.TemporaryDirectory() as d:
++            report,reads,blob=self.run_case(Path(d),'right.Store')
++            self.assertIn(blob('right/Store.java'),reads)
++            self.assertNotIn(blob('wrong/Other.java'),reads)
++            entries=report['budget']['business_navigation']['entry_method_evidence']
++            rejects=[r for e in entries for r in e.get('indexed_qualified_type_rejections',[])]
++            self.assertIn('wrong/Other.java',[r['path'] for r in rejects])
++            self.assertFalse(report['automatic_mutation_authorized'])
++            self.assertEqual([],report['required_tests'])
++
++    def test_missing_expected_qualified_metadata_preserves_body_verification_and_unknown(self):
++        with tempfile.TemporaryDirectory() as d:
++            report,reads,blob=self.run_case(Path(d),'missing.Store')
++            self.assertIn(blob('wrong/Other.java'),reads)
++            self.assertTrue(report['budget']['business_navigation']['entry_type_mismatches'])
++            self.assertEqual([],report['allowed_files'])

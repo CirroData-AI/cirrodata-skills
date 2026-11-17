@@ -2,7 +2,7 @@
 from pathlib import PurePosixPath
 import re
 
-ROLE_POLICY = 'repository-file-roles/v1'
+ROLE_POLICY = 'repository-file-roles/v2'
 
 
 def file_role(path: str) -> str:
@@ -13,6 +13,8 @@ def file_role(path: str) -> str:
         return 'test_framework'
     if lower[:2] == ('regression-test', 'data'):
         return 'test_golden'
+    if lower[:1] == ('regression-test',) and lower[:2] != ('regression-test', 'suites'):
+        return 'test_framework'
     in_tests = bool({'test', 'tests', 'pytest'} & set(lower)) or lower[:2] == ('regression-test', 'suites')
     named_test = bool(re.search(r'(^|[_-])test([_.-]|$)', name, re.I)
                       or re.search(r'Test\.(java|cpp|cc|py)$', name))

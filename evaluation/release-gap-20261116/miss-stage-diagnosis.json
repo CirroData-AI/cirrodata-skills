@@ -1,0 +1,100 @@
+{
+  "format": "release-gap-miss-diagnosis/v1",
+  "cases": [
+    {
+      "case_id": "issue-51168-create-view-analysis",
+      "inspected_bytes": 254475,
+      "targets": [
+        {
+          "basename": "BindExpression.java",
+          "in_final_context": false,
+          "scheduled": false,
+          "deferred": false,
+          "beyond_64_schedule": []
+        }
+      ],
+      "causal_evidence": {
+        "methods": [
+          "<init>",
+          "getJobs",
+          "buildAnalyzeJobs",
+          "buildAnalyzerJobs"
+        ],
+        "written_receivers": [
+          "ImmutableSet",
+          "EliminateLogicalSelectHint",
+          "EliminateLogicalPreAggOnHint",
+          "AnalyzeCTE",
+          "BindRelation",
+          "CheckPolicy",
+          "BindExpression"
+        ],
+        "deferred_receivers": [
+          "BindRelation",
+          "CheckPolicy",
+          "BindExpression",
+          "AbstractBatchJobExecutor"
+        ],
+        "max_companions_per_source": 4,
+        "diagnosis": "Necessary constructor is already present in verified entry text; source-order prefix at four-companion cap discards later constructed targets before inspection scheduling."
+      }
+    },
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "inspected_bytes": 261042,
+      "targets": [
+        {
+          "basename": "function_cast.h",
+          "in_final_context": false,
+          "scheduled": true,
+          "deferred": true,
+          "beyond_64_schedule": []
+        },
+        {
+          "basename": "vdatetime_value.cpp",
+          "in_final_context": false,
+          "scheduled": false,
+          "deferred": false,
+          "beyond_64_schedule": [
+            763
+          ]
+        },
+        {
+          "basename": "Cast.java",
+          "in_final_context": false,
+          "scheduled": true,
+          "deferred": true,
+          "beyond_64_schedule": []
+        },
+        {
+          "basename": "test_cast_date_decimal.groovy",
+          "in_final_context": false,
+          "scheduled": false,
+          "deferred": false,
+          "beyond_64_schedule": [
+            67
+          ]
+        }
+      ],
+      "diagnosis": "Discovered but not admitted: function_cast.h is scheduled then skipped above blob cap; Cast.java is scheduled after 261042 source bytes, leaving 1102 bytes; vdatetime_value.cpp is beyond inspection slot64 (position763); the necessary test is at position67. This is budget/scheduling/chain evidence, not undiscovered paths.",
+      "initial_diagnosis_retained": "Missing paths do not enter final context/schedule; broad numeric/date probes and existing graph do not discover the whole chain. Not established as a scheduling-only defect; no new path-specific route authorized.",
+      "correction_reason": "Full scheduled AND beyond-64 lists must be checked; initial prose incorrectly said missing from schedule although recorded scheduled flags were true."
+    },
+    {
+      "case_id": "issue-64803-string-split-return",
+      "inspected_bytes": 241392,
+      "targets": [
+        {
+          "basename": "fold_constant_string_arithmatic.groovy",
+          "in_final_context": false,
+          "scheduled": true,
+          "deferred": true,
+          "beyond_64_schedule": []
+        }
+      ],
+      "diagnosis": "Necessary large test is discovered but its body is deferred under initial blob limit; generated continuation exists. Post-read helper semantics remain unresolved; cannot backfill initial score."
+    }
+  ],
+  "from_frozen_reports_only": true,
+  "new_predictions": 0
+}
