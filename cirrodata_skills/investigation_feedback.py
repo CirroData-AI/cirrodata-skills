@@ -186,10 +186,12 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
         fragment_parent_sha256=status['fragment_resume']['parent_sha256']) if not blocked else []
     from .helper_fragment_review import reviewed_helper_fragments
     from .test_fragment_navigation import test_fragment_followups
+    from .helper_continuations import DeclarationLookup
+    catalog = DeclarationLookup(source['budget'].get('helper_declaration_catalog', {})) if not blocked else None
     test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
         source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
         fragment_parent_sha256=status['fragment_resume']['parent_sha256'],
-        catalog=source['budget'].get('helper_declaration_catalog', {}),
+        catalog=catalog,
         selections=selected_questions) if not blocked else ([],[],[])
     continuations=(continuations+test_continuations)[:4]
     from .helper_tree_binding import resolve_from_history
@@ -199,9 +201,9 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
     binding={'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
              'fragment_parent_sha256':status['fragment_resume']['parent_sha256']}
     delegated=helper_delegations(matched+helper_questions,helper_reviews,reports,
-        source['budget'].get('helper_declaration_catalog', {}),binding) if not blocked else []
+        catalog,binding) if not blocked else []
     callees=helper_callees(matched+helper_questions,helper_reviews,reports,
-        source['budget'].get('helper_declaration_catalog', {}),binding) if not blocked else []
+        catalog,binding) if not blocked else []
     extra=[resolve_from_history(q,selected_questions) for q in delegated+callees]
     helper_reviews=reviewed_helper_fragments(matched+helper_questions+extra,rows,reports) if not blocked else []
     completed_requests={r.get('request_sha256') for r in reports.values()}

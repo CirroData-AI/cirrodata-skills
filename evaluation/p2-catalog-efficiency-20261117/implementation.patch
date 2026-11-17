@@ -1,0 +1,249 @@
+diff --git a/cirrodata_skills/helper_continuations.py b/cirrodata_skills/helper_continuations.py
+index 3e122ea7..a4d40203 100644
+--- a/cirrodata_skills/helper_continuations.py
++++ b/cirrodata_skills/helper_continuations.py
+@@ -6,6 +6,45 @@ from pathlib import PurePosixPath
+ from .fragment_requests import LINE_VERSION, MATCH_VERSION
+ from .helper_call_evidence import written_parameters
+ 
++FILE_ENCODING = 'path_string_or_bound_record/v2'
++
++
++def filename_records(catalog):
++    """Decode the compact snapshot or legacy dictionaries without any IO."""
++    encoding = catalog.get('file_encoding')
++    if encoding not in (None, FILE_ENCODING):
++        raise ValueError('unsupported helper filename catalog encoding')
++    for row in catalog.get('files', []):
++        if isinstance(row, str):
++            if encoding != FILE_ENCODING:
++                raise ValueError('compact helper filenames require explicit encoding')
++            yield dict(path=row, type_name=PurePosixPath(row).stem, blob_id=None)
++        else:
++            yield row
++
++
++class DeclarationLookup:
++    """One verified report's lookup tables, reused only within one feedback call."""
++    def __init__(self, catalog):
++        self.catalog = catalog
++        self._declarations, self._files = None, None
++
++    @property
++    def declarations(self):
++        if self._declarations is None:
++            self._declarations = {}
++            for row in self.catalog.get('declarations', []):
++                self._declarations.setdefault(row['symbol'], []).append(row)
++        return self._declarations
++
++    @property
++    def files(self):
++        if self._files is None:
++            self._files = {}
++            for row in filename_records(self.catalog):
++                self._files.setdefault(row['type_name'], []).append(row)
++        return self._files
++
+ 
+ def declaration_catalog(declarations, bound_files, *, indexed_files=()):
+     """Reuse the already loaded index and exact blobs already bound this pass.
+@@ -18,23 +57,31 @@ def declaration_catalog(declarations, bound_files, *, indexed_files=()):
+         for name, rows in declarations.items() for r in rows
+         if r['path'] in blobs and name.isidentifier() and len(name) <= 80
+         and type(r.get('line')) is int and r['line'] > 0})
+-    rows, size = [], 0
++    rows, size, admission_bytes = [], 0, 0
+     for path, line, name, signature in candidates:
+         item = dict(path=path, blob_id=blobs[path], line=line, symbol=name, signature=signature[:300])
+         cost = len(json.dumps(item, ensure_ascii=False).encode())
+-        if len(rows) >= 512 or size + cost > 262144:
++        if len(rows) >= 512 or admission_bytes + cost > 262144:
+             break
+-        rows.append(item); size += cost
++        rows.append(item); size += cost; admission_bytes += cost
+     from .file_roles import file_role
+     paths = sorted(set(indexed_files), key=lambda p:(file_role(p) != 'test_framework', p))
+     files = []
+     for path in paths:
+         item = dict(path=path, type_name=PurePosixPath(path).stem, blob_id=blobs.get(path))
+         cost = len(json.dumps(item, ensure_ascii=False).encode())
+-        if len(rows) + len(files) >= 512 or size + cost > 262144:
++        if len(rows) + len(files) >= 512 or admission_bytes + cost > 262144:
+             break
+-        files.append(item); size += cost
++        # The legacy admission cost deliberately preserves exact truncation.
++        # Unbound filenames carry no extra type/blob fact: stem and None are
++        # losslessly reconstructed. Bound dictionaries retain their exact blob.
++        encoded = item if item['blob_id'] is not None else path
++        files.append(encoded)
++        size += len(json.dumps(encoded, ensure_ascii=False).encode())
++        admission_bytes += cost
+     return dict(declarations=rows, files=files,
++        file_encoding=FILE_ENCODING, admission_bytes=admission_bytes,
++        admission_policy='legacy_logical_record_cost/v1',
+         truncated=len(rows) < len(candidates) or len(files) < len(paths), retained_bytes=size,
+         max_declarations=512, max_bytes=262144, source_bytes_read=0, metadata_tree_lookups=0,
+         scope='bound_declarations_and_indexed_groovy_filenames_not_receiver_resolution',
+@@ -42,8 +89,10 @@ def declaration_catalog(declarations, bound_files, *, indexed_files=()):
+ 
+ 
+ def helper_candidates(catalog, name, source_path, invocations):
+-    rows = [r for r in catalog.get('declarations', []) if r['symbol'] == name
+-            and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
++    candidates = (catalog.declarations.get(name, []) if isinstance(catalog, DeclarationLookup)
++                  else (r for r in catalog.get('declarations', []) if r['symbol'] == name))
++    rows = [r for r in candidates
++            if PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+     counts = {r.get('written_argument_count') for r in invocations}
+     retained = []
+     for row in rows:
+@@ -94,7 +143,8 @@ def declaration_question(original, target, invocations, *, source_path, source_b
+ def filename_targets(catalog, qualifier):
+     if not isinstance(qualifier, str) or not qualifier.isidentifier() or not qualifier[0].isupper():
+         return []
+-    rows = [r for r in catalog.get('files', []) if r['type_name'] == qualifier]
++    rows = (catalog.files.get(qualifier, []) if isinstance(catalog, DeclarationLookup)
++            else [r for r in filename_records(catalog) if r['type_name'] == qualifier])
+     return [{**r, 'filename_candidate_count':len(rows), 'filename_candidates_truncated':len(rows)>4} for r in rows]
+ 
+ 
+diff --git a/cirrodata_skills/investigation_cycle.py b/cirrodata_skills/investigation_cycle.py
+index 3bd1285f..8713518b 100644
+--- a/cirrodata_skills/investigation_cycle.py
++++ b/cirrodata_skills/investigation_cycle.py
+@@ -69,6 +69,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
+                       Path(__file__).with_name('investigation_explanations.py').read_bytes() +
+                       Path(__file__).with_name('investigation_selection.py').read_bytes() +
+                       Path(__file__).with_name('helper_tree_binding.py').read_bytes() +
++                      Path(__file__).with_name('helper_continuations.py').read_bytes() +
+                       Path(__file__).with_name('conversion_entry_navigation.py').read_bytes() +
+                       Path(__file__).with_name('fragment_requests.py').read_bytes())
+     directory = run/'investigation-actions'
+diff --git a/cirrodata_skills/investigation_feedback.py b/cirrodata_skills/investigation_feedback.py
+index b7fbadc5..3619f5e6 100644
+--- a/cirrodata_skills/investigation_feedback.py
++++ b/cirrodata_skills/investigation_feedback.py
+@@ -186,10 +186,12 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
+         fragment_parent_sha256=status['fragment_resume']['parent_sha256']) if not blocked else []
+     from .helper_fragment_review import reviewed_helper_fragments
+     from .test_fragment_navigation import test_fragment_followups
++    from .helper_continuations import DeclarationLookup
++    catalog = DeclarationLookup(source['budget'].get('helper_declaration_catalog', {})) if not blocked else None
+     test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
+         source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
+         fragment_parent_sha256=status['fragment_resume']['parent_sha256'],
+-        catalog=source['budget'].get('helper_declaration_catalog', {}),
++        catalog=catalog,
+         selections=selected_questions) if not blocked else ([],[],[])
+     continuations=(continuations+test_continuations)[:4]
+     from .helper_tree_binding import resolve_from_history
+@@ -199,9 +201,9 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
+     binding={'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
+              'fragment_parent_sha256':status['fragment_resume']['parent_sha256']}
+     delegated=helper_delegations(matched+helper_questions,helper_reviews,reports,
+-        source['budget'].get('helper_declaration_catalog', {}),binding) if not blocked else []
++        catalog,binding) if not blocked else []
+     callees=helper_callees(matched+helper_questions,helper_reviews,reports,
+-        source['budget'].get('helper_declaration_catalog', {}),binding) if not blocked else []
++        catalog,binding) if not blocked else []
+     extra=[resolve_from_history(q,selected_questions) for q in delegated+callees]
+     helper_reviews=reviewed_helper_fragments(matched+helper_questions+extra,rows,reports) if not blocked else []
+     completed_requests={r.get('request_sha256') for r in reports.values()}
+diff --git a/tests/test_compact_helper_catalog.py b/tests/test_compact_helper_catalog.py
+new file mode 100644
+index 00000000..e042243b
+--- /dev/null
++++ b/tests/test_compact_helper_catalog.py
+@@ -0,0 +1,91 @@
++import copy
++import json
++from pathlib import Path
++import tempfile
++import unittest
++from unittest import mock
++
++from cirrodata_skills import helper_continuations as navigation
++from cirrodata_skills.investigation_cycle import action_status
++from cirrodata_skills.qualification import QualificationError
++from tests import test_unbound_helper_navigation as fixtures
++
++
++class CompactHelperCatalogTest(unittest.TestCase):
++    def test_lossless_filename_and_declaration_lookup_preserves_same_proposal_identity(self):
++        paths = ['regression-test/framework/a/Check.groovy',
++                 'regression-test/framework/b/Check.groovy', 'x/Bound.groovy']
++        catalog = navigation.declaration_catalog(
++            {'check': [{'path': 'x/Bound.groovy', 'line': 7, 'signature': 'void check(String q) {'}]},
++            [{'path': 'x/Bound.groovy', 'blob_id': 'a' * 40}], indexed_files=paths)
++        legacy = copy.deepcopy(catalog)
++        legacy['files'] = list(navigation.filename_records(catalog))
++        legacy.pop('file_encoding')
++        query = [{'written_argument_count': 1}]
++        for mode in (catalog, navigation.DeclarationLookup(catalog)):
++            self.assertEqual(navigation.helper_candidates(legacy, 'check', 'suite.groovy', query),
++                             navigation.helper_candidates(mode, 'check', 'suite.groovy', query))
++            self.assertEqual(navigation.filename_targets(legacy, 'Check'), navigation.filename_targets(mode, 'Check'))
++            target = navigation.filename_targets(mode, 'Bound')[0]
++            self.assertEqual('a' * 40, target['blob_id'])
++            kwargs = dict(source_path='suite.groovy', source_blob='b' * 40,
++                          event={'fragment_report_sha256': 'c' * 64},
++                          fragment={'excerpt_sha256': 'd' * 64, 'offset': 2}, binding={})
++            old = navigation.declaration_question({'id': 'q', 'path': 'suite.groovy', 'blob_id': 'b' * 40},
++                {**navigation.filename_targets(legacy, 'Check')[0], 'symbol': 'compare'}, query, **kwargs)
++            new = navigation.declaration_question({'id': 'q', 'path': 'suite.groovy', 'blob_id': 'b' * 40},
++                {**navigation.filename_targets(mode, 'Check')[0], 'symbol': 'compare'}, query, **kwargs)
++            self.assertEqual(old, new)
++            self.assertEqual(2, new['written_dependency']['filename_candidate_count'])
++            self.assertTrue(new['requires_tree_binding'])
++        self.assertLess(catalog['retained_bytes'], catalog['admission_bytes'])
++
++    def test_legacy_byte_truncation_and_framework_priority_are_not_expanded_by_encoding(self):
++        paths = ['regression-test/framework/' + 'z' * 900 + '/' + str(i) + '.groovy' for i in range(400)]
++        catalog = navigation.declaration_catalog({}, [], indexed_files=paths)
++        expected, size = [], 0
++        for path in sorted(paths):
++            row = {'path': path, 'type_name': Path(path).stem, 'blob_id': None}
++            cost = len(json.dumps(row, ensure_ascii=False).encode())
++            if size + cost > 262144:
++                break
++            expected.append(row)
++            size += cost
++        self.assertTrue(catalog['truncated'])
++        self.assertEqual(expected, list(navigation.filename_records(catalog)))
++        self.assertEqual(size, catalog['admission_bytes'])
++        self.assertLess(catalog['retained_bytes'], size)
++        self.assertEqual(0, catalog['source_bytes_read'] + catalog['metadata_tree_lookups'])
++
++    def test_lookup_is_lazy_and_decodes_only_once_per_feedback_object(self):
++        catalog = navigation.declaration_catalog({}, [], indexed_files=['framework/Check.groovy'])
++        original = navigation.filename_records
++        with mock.patch.object(navigation, 'filename_records', wraps=original) as decode:
++            lookup = navigation.DeclarationLookup(catalog)
++            self.assertEqual([], navigation.helper_candidates(lookup, 'missing', 'x.groovy', []))
++            self.assertEqual(0, decode.call_count)
++            first = navigation.filename_targets(lookup, 'Check')
++            self.assertEqual(first, navigation.filename_targets(lookup, 'Check'))
++            self.assertEqual(1, decode.call_count)
++            self.assertEqual(first, navigation.filename_targets(navigation.DeclarationLookup(catalog), 'Check'))
++            self.assertEqual(2, decode.call_count)
++
++    def test_unknown_or_unversioned_compact_encoding_is_rejected(self):
++        for catalog in ({'files': ['x/Check.groovy']},
++                        {'file_encoding': 'unknown', 'files': []}):
++            with self.assertRaises(ValueError):
++                navigation.filename_targets(navigation.DeclarationLookup(catalog), 'Check')
++
++    def test_decoder_code_drift_rejects_existing_action_history(self):
++        with tempfile.TemporaryDirectory() as directory:
++            workspace, *_ = fixtures.UnboundHelperNavigationTest().fixture(directory)
++            read = Path.read_bytes
++            def drift(path):
++                data = read(path)
++                return data + b'\n# decoder drift\n' if path.name == 'helper_continuations.py' else data
++            with mock.patch.object(Path, 'read_bytes', drift), self.assertRaisesRegex(QualificationError, 'action history binding drift'):
++                action_status(workspace, 'business')
++
++
++if __name__ == '__main__':
++    unittest.main()

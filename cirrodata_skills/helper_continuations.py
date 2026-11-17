@@ -6,6 +6,45 @@ from pathlib import PurePosixPath
 from .fragment_requests import LINE_VERSION, MATCH_VERSION
 from .helper_call_evidence import written_parameters
 
+FILE_ENCODING = 'path_string_or_bound_record/v2'
+
+
+def filename_records(catalog):
+    """Decode the compact snapshot or legacy dictionaries without any IO."""
+    encoding = catalog.get('file_encoding')
+    if encoding not in (None, FILE_ENCODING):
+        raise ValueError('unsupported helper filename catalog encoding')
+    for row in catalog.get('files', []):
+        if isinstance(row, str):
+            if encoding != FILE_ENCODING:
+                raise ValueError('compact helper filenames require explicit encoding')
+            yield dict(path=row, type_name=PurePosixPath(row).stem, blob_id=None)
+        else:
+            yield row
+
+
+class DeclarationLookup:
+    """One verified report's lookup tables, reused only within one feedback call."""
+    def __init__(self, catalog):
+        self.catalog = catalog
+        self._declarations, self._files = None, None
+
+    @property
+    def declarations(self):
+        if self._declarations is None:
+            self._declarations = {}
+            for row in self.catalog.get('declarations', []):
+                self._declarations.setdefault(row['symbol'], []).append(row)
+        return self._declarations
+
+    @property
+    def files(self):
+        if self._files is None:
+            self._files = {}
+            for row in filename_records(self.catalog):
+                self._files.setdefault(row['type_name'], []).append(row)
+        return self._files
+
 
 def declaration_catalog(declarations, bound_files, *, indexed_files=()):
     """Reuse the already loaded index and exact blobs already bound this pass.
@@ -18,23 +57,31 @@ def declaration_catalog(declarations, bound_files, *, indexed_files=()):
         for name, rows in declarations.items() for r in rows
         if r['path'] in blobs and name.isidentifier() and len(name) <= 80
         and type(r.get('line')) is int and r['line'] > 0})
-    rows, size = [], 0
+    rows, size, admission_bytes = [], 0, 0
     for path, line, name, signature in candidates:
         item = dict(path=path, blob_id=blobs[path], line=line, symbol=name, signature=signature[:300])
         cost = len(json.dumps(item, ensure_ascii=False).encode())
-        if len(rows) >= 512 or size + cost > 262144:
+        if len(rows) >= 512 or admission_bytes + cost > 262144:
             break
-        rows.append(item); size += cost
+        rows.append(item); size += cost; admission_bytes += cost
     from .file_roles import file_role
     paths = sorted(set(indexed_files), key=lambda p:(file_role(p) != 'test_framework', p))
     files = []
     for path in paths:
         item = dict(path=path, type_name=PurePosixPath(path).stem, blob_id=blobs.get(path))
         cost = len(json.dumps(item, ensure_ascii=False).encode())
-        if len(rows) + len(files) >= 512 or size + cost > 262144:
+        if len(rows) + len(files) >= 512 or admission_bytes + cost > 262144:
             break
-        files.append(item); size += cost
+        # The legacy admission cost deliberately preserves exact truncation.
+        # Unbound filenames carry no extra type/blob fact: stem and None are
+        # losslessly reconstructed. Bound dictionaries retain their exact blob.
+        encoded = item if item['blob_id'] is not None else path
+        files.append(encoded)
+        size += len(json.dumps(encoded, ensure_ascii=False).encode())
+        admission_bytes += cost
     return dict(declarations=rows, files=files,
+        file_encoding=FILE_ENCODING, admission_bytes=admission_bytes,
+        admission_policy='legacy_logical_record_cost/v1',
         truncated=len(rows) < len(candidates) or len(files) < len(paths), retained_bytes=size,
         max_declarations=512, max_bytes=262144, source_bytes_read=0, metadata_tree_lookups=0,
         scope='bound_declarations_and_indexed_groovy_filenames_not_receiver_resolution',
@@ -42,8 +89,10 @@ def declaration_catalog(declarations, bound_files, *, indexed_files=()):
 
 
 def helper_candidates(catalog, name, source_path, invocations):
-    rows = [r for r in catalog.get('declarations', []) if r['symbol'] == name
-            and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+    candidates = (catalog.declarations.get(name, []) if isinstance(catalog, DeclarationLookup)
+                  else (r for r in catalog.get('declarations', []) if r['symbol'] == name))
+    rows = [r for r in candidates
+            if PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
     counts = {r.get('written_argument_count') for r in invocations}
     retained = []
     for row in rows:
@@ -94,7 +143,8 @@ def declaration_question(original, target, invocations, *, source_path, source_b
 def filename_targets(catalog, qualifier):
     if not isinstance(qualifier, str) or not qualifier.isidentifier() or not qualifier[0].isupper():
         return []
-    rows = [r for r in catalog.get('files', []) if r['type_name'] == qualifier]
+    rows = (catalog.files.get(qualifier, []) if isinstance(catalog, DeclarationLookup)
+            else [r for r in filename_records(catalog) if r['type_name'] == qualifier])
     return [{**r, 'filename_candidate_count':len(rows), 'filename_candidates_truncated':len(rows)>4} for r in rows]
 
 

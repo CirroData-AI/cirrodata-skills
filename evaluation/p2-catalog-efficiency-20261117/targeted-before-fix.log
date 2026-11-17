@@ -1,0 +1,184 @@
+======================================================================
+ERROR: test_decoder_code_drift_rejects_existing_action_history (tests.test_compact_helper_catalog.CompactHelperCatalogTest.test_decoder_code_drift_rejects_existing_action_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_compact_helper_catalog.py", line 82, in test_decoder_code_drift_rejects_existing_action_history
+    workspace, *_ = fixtures.UnboundHelperNavigationTest().fixture(directory)
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_unbound_helper_navigation.py", line 63, in fixture
+    feedback=hypothesis_feedback(workspace,'business',origin,sha256_file(origin))
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 22, in hypothesis_feedback
+    return _feedback(workspace,run_id,source_path,source_sha256,control_root=control_root)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 191, in _feedback
+    test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
+                                                     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+        source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        fragment_parent_sha256=status['fragment_resume']['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        catalog=catalog,
+        ^^^^^^^^^^^^^^^^
+        selections=selected_questions) if not blocked else ([],[],[])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/test_fragment_navigation.py", line 90, in test_fragment_followups
+    targets = helper_candidates(catalog or {}, helper, fragment['path'], invocations)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 95, in helper_candidates
+    and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+                      ^
+NameError: name 'r' is not defined
+
+======================================================================
+ERROR: test_lossless_filename_and_declaration_lookup_preserves_same_proposal_identity (tests.test_compact_helper_catalog.CompactHelperCatalogTest.test_lossless_filename_and_declaration_lookup_preserves_same_proposal_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_compact_helper_catalog.py", line 27, in test_lossless_filename_and_declaration_lookup_preserves_same_proposal_identity
+    self.assertEqual(navigation.helper_candidates(legacy, 'check', 'suite.groovy', query),
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 95, in helper_candidates
+    and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+                      ^
+NameError: name 'r' is not defined
+
+======================================================================
+ERROR: test_catalog_uses_only_bound_metadata_and_caps_output (tests.test_helper_continuations.HelperContinuationsTest.test_catalog_uses_only_bound_metadata_and_caps_output)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_helper_continuations.py", line 32, in test_catalog_uses_only_bound_metadata_and_caps_output
+    self.assertEqual([], helper_candidates(catalog, 'check', 'x.groovy', [dict(written_argument_count=2)]))
+                         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 95, in helper_candidates
+    and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+                      ^
+NameError: name 'r' is not defined
+
+======================================================================
+ERROR: test_deferred_sql_finds_exact_cross_file_declaration_and_observed_delegation (tests.test_helper_continuations.HelperContinuationsTest.test_deferred_sql_finds_exact_cross_file_declaration_and_observed_delegation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_helper_continuations.py", line 68, in test_deferred_sql_finds_exact_cross_file_declaration_and_observed_delegation
+    feedback = hypothesis_feedback(workspace, 'business', source, sha256_file(source))
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 22, in hypothesis_feedback
+    return _feedback(workspace,run_id,source_path,source_sha256,control_root=control_root)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 191, in _feedback
+    test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
+                                                     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+        source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        fragment_parent_sha256=status['fragment_resume']['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        catalog=catalog,
+        ^^^^^^^^^^^^^^^^
+        selections=selected_questions) if not blocked else ([],[],[])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/test_fragment_navigation.py", line 90, in test_fragment_followups
+    targets = helper_candidates(catalog or {}, helper, fragment['path'], invocations)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 95, in helper_candidates
+    and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+                      ^
+NameError: name 'r' is not defined
+
+======================================================================
+ERROR: test_overloads_remain_candidates_and_truncated_body_cannot_delegate (tests.test_helper_continuations.HelperContinuationsTest.test_overloads_remain_candidates_and_truncated_body_cannot_delegate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_helper_continuations.py", line 19, in test_overloads_remain_candidates_and_truncated_body_cannot_delegate
+    self.assertEqual([2, 8], [r['line'] for r in helper_candidates(catalog, 'check', 'x.groovy',
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        [dict(written_argument_count=1)])])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 95, in helper_candidates
+    and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+                      ^
+NameError: name 'r' is not defined
+
+======================================================================
+ERROR: test_binding_implementation_drift_rejects_existing_action_history (tests.test_unbound_helper_navigation.UnboundHelperNavigationTest.test_binding_implementation_drift_rejects_existing_action_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_unbound_helper_navigation.py", line 24, in test_binding_implementation_drift_rejects_existing_action_history
+    workspace,_,_,_,_,_,_=self.fixture(directory)
+                          ~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_unbound_helper_navigation.py", line 63, in fixture
+    feedback=hypothesis_feedback(workspace,'business',origin,sha256_file(origin))
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 22, in hypothesis_feedback
+    return _feedback(workspace,run_id,source_path,source_sha256,control_root=control_root)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 191, in _feedback
+    test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
+                                                     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+        source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        fragment_parent_sha256=status['fragment_resume']['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        catalog=catalog,
+        ^^^^^^^^^^^^^^^^
+        selections=selected_questions) if not blocked else ([],[],[])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/test_fragment_navigation.py", line 90, in test_fragment_followups
+    targets = helper_candidates(catalog or {}, helper, fragment['path'], invocations)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 95, in helper_candidates
+    and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+                      ^
+NameError: name 'r' is not defined
+
+======================================================================
+ERROR: test_stale_unbound_question_cannot_be_prepared_after_fragment_history_changes (tests.test_unbound_helper_navigation.UnboundHelperNavigationTest.test_stale_unbound_question_cannot_be_prepared_after_fragment_history_changes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_unbound_helper_navigation.py", line 109, in test_stale_unbound_question_cannot_be_prepared_after_fragment_history_changes
+    workspace,origin,_,_,questions,feedback,selected=self.fixture(directory)
+                                                     ~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_unbound_helper_navigation.py", line 63, in fixture
+    feedback=hypothesis_feedback(workspace,'business',origin,sha256_file(origin))
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 22, in hypothesis_feedback
+    return _feedback(workspace,run_id,source_path,source_sha256,control_root=control_root)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 191, in _feedback
+    test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
+                                                     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+        source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        fragment_parent_sha256=status['fragment_resume']['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        catalog=catalog,
+        ^^^^^^^^^^^^^^^^
+        selections=selected_questions) if not blocked else ([],[],[])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/test_fragment_navigation.py", line 90, in test_fragment_followups
+    targets = helper_candidates(catalog or {}, helper, fragment['path'], invocations)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 95, in helper_candidates
+    and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+                      ^
+NameError: name 'r' is not defined
+
+======================================================================
+ERROR: test_unbound_generic_comparator_has_explicit_binding_and_resumes_without_hidden_reads (tests.test_unbound_helper_navigation.UnboundHelperNavigationTest.test_unbound_generic_comparator_has_explicit_binding_and_resumes_without_hidden_reads)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_unbound_helper_navigation.py", line 73, in test_unbound_generic_comparator_has_explicit_binding_and_resumes_without_hidden_reads
+    workspace,origin,report,sources,questions,feedback,_=self.fixture(directory)
+                                                         ~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_unbound_helper_navigation.py", line 63, in fixture
+    feedback=hypothesis_feedback(workspace,'business',origin,sha256_file(origin))
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 22, in hypothesis_feedback
+    return _feedback(workspace,run_id,source_path,source_sha256,control_root=control_root)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 191, in _feedback
+    test_reviews,test_continuations,helper_questions=test_fragment_followups(schedule,rows,reports,
+                                                     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+        source_sha256=source_sha256,action_parent_sha256=status['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        fragment_parent_sha256=status['fragment_resume']['parent_sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        catalog=catalog,
+        ^^^^^^^^^^^^^^^^
+        selections=selected_questions) if not blocked else ([],[],[])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/test_fragment_navigation.py", line 90, in test_fragment_followups
+    targets = helper_candidates(catalog or {}, helper, fragment['path'], invocations)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 95, in helper_candidates
+    and PurePosixPath(r['path']).suffix == PurePosixPath(source_path).suffix]
+                      ^
+NameError: name 'r' is not defined
+
+----------------------------------------------------------------------
+Ran 13 tests in 9.744s
+
+FAILED (errors=8)
