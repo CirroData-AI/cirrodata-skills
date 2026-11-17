@@ -1,0 +1,97 @@
+{
+  "format": "f2-first-pass-test-protocol/v1",
+  "authorized_by": "user: continue next step after completed F1; main plan next is bounded #64803 first-pass necessary-test evidence",
+  "locked_utc": "2026-11-17T11:01:16.272816+00:00",
+  "base_commit": "d35a6ee0504698adc9b6799e2a6bda81bf396f4d",
+  "active_hour_limit": 8,
+  "max_behavior_snapshots": 2,
+  "target_case": "issue-64803-string-split-return",
+  "bindings": [
+    {
+      "path": "evaluation/release-gap-20261116/input-lock.json",
+      "sha256": "d0bd8353c8e087c82b2918c2ab25caf2146b500e07341249a8c4a53d632b1869"
+    },
+    {
+      "path": "evaluation/f1-cross-file-20261117/candidate.json",
+      "sha256": "a26c590d7efb04e79033f457f4cf34e41ac9f3bf9fb9ac1826b3d332a4040c87"
+    },
+    {
+      "path": "evaluation/f1-cross-file-20261117/comparison.json",
+      "sha256": "9b60fe922452ed45d4b6d5e1c81b12e393ef9260f0c0f0dad277db80c7380dcb"
+    },
+    {
+      "path": "evaluation/f1-cross-file-20261117/status.json",
+      "sha256": "c479353f8db97283893d3ac6b87188da87e5d276bddacc188b7bccae35e3e6c6"
+    },
+    {
+      "path": "evaluation/h1-unbound-helper-20261117/followup-comparison.json",
+      "sha256": "6ccacf8f34a5ed8c5f90c57b0b4d1b2e40c8db7c0d5fd845c792613ff8fad144"
+    },
+    {
+      "path": "evaluation/global-investigation-v1/scoring-protocol-v2.json",
+      "sha256": "6718f691dc4a4c58678dc43a488819aff83d83762a12d3a89cfd846078af5286"
+    }
+  ],
+  "first_pass": {
+    "fixed_attempts": 20,
+    "retained_complete_hits_min": 8,
+    "target_new_complete_hits_min": 1,
+    "lost_hits_max": 0,
+    "noise_upper_cap": [
+      36,
+      84
+    ],
+    "historical_noise_cap": [
+      39,
+      84
+    ],
+    "paired_noise_policy": "apply classifications consistently across arms; maximize difference over each unresolved (case,path,blob) truth shared across arms; no default relevant; require worst-case increase <=0",
+    "max_files": 11,
+    "max_terms": 12,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "metadata_input_limit": 67108864,
+    "navigation_catalog_records_max": 512,
+    "navigation_catalog_bytes_max": 262144
+  },
+  "scope": [
+    "Diagnose discovery, inspection, assertion/helper linking and display for the target using existing frozen reports/fragments and metadata",
+    "Only generic necessary-test evidence improvements using existing source/fragment/cache/accounting contracts",
+    "Freeze one candidate then execute the same fixed20 once; synthetic positive and negative tests before freezing",
+    "Keep first-pass retrieval and post-first-pass assisted investigation separate"
+  ],
+  "forbidden": [
+    "issue IDs, answer paths, private labels or historical fragment contents in predictor rules",
+    "larger source/query/file/read/helper budgets or changed thresholds/VERSION/scoring",
+    "new private prefix/window reader or reduced full-blob charges to fit the cap",
+    "promoting a deferred test solely by metadata/name into assertion-qualified or required-test evidence",
+    "counting H1 followup evidence as initial evidence or preloading its cache",
+    "new cases, third screening batch, Doris runtime, index rebuild, external model trial, R3/package/CI closeout",
+    "rewriting original inputs/predictions/reviews/failures"
+  ],
+  "stop_conditions": [
+    "Before product edits, prove a generic causal fix compatible with all unchanged read and assertion admission contracts; otherwise stop at documented infeasibility with zero behavior candidates",
+    "Stop on wrong binding, authority change, label leakage or historical overwrite",
+    "Stop after a first frozen comparison with no target gain, a lost prior hit, expanded budgets or unproved noise non-regression",
+    "A second snapshot may only repair a demonstrated contract defect while preserving an already observed target gain; no open-ended tuning",
+    "Stop after target gain with all constraints met, two snapshots, or eight active hours; no automatic next phase"
+  ],
+  "previous_F1_candidates_reused_as_new_allowance": false,
+  "independent_evidence_blocks_development": false,
+  "independent_worklists": [
+    "evaluation/f1-cross-file-20261117/parallel-review-worklist.json",
+    "evaluation/r2-helper-chain-20261117-v1/parallel-review-worklist.json"
+  ],
+  "completed_reviews_not_requested_again": [
+    "five_context_files",
+    "62746_historical_scores"
+  ],
+  "new_cases": 0,
+  "Doris_runtime": false,
+  "private_labels_read": false,
+  "repeat_R3": false,
+  "thresholds_changed": false,
+  "VERSION_changed": false,
+  "release_ready": false
+}
