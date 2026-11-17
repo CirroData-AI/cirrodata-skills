@@ -1,0 +1,53 @@
+{
+  "format": "investigation-context-review-return/v1",
+  "request_sha256": "99484bdd07d99158db50520767e42b5307b9288c1ab8a0039d483a57cdab3106",
+  "reviewer": "gaotianpeng",
+  "source": "explicit_human_response",
+  "independence": {
+    "participated_in_localization": false,
+    "participated_in_rule_changes": false,
+    "prediction_rankings_viewed_before_conclusion": false
+  },
+  "reviewed_at_utc": "2026-11-17T02:08:42Z",
+  "case_id": "issue-51168-create-view-analysis",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "45fc0d74447ddc92446575a4401a9e6551b068e8b45fdbce86e7ec0396200f59",
+  "prediction_commit": "0cbd92864ad0062f802feb6b617e89090deed373",
+  "prediction_sha256": "53e67b65113c8a1c6fb2a0a69bc998451d7e62e501c7d1603719fc75ac1a8635",
+  "human_response": {
+    "path": "evaluation/r1-context-review-20261117/reply.gaotianpeng.v1.md",
+    "sha256": "7c8638c0dd53687393a5670ed8457a3a409b8d0af8ca3a10a54e7f0aa4eb57d9"
+  },
+  "items": [
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/TableName.java",
+      "blob_id": "210425d530417d5149225db43c6002443c540929",
+      "classification": "unrelated",
+      "reason": "该类只是表名的容器与解析/序列化（TableName(String alias) 按 \".\" 拆分为 ctl/db/tbl，第 59–72 行；analyze 补默认 catalog/db，第 104–121 行；toSql/toString 输出带反引号限定名，第 176–215 行）。它在本问题链路里仅承载视图自身名称的分析与权限检查（CreateViewInfo.init 中 viewName.analyze 与 checkTblPriv），不参与 Nereids 的星号展开、CTE 解析或列限定符赋值；持久化列上的\"外层限定符\"由关系绑定与 index-in-SQL 重写机制产生，与本类无关。"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindRelation.java",
+      "blob_id": "71522720ef40a06e58ca79556a8dec87af956356",
+      "classification": "relevant",
+      "reason": "该规则负责关系绑定，第 152–168 行在 bindWithCurrentDb 中通过 findCTEContext 识别 CTE 名并构造 LogicalCTEConsumer，直接命中\"CTE + SELECT star\"这一环节；第 374–379 行注释 \"for create view stmt replace tableName to ctl.db.tableName\"，把限定表名写入 statementContext.addIndexInSqlToString，正是把表名替换为限定名、使展开列带上外层限定符的持久化来源。故本文件能解释\"展开列带外层限定符\"的行为。"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/EliminateLogicalPreAggOnHint.java",
+      "blob_id": "9f40f8e97b9bfee066509fec91d6c0f7add94e7a",
+      "classification": "unrelated",
+      "reason": "该规则仅消除 LogicalPreAggOnHint 节点并调用 setHintForcePreAggOn(true)（第 32–37 行），处理预聚合 hint，与 CTE、星号展开、列限定符持久化均无解释或排除作用。"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/EliminateLogicalSelectHint.java",
+      "blob_id": "92c1ee8f3e863869f64a006545d40c0f5105f9ba",
+      "classification": "unrelated",
+      "reason": "该规则仅消除 select hint（SET_VAR/ORDERED/LEADING/USE_CBO_RULE，第 57–82 行）并写入会话变量与 hint map，与 CTE、星号展开、列限定符无关。"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/SimpleColumnDefinition.java",
+      "blob_id": "e4e7f2013cb341b627453cbd401319ab000e1705",
+      "classification": "unrelated",
+      "reason": "该类是列名+注释的简单 POJO（第 25–48 行），translateToColWithComment 仅返回 ColWithComment(name, comment)，服务于显式声明的视图列清单（CreateViewInfo.translateToLegacyStmt 第 83–84 行），不含任何限定符逻辑；星号展开列的持久化走 createFinalCols(outputs) 与 rewriteSql，不经过本类。"
+    }
+  ]
+}
