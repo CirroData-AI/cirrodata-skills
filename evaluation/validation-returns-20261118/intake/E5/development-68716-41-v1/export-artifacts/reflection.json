@@ -1,0 +1,15 @@
+{
+  "operator": "gaotianpeng",
+  "conclusion": "insufficient",
+  "supported": "One bounded read surfaced HashDistributionInfo.java, which is irrelevant to the substring_index constant-folding vs BE divergence. The tool's proposal engine selected an unrelated distribution-metadata class as a candidate owner.",
+  "counterevidence": "HashDistributionInfo only models distribution columns/type checks; it has no substring_index, constant folding, or string-split logic, so it cannot own the reported wrong-result divergence.",
+  "competing_explanations": "The divergence likely sits in the FE fold-constant path versus BE substring_index execution (function_cast / string functions); not reachable from the surfaced candidate within the read budget.",
+  "stop_reason": "Stopped after one fragment read because the surfaced candidate was irrelevant and no substring_index-relevant proposal appeared among the remaining generated questions.",
+  "human_minutes": 12,
+  "manual_interventions": [
+    "selected proposal 42202e13 (input-to-output responsibility) explicitly",
+    "wrote one caller assessment"
+  ],
+  "usefulness": "not_useful",
+  "finished_at_utc": "2026-11-18T04:00:00Z"
+}

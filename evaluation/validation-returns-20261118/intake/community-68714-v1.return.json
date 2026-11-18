@@ -1,0 +1,41 @@
+{
+  "reviewer": "gaotianpeng",
+  "source": "explicit_human_response",
+  "independence": {
+    "participated_in_localization": false,
+    "participated_in_rule_changes": false,
+    "prediction_rankings_viewed_before_conclusion": false
+  },
+  "reviewed_at_utc": "2026-11-18",
+  "human_response": {
+    "path": "evaluation/validation-returns-20261118/human-response.txt",
+    "sha256": "eacdbaa40683da557ab9a70422cae07f673fd848bd9f1cf635607f612bfa3de1"
+  },
+  "format": "investigation-context-review-return/v1",
+  "request_sha256": "74b70f75dce2bc33fa26229f5ea3bdc7aa289031037293d7bedc66208be5e01b",
+  "case_id": "community-68714-v1",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "prediction_commit": "e1a638b3b5436dc24f3d3c44d0e277a0115f01a9",
+  "input_sha256": "4b50c732e5d0a262c24165a813bf8245224c58a84db2be5248afefb723888cba",
+  "prediction_sha256": "38def21f9af1fb391d7a7905a9ad7c0d3f4e8482e5b6c91205b42327d8694b9e",
+  "items": [
+    {
+      "path": "be/src/exprs/function/cast/cast_base.h",
+      "blob_id": "c7fdbce8ef8ecca76ddfe6ea11f5a3bd2bca30cd",
+      "classification": "relevant",
+      "reason": "第 71–86 行 CastUtil::static_cast_set 对 ToFieldType==uint8（Doris 布尔内部表示）显式走 static_cast<bool>(from)，正是 double→boolean 的转换实现，直接决定「非零 tiny DOUBLE 应判 true」；但字面量折叠与列执行分歧的触发点在别处，本文件只说明布尔转换机制本身。"
+    },
+    {
+      "path": "be/src/exprs/function/cast/function_cast.cpp",
+      "blob_id": "75879ebf6b3461787ae6726138d9bcfe22c8ed26",
+      "classification": "relevant",
+      "reason": "第 286–288 行 TYPE_BOOLEAN 分派到 create_boolean_wrapper，是 double→boolean 的实际进入点；prepare_remove_nullable/prepare_impl（第 169–342 行）构建转换 wrapper，布局上解释了列路径如何命中 bool 转换。"
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+      "blob_id": "3ea2573e36bc353dbef4f6e63269f106e38b8f90",
+      "classification": "relevant",
+      "reason": "FE Nereids 侧 Cast 节点与 withConstantArgs（第 279–281 行）是字面量常量折叠的载体，castNullable 只讨论可空性、不直接求值；字面量 vs 列不一致很可能经此折叠路径与 BE 执行路径分叉，故列为上下文，不据此认定职责。"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "outcome": "refutes",
+  "observation": "The selected responsibility proposal resolved to be/src/exprs/function/array/function_array_apply.cpp, which implements array_map/array apply, unrelated to Nereids correlated EXISTS/IN subqueries with LIMIT/OFFSET/ORDER BY LIMIT. The tool surfaced an irrelevant BE array function as a candidate owner.",
+  "fragment_report_sha256": "13bd977253ee4124282b66d9a2f2166e20516dba6bc93a76cdf1fba7c94a9b49",
+  "explanation_assessments": [
+    {
+      "explanation_id": "entry_or_guard_owns_behavior",
+      "state": "contradicted_by_caller",
+      "reason": "function_array_apply.cpp is BE array-lambda machinery; it has no correlated-subquery LIMIT/OFFSET semantics.",
+      "fragment_index": 0,
+      "excerpt_sha256": "d8f967e26359933f3e44562aa0777676680db2a56a9e07085966c0328125bcc6"
+    },
+    {
+      "explanation_id": "declared_target_owns_behavior",
+      "state": "contradicted_by_caller",
+      "reason": "The declared target cannot own EXISTS/IN subquery row semantics; it is array apply.",
+      "fragment_index": 0,
+      "excerpt_sha256": "d8f967e26359933f3e44562aa0777676680db2a56a9e07085966c0328125bcc6"
+    },
+    {
+      "explanation_id": "different_runtime_path_or_missing_contract",
+      "state": "unknown",
+      "reason": "No subquery-limit path appears; needs a read of the Nereids correlated-subquery rewrite/limit handling to judge.",
+      "fragment_index": 0,
+      "excerpt_sha256": "d8f967e26359933f3e44562aa0777676680db2a56a9e07085966c0328125bcc6"
+    }
+  ]
+}

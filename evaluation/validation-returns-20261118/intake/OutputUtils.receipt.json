@@ -1,0 +1,33 @@
+{
+  "format": "independent-evidence-intake/v1",
+  "status": "actual_response_validated",
+  "request": {
+    "path": "evaluation/h1-unbound-helper-20261117/independent-review-request.json",
+    "sha256": "2d7fc99286152ac3c87de1bf9275dd23411b069d0bc0de3b98450d4640f8dfdf"
+  },
+  "result": {
+    "path": "evaluation/validation-returns-20261118/intake/OutputUtils.return.json",
+    "sha256": "73de30c527a521dcc6601f56245e47c2e2953593c934e088ca2e0941dc2790ef"
+  },
+  "reviewer": "gaotianpeng",
+  "judgments": {
+    "context": {
+      "conclusion": "relevant",
+      "reason": "checkOutput/checkCell（第 114–158 行、60–112 行）是逐格字符串比较，决定空数组 [] 与 [\"\"] 是否被判不一致。"
+    },
+    "written_evidence": {
+      "conclusion": "supports",
+      "reason": "工具确实能经 JdbcUtils 用 JDBC 执行 SQL 并取回结果，能经 OutputUtils.checkOutput 以 CSV 字符串逐格比较折叠/非折叠两侧输出；Suite.testFoldConst 确为该套件调用 split_by_string 的执行入口。这些支持「可书写参数、可执行、可比较」。"
+    },
+    "defect_coverage": {
+      "conclusion": "insufficient",
+      "reason": "split_by_string 生产端（BE function_string.h 中空输入只写 offset 后 continue、不产生空元素）的准确源码与行号；该函数的重载 receiver 分辨率（常量分隔符 vs 逐行分隔符两条路径）；以及真正能断言 [''] 的 golden/期望（qt 风格 .out 或 assertEquals 断言）。由于 testFoldConst 是折叠/非折叠自比，当 BE 与 FE 折叠同错时会互相抵消，无法证明该缺陷已修复。综上：书面/执行机制支持，缺陷覆盖证据不足，不据此计作首轮命中。"
+    }
+  },
+  "identity_basis": "explicit human export, not cryptographic identity verification",
+  "quality_promotion": "requires separately bound whole-cohort consumption",
+  "prediction_or_historical_score_changed": false,
+  "first_pass_backfilled": false,
+  "required_test_authority": false,
+  "release_ready": false
+}

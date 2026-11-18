@@ -1,0 +1,63 @@
+ 已完成的工作收尾汇报如下（E5 已通过 trial.py 真实执行并导出；E3/E4 与并行审查按任务包要求以普通文字回复，下方为审查结论原文，供工程侧登记哈希）。
+     一、E5 三任务本地只读试用（已完成，真实 CLI 使用已记录）
+
+     操作者：gaotianpeng；operator.json 声明未参与规则修改/本例定位，披露已见材料。三例均已 export，会话目录：
+
+     - /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/historical-auth-61631-v1/
+     - /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/
+     - /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-69490-41-v1/
+
+     每例含 export.json、operator.json、reflection.json、commands/ 与 workspace 读数账本。三例结论：
+
+     1. historical-auth-61631-v1：2 次片段读取；读到 RangerDorisAccessController.checkShowPrivilegeByPlugin（确认 Ranger 控制器持有 global/ctl/db/tbl 权限级联，但未见列级检查）与 CascadesContext.setCteContext/putCTEIdToConsumer（仅 CTE
+     生命周期簿记）。结论 insufficient，usefulness=inconclusive。
+     2. development-68716-41-v1：1 次读取；工具选中的 proposal 落到了 HashDistributionInfo.java（散列表 DDL 元数据，与 substring_index 折叠/BE 执行无关）。结论 insufficient，usefulness=not_useful。
+     3. development-69490-41-v1：1 次读取；选中 proposal 落到 function_array_apply.cpp（BE 数组 lambda，与相关子查询 LIMIT/OFFSET 无关）。结论 insufficient，usefulness=not_useful。
+     二、E3/E4 独立审查结论（gaotianpeng，UTC 2026-11-18）
+
+     参与定位：否；参与规则/排序修改：否；分类前看预测排名：否。
+     issue-50939-numeric-date-cast
+     - data_type_time_v2.cpp；无关；理由：该文件只实现 DateV2/DateTimeV2 的 to_string/push_number 序列化（第 46–96、143–195 行）、字符串→日期文本解析 read_date_v2_text_impl（第 98–107、197–206 行）以及 V1/V2 日期互转 cast_to/from_*（第
+     113–141、217–245 行）。它不含任何 numeric/DECIMAL/DOUBLE→DATE 的转换路径，也不处理 1.01 这类分级数值到日期的判定；该缺陷位于 BE 的 datelike/cast 包装路径，不在此文件。
+     community-68714-v1
+     - cast_base.h；相关只读上下文；理由：第 71–86 行 CastUtil::static_cast_set 对 ToFieldType==uint8（Doris 布尔内部表示）显式走 static_cast<bool>(from)，正是 double→boolean 的转换实现，直接决定「非零 tiny DOUBLE 应判
+     true」；但字面量折叠与列执行分歧的触发点在别处，本文件只说明布尔转换机制本身。
+     - function_cast.cpp；相关只读上下文；理由：第 286–288 行 TYPE_BOOLEAN 分派到 create_boolean_wrapper，是 double→boolean 的实际进入点；prepare_remove_nullable/prepare_impl（第 169–342 行）构建转换 wrapper，布局上解释了列路径如何命中 bool 转换。
+     - Cast.java；相关只读上下文；理由：FE Nereids 侧 Cast 节点与 withConstantArgs（第 279–281 行）是字面量常量折叠的载体，castNullable 只讨论可空性、不直接求值；字面量 vs 列不一致很可能经此折叠路径与 BE 执行路径分叉，故列为上下文，不据此认定职责。
+     #64803 后续 helper／比较证据
+     - fold_constant_string_arithmatic.groovy；相关只读上下文；理由：第 876–914 行含 split_by_string 系列，其中第 886–889 行是空输入用例，第 887 行 split_by_string('',',') 正是复现语句；但每句都经 testFoldConst
+     做「开/关折叠」两侧对比，两侧若同样错误则测试仍通过，不能单凭存在即证明 [''] 为期望值。
+     - Suite.groovy；相关只读上下文；理由：testFoldConst（第 1789–1816 行）是书写/执行 helper，先 debug_skip_fold_constant=false 执行得折叠结果，再 =true 执行得 BE 期望并交 OutputUtils.checkOutput 比较——这是套件对该函数的执行机制。
+     - OutputUtils.groovy；相关只读上下文；理由：checkOutput/checkCell（第 114–158 行、60–112 行）是逐格字符串比较，决定空数组 [] 与 [""] 是否被判不一致。
+     - JdbcUtils.groovy；相关只读上下文；理由：executeToStringList/toStringList（第 93–140 行）是实际 JDBC 取数，空数组经 getObject→原始 List 序列化后进入比较。
+
+     helper/比较证据判定：
+     - 已读证据支持：工具确实能经 JdbcUtils 用 JDBC 执行 SQL 并取回结果，能经 OutputUtils.checkOutput 以 CSV 字符串逐格比较折叠/非折叠两侧输出；Suite.testFoldConst 确为该套件调用 split_by_string 的执行入口。这些支持「可书写参数、可执行、可比较」。
+     - 仍缺：split_by_string 生产端（BE function_string.h 中空输入只写 offset 后 continue、不产生空元素）的准确源码与行号；该函数的重载 receiver 分辨率（常量分隔符 vs 逐行分隔符两条路径）；以及真正能断言 [''] 的 golden/期望（qt 风格 .out 或
+     assertEquals 断言）。由于 testFoldConst 是折叠/非折叠自比，当 BE 与 FE 折叠同错时会互相抵消，无法证明该缺陷已修复。综上：书面/执行机制支持，缺陷覆盖证据不足，不据此计作首轮命中。
+     三、并行审查结论（gaotianpeng，UTC 2026-11-18）
+
+     参与定位：否；参与规则/排序修改：否；分类前看预测排名：否。已读 E1-review-diff.md、E1-reviewer-guide.md、E7 两份 JSON、E8 工作清单。
+     E1 六例裁定（#60213/#69062/#68715/#64828/#68716/#68722）
+     按协议「支持须同时给出必要源码替代文件组＋必要测试/golden」，本轮材料均缺必要测试/golden 证据，故不授「支持」，一致标记证据不足：
+
+     - #60213-cloud-restore-state；证据不足；理由：RestoreJob 构造器与两条反序列化路径确已持久化/恢复 reserveReplica（RestoreJob.java:240、2784），CloudRestoreJob 亦委托 super——这本身更像「基线或已修复」，而非证明缺陷仍存在；缺 cloud
+     resetPartition/resetTablet 是否真正保留源副本分配的运行时证据与必要测试/golden。
+     - #69062；证据不足；理由：本包未提供该例可独立核验的准确源码与职责材料，不能凭清单编号支持。
+     - #68715（historical-storage）；证据不足；理由：本包未随附该例源码/反证材料，无实质新证据，保留原结论。
+     - #64828-integer-division-boundary；证据不足；理由：DivideIntegralImpl（int_div.h:33）仅显式处理 b==0 置 null，向量 libdivide/标量直接 a/b 均无 min/-1 SIGFPE 防护，源码职责方向上指向 int_div.cpp/int_div.h；但缺 SIGFPE 复现 fixture
+     与必要测试/golden，不能凭静态代码断言修复成立。
+     - #68716（substring_index）；证据不足；理由：FE StringArithmetic.substringIndex 从左到右 split、BE function_string_search.cpp 负计数从右侧
+     rfind，跨层行为分叉在源码上已现；但「哪一侧语义正确」尚待确认且缺必要测试/golden，不足以支持完整职责裁定。
+     - #68722（DOUBLE→LARGEINT）；证据不足；理由：FE 经 BigDecimal(value.toString()) 构造、BE 经 CastToInt::from_float，两条表示路径确认存在差异；但未独立核验精度/溢出/strict mode 边界与必要测试/golden。
+     E6 有用规则外线索
+     证据不足；理由：三任务实际使用中仅 historical-auth-61631 通过文本共现浮出 RangerDorisAccessController（授权守卫家族）这条无专用路径规则的有用线索，且未达列级；68716 浮出 HashDistributionInfo、69490 浮出
+     function_array_apply，均与问题无关。实际获审问题族不足 3 个，不支持「至少 3 个获审问题族」门槛。
+     E7 严格 BE 差异
+     部分认可；理由：E7-diagnostic-differences 显示三分支 BE 家族 omitted_source_candidates 均为 old→new 差 +9，而 E7-counter-causes 显示 candidate_role_delta=9、matches_observed_plus9=true，且 9 个变化候选全是 regression-test/java-udf-src 下 UDF
+     测试 fixture 从 old_is_test=true 改为 new_is_test=false——+9 计数可归因于文件角色重分类而非检索语义改变，这一点认可开发方解释。但 core selection 一致不自动证明 diagnostics 一致，严格 BE 差异计数仍未销账、结论不批准，保持原差异与失败。
+     E8 历史缺项
+     - #51008 旧三项未知（schema_change.cpp / AlterColumnStatsStmt.java / CatalogIf.java）；证据不足；理由：本包未提供这三项的准确源码片段与基线，无法据此独立分类，保留未知。
+     - #66024；原件缺失；理由：工作清单列出的原始契约/尝试与覆盖记录本包未随附，仅「后来生成报告」不足以替代原始两臂记录；不回跑冒充，保留缺项。
+
+     补充说明：审查者普通文字回复已在上文给出，私有标签/职责答案均未回传；哈希与结果登记由工程侧工具处理。E5 会话目录路径见第一节，可直接交给工程侧核验绑定与预算。

@@ -1,0 +1,45 @@
+{
+  "schema_version": "cirrodata.investigation-action/v1",
+  "run_id": "development-68716-41-v1",
+  "input_sha256": "2de9d109f9537d1b56d12f9f15a47e19faab14aee8273444774858c1fc06d365",
+  "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+  "producer_sha256": "7000c4734e87026767530eea4840661967823bec0eed3e04d87033a33c18a88e",
+  "parent_sha256": "3b4072b1d3c294169083b13ea37e9f2d95234444e16dc044aee34af01ad7ca04",
+  "sequence": 2,
+  "request_sha256": "56b1b37502dc775e73a7b0229add04dc41cda8de6e824733f490406bdc7da60c",
+  "request": {
+    "outcome": "refutes",
+    "observation": "The selected 'input-to-output responsibility' proposal resolved to HashDistributionInfo.java, which is hash-distribution DDL metadata and has nothing to do with substring_index constant folding vs BE execution. The tool surfaced an irrelevant candidate for this wrong-result bug, so this hypothesis is not the owner of the substring_index behavior.",
+    "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+    "explanation_assessments": [
+      {
+        "explanation_id": "entry_or_guard_owns_behavior",
+        "state": "contradicted_by_caller",
+        "reason": "HashDistributionInfo only models distribution columns and their type checks; no substring_index, no constant folding, no string-split path.",
+        "fragment_index": 0,
+        "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+      },
+      {
+        "explanation_id": "declared_target_owns_behavior",
+        "state": "contradicted_by_caller",
+        "reason": "The declared target is a distribution-metadata class; it cannot own substring_index folding/execution divergence.",
+        "fragment_index": 0,
+        "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+      },
+      {
+        "explanation_id": "different_runtime_path_or_missing_contract",
+        "state": "unknown",
+        "reason": "No substring_index runtime path appears; needs a read of the FE fold-constant and BE function_cast/substring paths to judge.",
+        "fragment_index": 0,
+        "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+      }
+    ]
+  },
+  "state": "assessed_unreviewed",
+  "hypothesis_id": "43c04e61cf22af3e",
+  "selection_source": "explicit_caller_request",
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "root_cause_confirmed": false
+}

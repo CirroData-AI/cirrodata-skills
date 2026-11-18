@@ -1,0 +1,28 @@
+{
+  "outcome": "inconclusive",
+  "observation": "Fragment shows RangerDorisAccessController's privilege hierarchy: checkShowPrivilegeByPlugin is a private helper used only by checkAnyPrivWithinCtl/Db/Tbl for SHOW; checkPrivilege iterates wanted privileges and calls checkPrivilegeByPlugin per level; checkTblPriv cascades global->ctl->db->tbl. This confirms the access controller is the authorization guard for table/db/ctl/global levels, but the fragment does not contain column-level checking (no checkColPriv) nor any CTE self-JOIN column propagation, so it cannot confirm or refute the reported column-level authorization bypass.",
+  "fragment_report_sha256": "9a75f07b455217737ed7c3a458472741600afcd098db0b0d2c8039d3fdc7bca3",
+  "explanation_assessments": [
+    {
+      "explanation_id": "entry_or_guard_owns_behavior",
+      "state": "supported_by_caller",
+      "reason": "The fragment confirms RangerDorisAccessController is the authorization guard and shows the global/ctl/db/tbl privilege cascade, but only table-level checks; column-level (checkColPriv) is absent, so guard ownership of the column-level bug path is not yet established.",
+      "fragment_index": 0,
+      "excerpt_sha256": "7646907bb3569b8426de80ea741dbf64898b3934de8c6e60a92d8c9232e10b69"
+    },
+    {
+      "explanation_id": "declared_target_owns_behavior",
+      "state": "contradicted_by_caller",
+      "reason": "The declared target checkShowPrivilegeByPlugin is shown to be SHOW-only (used by checkAnyPrivWithin*), so it does not own the column-level SELECT authorization behavior at issue.",
+      "fragment_index": 0,
+      "excerpt_sha256": "7646907bb3569b8426de80ea741dbf64898b3934de8c6e60a92d8c9232e10b69"
+    },
+    {
+      "explanation_id": "different_runtime_path_or_missing_contract",
+      "state": "unknown",
+      "reason": "No evidence of a distinct runtime path or missing contract appears in this fragment; requires a column-level or CTE-analysis read to judge.",
+      "fragment_index": 0,
+      "excerpt_sha256": "7646907bb3569b8426de80ea741dbf64898b3934de8c6e60a92d8c9232e10b69"
+    }
+  ]
+}

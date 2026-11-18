@@ -1,0 +1,49 @@
+{
+  "report_path": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/historical-auth-61631-v1/workspace/runs/historical-auth-61631-v1/investigation-actions/0004.json",
+  "sha256": "30ab6288d728d3890170db30c2c93671524b4cf210323bcfec0c8fe1b6c87fed",
+  "report": {
+    "schema_version": "cirrodata.investigation-action/v1",
+    "run_id": "historical-auth-61631-v1",
+    "input_sha256": "35dd42b8f95eeebc939af1c4af34c0bb2cd54c5ba8ce3c72e16ee34a2822538c",
+    "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+    "producer_sha256": "7000c4734e87026767530eea4840661967823bec0eed3e04d87033a33c18a88e",
+    "parent_sha256": "240240b94b7579635946a16ccfd437f8e13f22ed7cefb7ea6f3fb529e6a9e529",
+    "sequence": 4,
+    "request_sha256": "32c569a16eca209f301fc1fa7449b297e7ff2ce59a4de043033fed4a803ca738",
+    "request": {
+      "outcome": "inconclusive",
+      "observation": "Fragment shows CascadesContext CTE bookkeeping: setCteContext is a plain setter, putCTEIdToConsumer registers LogicalCTEConsumer instances by CTE id, and getCteIdToConsumers reads them back. This is CTE lifecycle machinery only; it does not show where column-level Ranger authorization is (or is not) applied to a CTE self-JOIN, so it does not explain the authorization bypass.",
+      "fragment_report_sha256": "30129c70d2292a83160fdf78993cf516384aa035d48b96c71290ce0c27d1c4d0",
+      "explanation_assessments": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "state": "unknown",
+          "reason": "The CTE context setter/consumer registry does not reveal the authorization guard, so guard ownership cannot be judged from this fragment.",
+          "fragment_index": 0,
+          "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "state": "contradicted_by_caller",
+          "reason": "setCteContext is only a setter and putCTEIdToConsumer only tracks consumer objects; neither owns the column-level authorization behavior at issue.",
+          "fragment_index": 0,
+          "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "state": "unknown",
+          "reason": "No evidence here of a distinct runtime path or missing authorization contract; requires a read of the column-privilege / analysis path.",
+          "fragment_index": 0,
+          "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+        }
+      ]
+    },
+    "state": "assessed_unreviewed",
+    "hypothesis_id": "9664dc5dbb9b657b",
+    "selection_source": "explicit_caller_request",
+    "allowed_files": [],
+    "required_tests": [],
+    "automatic_mutation_authorized": false,
+    "root_cause_confirmed": false
+  }
+}

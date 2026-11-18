@@ -1,0 +1,96 @@
+{
+  "reviewer": "gaotianpeng",
+  "source": "explicit_human_response",
+  "independence": {
+    "participated_in_localization": false,
+    "participated_in_rule_changes": false,
+    "prediction_rankings_viewed_before_conclusion": false
+  },
+  "reviewed_at_utc": "2026-11-18",
+  "human_response": {
+    "path": "evaluation/validation-returns-20261118/human-response.txt",
+    "sha256": "eacdbaa40683da557ab9a70422cae07f673fd848bd9f1cf635607f612bfa3de1"
+  },
+  "format": "independent-parallel-review-return/v1",
+  "materials": [
+    {
+      "path": "evaluation/validation-execution-20261118-v1/packet/parallel-review/E1-review-diff.md",
+      "sha256": "3127c235b54b2c87136b5725bc206e3a5d1063dad4cce1553ba09cd02d4cdf8d"
+    },
+    {
+      "path": "evaluation/validation-execution-20261118-v1/packet/parallel-review/E1-reviewer-guide.md",
+      "sha256": "87a24d504e124f77d6fe9a4499303cf24f64c4c1f2a4a8e88c7ecb8391c69b18"
+    },
+    {
+      "path": "evaluation/validation-execution-20261118-v1/packet/parallel-review/E7-diagnostic-differences.json",
+      "sha256": "3ca321d78c3507c99475080259261b8eb5f33ae68c5cd655776af8c91dbfe445"
+    },
+    {
+      "path": "evaluation/validation-execution-20261118-v1/packet/parallel-review/E7-counter-causes.json",
+      "sha256": "e6b1eb45c68ecc7542fade77276d6f6bfda95288903e47764bd369b7811ea1ad"
+    },
+    {
+      "path": "evaluation/validation-execution-20261118-v1/packet/parallel-review/E8-existing-worklist.json",
+      "sha256": "026e1ddc42a7fec863a46e81109fb104afc6254168fd8b3af6a709a8aaa25b43"
+    }
+  ],
+  "E1": {
+    "cases": [
+      {
+        "case": "60213",
+        "decision": "insufficient",
+        "reason": "RestoreJob 构造器与两条反序列化路径确已持久化/恢复 reserveReplica（RestoreJob.java:240、2784），CloudRestoreJob 亦委托 super——这本身更像「基线或已修复」，而非证明缺陷仍存在；缺 cloud resetPartition/resetTablet 是否真正保留源副本分配的运行时证据与必要测试/golden。"
+      },
+      {
+        "case": "69062",
+        "decision": "insufficient",
+        "reason": "本包未提供该例可独立核验的准确源码与职责材料，不能凭清单编号支持。"
+      },
+      {
+        "case": "68715",
+        "decision": "insufficient",
+        "reason": "本包未随附该例源码/反证材料，无实质新证据，保留原结论。"
+      },
+      {
+        "case": "64828",
+        "decision": "insufficient",
+        "reason": "DivideIntegralImpl（int_div.h:33）仅显式处理 b==0 置 null，向量 libdivide/标量直接 a/b 均无 min/-1 SIGFPE 防护，源码职责方向上指向 int_div.cpp/int_div.h；但缺 SIGFPE 复现 fixture 与必要测试/golden，不能凭静态代码断言修复成立。"
+      },
+      {
+        "case": "68716",
+        "decision": "insufficient",
+        "reason": "FE StringArithmetic.substringIndex 从左到右 split、BE function_string_search.cpp 负计数从右侧 rfind，跨层行为分叉在源码上已现；但「哪一侧语义正确」尚待确认且缺必要测试/golden，不足以支持完整职责裁定。"
+      },
+      {
+        "case": "68722",
+        "decision": "insufficient",
+        "reason": "FE 经 BigDecimal(value.toString()) 构造、BE 经 CastToInt::from_float，两条表示路径确认存在差异；但未独立核验精度/溢出/strict mode 边界与必要测试/golden。"
+      }
+    ],
+    "supported_count": 0
+  },
+  "E2": {
+    "new_approved_domain_cases": 0,
+    "coverage_gate": "still_blocked"
+  },
+  "E6": {
+    "decision": "insufficient",
+    "reviewer_reported_useful_families": 1,
+    "required_families": 3,
+    "rule_uncovered_usefulness_gate": "failed",
+    "reason": "证据不足；理由：三任务实际使用中仅 historical-auth-61631 通过文本共现浮出 RangerDorisAccessController（授权守卫家族）这条无专用路径规则的有用线索，且未达列级；68716 浮出 HashDistributionInfo、69490 浮出 function_array_apply，均与问题无关。实际获审问题族不足 3 个，不支持「至少 3 个获审问题族」门槛。"
+  },
+  "E7": {
+    "decision": "partial_acceptance_of_counter_cause",
+    "strict_BE_difference_approved": false,
+    "reason": "部分认可；理由：E7-diagnostic-differences 显示三分支 BE 家族 omitted_source_candidates 均为 old→new 差 +9，而 E7-counter-causes 显示 candidate_role_delta=9、matches_observed_plus9=true，且 9 个变化候选全是 regression-test/java-udf-src 下 UDF 测试 fixture 从 old_is_test=true 改为 new_is_test=false——+9 计数可归因于文件角色重分类而非检索语义改变，这一点认可开发方解释。但 core selection 一致不自动证明 diagnostics 一致，严格 BE 差异计数仍未销账、结论不批准，保持原差异与失败。"
+  },
+  "E8": {
+    "decision": "historical_gaps_remain",
+    "items": {
+      "#51008 旧三项未知（schema_change.cpp / AlterColumnStatsStmt.java / CatalogIf.java）": "证据不足；理由：本包未提供这三项的准确源码片段与基线，无法据此独立分类，保留未知。",
+      "#66024": "原件缺失；理由：工作清单列出的原始契约/尝试与覆盖记录本包未随附，仅「后来生成报告」不足以替代原始两臂记录；不回跑冒充，保留缺项。"
+    }
+  },
+  "release_ready": false
+}
