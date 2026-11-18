@@ -1,0 +1,450 @@
+diff --git a/cirrodata_skills/cli.py b/cirrodata_skills/cli.py
+index 8af57e73..d1e938e3 100644
+--- a/cirrodata_skills/cli.py
++++ b/cirrodata_skills/cli.py
+@@ -528,7 +528,9 @@ def command_replay_investigate(args: argparse.Namespace) -> int:
+     require_caller_workspace(args.workspace)
+     print(json.dumps(investigate_run(Path(args.workspace), args.run_id, max_files=args.max_files,
+                                      max_terms=args.max_terms, control_root=control_plane_root(),
+-                                     relation_index=Path(args.index_dir) if getattr(args, 'index_dir', None) else None), indent=2, ensure_ascii=False))
++                                     relation_index=Path(args.index_dir) if getattr(args, 'index_dir', None) else None,
++                                     differential_test_evidence=getattr(args, 'differential_test_evidence', False)),
++                     indent=2, ensure_ascii=False))
+     return 0
+ 
+ 
+@@ -749,6 +751,8 @@ def build_parser() -> argparse.ArgumentParser:
+             entry.add_argument("--max-terms", type=int, default=12, help="Frozen-query identifier budget (1..12)")
+         if name == 'investigate-v2':
+             entry.add_argument('--index-dir', required=True, help='Shared exact-tree repository index with bound relations')
++            entry.add_argument('--differential-test-evidence', action='store_true',
++                               help='Experimental initial test evidence with a separately charged 512 KiB allowance')
+         if name == "advance":
+             entry.add_argument("--execute", action="store_true", help="Execute only the next permitted control-plane step")
+             entry.add_argument("--make-option", action="append", default=[], help="Explicit runtime option KEY=VALUE; scope and approval overrides are rejected")
+diff --git a/cirrodata_skills/first_pass_differential.py b/cirrodata_skills/first_pass_differential.py
+new file mode 100644
+index 00000000..e104b075
+--- /dev/null
++++ b/cirrodata_skills/first_pass_differential.py
+@@ -0,0 +1,278 @@
++"""Opt-in initial test evidence for a narrow written differential assertion pattern."""
++from collections import defaultdict
++import hashlib
++from pathlib import PurePosixPath
++import re
++
++from .file_roles import file_role
++from .groovy_body_navigation import declaration_locations
++from .helper_call_evidence import arguments
++from .helper_declarations import masked_code
++from .qualification import QualificationError
++from .sql_assertion_evidence import TOKENS
++from .test_helper_clues import literal_helper_queries
++
++
++MAX_BYTES = 512 * 1024
++MAX_BLOB = 192 * 1024
++MAX_READS = 7
++MAX_SUITES = 3
++IDENT = r'[A-Za-z_]\w*'
++QUALIFIED = rf'{IDENT}(?:\.{IDENT}){{1,7}}'
++SETTING = re.compile(r'(?i)set[ \t]+([a-z_]\w*)[ \t]*=[ \t]*([a-z0-9_-]+);?')
++
++
++def sha(text):
++    return hashlib.sha256(text.encode()).hexdigest()
++
++
++def method(text, symbol, *, line=None, arity=None, hint=None):
++    locations = declaration_locations(text, symbol)
++    if len(locations) > 64:
++        return None
++    matches = []
++    for location in locations:
++        start = location['symbol_start']
++        number = text.count('\n', 0, start) + 1
++        params = location['formal_parameters']
++        if line is not None and line != number:
++            continue
++        if params is None or (arity is not None and len(params) != arity):
++            continue
++        if hint and params[hint[0]]['written_type'] != hint[1]:
++            continue
++        matches.append((location, number, params))
++    if len(matches) != 1:
++        return None
++    location, number, params = matches[0]
++    header = text[location['symbol_start']:location['symbol_start'] + 8192]
++    code = masked_code(header, '.groovy')
++    opening = code.find('(')
++    parsed = arguments(header, opening)
++    if parsed is None:
++        return None
++    brace = re.match(r'\s*(?:throws\s+[\w., ]+)?\s*\{', code[parsed[1] + 1:])
++    if brace is None:
++        return None
++    body_start = parsed[1] + 1 + brace.end()
++    depth = 1
++    for i in range(body_start, len(code)):
++        depth += (code[i] == '{') - (code[i] == '}')
++        if not depth:
++            body = header[body_start:i]
++            return {'line': number, 'params': params, 'body': body, 'body_sha256': sha(body)}
++    return None
++
++
++def call_spans(body, code):
++    for call in re.finditer(rf'(?<![\w.])({IDENT}(?:\.{IDENT}){{0,7}})\s*\(', code):
++        parsed = arguments(body, call.end() - 1)
++        if parsed is None:
++            continue
++        spans, closing = parsed
++        prefix = code[code.rfind('\n', 0, call.start()) + 1:call.start()]
++        assignment = re.search(rf'(?<![\w.])({IDENT})\s*=\s*$', prefix)
++        yield {'name': call[1], 'start': call.start(), 'end': closing + 1,
++               'args': [body[a:b].strip() for a, b in spans],
++               'result': assignment[1] if assignment else None}
++
++
++def bindings(body, code):
++    """Recognize simple literal settings and single written tuple/result projections."""
++    settings = {}
++    for token in TOKENS.finditer(body):
++        if token.lastgroup != 'string':
++            continue
++        literal = token.group()
++        if literal[:1] not in ("'", '"') or literal[-1:] != literal[:1]:
++            continue
++        setting = SETTING.fullmatch(literal[1:-1])
++        prefix = code[code.rfind('\n', 0, token.start()) + 1:token.start()]
++        target = re.fullmatch(rf'[ \t]*(?:def|String)\s+({IDENT})\s*=\s*', prefix)
++        if setting and target and re.fullmatch(r'[ \t]*;?[ \t]*', code[token.end():].split('\n', 1)[0]):
++            settings[target[1]] = (setting[1].lower(), setting[2].lower(), token.end())
++    return settings
++
++
++def writes(code, name):
++    return list(re.finditer(rf'(?<![\w.]){re.escape(name)}\s*=(?!=)', code))
++
++
++def single_projection(code, original, start, end):
++    text = code[start:end]
++    patterns = (
++        rf'(?m)^\s*def\s*\(\s*({IDENT})\s*,[^\n()]+\)\s*=\s*{re.escape(original)}[ \t]*;?[ \t]*$',
++        rf'(?m)^\s*(?:def|[\w<>., \[\]]+?)\s+({IDENT})\s*=\s*{re.escape(original)}\.first[ \t]*;?[ \t]*$',
++    )
++    matches = [match[1] for pattern in patterns for match in re.finditer(pattern, text)]
++    if not matches:
++        return original
++    if len(matches) == 1 and len(writes(code, matches[0])) <= 1:
++        return matches[0]
++    return None
++
++
++def differential_shape(body, sql_parameter):
++    """Check observable syntax only. Scope, branch execution and dispatch stay unresolved."""
++    code = masked_code(body, '.groovy')
++    calls = list(call_spans(body, code))
++    settings = bindings(body, code)
++    if writes(code, sql_parameter):
++        return None
++    executions = [call for call in calls if call['result'] and sql_parameter in call['args']
++                  and re.fullmatch(QUALIFIED, call['name'])]
++    if len(executions) != 2:
++        return None
++    first, second = executions
++    if (first['name'] != second['name'] or first['args'] != second['args']
++            or first['args'].count(sql_parameter) != 1 or first['result'] == second['result']):
++        return None
++    for execution in executions:
++        rest = code[execution['end']:]
++        if writes(rest, execution['result']):
++            return None
++    setup = [c for c in calls if len(c['args']) == 1 and c['args'][0] in settings
++             and len(writes(code, c['args'][0])) == 1 and settings[c['args'][0]][2] < c['start']]
++    before = [c for c in setup if c['end'] <= first['start']]
++    between = [c for c in setup if first['end'] <= c['start'] < second['start']]
++    if len(before) != 1 or len(between) != 1 or before[0]['name'] != between[0]['name']:
++        return None
++    setting1, setting2 = (settings[c['args'][0]][:2] for c in (before[0], between[0]))
++    if setting1[0] != setting2[0] or setting1[1] == setting2[1]:
++        return None
++    for call in calls:
++        result = call['result']
++        if call['start'] < second['end'] or not result or not re.fullmatch(QUALIFIED, call['name']):
++            continue
++        values = {single_projection(code, c['result'], c['end'], call['start']) for c in executions}
++        operands = {re.sub(r'\.iterator\(\)$', '', a) for a in call['args'][:2]}
++        guard = rf'\bif\s*\(\s*{re.escape(result)}\s*!=\s*null\s*\)\s*\{{\s*throw\b'
++        if (None not in values and len(values) == 2 and operands == values and not writes(code[call['end']:], result)
++                and re.search(guard, code[call['end']:])):
++            return {'executor': first['name'], 'executor_arity': len(first['args']),
++                    'sql_argument_index': first['args'].index(sql_parameter),
++                    'comparator': call['name'], 'comparator_arity': len(call['args']),
++                    'setting_key': setting1[0], 'setting_values': [setting1[1], setting2[1]],
++                    'execution_result_variables': [c['result'] for c in executions],
++                    'comparator_operands': sorted(operands), 'throw_guard_variable': result}
++    return None
++
++
++class ReadBudget:
++    """The supplemental lane reads exact Git objects and charges complete bytes."""
++
++    def __init__(self, git, tree_blob):
++        self.git = git
++        self.tree_blob = tree_blob
++        self.records = []
++        self.cache = {}
++        self.bytes = 0
++        self.metadata_lookups = 0
++
++    def read(self, path, expected=None):
++        if path in self.cache:
++            record, text = self.cache[path]
++            if expected is not None and record['blob_id'] != expected:
++                raise QualificationError('differential source blob binding drift')
++            return record, text
++        if len(self.records) >= MAX_READS or self.metadata_lookups >= 12:
++            return None, None
++        self.metadata_lookups += 1
++        blob = self.tree_blob(path)
++        if blob is None:
++            return None, None
++        if expected is not None and blob != expected:
++            raise QualificationError('differential source blob binding drift')
++        size = int(self.git('cat-file', '-s', blob))
++        if not 0 < size <= MAX_BLOB or self.bytes + size > MAX_BYTES:
++            return None, None
++        raw = self.git('cat-file', 'blob', blob)
++        self.bytes += len(raw)
++        if len(raw) != size or hashlib.sha1(b'blob ' + str(size).encode() + b'\0' + raw).hexdigest() != blob:
++            raise QualificationError('differential blob changed or incomplete')
++        record = {'path': path, 'blob_id': blob, 'length': len(raw),
++                  'sha256': hashlib.sha256(raw).hexdigest()}
++        self.records.append(record)
++        try:
++            text = raw.decode()
++        except UnicodeDecodeError:
++            text = None
++        self.cache[path] = (record, text)
++        return record, text
++
++
++def _framework_method(reader, filenames, qualified, arity, hint=None):
++    qualifier, name = qualified.rsplit('.', 1)
++    paths = filenames[qualifier.rsplit('.', 1)[-1]]
++    if len(paths) != 1:
++        return None
++    record, text = reader.read(paths[0])
++    declaration = method(text, name, arity=arity, hint=hint) if text else None
++    if declaration is None:
++        return None
++    return {'symbol': name, 'line': declaration['line'],
++            'body_sha256': declaration['body_sha256'], 'read': record}
++
++
++def collect(deferred, declarations, helper_files, reader, relevant, *, free_slots):
++    """Append one review-only test companion to a separate initial evidence lane."""
++    result = {'format': 'first-pass-differential/v1', 'max_bytes': MAX_BYTES,
++              'max_blob_bytes': MAX_BLOB, 'max_blob_reads': MAX_READS,
++              'max_suite_candidates': MAX_SUITES, 'max_added_tests': 1,
++              'read_bytes': 0, 'reads': reader.records, 'metadata_lookups': 0,
++              'attempts': [], 'evidence': [], 'required_test_authority': False,
++              'automatic_execution': False}
++    if free_slots < 1:
++        result['status'] = 'display_budget_exhausted'
++        return result
++    filenames = defaultdict(list)
++    for path in sorted(set(helper_files)):
++        if file_role(path) == 'test_framework':
++            filenames[PurePosixPath(path).stem].append(path)
++    for row in [r for r in deferred if file_role(r['path']) == 'test'][:MAX_SUITES]:
++        suite, text = reader.read(row['path'], row['blob_id'])
++        attempt = {'path': row['path'], 'blob_id': row['blob_id'],
++                   'status': 'read_unavailable' if text is None else 'no_verified_written_chain'}
++        result['attempts'].append(attempt)
++        if text is None:
++            continue
++        calls = literal_helper_queries(text, relevant)['candidates']
++        helpers = {}
++        for call in calls:
++            if (call['receiver'] is None and call['written_argument_count'] == 1
++                    and call['query_argument_index'] == 0):
++                helpers.setdefault(call['helper'], call)
++        for name, call in list(helpers.items())[:2]:
++            targets = {(d['path'], d['line']) for d in declarations.get(name, [])
++                       if file_role(d['path']) == 'test_framework' and d['path'].endswith('.groovy')}
++            if len(targets) != 1 or declaration_locations(text, name):
++                continue
++            path, line = next(iter(targets))
++            support, helper = reader.read(path)
++            declaration = method(helper, name, line=line, arity=1) if helper else None
++            if declaration is None:
++                continue
++            param = declaration['params'][0]
++            shape = differential_shape(declaration['body'], param['name'])
++            if shape is None:
++                continue
++            executor = _framework_method(reader, filenames, shape['executor'], shape['executor_arity'],
++                                         (shape['sql_argument_index'], param['written_type']))
++            comparator = _framework_method(reader, filenames, shape['comparator'], shape['comparator_arity'])
++            if not executor or not comparator:
++                continue
++            attempt['status'] = 'written_differential_assertion_candidate'
++            result['evidence'].append({'path': row['path'], 'blob_id': row['blob_id'],
++                'suite_read': suite, 'query_call_line': call['line'], 'query_sha256': call['query_sha256'],
++                'helper': {'symbol': name, 'line': line, 'body_sha256': declaration['body_sha256'],
++                           'sql_formal': param['name'], 'read': support},
++                'written_chain': shape, 'executor': executor, 'comparator': comparator,
++                'runtime_dispatch': 'not_verified', 'control_flow': 'not_evaluated',
++                'defect_coverage': 'unreviewed', 'required_test_authority': False})
++            break
++        if result['evidence']:
++            break
++    result['read_bytes'] = reader.bytes
++    result['metadata_lookups'] = reader.metadata_lookups
++    result['status'] = 'evidence_found' if result['evidence'] else 'evidence_required'
++    return result
+diff --git a/cirrodata_skills/localization_investigation.py b/cirrodata_skills/localization_investigation.py
+index 8b97a402..68801e46 100644
+--- a/cirrodata_skills/localization_investigation.py
++++ b/cirrodata_skills/localization_investigation.py
+@@ -155,9 +155,12 @@ def package_round_robin(paths: list[str]) -> list[str]:
+ 
+ 
+ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_terms: int = 12,
+-                    control_root: Path | None = None, relation_index: Path | None = None) -> dict:
++                    control_root: Path | None = None, relation_index: Path | None = None,
++                    differential_test_evidence: bool = False) -> dict:
+     if not 1 <= max_files <= 32 or not 1 <= max_terms <= 12:
+         raise QualificationError("investigation budgets require 1..32 files and 1..12 terms")
++    if differential_test_evidence and relation_index is None:
++        raise QualificationError("differential test evidence requires the bound investigate-v2 index")
+     run = run_directory(workspace, run_id)
+     contract_path = run / "repair-cycle-input.json"
+     if contract_path.is_symlink():
+@@ -720,6 +723,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         or any(item["implementation_evidence_incomplete"] for item in files if item["kind"] == "source")
+         or semantic_terms - set(semantic_probes) or len(features["conversion_target_types"]) > 4))
+     hypothesis_schedule = None
++    differential = None
+     if relation_index is not None:
+         from .investigation_hypotheses import schedule_hypotheses
+         from .relation_index import deferred_navigation
+@@ -746,6 +750,14 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         deferred_tests, deferred_test_stats = deferred_test_requests(
+             [p for p in inspection_deferred if is_test(p)], candidates, callable_names, tree_blob,
+             budget=8 - deferred_type_stats['metadata_tree_lookups'] - deferred_operation_stats['metadata_tree_lookups'])
++        if differential_test_evidence:
++            from .first_pass_differential import ReadBudget, collect
++            reader = ReadBudget(lambda *args: git_output(repo, *args), tree_blob)
++            displayed = {r['path'] for r in selected}
++            differential = collect([r for r in deferred_tests if r['path'] not in displayed],
++                business.declared_functions, native.helper_files, reader,
++                lambda query: relevant_query(query, features, policy),
++                free_slots=max_files - len(selected))
+         hypothesis_schedule = schedule_hypotheses(files,
+             navigation=deferred_navigation(relation_hits,inspection_deferred),source_requests=source_requests,
+             written_dependencies=deferred_types,
+@@ -841,6 +853,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                 if r['confidence'] == 'written_include_qualified_use_candidate'],
+             'shared_metadata_byte_limit': 64 * 1024 * 1024,
+             'shared_metadata_bytes': business.bytes + native.bytes}
++        if differential is not None:
++            report['budget']['first_pass_differential'] = differential
+         report.update(schema_version='cirrodata.localization-investigation/v2', relation_evidence=relation_hits,
+                       relation_binding=relation_binding, input_projection='behavior-v1')
+     return report
+diff --git a/tests/test_first_pass_differential.py b/tests/test_first_pass_differential.py
+new file mode 100644
+index 00000000..58a4edba
+--- /dev/null
++++ b/tests/test_first_pass_differential.py
+@@ -0,0 +1,86 @@
++"""The opt-in initial evidence path needs a written comparison of both executions."""
++import hashlib
++import unittest
++
++from cirrodata_skills.first_pass_differential import ReadBudget, collect, differential_shape
++from cirrodata_skills.qualification import QualificationError
++
++
++BODY = '''
++    String on = "set sample_flag=true"
++    sql(on)
++    def one = Client.execute(conn, query)
++    def (left, metadata) = one
++    String off = "set sample_flag=false"
++    sql(off)
++    def two = Client.execute(conn, query)
++    def right = two.first
++    String mismatch = Comparison.check(left.iterator(), right.iterator(), metadata)
++    if (mismatch != null) { throw new IllegalStateException(mismatch) }
++'''
++SUITE = 'regression-test/suites/sample.groovy'
++HELPER = 'regression-test/framework/Differential.groovy'
++CLIENT = 'regression-test/framework/Client.groovy'
++COMPARATOR = 'regression-test/framework/Comparison.groovy'
++
++
++def fixture(body=BODY):
++    sources = {
++        SUITE: 'paired("select sample_call(1)")\n',
++        HELPER: 'void paired(String query) {\n' + body + '}\n',
++        CLIENT: 'def execute(Object conn, String sql) { return conn.execute(sql) }\n',
++        COMPARATOR: 'String check(Object a, Object b, Object metadata) { return a.equals(b) ? null : "mismatch" }\n',
++    }
++    blobs = {}
++    for path, text in sources.items():
++        raw = text.encode()
++        blobs[path] = (hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest(), raw)
++    contents = dict(blobs.values())
++    reader = ReadBudget(lambda *args: str(len(contents[args[-1]])).encode()
++                        if '-s' in args else contents[args[-1]],
++                        lambda path: blobs[path][0] if path in blobs else None)
++    deferred = [{'path': SUITE, 'blob_id': blobs[SUITE][0]}]
++    return reader, deferred
++
++
++class FirstPassDifferentialTest(unittest.TestCase):
++    def test_reads_full_bound_suite_helper_and_both_callees_under_separate_budget(self):
++        reader, deferred = fixture()
++        result = collect(deferred, {'paired': [{'path': HELPER, 'line': 1}]},
++                         [CLIENT, COMPARATOR], reader, lambda sql: 'sample_call(' in sql, free_slots=1)
++        self.assertEqual('evidence_found', result['status'])
++        self.assertEqual([SUITE, HELPER, CLIENT, COMPARATOR], [r['path'] for r in result['reads']])
++        self.assertEqual(sum(r['length'] for r in result['reads']), result['read_bytes'])
++        evidence, = result['evidence']
++        self.assertEqual(1, evidence['written_chain']['sql_argument_index'])
++        self.assertEqual(['left', 'right'], evidence['written_chain']['comparator_operands'])
++        self.assertFalse(evidence['required_test_authority'])
++        self.assertEqual('not_verified', evidence['runtime_dispatch'])
++
++    def test_setting_flow_comparison_and_throw_patterns_are_required(self):
++        for variant in (
++            BODY.replace('sample_flag=false', 'sample_flag=true'),
++            BODY.replace('Client.execute(conn, query)', 'Client.execute(conn, another)', 1),
++            BODY.replace('right.iterator()', 'left.iterator()'),
++            BODY.replace('    String mismatch', '    right = unrelated\n    String mismatch'),
++            BODY.replace('throw new IllegalStateException(mismatch)', 'log(mismatch)'),
++            BODY.replace('if (mismatch != null)', 'if (another != null)'),
++        ):
++            with self.subTest(variant=variant):
++                self.assertIsNone(differential_shape(variant, 'query'))
++
++    def test_no_display_slot_or_ambiguous_framework_declaration_does_not_admit(self):
++        reader, deferred = fixture()
++        declarations = {'paired': [{'path': HELPER, 'line': 1}, {'path': CLIENT, 'line': 3}]}
++        full = collect(deferred, declarations, [CLIENT, COMPARATOR], reader, lambda _: True, free_slots=0)
++        self.assertEqual([], full['reads'])
++        ambiguous = collect(deferred, declarations, [CLIENT, COMPARATOR], reader, lambda _: True, free_slots=1)
++        self.assertEqual([], ambiguous['evidence'])
++        self.assertEqual([SUITE], [r['path'] for r in ambiguous['reads']])
++
++    def test_deferred_tree_drift_fails_before_read(self):
++        reader, deferred = fixture()
++        deferred[0]['blob_id'] = '0' * 40
++        with self.assertRaisesRegex(QualificationError, 'binding drift'):
++            collect(deferred, {}, [], reader, lambda _: True, free_slots=1)
++        self.assertEqual(0, reader.bytes)

@@ -18,7 +18,21 @@
       "reason": "necessary suite exceeds single-blob budget; helper beyond prefix; combined source exceeds total; original test admission correctly refuses metadata-only evidence",
       "automatic_retry": false,
       "next_change_requires": "separately fixed first-pass reading/test-admission contract, not another same-condition ranking attempt",
-      "new_validation_protocol": "evaluation/validation-execution-20261118-v1/f2-validation-protocol.json"
+      "new_validation_protocol": "evaluation/validation-execution-20261118-v1/f2-validation-protocol.json",
+      "experimental_first_pass": {
+        "status": "evidence_reached_noise_gate_not_met",
+        "result": "evaluation/f2-first-pass-differential-20261118/result.json",
+        "review": "evaluation/f2-first-pass-differential-20261118/review-51062/README.md",
+        "candidate_commit": "c5aed957aea53f84c996406101b66752186d47e4",
+        "opt_in_preview": [
+          9,
+          9
+        ],
+        "ordinary_first_pass": [
+          8,
+          9
+        ]
+      }
     },
     "F3": {
       "status": "completed_bounded_remaining_semantics_explicit",
@@ -103,7 +117,12 @@
       "execution_packet": "evaluation/validation-execution-20261118-v1/packet/E5-trial/packet.json",
       "actual_executed_cases": 0,
       "candidate_commit": "d20e7c7b38d48bd4ff72fce47faa269d85c2be87",
-      "launcher": "evaluation/independent_trial.py"
+      "launcher": "evaluation/independent_trial.py",
+      "local_session_observed": {
+        "case_id": "historical-auth-61631-v1",
+        "status": "initialized_awaiting_export",
+        "verified_completed_results": 0
+      }
     },
     "E6": {
       "status": "pending_three_reviewed_useful_uncovered_families",
@@ -163,13 +182,20 @@
       "installed_matching_files": 187
     },
     "R3": {
-      "status": "local_components_passed_matrix_not_executed",
+      "status": "validation_branch_matrix_passed_formal_candidate_not_fixed",
       "need": "remote exact-candidate Python3.10-3.14 CI, packaging and nonregression archive remain unexecuted; local component checks are not CI",
       "references": [
         "evaluation/f345-navigation-20261117/ci-components-execution.json",
         ".github/workflows/ci.yml"
       ],
-      "remote_preflight": "evaluation/validation-execution-20261118-v1/remote-ci-preflight.json"
+      "remote_preflight": "evaluation/validation-execution-20261118-v1/remote-ci-preflight.json",
+      "validation_branch_runs": {
+        "status": "passed",
+        "branch": "codex/v018-validation-20261118",
+        "commit": "10ae5feb6a70eb418aace42c9b2a6e019293226e",
+        "receipt": "evaluation/improvement-20261117/remote-ci-20261118/receipt.json",
+        "applies_to_formal_release_candidate": false
+      }
     },
     "R4": {
       "status": "blocked_independent_quality_and_release_configuration",
@@ -210,7 +236,7 @@
     "noise_lower": 0.38095238095238093,
     "noise_upper": 0.42857142857142855
   },
-  "CI": "not_executed",
+  "CI": "validation_branch_passed_formal_release_candidate_not_fixed",
   "release_decision": "internal_unreleased",
   "next_work": [
     "receive actual E3/E4 review exports and run independent E5 fixed task usage",
@@ -228,6 +254,7 @@
     "packet": "evaluation/validation-execution-20261118-v1/packet/README.md",
     "actual_independent_returns": 0,
     "actual_use_cases": 0,
-    "CI": "awaiting_explicit_validation_branch_push_authorization"
+    "CI": "success_for_10ae5feb",
+    "remote_ci_receipt": "evaluation/improvement-20261117/remote-ci-20261118/receipt.json"
   }
 }
