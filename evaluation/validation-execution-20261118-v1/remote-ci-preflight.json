@@ -1,0 +1,44 @@
+{
+  "format": "accurate-commit-remote-ci-preflight/v1",
+  "client_date": "2026-11-18",
+  "observed_local_commit": "d7668559c08dcfc4c636709734719fc465b12db7",
+  "observed_remote_main": "d5cadfc0b14dcc2c8eb9b49a7adefdcf20922422",
+  "authenticated_actor": "kingstar158",
+  "auth_verified_with_network": true,
+  "sandbox_auth_failure_not_used_as_credential_failure": true,
+  "exact_commit_workflow_runs": {
+    "count": 0,
+    "runs": []
+  },
+  "status": "pending_explicit_branch_push_authorization",
+  "read_commands": [
+    [
+      "gh",
+      "api",
+      "user",
+      "--jq",
+      ".login"
+    ],
+    [
+      "gh",
+      "api",
+      "repos/CirroData-AI/cirrodata-skills/git/ref/heads/main",
+      "--jq",
+      ".object.sha"
+    ],
+    [
+      "gh",
+      "api",
+      "repos/CirroData-AI/cirrodata-skills/actions/runs?head_sha=d7668559c08dcfc4c636709734719fc465b12db7&per_page=10",
+      "--jq",
+      "{count:.total_count,runs:[.workflow_runs[]|{head_sha,status,conclusion,html_url}]}"
+    ]
+  ],
+  "discarded_probe": "An earlier connectivity query used a placeholder SHA; it is not exact-commit evidence and is excluded.",
+  "planned_remote_branch": "codex/v018-validation-20261118",
+  "planned_action": "push exact final local branch only after user authorization; monitor all Python3.10-3.14 and package jobs; archive actual logs/hashes",
+  "CI_executed": false,
+  "push_performed": false,
+  "tag_or_Release": false,
+  "release_ready": false
+}
