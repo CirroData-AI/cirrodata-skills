@@ -187,6 +187,51 @@ def context_for(report, blobs):
     return {"context": context, "test_evidence": goldens}
 
 
+class BlockedPair(ValueError):
+    def __init__(self, reason, arms):
+        super().__init__(reason)
+        self.arms = arms
+
+
+def read_pre_release_failure(evidence, publication, locked, entry, prefix):
+    require(publication["case"] == entry["case"] and set(publication["arm_states"]) == set(ARMS),
+            "blocked publication does not identify its original arms")
+    require(not evidence.at(prefix + "released.json").exists(), "blocked publication conflicts with a release")
+    details = {}
+    for arm, state in publication["arm_states"].items():
+        originals = state["originals"]
+        folder = prefix + f"{arm}/first/"
+        require(all(ref["path"].startswith(folder) and
+                    (key == "staged_input" or ref["path"] == folder + key) for key, ref in originals.items()),
+                "blocked arm references a foreign original")
+        for ref in originals.values():
+            evidence.read(ref, raw=True)
+        started = any(evidence.at(folder + "first-pass." + suffix).exists()
+                      for suffix in ("intent.json", "exit.json", "stdout", "stderr"))
+        require((state["cost_status"], state["source_bytes"]) ==
+                (("unknown", None) if started else ("known_not_started", 0)), "blocked cost does not match start evidence")
+        stage = state["stage"]
+        require(stage in ("not_registered", "incomplete_preparation", "prepared")
+                and (stage == "not_registered") == ("registration.json" not in originals),
+                "blocked preparation state differs from originals")
+        if stage == "prepared":
+            from cirrodata_skills.prospective_journal import verify_prepared
+
+            verify_prepared(evidence, originals["prepared.json"], locked, arm, case_ref=entry["case"])
+        details[arm] = {key: state[key] for key in ("stage", "cost_status", "source_bytes", "reason")}
+    reasons = []
+    for ref in publication["release_blocks"]:
+        require(ref["path"].startswith(prefix + "release-blocks/"), "foreign release blocker")
+        blocked = evidence.read(ref)
+        require(blocked["case_id"] == locked["case_id"] and blocked["status"] == "blocked"
+                and timestamp(blocked["at"]) <= timestamp(publication["published_at"]),
+                "blocked case release receipt has wrong binding")
+        reasons.extend(f"{gap['arm']}: {gap['reason']}" for gap in blocked["gaps"])
+    if not reasons:
+        reasons.extend(f"{arm}: {row['reason']}" for arm, row in details.items())
+    raise BlockedPair("no paired first-pass release; " + "; ".join(reasons), details)
+
+
 def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes):
     locked = evidence.read(entry["case"])
     require(all(locked[field] == seat[field] for field in ("case_id", "doris_commit", "doris_tree",
@@ -198,11 +243,13 @@ def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes):
     for arm in ARMS:
         require(all(locked["arms"][arm][key] == value for key, value in claim["arms"][arm].items()),
                 "paired product identity drift")
-    indexes.verify(entry["indexes"], locked)
-    blobs = tree_blobs(evidence.read(entry["tree"], raw=True), locked["doris_tree"])
     path = entry["case"]["path"].removesuffix("case.json")
     require(entry["published"]["path"] == path + "published.json", "wrong published record")
     publish = evidence.read(entry["published"])
+    if publish.get("status") == "blocked_before_release":
+        read_pre_release_failure(evidence, publish, locked, entry, path)
+    indexes.verify(entry["indexes"], locked)
+    blobs = tree_blobs(evidence.read(entry["tree"], raw=True), locked["doris_tree"])
     require(publish["release"]["path"] == path + "released.json" and set(publish["outcomes"]) == set(ARMS),
             "two published first attempts required")
     release = verify_release(evidence, publish["release"], locked)
@@ -333,7 +380,10 @@ def evaluate(evidence, claim_ref, results_ref):
             scored.append(row)
             rows.append(row)
         except ERRORS as exc:
-            rows.append({"case_id": cid, "domain": seat.get("domain"), "status": "blocked", "reason": str(exc)})
+            failure = {"case_id": cid, "domain": seat.get("domain"), "status": "blocked", "reason": str(exc)}
+            if isinstance(exc, BlockedPair):
+                failure["arm_states"] = exc.arms
+            rows.append(failure)
             gaps.append(f"{cid}: {exc}")
     coverage = Counter(row["domain"] for row in scored)
     metrics = {arm: {"complete_hits": sum(row[arm]["complete_responsibility_hit"] for row in scored),

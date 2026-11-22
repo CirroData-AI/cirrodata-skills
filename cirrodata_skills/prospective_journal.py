@@ -326,6 +326,7 @@ class PairJournal:
                 "retry requires a distinct attempt ID and reason")
         with self.lock(f".{arm}.lock") as lock:
             locked = self.read("case.json")
+            require(not (self.path / "published.json").exists() or attempt != "first", "first pair already published")
             folder = self.path / arm / attempt
             if attempt != "first":
                 require((self.path / arm / "first" / "outcome.json").is_file(), "first outcome required before retry")
@@ -380,6 +381,7 @@ class PairJournal:
     def release(self):
         with self.lock(".pair.lock"):
             locked = self.read("case.json")
+            require(not (self.path / "published.json").exists(), "first pair already published")
             bindings, gaps = {}, []
             for arm in ARMS:
                 path = self.path / arm / "first" / "prepared.json"
@@ -439,12 +441,17 @@ class PairJournal:
             if outcome.exists():
                 return {"status": self.read(f"{arm}/{attempt}/outcome.json")["status"],
                         "receipt": self.evidence.reference(outcome)}
+            require(not (self.path / "published.json").exists() or attempt != "first", "first pair already published")
             return self.finalize(folder, locked, arm, attempt, recovered=True)
 
     def finalize(self, folder, locked, arm, attempt, *, recovered):
         outcome = {"arm": arm, "attempt": attempt, "status": "blocked", "recovered": recovered,
                    "finalized_at": now(), "cost": None, "cost_status": "unknown",
                    "registration": self.evidence.reference(folder / "registration.json")}
+        if not any((folder / name).exists() for name in
+                   ("first-pass.intent.json", "first-pass.exit.json", "first-pass.stdout", "first-pass.stderr")):
+            outcome.update(cost_status="known_not_started", cost={"inspected_bytes": 0, "inspected_files": 0,
+                           "golden_files": 0, "golden_bytes": 0, "total_search_probes": 0})
         try:
             exit_path = folder / "first-pass.exit.json"
             outcome["execution"] = self.evidence.reference(exit_path)
@@ -472,16 +479,60 @@ class PairJournal:
         return {"status": outcome["status"], "receipt": self.evidence.reference(location)}
 
     def publish(self):
-        with self.lock(".pair.lock"):
+        with self.lock(".pair.lock"), self.lock(".baseline.lock"), self.lock(".candidate.lock"):
             locked = self.read("case.json")
-            release = self.evidence.reference(self.path / "released.json")
+            location = self.path / "published.json"
+            if location.exists():
+                current = self.read("published.json")
+                return {"status": "blocked" if current.get("status") == "blocked_before_release" else "published",
+                        "receipt": self.evidence.reference(location)}
+            release_path = self.path / "released.json"
+            if not release_path.exists():
+                states = {arm: self.describe_pre_release_failure(locked, arm) for arm in ARMS}
+                blocks = self.path / "release-blocks"
+                reasons = [self.evidence.reference(path) for path in sorted(blocks.glob("*.json"))[-8:]]
+                require(bool(reasons) or any(row["stage"] != "prepared" for row in states.values()),
+                        "record the pair release decision before publishing a failure")
+                seal(location, {"status": "blocked_before_release", "case": self.evidence.reference(self.path / "case.json"),
+                                "arm_states": states, "release_blocks": reasons, "published_at": now()})
+                return {"status": "blocked", "receipt": self.evidence.reference(location)}
+            release = self.evidence.reference(release_path)
             verify_release(self.evidence, release, locked)
             outcomes = {arm: self.evidence.reference(self.path / arm / "first" / "outcome.json") for arm in ARMS}
-            path = self.path / "published.json"
-            if not path.exists():
-                seal(path, {"release": release, "outcomes": outcomes, "published_at": now()})
-            require(self.read("published.json")["outcomes"] == outcomes, "published attempt binding drift")
-            return {"status": "published", "receipt": self.evidence.reference(path)}
+            seal(location, {"release": release, "outcomes": outcomes, "published_at": now()})
+            return {"status": "published", "receipt": self.evidence.reference(location)}
+
+    def describe_pre_release_failure(self, locked, arm):
+        folder = self.path / arm / "first"
+        captured = {}
+        for path in sorted(folder.glob("*")):
+            if path.is_file() and (path.name in {"registration.json", "prepared.json", "contract.original.json", "outcome.json"}
+                                   or path.name.startswith(("install.", "root.", "bootstrap.", "first-pass."))):
+                captured[path.name] = self.evidence.reference(path)
+        records_started = any(name.startswith("first-pass.") for name in captured)
+        registered = captured.get("registration.json")
+        if registered:
+            registration = self.evidence.read(registered)
+            run = registration["run_id"]
+            raw = folder / "workspace" / "inputs" / run / ("issue" + locked["input_suffix"])
+            if raw.exists():
+                captured["staged_input"] = self.evidence.reference(raw)
+        stage = "not_registered" if not registered else "incomplete_preparation"
+        if prepared := captured.get("prepared.json"):
+            try:
+                verify_prepared(self.evidence, prepared, locked, arm,
+                                case_ref=self.evidence.reference(self.path / "case.json"))
+            except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                return self.failure_state(stage, captured, records_started, str(exc))
+            stage = "prepared"
+        detail = "no first registration" if not registered else "pair blocked before first-pass release"
+        return self.failure_state(stage, captured, records_started, detail)
+
+    @staticmethod
+    def failure_state(stage, captured, started, detail):
+        return {"stage": stage, "originals": captured, "reason": detail,
+                "cost_status": "unknown" if started else "known_not_started",
+                "source_bytes": None if started else 0}
 
     def command(self, folder, stage, argv, lock, *, install=None, release=None):
         env = execution_env(install)

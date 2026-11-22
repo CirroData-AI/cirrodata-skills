@@ -178,10 +178,22 @@ def test_both_first_originals_required_and_block_receipt_is_durable(common, monk
     assert blocked["gaps"][0]["arm"] in set(ARMS) - {present}
     with pytest.raises((ValueError, FileNotFoundError)):
         journal.run(present)
-    with pytest.raises((ValueError, FileNotFoundError)):
-        journal.publish()
+    recovered = journal.recover(present)
+    state = journal.evidence.read(recovered["receipt"])
+    assert state["cost_status"] == "known_not_started" and state["cost"]["inspected_bytes"] == 0
+    exported = journal.publish()
+    assert exported["status"] == "blocked" and journal.publish() == exported
+    publication = journal.evidence.read(exported["receipt"])
+    assert publication["arm_states"][present]["stage"] == "prepared"
+    assert all(value["source_bytes"] == 0 for value in publication["arm_states"].values())
     assert not list(journal.path.glob("*/first/first-pass.*"))
-    assert not (journal.path / "published.json").exists()
+    case_ref = journal.evidence.reference(journal.path / "case.json")
+    prefix = case_ref["path"].removesuffix("case.json")
+    with pytest.raises(assess.BlockedPair, match="no paired first-pass release") as error:
+        assess.read_pre_release_failure(journal.evidence, publication, case, {"case": case_ref}, prefix)
+    assert error.value.arms[present]["cost_status"] == "known_not_started"
+    with pytest.raises(ValueError, match="already published"):
+        journal.release()
 
 
 def test_concurrent_release_and_unknown_cost_recovery_do_not_overwrite(common, monkeypatch):
@@ -230,9 +242,10 @@ def identity_for(evidence, arm, commit):
             "wheel": wheel, "manifest": manifest}
 
 
-def batch_for(common, *, hits=10, empty=False):
+def batch_for(common, *, hits=10, empty=False, products=None):
     evidence, _, index, exact, blobs = common
-    products = {arm: identity_for(evidence, arm, str(n + 1) * 40) for n, arm in enumerate(ARMS)}
+    if products is None:
+        products = {arm: identity_for(evidence, arm, str(n + 1) * 40) for n, arm in enumerate(ARMS)}
     identities = {arm: value["identity"] for arm, value in products.items()}
     payloads = {arm: wheel_payload_digest(evidence.read(product["wheel"], raw=True)) for arm, product in products.items()}
     protocol = make_ref(evidence, "protocol.md", (Path(__file__).resolve().parents[1] /
@@ -321,10 +334,10 @@ def test_missing_receipts_insufficient_and_assisted_stay_in_denominator(common):
         assert any(text in gap for gap in score["gaps"])
 
 
-def test_release_chain_wrong_product_stale_and_same_human_and_synthetic_scope(common, monkeypatch):
+def full_acceptance_fixture(common, *, products=None, artifacts=None, regressions=None):
     evidence = common[0]
     source = Path(__file__).resolve().parents[1]
-    claim, result, products, protocol = batch_for(common)
+    claim, result, products, protocol = batch_for(common, products=products)
     quality = make_ref(evidence, "quality.json", assess.evaluate(evidence, claim, result))
     product = make_ref(evidence, "product.json", {"format": "cirrodata.prospective-product/v1", "profile": PROFILE,
                        "arms": products, "protocol": protocol, "scope": "synthetic", "frozen_at": stamp(-2),
@@ -362,7 +375,7 @@ def test_release_chain_wrong_product_stale_and_same_human_and_synthetic_scope(co
             "status_command": command(["git", "status", "--porcelain"])})
     scenario_details = {
         "fresh_install_and_skill_discovery": {
-            "install": command(["python", "-m", "pip", "install", "--no-index", "--target", "/fixture-install", "candidate.whl"]),
+            "install": command(["python", "-m", "pip", "install", "--no-index", "--target", "/fixture-install", Path(products["candidate"]["wheel"]["path"]).name]),
             "root": command(["fixture-cli", "root", "--json"], {"root": "/fixture-install/share/cirrodata-skills", "version": exact["version"]}),
             "skill_validation": command(["fixture-cli", "validate"]),
             "wheel": products["candidate"]["wheel"], "wheel_sha256": exact["wheel_sha256"],
@@ -428,19 +441,27 @@ def test_release_chain_wrong_product_stale_and_same_human_and_synthetic_scope(co
                                for kind, marker in (("source", b"INDEX_BASELINE_MISMATCH"), ("index", b"INDEX_CONTENT_MISMATCH"))]})
     ci = make_ref(evidence, "ci.json", {**receipt, "format": "cirrodata.prospective-ci/v1", "commit": exact["commit"],
                   "wheel_sha256": exact["wheel_sha256"], "python": {v: "success" for v in readiness.CI_VERSIONS}, "package": "success"})
-    artifacts = {"archive_sha256": "4" * 64, "checksums_sha256": "5" * 64}
+    if artifacts is None:
+        artifacts = {"archive_sha256": "4" * 64, "checksums_sha256": "5" * 64}
     acceptance = make_ref(evidence, "acceptance.json", {"format": readiness.FORMAT, "profile": PROFILE, "scope": "synthetic",
                           "sealed_at": stamp(20), "release_artifacts": artifacts, "product": product, "proof": proof,
                           "scenarios": scenarios, "ci": ci, "engineering": engineering,
-                          "historical_regressions": {"engineering": {}, "quality": {}}})
-    # The historical comparators are exercised separately against untouched real reports.
-    monkeypatch.setattr(readiness, "engineering", lambda *a, **kw: {"status": "passed"})
-    monkeypatch.setattr(readiness, "quality", lambda *a, **kw: {"status": "passed"})
+                          "historical_regressions": regressions if regressions is not None else {"engineering": {}, "quality": {}}})
     approvals = {}
     for role in readiness.REQUIRED_APPROVALS:
         approvals[role] = make_ref(evidence, f"{role}.json", {"format": "cirrodata.prospective-release-approval/v1",
                                    "scope": "synthetic", "role": role, "decision": "approved", "acceptance": acceptance,
                                    "candidate": exact, "reviewer": f"test-{role}", "reviewed_at": stamp(21)})
+    return acceptance, approvals, exact, artifacts
+
+
+def test_release_chain_wrong_product_stale_and_same_human_and_synthetic_scope(common, monkeypatch):
+    source = Path(__file__).resolve().parents[1]
+    evidence = common[0]
+    acceptance, approvals, exact, artifacts = full_acceptance_fixture(common)
+    # The historical comparators are exercised separately against untouched real reports.
+    monkeypatch.setattr(readiness, "engineering", lambda *a, **kw: {"status": "passed"})
+    monkeypatch.setattr(readiness, "quality", lambda *a, **kw: {"status": "passed"})
     outcome = readiness.check(source, evidence, acceptance, approvals, exact, artifacts)
     assert outcome["status"] == "synthetic_only" and outcome["errors"]
     with pytest.raises(ValueError, match="this candidate"):

@@ -27,7 +27,9 @@ jobs:
       - name: Validate published Skills
         run: make validate-skills
       - name: Run unit tests
-        run: make test
+        run: |
+          make test
+          python -m pytest -q tests/test_prospective_intake.py
       - name: Regenerate and compare localization cohort
         run: make evaluate-localization-non-regression
       - name: Evaluate controlled index ranking
