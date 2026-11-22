@@ -35,7 +35,7 @@
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | 稳定 |
-| `release_readiness.py` | `2026-11-16-v4-investigation-quality-binding` | 稳定 |
+| `release_readiness.py` | `2026-11-22-v5-prospective-acceptance` | 稳定 |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 稳定 |
 | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 稳定 |
 | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | 稳定 |

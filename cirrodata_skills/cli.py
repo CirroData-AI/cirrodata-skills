@@ -512,6 +512,29 @@ def command_evaluation(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_prospective_journal(args: argparse.Namespace) -> int:
+    from .prospective_journal import PairJournal, bounded_file, read_json
+
+    journal = PairJournal(args.journal)
+    try:
+        if args.operation == "register":
+            result = journal.initialize(read_json(bounded_file(Path(args.spec))))
+        elif args.operation == "prepare":
+            result = journal.prepare(args.arm, args.attempt, args.reason)
+        elif args.operation == "run":
+            result = journal.run(args.arm, args.attempt)
+        elif args.operation == "recover":
+            result = journal.recover(args.arm, args.attempt)
+        elif args.operation == "release":
+            result = journal.release()
+        else:
+            result = journal.publish()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
+        raise CliError(f"prospective journal: {exc}") from exc
+    print(json.dumps(result, indent=2))
+    return 1 if result["status"] == "blocked" else 0
+
+
 def command_replay_explain(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
     print(json.dumps(explain_run(control_plane_root(), Path(args.workspace), args.run_id), indent=2, ensure_ascii=False))
@@ -667,6 +690,20 @@ def build_parser() -> argparse.ArgumentParser:
         for field in fields:
             entry.add_argument(f"--{field}", required=True)
         entry.set_defaults(handler=command_evaluation)
+
+    journal = evaluation_commands.add_parser("prospective-journal", help="Seal paired first-pass read-only evidence")
+    journal.add_argument("--journal", required=True, type=Path)
+    operations = journal.add_subparsers(dest="operation", required=True)
+    operations.add_parser("register").add_argument("--spec", required=True)
+    for name in ("prepare", "run", "recover"):
+        entry = operations.add_parser(name)
+        entry.add_argument("--arm", choices=("baseline", "candidate"), required=True)
+        entry.add_argument("--attempt", default="first")
+        if name == "prepare":
+            entry.add_argument("--reason")
+    operations.add_parser("release")
+    operations.add_parser("publish")
+    journal.set_defaults(handler=command_prospective_journal)
 
     validate = subparsers.add_parser("validate", help="Validate the installed Skill product")
     validate.set_defaults(handler=command_validate)
