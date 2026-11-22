@@ -366,7 +366,7 @@ def verify_sampling(evidence, claim, seats, lock_at):
     require(inventory["sampling_lock"] == claim["sampling_lock"] and inventory["query"] == rules["query"],
             "source export is not bound to the earlier rules")
     if revised:
-        verify_revised_sources(evidence, rules, claim, inventory)
+        verify_revised_sources(evidence, rules, claim, inventory, lock_at)
     else:
         pages = inventory["pages"]
         require(inventory["reported_total"] == sum(len(evidence.read(ref)["items"]) for ref in pages)

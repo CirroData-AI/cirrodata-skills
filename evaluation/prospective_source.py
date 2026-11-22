@@ -254,7 +254,7 @@ def qualify(evidence, row, source, issue, occupied, checked_at, locked_at):
             "qualification lost exact frozen tree or sanitized input binding")
 
 
-def verify_revised_sources(evidence, rules, claim, inventory):
+def verify_revised_sources(evidence, rules, claim, inventory, lock_at):
     archives, histories, prior = fetch_archived_sources(evidence, rules, claim["sampling_revision"],
                                                         claim["scope"], inventory, timestamp(inventory["exported_at"]))
     require([item["issue"] for item in inventory["items"]] == list(archives),
