@@ -81,3 +81,11 @@ Stop on binding drift, ambiguous evidence without an exact next address, or exha
 failed reads and residual locks for inspection; do not remove locks automatically or grant edit/test
 authority. Skills and CLI tests establish engineering behavior; independent review still decides whether
 the investigation distinguished useful explanations.
+
+
+## Paired installation and retrieval preflight
+
+For an existing sealed engineering or synthetic fixture, run
+`cirrodata-skills evaluation prospective-spec --help`. The installed root
+includes `docs/prospective-investigation-operator.md` with the spec, two-arm
+preparation, joint release and recovery procedure.

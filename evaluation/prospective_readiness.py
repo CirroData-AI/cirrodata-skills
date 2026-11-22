@@ -3,12 +3,13 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+from subprocess import TimeoutExpired
 
 from cirrodata_skills.prospective_journal import (
     ARMS, BASELINE, PROFILE, PROTOCOL_SHA, Evidence, is_hash, read_json, require, timestamp,
     validate_identity, verify_command,
 )
-from cirrodata_skills.release_binding import git
+from cirrodata_skills.release_binding import bundled_worktree_errors, git
 from cirrodata_skills.repair_cycle_bootstrap import sha256_file
 from evaluation.prospective_quality import ERRORS, evaluate as score
 from evaluation.prospective_regressions import engineering, quality
@@ -123,14 +124,22 @@ def ledger(evidence, ref, status, input_sha):
     return rows
 
 
-def verify_restore(evidence, row):
+def verify_restore(evidence, row, install_root=None):
     reads = []
     for state, subcommand in (("before_status", "fragment-status"), ("before_read", "inspect-fragments"),
                               ("resumed_status", "fragment-status"), ("resumed_read", "inspect-fragments"),
                               ("after_status", "fragment-status")):
         result, intent, stdout, _ = command(evidence, row[state], contains=("replay", subcommand))
+        verify_installed(intent, install_root)
         require(result["exit_status"] == 0, "recovery command exited unsuccessfully")
         value = read_json(stdout)
+        if subcommand == "inspect-fragments":
+            if "report" in value:
+                wrapped = value
+                raw_report = evidence.read(row[state + "_original"])
+                require(wrapped["sha256"] == row[state + "_original"]["sha256"] and wrapped["report"] == raw_report,
+                        "CLI fragment result differs from the persisted report")
+                value = raw_report
         require(readonly(value) and value["run_id"] == flags(intent["argv"], "--run-id"),
                 "recovery changed authority or run")
         reads.append((value, intent["argv"], timestamp(result["finished_at"])))
@@ -152,6 +161,7 @@ def verify_restore(evidence, row):
     final = ledger(evidence, row["ledger_after"], after, first["input_sha256"])
     require(final[:len(original)] == original and all(item["bytes"] == 0 for item in final[len(original):])
             and after["charged_read_bytes"] == resumed["charged_read_bytes"], "recovery rewrote or reread original source")
+    return first["input_sha256"]
 
 
 def worktree(evidence, captures, *, same_commit=True):
@@ -172,7 +182,15 @@ def worktree(evidence, captures, *, same_commit=True):
     return after
 
 
-def verify_scenario(evidence, item, exact):
+def verify_installed(intent, install_root):
+    if install_root is not None:
+        require(intent["environment"]["PYTHONPATH"] == install_root, "scenario command did not use exact installation")
+        embedded = [arg for arg in intent["argv"] if arg.endswith(".py") and Path(arg).is_absolute()]
+        require(all(Path(arg).is_relative_to(Path(install_root)) for arg in embedded),
+                "scenario script belongs to another installation")
+
+
+def verify_scenario(evidence, item, exact, install_root=None):
     sid = item["id"]
     if sid == "fresh_install_and_skill_discovery":
         result, intent, _, _ = command(evidence, item["install"], contains=("pip", "install", "--no-index"))
@@ -181,30 +199,53 @@ def verify_scenario(evidence, item, exact):
         require(evidence.read(item["wheel"], raw=True) and item["wheel"]["sha256"] == exact["wheel_sha256"]
                 and Path(intent["argv"][-1]).name == Path(item["wheel"]["path"]).name,
                 "actual install argv did not identify the released wheel")
-        result, _, stdout, _ = command(evidence, item["root"], contains=("root", "--json"))
+        result, root_intent, stdout, _ = command(evidence, item["root"], contains=("root", "--json"))
+        verify_installed(root_intent, flags(intent["argv"], "--target"))
         discovered = read_json(stdout)
         require(result["exit_status"] == 0 and discovered["version"] == exact["version"]
                 and discovered["root"] == str(Path(flags(intent["argv"], "--target")) / "share/cirrodata-skills"),
                 "installed CLI did not discover its own bundle")
-        result, _, _, _ = command(evidence, item["skill_validation"], contains=("validate",))
+        result, validation_intent, _, _ = command(evidence, item["skill_validation"], contains=("validate",))
+        verify_installed(validation_intent, flags(intent["argv"], "--target"))
         require(result["exit_status"] == 0, "installed Skill validation failed")
+        return flags(intent["argv"], "--target")
     elif sid == "candidate_prepare_without_worktree_mutation":
         worktree(evidence, item["source"])
-        result, _, stdout, _ = command(evidence, item["preparation"], contains=("replay", "investigate-v2"))
-        require(result["exit_status"] == 0 and readonly(read_json(stdout)), "candidate preparation granted edit authority")
+        result, intent, _, _ = command(evidence, item["preparation"], contains=("candidate-cycle", "CANDIDATE_CYCLE_ACTION=prepare"))
+        verify_installed(intent, install_root)
+        state = evidence.read(item["loop_state"])
+        binding = state["candidate_generation"]
+        require(result["exit_status"] == 0 and binding["attempt"]["status"] == "prepared"
+                and binding["attempt"]["manifest_immutable"] is True
+                and binding["policy"]["target_worktree_mutation_allowed"] is False,
+                "candidate prepare did not preserve the execution boundary")
     elif sid == "environment_blocked_stops_commit":
         worktree(evidence, item["source"])
-        result, _, stdout, stderr = command(evidence, item["commit_attempt"], contains=("commit",))
-        require(result["exit_status"] != 0 and not stdout and
-                any(phrase in stderr.lower() for phrase in (b"environment", b"approval", b"gate")),
-                "environment/approval guard did not stop commit")
+        runtime = evidence.read(item["runtime_report"])
+        verification = evidence.read(item["verification_report"])
+        result, intent, _, _ = command(evidence, item["commit_attempt"], contains=("--execute",))
+        verify_installed(intent, install_root)
+        denied = evidence.read(item["denied_plan"])
+        require(result["exit_status"] != 0 and runtime["status"] == verification["status"] == "environment_blocked"
+                and any(Path(arg).name == "commit_planner.py" for arg in intent["argv"])
+                and denied["status"] == "failed" and denied["commit"]["sha"] == "" and not denied["approval"]["provided"]
+                and denied["verification"]["sha256"] == item["verification_report"]["sha256"]
+                and any("environment_blocked" in blocker for blocker in denied["blockers"]),
+                "environment guard did not stop commit")
     else:
-        head, _ = worktree(evidence, item["source"], same_commit=False)
-        result, _, stdout, _ = command(evidence, item["delivery"], contains=("status",))
-        delivery = read_json(stdout)
-        require(result["exit_status"] == 0 and delivery["authoritative_stage"] == "delivery"
-                and delivery["issue_verified"] is True and delivery["commit"] == head,
-                "verified local delivery report is missing or stale")
+        result, intent, _, _ = command(evidence, item["delivery_plan"], contains=("--verification-report",))
+        verify_installed(intent, install_root)
+        verification = evidence.read(item["verification_report"])
+        plan = evidence.read(item["plan_report"])
+        snapshots = evidence.read(item["historical_snapshots"])
+        require(result["exit_status"] == 0 and "--execute" not in intent["argv"]
+                and any(Path(arg).name == "commit_planner.py" for arg in intent["argv"])
+                and verification["status"] == "issue_verified" and all(verification["checks"].values())
+                and plan["verification"]["sha256"] == item["verification_report"]["sha256"]
+                and plan["status"] == "ready" and plan["commit"]["sha"] == "" and not plan["blockers"]
+                and plan["approval"]["required"] is True and plan["approval"]["provided"] is False
+                and snapshots["before"] == snapshots["after"] and snapshots["execution_requested"] is False,
+                "historical issue verification and exact read-only delivery planning differ")
 
 
 def verify_engineering(evidence, acceptance, exact, scope, history_sources):
@@ -215,29 +256,37 @@ def verify_engineering(evidence, acceptance, exact, scope, history_sources):
     require(quality(evidence, **regressions["quality"], commit=exact["commit"], sources=history_sources)["status"] == "passed",
             "original quality nine-case regression failed")
     restore = receipt(evidence, acceptance["engineering"], "cirrodata.prospective-engineering/v1", product, scope)
-    restores = restore["restore_comparisons"]
-    require(isinstance(restores, list) and 2 <= len(restores) <= 64
-            and len({row["id"] for row in restores}) == len(restores), "two distinct restore comparisons required")
-    for row in restores:
-        verify_restore(evidence, row)
-    checks = restore["binding_drift_negatives"]
-    require(isinstance(checks, list) and {row["kind"] for row in checks} >= {"source", "index"}
-            and len(checks) <= 64, "source and index binding drift checks required")
-    for row in checks:
-        result, intent, stdout, stderr = command(evidence, row["command"], contains=("replay", "investigate-v2"))
-        require(result["exit_status"] != 0 and not stdout and
-                b"INDEX_" in stderr and b"MISMATCH" in stderr and
-                evidence.read(row["before"]) == evidence.read(row["after"]),
-                "binding drift was not rejected with original binding evidence")
-
     scenarios = acceptance["scenarios"]
     require(set(scenarios) == REQUIRED_SCENARIOS, "exact four scenario receipts required")
+    by_name = {}
     for name, ref in scenarios.items():
         item = receipt(evidence, ref, "cirrodata.prospective-scenario/v1", product, scope)
         require(item["id"] == name and isinstance(item["operator"], str) and item["operator"].strip()
                 and timestamp(item["completed_at"]) <= timestamp(acceptance["sealed_at"]),
                 "scenario has a missing operator or wrong identity")
-        verify_scenario(evidence, item, exact)
+        by_name[name] = item
+    fresh = "fresh_install_and_skill_discovery"
+    install_root = verify_scenario(evidence, by_name.pop(fresh), exact)
+    for item in by_name.values():
+        verify_scenario(evidence, item, exact, install_root)
+
+    restores = restore["restore_comparisons"]
+    require(isinstance(restores, list) and 2 <= len(restores) <= 64
+            and len({row["id"] for row in restores}) == len(restores), "two distinct restore comparisons required")
+    restored_runs = [verify_restore(evidence, row, install_root) for row in restores]
+    require(len(set(restored_runs)) == len(restored_runs), "distinct recovery runs required")
+    checks = restore["binding_drift_negatives"]
+    require(isinstance(checks, list) and {row["kind"] for row in checks} >= {"source", "index"}
+            and len(checks) <= 64, "source and index binding drift checks required")
+    for row in checks:
+        result, intent, stdout, stderr = command(evidence, row["command"], contains=("replay", "investigate-v2"))
+        verify_installed(intent, install_root)
+        marker = b"INDEX_BASELINE_MISMATCH" if row["kind"] == "source" else b"INDEX_CONTENT_MISMATCH"
+        before, after = (evidence.read(row[key]) for key in ("before", "after"))
+        require(result["exit_status"] != 0 and not stdout and marker in stderr and before == after
+                and is_hash(before["doris_commit"], 40) and is_hash(before["doris_tree"], 40)
+                and is_hash(before["input_sha256"]) and is_hash(before["original_outcome_sha256"]),
+                "binding drift was not rejected with original binding evidence")
     ci = receipt(evidence, acceptance["ci"], "cirrodata.prospective-ci/v1", product, scope)
     require(ci["commit"] == exact["commit"] and ci["wheel_sha256"] == exact["wheel_sha256"]
             and set(ci["python"]) == CI_VERSIONS and all(value == "success" for value in ci["python"].values())
@@ -301,7 +350,8 @@ def validate(root, directory, ref, approval_ref, *, wheel, manifest, archive, ch
                  "tree": git(root, "rev-parse", "HEAD^{tree}").decode().strip(),
                  "wheel_sha256": sha256_file(wheel), "manifest_sha256": sha256_file(manifest),
                  "version": (root / "VERSION").read_text().strip()}
+        require(not bundled_worktree_errors(root, root / "release/team-trial-plan.yaml"), "packaged worktree drift")
         files = {"archive_sha256": sha256_file(archive), "checksums_sha256": sha256_file(checksums)}
         return check(root, evidence, ref, approval_list["approvals"], exact, files, history_sources)
-    except ERRORS as exc:
+    except ERRORS + (TimeoutExpired,) as exc:
         return {"status": "blocked", "profile": PROFILE, "errors": [f"prospective acceptance: {exc}"]}

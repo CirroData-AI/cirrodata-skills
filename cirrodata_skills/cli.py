@@ -512,6 +512,19 @@ def command_evaluation(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_prospective_spec(args: argparse.Namespace) -> int:
+    from .prospective_journal import engineering_spec
+
+    try:
+        result = engineering_spec(batch_id=args.batch_id, case_id=args.case_id, scope=args.scope,
+                                  repo=args.repo, index=args.index_dir, problem=args.input, query=args.query,
+                                  products=[args.baseline, args.candidate])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
+        raise CliError(f"prospective engineering specification: {exc}") from exc
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
 def command_prospective_journal(args: argparse.Namespace) -> int:
     from .prospective_journal import PairJournal, bounded_file, read_json
 
@@ -691,11 +704,24 @@ def build_parser() -> argparse.ArgumentParser:
             entry.add_argument(f"--{field}", required=True)
         entry.set_defaults(handler=command_evaluation)
 
-    journal = evaluation_commands.add_parser("prospective-journal", help="Seal paired first-pass read-only evidence")
+    spec = evaluation_commands.add_parser(
+        "prospective-spec", help="Prepare a registration spec for an already sealed engineering or synthetic fixture",
+        epilog="See docs/prospective-investigation-operator.md in the installed root.")
+    for argument in ("batch-id", "case-id", "repo", "index-dir", "input", "query"):
+        spec.add_argument(f"--{argument}", required=True)
+    spec.add_argument("--scope", choices=("synthetic", "engineering"), required=True)
+    for arm in ("baseline", "candidate"):
+        spec.add_argument(f"--{arm}", nargs=3, metavar=("WHEEL", "MANIFEST", "TREE"), required=True)
+    spec.set_defaults(handler=command_prospective_spec)
+
+    journal = evaluation_commands.add_parser(
+        "prospective-journal", help="Seal paired first-pass read-only evidence",
+        epilog="Create a synthetic or engineering spec with evaluation prospective-spec. "
+               "See docs/prospective-investigation-operator.md in the installed root.")
     journal.add_argument("--journal", required=True, type=Path)
     journal.add_argument("--evidence-root", type=Path, help="Common root for relative references in a multi-case export")
     operations = journal.add_subparsers(dest="operation", required=True)
-    operations.add_parser("register").add_argument("--spec", required=True)
+    operations.add_parser("register").add_argument("--spec", required=True, help="JSON from prospective-spec or an approved case specification")
     for name in ("prepare", "run", "recover"):
         entry = operations.add_parser(name)
         entry.add_argument("--arm", choices=("baseline", "candidate"), required=True)

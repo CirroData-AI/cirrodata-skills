@@ -228,6 +228,26 @@ def validate_report(report, locked, run_id, contract_sha):
     return budget
 
 
+def engineering_spec(*, batch_id, case_id, scope, repo, index, problem, query, products):
+    """Generate a registration spec for an existing test fixture without running either arm."""
+    require(scope in ("synthetic", "engineering"), "template mode is limited to engineering and synthetic examples")
+    problem = Path(problem).resolve(strict=True)
+    repo, index = Path(repo).resolve(strict=True), Path(index).resolve(strict=True)
+    arms = {}
+    for arm, values in zip(ARMS, products):
+        wheel, manifest, tree = values
+        wheel, manifest = Path(wheel).resolve(strict=True), Path(manifest).resolve(strict=True)
+        original = read_json(bounded_file(manifest))
+        identity = {"commit": original["source_commit"], "tree": tree,
+                    "wheel_sha256": sha256_file(wheel), "manifest_sha256": sha256_file(manifest),
+                    "version": original["product_version"], "wheel": str(wheel), "manifest": str(manifest)}
+        validate_identity(identity)
+        arms[arm] = identity
+    return {**snapshot(repo, index), "profile": PROFILE, "protocol_sha256": PROTOCOL_SHA,
+            "batch_id": batch_id, "case_id": case_id, "scope": scope, "repo": str(repo), "index": str(index),
+            "input": str(problem), "input_sha256": digest(bounded_file(problem, 262144)), "query": query, "arms": arms}
+
+
 class PairJournal:
     def __init__(self, path, export_root=None):
         self.path = Path(path).resolve()

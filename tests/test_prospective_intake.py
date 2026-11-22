@@ -340,13 +340,92 @@ def test_release_chain_wrong_product_stale_and_same_human_and_synthetic_scope(co
     proof = make_ref(evidence, "proof.json", {"format": "cirrodata.prospective-proof/v1", "profile": PROFILE, "product": product,
                      "batch": claim, "results": result, "quality": quality, "cold_recomputations": recompute})
     receipt = {"product": product, "scope": "synthetic", "status": "passed", "evidence": [output]}
-    negative = make_ref(evidence, "drift-negative.json", {"rejected": True})
-    engineering = make_ref(evidence, "engineering.json", {**receipt, "format": "cirrodata.prospective-engineering/v1",
-                           "automatic_edit_count": 0, "evidence_mismatch_count": 0, "overwritten_first_attempt_count": 0,
-                           "restore_comparisons": [{"id": f"resume-{idx}", "before": output, "after": output, "repeated_blob_reads": 0}
-                                                   for idx in (1, 2)], "binding_drift_negatives": [negative]})
+    command_count = 0
+
+    def command(argv, value=None, *, stderr=b"", exit_status=0):
+        nonlocal command_count
+        command_count += 1
+        location = f"scenario-commands/{command_count}"
+        intent = make_ref(evidence, location + ".intent.json", {"argv": argv, "started_at": stamp(12), "cwd": "/fixture",
+                         "environment": {"PYTHONPATH": "/fixture-install"}})
+        if value is None:
+            value = b""
+        if not isinstance(value, bytes):
+            value = json_bytes(value)
+        return make_ref(evidence, location + ".json", {"intent": intent, "exit_status": exit_status, "finished_at": stamp(13),
+                        "stdout": make_ref(evidence, location + ".stdout", value),
+                        "stderr": make_ref(evidence, location + ".stderr", stderr)})
+
+    state = make_ref(evidence, "git-state.json", {"head": exact["commit"], "tree": exact["tree"], "porcelain": "",
+            "identity_command": command(["git", "rev-parse", "HEAD", "HEAD^{tree}"],
+                                        (exact["commit"] + "\n" + exact["tree"] + "\n").encode()),
+            "status_command": command(["git", "status", "--porcelain"])})
+    scenario_details = {
+        "fresh_install_and_skill_discovery": {
+            "install": command(["python", "-m", "pip", "install", "--no-index", "--target", "/fixture-install", "candidate.whl"]),
+            "root": command(["fixture-cli", "root", "--json"], {"root": "/fixture-install/share/cirrodata-skills", "version": exact["version"]}),
+            "skill_validation": command(["fixture-cli", "validate"]),
+            "wheel": products["candidate"]["wheel"], "wheel_sha256": exact["wheel_sha256"],
+        },
+        "candidate_prepare_without_worktree_mutation": {
+            "source": {"before": state, "after": state},
+            "preparation": command(["fixture-cli", "make", "candidate-cycle", "CANDIDATE_CYCLE_ACTION=prepare"]),
+            "loop_state": make_ref(evidence, "loop-state.json", {"candidate_generation": {
+                "attempt": {"status": "prepared", "manifest_immutable": True}, "policy": {"target_worktree_mutation_allowed": False}}}),
+        },
+    }
+    verification = make_ref(evidence, "verification-blocked.json", {"status": "environment_blocked"})
+    scenario_details["environment_blocked_stops_commit"] = {
+        "source": {"before": state, "after": state},
+        "commit_attempt": command(["python", "/fixture-install/commit_planner.py", "--execute"], exit_status=2),
+        "runtime_report": make_ref(evidence, "runtime-blocked.json", {"status": "environment_blocked"}),
+        "verification_report": verification,
+        "denied_plan": make_ref(evidence, "plan-blocked.json", {"status": "failed", "commit": {"sha": ""},
+                     "approval": {"provided": False}, "verification": {"sha256": verification["sha256"]},
+                     "blockers": ["environment_blocked"]}),
+    }
+    verified = make_ref(evidence, "historically-verified.json", {"status": "issue_verified", "checks": {"fixture": True}})
+    scenario_details["issue_verified_local_delivery"] = {
+        "delivery_plan": command(["python", "/fixture-install/commit_planner.py", "--verification-report", "fixture.json"]),
+        "verification_report": verified,
+        "historical_snapshots": make_ref(evidence, "historical-snapshots.json",
+                                         {"before": "fixture", "after": "fixture", "execution_requested": False}),
+        "plan_report": make_ref(evidence, "plan-ready.json", {"status": "ready", "commit": {"sha": ""},
+                         "approval": {"provided": False, "required": True}, "verification": {"sha256": verified["sha256"]},
+                         "blockers": []}),
+    }
     scenarios = {name: make_ref(evidence, name + ".json", {**receipt, "format": "cirrodata.prospective-scenario/v1",
-                 "operator": "fixture-operator", "completed_at": stamp(13), "id": name}) for name in readiness.REQUIRED_SCENARIOS}
+                 "operator": "fixture-operator", "completed_at": stamp(13), "id": name, **scenario_details[name]})
+                 for name in readiness.REQUIRED_SCENARIOS}
+    restores = []
+    for n in (1, 2):
+        run_id = f"synthetic-restore-{n}"
+        src = {"run_id": run_id, "allowed_files": [], "required_tests": [], "automatic_mutation_authorized": False}
+        input_sha = str(n) * 64
+        def status(rounds):
+            return {**src, "completed_rounds": rounds, "charged_read_bytes": 20 if rounds else 0,
+                    "charged_cache_read_bytes": 20 if rounds == 2 else 0, "parent_sha256": "b" * 64}
+        def fragment(round_no):
+            return {**src, "sequence": round_no, "parent_sha256": "b" * 64, "round_read_bytes": 20 if round_no == 1 else 0,
+                    "input_sha256": input_sha, "baseline_commit": exact["commit"], "request_sha256": "d" * 64,
+                    "fragments": [{"path": SOURCE, "offset": 1, "length": 1, "blob_id": "e" * 40, "excerpt_sha256": "f" * 64}]}
+        def cli(method, value):
+            return command(["fixture-cli", "replay", method, "--workspace", "/fixture", "--run-id", run_id], value)
+        original_ledger = json_bytes({"input_sha256": input_sha, "bytes": 20})
+        restores.append({"id": run_id, "before_status": cli("fragment-status", status(0)), "before_read": cli("inspect-fragments", fragment(1)),
+                         "resumed_status": cli("fragment-status", status(1)), "resumed_read": cli("inspect-fragments", fragment(2)),
+                         "after_status": cli("fragment-status", status(2)),
+                         "ledger_before": make_ref(evidence, f"{run_id}-before.jsonl", original_ledger),
+                         "ledger_after": make_ref(evidence, f"{run_id}-after.jsonl",
+                                                  original_ledger + json_bytes({"input_sha256": input_sha, "bytes": 0, "cache_bytes": 20}))})
+    binding = make_ref(evidence, "negative-binding.json", {"doris_commit": exact["commit"], "doris_tree": exact["tree"],
+                       "input_sha256": "6" * 64, "original_outcome_sha256": "7" * 64})
+    engineering = make_ref(evidence, "engineering.json", {**receipt, "format": "cirrodata.prospective-engineering/v1",
+                           "restore_comparisons": restores, "binding_drift_negatives": [
+                               {"kind": kind, "before": binding, "after": binding,
+                                "command": command(["fixture-cli", "replay", "investigate-v2"],
+                                                   stderr=marker, exit_status=2)}
+                               for kind, marker in (("source", b"INDEX_BASELINE_MISMATCH"), ("index", b"INDEX_CONTENT_MISMATCH"))]})
     ci = make_ref(evidence, "ci.json", {**receipt, "format": "cirrodata.prospective-ci/v1", "commit": exact["commit"],
                   "wheel_sha256": exact["wheel_sha256"], "python": {v: "success" for v in readiness.CI_VERSIONS}, "package": "success"})
     artifacts = {"archive_sha256": "4" * 64, "checksums_sha256": "5" * 64}
