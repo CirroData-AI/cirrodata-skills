@@ -232,7 +232,7 @@ def read_pre_release_failure(evidence, publication, locked, entry, prefix):
     raise BlockedPair("no paired first-pass release; " + "; ".join(reasons), details)
 
 
-def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes):
+def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes, sealed_at):
     locked = evidence.read(entry["case"])
     require(all(locked[field] == seat[field] for field in ("case_id", "doris_commit", "doris_tree",
                 "input_sha256", "index_sha256", "index_config_sha256", "query"))
@@ -246,6 +246,7 @@ def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes):
     path = entry["case"]["path"].removesuffix("case.json")
     require(entry["published"]["path"] == path + "published.json", "wrong published record")
     publish = evidence.read(entry["published"])
+    require(timestamp(publish["published_at"]) <= sealed_at, "result was sealed before the first outcome")
     if publish.get("status") == "blocked_before_release":
         read_pre_release_failure(evidence, publish, locked, entry, path)
     indexes.verify(entry["indexes"], locked)
@@ -265,7 +266,7 @@ def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes):
         reports[arm] = first_pass(evidence, locked, publish, arm, prepared, release)
     contexts = {arm: context_for(report, blobs) for arm, report in reports.items()}
     review = evidence.read(entry["context_review"])
-    require(independent_review(review, role="context") >= timestamp(publish["published_at"])
+    require(timestamp(publish["published_at"]) <= independent_review(review, role="context") <= sealed_at
             and review["case_id"] == seat["case_id"] and review["published_sha256"] == entry["published"]["sha256"]
             and review["unresolved_disagreement"] is False, "context review is not bound or is disputed")
     expected = {item["path"] for result in contexts.values() for item in result["context"]}
@@ -363,6 +364,8 @@ def evaluate(evidence, claim_ref, results_ref):
         require(ref["sha256"] == claim["arms"][arm]["wheel_sha256"], "archived wheel identity differs")
         payload_hashes[arm] = wheel_payload_digest(evidence.read(ref, raw=True))
     lock_at = timestamp(claim["locked_at"])
+    sealed_at = timestamp(results["sealed_at"])
+    require(sealed_at >= lock_at, "batch result seal predates inputs")
     seats, entries = by_case(claim["cases"]), by_case(results["cases"])
     verify_sampling(evidence, claim, seats, lock_at)
     require(set(entries) <= set(seats), "foreign or substituted seat")
@@ -376,7 +379,7 @@ def evaluate(evidence, claim_ref, results_ref):
                     and seat["assistance"] == "autonomous" and seat["unresolved_disagreement"] is False,
                     "locked seat lacks autonomous eligibility")
             require(cid in entries, "missing first-pass pair or label")
-            row = score_case(evidence, indexes, seat, entries[cid], claim, lock_at, payload_hashes)
+            row = score_case(evidence, indexes, seat, entries[cid], claim, lock_at, payload_hashes, sealed_at)
             scored.append(row)
             rows.append(row)
         except ERRORS as exc:

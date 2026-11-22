@@ -4,6 +4,7 @@ from pathlib import Path
 from io import BytesIO
 from zipfile import ZipFile
 import subprocess
+import sys
 
 import pytest
 
@@ -292,7 +293,7 @@ def batch_for(common, *, hits=10, empty=False, products=None):
                      "scope": "synthetic", "batch_id": "batch-synthetic", "protocol": protocol,
                      "arms": identities, "arm_artifacts": {arm: product["wheel"] for arm, product in products.items()},
                      "locked_at": stamp(1), "sampling_lock": sampling, "source_inventory": inventory, "cases": seats})
-    result = make_ref(evidence, "results.json", {"format": "cirrodata.prospective-results/v1", "batch": claim, "cases": results})
+    result = make_ref(evidence, "results.json", {"format": "cirrodata.prospective-results/v1", "batch": claim, "cases": results, "sealed_at": stamp(12)})
     return claim, result, products, protocol
 
 
@@ -334,7 +335,7 @@ def test_missing_receipts_insufficient_and_assisted_stay_in_denominator(common):
         assert any(text in gap for gap in score["gaps"])
 
 
-def full_acceptance_fixture(common, *, products=None, artifacts=None, regressions=None):
+def full_acceptance_fixture(common, *, products=None, artifacts=None, regressions=None, cold_subprocess=False):
     evidence = common[0]
     source = Path(__file__).resolve().parents[1]
     claim, result, products, protocol = batch_for(common, products=products)
@@ -345,11 +346,31 @@ def full_acceptance_fixture(common, *, products=None, artifacts=None, regression
     exact = products["candidate"]["identity"]
     output = make_ref(evidence, "synthetic-output.txt", b"frozen synthetic receipt")
     recompute = []
+    completed = stamp(15)
     for number in (1, 2):
-        recompute.append(make_ref(evidence, f"recompute-{number}.json", {"reviewer": f"fixture-{number}", "independent": True,
+        result_file = evidence.root / f"recomputed-{number}.json"
+        argv = [sys.executable, "-m", "evaluation.prospective_quality", "--evidence", str(evidence.root),
+                "--batch", claim["path"], "--batch-sha256", claim["sha256"],
+                "--results", result["path"], "--results-sha256", result["sha256"], "--output", str(result_file)]
+        if cold_subprocess:
+            start = datetime.now(timezone.utc).isoformat()
+            result_run = subprocess.run(argv, cwd=source, capture_output=True, check=True)
+            completed = datetime.now(timezone.utc).isoformat()
+            stdout, stderr = result_run.stdout, result_run.stderr
+        else:
+            start, completed = stamp(14), stamp(15)
+            stdout, stderr = b"", b""
+            seal(result_file, evidence.read(quality, raw=True))
+        stem = f"recompute-{number}"
+        intent = make_ref(evidence, stem + ".intent.json", {"argv": argv, "cwd": str(source), "started_at": start})
+        receipt = make_ref(evidence, stem + ".exit.json", {"intent": intent, "exit_status": 0, "termination": "process_exit",
+                           "finished_at": completed, "stdout": make_ref(evidence, stem + ".stdout", stdout),
+                           "stderr": make_ref(evidence, stem + ".stderr", stderr)})
+        recompute.append(make_ref(evidence, stem + ".json", {"reviewer": f"fixture-{number}", "independent": True,
                                    "quality": quality, "batch": claim, "results": result, "product": product,
-                                   "implementation": readiness.implementation(source), "exit_status": 0, "completed_at": stamp(15),
-                                   "stdout": output, "stderr": output, "command": output}))
+                                   "implementation": readiness.implementation(source), "completed_at": completed,
+                                   "execution_root": str(evidence.root), "execution_output": str(result_file),
+                                   "execution": receipt, "output": evidence.reference(result_file)}))
     proof = make_ref(evidence, "proof.json", {"format": "cirrodata.prospective-proof/v1", "profile": PROFILE, "product": product,
                      "batch": claim, "results": result, "quality": quality, "cold_recomputations": recompute})
     receipt = {"product": product, "scope": "synthetic", "status": "passed", "evidence": [output]}
@@ -443,15 +464,17 @@ def full_acceptance_fixture(common, *, products=None, artifacts=None, regression
                   "wheel_sha256": exact["wheel_sha256"], "python": {v: "success" for v in readiness.CI_VERSIONS}, "package": "success"})
     if artifacts is None:
         artifacts = {"archive_sha256": "4" * 64, "checksums_sha256": "5" * 64}
+    accepted_at = datetime.now(timezone.utc).isoformat() if cold_subprocess else stamp(20)
+    approval_at = datetime.now(timezone.utc).isoformat() if cold_subprocess else stamp(21)
     acceptance = make_ref(evidence, "acceptance.json", {"format": readiness.FORMAT, "profile": PROFILE, "scope": "synthetic",
-                          "sealed_at": stamp(20), "release_artifacts": artifacts, "product": product, "proof": proof,
+                          "sealed_at": accepted_at, "release_artifacts": artifacts, "product": product, "proof": proof,
                           "scenarios": scenarios, "ci": ci, "engineering": engineering,
                           "historical_regressions": regressions if regressions is not None else {"engineering": {}, "quality": {}}})
     approvals = {}
     for role in readiness.REQUIRED_APPROVALS:
         approvals[role] = make_ref(evidence, f"{role}.json", {"format": "cirrodata.prospective-release-approval/v1",
                                    "scope": "synthetic", "role": role, "decision": "approved", "acceptance": acceptance,
-                                   "candidate": exact, "reviewer": f"test-{role}", "reviewed_at": stamp(21)})
+                                   "candidate": exact, "reviewer": f"test-{role}", "reviewed_at": approval_at})
     return acceptance, approvals, exact, artifacts
 
 
@@ -477,3 +500,29 @@ def test_release_chain_wrong_product_stale_and_same_human_and_synthetic_scope(co
     approvals[role] = make_ref(evidence, "stale-human.json", invalid)
     with pytest.raises(ValueError, match="stale"):
         readiness.verify_approvals(evidence, approvals, acceptance, evidence.read(acceptance), exact)
+
+
+def test_cold_receipts_require_command_output_and_post_seal_time(common):
+    source = Path(__file__).resolve().parents[1]
+    evidence = common[0]
+    acceptance, _, exact, _ = full_acceptance_fixture(common)
+    root = evidence.read(acceptance)
+    proof = evidence.read(root["proof"])
+    product, actual = readiness.verify_product(evidence, root["product"], source, exact)
+    for fault in ("empty_command", "too_early", "changed_output"):
+        forged = evidence.read(proof["cold_recomputations"][0])
+        exit_receipt = evidence.read(forged["execution"])
+        intent = evidence.read(exit_receipt["intent"])
+        if fault == "empty_command":
+            intent["argv"] = []
+        if fault == "too_early":
+            intent["started_at"] = stamp(1)
+            exit_receipt["finished_at"] = forged["completed_at"] = stamp(2)
+        if fault == "changed_output":
+            forged["output"] = make_ref(evidence, "wrong-cold-result.json", {"status": "passed"})
+        exit_receipt["intent"] = make_ref(evidence, f"{fault}.intent.json", intent)
+        forged["execution"] = make_ref(evidence, f"{fault}.exit.json", exit_receipt)
+        refs = [make_ref(evidence, f"{fault}.json", forged), proof["cold_recomputations"][1]]
+        current = make_ref(evidence, f"{fault}.proof.json", dict(proof, cold_recomputations=refs))
+        with pytest.raises(ValueError, match="cold scor|cold recomputation"):
+            readiness.verify_proof(evidence, current, root["product"], product, actual)

@@ -57,7 +57,7 @@ def verify_product(evidence, reference, root, exact):
     return product, actual
 
 
-def verify_proof(evidence, reference, product_ref, product, actual):
+def verify_proof(evidence, reference, product_ref, product, actual, *, accepted_at=None):
     proof = evidence.read(reference)
     require(proof["format"] == "cirrodata.prospective-proof/v1" and proof["product"] == product_ref
             and proof["profile"] == PROFILE, "proof references a wrong product or profile")
@@ -69,18 +69,35 @@ def verify_proof(evidence, reference, product_ref, product, actual):
     require(expected == recomputed and recomputed["status"] == "passed", "prospective score does not verify as passed")
     roles = set()
     require(len(proof["cold_recomputations"]) == 2, "two cold scoring receipts required")
+    sealed_at = timestamp(evidence.read(proof["results"])["sealed_at"])
     for ref in proof["cold_recomputations"]:
         record = evidence.read(ref)
         reviewer = record["reviewer"]
-        require(isinstance(reviewer, str) and reviewer.strip() and reviewer not in roles and record["independent"] is True
-                and record["quality"] == proof["quality"] and record["batch"] == proof["batch"]
-                and record["results"] == proof["results"] and record["product"] == product_ref
-                and record["implementation"] == product["implementation"], "cold recomputation binding drift")
-        for artifact in ("stdout", "stderr", "command"):
-            evidence.read(record[artifact], raw=True)
-        require(record["exit_status"] == 0 and timestamp(record["completed_at"]) >= timestamp(batch["locked_at"]),
-                "invalid cold recomputation receipt")
-        roles.add(reviewer)
+        require(isinstance(reviewer, str) and reviewer.strip() and reviewer.casefold() not in roles
+                and record["independent"] is True and record["quality"] == proof["quality"]
+                and record["batch"] == proof["batch"] and record["results"] == proof["results"]
+                and record["product"] == product_ref and record["implementation"] == product["implementation"],
+                "cold recomputation binding drift")
+        receipt = verify_command(evidence, record["execution"])
+        intent = evidence.read(receipt["intent"])
+        root = Path(record["execution_root"])
+        recorded_output = Path(record["execution_output"])
+        expected_argv = ["-m", "evaluation.prospective_quality", "--evidence", str(root),
+                         "--batch", proof["batch"]["path"], "--batch-sha256", proof["batch"]["sha256"],
+                         "--results", proof["results"]["path"], "--results-sha256", proof["results"]["sha256"],
+                         "--output", str(recorded_output)]
+        require(root.is_absolute() and recorded_output.is_absolute()
+                and intent["argv"][1:] == expected_argv and bool(intent["argv"][0])
+                and receipt["exit_status"] == 0 and receipt["termination"] == "process_exit",
+                "cold scoring command or successful execution receipt missing")
+        require(sealed_at <= timestamp(intent["started_at"]) <= timestamp(receipt["finished_at"])
+                == timestamp(record["completed_at"]), "cold recomputation predates the sealed batch results")
+        require(accepted_at is None or timestamp(record["completed_at"]) <= timestamp(accepted_at),
+                "acceptance predates its cold recomputation evidence")
+        require(record["output"]["sha256"] == proof["quality"]["sha256"]
+                and evidence.read(record["output"]) == expected,
+                "cold recomputation output differs from the recomputed quality proof")
+        roles.add(reviewer.casefold())
     return recomputed
 
 
@@ -326,7 +343,8 @@ def check(root, evidence, acceptance_ref, approvals, exact, release_artifacts, h
     product, actual = verify_product(evidence, acceptance["product"], root, exact)
     require(acceptance["scope"] == product["scope"]
             and timestamp(acceptance["sealed_at"]) >= timestamp(product["frozen_at"]), "acceptance predates frozen product")
-    score_result = verify_proof(evidence, acceptance["proof"], acceptance["product"], product, actual)
+    score_result = verify_proof(evidence, acceptance["proof"], acceptance["product"], product, actual,
+                                accepted_at=acceptance["sealed_at"])
     verify_engineering(evidence, acceptance, exact, acceptance["scope"], history_sources)
     verify_approvals(evidence, approvals, acceptance_ref, acceptance, exact)
     evidence.verify()
