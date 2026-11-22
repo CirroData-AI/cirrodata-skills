@@ -23,8 +23,9 @@ IMPLEMENTATION_FILES = ("evaluation/prospective_quality.py", "evaluation/investi
                         "evaluation/prospective_readiness.py", "scripts/release_readiness.py")
 
 
-def implementation(root):
-    return {path: sha256_file(root / path) for path in IMPLEMENTATION_FILES}
+def implementation(root, *, revised=False):
+    files = IMPLEMENTATION_FILES + (("evaluation/prospective_source.py",) if revised else ())
+    return {path: sha256_file(root / path) for path in files}
 
 
 def identity(evidence, entry, expected=None):
@@ -50,7 +51,11 @@ def verify_product(evidence, reference, root, exact):
             "unsupported prospective product profile")
     require(product["protocol"]["sha256"] == PROTOCOL_SHA, "prospective protocol hash mismatch")
     evidence.read(product["protocol"], raw=True)
-    require(product["implementation"] == implementation(root), "running assessment implementation differs")
+    if "sampling_revision" in product:
+        from evaluation.prospective_source import verify_revision
+        verify_revision(evidence, product["sampling_revision"])
+    require(product["implementation"] == implementation(root, revised="sampling_revision" in product),
+            "running assessment implementation differs")
     actual = {arm: identity(evidence, product["arms"][arm], exact if arm == "candidate" else None) for arm in ARMS}
     if product["scope"] == "prospective":
         require(all(actual["baseline"][key] == value for key, value in BASELINE.items()), "wrong frozen baseline")
@@ -62,7 +67,9 @@ def verify_proof(evidence, reference, product_ref, product, actual, *, accepted_
     require(proof["format"] == "cirrodata.prospective-proof/v1" and proof["product"] == product_ref
             and proof["profile"] == PROFILE, "proof references a wrong product or profile")
     batch = evidence.read(proof["batch"])
-    require(batch["protocol"] == product["protocol"] and batch["arms"] == actual and batch["scope"] == product["scope"]
+    require(batch.get("sampling_revision") == product.get("sampling_revision")
+            and ("sampling_revision" in batch) == ("sampling_revision" in product)
+            and batch["protocol"] == product["protocol"] and batch["arms"] == actual and batch["scope"] == product["scope"]
             and timestamp(batch["locked_at"]) >= timestamp(product["frozen_at"]), "proof is not bound to a product frozen before selection")
     expected = evidence.read(proof["quality"])
     recomputed = score(evidence, proof["batch"], proof["results"])

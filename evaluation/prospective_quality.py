@@ -344,7 +344,11 @@ def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes, s
 
 
 def verify_sampling(evidence, claim, seats, lock_at):
+    from evaluation.prospective_source import verify_revised_sources
     rules = evidence.read(claim["sampling_lock"])
+    revised = "sampling_revision" in claim
+    require(revised == ("revised_public_source" in rules)
+            and (not revised or "bug_label" not in rules), "mixed or missing sampling revision")
     require(timestamp(rules["locked_at"]) <= lock_at and rules["scope"] == claim["scope"]
             and rules["selector_independent"] is True, "independently registered sampling inventory required")
     require("source_inventory" not in rules, "sampling rules may not pre-reference a future export")
@@ -352,7 +356,7 @@ def verify_sampling(evidence, claim, seats, lock_at):
     after, before = timestamp(rules["closed_from"]), timestamp(rules["closed_until"])
     require(before - after == timedelta(days=90) and before <= timestamp(rules["locked_at"]),
             "sampling lock requires a completed 90-day UTC window")
-    require(isinstance(rules["bug_label"], str) and bool(rules["bug_label"].strip())
+    require((revised or (isinstance(rules["bug_label"], str) and bool(rules["bug_label"].strip())))
             and isinstance(rules["query"], str) and bool(rules["query"].strip())
             and rules["domains"] == list(DOMAINS), "sampling rules must fix query, label and domains")
     already = evidence.read(rules["seen_lock"])
@@ -361,13 +365,16 @@ def verify_sampling(evidence, claim, seats, lock_at):
             "previously seen inventory must be locked before sampling rules")
     require(inventory["sampling_lock"] == claim["sampling_lock"] and inventory["query"] == rules["query"],
             "source export is not bound to the earlier rules")
-    pages = inventory["pages"]
-    require(inventory["reported_total"] == sum(len(evidence.read(ref)["items"]) for ref in pages)
-            and [item for ref in pages for item in evidence.read(ref)["items"]] ==
-            [{key: item[key] for key in ("issue", "closed_at", "labels")} for item in inventory["items"]]
-            and all(evidence.read(ref)["page"] == position and evidence.read(ref)["query"] == rules["query"]
-                    for position, ref in enumerate(pages, 1)),
-            "raw pagination and selected source list differ")
+    if revised:
+        verify_revised_sources(evidence, rules, claim, inventory)
+    else:
+        pages = inventory["pages"]
+        require(inventory["reported_total"] == sum(len(evidence.read(ref)["items"]) for ref in pages)
+                and [item for ref in pages for item in evidence.read(ref)["items"]] ==
+                [{key: item[key] for key in ("issue", "closed_at", "labels")} for item in inventory["items"]]
+                and all(evidence.read(ref)["page"] == position and evidence.read(ref)["query"] == rules["query"]
+                        for position, ref in enumerate(pages, 1)),
+                "raw pagination and selected source list differ")
     require(inventory["format"] == "cirrodata.prospective-source-inventory/v1"
             and type(inventory["reported_total"]) is int
             and isinstance(inventory["items"], list)
@@ -380,7 +387,7 @@ def verify_sampling(evidence, claim, seats, lock_at):
         issue = item["issue"]
         require(type(issue) is int and issue > 0 and issue not in seen_issue_ids, "duplicated source issue")
         seen_issue_ids.add(issue)
-        require(after <= timestamp(item["closed_at"]) < before and rules["bug_label"] in item["labels"],
+        require(after <= timestamp(item["closed_at"]) < before and (revised or rules["bug_label"] in item["labels"]),
                 "exported issue lies outside frozen UTC window or label")
         if item["decision"] == "eligible":
             require(issue not in already["issue_ids"] and not set(item.get("fixes", [])) & set(already["fixes"])
@@ -395,9 +402,11 @@ def verify_sampling(evidence, claim, seats, lock_at):
                 for options in admitted.values() for _, _, item in sorted(options, key=lambda x: x[:2])[:2]}
     require(len(selected) == sum(min(len(options), 2) for options in admitted.values())
             and set(seats) == set(selected), "locked seats differ from deterministic domain selection")
+    fields = ("issue", "domain", "doris_commit", "doris_tree", "input_sha256")
+    if revised:
+        fields += ("query",)
     for case_id, seat in seats.items():
-        require(all(seat[key] == selected[case_id][key] for key in
-                    ("issue", "domain", "doris_commit", "doris_tree", "input_sha256")),
+        require(all(seat[key] == selected[case_id][key] for key in fields),
                 "locked seat differs from source inventory")
 
 

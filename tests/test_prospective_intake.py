@@ -16,6 +16,7 @@ from cirrodata_skills.repair_cycle_bootstrap import create_contract
 from evaluation import prospective_quality as assess
 from evaluation import prospective_readiness as readiness
 from scripts.build_repo_index import build_index
+from tests.prospective_source_fixture import revised_archives
 
 T0 = datetime(2026, 11, 22, tzinfo=timezone.utc)
 SOURCE = "src/value.cpp"
@@ -243,7 +244,7 @@ def identity_for(evidence, arm, commit):
             "wheel": wheel, "manifest": manifest}
 
 
-def batch_for(common, *, hits=10, empty=False, products=None):
+def batch_for(common, *, hits=10, empty=False, products=None, revised=False, fault=None):
     evidence, _, index, exact, blobs = common
     if products is None:
         products = {arm: identity_for(evidence, arm, str(n + 1) * 40) for n, arm in enumerate(ARMS)}
@@ -280,19 +281,26 @@ def batch_for(common, *, hits=10, empty=False, products=None):
                         "indexes": {name: {"path": f"index/{name}", "sha256": sha}
                                     for name, sha in exact["index_sha256"].items()},
                         "tree": evidence.reference(evidence.root / "tree")})
-    seen = make_ref(evidence, "seen.json", {"locked_at": stamp(-2), "issue_ids": [], "fixes": []})
-    sampling = make_ref(evidence, "sampling.json", {"scope": "synthetic", "selector_independent": True,
-                        "locked_at": stamp(-1), "seen_lock": seen, "domains": list(assess.DOMAINS), "bug_label": "bug",
-                        "query": "synthetic fixture", "closed_until": stamp(-10), "closed_from": stamp(-10 - 90 * 86400)})
+    seen = make_ref(evidence, "seen.json", {"locked_at": stamp(-20), "issue_ids": [], "fixes": []})
+    rules = {"scope": "synthetic", "selector_independent": True, "locked_at": stamp(-1),
+             "seen_lock": seen, "domains": list(assess.DOMAINS), "bug_label": "bug",
+             "query": "synthetic fixture", "closed_until": stamp(-10), "closed_from": stamp(-10 - 90 * 86400)}
     page = make_ref(evidence, "page.json", {"page": 1, "query": "synthetic fixture",
                       "items": [{key: item[key] for key in ("issue", "closed_at", "labels")} for item in official]})
-    inventory = make_ref(evidence, "inventory.json", {"format": "cirrodata.prospective-source-inventory/v1",
-                       "sampling_lock": sampling, "query": "synthetic fixture", "pages": [page],
-                       "items": official, "reported_total": len(official), "pagination_complete": True, "exported_at": stamp(0)})
+    inventory_body = {"format": "cirrodata.prospective-source-inventory/v1", "query": "synthetic fixture", "pages": [page],
+                      "items": official, "reported_total": len(official), "pagination_complete": True, "exported_at": stamp(0)}
+    extra = {}
+    if revised:
+        extra["sampling_revision"] = revised_archives(evidence, make_ref, official, rules, inventory_body, stamp, fault=fault)
+        if fault == "shortfall":
+            seats.pop()
+            results.pop()
+    sampling = make_ref(evidence, "sampling.json", rules)
+    inventory = make_ref(evidence, "inventory.json", dict(inventory_body, sampling_lock=sampling))
     claim = make_ref(evidence, "batch.json", {"format": "cirrodata.prospective-batch/v1", "profile": PROFILE,
                      "scope": "synthetic", "batch_id": "batch-synthetic", "protocol": protocol,
                      "arms": identities, "arm_artifacts": {arm: product["wheel"] for arm, product in products.items()},
-                     "locked_at": stamp(1), "sampling_lock": sampling, "source_inventory": inventory, "cases": seats})
+                     "locked_at": stamp(1), "sampling_lock": sampling, "source_inventory": inventory, "cases": seats, **extra})
     result = make_ref(evidence, "results.json", {"format": "cirrodata.prospective-results/v1", "batch": claim, "cases": results, "sealed_at": stamp(12)})
     return claim, result, products, protocol
 
@@ -335,14 +343,16 @@ def test_missing_receipts_insufficient_and_assisted_stay_in_denominator(common):
         assert any(text in gap for gap in score["gaps"])
 
 
-def full_acceptance_fixture(common, *, products=None, artifacts=None, regressions=None, cold_subprocess=False):
+def full_acceptance_fixture(common, *, products=None, artifacts=None, regressions=None, cold_subprocess=False, revised=False):
     evidence = common[0]
     source = Path(__file__).resolve().parents[1]
-    claim, result, products, protocol = batch_for(common, products=products)
+    claim, result, products, protocol = batch_for(common, products=products, revised=revised)
+    claim_body = evidence.read(claim)
     quality = make_ref(evidence, "quality.json", assess.evaluate(evidence, claim, result))
     product = make_ref(evidence, "product.json", {"format": "cirrodata.prospective-product/v1", "profile": PROFILE,
                        "arms": products, "protocol": protocol, "scope": "synthetic", "frozen_at": stamp(-2),
-                       "implementation": readiness.implementation(source)})
+                       "implementation": readiness.implementation(source, revised=revised),
+                       **({"sampling_revision": claim_body["sampling_revision"]} if revised else {})})
     exact = products["candidate"]["identity"]
     output = make_ref(evidence, "synthetic-output.txt", b"frozen synthetic receipt")
     recompute = []
@@ -368,7 +378,7 @@ def full_acceptance_fixture(common, *, products=None, artifacts=None, regression
                            "stderr": make_ref(evidence, stem + ".stderr", stderr)})
         recompute.append(make_ref(evidence, stem + ".json", {"reviewer": f"fixture-{number}", "independent": True,
                                    "quality": quality, "batch": claim, "results": result, "product": product,
-                                   "implementation": readiness.implementation(source), "completed_at": completed,
+                                   "implementation": readiness.implementation(source, revised=revised), "completed_at": completed,
                                    "execution_root": str(evidence.root), "execution_output": str(result_file),
                                    "execution": receipt, "output": evidence.reference(result_file)}))
     proof = make_ref(evidence, "proof.json", {"format": "cirrodata.prospective-proof/v1", "profile": PROFILE, "product": product,
@@ -478,10 +488,11 @@ def full_acceptance_fixture(common, *, products=None, artifacts=None, regression
     return acceptance, approvals, exact, artifacts
 
 
-def test_release_chain_wrong_product_stale_and_same_human_and_synthetic_scope(common, monkeypatch):
+@pytest.mark.parametrize("revised", [False, True])
+def test_release_chain_wrong_product_stale_and_same_human_and_synthetic_scope(common, monkeypatch, revised):
     source = Path(__file__).resolve().parents[1]
     evidence = common[0]
-    acceptance, approvals, exact, artifacts = full_acceptance_fixture(common)
+    acceptance, approvals, exact, artifacts = full_acceptance_fixture(common, revised=revised)
     # The historical comparators are exercised separately against untouched real reports.
     monkeypatch.setattr(readiness, "engineering", lambda *a, **kw: {"status": "passed"})
     monkeypatch.setattr(readiness, "quality", lambda *a, **kw: {"status": "passed"})
@@ -564,3 +575,23 @@ def test_released_failed_arm_does_not_hide_measured_peer(common, monkeypatch, in
     assert detail["candidate"]["source_bytes"] > 0
     assert detail["baseline"]["source_bytes"] == (None if interrupted else 0)
     assert detail["baseline"]["cost_status"] == ("unknown" if interrupted else "known_not_started")
+
+
+@pytest.mark.parametrize("fault,message", [
+    ("missing_initial", "recoverable initial report"),
+    ("rewritten_title", "recoverable initial report"),
+    ("fictional_label", "original GitHub label"),
+    ("locator", "direct locator"),
+    ("hash_drift", "evidence hash or size mismatch"),
+    ("shortfall", None),
+])
+def test_revised_source_validation_does_not_promote_missing_or_assisted_cases(common, fault, message):
+    evidence = common[0]
+    claim, result, _, _ = batch_for(common, revised=True, fault=fault)
+    if message:
+        with pytest.raises(ValueError, match=message):
+            assess.evaluate(evidence, claim, result)
+    else:
+        score = assess.evaluate(evidence, claim, result)
+        assert score["status"] == "blocked"
+        assert score["attempt_denominator"] == 12 and score["scored"] == 11
