@@ -484,8 +484,9 @@ class PairJournal:
             location = self.path / "published.json"
             if location.exists():
                 current = self.read("published.json")
-                return {"status": "blocked" if current.get("status") == "blocked_before_release" else "published",
-                        "receipt": self.evidence.reference(location)}
+                measurable = current.get("status") == "published"
+                return {"status": "published" if measurable else "blocked", "archive_status": "sealed",
+                        "measurable": measurable, "receipt": self.evidence.reference(location)}
             release_path = self.path / "released.json"
             if not release_path.exists():
                 states = {arm: self.describe_pre_release_failure(locked, arm) for arm in ARMS}
@@ -495,12 +496,16 @@ class PairJournal:
                         "record the pair release decision before publishing a failure")
                 seal(location, {"status": "blocked_before_release", "case": self.evidence.reference(self.path / "case.json"),
                                 "arm_states": states, "release_blocks": reasons, "published_at": now()})
-                return {"status": "blocked", "receipt": self.evidence.reference(location)}
+                return {"status": "blocked", "archive_status": "sealed", "measurable": False,
+                        "receipt": self.evidence.reference(location)}
             release = self.evidence.reference(release_path)
             verify_release(self.evidence, release, locked)
             outcomes = {arm: self.evidence.reference(self.path / arm / "first" / "outcome.json") for arm in ARMS}
-            seal(location, {"release": release, "outcomes": outcomes, "published_at": now()})
-            return {"status": "published", "receipt": self.evidence.reference(location)}
+            measurable = all(self.evidence.read(ref)["status"] == "report_produced" for ref in outcomes.values())
+            status = "published" if measurable else "blocked_after_release"
+            seal(location, {"status": status, "release": release, "outcomes": outcomes, "published_at": now()})
+            return {"status": "published" if measurable else "blocked", "archive_status": "sealed",
+                    "measurable": measurable, "receipt": self.evidence.reference(location)}
 
     def describe_pre_release_failure(self, locked, arm):
         folder = self.path / arm / "first"

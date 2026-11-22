@@ -509,6 +509,12 @@ def test_cold_receipts_require_command_output_and_post_seal_time(common):
     root = evidence.read(acceptance)
     proof = evidence.read(root["proof"])
     product, actual = readiness.verify_product(evidence, root["product"], source, exact)
+    same = evidence.read(proof["cold_recomputations"][0])
+    same["reviewer"] = "separate-label-same-execution"
+    duplicate = make_ref(evidence, "duplicate-execution.json", dict(
+        proof, cold_recomputations=[proof["cold_recomputations"][0], make_ref(evidence, "same.json", same)]))
+    with pytest.raises(ValueError, match="reused an execution"):
+        readiness.verify_proof(evidence, duplicate, root["product"], product, actual)
     for fault in ("empty_command", "too_early", "changed_output"):
         forged = evidence.read(proof["cold_recomputations"][0])
         exit_receipt = evidence.read(forged["execution"])
@@ -526,3 +532,35 @@ def test_cold_receipts_require_command_output_and_post_seal_time(common):
         current = make_ref(evidence, f"{fault}.proof.json", dict(proof, cold_recomputations=refs))
         with pytest.raises(ValueError, match="cold scor|cold recomputation"):
             readiness.verify_proof(evidence, current, root["product"], product, actual)
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_released_failed_arm_does_not_hide_measured_peer(common, monkeypatch, interrupted):
+    evidence = common[0]
+    journal, case = stage_pair(common)
+    case_ref = journal.evidence.reference(journal.path / "case.json")
+    refs = {arm: journal.evidence.reference(journal.path / arm / "first/prepared.json") for arm in ARMS}
+    released = relative_ref(journal, "released.json", {"case": case_ref, "arms": refs, "released_at": stamp(6)})
+    monkeypatch.setattr(journal, "assert_snapshot", lambda _: common[3])
+    workspace = journal.path / "candidate/first/workspace"
+    prepared = journal.evidence.read(refs["candidate"])
+    argv = cli_args("replay", "investigate-v2", "--workspace", str(workspace), "--run-id", prepared["run_id"],
+                    "--index-dir", case["index"], "--max-files", "11", "--max-terms", "12")
+    argv[0] = "python"
+    fake_command(journal, workspace.parent, "first-pass", argv, install=workspace.parent / "installed",
+                 release=released, at=7, report=report_for(case, prepared, "candidate", common[-1], hit=True))
+    assert journal.recover("candidate")["status"] == "report_produced"
+    if interrupted:
+        relative_ref(journal, "baseline/first/first-pass.stdout", b"interrupted partial output")
+    assert journal.recover("baseline")["status"] == "blocked"
+    published = journal.publish()
+    assert published["status"] == "blocked" and published["archive_status"] == "sealed"
+    assert not published["measurable"] and journal.publish() == published
+    report = journal.evidence.read(published["receipt"])
+    with pytest.raises(assess.BlockedPair, match="paired first pass blocked") as error:
+        assess.summarize_released_failure(journal.evidence, case, report, journal.evidence.read(released))
+    detail = error.value.arms
+    assert detail["candidate"]["cost_status"] == "measured"
+    assert detail["candidate"]["source_bytes"] > 0
+    assert detail["baseline"]["source_bytes"] == (None if interrupted else 0)
+    assert detail["baseline"]["cost_status"] == ("unknown" if interrupted else "known_not_started")

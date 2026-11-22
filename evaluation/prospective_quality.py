@@ -232,6 +232,60 @@ def read_pre_release_failure(evidence, publication, locked, entry, prefix):
     raise BlockedPair("no paired first-pass release; " + "; ".join(reasons), details)
 
 
+def summarize_released_failure(evidence, locked, publish, release):
+    details = {}
+    reason = []
+    all_reports = True
+    for arm in ARMS:
+        prepared = evidence.read(release["arms"][arm])
+        outcome_ref = publish["outcomes"][arm]
+        folder = release["arms"][arm]["path"].removesuffix("prepared.json")
+        try:
+            require(outcome_ref["path"] == folder + "outcome.json", "not the original outcome")
+            outcome = evidence.read(outcome_ref)
+            require(outcome["arm"] == arm and outcome["attempt"] == "first"
+                    and outcome["registration"] == prepared["registration"]
+                    and timestamp(evidence.read(prepared["registration"])["registered_at"])
+                    <= timestamp(outcome["finalized_at"]) <= timestamp(publish["published_at"]),
+                    "outcome registration or time changed")
+            if outcome["status"] == "report_produced":
+                report = first_pass(evidence, locked, publish, arm, prepared, release)
+                budget = report["budget"]
+                details[arm] = {"status": "report_produced", "cost_status": "measured", "cost": budget,
+                                "source_bytes": budget["inspected_bytes"], "outcome": outcome_ref}
+            else:
+                require(outcome["status"] == "blocked", "unsupported first attempt outcome")
+                files = outcome.get("retained", {})
+                for name, ref in files.items():
+                    require(ref["path"] == folder + name, "blocked outcome original escaped its attempt")
+                    evidence.read(ref, raw=True)
+                if "execution" in outcome:
+                    require(outcome["execution"]["path"] == folder + "first-pass.exit.json", "foreign exit receipt")
+                    verify_command(evidence, outcome["execution"])
+                started = any(evidence.at(folder + name).exists() for name in
+                              ("first-pass.intent.json", "first-pass.exit.json", "first-pass.stdout", "first-pass.stderr"))
+                if started:
+                    require(outcome["cost_status"] == "unknown" and outcome["cost"] is None,
+                            "interrupted attempt must retain unknown physical costs")
+                else:
+                    require(outcome["cost_status"] == "known_not_started" and
+                            outcome["cost"] == {"inspected_bytes": 0, "inspected_files": 0, "golden_files": 0,
+                                               "golden_bytes": 0, "total_search_probes": 0},
+                            "unstarted arm must retain the verified zero cost")
+                all_reports = False
+                message = outcome["reason"]
+                reason.append(f"{arm}: {message}")
+                details[arm] = {"status": "blocked", "cost_status": outcome["cost_status"], "cost": outcome["cost"],
+                                "source_bytes": None if started else 0, "reason": message, "outcome": outcome_ref}
+        except ERRORS as exc:
+            all_reports = False
+            reason.append(f"{arm}: {exc}")
+            details[arm] = {"status": "invalid_evidence", "cost_status": "unknown",
+                            "cost": None, "source_bytes": None, "reason": str(exc), "outcome": outcome_ref}
+    require(not all_reports, "blocked pair incorrectly marks two measurable first passes")
+    raise BlockedPair("paired first pass blocked; " + "; ".join(reason), details)
+
+
 def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes, sealed_at):
     locked = evidence.read(entry["case"])
     require(all(locked[field] == seat[field] for field in ("case_id", "doris_commit", "doris_tree",
@@ -249,13 +303,16 @@ def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes, s
     require(timestamp(publish["published_at"]) <= sealed_at, "result was sealed before the first outcome")
     if publish.get("status") == "blocked_before_release":
         read_pre_release_failure(evidence, publish, locked, entry, path)
-    indexes.verify(entry["indexes"], locked)
-    blobs = tree_blobs(evidence.read(entry["tree"], raw=True), locked["doris_tree"])
     require(publish["release"]["path"] == path + "released.json" and set(publish["outcomes"]) == set(ARMS),
             "two published first attempts required")
     release = verify_release(evidence, publish["release"], locked)
     require(release["case"] == entry["case"] and all(release["arms"][arm]["path"] == path + arm + "/first/prepared.json"
                                                     for arm in ARMS), "pair metadata path drift")
+    if publish.get("status") == "blocked_after_release":
+        summarize_released_failure(evidence, locked, publish, release)
+    require(publish.get("status", "published") == "published", "unknown publication state")
+    indexes.verify(entry["indexes"], locked)
+    blobs = tree_blobs(evidence.read(entry["tree"], raw=True), locked["doris_tree"])
     label = evidence.read(entry["label"])
     require(lock_at <= approved_label(label, seat, blobs, claim) <= timestamp(release["released_at"]),
             "labels must be fixed before first-pass release")

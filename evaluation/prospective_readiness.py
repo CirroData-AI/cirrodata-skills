@@ -67,7 +67,7 @@ def verify_proof(evidence, reference, product_ref, product, actual, *, accepted_
     expected = evidence.read(proof["quality"])
     recomputed = score(evidence, proof["batch"], proof["results"])
     require(expected == recomputed and recomputed["status"] == "passed", "prospective score does not verify as passed")
-    roles = set()
+    roles, executions, intents, destinations, original_outputs = set(), set(), set(), set(), set()
     require(len(proof["cold_recomputations"]) == 2, "two cold scoring receipts required")
     sealed_at = timestamp(evidence.read(proof["results"])["sealed_at"])
     for ref in proof["cold_recomputations"]:
@@ -97,6 +97,14 @@ def verify_proof(evidence, reference, product_ref, product, actual, *, accepted_
         require(record["output"]["sha256"] == proof["quality"]["sha256"]
                 and evidence.read(record["output"]) == expected,
                 "cold recomputation output differs from the recomputed quality proof")
+        for observed, key in (
+            (executions, record["execution"]["sha256"]),
+            (intents, receipt["intent"]["sha256"]),
+            (destinations, record["output"]["path"]),
+            (original_outputs, str(root / recorded_output)),
+        ):
+            require(key not in observed, "cold scoring receipts reused an execution, intent or output")
+            observed.add(key)
         roles.add(reviewer.casefold())
     return recomputed
 
