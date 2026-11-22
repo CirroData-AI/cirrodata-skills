@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from zipfile import ZipFile
 
 from .index_binding import validate_index
 from .repair_cycle_bootstrap import RUN_ID_PATTERN, sha256_file, sha256_object
@@ -34,7 +35,7 @@ def now():
 
 
 def timestamp(value):
-    parsed = datetime.fromisoformat(value)
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.utcoffset() != timezone.utc.utcoffset(None):
         raise ValueError("UTC timestamp required")
     return parsed
@@ -228,9 +229,10 @@ def validate_report(report, locked, run_id, contract_sha):
 
 
 class PairJournal:
-    def __init__(self, path):
+    def __init__(self, path, export_root=None):
         self.path = Path(path).resolve()
-        self.evidence = Evidence(self.path)
+        self.evidence = Evidence(self.path if export_root is None else export_root)
+        require(self.path.is_relative_to(self.evidence.root), "journal must be inside evidence root")
 
     @contextmanager
     def lock(self, name):
@@ -243,7 +245,8 @@ class PairJournal:
             os.close(descriptor)
 
     def read(self, path):
-        return read_json(bounded_file(self.evidence.at(path)))
+        full = self.path / relative_path(path)
+        return read_json(bounded_file(self.evidence.at(full.relative_to(self.evidence.root).as_posix())))
 
     def initialize(self, spec):
         """Use a caller-approved case specification; this module never selects cases."""
@@ -256,7 +259,10 @@ class PairJournal:
         require(all(not self.path.is_relative_to(Path(path)) and not Path(path).is_relative_to(self.path)
                     for path in source.values()), "journal, source and index must use separate paths")
         with self.lock(".pair.lock"):
-            raw = bounded_file(Path(spec["input"]))
+            input_path = Path(spec["input"])
+            suffix = input_path.suffix.lower()
+            require(suffix in (".yaml", ".yml", ".json"), "frozen structured input must preserve a supported suffix")
+            raw = bounded_file(input_path, 262144)
             for key in ("doris_commit", "doris_tree", "index_sha256", "index_config_sha256"):
                 require(spec[key] is not None, f"approved binding required: {key}")
             original = snapshot(Path(source["repo"]), Path(source["index"]))
@@ -283,7 +289,7 @@ class PairJournal:
                 seal(inputs, raw)
             require(bounded_file(inputs) == raw, "partial initial registration contains different input")
             sealed = dict(locked, **original, **source, arms=identities, limits=LIMITS,
-                          input_sha256=digest(raw), registered_at=now(), environment=environment_identity())
+                          input_sha256=digest(raw), input_suffix=suffix, registered_at=now(), environment=environment_identity())
             seal(self.path / "case.json", sealed)
             return {"status": "registered", "case": self.evidence.reference(self.path / "case.json")}
 
@@ -307,13 +313,15 @@ class PairJournal:
             snapshot_before = self.assert_snapshot(locked)
             identity = locked["arms"][arm]
             run_id = "first-" + arm if attempt == "first" else "retry-" + digest(attempt.encode())[:16]
-            staged = folder / "workspace" / "inputs" / run_id / "issue.txt"
+            staged = folder / "workspace" / "inputs" / run_id / ("issue" + locked["input_suffix"])
             seal(folder / "registration.json", {
                 "case": self.evidence.reference(self.path / "case.json"), "arm": arm, "attempt": attempt,
                 "parent": None if attempt == "first" else self.evidence.reference(self.path / arm / "first" / "outcome.json"),
                 "retry_reason": reason, "run_id": run_id, "registered_at": now(), "snapshot": snapshot_before,
             })
             seal(staged, raw)
+            wheel = Path(identity["wheel"])
+            require(sha256_file(wheel) == identity["wheel_sha256"], "wheel changed before offline install")
             install = folder / "installed"
             receipt = self.command(folder, "install", [sys.executable, "-m", "pip", "install", "--no-index",
                 "--no-deps", "--disable-pip-version-check", "--target", str(install), identity["wheel"]], lock)
@@ -335,6 +343,8 @@ class PairJournal:
             validate_contract(read_json(contract), locked, raw, run_id)
             seal(folder / "contract.original.json", contract)
             installed_sha = installation_digest(install)
+            require(wheel_payload_digest(wheel, install) == wheel_payload_digest(wheel),
+                    "installed import or data files differ from the wheel")
             ready = {
                 "registration": self.evidence.reference(folder / "registration.json"),
                 "input": self.evidence.reference(staged), "contract": self.evidence.reference(folder / "contract.original.json"),
@@ -342,6 +352,7 @@ class PairJournal:
                 "commands": {name: self.evidence.reference(folder / f"{name}.exit.json")
                              for name in ("install", "root", "bootstrap")},
                 "snapshot": self.assert_snapshot(locked), "sealed_at": now(), "installation_sha256": installed_sha,
+                "wheel_payload_sha256": wheel_payload_digest(wheel),
             }
             seal(folder / "prepared.json", ready)
             return {"status": "prepared", "arm": arm, "attempt": attempt}
@@ -422,6 +433,11 @@ class PairJournal:
             verify_release(self.evidence, self.read(f"{arm}/{attempt}/first-pass.intent.json")["release"], locked)
             prepared = self.read(f"{arm}/{attempt}/prepared.json")
             snapshot_after = self.assert_snapshot(locked)
+            require(installation_digest(folder / "installed") == prepared["installation_sha256"],
+                    "installed product drift before recording outcome")
+            require(digest(bounded_file(folder / "workspace" / "runs" / prepared["run_id"] / "repair-cycle-input.json"))
+                    == prepared["contract"]["sha256"] and self.evidence.read(prepared["input"], raw=True)
+                    == bounded_file(self.path / "input.original"), "first contract or input drift")
             report = self.evidence.read(receipt["stdout"])
             budget = validate_report(report, locked, prepared["run_id"], prepared["contract"]["sha256"])
             outcome.update(status="report_produced", cost_status="measured", cost=budget,
@@ -483,6 +499,29 @@ def installation_digest(install):
     return sha256_object(files)
 
 
+def wheel_payload_digest(wheel, installed=None):
+    from io import BytesIO
+
+    archive_source = BytesIO(wheel) if isinstance(wheel, bytes) else wheel
+    files = {}
+    with ZipFile(archive_source) as archive:
+        for name in archive.namelist():
+            if name.startswith("cirrodata_skills/"):
+                dest = name
+            elif ".data/data/share/cirrodata-skills/" in name:
+                dest = name.split(".data/data/", 1)[1]
+            else:
+                continue
+            if dest.endswith("/"):
+                continue
+            relative_path(dest)
+            require(dest not in files, "duplicate wheel member")
+            files[dest] = digest(archive.read(name)) if installed is None else sha256_file(installed / dest)
+    require("cirrodata_skills/cli.py" in files and "share/cirrodata-skills/VERSION" in files,
+            "wheel misses control entry or bundled resources")
+    return sha256_object(files)
+
+
 def cli_args(*args):
     return [sys.executable, "-c",
             "import sys; sys.path.pop(0); from cirrodata_skills.cli import main; raise SystemExit(main())", *args]
@@ -520,7 +559,7 @@ def verify_prepared(evidence, ref, locked, arm, *, case_ref=None):
     prefix = ref["path"].removesuffix("prepared.json")
     require(prepared["registration"]["path"] == prefix + "registration.json"
             and prepared["contract"]["path"] == prefix + "contract.original.json"
-            and prepared["input"]["path"] == prefix + f"workspace/inputs/{prepared['run_id']}/issue.txt",
+            and prepared["input"]["path"] == prefix + f"workspace/inputs/{prepared['run_id']}/issue{locked['input_suffix']}",
             "prepared originals differ from registered arm path")
     registration = evidence.read(prepared["registration"])
     require(registration["arm"] == arm and registration["attempt"] == "first" and registration["parent"] is None
@@ -533,12 +572,49 @@ def verify_prepared(evidence, ref, locked, arm, *, case_ref=None):
             "original and sealed contract differ")
     validate_contract(contract, locked, raw, prepared["run_id"])
     require(set(prepared["commands"]) == {"install", "root", "bootstrap"}, "missing bootstrap receipts")
-    require(is_hash(prepared["installation_sha256"]), "installation payload hash missing")
+    require(is_hash(prepared["installation_sha256"]) and is_hash(prepared["wheel_payload_sha256"]),
+            "installation payload hash missing")
+    identity = locked["arms"][arm]
+    folder = str(Path(contract["workspace"]).parent)
+    install = str(Path(folder) / "installed")
+    original_input = contract["evidence"][0]["path"]
+    require(original_input == str(Path(contract["input_root"]) / ("issue" + locked["input_suffix"])),
+            "bootstrap input suffix or location changed")
+    executable = locked["environment"]["executable"]
+    common = ["--workspace", contract["workspace"], "--run-id", prepared["run_id"]]
+    expected = {
+        "install": [executable, "-m", "pip", "install", "--no-index", "--no-deps", "--disable-pip-version-check",
+                    "--target", install, identity["wheel"]],
+        "root": [executable, *cli_args("root", "--json")[1:]],
+        "bootstrap": [executable, *cli_args("bootstrap", *common, "--repo", locked["repo"],
+                       "--base-ref", locked["doris_commit"], "--query", locked["query"],
+                       "--evidence", original_input)[1:]],
+    }
     for stage, command in prepared["commands"].items():
         require(command["path"] == prefix + f"{stage}.exit.json", "wrong arm command receipt")
         receipt = verify_command(evidence, command)
+        intent = evidence.read(receipt["intent"])
+        require(all(receipt[key]["path"] == prefix + f"{stage}.{name}" for key, name in
+                    (("intent", "intent.json"), ("stdout", "stdout"), ("stderr", "stderr")))
+                and intent["argv"] == expected[stage] and intent["cwd"] == folder and intent["release"] is None,
+                "prepared command does not match the frozen arm invocation")
+        env = dict(locked["environment"]["variables"])
+        if stage != "install":
+            env["PYTHONPATH"] = install
+        require(intent["environment"] == env, "prepared command environment drift")
+        if stage == "root":
+            observed = evidence.read(receipt["stdout"])
+            require(observed == {"root": str(Path(install) / "share/cirrodata-skills"), "version": identity["version"]},
+                    "installed root or product version differs")
+        if stage == "bootstrap":
+            stdout = evidence.read(receipt["stdout"], raw=True).decode().splitlines()
+            named = str(Path(contract["run_dir"]) / "repair-cycle-input.json")
+            require(stdout[-1] == "Repair-cycle input ready: " + named and
+                    any(row["path"] == named and row["status"] == "pass" and not row["errors"]
+                        for row in read_json("\n".join(stdout[:-1]))["results"]),
+                    "bootstrap stdout does not bind the original contract")
         require(receipt["exit_status"] == 0 and timestamp(registration["registered_at"]) <=
-                timestamp(evidence.read(receipt["intent"])["started_at"]) <= timestamp(receipt["finished_at"]) <=
+                timestamp(intent["started_at"]) <= timestamp(receipt["finished_at"]) <=
                 timestamp(prepared["sealed_at"]), "prepare timeline or command failure")
     for field in ("doris_commit", "doris_tree", "index_sha256", "index_config_sha256", "git_index_sha256"):
         require(prepared["snapshot"][field] == registration["snapshot"][field] == locked[field],

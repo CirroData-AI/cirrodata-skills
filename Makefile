@@ -489,7 +489,11 @@ team-trial-gate:
 
 release-package: release-check validate-release-archive
 
+# Detached acceptance signs existing bytes. Rebuilding here would change the signed object.
+ifeq ($(strip $(RELEASE_READINESS_ARGS)),)
 release-readiness: release-package
+endif
+release-readiness:
 	$(PYTHON) scripts/release_readiness.py --root $(CURDIR) --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --team-trial-plan $(TEAM_TRIAL_PLAN) --team-trial-report $(TEAM_TRIAL_REPORT) --output $(RELEASE_READINESS) $(RELEASE_READINESS_ARGS)
 
 init-run: prepare-run-dir

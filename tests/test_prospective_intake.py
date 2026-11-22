@@ -1,0 +1,379 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from io import BytesIO
+from zipfile import ZipFile
+import subprocess
+
+import pytest
+
+from cirrodata_skills.prospective_journal import (
+    ARMS, LIMITS, PROFILE, PROTOCOL_SHA, Evidence, PairJournal, cli_args, digest, execution_env, json_bytes,
+    seal, snapshot, installation_digest, wheel_payload_digest,
+)
+from cirrodata_skills.repair_cycle_bootstrap import create_contract
+from evaluation import prospective_quality as assess
+from evaluation import prospective_readiness as readiness
+from scripts.build_repo_index import build_index
+
+T0 = datetime(2026, 11, 22, tzinfo=timezone.utc)
+SOURCE = "src/value.cpp"
+TEST = "tests/value.cpp"
+NOISE = "other/math.cpp"
+
+
+def stamp(seconds):
+    return (T0 + timedelta(seconds=seconds)).isoformat()
+
+
+def git(path, *argv):
+    return subprocess.check_output(["git", "-C", str(path), *argv], stderr=subprocess.PIPE)
+
+
+@pytest.fixture
+def common(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for name in (SOURCE, TEST, NOISE):
+        path = repo / name
+        path.parent.mkdir()
+        path.write_text("int sample_value(int x) { return x + 1; }\n")
+    git(repo, "init", "-q")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "synthetic")
+    index = tmp_path / "index"
+    build_index(repo, index, 512, False, [], True)
+    evidence = Evidence(tmp_path)
+    locked = snapshot(repo, index)
+    blobs = assess.tree_blobs(git(repo, "ls-tree", "-rtz", "--full-tree", "HEAD"), locked["doris_tree"])
+    tree = tmp_path / "tree"
+    tree.write_bytes(git(repo, "ls-tree", "-rtz", "--full-tree", "HEAD"))
+    assert set(blobs) == {SOURCE, TEST, NOISE}
+    return evidence, repo, index, locked, blobs
+
+
+def make_ref(evidence, name, value):
+    path = evidence.root / name
+    seal(path, value)
+    return evidence.reference(path)
+
+
+def relative_ref(journal, name, value):
+    return make_ref(journal.evidence, (journal.path / name).relative_to(journal.evidence.root).as_posix(), value)
+
+
+def fake_command(journal, folder, stage, argv, fd=0, *, install=None, release=None, at=4, report=None, stdout=None):
+    relative = folder.relative_to(journal.path).as_posix()
+    data = [("intent.json", {"argv": argv, "started_at": stamp(at), "release": release,
+                             "environment": execution_env(install), "cwd": str(folder), "timeout_seconds": 300}),
+            ("stdout", (stdout or b"") if report is None else json_bytes(report)), ("stderr", b"")]
+    refs = {name.split(".")[0]: relative_ref(journal, f"{relative}/{stage}.{name}", value)
+            for name, value in data}
+    record = {**refs, "exit_status": 0, "termination": "process_exit", "wall_seconds": 0.01, "finished_at": stamp(at + 1)}
+    relative_ref(journal, f"{relative}/{stage}.exit.json", record)
+    return record
+
+
+def stage_pair(common, case_id="syn-001", *, identity=None, targets=None, payloads=None):
+    top, repo, index, exact, blobs = common
+    journal = PairJournal(top.root / case_id, export_root=top.root)
+    input_raw = f"Synthetic adjustment of sample_value for case {case_id}\n".encode()
+    case = {**exact, "case_id": case_id, "batch_id": "batch-synthetic", "query": "Synthetic sample_value calculation",
+            "profile": PROFILE, "protocol_sha256": PROTOCOL_SHA, "scope": "synthetic", "limits": LIMITS,
+            "repo": str(repo), "index": str(index), "input_sha256": digest(input_raw),
+            "arms": {arm: {**(identity or {}).get(arm, {"commit": "1" * 40, "version": "0.18.fixture"}),
+                          "wheel": str(top.root / f"{arm}.whl")} for arm in ARMS},
+            "input_suffix": ".yaml", "environment": {"executable": "python", "variables": execution_env()},
+            "registered_at": stamp(2)}
+    relative_ref(journal, "input.original", input_raw)
+    case_ref = relative_ref(journal, "case.json", case)
+    for arm in targets if targets is not None else ARMS:
+        path, run_id = f"{arm}/first", f"first-{arm}"
+        folder = journal.path / path
+        reg_ref = relative_ref(journal, path + "/registration.json",
+                           {"case": case_ref, "arm": arm, "attempt": "first", "registered_at": stamp(3),
+                            "parent": None, "run_id": run_id, "snapshot": exact})
+        raw = relative_ref(journal, f"{path}/workspace/inputs/{run_id}/issue.yaml", input_raw)
+        contract = create_contract(workspace_value=str(folder / "workspace"), run_id=run_id, repo_value=str(repo),
+                                   base_ref=exact["doris_commit"], query=case["query"],
+                                   evidence_values=[str(journal.evidence.at(raw["path"]))],
+                                   control_root_value=str(Path(__file__).resolve().parents[1]))
+        copied = relative_ref(journal, path + "/contract.original.json", contract.read_bytes())
+        install = folder / "installed"
+        seal(install / "fixture", b"fixture")
+        prepare = {"registration": reg_ref, "input": raw, "contract": copied, "run_id": run_id, "sealed_at": stamp(5),
+                   "original_workspace_contract_sha256": copied["sha256"], "snapshot": exact,
+                   "installation_sha256": installation_digest(install),
+                   "wheel_payload_sha256": (payloads or {}).get(arm, "b" * 64), "commands": {}}
+        for name in ("install", "root", "bootstrap"):
+            output, target = b"", install
+            if name == "install":
+                argv = ["python", "-m", "pip", "install", "--no-index", "--no-deps", "--disable-pip-version-check",
+                        "--target", str(install), case["arms"][arm]["wheel"]]
+                target = None
+            elif name == "root":
+                argv = ["python", *cli_args("root", "--json")[1:]]
+                output = json_bytes({"root": str(install / "share/cirrodata-skills"), "version": case["arms"][arm]["version"]})
+            else:
+                argv = ["python", *cli_args("bootstrap", "--workspace", str(folder / "workspace"), "--run-id", run_id,
+                        "--repo", str(repo), "--base-ref", exact["doris_commit"], "--query", case["query"],
+                        "--evidence", str(journal.evidence.at(raw["path"])))[1:]]
+                output = (json_bytes({"results": [{"path": str(contract), "status": "pass", "errors": []}]})
+                          + f"Repair-cycle input ready: {contract}\n".encode())
+            fake_command(journal, folder, name, argv, at=3, stdout=output, install=target)
+            prepare["commands"][name] = journal.evidence.reference(folder / (name + ".exit.json"))
+        relative_ref(journal, path + "/prepared.json", prepare)
+    return journal, case
+
+
+def report_for(case, prepared, arm, blobs, *, hit, empty=False):
+    paths = [] if empty else [SOURCE, NOISE, *([TEST] if hit else [])]
+    return {
+        "schema_version": "cirrodata.localization-investigation/v2", "mode": "investigation_only",
+        "run_id": prepared["run_id"], "baseline_commit": case["doris_commit"], "input_sha256": prepared["contract"]["sha256"],
+        "automatic_mutation_authorized": False, "allowed_files": [], "allowed_test_files": [], "required_tests": [],
+        "search_terms": ["sample_value"], "files": [
+            {"path": path, "blob_id": blobs[path], "kind": "test" if path == TEST else "source", "editable": False}
+            for path in paths],
+        "problem_features": {"query_source": {"sha256": case["input_sha256"]}},
+        "relation_binding": {"relations_sha256": case["index_sha256"]["relations.jsonl"]},
+        "budget": {**LIMITS, "selected_files": len(paths), "inspected_files": len(paths), "inspected_bytes": len(paths) * 42,
+                   "golden_files": 0, "golden_bytes": 0, "total_search_probes": 1,
+                   "native_companions": {"files_sha256": case["index_sha256"]["files.jsonl"]},
+                   "business_navigation": {"symbols_sha256": case["index_sha256"]["symbols.jsonl"]}},
+    }
+
+
+def finish_pair(common, journal, case, *, hit, empty=False):
+    top, _, _, exact, blobs = common
+    ref = journal.evidence.reference(journal.path / "case.json")
+    arms = {arm: journal.evidence.reference(journal.path / arm / "first/prepared.json") for arm in ARMS}
+    release = relative_ref(journal, "released.json", {"case": ref, "arms": arms, "released_at": stamp(6)})
+    outcomes = {}
+    for arm in ARMS:
+        folder = journal.path / arm / "first"
+        prepared = journal.evidence.read(arms[arm])
+        report = report_for(case, prepared, arm, blobs, hit=hit and arm == "candidate", empty=empty)
+        argv = cli_args("replay", "investigate-v2", "--workspace", str(folder / "workspace"),
+                        "--run-id", prepared["run_id"], "--index-dir", case["index"], "--max-files", "11", "--max-terms", "12")
+        argv[0] = "python"
+        receipt = fake_command(journal, folder, "first-pass", argv, release=release, install=folder/"installed", at=7, report=report)
+        outcomes[arm] = relative_ref(journal, f"{arm}/first/outcome.json", {
+            "arm": arm, "attempt": "first", "status": "report_produced", "cost_status": "measured",
+            "registration": prepared["registration"], "cost": report["budget"], "report": receipt["stdout"],
+            "execution": journal.evidence.reference(folder / "first-pass.exit.json"),
+            "finalized_at": stamp(9), "snapshot": exact,
+        })
+    published = relative_ref(journal, "published.json", {"published_at": stamp(10), "release": release, "outcomes": outcomes})
+    return published
+
+
+@pytest.mark.parametrize("present", ["baseline", "candidate"])
+def test_both_first_originals_required_and_block_receipt_is_durable(common, monkeypatch, present):
+    journal, case = stage_pair(common, targets=[present])
+    monkeypatch.setattr(journal, "assert_snapshot", lambda _: {})
+    result = journal.release()
+    assert result["status"] == "blocked"
+    blocked = journal.evidence.read(result["receipt"])
+    assert blocked["gaps"][0]["arm"] in set(ARMS) - {present}
+    with pytest.raises((ValueError, FileNotFoundError)):
+        journal.run(present)
+    with pytest.raises((ValueError, FileNotFoundError)):
+        journal.publish()
+    assert not list(journal.path.glob("*/first/first-pass.*"))
+    assert not (journal.path / "published.json").exists()
+
+
+def test_concurrent_release_and_unknown_cost_recovery_do_not_overwrite(common, monkeypatch):
+    journal, case = stage_pair(common)
+    monkeypatch.setattr(journal, "assert_snapshot", lambda _: common[3])
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        attempts = list(pool.map(lambda _: journal.release(), range(4)))
+    assert len({result["receipt"]["sha256"] for result in attempts}) == 1
+    out = journal.path / "baseline/first/first-pass.stdout"
+    seal(out, b"partial output")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: journal.recover("baseline"), range(2)))
+    assert results[0] == results[1]
+    record = journal.evidence.read(results[0]["receipt"])
+    assert record["status"] == "blocked" and record["cost_status"] == "unknown" and record["cost"] is None
+    assert out.read_bytes() == b"partial output"
+    with pytest.raises(ValueError, match="finalized"):
+        journal.run("baseline")
+
+
+def test_verified_report_after_exit_can_finish_without_replay(common, monkeypatch):
+    journal, case = stage_pair(common)
+    monkeypatch.setattr(journal, "assert_snapshot", lambda _: common[3])
+    release = journal.release()["receipt"]
+    folder = journal.path / "candidate/first"
+    prepared = journal.read("candidate/first/prepared.json")
+    fake_command(journal, folder, "first-pass", ["captured synthetic invoker"], release=release,
+                 report=report_for(case, prepared, "candidate", common[-1], hit=True))
+    result = journal.recover("candidate")
+    assert result["status"] == "report_produced"
+    outcome = journal.evidence.read(result["receipt"])
+    assert outcome["recovered"] and outcome["cost_status"] == "measured"
+    assert journal.recover("candidate") == result
+
+
+def identity_for(evidence, arm, commit):
+    stream = BytesIO()
+    with ZipFile(stream, "w") as archive:
+        archive.writestr("cirrodata_skills/cli.py", f"# only synthetic {arm}")
+        archive.writestr("synthetic.data/data/share/cirrodata-skills/VERSION", "0.18.0rc1")
+    wheel = make_ref(evidence, f"{arm}.whl", stream.getvalue())
+    manifest = make_ref(evidence, f"{arm}.manifest.json", {"product_version": "0.18.0rc1",
+                        "source_commit": commit, "source_dirty": False, "artifacts": [{"sha256": wheel["sha256"]}]})
+    return {"identity": {"commit": commit, "tree": "4" * 40, "version": "0.18.0rc1",
+                         "wheel_sha256": wheel["sha256"], "manifest_sha256": manifest["sha256"]},
+            "wheel": wheel, "manifest": manifest}
+
+
+def batch_for(common, *, hits=10, empty=False):
+    evidence, _, index, exact, blobs = common
+    products = {arm: identity_for(evidence, arm, str(n + 1) * 40) for n, arm in enumerate(ARMS)}
+    identities = {arm: value["identity"] for arm, value in products.items()}
+    payloads = {arm: wheel_payload_digest(evidence.read(product["wheel"], raw=True)) for arm, product in products.items()}
+    protocol = make_ref(evidence, "protocol.md", (Path(__file__).resolve().parents[1] /
+                                                "evaluation/protocols/doris-prospective-12.v1.md").read_bytes())
+    official, seats, results = [], [], []
+    for number in range(12):
+        cid = f"syn-{number:03}"
+        journal, case = stage_pair(common, cid, identity=identities, payloads=payloads)
+        published = finish_pair(common, journal, case, hit=number < hits, empty=empty)
+        seat = {key: case[key] for key in ("case_id", "doris_commit", "doris_tree", "input_sha256", "query",
+                                             "index_config_sha256", "index_sha256")}
+        seat.update(issue=number + 1, domain=assess.DOMAINS[number // 2], problem_family=f"synthetic-{number // 2}",
+                    applicability="applicable", assistance="autonomous", unresolved_disagreement=False)
+        seats.append(seat)
+        official.append({**seat, "decision": "eligible", "previously_seen": False, "assisted": False,
+                         "duplicate_or_same_fix": False, "closed_at": stamp(-100), "labels": ["bug"]})
+        disclosure = {"case_id": cid, "unresolved_disagreement": False, "reviewer": "fixture-reviewer",
+                      "participated_in_development": False, "saw_rankings": False, "saw_arm_identities": False}
+        label = {**seat, **disclosure, "reviewed_at": stamp(4), "without_dedicated_path_rule": True,
+                 "cross_layer": number < 2, "basis": "synthetic fixture", "scope": "synthetic",
+                 "source_blobs": blobs, "responsibility_groups": [{"required_files": [SOURCE], "required_companions": [TEST]}]}
+        classifications = {}
+        if not empty:
+            paths = [SOURCE, NOISE, *([TEST] if number < hits else [])]
+            classifications = {path: {"blob_id": blobs[path], "basis": "fixture classification",
+                                       "classification": "unrelated" if path == NOISE else "relevant"} for path in paths}
+        context = {**disclosure, "reviewed_at": stamp(11), "published_sha256": published["sha256"], "files": classifications}
+        results.append({"case_id": cid, "case": evidence.reference(journal.path / "case.json"),
+                        "published": published, "label": make_ref(evidence, f"{cid}/label.json", label),
+                        "context_review": make_ref(evidence, f"{cid}/context.json", context),
+                        "indexes": {name: {"path": f"index/{name}", "sha256": sha}
+                                    for name, sha in exact["index_sha256"].items()},
+                        "tree": evidence.reference(evidence.root / "tree")})
+    seen = make_ref(evidence, "seen.json", {"locked_at": stamp(-2), "issue_ids": [], "fixes": []})
+    sampling = make_ref(evidence, "sampling.json", {"scope": "synthetic", "selector_independent": True,
+                        "locked_at": stamp(-1), "seen_lock": seen, "domains": list(assess.DOMAINS), "bug_label": "bug",
+                        "query": "synthetic fixture", "closed_until": stamp(-10), "closed_from": stamp(-10 - 90 * 86400)})
+    page = make_ref(evidence, "page.json", {"page": 1, "query": "synthetic fixture",
+                      "items": [{key: item[key] for key in ("issue", "closed_at", "labels")} for item in official]})
+    inventory = make_ref(evidence, "inventory.json", {"format": "cirrodata.prospective-source-inventory/v1",
+                       "sampling_lock": sampling, "query": "synthetic fixture", "pages": [page],
+                       "items": official, "reported_total": len(official), "pagination_complete": True, "exported_at": stamp(0)})
+    claim = make_ref(evidence, "batch.json", {"format": "cirrodata.prospective-batch/v1", "profile": PROFILE,
+                     "scope": "synthetic", "batch_id": "batch-synthetic", "protocol": protocol,
+                     "arms": identities, "arm_artifacts": {arm: product["wheel"] for arm, product in products.items()},
+                     "locked_at": stamp(1), "sampling_lock": sampling, "source_inventory": inventory, "cases": seats})
+    result = make_ref(evidence, "results.json", {"format": "cirrodata.prospective-results/v1", "batch": claim, "cases": results})
+    return claim, result, products, protocol
+
+
+@pytest.mark.parametrize("hits,empty,status", [(10, False, "passed"), (9, False, "failed"), (0, True, "blocked")])
+def test_twelve_seat_numbers_and_empty_context(common, hits, empty, status):
+    evidence = common[0]
+    claim, result, _, _ = batch_for(common, hits=hits, empty=empty)
+    score = assess.evaluate(evidence, claim, result)
+    assert score["status"] == status and score["attempt_denominator"] == score["scored"] == 12
+    assert sorted(score["domain_counts"].values()) == [2] * 6
+    assert score["metrics"]["candidate"]["complete_hits"] == hits
+    if empty:
+        assert score["metrics"]["candidate"]["complete_recall"] == 0
+        assert score["metrics"]["candidate"]["unrelated_context_fraction"] is None
+
+
+def test_missing_receipts_insufficient_and_assisted_stay_in_denominator(common):
+    evidence = common[0]
+    claim, result, _, _ = batch_for(common)
+    payload = evidence.read(result)
+    payload["cases"].pop()
+    first = payload["cases"][0]
+    context = evidence.read(first["context_review"])
+    context["files"][SOURCE]["classification"] = "insufficient"
+    first["context_review"] = make_ref(evidence, "context-insufficient.json", context)
+    second = payload["cases"][1]
+    label = evidence.read(second["label"])
+    label["assistance"] = "assisted"
+    second["label"] = make_ref(evidence, "label-assisted.json", label)
+    third = payload["cases"][2]
+    label = evidence.read(third["label"])
+    label["source_blobs"][SOURCE] = "7" * 40
+    third["label"] = make_ref(evidence, "label-wrong-blob.json", label)
+    altered = make_ref(evidence, "results-gap.json", payload)
+    score = assess.evaluate(evidence, claim, altered)
+    assert score["status"] == "blocked" and score["attempt_denominator"] == 12 and score["scored"] == 8
+    assert score["metrics"]["candidate"]["complete_recall"] is None
+    for text in ("insufficient", "autonomous", "path/blob", "missing first-pass"):
+        assert any(text in gap for gap in score["gaps"])
+
+
+def test_release_chain_wrong_product_stale_and_same_human_and_synthetic_scope(common, monkeypatch):
+    evidence = common[0]
+    source = Path(__file__).resolve().parents[1]
+    claim, result, products, protocol = batch_for(common)
+    quality = make_ref(evidence, "quality.json", assess.evaluate(evidence, claim, result))
+    product = make_ref(evidence, "product.json", {"format": "cirrodata.prospective-product/v1", "profile": PROFILE,
+                       "arms": products, "protocol": protocol, "scope": "synthetic", "frozen_at": stamp(-2),
+                       "implementation": readiness.implementation(source)})
+    exact = products["candidate"]["identity"]
+    output = make_ref(evidence, "synthetic-output.txt", b"frozen synthetic receipt")
+    recompute = []
+    for number in (1, 2):
+        recompute.append(make_ref(evidence, f"recompute-{number}.json", {"reviewer": f"fixture-{number}", "independent": True,
+                                   "quality": quality, "batch": claim, "results": result, "product": product,
+                                   "implementation": readiness.implementation(source), "exit_status": 0, "completed_at": stamp(15),
+                                   "stdout": output, "stderr": output, "command": output}))
+    proof = make_ref(evidence, "proof.json", {"format": "cirrodata.prospective-proof/v1", "profile": PROFILE, "product": product,
+                     "batch": claim, "results": result, "quality": quality, "cold_recomputations": recompute})
+    receipt = {"product": product, "scope": "synthetic", "status": "passed", "evidence": [output]}
+    negative = make_ref(evidence, "drift-negative.json", {"rejected": True})
+    engineering = make_ref(evidence, "engineering.json", {**receipt, "format": "cirrodata.prospective-engineering/v1",
+                           "automatic_edit_count": 0, "evidence_mismatch_count": 0, "overwritten_first_attempt_count": 0,
+                           "restore_comparisons": [{"id": f"resume-{idx}", "before": output, "after": output, "repeated_blob_reads": 0}
+                                                   for idx in (1, 2)], "binding_drift_negatives": [negative]})
+    scenarios = {name: make_ref(evidence, name + ".json", {**receipt, "format": "cirrodata.prospective-scenario/v1",
+                 "operator": "fixture-operator", "completed_at": stamp(13), "id": name}) for name in readiness.REQUIRED_SCENARIOS}
+    ci = make_ref(evidence, "ci.json", {**receipt, "format": "cirrodata.prospective-ci/v1", "commit": exact["commit"],
+                  "wheel_sha256": exact["wheel_sha256"], "python": {v: "success" for v in readiness.CI_VERSIONS}, "package": "success"})
+    artifacts = {"archive_sha256": "4" * 64, "checksums_sha256": "5" * 64}
+    acceptance = make_ref(evidence, "acceptance.json", {"format": readiness.FORMAT, "profile": PROFILE, "scope": "synthetic",
+                          "sealed_at": stamp(20), "release_artifacts": artifacts, "product": product, "proof": proof,
+                          "scenarios": scenarios, "ci": ci, "engineering": engineering,
+                          "historical_regressions": {"engineering": {}, "quality": {}}})
+    # The historical comparators are exercised separately against untouched real reports.
+    monkeypatch.setattr(readiness, "engineering", lambda *a, **kw: {"status": "passed"})
+    monkeypatch.setattr(readiness, "quality", lambda *a, **kw: {"status": "passed"})
+    approvals = {}
+    for role in readiness.REQUIRED_APPROVALS:
+        approvals[role] = make_ref(evidence, f"{role}.json", {"format": "cirrodata.prospective-release-approval/v1",
+                                   "scope": "synthetic", "role": role, "decision": "approved", "acceptance": acceptance,
+                                   "candidate": exact, "reviewer": f"test-{role}", "reviewed_at": stamp(21)})
+    outcome = readiness.check(source, evidence, acceptance, approvals, exact, artifacts)
+    assert outcome["status"] == "synthetic_only" and outcome["errors"]
+    with pytest.raises(ValueError, match="this candidate"):
+        readiness.check(source, evidence, acceptance, approvals, {**exact, "wheel_sha256": "0" * 64}, artifacts)
+    role = "pilot_operator"
+    invalid = evidence.read(approvals[role])
+    invalid["reviewer"] = evidence.read(approvals["release_owner"])["reviewer"]
+    approvals[role] = make_ref(evidence, "same-human.json", invalid)
+    with pytest.raises(ValueError, match="same-person"):
+        readiness.verify_approvals(evidence, approvals, acceptance, evidence.read(acceptance), exact)
+    invalid["reviewer"] = "test-separate-user"
+    invalid["reviewed_at"] = stamp(10)
+    approvals[role] = make_ref(evidence, "stale-human.json", invalid)
+    with pytest.raises(ValueError, match="stale"):
+        readiness.verify_approvals(evidence, approvals, acceptance, evidence.read(acceptance), exact)

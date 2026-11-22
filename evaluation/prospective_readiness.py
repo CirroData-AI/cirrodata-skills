@@ -5,7 +5,8 @@ from pathlib import Path
 import re
 
 from cirrodata_skills.prospective_journal import (
-    ARMS, BASELINE, PROFILE, PROTOCOL_SHA, Evidence, is_hash, require, timestamp, validate_identity,
+    ARMS, BASELINE, PROFILE, PROTOCOL_SHA, Evidence, is_hash, read_json, require, timestamp,
+    validate_identity, verify_command,
 )
 from cirrodata_skills.release_binding import git
 from cirrodata_skills.repair_cycle_bootstrap import sha256_file
@@ -92,28 +93,142 @@ def receipt(evidence, reference, kind, product_ref, scope):
     return item
 
 
-def verify_engineering(evidence, acceptance, exact, scope):
+def command(evidence, ref, *, contains):
+    receipt = verify_command(evidence, ref)
+    intent = evidence.read(receipt["intent"])
+    argv = intent["argv"]
+    require(isinstance(argv, list) and argv and all(isinstance(arg, str) for arg in argv)
+            and any(tuple(argv[i:i + len(contains)]) == contains for i in range(len(argv))),
+            "wrong original command for prerequisite")
+    return (receipt, intent, evidence.read(receipt["stdout"], raw=True), evidence.read(receipt["stderr"], raw=True))
+
+
+def flags(argv, key):
+    return argv[argv.index(key) + 1]
+
+
+def readonly(value):
+    return (value["allowed_files"] == [] and value["required_tests"] == []
+            and value["automatic_mutation_authorized"] is False)
+
+
+def ledger(evidence, ref, status, input_sha):
+    rows = [read_json(line) for line in evidence.read(ref, raw=True).splitlines()]
+    require(all(row["input_sha256"] == input_sha and type(row["bytes"]) is int and row["bytes"] >= 0
+                and type(row.get("cache_bytes", 0)) is int and row.get("cache_bytes", 0) >= 0 for row in rows),
+            "invalid original recovery ledger")
+    require(sum(row["bytes"] for row in rows) == status["charged_read_bytes"]
+            and sum(row.get("cache_bytes", 0) for row in rows) == status["charged_cache_read_bytes"],
+            "recovery state and ledger costs differ")
+    return rows
+
+
+def verify_restore(evidence, row):
+    reads = []
+    for state, subcommand in (("before_status", "fragment-status"), ("before_read", "inspect-fragments"),
+                              ("resumed_status", "fragment-status"), ("resumed_read", "inspect-fragments"),
+                              ("after_status", "fragment-status")):
+        result, intent, stdout, _ = command(evidence, row[state], contains=("replay", subcommand))
+        require(result["exit_status"] == 0, "recovery command exited unsuccessfully")
+        value = read_json(stdout)
+        require(readonly(value) and value["run_id"] == flags(intent["argv"], "--run-id"),
+                "recovery changed authority or run")
+        reads.append((value, intent["argv"], timestamp(result["finished_at"])))
+    before, first, resumed, repeat, after = [item[0] for item in reads]
+    require([item[2] for item in reads] == sorted(item[2] for item in reads)
+            and len({flags(item[1], "--workspace") for item in reads}) == 1
+            and len({item[0]["run_id"] for item in reads}) == 1, "recovery command order or workspace drifted")
+    require(first["input_sha256"] == repeat["input_sha256"] and first["baseline_commit"] == repeat["baseline_commit"]
+            and first["request_sha256"] == repeat["request_sha256"]
+            and first["sequence"] == before["completed_rounds"] + 1
+            and repeat["sequence"] == resumed["completed_rounds"] + 1
+            and after["completed_rounds"] == repeat["sequence"]
+            and repeat["parent_sha256"] == resumed["parent_sha256"]
+            and [(f["path"], f["blob_id"], f["offset"], f["length"], f["excerpt_sha256"]) for f in first["fragments"]]
+            == [(f["path"], f["blob_id"], f["offset"], f["length"], f["excerpt_sha256"]) for f in repeat["fragments"]]
+            and bool(first["fragments"]) and repeat["round_read_bytes"] == 0,
+            "recovered fragments or repeated source reads differ")
+    original = ledger(evidence, row["ledger_before"], resumed, first["input_sha256"])
+    final = ledger(evidence, row["ledger_after"], after, first["input_sha256"])
+    require(final[:len(original)] == original and all(item["bytes"] == 0 for item in final[len(original):])
+            and after["charged_read_bytes"] == resumed["charged_read_bytes"], "recovery rewrote or reread original source")
+
+
+def worktree(evidence, captures, *, same_commit=True):
+    def state(ref):
+        value = evidence.read(ref)
+        require(is_hash(value["head"], 40) and is_hash(value["tree"], 40)
+                and value["porcelain"] == "", "required worktree state was not clean")
+        result, _, stdout, _ = command(evidence, value["identity_command"], contains=("rev-parse", "HEAD", "HEAD^{tree}"))
+        require(result["exit_status"] == 0 and stdout.decode().splitlines() == [value["head"], value["tree"]],
+                "original Git identity output differs")
+        result, _, stdout, _ = command(evidence, value["status_command"], contains=("status", "--porcelain"))
+        require(result["exit_status"] == 0 and not stdout, "original Git worktree status differs")
+        return value["head"], value["tree"]
+    before = state(captures["before"])
+    after = state(captures["after"])
+    if same_commit:
+        require(before == after, "scenario mutated source worktree")
+    return after
+
+
+def verify_scenario(evidence, item, exact):
+    sid = item["id"]
+    if sid == "fresh_install_and_skill_discovery":
+        result, intent, _, _ = command(evidence, item["install"], contains=("pip", "install", "--no-index"))
+        require(result["exit_status"] == 0 and item["wheel_sha256"] == exact["wheel_sha256"],
+                "candidate offline install did not verify")
+        require(evidence.read(item["wheel"], raw=True) and item["wheel"]["sha256"] == exact["wheel_sha256"]
+                and Path(intent["argv"][-1]).name == Path(item["wheel"]["path"]).name,
+                "actual install argv did not identify the released wheel")
+        result, _, stdout, _ = command(evidence, item["root"], contains=("root", "--json"))
+        discovered = read_json(stdout)
+        require(result["exit_status"] == 0 and discovered["version"] == exact["version"]
+                and discovered["root"] == str(Path(flags(intent["argv"], "--target")) / "share/cirrodata-skills"),
+                "installed CLI did not discover its own bundle")
+        result, _, _, _ = command(evidence, item["skill_validation"], contains=("validate",))
+        require(result["exit_status"] == 0, "installed Skill validation failed")
+    elif sid == "candidate_prepare_without_worktree_mutation":
+        worktree(evidence, item["source"])
+        result, _, stdout, _ = command(evidence, item["preparation"], contains=("replay", "investigate-v2"))
+        require(result["exit_status"] == 0 and readonly(read_json(stdout)), "candidate preparation granted edit authority")
+    elif sid == "environment_blocked_stops_commit":
+        worktree(evidence, item["source"])
+        result, _, stdout, stderr = command(evidence, item["commit_attempt"], contains=("commit",))
+        require(result["exit_status"] != 0 and not stdout and
+                any(phrase in stderr.lower() for phrase in (b"environment", b"approval", b"gate")),
+                "environment/approval guard did not stop commit")
+    else:
+        head, _ = worktree(evidence, item["source"], same_commit=False)
+        result, _, stdout, _ = command(evidence, item["delivery"], contains=("status",))
+        delivery = read_json(stdout)
+        require(result["exit_status"] == 0 and delivery["authoritative_stage"] == "delivery"
+                and delivery["issue_verified"] is True and delivery["commit"] == head,
+                "verified local delivery report is missing or stale")
+
+
+def verify_engineering(evidence, acceptance, exact, scope, history_sources):
     product = acceptance["product"]
     regressions = acceptance["historical_regressions"]
     require(engineering(evidence, **regressions["engineering"], commit=exact["commit"])["status"] == "passed",
             "engineering nine-case regression failed")
-    require(quality(evidence, **regressions["quality"], commit=exact["commit"])["status"] == "passed",
+    require(quality(evidence, **regressions["quality"], commit=exact["commit"], sources=history_sources)["status"] == "passed",
             "original quality nine-case regression failed")
     restore = receipt(evidence, acceptance["engineering"], "cirrodata.prospective-engineering/v1", product, scope)
-    require(restore["automatic_edit_count"] == restore["evidence_mismatch_count"] == restore["overwritten_first_attempt_count"] == 0
-            and type(restore["automatic_edit_count"]) is type(restore["evidence_mismatch_count"])
-            is type(restore["overwritten_first_attempt_count"]) is int, "engineering safety gate failed")
-    resumes = restore["restore_comparisons"]
-    require(isinstance(resumes, list) and 2 <= len(resumes) <= 64
-            and len({row["id"] for row in resumes}) == len(resumes), "two distinct restore comparisons required")
-    for row in resumes:
-        before, after = (evidence.read(row[key], raw=True) for key in ("before", "after"))
-        require(before == after and type(row["repeated_blob_reads"]) is int and row["repeated_blob_reads"] == 0,
-                "recovery result or physical reading drift")
+    restores = restore["restore_comparisons"]
+    require(isinstance(restores, list) and 2 <= len(restores) <= 64
+            and len({row["id"] for row in restores}) == len(restores), "two distinct restore comparisons required")
+    for row in restores:
+        verify_restore(evidence, row)
     checks = restore["binding_drift_negatives"]
-    require(isinstance(checks, list) and 1 <= len(checks) <= 64, "binding drift checks missing")
-    for ref in checks:
-        require(evidence.read(ref)["rejected"] is True, "binding drift was accepted")
+    require(isinstance(checks, list) and {row["kind"] for row in checks} >= {"source", "index"}
+            and len(checks) <= 64, "source and index binding drift checks required")
+    for row in checks:
+        result, intent, stdout, stderr = command(evidence, row["command"], contains=("replay", "investigate-v2"))
+        require(result["exit_status"] != 0 and not stdout and
+                b"INDEX_" in stderr and b"MISMATCH" in stderr and
+                evidence.read(row["before"]) == evidence.read(row["after"]),
+                "binding drift was not rejected with original binding evidence")
 
     scenarios = acceptance["scenarios"]
     require(set(scenarios) == REQUIRED_SCENARIOS, "exact four scenario receipts required")
@@ -122,6 +237,7 @@ def verify_engineering(evidence, acceptance, exact, scope):
         require(item["id"] == name and isinstance(item["operator"], str) and item["operator"].strip()
                 and timestamp(item["completed_at"]) <= timestamp(acceptance["sealed_at"]),
                 "scenario has a missing operator or wrong identity")
+        verify_scenario(evidence, item, exact)
     ci = receipt(evidence, acceptance["ci"], "cirrodata.prospective-ci/v1", product, scope)
     require(ci["commit"] == exact["commit"] and ci["wheel_sha256"] == exact["wheel_sha256"]
             and set(ci["python"]) == CI_VERSIONS and all(value == "success" for value in ci["python"].values())
@@ -154,7 +270,7 @@ def verify_approvals(evidence, refs, acceptance_ref, acceptance, exact):
         identities.add(reviewer.casefold())
 
 
-def check(root, evidence, acceptance_ref, approvals, exact, release_artifacts):
+def check(root, evidence, acceptance_ref, approvals, exact, release_artifacts, history_sources=None):
     acceptance = evidence.read(acceptance_ref)
     require(acceptance["format"] == FORMAT and acceptance["profile"] == PROFILE
             and acceptance["release_artifacts"] == release_artifacts, "acceptance profile or release artifacts differ")
@@ -162,7 +278,7 @@ def check(root, evidence, acceptance_ref, approvals, exact, release_artifacts):
     require(acceptance["scope"] == product["scope"]
             and timestamp(acceptance["sealed_at"]) >= timestamp(product["frozen_at"]), "acceptance predates frozen product")
     score_result = verify_proof(evidence, acceptance["proof"], acceptance["product"], product, actual)
-    verify_engineering(evidence, acceptance, exact, acceptance["scope"])
+    verify_engineering(evidence, acceptance, exact, acceptance["scope"], history_sources)
     verify_approvals(evidence, approvals, acceptance_ref, acceptance, exact)
     evidence.verify()
     synthetic = acceptance["scope"] == "synthetic"
@@ -173,7 +289,7 @@ def check(root, evidence, acceptance_ref, approvals, exact, release_artifacts):
             "synthetic_chain_valid": synthetic, "candidate_commit": exact["commit"]}
 
 
-def validate(root, directory, ref, approval_ref, *, wheel, manifest, archive, checksums):
+def validate(root, directory, ref, approval_ref, *, wheel, manifest, archive, checksums, history_sources=None):
     try:
         require(re.match(r"^0\.18(?:\.|$)", (root / "VERSION").read_text().strip()) is not None,
                 "prospective profile is limited to 0.18 candidates")
@@ -186,6 +302,6 @@ def validate(root, directory, ref, approval_ref, *, wheel, manifest, archive, ch
                  "wheel_sha256": sha256_file(wheel), "manifest_sha256": sha256_file(manifest),
                  "version": (root / "VERSION").read_text().strip()}
         files = {"archive_sha256": sha256_file(archive), "checksums_sha256": sha256_file(checksums)}
-        return check(root, evidence, ref, approval_list["approvals"], exact, files)
+        return check(root, evidence, ref, approval_list["approvals"], exact, files, history_sources)
     except ERRORS as exc:
         return {"status": "blocked", "profile": PROFILE, "errors": [f"prospective acceptance: {exc}"]}

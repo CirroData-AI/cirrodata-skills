@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import timedelta
 import hashlib
 import re
+from pathlib import Path
 
 from cirrodata_skills.prospective_journal import (
     ARMS, BASELINE, INDEX_FILES, LIMITS, PROFILE, PROTOCOL_SHA, Evidence,
     digest, is_hash, read_json, relative_path, require, timestamp, validate_identity,
-    validate_report, verify_command, verify_release,
+    validate_report, verify_command, verify_release, wheel_payload_digest,
 )
 from cirrodata_skills.repair_cycle_bootstrap import sha256_file, sha256_object
 from evaluation.investigation_scoring import bound_test_evidence, is_test_path, score_separated
@@ -154,6 +156,9 @@ def first_pass(evidence, locked, publish, arm, prepared, release):
             and cmd[3:] == ["replay", "investigate-v2", "--workspace", workspace, "--run-id", run_id,
                             "--index-dir", locked["index"], "--max-files", "11", "--max-terms", "12"]
             and cmd[0] == locked["environment"]["executable"]
+            and intent["cwd"] == str(Path(workspace).parent)
+            and intent["environment"] == dict(locked["environment"]["variables"],
+                                               PYTHONPATH=str(Path(workspace).parent / "installed"))
             and receipt["exit_status"] == 0 and receipt["termination"] == "process_exit"
             and intent["release"] == publish["release"] and outcome["report"] == receipt["stdout"],
             "first pass command, release or raw output binding drift")
@@ -182,7 +187,7 @@ def context_for(report, blobs):
     return {"context": context, "test_evidence": goldens}
 
 
-def score_case(evidence, indexes, seat, entry, claim, lock_at):
+def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes):
     locked = evidence.read(entry["case"])
     require(all(locked[field] == seat[field] for field in ("case_id", "doris_commit", "doris_tree",
                 "input_sha256", "index_sha256", "index_config_sha256", "query"))
@@ -208,7 +213,9 @@ def score_case(evidence, indexes, seat, entry, claim, lock_at):
             "labels must be fixed before first-pass release")
     reports = {}
     for arm in ARMS:
-        reports[arm] = first_pass(evidence, locked, publish, arm, evidence.read(release["arms"][arm]), release)
+        prepared = evidence.read(release["arms"][arm])
+        require(prepared["wheel_payload_sha256"] == payload_hashes[arm], "sealed payload differs from exact wheel")
+        reports[arm] = first_pass(evidence, locked, publish, arm, prepared, release)
     contexts = {arm: context_for(report, blobs) for arm, report in reports.items()}
     review = evidence.read(entry["context_review"])
     require(independent_review(review, role="context") >= timestamp(publish["published_at"])
@@ -235,7 +242,27 @@ def verify_sampling(evidence, claim, seats, lock_at):
     rules = evidence.read(claim["sampling_lock"])
     require(timestamp(rules["locked_at"]) <= lock_at and rules["scope"] == claim["scope"]
             and rules["selector_independent"] is True, "independently registered sampling inventory required")
-    inventory = evidence.read(rules["source_inventory"])
+    require("source_inventory" not in rules, "sampling rules may not pre-reference a future export")
+    inventory = evidence.read(claim["source_inventory"])
+    after, before = timestamp(rules["closed_from"]), timestamp(rules["closed_until"])
+    require(before - after == timedelta(days=90) and before <= timestamp(rules["locked_at"]),
+            "sampling lock requires a completed 90-day UTC window")
+    require(isinstance(rules["bug_label"], str) and bool(rules["bug_label"].strip())
+            and isinstance(rules["query"], str) and bool(rules["query"].strip())
+            and rules["domains"] == list(DOMAINS), "sampling rules must fix query, label and domains")
+    already = evidence.read(rules["seen_lock"])
+    require(timestamp(already["locked_at"]) <= timestamp(rules["locked_at"])
+            and isinstance(already["issue_ids"], list) and isinstance(already["fixes"], list),
+            "previously seen inventory must be locked before sampling rules")
+    require(inventory["sampling_lock"] == claim["sampling_lock"] and inventory["query"] == rules["query"],
+            "source export is not bound to the earlier rules")
+    pages = inventory["pages"]
+    require(inventory["reported_total"] == sum(len(evidence.read(ref)["items"]) for ref in pages)
+            and [item for ref in pages for item in evidence.read(ref)["items"]] ==
+            [{key: item[key] for key in ("issue", "closed_at", "labels")} for item in inventory["items"]]
+            and all(evidence.read(ref)["page"] == position and evidence.read(ref)["query"] == rules["query"]
+                    for position, ref in enumerate(pages, 1)),
+            "raw pagination and selected source list differ")
     require(inventory["format"] == "cirrodata.prospective-source-inventory/v1"
             and type(inventory["reported_total"]) is int
             and isinstance(inventory["items"], list)
@@ -248,8 +275,11 @@ def verify_sampling(evidence, claim, seats, lock_at):
         issue = item["issue"]
         require(type(issue) is int and issue > 0 and issue not in seen_issue_ids, "duplicated source issue")
         seen_issue_ids.add(issue)
+        require(after <= timestamp(item["closed_at"]) < before and rules["bug_label"] in item["labels"],
+                "exported issue lies outside frozen UTC window or label")
         if item["decision"] == "eligible":
-            require(item["domain"] in admitted and item["case_id"]
+            require(issue not in already["issue_ids"] and not set(item.get("fixes", [])) & set(already["fixes"])
+                    and item["domain"] in admitted and item["case_id"]
                     and all(item[key] is False for key in ("previously_seen", "assisted", "duplicate_or_same_fix")),
                     "eligible source has an unresolved exclusion")
             admitted[item["domain"]].append((timestamp(item["closed_at"]), issue, item))
@@ -280,6 +310,11 @@ def evaluate(evidence, claim_ref, results_ref):
         validate_identity(item)
     if claim["scope"] == "prospective":
         require(all(claim["arms"]["baseline"][key] == value for key, value in BASELINE.items()), "unapproved baseline wheel")
+    require(set(claim["arm_artifacts"]) == set(ARMS), "missing archived arm wheels")
+    payload_hashes = {}
+    for arm, ref in claim["arm_artifacts"].items():
+        require(ref["sha256"] == claim["arms"][arm]["wheel_sha256"], "archived wheel identity differs")
+        payload_hashes[arm] = wheel_payload_digest(evidence.read(ref, raw=True))
     lock_at = timestamp(claim["locked_at"])
     seats, entries = by_case(claim["cases"]), by_case(results["cases"])
     verify_sampling(evidence, claim, seats, lock_at)
@@ -294,7 +329,7 @@ def evaluate(evidence, claim_ref, results_ref):
                     and seat["assistance"] == "autonomous" and seat["unresolved_disagreement"] is False,
                     "locked seat lacks autonomous eligibility")
             require(cid in entries, "missing first-pass pair or label")
-            row = score_case(evidence, indexes, seat, entries[cid], claim, lock_at)
+            row = score_case(evidence, indexes, seat, entries[cid], claim, lock_at, payload_hashes)
             scored.append(row)
             rows.append(row)
         except ERRORS as exc:

@@ -43,7 +43,7 @@ def evaluate(
     archive_path: Path,
     checksums: Path,
     team_trial_plan: Path,
-    prospective: tuple[Path, dict, dict] | None = None,
+    prospective: tuple[Path, dict, dict, Path | None] | None = None,
 ) -> dict:
     errors = validate_archive(wheel, manifest_path, archive_path, checksums, root)
     if str(ROOT) not in sys.path:
@@ -59,12 +59,13 @@ def evaluate(
     else:
         from evaluation.prospective_readiness import validate
 
-        directory, acceptance, approvals = prospective
+        directory, acceptance, approvals, history_sources = prospective
         trial = {"source": "external_prospective_acceptance"}
         if team_trial_plan.resolve() != (root / "release/team-trial-plan.yaml").resolve():
             errors.append("prospective acceptance and a separate legacy trial plan cannot be mixed")
         investigation_quality = validate(root, directory, acceptance, approvals, wheel=wheel,
-                                         manifest=manifest_path, archive=archive_path, checksums=checksums)
+                                         manifest=manifest_path, archive=archive_path, checksums=checksums,
+                                         history_sources=history_sources)
     errors.extend(investigation_quality["errors"])
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -118,19 +119,20 @@ def main() -> int:
     parser.add_argument("--acceptance-sha256")
     parser.add_argument("--approval-index")
     parser.add_argument("--approval-index-sha256")
+    parser.add_argument("--history-sources", type=Path)
     args = parser.parse_args()
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     arguments = (args.quality_profile, args.acceptance_root, args.acceptance, args.acceptance_sha256,
                  args.approval_index, args.approval_index_sha256)
     prospective = None
-    if any(value is not None for value in arguments):
+    if any(value is not None for value in arguments) or args.history_sources is not None:
         from cirrodata_skills.prospective_journal import PROFILE
 
         if args.quality_profile != PROFILE or not all(arguments):
             parser.error("approved prospective profile, evidence root and both hash-bound references required")
         prospective = (args.acceptance_root, {"path": args.acceptance, "sha256": args.acceptance_sha256},
-                       {"path": args.approval_index, "sha256": args.approval_index_sha256})
+                       {"path": args.approval_index, "sha256": args.approval_index_sha256}, args.history_sources)
     report = evaluate(
         root=args.root.resolve(),
         wheel=args.wheel.resolve(),

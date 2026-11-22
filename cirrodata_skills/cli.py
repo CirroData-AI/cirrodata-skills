@@ -515,8 +515,8 @@ def command_evaluation(args: argparse.Namespace) -> int:
 def command_prospective_journal(args: argparse.Namespace) -> int:
     from .prospective_journal import PairJournal, bounded_file, read_json
 
-    journal = PairJournal(args.journal)
     try:
+        journal = PairJournal(args.journal, args.evidence_root)
         if args.operation == "register":
             result = journal.initialize(read_json(bounded_file(Path(args.spec))))
         elif args.operation == "prepare":
@@ -693,6 +693,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     journal = evaluation_commands.add_parser("prospective-journal", help="Seal paired first-pass read-only evidence")
     journal.add_argument("--journal", required=True, type=Path)
+    journal.add_argument("--evidence-root", type=Path, help="Common root for relative references in a multi-case export")
     operations = journal.add_subparsers(dest="operation", required=True)
     operations.add_parser("register").add_argument("--spec", required=True)
     for name in ("prepare", "run", "recover"):
