@@ -78,6 +78,16 @@ class ContextReviewReturnTest(unittest.TestCase):
                 self.assertEqual((48, 3) if judgment == 'unrelated' else (43, 8),
                                  (values['known_unrelated'], values['unclassified_context_count']))
 
+    def test_date_only_utc_return_preserves_precision(self):
+        with tempfile.TemporaryDirectory() as d:
+            request, req, _, _, result = self.fixture(Path(d))
+            result['reviewed_at_utc'] = '2026-11-18'
+            self.assertEqual(len(request['items']), len(validate_return(request, req['sha256'], result)))
+            for value in ('2026-02-30', '2026-11-18T08:00:00+08:00', '2026-11-18T00:00:00'):
+                result['reviewed_at_utc'] = value
+                with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'UTC review'):
+                    validate_return(request, req['sha256'], result)
+
     def test_wrong_identity_blob_scope_or_participation_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             request, req, _, _, result = self.fixture(Path(d))

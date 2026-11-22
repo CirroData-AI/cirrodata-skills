@@ -11,6 +11,7 @@ from cirrodata_skills.investigation_cycle import append_action, action_status
 from cirrodata_skills.investigation_guidance import investigation_guidance
 from cirrodata_skills.investigation_proposals import prepare_proposal
 from cirrodata_skills.investigation_session import inspect_next
+from cirrodata_skills.investigation_summary import summarize
 from cirrodata_skills.qualification import QualificationError
 from cirrodata_skills.repair_cycle_bootstrap import sha256_file
 from tests import test_investigation_proposals as fixtures
@@ -19,6 +20,37 @@ from scripts.validate_artifact_contract import validate_path
 
 
 class InvestigationSummaryTest(unittest.TestCase):
+    def test_proposal_order_requires_evidence_from_the_bound_problem(self):
+        def proposal(path, term):
+            return {'id': path, 'hypothesis_id': 'owner', 'purpose': 'Inspect candidate.',
+                    'fragment_request': {'fragments': [{'path': path, 'terms': [term], 'length': 4096}]}}
+
+        requests = [proposal('be/array_apply.cpp', 'apply'), proposal('fe/CreateTable.java', 'createTable'),
+                    proposal('fe/SubqueryToApply.java', 'LogicalApply'),
+                    proposal('suites/general.groovy', 'sample_func'),
+                    proposal('suites/test_sample_func.groovy', 'sample_func')]
+        resume = dict.fromkeys(('completed_rounds', 'charged_read_bytes', 'charged_cache_read_bytes',
+                               'unreported_read_bytes', 'remaining_read_bytes'), 0)
+        resume['status'] = 'ready'
+        feedback = {'source_binding': {}, 'next_requests': requests, 'problem_features': {
+            'direct_terms': ['sample_func'], 'operations': [
+                {'id': 'subquery', 'symbol_tokens': ['apply'], 'context_tokens': ['subquery'],
+                 'description_focus_match': True},
+                {'id': 'create', 'symbol_tokens': ['create'], 'context_tokens': ['table'],
+                 'description_focus_match': False},
+            ]}}
+        summary = summarize({'fragment_resume': resume, 'pending': None}, feedback, {},
+                            workspace='tmp', run_id='bound', source_path='source.json', source_sha256='hash')
+        choices = summary['next_requests']
+        self.assertEqual([requests[i]['id'] for i in (4, 2, 3, 0, 1)], [q['proposal_id'] for q in choices])
+        self.assertEqual(['named_target_and_anchor', 'operation_and_context', 'direct_anchor',
+                          'no_direct_problem_anchor', 'no_direct_problem_anchor'],
+                         [q['selection_evidence']['basis'] for q in choices])
+        self.assertEqual(['apply', 'subquery'], choices[1]['selection_evidence']['terms'])
+        self.assertEqual({r['id']: r['fragment_request'] for r in requests},
+                         {q['proposal_id']: q['fragment_request'] for q in choices})
+        self.assertEqual(resume['charged_read_bytes'], summary['cost']['charged_read_bytes'])
+
     def test_cli_summary_separates_read_text_from_caller_support_and_exact_next_requests(self):
         with tempfile.TemporaryDirectory(prefix='summary space ') as d:
             workspace, source, report = fixtures.InvestigationProposalTest().fixture(Path(d))

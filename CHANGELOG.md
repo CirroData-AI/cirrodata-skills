@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.0rc1 candidate - 2026-11-22
+
+- Prepare an experimental read-only investigation candidate. Summaries show why a file was selected, what was read, and which questions remain open.
+- Use a bounded source-search probe for a reported SQL session switch when the description supports it. Keep the existing source budgets and record follow-up reads separately.
+- Explain invalid fragment addresses in the CLI and document the byte-offset, line-anchor and text-occurrence request forms. Preserve the existing request validator and history bindings.
+- The stable release remains 0.17.0. Formal 0.18.0 acceptance and fresh approvals for this candidate remain pending.
+
 ## Unreleased
 
 - Complete bounded F1/F6 and F3–F5 investigation improvements without changing VERSION or v1 thresholds: retain the eight original-development hits and conservative noise bound 36/84, compact helper catalog output by 42.46%, navigate written qualified Groovy calls/declarations, and carry conditional SQL argument positions to an actually read execution-helper body. Freeze `d20e7c7b` with 1,158 tests, exact internal wheel/CLI/cache/resume acceptance and unchanged comparator evidence. Keep F2 stopped under its original budget/admission contract; followup reads do not become first-pass hits. Independent coverage/usefulness/domain evidence, whole-cohort quality, remote CI and new role approvals remain incomplete; continue internal use, with no 0.18.0/rc1 release.

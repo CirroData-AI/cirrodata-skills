@@ -121,7 +121,9 @@ class IndependentValidationTest(unittest.TestCase):
 
     def test_followup_insufficient_export_is_valid_but_never_promotes_quality(self):
         with tempfile.TemporaryDirectory() as folder:
-            root=Path(folder);_,result=self.review_fixture(root);trial.save(root/'return.json',result)
+            root=Path(folder);_,result=self.review_fixture(root)
+            result['reviewed_at_utc'] = '2026-11-18'
+            trial.save(root/'return.json',result)
             out=intake.consume(root,{'path':'request.json','sha256':trial.sha(root/'request.json')},
                               {'path':'return.json','sha256':trial.sha(root/'return.json')})
             self.assertEqual('actual_response_validated',out['status'])

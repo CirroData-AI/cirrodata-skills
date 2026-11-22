@@ -532,12 +532,26 @@ def command_replay_investigate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_fragment_command(args: argparse.Namespace, handler, *, action: bool = False) -> int:
+    require_caller_workspace(args.workspace)
+    workspace, request = Path(args.workspace), Path(args.request)
+    try:
+        result = handler(workspace, args.run_id, request, parent_sha256=args.parent_sha256,
+                         control_root=control_plane_root())
+    except QualificationError as exc:
+        if str(exc) == "invalid fragment fields":
+            from .fragment_cli_diagnostics import field_error_hint
+            hint = field_error_hint(workspace, args.run_id, request, action=action)
+            if hint:
+                raise QualificationError(f"{exc}: {hint}") from exc
+        raise
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
 def command_replay_fragments(args: argparse.Namespace) -> int:
     from .investigation_session import inspect_next
-    require_caller_workspace(args.workspace)
-    print(json.dumps(inspect_next(Path(args.workspace), args.run_id, Path(args.request),
-                                 parent_sha256=args.parent_sha256, control_root=control_plane_root()), indent=2, ensure_ascii=False))
-    return 0
+    return _run_fragment_command(args, inspect_next)
 
 
 def command_replay_fragment_status(args: argparse.Namespace) -> int:
@@ -550,11 +564,7 @@ def command_replay_fragment_status(args: argparse.Namespace) -> int:
 
 def command_replay_investigation_action(args: argparse.Namespace) -> int:
     from .investigation_cycle import append_action
-    require_caller_workspace(args.workspace)
-    print(json.dumps(append_action(Path(args.workspace), args.run_id, Path(args.request),
-                                 parent_sha256=args.parent_sha256, control_root=control_plane_root()),
-                     indent=2, ensure_ascii=False))
-    return 0
+    return _run_fragment_command(args, append_action, action=True)
 
 
 def command_replay_investigation_proposal(args: argparse.Namespace) -> int:

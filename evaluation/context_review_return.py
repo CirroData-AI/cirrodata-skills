@@ -6,9 +6,23 @@ import copy
 import datetime
 import json
 from pathlib import Path
+import re
 
 from evaluation.investigation_arms import BoundReader
 from evaluation.review_batches import fact, payload_digest, receipt_decisions
+
+
+def validate_reviewed_at_utc(value):
+    """Accept the stated UTC date or a full UTC time without inventing precision."""
+    try:
+        if isinstance(value, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', value):
+            datetime.date.fromisoformat(value)
+            return
+        reviewed = datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
+        if reviewed.utcoffset() != datetime.timedelta(0):
+            raise ValueError('UTC required')
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ValueError('explicit UTC review date or time required') from exc
 
 
 def validate_return(request, request_sha256, result):
@@ -26,12 +40,7 @@ def validate_return(request, request_sha256, result):
                 'prediction_sha256': request['frozen_prediction']['sha256']}
     if any(result.get(k) != v for k, v in bindings.items()):
         raise ValueError('context result identity or frozen binding drift')
-    try:
-        reviewed = datetime.datetime.fromisoformat(result['reviewed_at_utc'].replace('Z', '+00:00'))
-        if reviewed.utcoffset() != datetime.timedelta(0):
-            raise ValueError('UTC required')
-    except (AttributeError, TypeError, ValueError) as exc:
-        raise ValueError('explicit UTC review time required') from exc
+    validate_reviewed_at_utc(result['reviewed_at_utc'])
     expected_items = {r['path']: r for r in request['items']}
     items = result['items']
     if (not isinstance(items, list) or len(items) != len(expected_items)

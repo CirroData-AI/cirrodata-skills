@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from evaluation.context_review_return import validate_return
+from evaluation.context_review_return import validate_return, validate_reviewed_at_utc
 from evaluation.independent_trial import save, utc, operator_record
 from evaluation.investigation_arms import BoundReader
 from evaluation.review_batches import FLAGS
@@ -45,7 +45,7 @@ def consume(root, request_ref, result_ref):
                 or any(result[k] != request[k] for k in ('candidate_commit', 'case_id', 'baseline_commit', 'fragment'))
                 or result['source_evidence'] != request['source']):
             raise ValueError('actual independent followup export with exact bindings required')
-        utc(result['reviewed_at_utc'])
+        validate_reviewed_at_utc(result['reviewed_at_utc'])
         fragment = reader.read(request['fragment'])
         if (fragment['baseline_commit'] != request['baseline_commit']
                 or not any(all(f[k] == request['source'][k] for k in ('path', 'blob_id', 'excerpt_sha256'))
