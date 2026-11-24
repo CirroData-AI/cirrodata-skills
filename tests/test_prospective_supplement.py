@@ -13,14 +13,14 @@ from tests.prospective_source_fixture import revised_archives
 from tests.test_prospective_intake import batch_for, common as common, make_ref, stamp
 
 
-def make_supplement(common, *, products=None, old_product=None, fault=None):
+def make_supplement(common, *, products=None, old_product=None, fault=None, batch_id=supplement.BATCH_ID):
     evidence = common[0]
 
     def ref(name, data):
         return make_ref(evidence, name, data)
 
     old_ref, results_ref, products, protocol = batch_for(
-        common, batch_id=supplement.BATCH_ID, revised=True, products=products,
+        common, batch_id=batch_id, revised=True, products=products,
     )
     batch, results = evidence.read(old_ref), evidence.read(results_ref)
     old_rules = batch["sampling_lock"]
@@ -118,14 +118,14 @@ def make_supplement(common, *, products=None, old_product=None, fault=None):
                "issue_ids": list(range(1, 13)) + [999], "fixes": [key for row in legacy_rows for key in row["fixes"]]})
     reviews = ref("prior-ci-and-reviews.txt", b"synthetic exact-candidate review evidence")
     opening = ref("supplement-opening.json", {
-        "batch_id": supplement.BATCH_ID, "protocol": revision, "arms": batch["arms"], "seen_lock": seen, "prior": prior,
+        "batch_id": batch_id, "protocol": revision, "arms": batch["arms"], "seen_lock": seen, "prior": prior,
         "window_unopened": True, "selector_independent": True, "seen_history_verified": True, "candidate_ci_passed": True,
         "historical_regressions_passed": True, "independent_candidate_review_passed": True,
         "synthetic_verification_passed": True, "reviewer": "synthetic-opening-reviewer", "reviewed_at": stamp(.65),
         **dict.fromkeys(("candidate_ci", "historical_regressions", "independent_candidate_review", "synthetic_verification"), reviews),
     })
     lock = ref("supplement-lock.json", {
-        "format": "cirrodata.prospective-supplement-prelock/v1", "batch_id": supplement.BATCH_ID,
+        "format": "cirrodata.prospective-supplement-prelock/v1", "batch_id": batch_id,
         "scope": batch["scope"], "protocol": revision, "arms": batch["arms"], "query": supplement.QUERY,
         "closed_from": supplement.START, "closed_until": "2026-05-27T00:00:00Z" if fault == "window" else supplement.END,
         "quota": supplement.QUOTAS, "source_opened": False, "seats_locked": 0, "arms_started": 0,
@@ -153,7 +153,7 @@ def make_supplement(common, *, products=None, old_product=None, fault=None):
                 original = evidence.read(row["qualification"])
                 review = {
                     **{key: original[key] for key in ("issue", "route", "initial_title_sha256", "initial_body_sha256")},
-                    "batch_id": supplement.BATCH_ID, "reason": reason, "basis": basis,
+                    "batch_id": batch_id, "reason": reason, "basis": basis,
                     "independent": True, "saw_predictions": False, "reviewer": "synthetic-source-reviewer",
                     "reviewed_at": stamp(.9), "evidence": [reviews],
                     "disagreement_resolved": not disputed,
@@ -177,7 +177,7 @@ def make_supplement(common, *, products=None, old_product=None, fault=None):
             original = ref("prior-labels/no-test.json", preseat)
         row.update(source_eligibility="eligible", measurement_eligibility=measurement, basis="synthetic adjudication",
                    measurement_review=ref(f"measurement/{cid}.json", {
-            "batch_id": supplement.BATCH_ID, "qualification": row["qualification"],
+            "batch_id": batch_id, "qualification": row["qualification"],
             "decision": measurement, "independent": True, "saw_predictions": False,
             "disagreement_resolved": True, "reviewed_at": stamp(.9), "reviewer": "synthetic-measurement-reviewer",
             "unresolved_disagreement": cid == "syn-gap" and fault == "measurement_receipt_contradicts",

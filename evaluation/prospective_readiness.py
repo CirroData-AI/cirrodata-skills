@@ -23,10 +23,12 @@ IMPLEMENTATION_FILES = ("evaluation/prospective_quality.py", "evaluation/investi
                         "evaluation/prospective_readiness.py", "scripts/release_readiness.py")
 
 
-def implementation(root, *, revised=False, supplement=False):
-    files = IMPLEMENTATION_FILES + (("evaluation/prospective_source.py",) if revised or supplement else ())
-    if supplement:
+def implementation(root, *, revised=False, supplement=False, linked_fix=False):
+    files = IMPLEMENTATION_FILES + (("evaluation/prospective_source.py",) if revised or supplement or linked_fix else ())
+    if supplement or linked_fix:
         files += ("evaluation/prospective_supplement.py",)
+    if linked_fix:
+        files += ("evaluation/prospective_linked_fix.py", "evaluation/linked_fix_source.py", "evaluation/linked_fix_isolation.py")
     return {path: sha256_file(root / path) for path in files}
 
 
@@ -53,14 +55,17 @@ def verify_product(evidence, reference, root, exact):
             "unsupported prospective product profile")
     require(product["protocol"]["sha256"] == PROTOCOL_SHA, "prospective protocol hash mismatch")
     evidence.read(product["protocol"], raw=True)
-    from evaluation import prospective_source, prospective_supplement
+    from evaluation import prospective_linked_fix, prospective_source, prospective_supplement
 
     revision = product.get("sampling_revision")
     supplemental = revision is not None and revision.get("sha256") == prospective_supplement.REVISION_SHA
+    linked = revision is not None and revision.get("sha256") == prospective_linked_fix.REVISION_SHA
     if revision is not None:
-        verifier = prospective_supplement if supplemental else prospective_source
-        verifier.verify_revision(evidence, revision)
-    require(product["implementation"] == implementation(root, revised=revision is not None, supplement=supplemental),
+        verifiers = {prospective_supplement.REVISION_SHA: prospective_supplement,
+                     prospective_linked_fix.REVISION_SHA: prospective_linked_fix}
+        verifiers.get(revision["sha256"], prospective_source).verify_revision(evidence, revision)
+    require(product["implementation"] == implementation(root, revised=revision is not None,
+                                                        supplement=supplemental, linked_fix=linked),
             "running assessment implementation differs")
     actual = {arm: identity(evidence, product["arms"][arm], exact if arm == "candidate" else None) for arm in ARMS}
     if product["scope"] == "prospective":

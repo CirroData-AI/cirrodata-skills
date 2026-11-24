@@ -416,8 +416,8 @@ def verify_sampling(evidence, claim, seats, lock_at):
                 "locked seat differs from source inventory")
 
 
-def batch_inputs(evidence, claim):
-    from evaluation import prospective_supplement as supplement
+def batch_inputs(evidence, claim, *, nomination_only=False):
+    from evaluation import prospective_linked_fix as linked_fix, prospective_supplement as supplement
 
     require(claim["format"] == "cirrodata.prospective-batch/v1" and claim["profile"] == PROFILE
             and claim["protocol"]["sha256"] == PROTOCOL_SHA and claim["scope"] in ("synthetic", "prospective"),
@@ -436,9 +436,14 @@ def batch_inputs(evidence, claim):
     lock_at = timestamp(claim["locked_at"])
     seats = by_case(claim["cases"])
     revised = claim.get("sampling_revision", {}).get("sha256") == supplement.REVISION_SHA
-    require(revised == (claim["batch_id"] == supplement.BATCH_ID), "supplement batch or revision cannot be substituted")
+    linked = claim.get("sampling_revision", {}).get("sha256") == linked_fix.REVISION_SHA
+    require(revised == (claim["batch_id"] == supplement.BATCH_ID) and
+            linked == (claim["batch_id"] == linked_fix.BATCH_ID), "supplement batch or revision cannot be substituted")
+    require(not nomination_only or linked, "source-only entry belongs to the linked-fix protocol")
     sampling = None
-    if revised:
+    if linked:
+        sampling = linked_fix.verify_sampling(evidence, claim, seats, lock_at, DOMAINS, nomination_only=nomination_only)
+    elif revised:
         sampling = supplement.verify_sampling(evidence, claim, seats, lock_at, DOMAINS)
     else:
         verify_sampling(evidence, claim, seats, lock_at)
@@ -447,24 +452,43 @@ def batch_inputs(evidence, claim):
     return seats, lock_at, payload_hashes, sampling
 
 
-def verify_lock(evidence, claim_ref, labels_ref):
-    """Readonly verification of the approved supplement prerequisites before paired release."""
-    from evaluation import prospective_supplement as supplement
+def verify_source_lock(evidence, claim_ref):
+    claim = evidence.read(claim_ref)
+    _, _, _, report = batch_inputs(evidence, claim, nomination_only=True)
+    evidence.verify()
+    return {"format": "cirrodata.linked-fix-source-check/v1", "batch": claim_ref, "scope": claim["scope"],
+            "automatic_mutation_authorized": False, **report}
+
+
+def verify_lock(evidence, claim_ref, labels_ref, run_ref=None):
+    """Read-only joint verification; linked-fix run approval remains separately bound."""
+    from evaluation import prospective_linked_fix as linked_fix, prospective_supplement as supplement
+    from cirrodata_skills.prospective_journal import now
 
     claim = evidence.read(claim_ref)
     seats, lock_at, _, sampling = batch_inputs(evidence, claim)
     require(sampling is not None, "joint label preflight requires the approved 9+3 revision")
-    labels, _ = supplement.verify_label_seal(evidence, claim, claim_ref, seats, sampling, labels_ref, lock_at)
+    is_linked = claim["sampling_revision"]["sha256"] == linked_fix.REVISION_SHA
+    verifier = linked_fix if is_linked else supplement
+    labels, sealed = verifier.verify_label_seal(evidence, claim, claim_ref, seats, sampling, labels_ref, lock_at)
+    extra = {}
+    if is_linked:
+        extra = {"run_gate": run_ref, "run_gate_verified": run_ref is not None,
+                 "approved_to_start": run_ref is not None and claim["scope"] == "prospective"}
+        if run_ref is not None:
+            linked_fix.verify_run_gate(evidence, claim, claim_ref, labels_ref, sealed, run_ref, seats, timestamp(now()))
+    else:
+        require(run_ref is None, "old protocol cannot consume the new run gate")
     evidence.verify()
     return {"format": "cirrodata.prospective-preflight/v1", "status": "verified",
             "batch": claim_ref, "labels": labels_ref, "scope": claim["scope"],
             "registered_seats": len(seats), "sealed_at": labels["sealed_at"],
-            "strata": sampling["strata"], "automatic_mutation_authorized": False}
+            "strata": sampling["strata"], "automatic_mutation_authorized": False, **extra}
 
 
 def evaluate(evidence, claim_ref, results_ref):
     """The batch lock is the denominator. Preserve every seat and every blocking reason."""
-    from evaluation import prospective_supplement as supplement
+    from evaluation import prospective_linked_fix as linked_fix, prospective_supplement as supplement
 
     claim, results = evidence.read(claim_ref), evidence.read(results_ref)
     require(results["format"] == "cirrodata.prospective-results/v1" and results["batch"] == claim_ref,
@@ -476,11 +500,18 @@ def evaluate(evidence, claim_ref, results_ref):
     require(set(entries) <= set(seats), "foreign or substituted seat")
     require((sampling is not None) == ("label_lock" in results), "mixed or missing joint label seal")
     joint, joint_sealed_at = None, None
+    is_linked = claim.get("sampling_revision", {}).get("sha256") == linked_fix.REVISION_SHA
+    require(is_linked == ("run_gate" in results), "linked-fix results require a separately approved isolation run gate")
     if sampling is not None:
-        joint, joint_sealed_at = supplement.verify_label_seal(
+        verifier = linked_fix if is_linked else supplement
+        joint, joint_sealed_at = verifier.verify_label_seal(
             evidence, claim, claim_ref, seats, sampling, results["label_lock"], lock_at,
         )
         require(joint_sealed_at <= sealed_at, "results predate joint seal")
+        if is_linked:
+            joint_sealed_at = linked_fix.verify_run_gate(
+                evidence, claim, claim_ref, results["label_lock"], joint_sealed_at, results["run_gate"], seats, sealed_at,
+            )
     indexes = FrozenIndexes(evidence)
     rows, scored, gaps = [], [], []
     for cid, seat in seats.items():
@@ -563,6 +594,9 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--results")
     mode.add_argument("--verify-label-lock")
+    mode.add_argument("--verify-source-lock", action="store_true")
+    parser.add_argument("--run-gate")
+    parser.add_argument("--run-gate-sha256")
     parser.add_argument("--results-sha256")
     parser.add_argument("--label-lock-sha256")
     parser.add_argument("--output", type=Path, required=True)
@@ -571,17 +605,25 @@ def main():
         parser.error("--results requires --results-sha256")
     if args.verify_label_lock and (not args.label_lock_sha256 or args.results_sha256):
         parser.error("--verify-label-lock requires --label-lock-sha256")
+    if bool(args.run_gate) != bool(args.run_gate_sha256) or (args.run_gate and not args.verify_label_lock):
+        parser.error("--run-gate and --run-gate-sha256 require --verify-label-lock")
     try:
         evidence, batch = Evidence(args.evidence), {"path": args.batch, "sha256": args.batch_sha256}
-        if args.verify_label_lock:
-            report = verify_lock(evidence, batch, {"path": args.verify_label_lock, "sha256": args.label_lock_sha256})
+        if args.verify_source_lock:
+            report = verify_source_lock(evidence, batch)
+            code = 0 if report["status"] == "nominated" else 2
+        elif args.verify_label_lock:
+            run = {"path": args.run_gate, "sha256": args.run_gate_sha256} if args.run_gate else None
+            report = verify_lock(evidence, batch, {"path": args.verify_label_lock, "sha256": args.label_lock_sha256}, run)
             code = 0
         else:
             report = evaluate(evidence, batch, {"path": args.results, "sha256": args.results_sha256})
             code = {"passed": 0, "failed": 1, "blocked": 2}[report["status"]]
     except ERRORS as exc:
         kind = "preflight" if args.verify_label_lock else "quality"
-        report = {"format": f"cirrodata.prospective-{kind}/v1", "profile": PROFILE, "status": "blocked",
+        report_format = ("cirrodata.linked-fix-source-check/v1" if args.verify_source_lock
+                         else f"cirrodata.prospective-{kind}/v1")
+        report = {"format": report_format, "profile": PROFILE, "status": "blocked",
                   "attempt_denominator": SCORED_SEATS, "gaps": [str(exc)]}
         code = 2
     seal(args.output, report)

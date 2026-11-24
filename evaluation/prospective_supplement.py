@@ -184,7 +184,12 @@ def verify_opening(evidence, claim, prelock_ref, lock_at):
         evidence.read(opening["candidate_ci"], raw=True)
     for key in ("historical_regressions", "independent_candidate_review", "synthetic_verification"):
         evidence.read(opening[key], raw=True)
-    old = evidence.read(prelock["prior"])
+    return prelock, opened, verify_retained_product(evidence, claim, prelock["prior"])
+
+
+def verify_retained_product(evidence, claim, prior_ref):
+    real = claim["scope"] == "prospective"
+    old = evidence.read(prior_ref)
     require(old["prior_batch_id"] == PRIOR_BATCH and old["format"] == "cirrodata.prospective-retained/v1"
             and old["original_locked_seats"] == 0 and old["original_first_attempts"] == dict.fromkeys(ARMS, 0)
             and old["baseline"] == claim["arms"]["baseline"], "retained batch or baseline drift")
@@ -203,7 +208,7 @@ def verify_opening(evidence, claim, prelock_ref, lock_at):
     previous = wheel_payload_digest(evidence.read(old["wheel"], raw=True))
     current = wheel_payload_digest(evidence.read(claim["arm_artifacts"]["candidate"], raw=True))
     require(previous == current, "repackaged retrieval/index wheel payload differs")
-    return prelock, opened, old
+    return old
 
 
 def undisputed(record):
@@ -243,11 +248,7 @@ def verify_exclusion(evidence, item, source, claim, exported_at, lock_at):
         evidence.read(ref, raw=True)
 
 
-def verify_sampling(evidence, claim, seats, lock_at, domains):
-    verify_revision(evidence, claim["sampling_revision"])
-    ref = claim["sampling_lock"]
-    prelock, opened, old = verify_opening(evidence, claim, ref, lock_at)
-    require(prelock["domains"] == list(domains), "supplement changed the domain vocabulary")
+def verify_retained(evidence, claim, prelock, opened, old, domains):
     prior_rules = evidence.read(old["sampling_lock"])
     prior_inventory = evidence.read(old["source_inventory"])
     require(timestamp(prior_rules["closed_from"]) == timestamp(END)
@@ -288,6 +289,18 @@ def verify_sampling(evidence, claim, seats, lock_at, domains):
         verify_retained_original(evidence, row, original_bindings[case_id], original_date)
         retained[case_id] = row
         require(fixes(row) <= occupied_fixes, "retained fix keys missing from exposure lock")
+
+    return retained, occupied, occupied_fixes, original_scope, len(original)
+
+
+def verify_sampling(evidence, claim, seats, lock_at, domains):
+    verify_revision(evidence, claim["sampling_revision"])
+    ref = claim["sampling_lock"]
+    prelock, opened, old = verify_opening(evidence, claim, ref, lock_at)
+    require(prelock["domains"] == list(domains), "supplement changed the domain vocabulary")
+    retained, occupied, occupied_fixes, original_scope, original_count = verify_retained(
+        evidence, claim, prelock, opened, old, domains,
+    )
 
     inventory = evidence.read(claim["source_inventory"])
     exported_at = timestamp(inventory["exported_at"])
@@ -371,16 +384,17 @@ def verify_sampling(evidence, claim, seats, lock_at, domains):
     return {
         "retained": retained, "selected": selected, "prelock": prelock, "original_confirmation_scope": original_scope,
         "strata": {
-            "retained": {"archived": len(original), "locked_seats": 9,
-                         "unretained_source": len(original) - 9, "original_nominations": 12,
-                         "original_unnominated": len(original) - 12, "original_measurement_gaps": 3},
+            "retained": {"archived": original_count, "locked_seats": 9,
+                         "unretained_source": original_count - 9, "original_nominations": 12,
+                         "original_unnominated": original_count - 12, "original_measurement_gaps": 3},
             "supplement": {"archived": len(archives), "locked_seats": 3, "eligibility_counts": dict(counts),
                            "domain_eligibility_counts": {domain: dict(stats) for domain, stats in by_domain.items()}},
         },
     }
 
 
-def verify_label_seal(evidence, claim, claim_ref, seats, sampling, labels_ref, lock_at):
+def verify_label_seal(evidence, claim, claim_ref, seats, sampling, labels_ref, lock_at,
+                      *, format_name="cirrodata.prospective-supplement-labels/v1"):
     """Validate the joint label/index seal before individual releases can count."""
     from evaluation.prospective_quality import (
         FrozenIndexes, approved_label, independent_review, tree_blobs, verify_label_duties,
@@ -388,7 +402,7 @@ def verify_label_seal(evidence, claim, claim_ref, seats, sampling, labels_ref, l
 
     labels = evidence.read(labels_ref)
     sealed = timestamp(labels["sealed_at"])
-    require(labels["format"] == "cirrodata.prospective-supplement-labels/v1"
+    require(labels["format"] == format_name
             and labels["batch"] == claim_ref and labels["arms"] == claim["arms"]
             and lock_at <= sealed and labels["labels"].keys() == seats.keys(), "joint labels missing or from another batch")
     confirmation = evidence.read(labels["retained_confirmation"])
