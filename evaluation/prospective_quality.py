@@ -110,6 +110,11 @@ def independent_review(value, *, role):
 
 def approved_label(label, seat, tree, claim):
     when = independent_review(label, role="label")
+    verify_label_duties(label, seat, tree, claim)
+    return when
+
+
+def verify_label_duties(label, seat, tree, claim):
     require(seat["case_id"] == label["case_id"] and label["domain"] == seat["domain"]
             and label["problem_family"] == seat["problem_family"] and label["doris_tree"] == seat["doris_tree"]
             and label["input_sha256"] == seat["input_sha256"]
@@ -129,7 +134,6 @@ def approved_label(label, seat, tree, claim):
         require(all(path in tree and label["source_blobs"].get(path) == tree[path] for path in paths),
                 "label path/blob differs from the exact Git tree")
     require(label["scope"] == claim["scope"], "label scope differs from the batch")
-    return when
 
 
 def first_pass(evidence, locked, publish, arm, prepared, release):
@@ -286,7 +290,7 @@ def summarize_released_failure(evidence, locked, publish, release):
     raise BlockedPair("paired first pass blocked; " + "; ".join(reason), details)
 
 
-def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes, sealed_at):
+def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes, sealed_at, *, joint_sealed_at=None):
     locked = evidence.read(entry["case"])
     require(all(locked[field] == seat[field] for field in ("case_id", "doris_commit", "doris_tree",
                 "input_sha256", "index_sha256", "index_config_sha256", "query"))
@@ -308,6 +312,8 @@ def score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes, s
     release = verify_release(evidence, publish["release"], locked)
     require(release["case"] == entry["case"] and all(release["arms"][arm]["path"] == path + arm + "/first/prepared.json"
                                                     for arm in ARMS), "pair metadata path drift")
+    require(joint_sealed_at is None or joint_sealed_at <= timestamp(release["released_at"]),
+            "first-pass release predates the joint twelve-seat label seal")
     if publish.get("status") == "blocked_after_release":
         summarize_released_failure(evidence, locked, publish, release)
     require(publish.get("status", "published") == "published", "unknown publication state")
@@ -410,15 +416,13 @@ def verify_sampling(evidence, claim, seats, lock_at):
                 "locked seat differs from source inventory")
 
 
-def evaluate(evidence, claim_ref, results_ref):
-    """The batch lock is the denominator. Preserve every seat and every blocking reason."""
-    claim, results = evidence.read(claim_ref), evidence.read(results_ref)
+def batch_inputs(evidence, claim):
+    from evaluation import prospective_supplement as supplement
+
     require(claim["format"] == "cirrodata.prospective-batch/v1" and claim["profile"] == PROFILE
             and claim["protocol"]["sha256"] == PROTOCOL_SHA and claim["scope"] in ("synthetic", "prospective"),
             "unknown or mixed evaluation profile")
     evidence.read(claim["protocol"], raw=True)
-    require(results["format"] == "cirrodata.prospective-results/v1" and results["batch"] == claim_ref,
-            "returns do not bind the batch lock")
     require(set(claim["arms"]) == set(ARMS), "two isolated arm identities required")
     for item in claim["arms"].values():
         validate_identity(item)
@@ -430,13 +434,53 @@ def evaluate(evidence, claim_ref, results_ref):
         require(ref["sha256"] == claim["arms"][arm]["wheel_sha256"], "archived wheel identity differs")
         payload_hashes[arm] = wheel_payload_digest(evidence.read(ref, raw=True))
     lock_at = timestamp(claim["locked_at"])
-    sealed_at = timestamp(results["sealed_at"])
-    require(sealed_at >= lock_at, "batch result seal predates inputs")
-    seats, entries = by_case(claim["cases"]), by_case(results["cases"])
-    verify_sampling(evidence, claim, seats, lock_at)
-    require(set(entries) <= set(seats), "foreign or substituted seat")
+    seats = by_case(claim["cases"])
+    revised = claim.get("sampling_revision", {}).get("sha256") == supplement.REVISION_SHA
+    require(revised == (claim["batch_id"] == supplement.BATCH_ID), "supplement batch or revision cannot be substituted")
+    sampling = None
+    if revised:
+        sampling = supplement.verify_sampling(evidence, claim, seats, lock_at, DOMAINS)
+    else:
+        verify_sampling(evidence, claim, seats, lock_at)
     require(len({(seat["doris_commit"], seat["input_sha256"]) for seat in seats.values()}) == len(seats),
             "duplicate locked input identity")
+    return seats, lock_at, payload_hashes, sampling
+
+
+def verify_lock(evidence, claim_ref, labels_ref):
+    """Readonly verification of the approved supplement prerequisites before paired release."""
+    from evaluation import prospective_supplement as supplement
+
+    claim = evidence.read(claim_ref)
+    seats, lock_at, _, sampling = batch_inputs(evidence, claim)
+    require(sampling is not None, "joint label preflight requires the approved 9+3 revision")
+    labels, _ = supplement.verify_label_seal(evidence, claim, claim_ref, seats, sampling, labels_ref, lock_at)
+    evidence.verify()
+    return {"format": "cirrodata.prospective-preflight/v1", "status": "verified",
+            "batch": claim_ref, "labels": labels_ref, "scope": claim["scope"],
+            "registered_seats": len(seats), "sealed_at": labels["sealed_at"],
+            "strata": sampling["strata"], "automatic_mutation_authorized": False}
+
+
+def evaluate(evidence, claim_ref, results_ref):
+    """The batch lock is the denominator. Preserve every seat and every blocking reason."""
+    from evaluation import prospective_supplement as supplement
+
+    claim, results = evidence.read(claim_ref), evidence.read(results_ref)
+    require(results["format"] == "cirrodata.prospective-results/v1" and results["batch"] == claim_ref,
+            "returns do not bind the batch lock")
+    seats, lock_at, payload_hashes, sampling = batch_inputs(evidence, claim)
+    sealed_at = timestamp(results["sealed_at"])
+    require(sealed_at >= lock_at, "batch result seal predates inputs")
+    entries = by_case(results["cases"])
+    require(set(entries) <= set(seats), "foreign or substituted seat")
+    require((sampling is not None) == ("label_lock" in results), "mixed or missing joint label seal")
+    joint, joint_sealed_at = None, None
+    if sampling is not None:
+        joint, joint_sealed_at = supplement.verify_label_seal(
+            evidence, claim, claim_ref, seats, sampling, results["label_lock"], lock_at,
+        )
+        require(joint_sealed_at <= sealed_at, "results predate joint seal")
     indexes = FrozenIndexes(evidence)
     rows, scored, gaps = [], [], []
     for cid, seat in seats.items():
@@ -445,7 +489,12 @@ def evaluate(evidence, claim_ref, results_ref):
                     and seat["assistance"] == "autonomous" and seat["unresolved_disagreement"] is False,
                     "locked seat lacks autonomous eligibility")
             require(cid in entries, "missing first-pass pair or label")
-            row = score_case(evidence, indexes, seat, entries[cid], claim, lock_at, payload_hashes, sealed_at)
+            entry = entries[cid]
+            if joint is not None:
+                require(all(entry[key] == joint["labels"][cid][key] for key in ("indexes", "tree", "label")),
+                        "result label, index or tree differs from the joint seal")
+            row = score_case(evidence, indexes, seat, entry, claim, lock_at, payload_hashes, sealed_at,
+                             joint_sealed_at=joint_sealed_at)
             scored.append(row)
             rows.append(row)
         except ERRORS as exc:
@@ -488,12 +537,18 @@ def evaluate(evidence, claim_ref, results_ref):
     indexes.reverify()
     evidence.verify()
     status = "blocked" if gaps else ("passed" if all(checks.values()) else "failed")
+    strata = {}
+    if sampling is not None:
+        for row in rows:
+            row["stratum"] = "retained" if row["case_id"] in sampling["retained"] else "supplement"
+        strata = {"sampling_revision": claim["sampling_revision"], "label_lock": results["label_lock"],
+                  "strata": supplement.summarize(rows, sampling)}
     return {"format": "cirrodata.prospective-quality/v1", "profile": PROFILE, "protocol_sha256": PROTOCOL_SHA,
             "batch": claim_ref, "results": results_ref, "scope": claim["scope"], "status": status,
             "attempt_denominator": SCORED_SEATS, "registered_seats": len(seats), "scored": len(scored),
             "domain_counts": dict(sorted(coverage.items())), "metrics": metrics, "checks": checks,
             "rule_uncovered_families": families, "useful_rule_uncovered_families": useful,
-            "cross_layer_families": cross, "gaps": gaps, "cases": rows, "automatic_mutation_authorized": False}
+            "cross_layer_families": cross, "gaps": gaps, "cases": rows, "automatic_mutation_authorized": False, **strata}
 
 
 def main():
@@ -505,16 +560,28 @@ def main():
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--batch", required=True)
     parser.add_argument("--batch-sha256", required=True)
-    parser.add_argument("--results", required=True)
-    parser.add_argument("--results-sha256", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--results")
+    mode.add_argument("--verify-label-lock")
+    parser.add_argument("--results-sha256")
+    parser.add_argument("--label-lock-sha256")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.results and (not args.results_sha256 or args.label_lock_sha256):
+        parser.error("--results requires --results-sha256")
+    if args.verify_label_lock and (not args.label_lock_sha256 or args.results_sha256):
+        parser.error("--verify-label-lock requires --label-lock-sha256")
     try:
-        report = evaluate(Evidence(args.evidence), {"path": args.batch, "sha256": args.batch_sha256},
-                          {"path": args.results, "sha256": args.results_sha256})
-        code = {"passed": 0, "failed": 1, "blocked": 2}[report["status"]]
+        evidence, batch = Evidence(args.evidence), {"path": args.batch, "sha256": args.batch_sha256}
+        if args.verify_label_lock:
+            report = verify_lock(evidence, batch, {"path": args.verify_label_lock, "sha256": args.label_lock_sha256})
+            code = 0
+        else:
+            report = evaluate(evidence, batch, {"path": args.results, "sha256": args.results_sha256})
+            code = {"passed": 0, "failed": 1, "blocked": 2}[report["status"]]
     except ERRORS as exc:
-        report = {"format": "cirrodata.prospective-quality/v1", "profile": PROFILE, "status": "blocked",
+        kind = "preflight" if args.verify_label_lock else "quality"
+        report = {"format": f"cirrodata.prospective-{kind}/v1", "profile": PROFILE, "status": "blocked",
                   "attempt_denominator": SCORED_SEATS, "gaps": [str(exc)]}
         code = 2
     seal(args.output, report)

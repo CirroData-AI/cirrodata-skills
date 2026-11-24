@@ -14,20 +14,21 @@ FORM = "\n".join(
 )
 
 
-def revised_archives(evidence, save, official, sampling, inventory, stamp, *, fault=None):
+def revised_archives(evidence, save, official, sampling, inventory, stamp, *, fault=None, directory="revised", query=ARCHIVE_QUERY,
+                     start_date="2026-05-26T00:00:00Z", end_date="2026-08-24T00:00:00Z",
+                     close=CLOSE, created=CREATED, rename=RENAME):
     def ref(name, data):
-        return save(evidence, "revised/" + name, data)
+        return save(evidence, directory + "/" + name, data)
 
     approved = Path(__file__).resolve().parents[1] / "evaluation/protocols/doris-source-qualification-8453b9f1.md"
     revision = ref("approved.md", approved.read_bytes())
     assert revision["sha256"] == REVISION_SHA
-    start, end = "2026-05-26T00:00:00Z", "2026-08-24T00:00:00Z"
     form = {"title": "[Bug] ", "body": [{"type": "textarea", "attributes": {"label": heading},
                                          "validations": {"required": True}} for heading in HEADINGS]}
     original = {
         "original_rules": ref("original-rules.json", {"approved_revision_sha256": REVISION_SHA,
-            "protocol_sha256": PROTOCOL_SHA, "query": ARCHIVE_QUERY, "bug_labels_any": LABELS,
-            "window_utc": {"start_inclusive": start, "end_exclusive": end}, "domains": sampling["domains"],
+            "protocol_sha256": PROTOCOL_SHA, "query": query, "bug_labels_any": LABELS,
+            "window_utc": {"start_inclusive": start_date, "end_exclusive": end_date}, "domains": sampling["domains"],
             "quota": {"per_domain": 2, "domains": 6, "total": 12}}),
         "form": ref("form.json", {"encoding": "base64", "content": base64.b64encode(json_bytes(form)).decode()}),
         "seen": ref("seen.json", {"recorded_utc": stamp(-20), "issue_numbers": [999]}),
@@ -40,12 +41,12 @@ def revised_archives(evidence, save, official, sampling, inventory, stamp, *, fa
         "bindings": {"prelock/approved-revision.md": REVISION_SHA,
                      **{"prelock/" + filenames[k]: v["sha256"] for k, v in original.items()}}})
     sampling.pop("bug_label")
-    sampling.update(query=ARCHIVE_QUERY, closed_from=start, closed_until=end, locked_at=stamp(-10),
+    sampling.update(query=query, closed_from=start_date, closed_until=end_date, locked_at=stamp(-10),
                     revised_public_source=original)
     rest, histories = [], {}
     for row in official:
         number = row["issue"]
-        row.update(closed_at=CLOSE, labels=["BuG/AsAn"] if number % 2 else [])
+        row.update(closed_at=close, labels=["BuG/AsAn"] if number % 2 else [])
         if fault == "shortfall" and number == 12:
             row.update(decision="excluded", basis="synthetic exclusion")
         title = ("Defect report without a prefix" if number % 2 else "[Bug] Counter defect")
@@ -61,16 +62,16 @@ def revised_archives(evidence, save, official, sampling, inventory, stamp, *, fa
         if fault == "fictional_label" and number == 2:
             row["labels"] = ["kind/fix"]
         url = f"https://github.com/apache/doris/issues/{number}"
-        rest.append({"number": number, "created_at": CREATED, "closed_at": CLOSE, "state": "closed",
+        rest.append({"number": number, "created_at": created, "closed_at": close, "state": "closed",
                      "url": f"https://api.github.com/repos/apache/doris/issues/{number}", "html_url": url,
                      "title": renamed_title, "labels": raw_labels})
-        renames = [] if number != 2 else [{"createdAt": RENAME, "previousTitle": original_title, "currentTitle": renamed_title}]
+        renames = [] if number != 2 else [{"createdAt": rename, "previousTitle": original_title, "currentTitle": renamed_title}]
         paginated = lambda nodes: {"totalCount": len(nodes), "pageInfo": {"hasNextPage": False}, "nodes": nodes}
         edits = [] if fault != "missing_initial" or number != 2 else [
-            {"editedAt": RENAME, "deletedAt": None, "diff": body}]
+            {"editedAt": rename, "deletedAt": None, "diff": body}]
         histories[f"i{number}"] = {"number": number, "url": url, "title": renamed_title, "body": body,
-            "createdAt": CREATED, "closedAt": CLOSE, "timelineItems": paginated(renames), "userContentEdits": paginated(edits),
-            "includesCreatedEdit": False, "lastEditedAt": RENAME if edits else None}
+            "createdAt": created, "closedAt": close, "timelineItems": paginated(renames), "userContentEdits": paginated(edits),
+            "includesCreatedEdit": False, "lastEditedAt": rename if edits else None}
         raw = evidence.reference(evidence.root / row["case_id"] / "input.original")
         row["qualification"] = ref(f"qualified-{number}.json", {"issue": number, "route": "label" if number % 2 else "form",
             "initial_title_sha256": digest(title.encode()), "initial_body_sha256": digest(body.encode()),
@@ -90,12 +91,12 @@ def revised_archives(evidence, save, official, sampling, inventory, stamp, *, fa
 
     nums = [row["issue"] for row in official]
     pages = [response("search", {"total_count": len(rest), "items": rest, "incomplete_results": False},
-                      start=stamp(-9), end=stamp(-8), query=ARCHIVE_QUERY, page=1,
-                      params=[f"q={ARCHIVE_QUERY}", "sort=updated", "order=asc", "per_page=100", "page=1"],
+                      start=stamp(-9), end=stamp(-8), query=query, page=1,
+                      params=[f"q={query}", "sort=updated", "order=asc", "per_page=100", "page=1"],
                       incomplete_results=False, total_count=len(rest), item_count=len(rest))]
     aliases = " ".join(f"i{n}: issue(number: {n}) {{ title }}" for n in nums)
     timelines = [response("creation", {"data": {"repository": histories}}, start=stamp(-7), end=stamp(-6),
                           endpoint="POST /graphql", numbers=nums,
                           query='query { repository(owner: "apache", name: "doris") {' + aliases + '} }')]
-    inventory.update(query=ARCHIVE_QUERY, pages=pages, creation_history=timelines)
+    inventory.update(query=query, pages=pages, creation_history=timelines)
     return revision

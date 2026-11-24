@@ -76,11 +76,11 @@ def fake_command(journal, folder, stage, argv, fd=0, *, install=None, release=No
     return record
 
 
-def stage_pair(common, case_id="syn-001", *, identity=None, targets=None, payloads=None):
+def stage_pair(common, case_id="syn-001", *, identity=None, targets=None, payloads=None, batch_id="batch-synthetic"):
     top, repo, index, exact, blobs = common
     journal = PairJournal(top.root / case_id, export_root=top.root)
     input_raw = f"Synthetic adjustment of sample_value for case {case_id}\n".encode()
-    case = {**exact, "case_id": case_id, "batch_id": "batch-synthetic", "query": "Synthetic sample_value calculation",
+    case = {**exact, "case_id": case_id, "batch_id": batch_id, "query": "Synthetic sample_value calculation",
             "profile": PROFILE, "protocol_sha256": PROTOCOL_SHA, "scope": "synthetic", "limits": LIMITS,
             "repo": str(repo), "index": str(index), "input_sha256": digest(input_raw),
             "arms": {arm: {**(identity or {}).get(arm, {"commit": "1" * 40, "version": "0.18.fixture"}),
@@ -244,7 +244,7 @@ def identity_for(evidence, arm, commit):
             "wheel": wheel, "manifest": manifest}
 
 
-def batch_for(common, *, hits=10, empty=False, products=None, revised=False, fault=None):
+def batch_for(common, *, hits=10, empty=False, products=None, revised=False, fault=None, batch_id="batch-synthetic"):
     evidence, _, index, exact, blobs = common
     if products is None:
         products = {arm: identity_for(evidence, arm, str(n + 1) * 40) for n, arm in enumerate(ARMS)}
@@ -255,7 +255,7 @@ def batch_for(common, *, hits=10, empty=False, products=None, revised=False, fau
     official, seats, results = [], [], []
     for number in range(12):
         cid = f"syn-{number:03}"
-        journal, case = stage_pair(common, cid, identity=identities, payloads=payloads)
+        journal, case = stage_pair(common, cid, identity=identities, payloads=payloads, batch_id=batch_id)
         published = finish_pair(common, journal, case, hit=number < hits, empty=empty)
         seat = {key: case[key] for key in ("case_id", "doris_commit", "doris_tree", "input_sha256", "query",
                                              "index_config_sha256", "index_sha256")}
@@ -298,7 +298,7 @@ def batch_for(common, *, hits=10, empty=False, products=None, revised=False, fau
     sampling = make_ref(evidence, "sampling.json", rules)
     inventory = make_ref(evidence, "inventory.json", dict(inventory_body, sampling_lock=sampling))
     claim = make_ref(evidence, "batch.json", {"format": "cirrodata.prospective-batch/v1", "profile": PROFILE,
-                     "scope": "synthetic", "batch_id": "batch-synthetic", "protocol": protocol,
+                     "scope": "synthetic", "batch_id": batch_id, "protocol": protocol,
                      "arms": identities, "arm_artifacts": {arm: product["wheel"] for arm, product in products.items()},
                      "locked_at": stamp(1), "sampling_lock": sampling, "source_inventory": inventory, "cases": seats, **extra})
     result = make_ref(evidence, "results.json", {"format": "cirrodata.prospective-results/v1", "batch": claim, "cases": results, "sealed_at": stamp(12)})

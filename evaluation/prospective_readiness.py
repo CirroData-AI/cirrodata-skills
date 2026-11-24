@@ -23,8 +23,10 @@ IMPLEMENTATION_FILES = ("evaluation/prospective_quality.py", "evaluation/investi
                         "evaluation/prospective_readiness.py", "scripts/release_readiness.py")
 
 
-def implementation(root, *, revised=False):
-    files = IMPLEMENTATION_FILES + (("evaluation/prospective_source.py",) if revised else ())
+def implementation(root, *, revised=False, supplement=False):
+    files = IMPLEMENTATION_FILES + (("evaluation/prospective_source.py",) if revised or supplement else ())
+    if supplement:
+        files += ("evaluation/prospective_supplement.py",)
     return {path: sha256_file(root / path) for path in files}
 
 
@@ -51,10 +53,14 @@ def verify_product(evidence, reference, root, exact):
             "unsupported prospective product profile")
     require(product["protocol"]["sha256"] == PROTOCOL_SHA, "prospective protocol hash mismatch")
     evidence.read(product["protocol"], raw=True)
-    if "sampling_revision" in product:
-        from evaluation.prospective_source import verify_revision
-        verify_revision(evidence, product["sampling_revision"])
-    require(product["implementation"] == implementation(root, revised="sampling_revision" in product),
+    from evaluation import prospective_source, prospective_supplement
+
+    revision = product.get("sampling_revision")
+    supplemental = revision is not None and revision.get("sha256") == prospective_supplement.REVISION_SHA
+    if revision is not None:
+        verifier = prospective_supplement if supplemental else prospective_source
+        verifier.verify_revision(evidence, revision)
+    require(product["implementation"] == implementation(root, revised=revision is not None, supplement=supplemental),
             "running assessment implementation differs")
     actual = {arm: identity(evidence, product["arms"][arm], exact if arm == "candidate" else None) for arm in ARMS}
     if product["scope"] == "prospective":
@@ -320,6 +326,10 @@ def verify_engineering(evidence, acceptance, exact, scope, history_sources):
                 and is_hash(before["input_sha256"]) and is_hash(before["original_outcome_sha256"]),
                 "binding drift was not rejected with original binding evidence")
     ci = receipt(evidence, acceptance["ci"], "cirrodata.prospective-ci/v1", product, scope)
+    verify_ci(evidence, ci, exact, scope)
+
+
+def verify_ci(evidence, ci, exact, scope):
     require(ci["commit"] == exact["commit"] and ci["wheel_sha256"] == exact["wheel_sha256"]
             and set(ci["python"]) == CI_VERSIONS and all(value == "success" for value in ci["python"].values())
             and ci["package"] == "success", "CI does not cover this exact commit and wheel")

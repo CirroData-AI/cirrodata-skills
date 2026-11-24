@@ -95,6 +95,16 @@ def raw_response(evidence, entry):
 def fetch_archived_sources(evidence, rules, revision, scope, inventory, lock_at):
     """Check every upstream result without consulting retrieval reports or allocating seats."""
     opened_at, prior = archive_policy(evidence, rules, revision, scope)
+    rows, histories, content_sha = verify_archived_responses(
+        evidence, inventory, query=ARCHIVE_QUERY, start_date=rules["closed_from"],
+        end_date=rules["closed_until"], opened_at=opened_at, exported_at=lock_at,
+    )
+    if scope == "prospective":
+        require(content_sha == ARCHIVE_CONTENT_SHA, "raw REST or GraphQL payloads differ from the frozen cohort archives")
+    return rows, histories, prior
+
+
+def verify_archived_responses(evidence, inventory, *, query, start_date, end_date, opened_at, exported_at):
     rows = {}
     total = None
     page_hashes, history_hashes = [], []
@@ -104,8 +114,8 @@ def fetch_archived_sources(evidence, rules, revision, scope, inventory, lock_at)
     for page, entry in enumerate(inventory["pages"], 1):
         receipt, payload = raw_response(evidence, entry)
         start, stop = timestamp(receipt["start"]), timestamp(receipt["end"])
-        params = [f"q={ARCHIVE_QUERY}", "sort=updated", "order=asc", "per_page=100", f"page={page}"]
-        require(end <= start <= stop <= lock_at and receipt["query"] == ARCHIVE_QUERY
+        params = [f"q={query}", "sort=updated", "order=asc", "per_page=100", f"page={page}"]
+        require(end <= start <= stop <= exported_at and receipt["query"] == query
                 and receipt["page"] == page and receipt["params"] == params
                 and receipt["incomplete_results"] is False and payload["incomplete_results"] is False,
                 "REST pagination request, sequence or completeness differs")
@@ -123,14 +133,14 @@ def fetch_archived_sources(evidence, rules, revision, scope, inventory, lock_at)
             require(type(number) is int and number > 0 and number not in rows and "pull_request" not in item
                     and item["state"] == "closed" and item["url"] == f"https://api.github.com/repos/apache/doris/issues/{number}"
                     and item["html_url"] == f"https://github.com/apache/doris/issues/{number}"
-                    and timestamp(rules["closed_from"]) <= timestamp(item["closed_at"]) < timestamp(rules["closed_until"]),
+                    and timestamp(start_date) <= timestamp(item["closed_at"]) < timestamp(end_date),
                     "foreign, duplicate or out-of-window raw issue")
             rows[number] = item
     require(total == len(rows) == inventory["reported_total"], "incomplete reconciliation of raw REST pages")
     histories = {}
     for entry in inventory["creation_history"]:
         receipt, payload = raw_response(evidence, entry)
-        require(end <= timestamp(receipt["start"]) <= timestamp(receipt["end"]) <= lock_at
+        require(end <= timestamp(receipt["start"]) <= timestamp(receipt["end"]) <= exported_at
                 and receipt["endpoint"] == "POST /graphql" and not payload.get("errors"), "invalid history transaction")
         history_hashes.append(receipt["sha256"])
         numbers = receipt["numbers"]
@@ -149,10 +159,7 @@ def fetch_archived_sources(evidence, rules, revision, scope, inventory, lock_at)
                     "creation history does not bind the original REST row")
             histories[number] = item
     require(set(histories) == set(rows), "creation history not reconciled for every raw issue")
-    if scope == "prospective":
-        require(sha256_object([page_hashes, sorted(history_hashes)]) == ARCHIVE_CONTENT_SHA,
-                "raw REST or GraphQL payloads differ from the frozen cohort archives")
-    return rows, histories, prior
+    return rows, histories, sha256_object([page_hashes, sorted(history_hashes)])
 
 
 def history_nodes(connection):
