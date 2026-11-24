@@ -206,6 +206,13 @@ def verify_opening(evidence, claim, prelock_ref, lock_at):
     return prelock, opened, old
 
 
+def undisputed(record):
+    """Reject explicit unresolved or contradictory dispute markers."""
+    return (record.get("unresolved_disagreement", False) is False
+            and record.get("disagreement_resolved", True) is True
+            and record.get("decisions_resolved", True) is True)
+
+
 def verify_exclusion(evidence, item, source, claim, exported_at, lock_at):
     require(item["measurement_eligibility"] == "not_applicable", "excluded source cannot enter measurement")
     reason = item["exclusion_reason"]
@@ -220,6 +227,8 @@ def verify_exclusion(evidence, item, source, claim, exported_at, lock_at):
             "qualified original report has an invalid source exclusion reason")
     require("source_exclusion_review" in item, "qualified original report requires independent source exclusion review")
     review = evidence.read(item["source_exclusion_review"])
+    require(review.get("disagreement_resolved") is True and undisputed(review),
+            "source exclusion disagreement is unresolved")
     require(review["batch_id"] == claim["batch_id"] and review["issue"] == item["issue"]
             and review["route"] == source["route"] and review["reason"] == reason
             and review["basis"] == item["basis"]
@@ -303,6 +312,7 @@ def verify_sampling(evidence, claim, seats, lock_at, domains):
         require(timestamp(item["closed_at"]) == timestamp(raw["closed_at"])
                 and item["labels"] == [label["name"] for label in raw["labels"]]
                 and isinstance(item["basis"], str) and item["basis"].strip(), "supplement source or rationale drift")
+        require(undisputed(item), "unresolved disagreement in supplement inventory")
         source = structural_source(raw, histories[issue])
         source_state, measurement = item["source_eligibility"], item["measurement_eligibility"]
         if source_state == "excluded":
@@ -316,12 +326,15 @@ def verify_sampling(evidence, claim, seats, lock_at, domains):
                 "supplement source has an unresolved exclusion or common fix")
         source_fixes.update(item_fixes)
         qualify(evidence, item, source, issue, occupied, exported_at, lock_at)
+        qualification = evidence.read(item["qualification"])
+        require(undisputed(qualification), "unresolved disagreement in source qualification")
         receipt = evidence.read(item["measurement_review"])
+        require(undisputed(receipt), "unresolved disagreement in supplement measurement")
         require(receipt["batch_id"] == claim["batch_id"] and receipt["qualification"] == item["qualification"]
                 and receipt["decision"] == measurement and receipt["independent"] is True
                 and receipt["saw_predictions"] is False and receipt["disagreement_resolved"] is True
                 and isinstance(receipt["reviewer"], str) and receipt["reviewer"].strip()
-                and timestamp(evidence.read(item["qualification"])["reviewed_at"])
+                and timestamp(qualification["reviewed_at"])
                 <= timestamp(receipt["reviewed_at"]) <= lock_at,
                 "supplement measurement judgment missing, disputed or bound to another source")
         if domain not in QUOTAS:

@@ -146,18 +146,30 @@ def make_supplement(common, *, products=None, old_product=None, fault=None):
             basis = "Original counter report identifies no exact affected tree" if cid == "syn-excluded-human" else "No bug route"
             row.update(source_eligibility="excluded", measurement_eligibility="not_applicable",
                        exclusion_reason=reason, basis=basis)
+            disputed = fault == "semantic_exclusion_disputed" and cid == "syn-excluded-human"
+            if disputed or (fault == "mechanical_row_disputed" and cid == "syn-excluded-mechanical"):
+                row["unresolved_disagreement"] = True
             if cid == "syn-excluded-human" and fault != "launder_earlier_exclusion":
                 original = evidence.read(row["qualification"])
-                row["source_exclusion_review"] = ref("source-exclusion/earlier-synthetic.json", {
+                review = {
                     **{key: original[key] for key in ("issue", "route", "initial_title_sha256", "initial_body_sha256")},
                     "batch_id": supplement.BATCH_ID, "reason": reason, "basis": basis,
                     "independent": True, "saw_predictions": False, "reviewer": "synthetic-source-reviewer",
                     "reviewed_at": stamp(.9), "evidence": [reviews],
-                })
+                    "disagreement_resolved": not disputed,
+                    "unresolved_disagreement": disputed or fault == "exclusion_receipt_contradicts",
+                }
+                if fault == "exclusion_resolution_missing":
+                    review.pop("disagreement_resolved")
+                row["source_exclusion_review"] = ref("source-exclusion/earlier-synthetic.json", review)
             if cid == "syn-excluded-human" and fault == "fake_mechanical_exclusion":
                 row["exclusion_reason"] = "no_qualifying_label_or_recoverable_form"
             continue
         measurement = "missing_same_tree_test" if cid == "syn-gap" and fault != "ranking" else "eligible"
+        if cid == "syn-gap" and fault == "qualification_receipt_contradicts":
+            original_review = evidence.read(row["qualification"])
+            original_review["unresolved_disagreement"] = True
+            row["qualification"] = ref("qualification/disputed-synthetic.json", original_review)
         original = initial_labels.get(cid, initial_labels["syn-005"])
         if fault == "no_same_tree_test" and cid == "syn-005":
             preseat = evidence.read(original)
@@ -168,6 +180,7 @@ def make_supplement(common, *, products=None, old_product=None, fault=None):
             "batch_id": supplement.BATCH_ID, "qualification": row["qualification"],
             "decision": measurement, "independent": True, "saw_predictions": False,
             "disagreement_resolved": True, "reviewed_at": stamp(.9), "reviewer": "synthetic-measurement-reviewer",
+            "unresolved_disagreement": cid == "syn-gap" and fault == "measurement_receipt_contradicts",
             "preseat_label": original,
         }))
     exported = ref("supplement-inventory.json", dict(inventory, format="cirrodata.prospective-source-inventory/v1",
@@ -255,6 +268,12 @@ def test_nine_plus_three_runs_lock_and_score_commands(common):
     ("source_count", "scope or disposition denominator"), ("gap_overlaps_retained", "overlap retained seats"),
     ("launder_earlier_exclusion", "requires independent source exclusion review"),
     ("fake_mechanical_exclusion", "invalid source exclusion reason"),
+    ("semantic_exclusion_disputed", "unresolved disagreement in supplement inventory"),
+    ("mechanical_row_disputed", "unresolved disagreement in supplement inventory"),
+    ("exclusion_receipt_contradicts", "source exclusion disagreement is unresolved"),
+    ("exclusion_resolution_missing", "source exclusion disagreement is unresolved"),
+    ("qualification_receipt_contradicts", "unresolved disagreement in source qualification"),
+    ("measurement_receipt_contradicts", "unresolved disagreement in supplement measurement"),
 ])
 def test_supplement_preflight_rejects_incomplete_or_rebound_material(common, fault, reason):
     evidence = common[0]
