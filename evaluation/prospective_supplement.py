@@ -20,8 +20,8 @@ QUOTAS = {"LOAD/protocol": 1, "auth/transaction": 2}
 OLD_CANDIDATE = {
     "commit": "4f4cf6fca37960ac16917d34d6cb6f61d368b4d7",
     "tree": "f94059ca3324ebfccb1be474f8912537560b4ba5",
-    "wheel_sha256": "929ed6f988b09e8506d089b8fd4967a23a08193b09a051020fbf88321d446bf2",
-    "manifest_sha256": "bd74ff3be12b7f8c375a50015e4be164136a18ca4c07202a25fecbac455e628a",
+    "wheel_sha256": "4cbe078dd0cc208d5cdc67d2c916c59d799f9b61f605a7271f45229be3f3d67c",
+    "manifest_sha256": "d769ba44beb324f93743c1bfcc950b57930467fb3cbdeab6ad7506097b040b52",
     "version": "0.18.0rc1",
 }
 PRIOR_PREPARATION = "338b36cbf5dcc8ec6b58341028bb77635108febee2658a254694ac3a5cb25ee5"
@@ -91,17 +91,25 @@ def prior_signatures(evidence, old):
                 "original signed product identity differs")
     require(signback["cohort"] in (PRIOR_BATCH, PRIOR_BATCH.removeprefix("main-batch-"))
             and isinstance(signback["confirmation_scope"], str) and signback["confirmation_scope"].strip()
-            and signback["source_dispositions_confirmed"] == signback["labels_reviewed_with_dispositions"] == 12,
+            and signback["source_dispositions_confirmed"] == 53
+            and signback["labels_reviewed_with_dispositions"] == 12,
             "original sign-back scope or disposition denominator differs")
     for gate in (preparation["cohort_gate"], signback["cohort_gate"]):
         require(gate["status"].casefold() == "blocked" and gate["required_seats"] == 12 and gate["main_batch_score"] is None
                 and gate["locked_seats"] == gate["baseline_first_attempts"] == gate["candidate_first_attempts"] == 0,
                 "original blocked cohort denominator or run status differs")
     gaps = preparation["known_ineligible_or_missing_for_autonomous_scoring"]
-    require(set(gaps) == {"missing_necessary_binding", "defensive_review_only"} and gaps == signback["outstanding"],
+    outstanding = signback["outstanding"]
+    require(gaps.keys() == outstanding.keys() == {"missing_necessary_binding", "defensive_review_only"},
             "original unresolved dispositions differ from sign-back")
-    gap_ids = gaps["missing_necessary_binding"] + gaps["defensive_review_only"]
-    require(len(gap_ids) == len(set(gap_ids)) == 3 and not issues.intersection(gap_ids),
+    for reason, values in gaps.items():
+        confirmed_values = outstanding[reason]
+        require(isinstance(values, list) and isinstance(confirmed_values, list)
+                and all(type(issue) is int and issue > 0 for issue in values + confirmed_values)
+                and len(set(values)) == len(values) and len(set(confirmed_values)) == len(confirmed_values)
+                and set(values) == set(confirmed_values), "original unresolved dispositions differ from sign-back")
+    gap_ids = set(gaps["missing_necessary_binding"]) | set(gaps["defensive_review_only"])
+    require(len(gap_ids) == 3 and not issues.intersection(gap_ids),
             "original unresolved cases overlap retained seats or change the denominator")
     exposure = preparation["overlap_screen"]["distinct_reference_ids"]
     require(isinstance(exposure, list) and len(exposure) == len(set(exposure))
@@ -116,7 +124,7 @@ def prior_signatures(evidence, old):
     received = timestamp(signback["recorded_at_utc"])
     require(signback["signed_time_of_day_utc"] is None and original_date <= received.date(),
             "original sign-back date or separately recorded receipt differs")
-    return indexed, original_date, received, set(exposure), set(gap_ids), signback["confirmation_scope"]
+    return indexed, original_date, received, set(exposure), gap_ids, signback["confirmation_scope"]
 
 
 def verify_retained_original(evidence, row, original, original_date):
@@ -198,6 +206,34 @@ def verify_opening(evidence, claim, prelock_ref, lock_at):
     return prelock, opened, old
 
 
+def verify_exclusion(evidence, item, source, claim, exported_at, lock_at):
+    require(item["measurement_eligibility"] == "not_applicable", "excluded source cannot enter measurement")
+    reason = item["exclusion_reason"]
+    if source["route"] is None:
+        require(reason == "no_qualifying_label_or_recoverable_form", "mechanical source exclusion differs from original report")
+        return
+    if source["direct_locator"]:
+        require(reason == "direct_locator", "mechanical source exclusion differs from original locator")
+        return
+    require(reason in {"not_real_defect", "support_or_enhancement", "no_bound_affected_tree", "prior_exposure",
+                       "duplicate_or_same_fix", "insufficient_source_evidence"},
+            "qualified original report has an invalid source exclusion reason")
+    require("source_exclusion_review" in item, "qualified original report requires independent source exclusion review")
+    review = evidence.read(item["source_exclusion_review"])
+    require(review["batch_id"] == claim["batch_id"] and review["issue"] == item["issue"]
+            and review["route"] == source["route"] and review["reason"] == reason
+            and review["basis"] == item["basis"]
+            and review["initial_title_sha256"] == digest(source["title"].encode())
+            and review["initial_body_sha256"] == digest(source["body"].encode())
+            and review["independent"] is True and review["saw_predictions"] is False
+            and isinstance(review["reviewer"], str) and review["reviewer"].strip()
+            and exported_at <= timestamp(review["reviewed_at"]) <= lock_at,
+            "independent source exclusion review differs from the original report, reason or batch")
+    require(isinstance(review["evidence"], list) and review["evidence"], "source exclusion review evidence missing")
+    for ref in review["evidence"]:
+        evidence.read(ref, raw=True)
+
+
 def verify_sampling(evidence, claim, seats, lock_at, domains):
     verify_revision(evidence, claim["sampling_revision"])
     ref = claim["sampling_lock"]
@@ -267,9 +303,10 @@ def verify_sampling(evidence, claim, seats, lock_at, domains):
         require(timestamp(item["closed_at"]) == timestamp(raw["closed_at"])
                 and item["labels"] == [label["name"] for label in raw["labels"]]
                 and isinstance(item["basis"], str) and item["basis"].strip(), "supplement source or rationale drift")
+        source = structural_source(raw, histories[issue])
         source_state, measurement = item["source_eligibility"], item["measurement_eligibility"]
         if source_state == "excluded":
-            require(measurement == "not_applicable", "excluded source cannot enter measurement")
+            verify_exclusion(evidence, item, source, claim, exported_at, lock_at)
             counts["source_excluded"] += 1
             stats["source_excluded"] += 1
             continue
@@ -278,7 +315,7 @@ def verify_sampling(evidence, claim, seats, lock_at, domains):
                 and all(item[key] is False for key in ("previously_seen", "assisted", "duplicate_or_same_fix")),
                 "supplement source has an unresolved exclusion or common fix")
         source_fixes.update(item_fixes)
-        qualify(evidence, item, structural_source(raw, histories[issue]), issue, occupied, exported_at, lock_at)
+        qualify(evidence, item, source, issue, occupied, exported_at, lock_at)
         receipt = evidence.read(item["measurement_review"])
         require(receipt["batch_id"] == claim["batch_id"] and receipt["qualification"] == item["qualification"]
                 and receipt["decision"] == measurement and receipt["independent"] is True

@@ -51,6 +51,8 @@ def revised_archives(evidence, save, official, sampling, inventory, stamp, *, fa
             row.update(decision="excluded", basis="synthetic exclusion")
         title = ("Defect report without a prefix" if number % 2 else "[Bug] Counter defect")
         body = FORM if number % 2 == 0 else "Observed on 0.0.1. Sample counter returns two instead of one."
+        if row.get("synthetic_no_route"):
+            title, body, row["labels"] = "Synthetic documentation question", "Where can I find the counter manual?", []
         renamed_title, original_title = title, title
         if number == 2:
             renamed_title = "[Bug] Later title"

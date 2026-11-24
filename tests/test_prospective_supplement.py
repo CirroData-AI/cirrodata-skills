@@ -54,6 +54,9 @@ def make_supplement(common, *, products=None, old_product=None, fault=None):
     blocked = dict(backup, issue=105, case_id="syn-gap", fixes=["synthetic-change-105"])
     ref("syn-gap/input.original", evidence.read(evidence.reference(evidence.root / "syn-reserve/input.original"), raw=True))
     new_rows.append(blocked)
+    for cid, number, no_route in (("syn-excluded-human", 102, False), ("syn-excluded-mechanical", 101, True)):
+        ref(f"{cid}/input.original", evidence.read(evidence.reference(evidence.root / "syn-reserve/input.original"), raw=True))
+        new_rows.append(dict(backup, case_id=cid, issue=number, synthetic_no_route=no_route))
     if fault == "ranking":
         blocked["issue"] = 104
     if fault == "duplicate_fix":
@@ -72,7 +75,9 @@ def make_supplement(common, *, products=None, old_product=None, fault=None):
     product = old_product or products["candidate"]
     gate = {"status": "BLOCKED", "required_seats": 12, "locked_seats": 0, "baseline_first_attempts": 0,
             "candidate_first_attempts": 0, "main_batch_score": None, "release_stage": "internal_only"}
-    gaps = {"missing_necessary_binding": [6, 11], "defensive_review_only": [12]}
+    gaps = {"missing_necessary_binding": [6, 11], "defensive_review_only": [11, 12]}
+    if fault == "gap_overlaps_retained":
+        gaps["defensive_review_only"] = [1, 11]
     original_scope = "Synthetic prior independent retrieval and necessary test judgment"
     preparation = ref("prior-preparation.json", {
         "scope": "synthetic prior", "candidate": product["identity"]["commit"],
@@ -84,7 +89,8 @@ def make_supplement(common, *, products=None, old_product=None, fault=None):
     signback = ref("prior-signback.json", {
         "confirmed_retrieval_test_bindings": [row["issue"] for row in originals],
         "cohort": supplement.PRIOR_BATCH, "candidate": product["identity"]["commit"],
-        "confirmation_scope": original_scope, "source_dispositions_confirmed": 12, "labels_reviewed_with_dispositions": 12,
+        "confirmation_scope": original_scope, "source_dispositions_confirmed": 12 if fault == "source_count" else 53,
+        "labels_reviewed_with_dispositions": 12,
         "cohort_gate": gate, "outstanding": gaps, "signed_date_utc": "2026-11-22", "signed_time_of_day_utc": None,
         "recorded_at_utc": stamp(.56),
     })
@@ -135,6 +141,22 @@ def make_supplement(common, *, products=None, old_product=None, fault=None):
                      fault="hash_drift" if fault == "source_hash" else None)
     for row in new_rows:
         cid = row["case_id"]
+        if cid in ("syn-excluded-human", "syn-excluded-mechanical"):
+            reason = "no_bound_affected_tree" if cid == "syn-excluded-human" else "no_qualifying_label_or_recoverable_form"
+            basis = "Original counter report identifies no exact affected tree" if cid == "syn-excluded-human" else "No bug route"
+            row.update(source_eligibility="excluded", measurement_eligibility="not_applicable",
+                       exclusion_reason=reason, basis=basis)
+            if cid == "syn-excluded-human" and fault != "launder_earlier_exclusion":
+                original = evidence.read(row["qualification"])
+                row["source_exclusion_review"] = ref("source-exclusion/earlier-synthetic.json", {
+                    **{key: original[key] for key in ("issue", "route", "initial_title_sha256", "initial_body_sha256")},
+                    "batch_id": supplement.BATCH_ID, "reason": reason, "basis": basis,
+                    "independent": True, "saw_predictions": False, "reviewer": "synthetic-source-reviewer",
+                    "reviewed_at": stamp(.9), "evidence": [reviews],
+                })
+            if cid == "syn-excluded-human" and fault == "fake_mechanical_exclusion":
+                row["exclusion_reason"] = "no_qualifying_label_or_recoverable_form"
+            continue
         measurement = "missing_same_tree_test" if cid == "syn-gap" and fault != "ranking" else "eligible"
         original = initial_labels.get(cid, initial_labels["syn-005"])
         if fault == "no_same_tree_test" and cid == "syn-005":
@@ -205,7 +227,8 @@ def test_nine_plus_three_runs_lock_and_score_commands(common):
     assert score["metrics"]["baseline"]["complete_hits"] == 0
     assert score["strata"]["retained"]["pair_denominator"] == 9
     assert score["strata"]["supplement"]["pair_denominator"] == 3
-    assert score["strata"]["supplement"]["eligibility_counts"] == {"eligible": 4, "eligible_not_selected": 1, "missing_same_tree_test": 1}
+    assert score["strata"]["supplement"]["eligibility_counts"] == {"eligible": 4, "eligible_not_selected": 1,
+                                                                "missing_same_tree_test": 1, "source_excluded": 2}
     batch = evidence.read(claim)
     assert sum(score["domain_counts"].values()) == 12
     source = Path(__file__).resolve().parents[1]
@@ -229,6 +252,9 @@ def test_nine_plus_three_runs_lock_and_score_commands(common):
     ("no_same_tree_test", "needs production and test"), ("duty_drift", "signed label duties drifted"),
     ("prior_case_swapped", "sealed preparation binding"), ("prior_duty_swapped", "signed preparation path/blob"),
     ("short_quota", "quota not met"), ("input_drift", "signed source binding"),
+    ("source_count", "scope or disposition denominator"), ("gap_overlaps_retained", "overlap retained seats"),
+    ("launder_earlier_exclusion", "requires independent source exclusion review"),
+    ("fake_mechanical_exclusion", "invalid source exclusion reason"),
 ])
 def test_supplement_preflight_rejects_incomplete_or_rebound_material(common, fault, reason):
     evidence = common[0]
