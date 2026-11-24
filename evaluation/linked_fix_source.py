@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from hashlib import sha1
 import re
 
-from cirrodata_skills.prospective_journal import is_hash, require, timestamp
+from cirrodata_skills.prospective_journal import is_hash, read_json, require, timestamp
 from evaluation.prospective_source import structural_source
 
 START, END = "2025-11-25", "2026-02-25"
@@ -44,11 +44,19 @@ def raw_exchange(evidence, exchanges, operation, params, after, before):
         start, stop = map(timestamp, (receipt["started_at"], receipt["finished_at"]))
         require(receipt["operation"] == operation and receipt["params"] == params
                 and after <= start <= stop <= before, "official request or capture timeline differs")
-        payload = evidence.read(receipt["response"])
+        raw = evidence.read(receipt["response"], raw=True)
+        if "stderr" in receipt:
+            evidence.read(receipt["stderr"], raw=True)
         last = i == len(exchanges) - 1
-        require((receipt["exit_status"] == 0 and receipt["http_status"] == 200) == last
-                and (not last or not isinstance(payload, dict) or not payload.get("errors")),
-                "official request failed or succeeded before its final retry")
+        succeeded = receipt["exit_status"] == 0 and receipt["http_status"] == 200
+        if succeeded:
+            try:
+                payload = read_json(raw)
+            except ValueError:
+                succeeded = False
+            else:
+                succeeded = not isinstance(payload, dict) or not payload.get("errors")
+        require(bool(succeeded) == last, "official request failed or succeeded before its final retry")
         after = stop
     return payload, receipt, after
 
@@ -73,12 +81,12 @@ def census_segment(evidence, node, start, end, opened, done):
             require(page == len(pages) == 1 and (end - start).days > 1 and len(node["children"]) == 2,
                     "capped/incomplete single day or invalid shard split")
             mid = start + timedelta(days=(end - start).days // 2)
-            first, _ = census_segment(evidence, node["children"][0], start, mid, opened, done)
-            second, _ = census_segment(evidence, node["children"][1], mid, end, opened, done)
+            first, _, opened = census_segment(evidence, node["children"][0], start, mid, opened, done)
+            second, _, opened = census_segment(evidence, node["children"][1], mid, end, opened, done)
             require(not first.keys() & second.keys(), "PR ID repeats across date shards")
             out = {**first, **second}
             require(incomplete or len(out) == total, "complete parent total disagrees with leaves")
-            return out, total
+            return out, total, opened
         require(not node.get("children") and len(pages) == max(1, (total + 99) // 100)
                 and len(raw["items"]) == min(100, max(0, total - 100 * (page - 1))), "search missing pages or items")
         for item in raw["items"]:
@@ -89,11 +97,11 @@ def census_segment(evidence, node, start, end, opened, done):
                     and item["pull_request"]["url"] == f"{API}/pulls/{number}", "foreign or duplicate search PR")
             rows[number] = (database_id, start, end, item["pull_request"].get("merged_at"))
     require(len(rows) == total, "census and totals disagree")
-    return rows, total
+    return rows, total, opened
 
 
 def census_pass(evidence, capture, opened, done):
-    rows, _ = census_segment(evidence, capture["search"], date.fromisoformat(START), date.fromisoformat(END), opened, done)
+    rows, _, _ = census_segment(evidence, capture["search"], date.fromisoformat(START), date.fromisoformat(END), opened, done)
     require(set(capture["details"]) == {str(n) for n in rows}, "official PR detail set omits or adds hits")
     results = {}
     identities = set()
@@ -140,7 +148,7 @@ def mainline(evidence, prelock, inventory, records, opened):
     require(remaining is None, "first-parent chain incomplete")
     off_chain = dict(commit_shards(evidence, inventory["off_chain"])) if inventory["off_chain"] else {}
     require(off_chain.keys() == wanted - on_chain.keys(), "official off-mainline merge objects missing or substituted")
-    return on_chain
+    return on_chain, off_chain
 
 
 def prose(raw):
@@ -202,22 +210,23 @@ def graph_connection(evidence, pages, operation, number, root, field, opened, do
 def body_at_merge(stable, edits, created, merged):
     require(timestamp(stable["createdAt"]) == created, "PR creation time differs")
     body = stable["body"]
-    require(isinstance(body, str), "PR snapshot body unavailable")
+    if not isinstance(body, str):
+        return None
     if not edits:
-        require(stable["lastEditedAt"] is None and stable["includesCreatedEdit"] is False,
-                "PR initial/merge-time body unavailable")
-        return body
+        return body if stable["lastEditedAt"] is None and stable["includesCreatedEdit"] is False else None
+    if any(edit["deletedAt"] is not None or not isinstance(edit["diff"], str) or not edit["editedAt"] for edit in edits):
+        return None
     times = [timestamp(edit["editedAt"]) for edit in edits]
-    require(times == sorted(set(times)) and times[0] == created and stable["includesCreatedEdit"] is True
-            and times[-1] == timestamp(stable["lastEditedAt"])
-            and all(edit["deletedAt"] is None and isinstance(edit["diff"], str) for edit in edits)
-            and edits[-1]["diff"] == body, "PR edit series cannot prove merge-time body")
+    if (times != sorted(set(times)) or times[0] != created or stable["includesCreatedEdit"] is not True
+            or stable["lastEditedAt"] is None or times[-1] != timestamp(stable["lastEditedAt"])
+            or edits[-1]["diff"] != body):
+        return None
     return next(edit["diff"] for when, edit in reversed(list(zip(times, edits))) if when <= merged)
 
 
 def event_link(evidence, pages, issue, value, merged, opened, done):
     require(0 < len(pages) <= 100, "official issue timeline is incomplete")
-    ids, match = set(), False
+    ids, events = set(), []
     for page, attempts in enumerate(pages, 1):
         raw, receipt, opened = raw_exchange(
             evidence, attempts, f"GET /issues/{issue}/timeline", {"page": page, "per_page": 100}, opened, done,
@@ -229,10 +238,20 @@ def event_link(evidence, pages, issue, value, merged, opened, done):
             if item.get("id") is not None:
                 require(item["id"] not in ids, "duplicate issue timeline event")
                 ids.add(item["id"])
-            if item.get("event") == "closed" and item.get("commit_id") == value:
-                match |= (item.get("commit_url") == f"{API}/commits/{value}"
-                          and timestamp(item["created_at"]) == merged)
-    return match
+            if item.get("event") in ("closed", "reopened"):
+                events.append((timestamp(item["created_at"]), item))
+    require([when for when, _ in events] == sorted(when for when, _ in events),
+            "issue lifecycle events are out of order")
+    # GitHub can record the close on the next UTC second. A reopen after the
+    # merge starts a different lifecycle; it cannot attest this merge.
+    previously_open = True
+    for when, item in events:
+        if when < merged:
+            previously_open = item["event"] == "reopened"
+            continue
+        return (previously_open and when <= merged + timedelta(seconds=1) and item["event"] == "closed"
+                and item.get("commit_id") == value and item.get("commit_url") == f"{API}/commits/{value}")
+    return False
 
 
 def source_issue(evidence, archive, number, opened, done):
@@ -256,14 +275,16 @@ def verify_catalog(evidence, prelock, inventory, opened, done):
     b = census_pass(evidence, cold, timestamp(cold["started_at"]), done)
     require(a == b, "cold census disagrees on official PR IDs, OIDs or merge times")
     records = {n: row for n, row in a.items() if date.fromisoformat(START) <= row[2].date() < date.fromisoformat(END)}
-    commits = mainline(evidence, prelock, inventory, records, opened)
+    commits, off_chain = mainline(evidence, prelock, inventory, records, opened)
     main = {n for n, row in records.items() if row[3] in commits}
     require(set(inventory["relationships"]) == {str(n) for n in main}, "all mainline PR relationship records required")
     issue_cache = {}
     ordered = []
     for number, (_, created, merged, value) in records.items():
         if number not in main:
-            ordered.append((merged, number, None, {"mechanical": "outside_first_parent"}))
+            picks = sorted({a or b for a, b in PICK.findall(prose(off_chain[value]["message"]))})
+            ordered.append((merged, number, None, {"mechanical": "outside_first_parent", "merge_oid": value,
+                                                   "picks": picks}))
             continue
         rel = inventory["relationships"][str(number)]
         pr, related = graph_connection(evidence, rel["closing_references"], "graphql.closing_issues", number,
@@ -281,18 +302,23 @@ def verify_catalog(evidence, prelock, inventory, opened, done):
             "pullRequest", "userContentEdits", opened, done)
         old_body = body_at_merge(stable, edits, created, merged)
         meta = commits[value]
-        explicit = close_numbers(meta["message"]) | close_numbers(old_body)
-        picks = {a or b for a, b in PICK.findall(prose(meta["message"] + "\n" + old_body))}
+        explicit = close_numbers(meta["message"]) | close_numbers(old_body or "")
+        picks = {a or b for a, b in PICK.findall(prose(meta["message"] + "\n" + (old_body or "")))}
         require(set(rel["events"]) == {str(n) for n in direct - explicit},
                 "closing event lists missing for official links without merge-time directives")
         issues = direct | explicit
+        require(issues or old_body is not None, "unavailable merge-time body could conceal a closing relationship")
         if not issues:
-            ordered.append((merged, number, None, {"mechanical": "no_related_issue", "merge_oid": value, "picks": sorted(picks)}))
+            ordered.append((merged, number, None, {"mechanical": "no_related_issue", "merge_oid": value,
+                "picks": sorted(picks), "body_history": "verified"}))
         for issue in issues:
             if issue not in issue_cache:
                 issue_cache[issue] = source_issue(evidence, inventory["issues"][str(issue)], issue, opened, done)
             initial, opened_issue = issue_cache[issue]
             linked = issue in explicit or event_link(evidence, rel["events"][str(issue)], issue, value, merged, opened, done)
+            require(linked or old_body is not None or opened_issue >= created
+                    or initial["route"] is None or initial["direct_locator"],
+                    "unavailable merge-time body leaves a material closing relationship unresolved")
             mechanical = None
             if not linked:
                 mechanical = "no_merge_time_close"
@@ -303,6 +329,7 @@ def verify_catalog(evidence, prelock, inventory, opened, done):
             elif initial["direct_locator"]:
                 mechanical = "original_direct_locator"
             ordered.append((merged, number, issue, {"mechanical": mechanical, "merge_oid": value,
-                "parents": meta["parents"], "original": initial, "picks": sorted(picks)}))
+                "parents": meta["parents"], "original": initial, "picks": sorted(picks),
+                "body_history": "unavailable" if old_body is None else "verified"}))
     require(set(inventory["issues"]) == {str(n) for n in issue_cache}, "unexpected or omitted issue originals")
     return sorted(ordered, key=lambda row: (row[0], row[1], row[2] or 0))

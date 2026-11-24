@@ -22,7 +22,13 @@ HISTORY_SHA = {
     "previous_exposure": "a15dbfc939259c9f579e07cc1397129d3451c15419901f81e7a1cf4b48c194eb",
     "prior_window": "19508e8649d965582fef024055022327d863b2e4f6e35e35aad1330fdba4771e",
     "prior_decision": "0f53632cb05e202b954ceb439bbb94af687c9169aa1b368addd1c8d6e292242a",
+    "prior_seen": "cfe9539b4d3f3b7d9727f87f9f5d8e72f10850160669c2360f6d344a508be1f0",
 }
+# Exact master repair OIDs already resolved in the prior batch's public evidence.
+# A backport's explicit origin is joined to this identity even for a different issue.
+PRIOR_MERGES = {61050: "d4cc96a5cf5be0f3a106fd1dc524e34243b58c8c",
+                60854: "06bd06c9629eeb7f5471aabad9c813afc16c8a72",
+                61788: "61ab06990ec08c99a6cc60af77858d8e892246d8"}
 MEASUREMENT_EXCLUSIONS = {"missing_same_tree_test", "defensive_only", "insufficient", "assisted", "outside_domains"}
 SOURCE_EXCLUSIONS = {"not_defect", "unsupported_affected_version", "original_direct_locator", "ambiguous_same_fix",
                      "prior_exposure", "unsupported_source_or_symptom"}
@@ -70,7 +76,7 @@ def exposure(evidence, claim, prelock, opened):
             require(refs[key]["sha256"] == expected, "frozen exposure history changed")
     previous = evidence.read(refs["previous_exposure"])
     supplement = evidence.read(refs["prior_window"])
-    evidence.read(refs["prior_decision"], raw=True)
+    decision = evidence.read(refs["prior_decision"])
     old_ids = {row["number"] for row in previous["number_records"]}
     last_ids = {row["number"] for row in supplement["rows"]}
     require(len(old_ids) == len(previous["number_records"]) and len(last_ids) == len(supplement["rows"]),
@@ -79,12 +85,44 @@ def exposure(evidence, claim, prelock, opened):
         require((len(old_ids), len(last_ids), len(old_ids & last_ids), len(old_ids | last_ids)) == (414, 143, 1, 556),
                 "prior exposure union does not reconcile")
     seen = evidence.read(prelock["seen_lock"])
+    ids = seen["issue_ids"]
     require(old_ids | last_ids <= set(seen["issue_ids"]) and timestamp(seen["locked_at"]) <= opened
             and set(previous["separate_known_pr_numbers"]) <= set(seen["pr_numbers"])
+            and len(ids) == len(set(ids)) and all(type(i) is int and i > 0 for i in ids)
             and len(seen["pr_numbers"]) == len(set(seen["pr_numbers"]))
             and all(type(i) is int and i > 0 for i in seen["pr_numbers"]), "prelocked exposure drops issue or PR identities")
     verified_records(evidence, seen["originals"])
-    return seen
+    if claim["scope"] == "prospective":
+        prior_seen = evidence.read(refs["prior_seen"])
+        require(set(prior_seen["issue_ids"]) <= set(ids), "prelocked exposure drops prior known issues")
+        return {**seen, "fixes": sorted(exposed_fixes(seen, prior_seen, decision))}
+    return {**seen, "fixes": sorted(exposed_fixes(seen))}
+
+
+def fix_key(key):
+    parts = key.removeprefix("apache/doris:").split(":", 1)
+    if len(parts) == 2:
+        kind, value = parts
+        if kind in {"commit", "oid"} and is_hash(value.casefold(), 40):
+            return "oid:" + value.casefold()
+        if kind == "pr" and value.isascii() and value.isdecimal() and int(value) > 0:
+            return "pr:" + str(int(value))
+    require(not key.startswith(("apache/doris:", "pr:", "oid:", "commit:")),
+            "malformed Apache Doris fix identity")
+    return key
+
+
+def exposed_fixes(seen, prior_seen=None, decision=None):
+    keys = {fix_key(k) for k in retained_rules.fixes(seen)}
+    if prior_seen is not None:
+        keys.update(fix_key(k) for k in retained_rules.fixes(prior_seen))
+        keys.update("pr:" + str(n) for n in prior_seen["separate_known_pr_numbers"])
+        rows = decision["supplement_window"]["common_fix_exclusions"]
+        known = {row["fix"] for row in rows.values()}
+        require(known == PRIOR_MERGES.keys(), "prior common-fix decisions changed")
+        keys.update("pr:" + str(n) for n in known)
+        keys.update("oid:" + PRIOR_MERGES[n] for n in known)
+    return keys
 
 
 def opening(evidence, claim, lock_at, domains):
@@ -162,7 +200,7 @@ def judgement(evidence, claim, row, pr, issue, witness, inventory_ref, exported,
     require(rec["decision"] == row["source_decision"]
             and rec["domain"] == row["domain"] and (rec["domain"] is None or rec["domain"] in possible)
             and rec["overlap_reviewed"] is True, "independent source/overlap classification differs")
-    return rec, when, repair
+    return rec, when, {fix_key(key) for key in repair}
 
 
 def read_basis(row):
@@ -245,7 +283,7 @@ class Families:
 def choose(evidence, claim, ledger, witnesses, seen, inventory_ref, exported, lock_at):
     require(len(ledger) == len(witnesses), "adjudication omitted timeline or PR rows")
     families = Families()
-    exposed = {"pr:" + str(n) for n in seen["pr_numbers"]} | set(seen["fixes"])
+    exposed = {"pr:" + str(n) for n in seen["pr_numbers"]} | exposed_fixes(seen)
     occupied_issues = set(seen["issue_ids"])
     prepared = []
     for rank, (row, (merged, pr, issue, witness)) in enumerate(zip(ledger, witnesses), 1):
@@ -331,11 +369,13 @@ def verify_sampling(evidence, claim, seats, lock_at, domains, *, nomination_only
     selected, taken, counts = choose(evidence, claim, ledger["rows"], witnesses, seen, ref, exported,
                                       timestamp(ledger["sealed_at"]))
     complete = dict(taken) == QUOTAS
+    unavailable_bodies = sorted({pr for _, pr, _, witness in witnesses if witness.get("body_history") == "unavailable"})
     if nomination_only:
         require(not seats, "source-only verification cannot lock any seat")
         return {"status": "nominated" if complete else "blocked", "counts": dict(counts),
                 "quota": QUOTAS, "qualified": {domain: taken[domain] for domain in QUOTAS},
                 "nominations": len(selected), "formal_seats": 0, "source_rows": len(witnesses),
+                "unavailable_merge_body_history": unavailable_bodies,
                 "nominated_cases": [{key: row[key] for key in ("case_id", "rank", "pr", "issue", "domain",
                                                               "doris_commit", "doris_tree")} for row in selected.values()]}
     require(complete, "linked-fix domain quota shortage")
@@ -347,7 +387,8 @@ def verify_sampling(evidence, claim, seats, lock_at, domains, *, nomination_only
         retained_rules.identity_match(seats[cid], row)
     return {"retained": retained, "selected": selected, "prelock": prelock, "original_confirmation_scope": original_scope,
             "strata": {"retained": {"archived": original_count, "locked_seats": 9, "original_measurement_gaps": 3},
-                        "supplement": {"archived": len(witnesses), "locked_seats": 3, "eligibility_counts": dict(counts)}}}
+                        "supplement": {"archived": len(witnesses), "locked_seats": 3, "eligibility_counts": dict(counts),
+                                       "unavailable_merge_body_history": unavailable_bodies}}}
 
 
 def verify_label_seal(evidence, claim, claim_ref, seats, sampling, ref, lock_at):

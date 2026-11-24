@@ -28,7 +28,8 @@ def implementation(root, *, revised=False, supplement=False, linked_fix=False):
     if supplement or linked_fix:
         files += ("evaluation/prospective_supplement.py",)
     if linked_fix:
-        files += ("evaluation/prospective_linked_fix.py", "evaluation/linked_fix_source.py", "evaluation/linked_fix_isolation.py")
+        files += ("evaluation/prospective_linked_fix.py", "evaluation/linked_fix_source.py",
+                  "evaluation/linked_fix_collect.py", "evaluation/linked_fix_isolation.py", "evaluation/linked_fix_docker.py")
     return {path: sha256_file(root / path) for path in files}
 
 

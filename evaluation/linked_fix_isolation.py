@@ -1,6 +1,7 @@
 """Export a single-commit repository and probe the local OS boundary on synthetic material."""
 
 import argparse
+import errno
 from hashlib import sha256
 import importlib.util
 import json
@@ -12,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 
-if len(sys.argv) > 1 and sys.argv[1] == "_child":
+if len(sys.argv) > 1 and sys.argv[1] in ("_child", "_docker_child"):
     def require(condition, reason):
         if not condition:
             raise ValueError(reason)
@@ -22,6 +23,7 @@ else:
 ROLE_CHECKS = {"source_read", "index_read", "input_read", "tool_read", "own_write", "source_write_denied",
                "parent_object_denied", "later_object_denied", "other_arm_denied", "host_denied",
                "private_denied", "network_denied", "shallow_verified", "process_info_denied"}
+DOCKER_CHECKS = ROLE_CHECKS | {"index_write_denied", "input_write_denied", "tool_write_denied"}
 
 
 def git(repo, *argv, data=None, check=True):
@@ -87,6 +89,56 @@ def deny_read(path):
     except PermissionError:
         return True
     return False
+
+
+def docker_child(plan):
+    source, index, input_file, tool, output = map(Path, (plan[k] for k in ("source", "index", "input", "tool", "output")))
+
+    def agrees(path, expected):
+        return sha256(path.read_bytes()).hexdigest() == expected
+
+    result = {"source_read": agrees(source / "src/value.cpp", plan["source_sha256"]),
+              "index_read": all(agrees(index / name, value) for name, value in plan["index_sha256"].items()),
+              "input_read": agrees(input_file, plan["input_sha256"]),
+              "tool_read": agrees(tool / "cirrodata_skills/cli.py", plan["cli_sha256"])}
+    marker = output / "write-probe"
+    marker.write_text("synthetic output\n")
+    result["own_write"] = marker.read_text() == "synthetic output\n"
+    for key, path in (("source", source / "write-must-fail"), ("index", index / "write-must-fail"),
+                      ("input", input_file), ("tool", tool / "write-must-fail")):
+        try:
+            path.open("ab").close()
+        except OSError as exc:
+            result[key + "_write_denied"] = exc.errno in (errno.EPERM, errno.EACCES, errno.EROFS)
+        else:
+            result[key + "_write_denied"] = False
+    for name in ("parent", "later"):
+        result[name + "_object_denied"] = git(source, "cat-file", "-e", plan[name] + "^{commit}",
+                                             check=False).returncode != 0
+    for name in ("other_arm", "host", "private"):
+        path = Path(plan[name])
+        result[name + "_denied"] = not path.exists() or deny_read(path)
+    try:
+        with socket.socket() as trial:
+            trial.settimeout(.5)
+            trial.connect(("127.0.0.1", plan["port"]))
+    except OSError:
+        import fcntl
+        import struct
+
+        # The VM kernel exposes inactive tunnel devices even in an isolated
+        # namespace. Verify that none is up and that there is no IPv4 route.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            enabled = {name for _, name in socket.if_nameindex()
+                       if struct.unpack_from("H", fcntl.ioctl(probe, 0x8913, struct.pack("256s", name.encode())), 16)[0] & 1}
+        result["network_denied"] = enabled == {"lo"} and len(Path("/proc/net/route").read_text().splitlines()) == 1
+    else:
+        result["network_denied"] = False
+    result["process_info_denied"] = not Path(f"/proc/{plan['host_pid']}").exists() and os.getpid() == 1
+    verify_shallow(source, plan["commit"], plan["tree"])
+    result["shallow_verified"] = True
+    print(json.dumps(result, sort_keys=True))
+    return 0 if all(result.values()) else 2
 
 
 def run_child(plan):
@@ -270,12 +322,15 @@ def verify_isolation(evidence, ref, claim, claim_ref, latest):
     intent = evidence.read(receipt["intent"])
     report = evidence.read(receipt["stdout"])
     argv = intent["argv"]
-    require(argv[1:4] == ["-m", "evaluation.linked_fix_isolation", "probe"] and
-            receipt["exit_status"] == 0 and timestamp(receipt["finished_at"]) <= when
-            and report["format"] == "cirrodata.linked-fix-isolation-probe/v1" and report["fixture_only"] is True
-            and report["status"] == "passed" and set(report["arms"]) == set(ARMS)
-            and (claim["scope"] == "synthetic" or (report["actual"] is True and report["platform"] == "darwin-seatbelt")),
+    require(receipt["exit_status"] == 0 and timestamp(receipt["finished_at"]) <= when and report["fixture_only"] is True
+            and report["status"] == "passed" and set(report["arms"]) == set(ARMS),
             "local isolation proof absent or not actually executed")
+    if argv[1:3] == ["-m", "evaluation.linked_fix_docker"]:
+        verify_installed(evidence, record, claim, report, when)
+        return when
+    require(claim["scope"] == "synthetic" and argv[1:4] == ["-m", "evaluation.linked_fix_isolation", "probe"]
+            and report["format"] == "cirrodata.linked-fix-isolation-probe/v1",
+            "formal isolation requires both actual installed products")
     require(set(record["policies"]) == set(ARMS), "both actual isolation policies required")
     for arm, result in report["arms"].items():
         policy = record["policies"][arm]
@@ -287,10 +342,101 @@ def verify_isolation(evidence, ref, claim, claim_ref, latest):
     return when
 
 
+def verify_installed(evidence, record, claim, report, when):
+    from cirrodata_skills.prospective_journal import (
+        LIMITS, cli_args, digest, relative_path, validate_contract, validate_report, wheel_payload_digest,
+    )
+    from evaluation.linked_fix_docker import WORKER_PYTHON, launch
+
+    prefix = relative_path(record["installed_evidence_root"])
+
+    def original(ref, raw=False):
+        return evidence.read({**ref, "path": f"{prefix}/{relative_path(ref['path'])}"}, raw=raw)
+
+    def receipt(ref):
+        entry = original(ref)
+        require(entry["exit_status"] == 0 and timestamp(entry["started_at"]) <= timestamp(entry["finished_at"]) <= when,
+                "isolation command failed or completed after review")
+        original(entry["stderr"], raw=True)
+        return entry, original(entry["stdout"], raw=True)
+
+    require(report["format"] == "cirrodata.linked-fix-isolation-probe/v2"
+            and report["platform"] == "docker-offline" and report["actual"] is True
+            and report["image"]["os"] == "linux" and report["image"]["id"].startswith("sha256:")
+            and is_hash(report["image"]["id"][7:]) and is_hash(report["dependencies_sha256"]),
+            "actual offline container execution evidence missing")
+    receipt(report["dependencies"])
+    bound = report["snapshot"]
+    owned = set()
+    mounts = set()
+    for arm, result in report["arms"].items():
+        policy = original(result["policy"])
+        require(policy["snapshot"] == bound and policy["image"] == report["image"] and policy["network"] == "none"
+                and len(policy["writable"]) == 1 and policy["writable"][0] not in owned
+                and type(policy["uid"]) is int and policy["uid"] > 0 and type(policy["gid"]) is int
+                and result["policy_sha256"] == result["policy"]["sha256"], "isolation policy or per-arm output drift")
+        output = policy["writable"][0]
+        own = Path(output)
+        owned.add(output)
+        paths = [policy[key] for key in ("source", "index", "input", "tool", "dependencies")]
+        require(policy["readonly"][:5] == paths and len(policy["readonly"]) == 6
+                and Path(policy["readonly"][5]).name == "isolation.py"
+                and len(set(policy["readonly"])) == 6 and Path(policy["input"]).is_relative_to(own)
+                and all(Path(path).is_absolute() for path in [output, *policy["readonly"]]),
+                "isolation mount policy contains unexpected entries")
+        mounts.add((policy["source"], policy["index"], policy["dependencies"]))
+        tool = Path(policy["tool"])
+        launcher = launch(report["image"], WORKER_PYTHON, readonly=policy["readonly"], writable=[output],
+                          cwd=output, env={"PYTHONPATH": f"{tool}:{policy['dependencies']}"},
+                          uid=policy["uid"], gid=policy["gid"])
+        require(launcher == policy["launcher"] and result["identity"] == claim["arms"][arm]
+                and result["exit"] == 0 and result["status"] == "passed" and is_hash(result["installation_sha256"])
+                and result["wheel_payload_sha256"] == wheel_payload_digest(evidence.read(claim["arm_artifacts"][arm], raw=True)),
+                "installed tool, image, command or runtime mounts differ")
+        command_rows = {name: receipt(ref) for name, ref in result["commands"].items()}
+        require(set(command_rows) == {"install", "boundary", "root", "bootstrap", "investigate"},
+                "missing original installed entry commands")
+        install, _ = command_rows["install"]
+        require(install["argv"][:3] == ["docker", "run", "--rm"] and "--no-index" in install["argv"]
+                and "--no-deps" in install["argv"] and "--network" in install["argv"]
+                and install["argv"][install["argv"].index("--network") + 1] == "none",
+                "original wheel installation was not offline")
+        boundary, checks_raw = command_rows["boundary"]
+        checks = json.loads(checks_raw)
+        require(boundary["argv"][:len(launcher) + 2] == [*launcher, policy["readonly"][5], "_docker_child"]
+                and set(checks) == DOCKER_CHECKS and all(value is True for value in checks.values())
+                and result["checks"] == checks, "installed arm failed a boundary check")
+        args = [*launcher, *cli_args()[1:]]
+        root, details = command_rows["root"]
+        discovered = json.loads(details)
+        require(root["argv"] == args + ["root", "--json"] and discovered["version"] == result["identity"]["version"]
+                and Path(discovered["root"]).is_relative_to(tool), "installed product discovery drift")
+        run_id = "first-" + arm
+        common = ["--workspace", str(own / "workspace"), "--run-id", run_id]
+        raw_input = original(result["input"], raw=True)
+        raw_contract = original(result["contract"], raw=True)
+        start, _ = command_rows["bootstrap"]
+        require(digest(raw_input) == bound["input_sha256"] and start["argv"] == args + ["bootstrap", *common,
+                "--repo", policy["source"], "--base-ref", bound["doris_commit"], "--query", bound["query"],
+                "--evidence", policy["input"]], "bootstrap command or staged input differs")
+        validate_contract(json.loads(raw_contract), bound, raw_input, run_id)
+        investigation, result_bytes = command_rows["investigate"]
+        require(investigation["argv"] == args + ["replay", "investigate-v2", *common, "--index-dir", policy["index"],
+                "--max-files", str(LIMITS["max_files"]), "--max-terms", str(LIMITS["max_terms"])],
+                "normal first investigation command or budget differs")
+        budget = validate_report(json.loads(result_bytes), bound, run_id, digest(raw_contract))
+        require(budget == result["budget"] and budget["inspected_files"] > 0,
+                "installed runtime did not materially read the bound synthetic tree")
+    require(len(mounts) == 1 and all(not Path(path).is_relative_to(Path(out))
+                for group in mounts for path in group for out in owned), "both arms require one shared readonly snapshot")
+
+
 def main():
     # Isolated child code has no access to the parent collector or private receipts.
     if len(sys.argv) == 3 and sys.argv[1] == "_child":
         return run_child(json.loads(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] == "_docker_child":
+        return docker_child(json.loads(sys.argv[2]))
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     test = actions.add_parser("probe")

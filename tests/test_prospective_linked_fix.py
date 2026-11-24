@@ -1,6 +1,6 @@
 """Synthetic offline census, admission, seal and score for the linked-fix revision."""
 
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from datetime import date, timedelta
 from pathlib import Path
 import subprocess
@@ -71,14 +71,17 @@ def make_linked(fixture, fault=None, products=None, old_product=None, origin_pro
                    "separate_known_pr_numbers": []})
     prior_window = ref("prior-window.json", {"rows": [{"number": 999}, {"number": 211}]})
     original_seen = evidence.read(legacy_sampling["seen_lock"])
-    seen = ref("seen.json", {**original_seen, "issue_ids": occupied_numbers + [211],
-                "pr_numbers": [1001] if fault == "exposure_family" else [], "originals": [counters]})
+    seen = ref("seen.json", {**original_seen, "issue_ids": occupied_numbers + [211], "pr_numbers": [],
+                "fixes": original_seen["fixes"] + (["apache/doris:pr:1001"] if fault == "exposure_family" else []),
+                "originals": [counters]})
     orig = git(repo, "cat-file", "commit", exact["doris_commit"])
     original = blob_row(orig)
     assert original["oid"] == exact["doris_commit"]
     messages = ("No issue link", "Fixes #106", "Fix #150\n\ncherry-pick #1001", "See #111", "Ancillary", "Off main")
     chain = []
     for msg in messages[:-1]:
+        if fault == "deleted_body_with_commit" and msg == "Ancillary":
+            msg = "Fixes #112"
         chain.append(blob_row(git_commit(exact["doris_tree"], chain[-1]["oid"] if chain else original["oid"], msg)))
     off = blob_row(git_commit(exact["doris_tree"], original["oid"], messages[-1]))
     objects = chain + [off]
@@ -115,8 +118,15 @@ def make_linked(fixture, fault=None, products=None, old_product=None, origin_pro
                 "pull_request": {"url": f"{source.API}/pulls/{n}", "merged_at": MERGED[n - 1000]}} for n in subset]
         data = {"total_count": len(items), "incomplete_results": split, "items": items}
         env = {"q": source.query(a, b), "sort": "updated", "order": "asc", "per_page": 100, "page": 1}
+        successful = request("GET /search/issues", env, data, when)
+        if fault == "retry_bytes":
+            failed = request("GET /search/issues", env, b"", when,
+                             stderr=ref(f"transport-error-{ordinal}", b"timeout\n"))
+            row = evidence.read(failed[0])
+            failed = [ref(f"exchange/failed-{ordinal}.json", {**row, "http_status": None, "exit_status": 28})]
+            successful = failed + successful
         return {"start": a.isoformat(), "end": b.isoformat(),
-                "pages": [request("GET /search/issues", env, data, when)]}
+                "pages": [successful]}
 
     def capture(when):
         top = search(start, end, numbers, when, split=True)
@@ -154,13 +164,17 @@ def make_linked(fixture, fault=None, products=None, old_product=None, origin_pro
                  for moment, text in [(FIRST_CREATE, initial), (updated, current)]] if edited else []
         if fault == "missing_edit" and edited:
             edits.pop(0)
+        if fault == "deleted_body_with_commit" and edited:
+            edits[0]["deletedAt"] = updated
+            edits[0]["diff"] = None
         history = connection("pr_body_history", n, "userContentEdits",
                              {"createdAt": FIRST_CREATE, "body": current, "lastEditedAt": updated,
                               "includesCreatedEdit": edited}, edits)
         events = {}
         if n == 1003:
             commit = objects[n-1000]["oid"]
-            time = "2026-02-01T00:00:00Z" if fault == "late_event" else MERGED[n-1000]
+            time = "2026-02-01T00:00:00Z" if fault == "late_event" else (
+                MERGED[n-1000][:-3] + "01Z" if fault == "next_second" else MERGED[n-1000])
             events["111"] = [request("GET /issues/111/timeline", {"page": 1, "per_page": 100},
                  [{"id": 1, "event": "closed", "commit_id": commit, "commit_url": f"{source.API}/commits/{commit}",
                    "created_at": time}], .76, link="")]
@@ -334,7 +348,7 @@ def test_linked_fix_normal_entry_and_independent_recompute(fixture):
 @pytest.mark.parametrize(("fault", "reason"), [
     ("shard", "invalid shard split"), ("cold", "cold census disagrees"), ("first_parent", "chain incomplete"),
     ("missing_cursors", "pagination"), ("missing_event", "closing event lists missing"),
-    ("late_event", "mechanical source exclusion"), ("missing_edit", "cannot prove merge-time body"),
+    ("late_event", "mechanical source exclusion"), ("missing_edit", "could conceal a closing relationship"),
     ("issue_after_pr", "mechanical source exclusion"), ("order", "adjudication order"),
     ("tree", "parent or affected release"), ("leak", "leaked or drifted"),
     ("family_duplicate", "same-fix"), ("dispute", "earlier material source dispute"),
@@ -349,6 +363,85 @@ def test_source_and_seal_fail_closed(fixture, fault, reason):
     if fault == "shortage":
         source_only = quality.verify_source_lock(evidence, nom)
         assert source_only["status"] == "blocked" and source_only["formal_seats"] == 0
+
+
+@pytest.mark.parametrize("shape", ["retry_bytes", "next_second", "deleted_body_with_commit"])
+def test_known_archive_variations_keep_legitimate_rows(fixture, shape):
+    evidence = fixture[0]
+    _, batch, joint, _, _, *_ = make_linked(fixture, fault=shape)
+    result = quality.verify_lock(evidence, batch, joint)
+    assert result["approved_to_start"] is False
+
+
+def test_legacy_exposure_and_exact_closed_batch_fix_identities():
+    decision = {"supplement_window": {"common_fix_exclusions": {
+        "60634": {"fix": 61050}, "60971": {"fix": 60854}, "61787": {"fix": 61788},
+    }}}
+    seen = {"fixes": ["apache/doris:commit:" + "a" * 40]}
+    previous = {"fixes": ["apache/doris:pr:31999"], "separate_known_pr_numbers": [32000]}
+    exposure = linked.exposed_fixes(seen, previous, decision)
+    assert exposure == {"oid:" + "a" * 40, "pr:31999", "pr:32000",
+                        *("pr:" + str(n) for n in decision_fix_numbers(decision)),
+                        *("oid:" + value for value in linked.PRIOR_MERGES.values())}
+
+
+def decision_fix_numbers(decision):
+    return [row["fix"] for row in decision["supplement_window"]["common_fix_exclusions"].values()]
+
+
+def test_collector_rebuilds_from_unindexed_raw_capture(fixture):
+    evidence = fixture[0]
+    nomination, *_ = make_linked(fixture, fault="retry_bytes")
+    claim = evidence.read(nomination)
+    expected = evidence.read(claim["source_inventory"])
+    prelock = evidence.read(claim["sampling_lock"])
+    archive = []
+    no_stderr = make_ref(evidence, "transport/empty-stderr", b"")
+
+    def attempts(refs):
+        for ref in refs:
+            row = evidence.read(ref)
+            archive.append({**row, "stderr": row.get("stderr", no_stderr)})
+
+    def walk(node):
+        for refs in node["pages"]:
+            attempts(refs)
+        for child in node.get("children", []):
+            walk(child)
+
+    for capture in (expected["capture"], expected["cold_capture"]):
+        walk(capture["search"])
+        for refs in capture["details"].values():
+            attempts(refs)
+    issues = iter((106, 150, 111, 112))
+    for number, rel in expected["relationships"].items():
+        for name in ("closing_references", "body_history"):
+            for refs in rel[name]:
+                attempts(refs)
+        for pages in rel["events"].values():
+            for refs in pages:
+                attempts(refs)
+        if number != "1000":
+            record = expected["issues"][str(next(issues))]
+            attempts(record["rest"])
+            attempts(record["creation"])
+    objects = {}
+    for ref in expected["first_parent"] + expected["off_chain"]:
+        for row in evidence.read(ref):
+            objects[row["oid"]] = make_ref(evidence, "transport/objects/" + row["oid"], b64decode(row["base64"]))
+    transcript = make_ref(evidence, "transport/transcript.json", {"format": "cirrodata.linked-fix-raw-transcript/v1",
+        "prelock": claim["sampling_lock"], "scope": "synthetic", "requests": archive, "objects": objects})
+    subprocess.run([sys.executable, "-m", "evaluation.linked_fix_collect", "--evidence-root", str(evidence.root),
+                    "--prelock", claim["sampling_lock"]["path"], "--prelock-sha256", claim["sampling_lock"]["sha256"],
+                    "--transcript", transcript["path"], "--transcript-sha256", transcript["sha256"], "--out", "collected"],
+                   check=True, cwd=ROOT)
+    receipt = read_case(evidence, "collected/receipt.json")
+    generated = evidence.read(receipt["inventory"])
+    opened = source.timestamp(prelock["locked_at"])
+    assert receipt["status"] == "verified" and len(receipt["requests"]) == len(archive)
+    assert receipt["source_rows"] == 6 and len(receipt["read_set"]) > 2 * len(archive)
+    assert source.verify_catalog(evidence, prelock, expected, opened, source.timestamp(expected["exported_at"])) == (
+        source.verify_catalog(evidence, prelock, generated, opened, source.timestamp(generated["exported_at"])))
 
 
 @pytest.mark.parametrize(("fault", "reason"), [
