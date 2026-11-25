@@ -52,6 +52,12 @@ except ImportError:
         semantic_identifier_aliases,
     )
 
+try:
+    from cirrodata_skills.file_roles import is_test_path
+except ModuleNotFoundError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from cirrodata_skills.file_roles import is_test_path
+
 VERSION = "2026-11-09-v1.32-navigation-ranking-separation"
 SCHEMA_VERSION = "cirrodata.context-pack/v1"
 DEFAULT_INDEX_DIR = ".generated/repo-index"
@@ -1384,6 +1390,11 @@ def score_file(
     return score, bucket, priority, source, reason, matched_terms, command
 
 
+def is_production_source_candidate(path: str, record: Dict[str, Any]) -> bool:
+    return (Path(path).suffix in {".java", ".cpp", ".cc", ".c", ".h", ".hpp"}
+            and not record.get("is_test") and not is_test_path(path))
+
+
 def select_candidate_files(
     repo_dir: Path,
     files: List[Dict[str, Any]],
@@ -1510,8 +1521,7 @@ def select_candidate_files(
             "authorization_granted": False,
             "omitted_source_candidates": sum(
                 1 for item in candidates if item[0] not in selected_paths
-                and not item[1].get("is_test")
-                and Path(item[0]).suffix in {".java", ".cpp", ".cc", ".c", ".h", ".hpp"}),
+                and is_production_source_candidate(item[0], item[1])),
         })
     return selected
 
@@ -2228,8 +2238,8 @@ def build_context_pack(args: argparse.Namespace) -> ContextPack:
     if not mandatory_paths <= included_paths:
         raise ValueError('CONTEXT_MANDATORY_PAYLOAD_BUDGET_EXCEEDED: preserve required source/tests or increase the bounded budget')
     selection_diagnostics['omitted_source_candidates'] += sum(
-        1 for path, record, _score in selected if path not in included_paths and not record.get('is_test')
-        and Path(path).suffix in {'.java', '.cpp', '.cc', '.c', '.h', '.hpp'})
+        1 for path, record, _score in selected if path not in included_paths
+        and is_production_source_candidate(path, record))
     if index_binding and validate_index(repo_dir, index_dir, index_binding['head_sha']) != index_binding:
         raise ValueError('INDEX_CHANGED_DURING_CONTEXT: rebuild and retry in a new output')
     selected_tests = selected_tests_from_plan(plan)

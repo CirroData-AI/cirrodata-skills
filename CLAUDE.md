@@ -2,21 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## 0.18.0 当前范围与历史冻结
+## 0.18.0rc1 candidate validation
 
-唯一执行入口为[工程演进主计划当前路线](docs/v0.18.0-evolution-plan-2026-11-16.md#current-route)，逐项状态为`evaluation/improvement-20261117/ledger.json`。本轮准确实现d20e7c7b，结果`evaluation/f345-navigation-20261117/status.json`：1,158项测试、工程门禁、固定20例、release-check/package、安装包只读调查/绑定/缓存/新进程恢复通过，187个Python/schema文件字节一致。准确内部包只证明该提交，不是新的正式发布候选；Python3.10～3.14远程CI和新双角色批准未执行。
-
-首轮与P2的文件/blob/顺序/断言/假设/目录和物理成本全部一致：原九例8/9，F1新增#50939及原七例保留，已知无关32/84、未分类4，上界36/84不高于H1的39/84。不能把下界当精确比例，也不把#64803后续片段追记9/9。两份#50939必要大实现正文仍deferred；8/9沿用v2检索计分，不是全部正文、运行或缺陷覆盖。
-
-P2/F6完成目录输出−42.46%、20例报告−974,135 B，本轮保留收益。F3～F5仅有界补强完全限定书写类调用、已读同文件声明、Groovy声明定位和条件SQL形参传递；比较器13项书写分支/成本保留，新增工具臂读到JdbcUtils的String参数声明。候选/重载、receiver、JDBC实现/回调运行、动态分派和独立覆盖未确认，不授予必要测试或编辑。首次文本命中默认契约不变，声明模式显式选择；提示写法不匹配保留候选及状态，不推断类型别名。
-
-本轮总授权24小时/最多4快照，P2与F3～F5各用1个后达到目标停止，不自动用完额度。F1各阶段和H1旧额度已结束。F2原读取/测试准入下已诊断停止未修复，0候选/新预测：134,535 B套件超过65,536 B单blob，helper偏移73,639 B超前缀，套件+helper265,927 B超过262,144 B总预算；现有准入正确拒绝元数据必要测试。不得追加同条件调参；改变读取/准入须先另定比较协议和停止条件。
-
-新fragment/action producer包含声明定位依赖，拒绝续写旧producer历史；保留原控制面核验，不能用新run重置预算或转移批准。历史H1/R2/R3/F1/F2/P2冻结归档不改写，不重复旧R3收尾；`evaluation/v0.18.0-current-readiness.json`保持历史，不当最新汇总。
-
-独立补证不作已经授权开发的前置，也不由开发者/工具自批。五文件旧分类和#62746历史三臂评分已完成，不重新索取、补签、重跑；#62746历史适用未命中、三臂各0/1单列，不用于调参。F1新四项分类、H1比较器/新执行helper覆盖、三任务真实使用、六争议/领域、有用线索、严格BE差异及历史缺项仍待真实结果。只读结果导出，不读取私有职责标签。请求只在本地准备未代发；无实际结果保持pending/not_executed，不编造审查或用确定性脚本代替Agent/人工效果。
-
-VERSION仍0.17.0，原v1阈值/失败不改，正式0.18.0和rc1均不发布。内部0.17-plan readiness因旧批准失效而blocked，不代表配置了0.18质量或只差签字；整体正式分数未形成。实验rc1版本化准入未配置，阈值v2不实施。下一步接收E类实际材料再形成准确最终候选；Manifest新权限路径留0.19.0，推送/tag/Release各按明确授权。
+This branch sets `VERSION` to `0.18.0rc1` for the experimental read-only investigation candidate. The stable release remains `0.17.0`. See the [candidate notes](docs/v0.18.0rc1-release-notes.md). Preserve the frozen quality thresholds and existing approval requirements. Use the [candidate plan](release/team-trial-plan.yaml) for new evidence tied to this build.
 
 ## What this repository is
 
@@ -198,7 +186,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.17.0`, released stable on 2026-10-30) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.18.0rc1` on this validation branch) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -235,7 +223,7 @@ look better; the known misses are recorded in `CHANGELOG.md` instead.
 
 ## Tests
 
-0.17.0 development acceptance is reconciled in `docs/v0.17.0-plan-audit.md`; current VERSION is
+0.17.0 development acceptance is reconciled in `docs/v0.17.0-plan-audit.md`; the stable version is
 0.17.0, released from `v0.17.0@2745a48610d5e9d015c7dd817ddb0b26aea3e095`. Material commit `2f30a02` preserves 1,427 checksum
 entries; clean reconsumption verifies the actual #68716 v6 issue_verified reports. #69490 remains
 baseline-inapplicable/blocked per explicit user-approved correction, never a second successful repair.

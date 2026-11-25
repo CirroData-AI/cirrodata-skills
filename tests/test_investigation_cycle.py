@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -16,6 +18,52 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class InvestigationCycleTest(unittest.TestCase):
+    def test_cli_explains_mixed_fragment_addresses_without_publication_or_reads(self):
+        from cirrodata_skills import cli
+
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, action, fragments = self.fixture(directory)
+            original = action_status(workspace, 'test-run')
+            request = json.loads(action.read_bytes())
+            fragment = json.loads(fragments.read_bytes())['fragments'][0]
+            fragment['blob_id'] = 'a' * 40
+            mixed = {'schema_version': 'cirrodata.fragment-request/v2', 'fragments': [fragment]}
+            raw = json.dumps(mixed).encode()
+            fragments.write_bytes(raw)
+            request['fragment_request']['sha256'] = sha256_file(fragments)
+            action.write_text(json.dumps(request))
+            common = ['--workspace', str(workspace), '--run-id', 'test-run']
+
+            for command, path in (('investigation-action', action), ('inspect-fragments', fragments)):
+                with self.subTest(command=command):
+                    stdout, stderr = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                        code = cli.main(['replay', command, *common, '--request', str(path)])
+                    self.assertEqual(2, code)
+                    self.assertEqual('', stdout.getvalue())
+                    self.assertIn('fragment 1 uses v2 line anchor', stderr.getvalue())
+                    self.assertIn('missing fields: anchor_symbol, line_start', stderr.getvalue())
+                    self.assertIn("unexpected fields: 'offset'", stderr.getvalue())
+                    self.assertIn('without schema_version', stderr.getvalue())
+                    self.assertEqual(original, action_status(workspace, 'test-run'))
+                    self.assertEqual(raw, fragments.read_bytes())
+
+    def test_cli_hints_distinguish_text_occurrence_and_byte_offset_modes(self):
+        from cirrodata_skills.fragment_cli_diagnostics import field_error_hint
+
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _, fragments = self.fixture(directory)
+            entries = {'path': 'src/Decimal.cpp', 'length': 200, 'terms': ['decimal_shift']}
+            fragments.write_text(json.dumps({'schema_version': 'cirrodata.fragment-request/v3',
+                                             'fragments': [{**entries, 'line_start': 1}]}))
+            hint = field_error_hint(workspace, 'test-run', fragments, action=False)
+            self.assertIn('v3 text occurrence; missing fields: blob_id, match_term, occurrence', hint)
+            self.assertIn("unexpected fields: 'line_start'", hint)
+            fragments.write_text(json.dumps({'fragments': [{**entries, 'match_term': 'decimal_shift'}]}))
+            hint = field_error_hint(workspace, 'test-run', fragments, action=False)
+            self.assertIn('byte offset (no schema_version); missing fields: offset', hint)
+            self.assertIn("unexpected fields: 'match_term'", hint)
+
     def test_schema_valid_orphan_resolution_is_rejected_by_status(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace, request, _ = self.fixture(directory)

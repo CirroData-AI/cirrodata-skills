@@ -22,22 +22,49 @@ facts. `caller_interpretations` retain support, refutation, disagreement and unk
 a root cause. `gaps` retain missing declarations, unresolved receiver/overload, guard inputs and coverage.
 Each direction has a generated request or a reason to stop; do not fill a gap with a same-name guess.
 
-Select one existing `next_requests` entry when it can distinguish a remaining explanation. Its
+Select one existing `next_requests` entry when it can distinguish a remaining explanation.
+`selection_evidence` explains which reported identifier or operation and context appear in the
+requested target. Use the match to choose a question, then state what observation would change your
+conclusion. For a target with no direct match, identify the specific check it would answer before
+using a read. Its
 `prepare_command` materializes an explicit request through `replay investigation-proposal`; it does not
 read source. Submit the returned action with `replay investigation-action`, then follow
 `investigation-status` to read pending fragments or assess already-read evidence. Action and fragment
 parents are separate exact hashes. The full status view, without `--summary-only`, retains resume
 commands and request templates. Recheck status before appending after an interruption.
 
+To recheck the original binding on resume, pass the same explicit repository and base ref used
+for `bootstrap`:
+
+```bash
+cirrodata-skills bootstrap-check --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID" \
+  --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF"
+```
+
 State evidence and counterevidence in the assessment; cite the actual fragment and excerpt hash when
 using `explanation_assessments`. A written branch is not proof of which branch runs for the frozen input.
 An unresolved receiver, comparator or authorization path remains unknown. Do not infer required tests,
 runtime reproduction or a fix from a static helper link.
 
-For explicit text-location requests, v3 binds a blob and word/occurrence, excludes comments, and can
-locate SQL strings. It charges the full blob before returning at most16KiB. A helper's first occurrence
-may be a call rather than a declaration; preserve that limitation. Repeated reads can have zero new Git
-bytes while still incurring full cache I/O. Do not reset a run to evade either budget.
+Choose one address mode for every entry in an explicit request's top-level `fragments` array.
+Each entry also requires `path` (relative to the bound repository), `length` (bytes), and `terms`.
+
+| Address you have | Top-level version | Address fields |
+| --- | --- | --- |
+| Exact byte offset at a UTF-8 boundary | Omit `schema_version` | `offset` (zero-based, including 0 for the start of the file) |
+| Exact source line and a code identifier on that line | `cirrodata.fragment-request/v2` | `line_start` (one-based), `anchor_symbol` (also in `terms`), `blob_id` |
+| A word in code or SQL text and its occurrence | `cirrodata.fragment-request/v3` | `match_term` (also in `terms`), `occurrence` (one-based), `blob_id` |
+
+Use the blob ID from the bound index or a verified source report. If you have a file-start offset and
+a blob ID but no exact line or symbol, the byte-offset request uses only `path`, `offset`, `length` and
+`terms`. For a known word but no line, use v3. Literal v3 matching excludes comments and can find
+words in SQL strings. Its first occurrence can be a call. Use a generated declaration request when
+you need the Groovy declaration and a bound locator is available.
+
+On an address field error, keep the rejected request. Write a new request with one address mode and,
+when scheduling an action, bind the new file's SHA-256. Keep the verified action or fragment parent
+hash for the command you are retrying. Reads charge the full blob before returning at most 16 KiB.
+Repeated reads can charge cache I/O with zero new Git bytes. Keep all attempts in the task record.
 
 When an unresolved pending direction cannot proceed, `investigation-action` accepts a caller-owned
 termination input. `terminate_reason` is required; optional `disposition` is `insufficient_evidence` or
@@ -54,3 +81,11 @@ Stop on binding drift, ambiguous evidence without an exact next address, or exha
 failed reads and residual locks for inspection; do not remove locks automatically or grant edit/test
 authority. Skills and CLI tests establish engineering behavior; independent review still decides whether
 the investigation distinguished useful explanations.
+
+
+## Paired installation and retrieval preflight
+
+For an existing sealed engineering or synthetic fixture, run
+`cirrodata-skills evaluation prospective-spec --help`. The installed root
+includes `docs/prospective-investigation-operator.md` with the spec, two-arm
+preparation, joint release and recovery procedure.

@@ -126,6 +126,19 @@
           "automatic_execution"
         ],
         "properties": {
+          "selection_evidence": {
+            "type": "object",
+            "required": ["basis", "terms", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "basis": {
+                "enum": ["named_target_and_anchor", "direct_anchor", "operation_and_context", "no_direct_problem_anchor"]
+              },
+              "terms": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+              "operation": {"type": "string"},
+              "reason": {"type": "string", "minLength": 1}
+            }
+          },
           "automatic_execution": {
             "const": false
           },

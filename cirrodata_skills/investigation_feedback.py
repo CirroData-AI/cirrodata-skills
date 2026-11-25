@@ -237,6 +237,7 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
             'written_test_reviews':test_reviews,
             'written_dependency_reviews':dependency_reviews,
             'read_facts':read_facts,
+            'problem_features': source.get('problem_features', {}),
             'source_context':[{'path':f['path'],'blob_id':f['blob_id'],
                 'inspection_status':f['inspection_status']} for f in source['files']],
             'next_requests':next_requests,

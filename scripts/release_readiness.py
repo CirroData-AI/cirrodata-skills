@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 try:
@@ -17,7 +18,7 @@ except ImportError:
     from validate_team_trial import validate as validate_team_trial
 
 
-VERSION = "2026-11-16-v4-investigation-quality-binding"
+VERSION = "2026-11-22-v5-prospective-acceptance"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -42,20 +43,30 @@ def evaluate(
     archive_path: Path,
     checksums: Path,
     team_trial_plan: Path,
+    prospective: tuple[Path, dict, dict, Path | None] | None = None,
 ) -> dict:
     errors = validate_archive(wheel, manifest_path, archive_path, checksums, root)
-    trial_errors, trial = validate_team_trial(team_trial_plan, root / "VERSION", require_passed=True)
-    errors.extend(trial_errors)
-    try:
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    if prospective is None:
         from cirrodata_skills.release_binding import validate_binding
-    except ModuleNotFoundError:
-        import sys
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        from cirrodata_skills.release_binding import validate_binding
-    errors.extend(validate_binding(root, team_trial_plan))
-    from cirrodata_skills.release_investigation_quality import validate_quality
-    investigation_quality = validate_quality(root, team_trial_plan)
-    errors.extend(investigation_quality['errors'])
+        from cirrodata_skills.release_investigation_quality import validate_quality
+
+        trial_errors, trial = validate_team_trial(team_trial_plan, root / "VERSION", require_passed=True)
+        errors.extend(trial_errors)
+        errors.extend(validate_binding(root, team_trial_plan))
+        investigation_quality = validate_quality(root, team_trial_plan)
+    else:
+        from evaluation.prospective_readiness import validate
+
+        directory, acceptance, approvals, history_sources = prospective
+        trial = {"source": "external_prospective_acceptance"}
+        if team_trial_plan.resolve() != (root / "release/team-trial-plan.yaml").resolve():
+            errors.append("prospective acceptance and a separate legacy trial plan cannot be mixed")
+        investigation_quality = validate(root, directory, acceptance, approvals, wheel=wheel,
+                                         manifest=manifest_path, archive=archive_path, checksums=checksums,
+                                         history_sources=history_sources)
+    errors.extend(investigation_quality["errors"])
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -102,7 +113,26 @@ def main() -> int:
     parser.add_argument("--team-trial-plan", required=True, type=Path)
     parser.add_argument("--team-trial-report", type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--quality-profile", help="Explicit versioned prospective profile")
+    parser.add_argument("--acceptance-root", type=Path)
+    parser.add_argument("--acceptance")
+    parser.add_argument("--acceptance-sha256")
+    parser.add_argument("--approval-index")
+    parser.add_argument("--approval-index-sha256")
+    parser.add_argument("--history-sources", type=Path)
     args = parser.parse_args()
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    arguments = (args.quality_profile, args.acceptance_root, args.acceptance, args.acceptance_sha256,
+                 args.approval_index, args.approval_index_sha256)
+    prospective = None
+    if any(value is not None for value in arguments) or args.history_sources is not None:
+        from cirrodata_skills.prospective_journal import PROFILE
+
+        if args.quality_profile != PROFILE or not all(arguments):
+            parser.error("approved prospective profile, evidence root and both hash-bound references required")
+        prospective = (args.acceptance_root, {"path": args.acceptance, "sha256": args.acceptance_sha256},
+                       {"path": args.approval_index, "sha256": args.approval_index_sha256}, args.history_sources)
     report = evaluate(
         root=args.root.resolve(),
         wheel=args.wheel.resolve(),
@@ -110,15 +140,18 @@ def main() -> int:
         archive_path=args.archive.resolve(),
         checksums=args.checksums.resolve(),
         team_trial_plan=args.team_trial_plan.resolve(),
+        prospective=prospective,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if args.team_trial_report:
-        trial_errors, trial_details = validate_team_trial(
-            args.team_trial_plan.resolve(),
-            args.root.resolve() / "VERSION",
-            require_passed=True,
-        )
+        if prospective is None:
+            trial_errors, trial_details = validate_team_trial(
+                args.team_trial_plan.resolve(), args.root.resolve() / "VERSION", require_passed=True,
+            )
+        else:
+            trial_errors = report["errors"]
+            trial_details = report["team_trial"]
         trial_report = {
             "status": "passed" if not trial_errors else "blocked",
             "errors": trial_errors,

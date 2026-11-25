@@ -13,7 +13,7 @@ from .repair_cycle_bootstrap import verify_contract, sha256_file
 from .replay_workflow import run_directory
 from .source_clues import source_clues, clue_strength, operation_symbols
 from .sql_problem_features import project_problem
-from .semantic_retrieval import operation_candidates
+from .semantic_retrieval import operation_candidates, session_switch_focus
 from .scope_test_assessment import assess_scope_and_tests
 from .implementation_evidence import implementation_evidence
 from .sql_assertion_evidence import literal_queries, relevant_query, golden_path, bind_golden
@@ -268,6 +268,27 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     direct_matches = {path: set(matched) for path, matched in candidates.items()}
     proposals, semantic_probes = operation_candidates(features, semantic_lookup,
         budget=max_terms - len(terms) - len(callable_probes))
+    switch_paths = []
+    if (relation_index is not None and sql and not callable_candidates and not features['observed_route']
+            and not any(op['description_focus_match'] for op in features['operations'])
+            and len(terms) + len(callable_probes) + len(semantic_probes) < max_terms):
+        focus = session_switch_focus(sql, contract['query'])
+        if focus:
+            switch, phrase = focus
+            hits = semantic_lookup(switch)
+            semantic_probes.append(switch)
+            # The probe can find longer related names. Require the description
+            # phrase in the basename before promoting an unverified reference.
+            switch_paths = sorted(path for path in hits if not is_test(path)
+                                  and set(phrase) <= identifier_parts(PurePosixPath(path).stem))[:2]
+            for path in switch_paths:
+                candidates.setdefault(path, set()).add(switch)
+                proposals[path] = {'operation_id': 'observed_session_switch',
+                    'operation_tokens': sorted(identifier_parts(switch)),
+                    'retrieval_priority': 0, 'score': 0,
+                    'confidence': 'related_switch_spelling_and_description_filename',
+                    'switch_name': switch, 'description_terms': list(phrase),
+                    'auxiliary_operation_evidence': proposals.get(path, {})}
     for path, evidence in business_candidates.items():
         previous = proposals.get(path)
         if previous is None or (evidence.get('retrieval_priority', 0), -evidence['score']) <= (
@@ -335,6 +356,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         conversion_first = sorted(conversion_candidates,
             key=lambda path: (conversion_candidates[path]['conversion_navigation_rank'], path))
         inspection_order = conversion_first + [p for p in inspection_order if p not in conversion_candidates]
+    if switch_paths:
+        inspection_order = switch_paths + [p for p in inspection_order if p not in switch_paths]
     files = []
     inspected_bytes = 0
     inspected_files = 0
@@ -689,6 +712,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       "sql_assertion_scan": sql_scan,
                       "assertion_coverage": "unreviewed", "static_assertion_links": assertion_links})
     files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
+                                item['path'] not in switch_paths or clue_strength(item['symbol_evidence']) < 3,
                                 item['operation_evidence'].get('conversion_navigation_rank', 2),
                                 item['operation_evidence'].get('companion_schedule_priority', 0),
                                 item['path'] not in business_priority_paths and item['path'] not in companion_paths,

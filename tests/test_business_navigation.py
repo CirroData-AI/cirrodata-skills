@@ -9,6 +9,7 @@ from tests import test_localization_investigation as fixtures
 from scripts.build_repo_index import build_index
 from cirrodata_skills.localization_investigation import investigate_run
 from cirrodata_skills.repair_cycle_bootstrap import create_contract
+from cirrodata_skills.semantic_retrieval import session_switch_focus
 from cirrodata_skills.sql_problem_features import project_problem
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,34 @@ POLICY = yaml.safe_load((ROOT / 'knowledge-map/investigation-semantics.yaml').re
 
 
 class BusinessNavigationTest(unittest.TestCase):
+    def test_bound_session_switch_focus_gets_inspected_before_unfocused_cast(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = self.report(directory, 'Buffered merge yields different rows',
+                'SELECT CAST(x AS INT) FROM t; SET enable_buffered_merge = false; SELECT x FROM t;',
+                {'engine/buffered_merge.cpp': 'bool buffered_merge() { return enable_buffered_merge_cache; }',
+                 'engine/Other.cpp': 'bool other() { return enable_buffered_merge; }',
+                 'engine/Cast.java': 'class Cast {\n public Object castToInt() { return null; }\n}'})
+        path = 'engine/buffered_merge.cpp'
+        self.assertEqual(path, report['budget']['candidate_sampling']['scheduled_paths'][0])
+        source = report['files'][0]
+        self.assertEqual(path, source['path'])
+        self.assertEqual('inspected_lexically', source['inspection_status'])
+        self.assertEqual('related_switch_spelling_and_description_filename', source['operation_evidence']['confidence'])
+        self.assertIn('buffered_merge', {clue['term'] for clue in source['symbol_evidence']})
+        self.assertLessEqual(report['budget']['total_search_probes'], 12)
+        self.assertEqual([], report['allowed_files'])
+        self.assertFalse(report['automatic_mutation_authorized'])
+
+    def test_session_switch_focus_ignores_background_or_ambiguous_assignments(self):
+        description = 'Buffered merge and sorted output yield different rows'
+        for sql in ('-- SET enable_buffered_merge = false;\nSELECT x FROM t;',
+                    "SELECT 'SET enable_buffered_merge = false';",
+                    'SET enable_buffered_merge = false OR 1;',
+                    'SET enable_unrelated_feature = false;',
+                    'SET enable_buffered_merge = false; SET enable_sorted_output = false;'):
+            with self.subTest(sql=sql):
+                self.assertIsNone(session_switch_focus(sql, description))
+
     def test_auxiliary_operation_companions_keep_the_source_priority(self):
         with tempfile.TemporaryDirectory() as directory:
             report = self.report(directory, 'Wrong function result',

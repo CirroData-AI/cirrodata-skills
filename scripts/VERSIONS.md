@@ -35,7 +35,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | Stable |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | Stable |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | Stable |
-| `release_readiness.py` | `2026-11-16-v4-investigation-quality-binding` | Stable |
+| `release_readiness.py` | `2026-11-22-v5-prospective-acceptance` | Stable |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | Stable |
 | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | Stable |
 | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | Stable |

@@ -243,6 +243,7 @@ RELEASE_ARCHIVE ?= $(RELEASE_DIST_DIR)/cirrodata-skills-$(RELEASE_VERSION)-relea
 RELEASE_CHECKSUMS ?= $(RELEASE_DIST_DIR)/release-checksums.txt
 RELEASE_READINESS ?= $(RELEASE_DIST_DIR)/release-readiness.json
 TEAM_TRIAL_PLAN ?= release/team-trial-plan.yaml
+RELEASE_READINESS_ARGS ?=
 TEAM_TRIAL_REPORT ?= $(RELEASE_DIST_DIR)/team-trial-report.json
 # Build with the caller's normal Python rather than the test virtualenv. A test
 # environment may intentionally omit setuptools even when it can run the suite.
@@ -488,8 +489,12 @@ team-trial-gate:
 
 release-package: release-check validate-release-archive
 
+# Detached acceptance signs existing bytes. Rebuilding here would change the signed object.
+ifeq ($(strip $(RELEASE_READINESS_ARGS)),)
 release-readiness: release-package
-	$(PYTHON) scripts/release_readiness.py --root $(CURDIR) --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --team-trial-plan $(TEAM_TRIAL_PLAN) --team-trial-report $(TEAM_TRIAL_REPORT) --output $(RELEASE_READINESS)
+endif
+release-readiness:
+	$(PYTHON) scripts/release_readiness.py --root $(CURDIR) --wheel $(RELEASE_WHEEL) --manifest $(RELEASE_MANIFEST) --archive $(RELEASE_ARCHIVE) --checksums $(RELEASE_CHECKSUMS) --team-trial-plan $(TEAM_TRIAL_PLAN) --team-trial-report $(TEAM_TRIAL_REPORT) --output $(RELEASE_READINESS) $(RELEASE_READINESS_ARGS)
 
 init-run: prepare-run-dir
 	$(PYTHON) scripts/run_manifest.py init \
