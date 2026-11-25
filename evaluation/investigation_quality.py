@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 
 from evaluation.investigation_arms import BoundReader, compare_arms
+from evaluation import investigation_frozen_cohort as frozen_cohort
 from evaluation.review_consumption import consume_reviews, payload_digest, digest
 from evaluation.investigation_scoring import validate_protocol, score_separated
 
@@ -150,11 +151,11 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
              thresholds_ref, input_lock_ref, *, structured_path=None, structured_sha=None,
              coverage_ref=None, repositories=None, review_batch_ref=None, review_receipt_ref=None,
              scoring_protocol_ref=None, extension_inventory_ref=None, product_version=None,
-             coverage_policy_ref=None):
+             coverage_policy_ref=None, historical_proof_ref=None):
     """Validate raw arms and actual receipts before calculating any correctness."""
     formal = product_version == FORMAL_VERSION
-    if formal != (coverage_policy_ref is not None):
-        raise ValueError('formal 0.18.0 requires its coverage policy')
+    if any(formal != (ref is not None) for ref in (coverage_policy_ref, historical_proof_ref)):
+        raise ValueError('formal 0.18.0 requires its coverage policy and historic cohort proof')
     if formal and (scoring_protocol_ref is None
                    or scoring_protocol_ref.get('sha256') != domain_coverage.FROZEN_SCORING_PROTOCOL_V2):
         raise ValueError('formal 0.18.0 requires the exact separated scoring protocol')
@@ -165,9 +166,12 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
                Path(__file__).with_name('investigation_scoring.py'),
                Path(__file__).with_name('investigation_extensions.py'))
     if formal:
-        modules += (Path(domain_coverage.__file__),)
+        modules += (Path(domain_coverage.__file__), Path(frozen_cohort.__file__))
         policy = reader.read(coverage_policy_ref)
         domain_coverage.verify_policy(policy, coverage_policy_ref['sha256'], product_version)
+        frozen = frozen_cohort.read_frozen_cohort(reader, historical_proof_ref)
+        if baseline_ref['sha256'] != frozen['baseline_sha256']:
+            raise ValueError('formal scoring requires the frozen historical baseline attempts')
     implementation = {p.name:digest(p.read_bytes()) for p in modules}
     thresholds = reader.read(thresholds_ref)
     lock = reader.read(input_lock_ref)
@@ -181,6 +185,14 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
                 structured_path=structured_path, structured_sha256=structured_sha, repositories=repositories,
                 review_batch_ref=review_batch_ref, review_receipt_ref=review_receipt_ref,
                 extension_inventory_ref=extension_inventory_ref, strict_json=formal)
+    if formal:
+        frozen_cohort.verify_frozen_reviews(frozen, summary_sha, {
+            'structured_labels': structured_sha,
+            'coverage': coverage_ref['sha256'] if coverage_ref else None,
+            'review_batch': review_batch_ref['sha256'] if review_batch_ref else None,
+            'review_receipt': review_receipt_ref['sha256'] if review_receipt_ref else None,
+            'extension_inventory': extension_inventory_ref['sha256'] if extension_inventory_ref else None,
+        }, reviews['cases'])
     by_id = {row['case_id']:row for row in reviews['cases']}
     original_ids = {row['case_id'] for row in lock['cases']}
     if formal and (len(by_id) != len(reviews['cases']) or len(original_ids) != len(lock['cases'])):
@@ -254,6 +266,7 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
         domains, disclosure, enough_cases, enough_domains = domain_coverage.formal_domain_coverage(
             autonomous, coverage, by_id, policy)
         disclosure['original_input_lock_sha256'] = input_lock_ref['sha256']
+        disclosure['historical_proof_sha256'] = historical_proof_ref['sha256']
     else:
         domains = {domain:sum(coverage[r['case_id']]['domain']==domain for r in autonomous) for domain in DOMAINS}
         enough_cases = len(autonomous) >= prerequisites['reviewed_real_cases_min']
@@ -322,6 +335,8 @@ def main():
     parser.add_argument('--product-version', help='Exact product version for a versioned policy')
     parser.add_argument('--coverage-policy', type=Path)
     parser.add_argument('--coverage-policy-sha256')
+    parser.add_argument('--historical-proof', type=Path)
+    parser.add_argument('--historical-proof-sha256')
     args=parser.parse_args()
     def ref(name):
         return {'path':str(getattr(args,name).resolve().relative_to(args.root.resolve())),
@@ -330,8 +345,9 @@ def main():
         parser.error('coverage requires path and hash together')
     if (args.scoring_protocol is None)!=(args.scoring_protocol_sha256 is None):
         parser.error('scoring protocol requires path and hash together')
-    if (args.coverage_policy is None)!=(args.coverage_policy_sha256 is None):
-        parser.error('coverage policy requires path and hash together')
+    for name in ('coverage_policy', 'historical_proof'):
+        if (getattr(args, name) is None) != (getattr(args, name+'_sha256') is None):
+            parser.error(name.replace('_', ' ')+' requires path and hash together')
     repositories={}
     for value in args.repo:
         commit,path=value.split('=',1)
@@ -348,7 +364,8 @@ def main():
         review_receipt_ref=review_ref(args.review_receipt) if args.review_receipt else None,
         scoring_protocol_ref=ref('scoring_protocol') if args.scoring_protocol else None,
         extension_inventory_ref=review_ref(args.extension_inventory) if args.extension_inventory else None,
-        product_version=args.product_version, coverage_policy_ref=ref('coverage_policy') if args.coverage_policy else None),
+        product_version=args.product_version, coverage_policy_ref=ref('coverage_policy') if args.coverage_policy else None,
+        historical_proof_ref=ref('historical_proof') if args.historical_proof else None),
         indent=2,ensure_ascii=False))
 
 

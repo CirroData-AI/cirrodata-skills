@@ -201,12 +201,15 @@ class InvestigationQualityTest(unittest.TestCase):
             config = json.loads((root / 'input-lock.json').read_bytes())
             summary = 'a' * 64
             ids = [row['case_id'] for row in config['cases']]
+            historical = write('synthetic-historical-proof.json',{'fixture': True})
+            empty_chain = {'review_refs':{}, 'summary_sha256':summary, 'baseline_sha256':'left'}
             case_count = 12
             one_each = [*DOMAINS, *([DOMAINS[0]] * 6)]
 
             def run(count=case_count, domains=one_each, *, mode='formal', participant=False, assisted=False,
                     gaps=False, duplicate_id=False, duplicate_input=False, useful=3, invalid_approval=False,
-                    mixed_candidate=False, protocol_drift=False):
+                    mixed_candidate=False, protocol_drift=False, frozen_drop=False, review_snapshot_drift=False,
+                    baseline_drift=False):
                 admission = []
                 pairs = {}
                 coverage = []
@@ -244,13 +247,23 @@ class InvestigationQualityTest(unittest.TestCase):
                         'structured_labels_verified':count}
                 ref = write('coverage.json', {'format':'investigation-quality-coverage/v1',
                     'summary_sha256':summary, 'cases':coverage})
-                args = dict(product_version='0.18.0', coverage_policy_ref=policy) if mode=='formal' else {}
+                frozen = {**empty_chain, 'review_refs':{'coverage':ref['sha256']},
+                          'cases':{row['case_id']:(row['baseline_commit'],row['input_sha256']) for row in admission},
+                          'independently_supported':{row['case_id'] for row in admission if row['independent_review']}}
+                if frozen_drop:
+                    data = {**data,'cases':admission[:-1]}
+                if review_snapshot_drift:
+                    frozen['summary_sha256'] = 'b'*64
+                args = dict(product_version='0.18.0',coverage_policy_ref=policy,
+                            historical_proof_ref=historical) if mode=='formal' else {}
                 with patch('evaluation.investigation_quality.consume_reviews',return_value=data), \
-                     patch('evaluation.investigation_quality.compare_arms',return_value=pairs):
+                     patch('evaluation.investigation_quality.compare_arms',return_value=pairs), \
+                     patch('evaluation.investigation_frozen_cohort.read_frozen_cohort',return_value=frozen):
                     versioned_protocol = protocol
                     if protocol_drift:
                         versioned_protocol = write('reformatted-protocol.json',json.loads((root/'scoring-protocol-v2.json').read_bytes()))
-                    return evaluate(root,root,None,summary,{'sha256':'left'},{'sha256':'right'}, thresholds,lock,
+                    return evaluate(root,root,None,summary,{'sha256':'new-left' if baseline_drift else 'left'},
+                                    {'sha256':'right'}, thresholds,lock,
                                     coverage_ref=ref,scoring_protocol_ref=versioned_protocol,**args)
 
             result = run()
@@ -265,7 +278,8 @@ class InvestigationQualityTest(unittest.TestCase):
             self.assertFalse(run(gaps=True)['checks']['all_supported_cases_consumed'])
             self.assertFalse(run(useful=2)['checks']['reviewed_useful_uncovered_families'])
             for invalid in ({'participant':True},{'invalid_approval':True},{'duplicate_id':True},{'duplicate_input':True},
-                            {'mixed_candidate':True},{'protocol_drift':True}):
+                            {'mixed_candidate':True},{'protocol_drift':True},{'frozen_drop':True},{'review_snapshot_drift':True},
+                            {'baseline_drift':True}):
                 with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                     run(**invalid)
 

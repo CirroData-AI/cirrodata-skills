@@ -19,12 +19,22 @@ CHECKS = {'reviewed_real_cases', 'six_domain_coverage', 'rule_uncovered_families
 def replay_formal_quality(base, proof, quality):
     """Recompute from admitted labels and both frozen arms, without a new investigation."""
     from evaluation.investigation_quality import evaluate
+    from evaluation.investigation_arms import BoundReader
+    from evaluation.investigation_frozen_cohort import read_frozen_cohort
 
     replay = proof['coverage_replay']
-    required = {'packet_root', 'repositories'}
+    required = {'packet_root', 'repositories', 'historical_proof'}
     optional = {'structured_labels', 'coverage', 'review_batch', 'review_receipt', 'extension_inventory'}
     if not isinstance(replay, dict) or not required <= set(replay) <= required | optional:
         raise ValueError('bounded formal quality replay inputs required')
+    reader = BoundReader(base, strict_json=True)
+    history = read_frozen_cohort(reader, replay['historical_proof'])
+    if (len(proof['input_locks']) != 3 or {ref['sha256'] for ref in proof['input_locks']} != history['locks']
+            or quality.get('historical_proof_sha256') != replay['historical_proof']['sha256']):
+        raise ValueError('formal proof must retain the three frozen locks and exact historical proof')
+    if proof['baseline_manifest']['sha256'] != history['baseline_sha256']:
+        raise ValueError('formal proof requires the frozen historical baseline attempts')
+    reader.verify()
     packet = Path(replay['packet_root'])
     if packet.is_absolute() or '..' in packet.parts or not (base / packet).resolve().is_relative_to(base.resolve()):
         raise ValueError('review packet must stay in the quality evidence directory')
@@ -47,7 +57,7 @@ def replay_formal_quality(base, proof, quality):
         review_batch_ref=replay.get('review_batch'), review_receipt_ref=replay.get('review_receipt'),
         extension_inventory_ref=replay.get('extension_inventory'),
         scoring_protocol_ref=proof['scoring_protocol'], product_version=FORMAL_VERSION,
-        coverage_policy_ref=proof['coverage_policy'])
+        coverage_policy_ref=proof['coverage_policy'], historical_proof_ref=replay['historical_proof'])
     if report != quality:
         raise ValueError('formal quality report differs from replay of independent case and paired evidence')
 
