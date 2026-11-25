@@ -10,6 +10,8 @@ from pathlib import Path
 import yaml
 
 SCHEMA = 'cirrodata.release-candidate-binding/v1'
+HISTORICAL_ATTEMPT_EXCEPTION = '0.18.0-66024-historical-attempt/v1'
+EXCEPTION_TRIAL_CHECKSUMS = '19cc0a0f2654ddbd018bcc8d163c6b87e97f43362b20edc0e245e733ff701cb5'
 
 
 def binding_digest(binding: dict) -> str:
@@ -98,6 +100,28 @@ def candidate_binding(root: Path, plan_path: Path) -> dict:
             'product_fingerprint': fingerprint(root, commit, plan_path)}
 
 
+def exception_plan_source(root: Path, plan: dict) -> Path:
+    """Use the Git plan for the scoped exception; allow detached signatures."""
+    relative = 'release/team-trial-plan.yaml'
+    tracked = yaml.safe_load(git(root, 'show', f'HEAD:{relative}'))
+    if (plan.get('product_version') != '0.18.0'
+            or (root/'VERSION').read_text().strip() != '0.18.0'
+            or plan.get('release_quality_exception') != HISTORICAL_ATTEMPT_EXCEPTION
+            or not isinstance(tracked, dict)
+            or {k: v for k, v in plan.items() if k not in {'approvals', 'candidate_binding'}}
+            != {k: v for k, v in tracked.items() if k not in {'approvals', 'candidate_binding'}}):
+        raise ValueError('historical-attempt exception requires the exact tracked 0.18.0 trial plan')
+    source = root/relative
+    archive = plan['evidence_archive']
+    checksums = source.parent/archive['checksums']
+    if (archive['checksums_sha256'] != EXCEPTION_TRIAL_CHECKSUMS
+            or checksums.is_symlink() or checksums.stat().st_size > 1048576
+            or hashlib.sha256(checksums.read_bytes()).hexdigest() != EXCEPTION_TRIAL_CHECKSUMS
+            or checksums.parent.resolve() != (source.parent/archive['root']).resolve()):
+        raise ValueError('historical-attempt exception trial archive checksum drift')
+    return source
+
+
 def validate_binding(root: Path, plan_path: Path) -> list[str]:
     try:
         plan = yaml.safe_load(plan_path.read_text())
@@ -112,10 +136,11 @@ def validate_binding(root: Path, plan_path: Path) -> list[str]:
             if approvals.get(role, {}).get('candidate_binding_sha256') != binding_digest(binding):
                 return [f'approval {role} is not bound to this candidate; obtain new human approval']
         git(root, 'merge-base', '--is-ancestor', commit, 'HEAD')
-        approved = fingerprint(root, commit, plan_path)
-        current = fingerprint(root, 'HEAD', plan_path)
+        source_plan = exception_plan_source(root, plan) if 'release_quality_exception' in plan else plan_path
+        approved = fingerprint(root, commit, source_plan)
+        current = fingerprint(root, 'HEAD', source_plan)
         if approved != binding['product_fingerprint'] or current != approved:
             return ['approved release candidate product/scenario content changed; obtain new human approvals']
-        return bundled_worktree_errors(root, plan_path)
+        return bundled_worktree_errors(root, source_plan)
     except (OSError, ValueError, KeyError, AttributeError, yaml.YAMLError, subprocess.TimeoutExpired) as exc:
         return ['cannot verify release approval candidate binding: ' + str(exc)]

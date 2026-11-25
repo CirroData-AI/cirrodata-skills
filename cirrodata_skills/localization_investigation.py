@@ -64,6 +64,13 @@ def git_prefix(repo: Path, blob: str, limit: int) -> bytes:
         process.wait(timeout=30)
 
 
+def read_inspection_blob(repo: Path, blob: str, size: int, amount: int) -> bytes:
+    content = git_prefix(repo, blob, amount) if amount < size else git_output(repo, "cat-file", "blob", blob)
+    if len(content) != amount:
+        raise QualificationError("short investigation blob read")
+    return content
+
+
 def bound_problem(contract: dict, *, behavior: bool = False) -> tuple[str, str | None, dict]:
     """Use only an explicitly bound, label-free localization input, if present.
 
@@ -238,7 +245,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     entry_type_mismatches = []
     if relation_index is not None:
         from .dependency_boundaries import describe_gitlinks
-        dependency_boundaries = describe_gitlinks(git_output(repo, 'ls-tree', '-r', '-z', '--full-tree', baseline))
+        bound_tree = git_output(repo, 'ls-tree', '-r', '-z', '--full-tree', baseline)
+        dependency_boundaries = describe_gitlinks(bound_tree)
         from .business_navigation import BusinessSymbols
         business = BusinessSymbols(repo, relation_index, baseline, features)
         from .native_companions import NativeCompanions
@@ -358,6 +366,24 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         inspection_order = conversion_first + [p for p in inspection_order if p not in conversion_candidates]
     if switch_paths:
         inspection_order = switch_paths + [p for p in inspection_order if p not in switch_paths]
+    switch_pair, switch_family, switch_contents = (), set(), {}
+    switch_headers, switch_tests = {}, {}
+    switch_test_prefix_truncated = False
+    if switch_paths:
+        from . import switch_native_navigation as switch_native
+        tree_paths = {entry.split(b'\t', 1)[1].decode('utf-8', 'surrogateescape') for entry in bound_tree.split(b'\0')
+                      if entry.startswith((b'100644 blob ', b'100755 blob '))}
+        switch_pair = switch_native.pair(switch_paths, tree_paths)
+        if switch_pair:
+            seed, peer = switch_pair
+            peer_names = switch_native.symbols(business.declarations_by_path, peer)
+            if peer_names:
+                terms_for_peer = switch_native.proposal(peer_names, 'same_component_read_write_peer')
+                proposals[peer] = terms_for_peer
+                candidates.setdefault(peer, set()).update(terms_for_peer['operation_tokens'])
+                inspection_order = list(switch_pair) + [p for p in inspection_order if p not in switch_pair]
+            else:
+                switch_pair = ()
     files = []
     inspected_bytes = 0
     inspected_files = 0
@@ -520,13 +546,36 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         assertion_links = []
         sql_scan = {"unresolved_calls": 0, "queries_truncated": False}
         inspection = "deferred_budget"
-        if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
-            content = git_output(repo, "cat-file", "blob", blob)
+        # Prefix inspection is only for an explicitly scheduled, linked native
+        # test. It cannot claim a complete test body beyond the parsed prefix.
+        amount = min(size, 65536) if path in switch_tests else size
+        partial = amount < size
+        if amount <= 65536 and inspected_bytes + amount <= 262144 and inspected_files + golden_files < 64:
+            content = read_inspection_blob(repo, blob, size, amount)
             physically_read_paths.add(path)
             source_read_bytes[path] = len(content)
             inspected_bytes += len(content)
             inspected_files += 1
-            text = content.decode("utf-8", errors="replace")
+            parsed = content[:content.rfind(b'\n') + 1] if partial else content
+            text = parsed.decode("utf-8", errors="replace")
+            if path in switch_pair:
+                switch_contents[path] = text
+                if len(switch_contents) == 2:
+                    seed, peer = switch_pair
+                    dependencies = switch_native.evidence(switch_contents[seed], switch_contents[peer],
+                        PurePosixPath(seed).parent, tree_paths, business.declarations_by_path)
+                    for target, evidence in dependencies.items():
+                        proposals[target] = evidence
+                        candidates.setdefault(target, set()).update(evidence['operation_tokens'])
+                        if evidence.get('assertion_names'):
+                            switch_headers[target] = evidence['assertion_names']
+                    targets = set(dependencies)
+                    # Reinsert only beyond the cursor and preserve the order
+                    # already charged against the first-pass budget.
+                    inspection_order[position + 1:] = list(dependencies) + [
+                        p for p in inspection_order[position + 1:] if p not in targets]
+            if path in switch_pair and path in switch_paths and switch_native.unambiguous_native_code(text).strip():
+                switch_family.add(path)
             origin = proposals.get(path, {}).get('companion_origin', {})
             typed_origin_verified = True
             native_origin_verified = True
@@ -644,9 +693,42 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                     source_requests.append({'path':path,'blob_id':blob,'anchor_line':anchor['line'],
                         'request':{'fragments':[{'path':path,'offset':offset,
                             'length':min(8192,len(content)-offset),'terms':[anchor['term']]}]}})
+            if proposals.get(path, {}).get('operation_id') == 'observed_switch_native_dependency':
+                declared = {clue['term'] for clue in clues
+                            if clue['kind'] in ('function_definition', 'type_definition')}
+                if not is_test(path):
+                    if (not declared.intersection(proposals[path]['operation_tokens'])
+                            or not switch_native.unambiguous_native_code(text).strip()):
+                        excluded_no_operation_evidence.append(path)
+                        continue
+                    switch_family.add(path)
+                if path in switch_headers and (owners := switch_native.source_method_owners(
+                        text, declared.intersection(switch_headers[path]))):
+                    test = switch_native.companion_test(path, tree_paths)
+                    if test and test not in inspected_paths:
+                        switch_tests[test] = (owners, {'path': path, 'blob_id': blob,
+                            'length': len(content), 'offset': 0, 'truncated': False, 'status': 'full_blob_read',
+                            'sha256': hashlib.sha256(content).hexdigest()})
+                        proposals[test] = switch_native.proposal(owners, 'written_source_and_named_native_test')
+                        proposals[test]['assertion_source_path'] = path
+                        candidates.setdefault(test, set()).update(owners)
+                        inspection_order[position + 1:] = [test] + [
+                            p for p in inspection_order[position + 1:] if p != test]
             if is_test(path) and path.endswith(('.cpp', '.cc')):
                 from .test_assertion_links import native_links
                 assertion_links = native_links(text, path, callable_names, read_test_support)
+                if path in switch_tests:
+                    switch_test_prefix_truncated |= partial
+                    proposals[path]['first_pass_read'] = {'kind': 'prefix' if partial else 'full_blob',
+                        'source_bytes_read': len(content), 'parsed_bytes': len(parsed), 'blob_size': size,
+                        'prefix_sha256': hashlib.sha256(content).hexdigest()}
+                    # The retrieved test must actually name its source header.
+                    owners, source = switch_tests[path]
+                    if proposals[source['path']]['written_include'] in switch_native.include_names(text):
+                        assertion_links.extend(switch_native.native_output_assertions(text, owners, source))
+                        assertion_links = assertion_links[:4]
+                    if assertion_links:
+                        switch_family.add(path)
             if not is_test(path):
                 responsibility = implementation_evidence(text, clues, features)
             elif path.endswith(".groovy"):
@@ -682,7 +764,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                         "coverage": "unreviewed", "layout": "default_suite_data_layout",
                         "control_flow": "not_evaluated"})
             inspection = "inspected_lexically"
-            if path in proposals and not clues:
+            if path in proposals and not clues and not assertion_links:
                 excluded_no_operation_evidence.append(path)
                 continue
             if clues and clue_strength(clues) == 0:
@@ -690,6 +772,8 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 continue
         else:
             inspection_deferred.append(path)
+            if proposals.get(path, {}).get('operation_id') == 'observed_switch_native_dependency':
+                continue
             if path in business_candidates:
                 business_priority_paths.add(path)  # Declaration metadata only; body remains deferred.
         direct_terms = direct_matches.get(path, set())
@@ -712,6 +796,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       "sql_assertion_scan": sql_scan,
                       "assertion_coverage": "unreviewed", "static_assertion_links": assertion_links})
     files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
+                                item['path'] not in switch_family,
                                 item['path'] not in switch_paths or clue_strength(item['symbol_evidence']) < 3,
                                 item['operation_evidence'].get('conversion_navigation_rank', 2),
                                 item['operation_evidence'].get('companion_schedule_priority', 0),
@@ -737,7 +822,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
         or any(probe['truncated'] for probe in callable_probes)
-        or any(record['truncated'] for record in support_reads)
+        or switch_test_prefix_truncated or any(record['truncated'] for record in support_reads)
         or native_gaps or native_truncated or (native is not None and native.status != 'bound_file_names_only')
         or getter_companions_truncated or entry_type_mismatches
         or any(entry['gaps'] for entry in entry_records)

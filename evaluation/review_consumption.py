@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 
+from cirrodata_skills.investigation_domain_coverage import unique_json
 from evaluation.investigation_readiness import git
 
 
@@ -99,9 +100,10 @@ def validate_source_payload(payload, case, repositories):
 
 def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_path=None,
                     structured_sha256=None, repositories=None, review_batch_ref=None,
-                    review_receipt_ref=None, extension_inventory_ref=None):
+                    review_receipt_ref=None, extension_inventory_ref=None, strict_json=False):
     root = Path(packet_root).resolve()
     bindings = {}
+    decode = unique_json if strict_json else json.loads
 
     def read(path, expected=None):
         path = Path(path).absolute()
@@ -114,7 +116,7 @@ def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_pat
         if path in bindings and bindings[path] != sha:
             raise ValueError('review binding changed between reads')
         bindings[path] = sha
-        return json.loads(raw)
+        return decode(raw)
 
     summary = read(summary_path, summary_sha256)
     if summary.get('record_type') != 'responsibility_review_submission_effective_summary':
@@ -129,6 +131,8 @@ def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_pat
     bindings[source] = summary['source_submission_sha256']
     prior = read(root / summary['supersedes_summary'], summary['supersedes_summary_sha256'])
     cases = {c['case_id']: c for c in packet['cases']}
+    if strict_json and len(cases) != len(packet['cases']):
+        raise ValueError('duplicate case identity in formal review packet')
     refs = summary.get('independence_attestations')
     if refs is None:
         refs = [{'path': summary['independence_attestation_record'],
@@ -189,13 +193,13 @@ def consume_reviews(packet_root, summary_path, summary_sha256, *, structured_pat
     if review_batch_ref is not None:
         from evaluation.investigation_arms import BoundReader
         from evaluation.review_batches import consume_batch
-        batch_reader = BoundReader(root)
+        batch_reader = BoundReader(root, strict_json=strict_json)
         batch_state = consume_batch(batch_reader, review_batch_ref, repositories or {}, review_receipt_ref)
     extensions = {}
     if extension_inventory_ref is not None:
         from evaluation.investigation_extensions import load_extensions, extension_rows
         from evaluation.investigation_arms import BoundReader
-        extension_reader = BoundReader(root)
+        extension_reader = BoundReader(root, strict_json=strict_json)
         extensions = load_extensions(extension_reader, extension_inventory_ref, cases, repositories or {})
         cases.update(extensions)
     rows = []

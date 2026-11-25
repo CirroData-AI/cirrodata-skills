@@ -10,15 +10,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 try:
-    from .release_archive import validate_archive
+    from .release_archive import sha256, validate_archive
     from .validate_team_trial import validate as validate_team_trial
 except ImportError:
-    from release_archive import validate_archive
+    from release_archive import sha256, validate_archive
     from validate_team_trial import validate as validate_team_trial
 
 
-VERSION = "2026-11-22-v5-prospective-acceptance"
+VERSION = "2026-11-25-v6-scoped-historical-attempt-exception"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -77,6 +79,24 @@ def evaluate(
         errors.append("release manifest product_version does not match VERSION")
     if manifest.get("source_dirty") is not False:
         errors.append("release manifest was not built from a clean source tree")
+    if investigation_quality["status"] == "passed_with_exception":
+        from cirrodata_skills.release_binding import SCHEMA, binding_digest
+
+        exception = investigation_quality['release_exception']
+        expected_binding = {'schema_version': SCHEMA, 'candidate_commit': investigation_quality['candidate_commit'],
+                            'product_fingerprint': exception['product_fingerprint']}
+        if manifest.get('approval_candidate') != expected_binding:
+            errors.append('release artifacts do not bind the exact exception candidate')
+        try:
+            plan = yaml.safe_load(team_trial_plan.read_text())
+            artifact_set = binding_digest({k: sha256(path) for k, path in (
+                ('wheel', wheel), ('manifest', manifest_path), ('archive', archive_path), ('checksums', checksums))})
+            exception['artifact_set_sha256'] = artifact_set
+            for approval in plan['approvals']:
+                if approval['status'] == 'approved' and approval.get('release_artifact_set_sha256') != artifact_set:
+                    errors.append(f"approval {approval['role']} does not bind the exception release artifacts")
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, yaml.YAMLError):
+            errors.append('cannot verify approval bindings for the exception release artifacts')
     head = git_result(root, "rev-parse", "HEAD")
     status = git_result(root, "status", "--porcelain")
     head_sha = head.stdout.strip() if head.returncode == 0 else None

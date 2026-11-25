@@ -3,8 +3,10 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+from unittest.mock import patch
 import unittest
 
+from cirrodata_skills.investigation_domain_coverage import DOMAINS, POLICY_SHA256
 from cirrodata_skills.repair_cycle_bootstrap import sha256_object
 from evaluation.investigation_arms import BoundReader, compare_arms
 from evaluation.investigation_quality import aggregate, classify_context, score_arm, validate_coverage, metric_checks, evaluate, stratified_metrics, source_scoring_protocol_gaps
@@ -178,6 +180,116 @@ class InvestigationQualityTest(unittest.TestCase):
         for arm in ('baseline','candidate'):
             refs.append(write(arm+'.json',{'format':'investigation-evaluation-arm/v1','arm':arm,'cases':{'case':attempt}}))
         return cases,refs,write
+
+    def test_formal_coverage_counts_only_admitted_autonomous_cases(self):
+        source = Path(__file__).resolve().parents[1] / 'evaluation/global-investigation-v1'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def write(name, value):
+                path = root / name
+                path.write_text(json.dumps(value))
+                return {'path': name, 'sha256': sha(path)}
+            def copy_frozen(name):
+                path = root / name
+                path.write_bytes((source / name).read_bytes())
+                return {'path': name, 'sha256': sha(path)}
+            thresholds = copy_frozen('thresholds-v1.json')
+            lock = copy_frozen('input-lock.json')
+            protocol = copy_frozen('scoring-protocol-v2.json')
+            policy = copy_frozen('coverage-policy-0.18.0-v1.json')
+            self.assertEqual(POLICY_SHA256, policy['sha256'])
+            config = json.loads((root / 'input-lock.json').read_bytes())
+            summary = 'a' * 64
+            ids = [row['case_id'] for row in config['cases']]
+            historical = write('synthetic-historical-proof.json',{'fixture': True})
+            empty_chain = {'review_refs':{}, 'summary_sha256':summary, 'baseline_sha256':'left'}
+            case_count = 12
+            one_each = [*DOMAINS, *([DOMAINS[0]] * 6)]
+
+            def run(count=case_count, domains=one_each, *, mode='formal', participant=False, assisted=False,
+                    gaps=False, duplicate_id=False, duplicate_input=False, useful=3, invalid_approval=False,
+                    mixed_candidate=False, protocol_drift=False, frozen_drop=False, review_snapshot_drift=False,
+                    baseline_drift=False):
+                admission = []
+                pairs = {}
+                coverage = []
+                for index, frozen in enumerate(config['cases']):
+                    cid = frozen['case_id']
+                    independent = index < count and not (participant and index == 0)
+                    input_hash = (config['cases'][0]['sha256'] if duplicate_input and index == 1 else frozen['sha256'])
+                    admission.append({'case_id':cid, 'reviewer':'synthetic independent reviewer',
+                        'independent_review':independent, 'decision':'supports_responsibility_draft' if independent
+                        else 'evidence_insufficient', 'baseline_commit':frozen['baseline_commit'], 'input_sha256':input_hash,
+                        'structured_label':self.label() if independent else None, 'consumption_status':'not_admitted'})
+                    if index < count:
+                        entry = {'case_id':cid, 'baseline_commit':frozen['baseline_commit'], 'input_sha256':input_hash,
+                            'summary_sha256':summary, 'domain':domains[index], 'problem_family':f'family-{index}',
+                            'without_dedicated_path_rule':index < 3, 'cross_layer':index == 1,
+                            'assistance':'assisted' if assisted and index == 0 else 'autonomous',
+                            'basis':'Synthetic domain qualification receipt.'}
+                        entry['human_approval'] = {'reviewer':admission[-1]['reviewer'], 'source':'explicit_human_response',
+                            'independence_attested':True, 'approved_payload_sha256':payload_digest(entry)}
+                        if invalid_approval and index == 0:
+                            entry['domain'] = DOMAINS[1]
+                        coverage.append(entry)
+                    candidate_paths = ('impl/owner.cpp', 'impl/guard.cpp') if index >= 3 or index < useful else ()
+                    pairs[cid] = {'baseline':{**self.arm(), 'outcome':'report_produced',
+                                              'control_commit':config['control_commit']},
+                        'candidate':{**self.arm(*candidate_paths), 'outcome':'report_produced',
+                                     'control_commit':('b' if mixed_candidate and index == 1 else 'a')*40},
+                        'comparison_gaps':['archived_original_missing'] if gaps and index == 0 else [],
+                        'unclassified_context':[]}
+                if duplicate_id:
+                    admission.append(admission[0])
+                # Independent-consumer and paired-input boundaries are stubbed. The actual evaluator applies the policy,
+                # hash-bound coverage approval, scoring and prerequisite gates.
+                data = {'cases':admission, 'independent_responses':count, 'independent_supports':count,
+                        'structured_labels_verified':count}
+                ref = write('coverage.json', {'format':'investigation-quality-coverage/v1',
+                    'summary_sha256':summary, 'cases':coverage})
+                frozen = {**empty_chain, 'review_refs':{'coverage':ref['sha256']},
+                          'cases':{row['case_id']:(row['baseline_commit'],row['input_sha256']) for row in admission},
+                          'independently_supported':{row['case_id'] for row in admission if row['independent_review']}}
+                if frozen_drop:
+                    data = {**data,'cases':admission[:-1]}
+                if review_snapshot_drift:
+                    frozen['summary_sha256'] = 'b'*64
+                args = dict(product_version='0.18.0',coverage_policy_ref=policy,
+                            historical_proof_ref=historical) if mode=='formal' else {}
+                with patch('evaluation.investigation_quality.consume_reviews',return_value=data), \
+                     patch('evaluation.investigation_quality.compare_arms',return_value=pairs), \
+                     patch('evaluation.investigation_frozen_cohort.read_frozen_cohort',return_value=frozen):
+                    versioned_protocol = protocol
+                    if protocol_drift:
+                        versioned_protocol = write('reformatted-protocol.json',json.loads((root/'scoring-protocol-v2.json').read_bytes()))
+                    return evaluate(root,root,None,summary,{'sha256':'new-left' if baseline_drift else 'left'},
+                                    {'sha256':'right'}, thresholds,lock,
+                                    coverage_ref=ref,scoring_protocol_ref=versioned_protocol,**args)
+
+            result = run()
+            self.assertEqual('passed', result['status'])
+            self.assertEqual(result['limited_sample_domains'], list(DOMAINS[1:]))
+            self.assertEqual(result['domain_case_ids'][DOMAINS[1]], [ids[1]])
+            self.assertEqual(result['scored_autonomous_cases'], 12)
+            self.assertFalse(run(mode='legacy')['checks']['six_domain_coverage'])
+            self.assertFalse(run(count=11)['checks']['reviewed_real_cases'])
+            self.assertFalse(run(domains=[DOMAINS[0],DOMAINS[0],*one_each[2:]])['checks']['six_domain_coverage'])
+            self.assertFalse(run(assisted=True)['checks']['reviewed_real_cases'])
+            self.assertFalse(run(gaps=True)['checks']['all_supported_cases_consumed'])
+            self.assertFalse(run(useful=2)['checks']['reviewed_useful_uncovered_families'])
+            for invalid in ({'participant':True},{'invalid_approval':True},{'duplicate_id':True},{'duplicate_input':True},
+                            {'mixed_candidate':True},{'protocol_drift':True},{'frozen_drop':True},{'review_snapshot_drift':True},
+                            {'baseline_drift':True}):
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    run(**invalid)
+
+    def test_formal_reader_rejects_duplicate_json_keys(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / 'duplicate.json'
+            path.write_text('{"cases":{"same":{},"same":{}}}')
+            with self.assertRaisesRegex(ValueError, 'duplicate JSON key'):
+                BoundReader(root,strict_json=True).read({'path':path.name,'sha256':sha(path)})
 
     def test_complete_bound_pair_preserves_rank_and_rejects_incomplete_inventory(self):
         with tempfile.TemporaryDirectory() as directory:

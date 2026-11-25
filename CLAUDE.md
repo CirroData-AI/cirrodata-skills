@@ -2,9 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## 0.18.0rc1 candidate validation
+## 0.18.0 stable release
 
-This branch sets `VERSION` to `0.18.0rc1` for the experimental read-only investigation candidate. The stable release remains `0.17.0`. See the [candidate notes](docs/v0.18.0rc1-release-notes.md). Preserve the frozen quality thresholds and existing approval requirements. Use the [candidate plan](release/team-trial-plan.yaml) for new evidence tied to this build.
+The current stable release is `v0.18.0@a49e6bc602359d51a299bf240f28448b71a812b3`. The [release notes](docs/v0.18.0-release-notes.md) cover installation, rollback to 0.17.0, and bounded read-only investigation. Keep the frozen comparison and existing approval gates. The release decision accepts the missing historical pair for #66024 for this release alone. Localization quality for that case remains unverified. Storage/recovery and authorization/transaction each have one independently scorable case. See the [release acceptance](docs/v0.18.0-release-acceptance.md).
 
 ## What this repository is
 
@@ -186,7 +186,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.18.0rc1` on this validation branch) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.18.0`) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These
@@ -223,8 +223,10 @@ look better; the known misses are recorded in `CHANGELOG.md` instead.
 
 ## Tests
 
-0.17.0 development acceptance is reconciled in `docs/v0.17.0-plan-audit.md`; the stable version is
-0.17.0, released from `v0.17.0@2745a48610d5e9d015c7dd817ddb0b26aea3e095`. Material commit `2f30a02` preserves 1,427 checksum
+For 0.18.0, see `docs/v0.18.0-release-acceptance.md` for the frozen comparison, six exact CI jobs and four installed-wheel trials.
+
+0.17.0 development acceptance is reconciled in `docs/v0.17.0-plan-audit.md`. Its release is bound to
+`v0.17.0@2745a48610d5e9d015c7dd817ddb0b26aea3e095`. Material commit `2f30a02` preserves 1,427 checksum
 entries; clean reconsumption verifies the actual #68716 v6 issue_verified reports. #69490 remains
 baseline-inapplicable/blocked per explicit user-approved correction, never a second successful repair.
 571 development tests, nine-case repository non-regression and affected 3.1/4.0/4.1 Manifest replays passed;

@@ -7,23 +7,11 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
-当前稳定版本为 **0.17.0**：证据到受审 Manifest 的闭环。
-准确基线的职责、最小范围与 SQL/golden 审查受控衔接到 Manifest 和 Candidate；
-增加原生 forward-only golden 顺序及条件执行阻断，保留独立 Executor 审批。
-两位发布角色已明确批准准确候选，572 项测试、最终门禁及 Python 3.10–3.14 CI 通过，2026-10-30 正式发布。
-本版验收为 #68716 严格 issue_verified 与 #69490 基线不适用阻断，不宣称两例修复、
-新的 held-out 泛化、普遍定位精度或整分支资格，也不扩大编辑、部署或提交权限。
-详见[发布说明](docs/v0.17.0-release-notes.md)和[发布验收](docs/v0.17.0-release-acceptance.md)。
-使用入口见[评估操作说明](docs/evaluation-intake.md)，修复主流程沿用 [0.14.0 操作入口](docs/v0.14.0-operator-guide.md)。
+当前稳定版本为 **0.18.0**，2026-11-25 发布。支持在绑定的 Doris 源码与索引上做只读首轮调查、按需续读源码片段，以及凭报告哈希恢复和交接。编辑、测试执行、提交和发布各沿用现有审批。
 
-团队可从发布页安装只读源码调查预览。已发布的 RC1 绑定提交 `94ebad8a`；当前主线包含其后的评估工具变更。正式 `0.18.0` 的质量验收仍待完成。[RC1 安装与回退](docs/releases/v0.18.0-rc1.md) · [历版说明](docs/releases/README.md)
+冻结集共 20 例，其中 12 例可独立配对评分，固定原九例首轮完整命中 8/9。存储／恢复和权限／事务各只有 1 个可评分案例。#66024 缺少与旧报告匹配的历史配对证据。本版未验证该案例的定位质量。
 
-> CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
-
-九案例及受影响 3.1/4.0/4.1 范围回放已完成；静态回放不等于九例数据库运行。
-历史 Cloud blocker accuracy 8/9、索引诊断计数及跨分支许可排列差异继续披露。
-见[范围](docs/v0.17.0-scope-freeze.md)、[逐项核销](docs/v0.17.0-plan-audit.md)和
-[发布验收](docs/v0.17.0-release-acceptance.md)；上一稳定版 0.16.1 保留供回滚。
+见[发布说明与安装回退](docs/v0.18.0-release-notes.md)、[发布验收](docs/v0.18.0-release-acceptance.md)和[版本目录](docs/releases/README.md)。
 
 它主要解决四件事：把人工确认的问题材料冻结为输入；将问题语义定位到有限源码和测试范围；
 在不修改 Doris worktree 的前提下生成候选补丁；在独立授权后执行补丁、定向验证和本地交付。
@@ -76,18 +64,17 @@ flowchart TB
 
 ## 快速开始
 
-以下是 0.17.0 推荐路径：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
+以下是 0.18.0 的修复工作流入口：安装控制面与 Skill，诊断独立 Doris worktree，建立问题草稿并绑定，
 最后让 Agent 从已绑定任务继续。已有自动化仍可直接使用 `bootstrap`，见第 4 步的兼容入口。
 
 ### 1. 安装控制面
 
 要求 Python 3.10–3.14、Git 和 GNU Make。执行 Doris 构建与回归时还需要 JDK 17 及对应的 FE/BE 构建环境；macOS smoke 会在未设置 `JAVA_HOME` 时尝试自动发现 JDK 17，并在无法发现时给出环境阻断提示。
 
-从 GitHub Release 安装稳定 wheel：
+从 [v0.18.0 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0) 下载 wheel，在目标 Python 环境中安装。附件校验与隔离安装步骤见[发布说明](docs/v0.18.0-release-notes.md)。
 
 ```bash
-python3 -m pip install \
-  https://github.com/CirroData-AI/cirrodata-skills/releases/download/v0.17.0/cirrodata_skills-0.17.0-py3-none-any.whl
+python3 -m pip install ./cirrodata_skills-0.18.0-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate
@@ -357,14 +344,16 @@ Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼�
 
 ## 本仓库开发
 
-**0.17.0** 已发布；准确候选双角色批准、最终干净提交的 package/readiness 和六项 CI 通过。
+**0.18.0** 的实际发布结果见[发布验收](docs/v0.18.0-release-acceptance.md)。日常调查见[只读源码调查与恢复](skills/doris-repair-cycle/references/read-only-investigation.md)。0.17.0 附件继续提供回退。
+
+**0.17.0 历史验收**。准确候选双角色批准、最终干净提交的 package/readiness 和六项 CI 通过。
 验收材料提交 `2f30a02` 已推送，干净核对 1,427 个归档哈希/Git blob 及严格 verifier 消费通过。
 保留历史 Cloud blocker 8/9、诊断计数与跨分支许可排列差异，不把非回退写成全部运行指标满分。
-0.16.1 作为上一稳定版供回滚，旧包、旧失败和审批原样保留。
+0.17.0 发布时保留了 0.16.1 及其历史证据。
 0.16.0 已交付只读调查、SQL 类型转换语义投影、方法体职责线索、支持子集内的 SQL 断言/golden 静态绑定及最小范围/测试审查建议。静态证据不授予编辑权限、不确认缺陷覆盖或运行结果；歧义、检查不全及缺证据仍阻断。
 `evaluation review-admission` 在首次结果后追加公开污染、复现及版本适用性审查，
 同时保留初始 admission 与当前结论；不重写首次预测，也不产生执行或 held-out 验收权限，见[评估操作说明](docs/evaluation-intake.md)。
-当前范围与核销见[0.17.0 范围冻结](docs/v0.17.0-scope-freeze.md)和[原计划审查](docs/v0.17.0-plan-audit.md)；已发布补丁与调查操作见[0.16.1 范围](docs/v0.16.1-scope-freeze.md)、[0.16.0 开发验证](docs/v0.16.0-development-validation.md)。
+0.17.0 范围与核销见[0.17.0 范围冻结](docs/v0.17.0-scope-freeze.md)和[原计划审查](docs/v0.17.0-plan-audit.md)；已发布补丁与调查操作见[0.16.1 范围](docs/v0.16.1-scope-freeze.md)、[0.16.0 开发验证](docs/v0.16.0-development-validation.md)。
 0.15.0 已交付 `evaluation freeze-input/freeze-prediction/freeze-blocker/mark-development/summary`
 和 `replay diagnose`；[操作说明](docs/evaluation-intake.md)、[验收汇总](docs/v0.15.0-acceptance-review.md)
 记录其用途和证据。当前没有新增独立 held-out 通过结论。原始定位计划保留在
@@ -428,9 +417,8 @@ docs/              design, operator, compatibility and release guides
 
 ## Release
 
-- 发布版本：[`v0.17.0`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.17.0)，tag 绑定 `2745a48610d5e9d015c7dd817ddb0b26aea3e095`；[发布说明](docs/v0.17.0-release-notes.md)、[发布验收](docs/v0.17.0-release-acceptance.md)。
-- 发布声明：受审 Manifest/断言闭环，#68716 严格验证与 #69490 基线不适用阻断；不声明两例修复、新 held-out 或整分支资格。
-- 验收证据：[`release/evidence/0.17.0/`](release/evidence/0.17.0/)，准确候选双角色批准，572 项测试及六项 CI 通过，readiness 为 `ready_for_human_release`；六个附件已重新下载并逐字节/哈希核对。
-- 上一稳定版 [`v0.16.1`](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.16.1) 保留供回滚，既有分支资格不变。
+- 发布绑定为 `v0.18.0@a49e6bc602359d51a299bf240f28448b71a812b3`。[Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0) · [准确提交 CI](https://github.com/CirroData-AI/cirrodata-skills/actions/runs/45603852346)
+- 原冻结评分继续保留，正式发布记录仅对 #66024 的历史配对缺件适用单案例外。[发布验收](docs/v0.18.0-release-acceptance.md)
+- 上一稳定版 [v0.17.0](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.17.0) 保留供回退。[安装与回退](docs/v0.18.0-release-notes.md)
 
 Release manifest 和 checksums 证明产物完整性，但不构成自动发布或上游提交授权。
