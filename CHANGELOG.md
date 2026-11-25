@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 candidate - 2026-11-25
+
+- Validate bounded read-only source investigation and recovery on the formal release candidate.
+- Follow written C++ read/write dependencies and check local assertion links within the original first-pass budget.
+- Apply the approved six-domain coverage policy to the original twenty-case inventory. Formal quality, candidate-bound trials, and approvals are pending.
+
 ## 0.18.0rc1 candidate - 2026-11-22
 
 - Prepare an experimental read-only investigation candidate. Summaries show why a file was selected, what was read, and which questions remain open.

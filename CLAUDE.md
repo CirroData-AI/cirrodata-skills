@@ -2,9 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## 0.18.0rc1 candidate validation
+## 0.18.0 candidate validation
 
-This branch sets `VERSION` to `0.18.0rc1` for the experimental read-only investigation candidate. The stable release remains `0.17.0`. See the [candidate notes](docs/v0.18.0rc1-release-notes.md). Preserve the frozen quality thresholds and existing approval requirements. Use the [candidate plan](release/team-trial-plan.yaml) for new evidence tied to this build.
+This checkout builds the formal `0.18.0` candidate for bounded read-only investigation. The stable release remains `0.17.0`. See the [candidate notes](docs/v0.18.0-release-notes.md). Preserve the frozen quality thresholds and existing approval requirements. Use the [candidate plan](release/team-trial-plan.yaml) for new evidence tied to this build.
 
 ## What this repository is
 
@@ -186,7 +186,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.18.0rc1` on this validation branch) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.18.0` on this validation branch) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These

@@ -3,7 +3,7 @@
 `VERSION` is the sole product-version source; the current stable release is `0.17.0`, released on 2026-10-30.
 Tag `v0.17.0` binds `2745a48610d5e9d015c7dd817ddb0b26aea3e095`.
 The previous stable `0.16.1` assets remain available for rollback; its tag and evidence are unchanged.
-The development tree uses `0.18.0rc1`. The published preview wheel is bound to tag `v0.18.0-rc1` at `94ebad8a`.
+This validation checkout builds the `0.18.0` candidate. Its formal acceptance is pending. The published preview wheel is bound to tag `v0.18.0-rc1` at `94ebad8a`.
 
 The [release notes by version](docs/releases/README.md) link each published tag to its notes and downloads.
 The opt-in [0.18.0rc1 preview](docs/releases/v0.18.0-rc1.md) was published on 2026-11-25.
@@ -23,6 +23,7 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
+| 0.18.0 | candidate, acceptance pending | Formal validation of bounded read-only source investigation and recovery under the original scoring gates and approved six-domain coverage policy. |
 | 0.18.0rc1 | released prerelease | Opt-in read-only source investigation. The stable 0.18.0 quality assessment remains open. |
 | 0.17.0 | released stable | Review-gated exact-baseline Manifest/assertion handoff; #68716 strict issue_verified and #69490 baseline-inapplicable blocking. 572 tests, bounded non-regression, six-job CI, final clean package/readiness and fresh candidate-bound approvals passed. Six assets downloaded and verified; no two-repair, held-out or whole-branch claim. |
 | 0.16.1 | released stable | Contract/consistency fixes, clean commit-bound FE/BE Manifest replay; 532 tests, JDK 17 release CI, fresh candidate-bound approvals and final gates passed. No new runtime, held-out or whole-branch claim. |
