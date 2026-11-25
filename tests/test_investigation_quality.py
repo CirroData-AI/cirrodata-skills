@@ -205,7 +205,8 @@ class InvestigationQualityTest(unittest.TestCase):
             one_each = [*DOMAINS, *([DOMAINS[0]] * 6)]
 
             def run(count=case_count, domains=one_each, *, mode='formal', participant=False, assisted=False,
-                    gaps=False, duplicate_id=False, duplicate_input=False, useful=3, invalid_approval=False):
+                    gaps=False, duplicate_id=False, duplicate_input=False, useful=3, invalid_approval=False,
+                    mixed_candidate=False, protocol_drift=False):
                 admission = []
                 pairs = {}
                 coverage = []
@@ -231,7 +232,8 @@ class InvestigationQualityTest(unittest.TestCase):
                     candidate_paths = ('impl/owner.cpp', 'impl/guard.cpp') if index >= 3 or index < useful else ()
                     pairs[cid] = {'baseline':{**self.arm(), 'outcome':'report_produced',
                                               'control_commit':config['control_commit']},
-                        'candidate':{**self.arm(*candidate_paths), 'outcome':'report_produced'},
+                        'candidate':{**self.arm(*candidate_paths), 'outcome':'report_produced',
+                                     'control_commit':('b' if mixed_candidate and index == 1 else 'a')*40},
                         'comparison_gaps':['archived_original_missing'] if gaps and index == 0 else [],
                         'unclassified_context':[]}
                 if duplicate_id:
@@ -245,8 +247,11 @@ class InvestigationQualityTest(unittest.TestCase):
                 args = dict(product_version='0.18.0', coverage_policy_ref=policy) if mode=='formal' else {}
                 with patch('evaluation.investigation_quality.consume_reviews',return_value=data), \
                      patch('evaluation.investigation_quality.compare_arms',return_value=pairs):
+                    versioned_protocol = protocol
+                    if protocol_drift:
+                        versioned_protocol = write('reformatted-protocol.json',json.loads((root/'scoring-protocol-v2.json').read_bytes()))
                     return evaluate(root,root,None,summary,{'sha256':'left'},{'sha256':'right'}, thresholds,lock,
-                                    coverage_ref=ref,scoring_protocol_ref=protocol,**args)
+                                    coverage_ref=ref,scoring_protocol_ref=versioned_protocol,**args)
 
             result = run()
             self.assertEqual('passed', result['status'])
@@ -259,7 +264,8 @@ class InvestigationQualityTest(unittest.TestCase):
             self.assertFalse(run(assisted=True)['checks']['reviewed_real_cases'])
             self.assertFalse(run(gaps=True)['checks']['all_supported_cases_consumed'])
             self.assertFalse(run(useful=2)['checks']['reviewed_useful_uncovered_families'])
-            for invalid in ({'participant':True},{'invalid_approval':True},{'duplicate_id':True},{'duplicate_input':True}):
+            for invalid in ({'participant':True},{'invalid_approval':True},{'duplicate_id':True},{'duplicate_input':True},
+                            {'mixed_candidate':True},{'protocol_drift':True}):
                 with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                     run(**invalid)
 

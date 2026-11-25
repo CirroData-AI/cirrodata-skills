@@ -153,8 +153,11 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
              coverage_policy_ref=None):
     """Validate raw arms and actual receipts before calculating any correctness."""
     formal = product_version == FORMAL_VERSION
-    if formal != (coverage_policy_ref is not None) or (formal and scoring_protocol_ref is None):
-        raise ValueError('formal 0.18.0 requires its coverage policy and separated scoring protocol')
+    if formal != (coverage_policy_ref is not None):
+        raise ValueError('formal 0.18.0 requires its coverage policy')
+    if formal and (scoring_protocol_ref is None
+                   or scoring_protocol_ref.get('sha256') != domain_coverage.FROZEN_SCORING_PROTOCOL_V2):
+        raise ValueError('formal 0.18.0 requires the exact separated scoring protocol')
     reader = BoundReader(root, strict_json=formal)
     modules = (Path(__file__), Path(__file__).with_name('investigation_arms.py'),
                Path(__file__).with_name('review_consumption.py'),
@@ -189,6 +192,8 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
                 or by_id[row['case_id']]['baseline_commit'] != row['baseline_commit']):
             raise ValueError('review packet differs from original frozen input lock')
     pairs = compare_arms(reader, baseline_ref, candidate_ref, by_id, include_test_evidence=protocol is not None)
+    if formal and len({pair['candidate']['control_commit'] for pair in pairs.values()}) != 1:
+        raise ValueError('formal quality cannot mix candidate commits')
     coverage = validate_coverage(reader.read(coverage_ref),summary_sha,by_id) if coverage_ref else {}
     for cid, row in reviews.get('delta_review', {}).get('coverage', {}).items():
         if (cid not in by_id or not by_id[cid]['independent_review'] or

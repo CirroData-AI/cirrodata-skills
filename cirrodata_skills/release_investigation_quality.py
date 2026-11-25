@@ -8,9 +8,9 @@ import re
 import yaml
 
 from cirrodata_skills.investigation_domain_coverage import (
-    DOMAINS, FORMAL_VERSION, FROZEN_THRESHOLDS_V1 as THRESHOLDS_SHA, unique_json, verify_policy,
+    DOMAINS, FORMAL_VERSION, FROZEN_SCORING_PROTOCOL_V2 as PROTOCOL_SHA,
+    FROZEN_THRESHOLDS_V1 as THRESHOLDS_SHA, unique_json, verify_policy,
 )
-PROTOCOL_SHA = '6718f691dc4a4c58678dc43a488819aff83d83762a12d3a89cfd846078af5286'
 CHECKS = {'reviewed_real_cases', 'six_domain_coverage', 'rule_uncovered_families',
     'cross_layer_families', 'all_supported_cases_consumed', 'reviewed_useful_uncovered_families',
     'recall_threshold', 'recall_non_regression', 'unrelated_non_regression'}
