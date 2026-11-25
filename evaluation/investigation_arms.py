@@ -5,13 +5,15 @@ import json
 import re
 from pathlib import Path
 
+from cirrodata_skills.investigation_domain_coverage import unique_json
 from cirrodata_skills.repair_cycle_bootstrap import sha256_object
 from evaluation.review_consumption import digest, paths
 from evaluation.investigation_scoring import bound_test_evidence
 
 
 class BoundReader:
-    def __init__(self, root):
+    def __init__(self, root, *, strict_json=False):
+        self.decode = unique_json if strict_json else json.loads
         self.root = Path(root).resolve()
         self.bindings = {}
 
@@ -31,7 +33,7 @@ class BoundReader:
         if path in self.bindings and self.bindings[path] != ref['sha256']:
             raise ValueError('arm material changed between reads')
         self.bindings[path] = ref['sha256']
-        return value if raw else json.loads(value)
+        return value if raw else self.decode(value)
 
     def verify(self):
         for path, sha in self.bindings.items():

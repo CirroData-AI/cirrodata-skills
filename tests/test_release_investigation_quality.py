@@ -1,3 +1,4 @@
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -8,6 +9,10 @@ from unittest.mock import patch
 
 import yaml
 
+from cirrodata_skills.investigation_domain_coverage import DOMAINS, POLICY_SHA256
+from cirrodata_skills.repair_cycle_bootstrap import sha256_object
+from evaluation.investigation_quality import evaluate
+from evaluation.review_consumption import payload_digest
 from cirrodata_skills.release_investigation_quality import validate_quality, CHECKS
 from scripts import release_readiness
 
@@ -107,6 +112,204 @@ class ReleaseInvestigationQualityTest(unittest.TestCase):
                         archive_path=root/'x.tar',checksums=root/'checksums',team_trial_plan=plan)
                 self.assertEqual('ready_for_human_release' if version=='0.17.0' else 'blocked',r['status'])
                 self.assertFalse(r['automatic_release_authorized'])
+
+    def formal_fixture(self, root):
+        plan, proof, quality = self.fixture(root)
+        (root/'VERSION').write_text('0.18.0')
+        policy_name = 'coverage-policy-0.18.0-v1.json'
+        policy = root / policy_name
+        policy.write_bytes((ROOT/'evaluation/global-investigation-v1'/policy_name).read_bytes())
+        proof['coverage_policy'] = {'path':policy_name, 'sha256':POLICY_SHA256}
+        proof['coverage_replay'] = {'packet_root':'.', 'repositories':{'c'*40:'synthetic-checkout'}}
+        quality['product_version'] = '0.18.0'
+        quality['coverage_policy_sha256'] = POLICY_SHA256
+        quality['original_input_lock_sha256'] = proof['input_locks'][0]['sha256']
+        quality['domain_counts']['storage/recovery'] = 1
+        quality['domain_counts']['auth/transaction'] = 3
+        quality['limited_sample_domains'] = ['storage/recovery']
+        self.reseal(plan, proof, quality)
+        return plan, proof, quality
+
+    def test_formal_release_replays_frozen_evidence_and_publishes_limited_domains(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            plan, proof, quality = self.formal_fixture(root)
+            with patch('evaluation.investigation_quality.evaluate',return_value=deepcopy(quality)) as replay:
+                result = validate_quality(root,plan)
+                self.assertEqual('passed',result['status'],result)
+                self.assertEqual(['storage/recovery'],result['limited_sample_domains'])
+                self.assertEqual('0.18.0',replay.call_args.kwargs['product_version'])
+                self.assertEqual(proof['coverage_policy'],replay.call_args.kwargs['coverage_policy_ref'])
+                self.assertEqual(proof['input_locks'][0],replay.call_args.args[-1])
+
+            fabricated = deepcopy(quality)
+            fabricated['domain_case_ids'] = {'storage/recovery':['invented']}
+            self.reseal(plan,proof,fabricated)
+            with patch('evaluation.investigation_quality.evaluate',return_value=quality):
+                result = validate_quality(root,plan)
+                self.assertEqual('blocked',result['status'])
+                self.assertIn('differs from replay',result['errors'][0])
+
+    def test_formal_quality_replay_from_synthetic_raw_arms_and_independent_receipts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            repository = root/'source-checkout'
+            repository.mkdir()
+            def git(*args):
+                return subprocess.check_output(['git','-C',str(repository),*args],text=True).strip()
+            git('init','-q')
+            (repository/'impl.cpp').write_text('int example;\n')
+            git('add','impl.cpp')
+            git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fictional source')
+            baseline_commit = git('rev-parse','HEAD')
+            blob = git('rev-parse','HEAD:impl.cpp')
+            plan, proof, _ = self.formal_fixture(root)
+            binding = proof['candidate_binding']
+            control = '2'*40
+            ids = [f'synthetic-{i}' for i in range(12)]
+            authors = 'fictional-independent-reviewer'
+            realities, subjects, locks = {}, [], []
+            labels, coverage, records = [], [], []
+            arms = {'baseline':{},'candidate':{}}
+            def approved(payload):
+                return {**payload,'human_approval':{'reviewer':authors,'independence_attested':True,
+                    'source':'explicit_human_response','approved_payload_sha256':payload_digest(payload)}}
+
+            for cid in ids:
+                path = root/f'{cid}.txt'
+                path.write_text(f'Fictional problem {cid}\n')
+                raw = {'path':path.name,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
+                identity = {'case_id':cid,'baseline_commit':baseline_commit,'input_sha256':raw['sha256']}
+                subjects.append({**identity,'provisional_primary_domain':DOMAINS[0]})
+                locks.append({'case_id':cid,'baseline_commit':baseline_commit,'sha256':raw['sha256']})
+                realities[cid] = raw
+                labels.append(approved({**identity,'responsibility_groups':[{'required_files':['impl.cpp'],
+                    'required_companions':[],'read_only_context':[]}],'relevant_context_paths':[],
+                    'unrelated_paths':[],'source_blobs':{'impl.cpp':blob}}))
+            packet = self.write('review-packet.json',{'cases':subjects})
+            self.write('original-response.json',{'fixture':'fictional review'})
+            response = {'path':'original-response.json','sha256':hashlib.sha256((root/'original-response.json').read_bytes()).hexdigest()}
+            for subject in subjects:
+                cid = subject['case_id']
+                decision = {'case_id':cid,'decision':'supports_responsibility_draft','reviewer':authors,
+                            'packet_sha256':packet['sha256']}
+                ref = self.write(f'judgment-{cid}.json',decision)
+                records.append({**decision,'record':ref['path'],'sha256':ref['sha256'],'independent_review':True})
+            prior = self.write('prior-summary.json',{'records':records})
+            independence = self.write('independent.json',{'prior_summary':prior['path'],'prior_summary_sha256':prior['sha256'],
+                'affected_case_ids':ids,'reviewer':authors,'independence_attested':True,'packet_sha256':packet['sha256'],
+                'participated_in_localization':False,'participated_in_rule_changes':False,
+                'prediction_rankings_viewed_before_conclusion':False})
+            summary = self.write('summary.json',{'record_type':'responsibility_review_submission_effective_summary',
+                'approval_authorizes_editing':False,'approval_authorizes_release':False,'packet_sha256':packet['sha256'],
+                'source_submission':response['path'],'source_submission_sha256':response['sha256'],
+                'supersedes_summary':prior['path'],'supersedes_summary_sha256':prior['sha256'],
+                'independence_attestations':[independence],'records':records})
+            for i, subject in enumerate(subjects):
+                domain = DOMAINS[i] if i < len(DOMAINS) else DOMAINS[0]
+                coverage.append(approved({k:subject[k] for k in ('case_id','baseline_commit','input_sha256')} |
+                    {'summary_sha256':summary['sha256'],'domain':domain,'problem_family':f'family-{i}',
+                     'without_dedicated_path_rule':i<3,'cross_layer':i==1,'assistance':'autonomous',
+                     'basis':'Fictional attested domain assignment'}))
+            structured = self.write('structured.json',{'format':'investigation-structured-labels/v1',
+                'summary_sha256':summary['sha256'],'cases':labels})
+            approved_coverage = self.write('coverage.json',{'format':'investigation-quality-coverage/v1',
+                'summary_sha256':summary['sha256'],'cases':coverage})
+            lock = self.write('input-lock.json',{'control_commit':control,'cases':locks})
+            thresholds_data = json.loads((root / 'thresholds.json').read_bytes())
+            thresholds_data.update(baseline_input_lock_sha256=lock['sha256'], baseline_control_commit=control)
+            thresholds = self.write('thresholds.json',thresholds_data)
+
+            for arm, rows in arms.items():
+                commit = control if arm=='baseline' else binding['candidate_commit']
+                arm_summary = self.write(f'{arm}-summary.json',{'control_commit':commit,
+                    'cases':[{'case_id':cid} for cid in ids]})
+                bound_files = [arm_summary]
+                for cid in ids:
+                    raw = realities[cid]
+                    configuration = {'run_id':cid,'workspace':'fixture','run_dir':'fixture','input_root':'fixture',
+                        'query':cid,'repository':{'head_sha':baseline_commit,'base_sha':baseline_commit},
+                        'evidence':[{'sha256':raw['sha256'],'size':(root/raw['path']).stat().st_size}],
+                        'allowed_read_roots':[],'source_policy':dict.fromkeys(('filesystem_discovery_allowed',
+                            'prior_run_used','prior_candidate_used','historical_fix_used'),False)}
+                    contract = self.write(f'{cid}-bound.json',{'schema_version':'cirrodata.repair-cycle-input/v1',
+                        'status':'ready',**configuration,'binding_sha256':sha256_object(configuration)})
+                    report = self.write(f'{arm}-{cid}-report.json',{'schema_version':'cirrodata.localization-investigation/v2',
+                        'mode':'investigation_only','run_id':cid,'baseline_commit':baseline_commit,'input_sha256':contract['sha256'],
+                        'automatic_mutation_authorized':False,'allowed_files':[],'allowed_test_files':[],'required_tests':[],
+                        'budget':{'max_files':11,'max_terms':12,'max_inspected_files':64,'max_blob_bytes':65536,
+                                  'max_source_bytes':262144,'inspected_bytes':16,'total_search_probes':1},
+                        'files':[] if arm=='baseline' else [{'path':'impl.cpp','blob_id':blob,'kind':'source','editable':False}]})
+                    bound_files.extend([contract,report])
+                    rows[cid] = {'control_commit':commit,'input':raw,'contract':contract,'report':report,
+                                 'result':None,'outcome':'report_produced'}
+                inventory = self.write(f'{arm}-inventory.json',{'files':bound_files})
+                for row in rows.values():
+                    row['provenance'] = {'summary':arm_summary,'inventory':inventory}
+            manifests = {name:self.write(name+'.json',{'format':'investigation-evaluation-arm/v2','arm':name,'cases':cases})
+                         for name,cases in arms.items()}
+            proof.update(candidate_manifest=manifests['candidate'],baseline_manifest=manifests['baseline'],review_summary=summary,
+                         thresholds=thresholds,input_locks=[lock],labels=[structured])
+            proof['coverage_replay'].update(repositories={baseline_commit:repository.name},
+                                            structured_labels=structured,coverage=approved_coverage)
+
+            # Substitute only the frozen v1 thresholds digest to use a fictional input lock. The release policy and
+            # separated scoring protocol bytes, coverage review, sources, arms and release replay use real code.
+            with patch('evaluation.investigation_quality.FROZEN_THRESHOLDS_V1',thresholds['sha256']), \
+                 patch('cirrodata_skills.release_investigation_quality.THRESHOLDS_SHA',thresholds['sha256']):
+                quality = evaluate(root,root,root/summary['path'],summary['sha256'],manifests['baseline'],
+                    manifests['candidate'],thresholds,lock,structured_path=root/structured['path'],
+                    structured_sha=structured['sha256'],coverage_ref=approved_coverage,repositories={baseline_commit:repository},
+                    scoring_protocol_ref=proof['scoring_protocol'],product_version='0.18.0',
+                    coverage_policy_ref=proof['coverage_policy'])
+                self.assertEqual('passed',quality['status'])
+                self.reseal(plan,proof,quality)
+                result = validate_quality(root,plan)
+                self.assertEqual('passed',result['status'],result)
+                self.assertEqual(list(DOMAINS[1:]),result['limited_sample_domains'])
+
+                changed = deepcopy(quality)
+                changed['domain_case_ids'][DOMAINS[1]] = ['synthetic-7']
+                self.reseal(plan,proof,changed)
+                result = validate_quality(root,plan)
+                self.assertEqual('blocked',result['status'])
+                self.assertIn('differs from replay',result['errors'][0])
+
+    def test_formal_release_rejects_legacy_mixing_shortfalls_and_unconsumed_cases(self):
+        failures = ('missing_policy','rc1','wrong_hash','report_policy','mixed_candidate',
+                    'zero_domain','eleven','duplicate_locks','rule_outside','supported_missing')
+        for failure in failures:
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                plan, proof, quality = self.formal_fixture(root)
+                if failure=='missing_policy':
+                    proof.pop('coverage_policy')
+                elif failure=='rc1':
+                    (root/'VERSION').write_text('0.18.0rc1')
+                elif failure=='wrong_hash':
+                    proof['coverage_policy'] = self.write('counterfeit-policy.json',{'product_version':'0.18.0'})
+                elif failure=='report_policy':
+                    quality['coverage_policy_sha256'] = '0'*64
+                elif failure=='mixed_candidate':
+                    arm = json.loads((root/'candidate.json').read_bytes())
+                    arm['cases']['synthetic-0']['control_commit'] = '0'*40
+                    proof['candidate_manifest'] = self.write('candidate.json',arm)
+                    quality['candidate_manifest_sha256'] = proof['candidate_manifest']['sha256']
+                elif failure=='zero_domain':
+                    quality['domain_counts'].update({'storage/recovery':0,'auth/transaction':4})
+                elif failure=='eleven':
+                    quality['domain_counts']['auth/transaction'] = 2
+                    quality['scored_autonomous_cases'] = 11
+                elif failure=='duplicate_locks':
+                    proof['input_locks'].append(proof['input_locks'][0])
+                elif failure=='rule_outside':
+                    quality['checks']['reviewed_useful_uncovered_families'] = False
+                else:
+                    quality['checks']['all_supported_cases_consumed'] = False
+                self.reseal(plan,proof,quality)
+                with patch('evaluation.investigation_quality.evaluate') as replay:
+                    self.assertEqual('blocked',validate_quality(root,plan)['status'])
+                    replay.assert_not_called()
 
     def test_unknown_domains_and_invalid_prediction_budget_cannot_pass_even_if_rehashed(self):
         for failure in ('domains','negative_domain','terms','negative_bytes','negative_probes','boolean_limit'):

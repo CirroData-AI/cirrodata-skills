@@ -7,19 +7,57 @@ import re
 
 import yaml
 
-THRESHOLDS_SHA = '12752260572ee8ae0d9cbaba0420d692e078ab6451e358f66c3284695e0d24c6'
+from cirrodata_skills.investigation_domain_coverage import (
+    DOMAINS, FORMAL_VERSION, FROZEN_THRESHOLDS_V1 as THRESHOLDS_SHA, unique_json, verify_policy,
+)
 PROTOCOL_SHA = '6718f691dc4a4c58678dc43a488819aff83d83762a12d3a89cfd846078af5286'
 CHECKS = {'reviewed_real_cases', 'six_domain_coverage', 'rule_uncovered_families',
     'cross_layer_families', 'all_supported_cases_consumed', 'reviewed_useful_uncovered_families',
     'recall_threshold', 'recall_non_regression', 'unrelated_non_regression'}
-DOMAINS = {'FE analysis/rewrite', 'BE scalar/execution', 'LOAD/protocol',
-    'storage/recovery', 'catalog/schema-change', 'auth/transaction'}
+
+
+def replay_formal_quality(base, proof, quality):
+    """Recompute from admitted labels and both frozen arms, without a new investigation."""
+    from evaluation.investigation_quality import evaluate
+
+    replay = proof['coverage_replay']
+    required = {'packet_root', 'repositories'}
+    optional = {'structured_labels', 'coverage', 'review_batch', 'review_receipt', 'extension_inventory'}
+    if not isinstance(replay, dict) or not required <= set(replay) <= required | optional:
+        raise ValueError('bounded formal quality replay inputs required')
+    packet = Path(replay['packet_root'])
+    if packet.is_absolute() or '..' in packet.parts or not (base / packet).resolve().is_relative_to(base.resolve()):
+        raise ValueError('review packet must stay in the quality evidence directory')
+    original_locks = [ref for ref in proof['input_locks'] if ref['sha256'] == quality['original_input_lock_sha256']]
+    if len(original_locks) != 1:
+        raise ValueError('formal quality replay requires a unique original input lock')
+    repositories = replay['repositories']
+    if (not isinstance(repositories, dict) or not repositories
+            or any(not re.fullmatch('[a-f0-9]{40}', commit) or not isinstance(path, str) or not path.strip()
+                   for commit, path in repositories.items())):
+        raise ValueError('formal quality replay requires explicit exact source checkouts')
+    labels = replay.get('structured_labels')
+    if labels is not None and labels not in proof['labels']:
+        raise ValueError('structured label replay reference must be in the proof')
+    report = evaluate(base, base / packet, base / proof['review_summary']['path'], proof['review_summary']['sha256'],
+        proof['baseline_manifest'], proof['candidate_manifest'], proof['thresholds'], original_locks[0],
+        structured_path=base / labels['path'] if labels else None,
+        structured_sha=labels['sha256'] if labels else None, coverage_ref=replay.get('coverage'),
+        repositories={commit: base / path for commit, path in repositories.items()},
+        review_batch_ref=replay.get('review_batch'), review_receipt_ref=replay.get('review_receipt'),
+        extension_inventory_ref=replay.get('extension_inventory'),
+        scoring_protocol_ref=proof['scoring_protocol'], product_version=FORMAL_VERSION,
+        coverage_policy_ref=proof['coverage_policy'])
+    if report != quality:
+        raise ValueError('formal quality report differs from replay of independent case and paired evidence')
 
 
 def validate_quality(root: Path, plan_path: Path):
     version = (root/'VERSION').read_text().strip()
     if not re.match(r'^0\.18(?:\.|$)', version):
         return {'status': 'not_applicable_to_this_version', 'errors': []}
+    formal = version == FORMAL_VERSION
+    decode = unique_json if formal else json.loads
     try:
         plan = yaml.safe_load(plan_path.read_text())
         reference = plan.get('investigation_quality')
@@ -53,22 +91,40 @@ def validate_quality(root: Path, plan_path: Path):
                 raise ValueError('quality evidence escapes its exported directory')
             return read_path(path, ref['sha256'])
 
-        proof = json.loads(read_path(proof_path, reference['sha256']))
+        proof = decode(read_path(proof_path, reference['sha256']))
+        if ('coverage_policy' in proof or 'coverage_replay' in proof) and not formal:
+            raise ValueError('formal coverage evidence is only applicable to the exact 0.18.0 release')
+        if formal and not {'coverage_policy', 'coverage_replay'} <= proof.keys():
+            raise ValueError('formal 0.18.0 requires hash-bound coverage policy and replay inputs')
         binding = plan.get('candidate_binding', {})
         if (proof.get('format') != 'cirrodata.release-investigation-quality/v1'
                 or proof.get('candidate_binding') != binding
                 or not re.fullmatch('[a-f0-9]{40}', str(binding.get('candidate_commit', '')))):
             raise ValueError('quality proof is not bound to the approved accurate candidate')
-        quality = json.loads(read(proof['quality_report']))
+        quality = decode(read(proof['quality_report']))
         refs = {'candidate_manifest': 'candidate_manifest_sha256', 'baseline_manifest': 'baseline_manifest_sha256',
                 'review_summary': 'summary_sha256', 'thresholds': 'thresholds_sha256', 'scoring_protocol': 'scoring_protocol_sha256'}
         data = {}
         for name, field in refs.items():
             if proof[name]['sha256'] != quality.get(field):
                 raise ValueError('quality report reference mismatch: '+name)
-            data[name] = json.loads(read(proof[name]))
+            data[name] = decode(read(proof[name]))
         if proof['thresholds']['sha256'] != THRESHOLDS_SHA or proof['scoring_protocol']['sha256'] != PROTOCOL_SHA:
             raise ValueError('0.18 requires the unchanged thresholds-v1 and approved separated scoring protocol')
+        disclosure = {}
+        if formal:
+            policy_ref = proof['coverage_policy']
+            policy = decode(read(policy_ref))
+            verify_policy(policy, policy_ref['sha256'], version)
+            if quality.get('product_version') != version or quality.get('coverage_policy_sha256') != policy_ref['sha256']:
+                raise ValueError('formal quality report has a different product version or coverage policy')
+            min_cases = policy['minimum_distinct_autonomous_cases']
+            min_per_domain = policy['minimum_cases_per_canonical_domain']
+        else:
+            if 'coverage_policy_sha256' in quality:
+                raise ValueError('formal coverage report cannot be used in the legacy quality proof')
+            min_cases = data['thresholds']['prerequisites']['reviewed_real_cases_min']
+            min_per_domain = data['thresholds']['prerequisites']['cases_per_group_min']
         if (quality.get('format') != 'investigation-paired-quality/v2' or quality.get('status') != 'passed'
                 or quality.get('quality_metrics_calculated') is not True
                 or not CHECKS <= set(quality.get('checks', {}))
@@ -77,10 +133,10 @@ def validate_quality(root: Path, plan_path: Path):
                 or quality.get('automatic_mutation_authorized') is not False
                 or quality.get('allowed_files') != [] or quality.get('required_tests') != []):
             raise ValueError('investigation quality is missing, incomplete, blocked or failed')
-        metrics=quality['original_metrics'];gates=data['thresholds']['gates'];prerequisites=data['thresholds']['prerequisites']
+        metrics=quality['original_metrics'];gates=data['thresholds']['gates']
         numbers=[metrics['candidate']['responsibility_group_recall'],metrics['recall_delta'],metrics['unrelated_context_delta']]
         domains = quality['domain_counts']
-        if (not isinstance(domains, dict) or set(domains) != DOMAINS
+        if (not isinstance(domains, dict) or set(domains) != set(DOMAINS)
                 or any(type(n) is not int or n < 0 for n in domains.values())
                 or sum(domains.values()) != quality['scored_autonomous_cases']):
             raise ValueError('quality coverage must count the six canonical domains exactly')
@@ -90,11 +146,10 @@ def validate_quality(root: Path, plan_path: Path):
                 or numbers[1]<gates['responsibility_group_recall_vs_same_input_baseline_min_delta']
                 or numbers[2]>gates['unrelated_context_fraction_vs_same_input_baseline_max_delta']
                 or type(quality['scored_autonomous_cases']) is not int
-                or quality['scored_autonomous_cases']<prerequisites['reviewed_real_cases_min']
-                or sum(type(n) is int and n>=prerequisites['cases_per_group_min']
-                       for n in quality['domain_counts'].values())<prerequisites['domain_groups_min']
+                or quality['scored_autonomous_cases'] < min_cases
+                or not all(count >= min_per_domain for count in domains.values())
                 or quality.get('scoring_protocol')!=data['scoring_protocol']):
-            raise ValueError('quality metrics do not satisfy the unchanged v1 protocol')
+            raise ValueError('quality metrics do not satisfy the selected 0.18 quality policy')
         cases = data['candidate_manifest']['cases']
         if (not isinstance(cases, dict) or not cases
                 or not quality['scored_autonomous_cases']<=len(cases)
@@ -107,19 +162,22 @@ def validate_quality(root: Path, plan_path: Path):
             if not isinstance(refs_list, list) or not 1 <= len(refs_list) <= 64:
                 raise ValueError('quality proof requires bounded input locks and label evidence')
             for ref in refs_list:
-                value = json.loads(read(ref))
+                value = decode(read(ref))
                 if name == 'input_locks':
-                    locked.update(row['case_id'] for row in value['cases'])
+                    for row in value['cases']:
+                        if formal and row['case_id'] in locked:
+                            raise ValueError('formal input locks contain a duplicate case identity')
+                        locked.add(row['case_id'])
         if locked != set(cases) or quality.get('attempt_denominator') != len(cases):
             raise ValueError('quality attempt denominator or locked cases differ from predictions')
         # Preserve all original read/report evidence, including unscored attempts.
         for case_id,row in cases.items():
-            contract=json.loads(read(row['contract'])) if row.get('contract') else None
+            contract=decode(read(row['contract'])) if row.get('contract') else None
             for key in ('input', 'contract', 'report', 'result'):
                 if row.get(key):
                     raw = read(row[key])
                     if key == 'report':
-                        report = json.loads(raw)
+                        report = decode(raw)
                         budget = report['budget']
                         limits = {'max_files':11,'max_terms':12,'max_inspected_files':64,'max_blob_bytes':65536,'max_source_bytes':262144}
                         if (any(type(budget.get(k)) is not int or budget[k] != v for k,v in limits.items())
@@ -132,14 +190,20 @@ def validate_quality(root: Path, plan_path: Path):
                                 or report.get('automatic_mutation_authorized') is not False
                                 or any(report.get(k)!=[] for k in ('allowed_files','allowed_test_files','required_tests'))):
                             raise ValueError('quality prediction input/baseline/authority binding mismatch')
-            for ref in row.get('provenance', {}).values():
+            for key, ref in row.get('provenance', {}).items():
+                if formal and key == 'kind' and ref == 'historical_extension_result':
+                    continue
                 read(ref)
+        if formal:
+            replay_formal_quality(base, proof, quality)
+            disclosure = {'product_version': version, 'coverage_policy_sha256': policy_ref['sha256'],
+                          'domain_counts': domains, 'limited_sample_domains': quality['limited_sample_domains']}
         if any(path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != h for path,h in consumed.items()):
             raise ValueError('quality evidence changed during verification')
         return {'status':'passed', 'errors':[], 'candidate_commit':binding['candidate_commit'],
             'proof_sha256':reference['sha256'], 'quality_report_sha256':proof['quality_report']['sha256'],
             'thresholds_sha256':THRESHOLDS_SHA, 'scoring_protocol_sha256':PROTOCOL_SHA,
             'inputs_sha256':[r['sha256'] for r in proof['input_locks']],
-            'labels_sha256':[r['sha256'] for r in proof['labels']]}
+            'labels_sha256':[r['sha256'] for r in proof['labels']], **disclosure}
     except (OSError, ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError) as exc:
         return {'status':'blocked','errors':['0.18 investigation quality binding: '+str(exc)]}

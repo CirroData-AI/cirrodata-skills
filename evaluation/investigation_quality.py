@@ -10,9 +10,8 @@ from evaluation.investigation_arms import BoundReader, compare_arms
 from evaluation.review_consumption import consume_reviews, payload_digest, digest
 from evaluation.investigation_scoring import validate_protocol, score_separated
 
-DOMAINS = ('FE analysis/rewrite','BE scalar/execution','LOAD/protocol',
-           'storage/recovery','catalog/schema-change','auth/transaction')
-FROZEN_THRESHOLDS_V1 = '12752260572ee8ae0d9cbaba0420d692e078ab6451e358f66c3284695e0d24c6'
+from cirrodata_skills import investigation_domain_coverage as domain_coverage
+from cirrodata_skills.investigation_domain_coverage import DOMAINS, FORMAL_VERSION, FROZEN_THRESHOLDS_V1
 
 
 def classify_context(label, pair):
@@ -150,14 +149,22 @@ def stratified_metrics(eligible, incomplete, original_ids):
 def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candidate_ref,
              thresholds_ref, input_lock_ref, *, structured_path=None, structured_sha=None,
              coverage_ref=None, repositories=None, review_batch_ref=None, review_receipt_ref=None,
-             scoring_protocol_ref=None, extension_inventory_ref=None):
+             scoring_protocol_ref=None, extension_inventory_ref=None, product_version=None,
+             coverage_policy_ref=None):
     """Validate raw arms and actual receipts before calculating any correctness."""
-    reader = BoundReader(root)
+    formal = product_version == FORMAL_VERSION
+    if formal != (coverage_policy_ref is not None) or (formal and scoring_protocol_ref is None):
+        raise ValueError('formal 0.18.0 requires its coverage policy and separated scoring protocol')
+    reader = BoundReader(root, strict_json=formal)
     modules = (Path(__file__), Path(__file__).with_name('investigation_arms.py'),
                Path(__file__).with_name('review_consumption.py'),
                Path(__file__).with_name('review_batches.py'),
                Path(__file__).with_name('investigation_scoring.py'),
                Path(__file__).with_name('investigation_extensions.py'))
+    if formal:
+        modules += (Path(domain_coverage.__file__),)
+        policy = reader.read(coverage_policy_ref)
+        domain_coverage.verify_policy(policy, coverage_policy_ref['sha256'], product_version)
     implementation = {p.name:digest(p.read_bytes()) for p in modules}
     thresholds = reader.read(thresholds_ref)
     lock = reader.read(input_lock_ref)
@@ -170,9 +177,11 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
     reviews = consume_reviews(packet_root, summary_path, summary_sha,
                 structured_path=structured_path, structured_sha256=structured_sha, repositories=repositories,
                 review_batch_ref=review_batch_ref, review_receipt_ref=review_receipt_ref,
-                extension_inventory_ref=extension_inventory_ref)
+                extension_inventory_ref=extension_inventory_ref, strict_json=formal)
     by_id = {row['case_id']:row for row in reviews['cases']}
     original_ids = {row['case_id'] for row in lock['cases']}
+    if formal and (len(by_id) != len(reviews['cases']) or len(original_ids) != len(lock['cases'])):
+        raise ValueError('duplicate case identity in formal quality evidence')
     if not original_ids <= set(by_id):
         raise ValueError('original attempts must remain in comparison')
     for row in lock['cases']:
@@ -235,14 +244,23 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
     strata = stratified_metrics(eligible,incomplete,original_ids)
     metrics = strata[('original','autonomous')]
     extension_metrics = strata[('extension','autonomous')]
-    domains = {domain:sum(coverage[r['case_id']]['domain']==domain for r in autonomous) for domain in DOMAINS}
+    disclosure = {}
+    if formal:
+        domains, disclosure, enough_cases, enough_domains = domain_coverage.formal_domain_coverage(
+            autonomous, coverage, by_id, policy)
+        disclosure['original_input_lock_sha256'] = input_lock_ref['sha256']
+    else:
+        domains = {domain:sum(coverage[r['case_id']]['domain']==domain for r in autonomous) for domain in DOMAINS}
+        enough_cases = len(autonomous) >= prerequisites['reviewed_real_cases_min']
+        enough_domains = (sum(n >= prerequisites['cases_per_group_min'] for n in domains.values())
+                          >= prerequisites['domain_groups_min'])
     families = {coverage[r['case_id']]['problem_family'] for r in autonomous
                 if coverage[r['case_id']]['without_dedicated_path_rule']}
     useful_families = {coverage[r['case_id']]['problem_family'] for r in autonomous
                       if coverage[r['case_id']]['without_dedicated_path_rule'] and r['candidate']['complete_responsibility_hit']}
     cross_layer = {coverage[r['case_id']]['problem_family'] for r in autonomous if coverage[r['case_id']]['cross_layer']}
-    checks = {'reviewed_real_cases':len(autonomous)>=prerequisites['reviewed_real_cases_min'],
-              'six_domain_coverage':len([n for n in domains.values() if n>=prerequisites['cases_per_group_min']])>=prerequisites['domain_groups_min'],
+    checks = {'reviewed_real_cases':enough_cases,
+              'six_domain_coverage':enough_domains,
               'rule_uncovered_families':len(families)>=prerequisites['without_dedicated_path_rule_families_min'],
               'cross_layer_families':len(cross_layer)>=prerequisites['cross_layer_families_min'],
               'all_supported_cases_consumed':not incomplete,
@@ -255,7 +273,7 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
     if reviews != consume_reviews(packet_root,summary_path,summary_sha,structured_path=structured_path,
                                  structured_sha256=structured_sha,repositories=repositories,
                                  review_batch_ref=review_batch_ref,review_receipt_ref=review_receipt_ref,
-                                 extension_inventory_ref=extension_inventory_ref):
+                                 extension_inventory_ref=extension_inventory_ref, strict_json=formal):
         raise ValueError('human labels changed during scoring')
     if implementation != {p.name:digest(p.read_bytes()) for p in modules}:
         raise ValueError('scoring implementation changed during consumption')
@@ -273,7 +291,7 @@ def evaluate(root, packet_root, summary_path, summary_sha, baseline_ref, candida
             'unscored_supported_cases':incomplete,'cases':rows,'original_metrics':metrics,
             'extension_metrics':extension_metrics,'assisted_metrics':{
                 cohort:strata[(cohort,'assisted')] for cohort in ('original','extension')},
-            'domain_counts':domains,'checks':checks,'quality_metrics_calculated':metrics is not None,
+            **disclosure, 'domain_counts':domains,'checks':checks,'quality_metrics_calculated':metrics is not None,
             'quality_scope':'independent_autonomous_labels_only_original_and_extension_separate',
             'engineering_gates':'separate_bound_recovery_non_regression_evidence_required',
             'release_ready':False,'held_out_claim':False,'prediction_input':False,
@@ -296,6 +314,9 @@ def main():
     parser.add_argument('--scoring-protocol', type=Path)
     parser.add_argument('--scoring-protocol-sha256')
     parser.add_argument('--extension-inventory', help='packet-relative path=SHA256')
+    parser.add_argument('--product-version', help='Exact product version for a versioned policy')
+    parser.add_argument('--coverage-policy', type=Path)
+    parser.add_argument('--coverage-policy-sha256')
     args=parser.parse_args()
     def ref(name):
         return {'path':str(getattr(args,name).resolve().relative_to(args.root.resolve())),
@@ -304,6 +325,8 @@ def main():
         parser.error('coverage requires path and hash together')
     if (args.scoring_protocol is None)!=(args.scoring_protocol_sha256 is None):
         parser.error('scoring protocol requires path and hash together')
+    if (args.coverage_policy is None)!=(args.coverage_policy_sha256 is None):
+        parser.error('coverage policy requires path and hash together')
     repositories={}
     for value in args.repo:
         commit,path=value.split('=',1)
@@ -319,7 +342,9 @@ def main():
         review_batch_ref=review_ref(args.review_batch) if args.review_batch else None,
         review_receipt_ref=review_ref(args.review_receipt) if args.review_receipt else None,
         scoring_protocol_ref=ref('scoring_protocol') if args.scoring_protocol else None,
-        extension_inventory_ref=review_ref(args.extension_inventory) if args.extension_inventory else None),indent=2,ensure_ascii=False))
+        extension_inventory_ref=review_ref(args.extension_inventory) if args.extension_inventory else None,
+        product_version=args.product_version, coverage_policy_ref=ref('coverage_policy') if args.coverage_policy else None),
+        indent=2,ensure_ascii=False))
 
 
 if __name__=='__main__':
