@@ -1,10 +1,12 @@
 # Changelog
 
-## 0.18.0 candidate - 2026-11-25
+## 0.18.0 - 2026-11-25
 
-- Validate bounded read-only source investigation and recovery on the formal release candidate.
+- Release bounded read-only source investigation, explicit fragment reads, cache reuse and recovery by report hash.
 - Follow written C++ read/write dependencies and check local assertion links within the original first-pass budget.
-- Apply the approved six-domain coverage policy to the original twenty-case inventory. Formal quality, candidate-bound trials, and approvals are pending.
+- The frozen set retains all 20 attempts. The 12 independently scorable cases cover six domains, with one case each for storage/recovery and authorization/transaction. First-pass complete duties were found for 8/9 fixed cases.
+- The original quality records retain the missing historical pair for #66024. This release accepts that exception and makes no localization-quality claim for that case.
+- Six exact-candidate CI jobs and four installed-wheel trials passed. See the [release notes](docs/v0.18.0-release-notes.md) and [acceptance](docs/v0.18.0-release-acceptance.md).
 
 ## 0.18.0rc1 candidate - 2026-11-22
 
