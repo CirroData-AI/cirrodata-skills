@@ -1,0 +1,29 @@
+# 版本说明目录
+
+按 GitHub Release 的实际发布日期（UTC）排列。每个标签对应一份本地说明。`v0.17.0` 是截至 2026-11-25 的最新稳定版。开发计划、预先打包的候选和仅存在于 Git 的标签另行记录。
+
+| 版本 | 发布日期 | 类型 | 下载及线上说明 |
+| --- | --- | --- | --- |
+| [v0.18.0-rc1](v0.18.0-rc1.md) | 2026-11-25 | 预发布 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0-rc1) |
+| [v0.17.0](../v0.17.0-release-notes.md) | 2026-10-30 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.17.0) |
+| [v0.16.1](../v0.16.1-release-notes.md) | 2026-10-23 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.16.1) |
+| [v0.16.0](../v0.16.0-release-notes.md) | 2026-10-21 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.16.0) |
+| [v0.15.0](../v0.15.0-release-notes.md) | 2026-10-17 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.15.0) |
+| [v0.14.0](../v0.14.0-release-notes.md) | 2026-10-16 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.14.0) |
+| [v0.13.0](../v0.13.0-release-notes.md) | 2026-10-14 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.13.0) |
+| [v0.12.0](v0.12.0.md) | 2026-10-07 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.12.0) |
+| [v0.11.0](v0.11.0.md) | 2026-09-24 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.11.0) |
+| [v0.10.1](v0.10.1.md) | 2026-09-22 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.10.1) |
+| [v0.10.0](v0.10.0.md) | 2026-09-21 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.10.0) |
+| [v0.9.0](v0.9.0.md) | 2026-09-18 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.9.0) |
+| [v0.8.1](v0.8.1.md) | 2026-09-14 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.8.1) |
+| [v0.8.0](v0.8.0.md) | 2026-09-11 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.8.0) |
+| [v0.7.0](v0.7.0.md) | 2026-09-10 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.7.0) |
+| [v0.6.0](v0.6.0.md) | 2026-09-09 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.6.0) |
+| [v0.6.0-rc1](v0.6.0-rc1.md) | 2026-09-05 | 预发布 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.6.0-rc1) |
+| [v0.5.1](v0.5.1.md) | 2026-08-28 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.5.1) |
+| [v0.5.0](v0.5.0.md) | 2026-08-28 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.5.0) |
+| [v0.4.1](v0.4.1.md) | 2026-08-24 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.4.1) |
+| [v0.4.0](v0.4.0.md) | 2026-08-24 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.4.0) |
+
+已有发布说明沿用原路径。后续版本在发布后登记实际标签、日期、类型和下载地址，每个版本维护一个面向使用者的说明入口。

@@ -16,7 +16,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 详见[发布说明](docs/v0.17.0-release-notes.md)和[发布验收](docs/v0.17.0-release-acceptance.md)。
 使用入口见[评估操作说明](docs/evaluation-intake.md)，修复主流程沿用 [0.14.0 操作入口](docs/v0.14.0-operator-guide.md)。
 
-本验证分支的 `VERSION` 为 `0.18.0rc1`。候选用于实验性只读源码调查，验证输入与源码绑定、首轮证据、片段读取和恢复。正式 0.18.0 的质量及发布验收仍待完成。[0.18.0rc1 候选说明](docs/v0.18.0rc1-release-notes.md)
+团队可从发布页安装只读源码调查预览。已发布的 RC1 绑定提交 `94ebad8a`；当前主线包含其后的评估工具变更。正式 `0.18.0` 的质量验收仍待完成。[RC1 安装与回退](docs/releases/v0.18.0-rc1.md) · [历版说明](docs/releases/README.md)
 
 > CirroData Skills 不是无人值守的内核自动修复器。它提供的是人工审批、证据约束、结果可审计的修复流程。
 
