@@ -11,9 +11,63 @@ from cirrodata_skills.investigation_domain_coverage import (
     DOMAINS, FORMAL_VERSION, FROZEN_SCORING_PROTOCOL_V2 as PROTOCOL_SHA,
     FROZEN_THRESHOLDS_V1 as THRESHOLDS_SHA, unique_json, verify_policy,
 )
+from cirrodata_skills.release_binding import HISTORICAL_ATTEMPT_EXCEPTION, candidate_binding, exception_plan_source, git
 CHECKS = {'reviewed_real_cases', 'six_domain_coverage', 'rule_uncovered_families',
     'cross_layer_families', 'all_supported_cases_consumed', 'reviewed_useful_uncovered_families',
     'recall_threshold', 'recall_non_regression', 'unrelated_non_regression'}
+EXCEPTION_CASE = 'community-66024-v1'
+EXCEPTION_CHECK = 'all_supported_cases_consumed'
+EXCEPTION_ASSESSED_COMMIT = '469493f7d796a838670a18af648e8121fe84c025'
+EXCEPTION_PROOF = '8581106980849cd0a5f301511d227c903a38fb3baf486d91674053ee6ab2a709'
+EXCEPTION_SCORE = '85409a0ec76c9898c78d2d39d0951ff647bdce3f8c3264ed72587ff45c16ebeb'
+EXCEPTION_DECISION = '6bebc4b6ec08de38ec66f8ef70f37f80dbfd42f060aacf451764485c0eef9414'
+EXCEPTION_RELEASE_PATHS = {
+    'cirrodata_skills/release_binding.py', 'cirrodata_skills/release_investigation_quality.py',
+    'scripts/release_readiness.py', 'scripts/VERSIONS.md', 'scripts/VERSIONS.zh-CN.md',
+    'release/team-trial-plan.yaml', 'docs/v0.18.0-release-notes.md', 'CHANGELOG.md',
+    'tests/test_release_66024_exception.py',
+}
+
+
+def exception_binding(root, plan, binding):
+    source = exception_plan_source(root, plan)
+    actual = candidate_binding(root, source)
+    # Pending work can be inspected without signatures. An explicit binding
+    # may name an ancestor only under the existing finalization rules.
+    if binding:
+        if (set(binding) != set(actual) or binding['schema_version'] != actual['schema_version']
+                or binding['product_fingerprint'] != actual['product_fingerprint']
+                or not re.fullmatch('[a-f0-9]{40}', binding['candidate_commit'])):
+            raise ValueError('historical-attempt exception candidate binding drift')
+        git(root, 'merge-base', '--is-ancestor', binding['candidate_commit'], 'HEAD')
+        from cirrodata_skills.release_binding import fingerprint
+        if fingerprint(root, binding['candidate_commit'], source) != binding['product_fingerprint']:
+            raise ValueError('historical-attempt exception candidate is not the bound Git plan')
+    else:
+        binding = actual
+    git(root, 'merge-base', '--is-ancestor', EXCEPTION_ASSESSED_COMMIT, binding['candidate_commit'])
+    changed = set(git(root, 'diff', '--name-only', '--no-renames', '-z',
+                      EXCEPTION_ASSESSED_COMMIT, 'HEAD').decode().split('\0')) - {''}
+    if not changed <= EXCEPTION_RELEASE_PATHS:
+        raise ValueError('historical-attempt exception cannot transfer to changed assessed product content')
+    return binding
+
+
+def validate_exception_score(quality):
+    checks = quality['checks']
+    rows = [row for row in quality['cases'] if row['case_id'] == EXCEPTION_CASE]
+    if (quality['status'] != 'blocked' or set(checks) != CHECKS or checks[EXCEPTION_CHECK] is not False
+            or quality['unscored_supported_cases'] != [EXCEPTION_CASE]
+            or quality['attempt_denominator'] != 20 or quality['independent_supports'] != 13
+            or quality['scored_autonomous_cases'] != 12 or len(quality['cases']) != 20
+            or quality['extension_metrics'] is not None or len(rows) != 1):
+        raise ValueError('historical-attempt exception requires exactly the frozen blocked score and sole missing case')
+    case = rows[0]
+    if (case['cohort'] != 'extension' or case['baseline_outcome'] != 'unavailable'
+            or case['candidate_outcome'] != 'report_produced' or case['baseline'] is not None
+            or case['candidate'] is not None or case['unclassified_context_paths'] != []
+            or set(case['gaps']) != {'original_contract_or_attempt_unavailable', 'approved_coverage_required'}):
+        raise ValueError('historical-attempt exception cannot absorb changed evidence gaps')
 
 
 def replay_formal_quality(base, proof, quality):
@@ -70,6 +124,9 @@ def validate_quality(root: Path, plan_path: Path):
     decode = unique_json if formal else json.loads
     try:
         plan = yaml.safe_load(plan_path.read_text())
+        exception = 'release_quality_exception' in plan or 'release_quality_exception_decision' in plan
+        if exception and (not formal or plan.get('release_quality_exception') != HISTORICAL_ATTEMPT_EXCEPTION):
+            raise ValueError('historical-attempt exception is limited to the declared 0.18.0 profile')
         reference = plan.get('investigation_quality')
         if not isinstance(reference, dict) or set(reference) != {'path', 'sha256'}:
             raise ValueError('0.18 requires a hash-bound investigation_quality reference in the approved trial plan')
@@ -107,8 +164,18 @@ def validate_quality(root: Path, plan_path: Path):
         if formal and not {'coverage_policy', 'coverage_replay'} <= proof.keys():
             raise ValueError('formal 0.18.0 requires hash-bound coverage policy and replay inputs')
         binding = plan.get('candidate_binding', {})
+        assessed_commit = binding.get('candidate_commit')
+        if exception:
+            decision = plan['release_quality_exception_decision']
+            if (set(decision) != {'path', 'sha256'} or decision['sha256'] != EXCEPTION_DECISION
+                    or reference['sha256'] != EXCEPTION_PROOF or proof['quality_report']['sha256'] != EXCEPTION_SCORE
+                    or proof['candidate_binding']['candidate_commit'] != EXCEPTION_ASSESSED_COMMIT):
+                raise ValueError('historical-attempt exception decision, proof or frozen score mismatch')
+            read_path(root / decision['path'], decision['sha256'])
+            binding = exception_binding(root, plan, binding)
+            assessed_commit = EXCEPTION_ASSESSED_COMMIT
         if (proof.get('format') != 'cirrodata.release-investigation-quality/v1'
-                or proof.get('candidate_binding') != binding
+                or (not exception and proof.get('candidate_binding') != binding)
                 or not re.fullmatch('[a-f0-9]{40}', str(binding.get('candidate_commit', '')))):
             raise ValueError('quality proof is not bound to the approved accurate candidate')
         quality = decode(read(proof['quality_report']))
@@ -135,10 +202,14 @@ def validate_quality(root: Path, plan_path: Path):
                 raise ValueError('formal coverage report cannot be used in the legacy quality proof')
             min_cases = data['thresholds']['prerequisites']['reviewed_real_cases_min']
             min_per_domain = data['thresholds']['prerequisites']['cases_per_group_min']
-        if (quality.get('format') != 'investigation-paired-quality/v2' or quality.get('status') != 'passed'
+        if exception:
+            validate_exception_score(quality)
+        required_checks = CHECKS - {EXCEPTION_CHECK} if exception else CHECKS
+        if (quality.get('format') != 'investigation-paired-quality/v2'
+                or (not exception and quality.get('status') != 'passed')
                 or quality.get('quality_metrics_calculated') is not True
                 or not CHECKS <= set(quality.get('checks', {}))
-                or any(quality['checks'][key] is not True for key in CHECKS)
+                or any(quality['checks'][key] is not True for key in required_checks)
                 or quality.get('prediction_input') is not False
                 or quality.get('automatic_mutation_authorized') is not False
                 or quality.get('allowed_files') != [] or quality.get('required_tests') != []):
@@ -164,7 +235,7 @@ def validate_quality(root: Path, plan_path: Path):
         if (not isinstance(cases, dict) or not cases
                 or not quality['scored_autonomous_cases']<=len(cases)
                 or sum(bool(row.get('report')) for row in cases.values())<quality['scored_autonomous_cases']
-                or any(row.get('control_commit') != binding['candidate_commit'] for row in cases.values())):
+                or any(row.get('control_commit') != assessed_commit for row in cases.values())):
             raise ValueError('quality predictions belong to a stale or mixed control candidate')
         locked = set()
         for name in ('input_locks', 'labels'):
@@ -210,7 +281,17 @@ def validate_quality(root: Path, plan_path: Path):
                           'domain_counts': domains, 'limited_sample_domains': quality['limited_sample_domains']}
         if any(path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != h for path,h in consumed.items()):
             raise ValueError('quality evidence changed during verification')
-        return {'status':'passed', 'errors':[], 'candidate_commit':binding['candidate_commit'],
+        if exception:
+            disclosure['release_exception'] = {'profile': HISTORICAL_ATTEMPT_EXCEPTION, 'case_id': EXCEPTION_CASE,
+                'check': EXCEPTION_CHECK, 'original_check': False, 'original_quality_status': quality['status'],
+                'assessed_commit': EXCEPTION_ASSESSED_COMMIT, 'decision_sha256': EXCEPTION_DECISION,
+                'historical_proof_sha256': quality['historical_proof_sha256'],
+                'original_attempt_denominator': quality['attempt_denominator'],
+                'original_supported_cases': quality['independent_supports'],
+                'original_scored_autonomous_cases': quality['scored_autonomous_cases'],
+                'product_fingerprint': binding['product_fingerprint']}
+        return {'status':'passed_with_exception' if exception else 'passed',
+            'errors':[], 'candidate_commit':binding['candidate_commit'],
             'proof_sha256':reference['sha256'], 'quality_report_sha256':proof['quality_report']['sha256'],
             'thresholds_sha256':THRESHOLDS_SHA, 'scoring_protocol_sha256':PROTOCOL_SHA,
             'inputs_sha256':[r['sha256'] for r in proof['input_locks']],
